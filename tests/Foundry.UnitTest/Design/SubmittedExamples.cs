@@ -11,7 +11,18 @@ namespace Foundry.UnitTest.Design;
 internal static class SubmittedExamples
 {
     internal static SubmitProposalCommand ToSubmission(this ProposedExamples draft) =>
-        new(new Foundry.Domain.Proposal.ProposalId(draft.ProposalId), draft.TeamSpaceId, draft.ApiName, draft.ApiVersion, draft.FileStem, draft.Files, draft.Items, draft.Uncovered, draft.Notices, draft.Notes, draft.Contract);
+        new(
+            ProposalId: new Foundry.Domain.Proposal.ProposalId(draft.ProposalId),
+            TeamSpaceId: draft.TeamSpaceId,
+            ApiName: draft.ApiName,
+            ApiVersion: draft.ApiVersion,
+            FileStem: draft.FileStem,
+            Files: draft.Files,
+            Items: draft.Items,
+            Uncovered: draft.Uncovered,
+            Notices: draft.Notices,
+            Notes: draft.Notes,
+            Contract: draft.Contract);
 
     internal static async Task SubmittedIn(this ValueTask<ProposedExamples> draft, IUnitOfWork proposals, CancellationToken cancellationToken) =>
         await new SubmitProposalUseCase(proposals).HandleAsync((await draft).ToSubmission(), cancellationToken);

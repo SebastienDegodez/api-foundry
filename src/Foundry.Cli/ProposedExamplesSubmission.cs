@@ -9,15 +9,15 @@ internal static class ProposedExamplesSubmission
 {
     public static SubmitProposalCommand ToSubmission(this ProposedExamples draft) =>
         new(
-            new ProposalId(draft.ProposalId),
-            draft.TeamSpaceId,
-            draft.ApiName,
-            draft.ApiVersion,
-            draft.FileStem,
-            draft.Files,
-            draft.Items,
-            draft.Uncovered,
-            draft.Notices,
-            draft.Notes,
-            draft.Contract);
+            ProposalId: new ProposalId(draft.ProposalId),
+            TeamSpaceId: draft.TeamSpaceId,
+            ApiName: draft.ApiName,
+            ApiVersion: draft.ApiVersion,
+            FileStem: draft.FileStem,
+            Files: draft.Files,
+            Items: draft.Items,
+            Uncovered: draft.Uncovered,
+            Notices: draft.Notices,
+            Notes: draft.Notes,
+            Contract: draft.Contract);
 }
