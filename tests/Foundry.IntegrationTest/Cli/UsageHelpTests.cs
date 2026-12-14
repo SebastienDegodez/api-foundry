@@ -11,9 +11,9 @@ public sealed class UsageHelpTests
     [Theory]
     [InlineData("en")]
     [InlineData("fr")]
-    public void The_help_of_audit_is_the_golden_one(string language)
+    public async Task The_help_of_audit_is_the_golden_one(string language)
     {
-        var run = CliRun.In(language == "fr" ? CliRun.French : CliRun.English, "audit", "--help");
+        var run = await CliRun.In(language == "fr" ? CliRun.French : CliRun.English, "audit", "--help");
 
         Assert.Equal(0, run.ExitCode);
         Assert.Equal(Golden("audit-help." + language + ".txt"), Encoding.UTF8.GetBytes(run.Output));
@@ -39,11 +39,11 @@ public sealed class UsageHelpTests
 
     [Theory]
     [MemberData(nameof(Helps))]
-    public void The_help_of_every_command_is_the_golden_one_in_both_languages(string golden, string command)
+    public async Task The_help_of_every_command_is_the_golden_one_in_both_languages(string golden, string command)
     {
         foreach (var language in new[] { "en", "fr" })
         {
-            var run = CliRun.In(language == "fr" ? CliRun.French : CliRun.English, [.. command.Split(' '), "--help"]);
+            var run = await CliRun.In(language == "fr" ? CliRun.French : CliRun.English, [.. command.Split(' '), "--help"]);
 
             Assert.Equal(0, run.ExitCode);
             Assert.Equal(Golden(golden + "." + language + ".txt"), Encoding.UTF8.GetBytes(run.Output));
@@ -61,27 +61,27 @@ public sealed class UsageHelpTests
 
     [Theory]
     [MemberData(nameof(Refusals))]
-    public void The_refusal_of_a_command_line_is_followed_by_the_usage_of_its_command(string golden, string[] arguments)
+    public async Task The_refusal_of_a_command_line_is_followed_by_the_usage_of_its_command(string golden, string[] arguments)
     {
-        var run = CliRun.Of(arguments);
+        var run = await CliRun.Of(arguments);
 
         Assert.Equal(64, run.ExitCode);
         Assert.Equal(Golden(golden + ".en.txt"), Encoding.UTF8.GetBytes(run.Errors));
     }
 
     [Fact]
-    public void The_refusal_of_a_missing_contract_is_followed_by_the_help()
+    public async Task The_refusal_of_a_missing_contract_is_followed_by_the_help()
     {
-        var run = CliRun.Of("audit");
+        var run = await CliRun.Of("audit");
 
         Assert.Equal(64, run.ExitCode);
         Assert.Equal(Golden("audit-missing-contract.en.txt"), Encoding.UTF8.GetBytes(run.Errors));
     }
 
     [Fact]
-    public void The_root_help_lists_the_commands_there_are()
+    public async Task The_root_help_lists_the_commands_there_are()
     {
-        var run = CliRun.Of("--help");
+        var run = await CliRun.Of("--help");
 
         Assert.Equal(
             "Usage: foundry [-hV] [COMMAND]\n"
@@ -108,9 +108,9 @@ public sealed class UsageHelpTests
     }
 
     [Fact]
-    public void A_description_longer_than_its_column_is_wrapped_under_it()
+    public async Task A_description_longer_than_its_column_is_wrapped_under_it()
     {
-        var run = CliRun.Of("audit", "--help");
+        var run = await CliRun.Of("audit", "--help");
 
         Assert.All(run.Output.Split('\n'), line => Assert.True(line.Length <= 80, line));
     }

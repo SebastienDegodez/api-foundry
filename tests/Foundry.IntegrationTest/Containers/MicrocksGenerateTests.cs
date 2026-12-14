@@ -29,7 +29,7 @@ public sealed class MicrocksGenerateTests(SharedInfrastructure infrastructure) :
         infrastructure.Microcks.ImportAsMainArtifact(implementation);
         var output = Path.Combine(directory, "build");
 
-        var run = CliRun.In(
+        var run = await CliRun.In(
             CliRun.French,
             "generate",
             "--contract",
@@ -60,11 +60,11 @@ public sealed class MicrocksGenerateTests(SharedInfrastructure infrastructure) :
     }
 
     [Fact]
-    public void An_API_Microcks_does_not_hold_ends_with_exit_code_one_and_writes_nothing()
+    public async Task An_API_Microcks_does_not_hold_ends_with_exit_code_one_and_writes_nothing()
     {
         var output = Path.Combine(directory, "build");
 
-        var run = CliRun.Of("generate", "--contract", "microcks:No Such API:9.9", "--microcks-url", infrastructure.Microcks.GetHttpEndpoint().ToString(), "--team-space", TeamSpaces.Karim(directory), "--output-directory", output);
+        var run = await CliRun.Of("generate", "--contract", "microcks:No Such API:9.9", "--microcks-url", infrastructure.Microcks.GetHttpEndpoint().ToString(), "--team-space", TeamSpaces.Karim(directory), "--output-directory", output);
 
         Assert.Equal(1, run.ExitCode);
         Assert.Equal("no API No Such API 9.9 imported in Microcks\n", run.Errors);

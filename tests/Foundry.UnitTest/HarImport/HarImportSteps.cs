@@ -124,9 +124,9 @@ public sealed class HarImportSteps
     }
 
     [Then(@"^payments-team voit (-?\d+) échanges importés « GET (\S+) », statut (-?\d+), corps de réponse « (.*) »$")]
-    public void PaymentsTeamSeesTheImportedExchanges(int count, string path, int status, string body)
+    public async Task PaymentsTeamSeesTheImportedExchanges(int count, string path, int status, string body)
     {
-        var exchanges = ExchangesOf(PaymentsTeam);
+        var exchanges = await ExchangesOf(PaymentsTeam);
         Assert.Equal(count, exchanges.Count);
         Assert.True(
             exchanges.All(exchange => exchange.Method == "GET" && exchange.Path == path && exchange.Status == status
@@ -136,17 +136,23 @@ public sealed class HarImportSteps
     }
 
     [Then(@"claims-team ne voit aucun échange importé")]
-    public void ClaimsTeamSeesNoImportedExchange() => Assert.Empty(ExchangesOf(ClaimsTeam));
+    public async Task ClaimsTeamSeesNoImportedExchange()
+    {
+        Assert.Empty(await ExchangesOf(ClaimsTeam));
+    }
 
     [Then(@"^payments-team ne voit aucun échange importé « GET (\S+) »$")]
     public async Task PaymentsTeamSeesNoExchangeOf(string path)
     {
         await Importing()();
-        Assert.DoesNotContain(ExchangesOf(PaymentsTeam), exchange => exchange.Path == path);
+        Assert.DoesNotContain(await ExchangesOf(PaymentsTeam), exchange => exchange.Path == path);
     }
 
     [Then(@"payments-team ne voit aucun échange importé")]
-    public void PaymentsTeamSeesNoImportedExchange() => Assert.Empty(ExchangesOf(PaymentsTeam));
+    public async Task PaymentsTeamSeesNoImportedExchange()
+    {
+        Assert.Empty(await ExchangesOf(PaymentsTeam));
+    }
 
     [Then(@"^l'import est refusé : l'en-tête « (\S+) » est à masquer$")]
     public async Task TheImportIsRefused(string header)
@@ -172,24 +178,24 @@ public sealed class HarImportSteps
     }
 
     [Then(@"^aucun échange importé de payments-team ne porte le paramètre d'URL « (\S+) », les autres paramètres restent$")]
-    public void NoImportedExchangeCarriesTheQueryParameter(string parameter)
+    public async Task NoImportedExchangeCarriesTheQueryParameter(string parameter)
     {
-        var exchanges = ExchangesOf(PaymentsTeam);
+        var exchanges = await ExchangesOf(PaymentsTeam);
         Assert.Equal(["lang=fr", "lang=fr"], exchanges.Select(exchange => exchange.Query).OfType<string>());
         Assert.DoesNotContain(exchanges, exchange => (exchange.Query ?? "").Contains(parameter, StringComparison.Ordinal));
     }
 
     [Then(@"^les échanges importés de payments-team gardent la requête « (.*)»$")]
-    public void TheImportedExchangesKeepTheQuery(string query)
+    public async Task TheImportedExchangesKeepTheQuery(string query)
     {
-        var exchanges = ExchangesOf(PaymentsTeam);
+        var exchanges = await ExchangesOf(PaymentsTeam);
         Assert.Equal([query.Trim(), query.Trim()], exchanges.Select(exchange => exchange.Query).OfType<string>());
     }
 
     [Then(@"^aucun échange importé de payments-team ne porte l'en-tête « (\S+) »$")]
-    public void NoImportedExchangeCarriesTheHeader(string header)
+    public async Task NoImportedExchangeCarriesTheHeader(string header)
     {
-        var exchanges = ExchangesOf(PaymentsTeam);
+        var exchanges = await ExchangesOf(PaymentsTeam);
         Assert.DoesNotContain(exchanges, exchange => exchange.RequestHeaders.ContainsKey(header) || exchange.ResponseHeaders.ContainsKey(header));
         Assert.True(exchanges.All(exchange => exchange.RequestHeaders.ContainsKey("accept")), "the other headers stay");
     }
@@ -218,5 +224,6 @@ public sealed class HarImportSteps
 
     private Func<Task<HarImportReport>> Importing() => importing ?? throw new InvalidOperationException("no import started");
 
-    private IReadOnlyList<ObservedExchange> ExchangesOf(TeamSpaceId teamSpace) => listObservedExchanges.List(teamSpace);
+    private Task<IReadOnlyList<ObservedExchange>> ExchangesOf(TeamSpaceId teamSpace) =>
+        listObservedExchanges.ListAsync(teamSpace, TestContext.Current.CancellationToken);
 }

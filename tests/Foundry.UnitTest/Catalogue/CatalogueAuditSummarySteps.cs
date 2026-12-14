@@ -189,11 +189,11 @@ public sealed class CatalogueAuditSummarySteps
     [Given("^une passe du catalogue le " + Day + " à " + Time + @", qui audite \S+ avec le jeu de règles de \S+ et \S+ avec le jeu de règles commun$")]
     [Given("^une passe du catalogue le " + Day + " à " + Time + ", qui audite les trois API$")]
     [Given("^une passe du catalogue le " + Day + " à " + Time + ", sans que personne ne lance « Run audit »$")]
-    public void APassOfTheCatalogue(string day, string time)
+    public async Task APassOfTheCatalogue(string day, string time)
     {
         lastPass = At(day, time);
         passClock.Now = At(day, time);
-        project.Handle(new ProjectCatalogueCommand());
+        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
     }
 
     [Given(@"^Inès, de \S+, fusionne le " + Day + " à " + Time + @" une modification du contrat d'(\S+), importée dans Microcks$")]
@@ -215,25 +215,31 @@ public sealed class CatalogueAuditSummarySteps
     }
 
     [When(@"^Karim, de (\S+), ouvre le catalogue$")]
-    public void KarimOpensTheCatalogue(string team) => opened = Read(team, "Toutes", null);
+    public async Task KarimOpensTheCatalogue(string team)
+    {
+        opened = (await Read(team, "Toutes", null));
+    }
 
     [When(@"^Karim, de (\S+), ouvre le catalogue le " + Day + " à " + Time + "$")]
-    public void KarimOpensTheCatalogueAt(string team, string day, string time)
+    public async Task KarimOpensTheCatalogueAt(string team, string day, string time)
     {
         readClock.Now = At(day, time);
-        opened = Read(team, "Toutes", null);
+        opened = (await Read(team, "Toutes", null));
     }
 
     [When(@"^Karim, de (\S+), consulte la carte d'(\S+) au catalogue$")]
-    public void KarimLooksAtTheCard(string team, string name)
+    public async Task KarimLooksAtTheCard(string team, string name)
     {
-        opened = Read(team, "Toutes", null);
+        opened = (await Read(team, "Toutes", null));
         consulted = name;
     }
 
     [When(@"^(\S+) lit le catalogue sous le filtre « ([^»]+) » et (aucun protocole|le protocole REST)$")]
-    public void ATeamReadsTheCatalogueUnder(string team, string filter, string protocol) =>
-        opened = Read(team, filter, protocol == "aucun protocole" ? null : ApiProtocol.Rest);
+    public async Task ATeamReadsTheCatalogueUnder(string team, string filter, string protocol)
+    {
+
+        opened = (await Read(team, filter, protocol == "aucun protocole" ? null : ApiProtocol.Rest));
+    }
 
     [Then(@"^la carte (?:d'|de )(\S+) montre « (\d+) erreurs?, (\d+) avertissements? »$")]
     public void TheCardShowsTheCounts(string name, int errors, int warnings) =>
@@ -348,8 +354,8 @@ public sealed class CatalogueAuditSummarySteps
     private static Dictionary<string, string> Levels(params (string Rule, string Level)[] levels) =>
         levels.ToDictionary(level => level.Rule, level => level.Level, StringComparer.Ordinal);
 
-    private CatalogueViewModel Read(string team, string filter, ApiProtocol? protocol) =>
-        read.Handle(new ReadCatalogueQuery(new CatalogueFilter(Scope(filter, team), protocol)));
+    private async Task<CatalogueViewModel> Read(string team, string filter, ApiProtocol? protocol) =>
+        await read.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(Scope(filter, team), protocol)), TestContext.Current.CancellationToken);
 
     private static CatalogueScope Scope(string filter, string team) => filter switch
     {

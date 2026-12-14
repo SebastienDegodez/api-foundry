@@ -144,32 +144,32 @@ public sealed partial class OperationTrafficSteps
 
     /// <summary>The replica kept its counts in the hour before the pass, which reads them and dates them of itself.</summary>
     [Given("^les comptes établis par la passe du catalogue le " + Day + " à " + Time + "$")]
-    public void TheCountsEstablishedByThePass(string day, string time)
+    public async Task TheCountsEstablishedByThePass(string day, string time)
     {
         passClock.Now = At(day, time);
         readClock.Now = passClock.Now;
         KeepCounts(passClock.Now - TimeSpan.FromHours(1));
-        Pass();
+        await Pass();
     }
 
     /// <summary>Microcks stopped: the pass of each following day fails and writes nothing, as the projector of the instance logs it.</summary>
     [Given("^les passes suivantes du catalogue ont échoué, Microcks arrêté$")]
-    public void TheFollowingPassesFailed()
+    public async Task TheFollowingPassesFailed()
     {
         sources.StopMicrocks();
         for (var days = 0; days < 7; days++)
         {
             passClock.Now += TimeSpan.FromDays(1);
-            TryAPass();
+            await TryAPass();
         }
     }
 
     [When(@"^Karim ouvre la page de (\S+) le " + Day + " à " + Time + @"(?: \(.+\))?$")]
-    public void KarimOpensThePageAt(string operation, string day, string time)
+    public async Task KarimOpensThePageAt(string operation, string day, string time)
     {
         readClock.Now = At(day, time);
-        page = new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), readClock)
-            .Handle(new ReadApiOperationQuery(Api().Name, operation));
+        page = await new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), readClock)
+            .HandleAsync(new ReadApiOperationQuery(Api().Name, operation), TestContext.Current.CancellationToken);
     }
 
     /// <summary>« 1 102 sur 1 284 appels »: the calls of the field, out of the calls of the operation.</summary>
@@ -264,22 +264,22 @@ public sealed partial class OperationTrafficSteps
             HourlyCounts.Of([KeyValuePair.Create(new ApiHour(Api(), CountedHour.Of(hour)), ApiTrafficCounts.Of(counts))]))));
     }
 
-    private void Pass()
+    private async Task Pass()
     {
-        project.Handle(new ProjectCatalogueCommand());
-        new ProjectApiOperationsUseCase(
+        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await new ProjectApiOperationsUseCase(
             sources,
             new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())),
             sources,
-            new TestDesignOperationTraffic(new OperationTrafficOfDesign(volume), threshold)).Handle(new ProjectApiOperationsCommand());
+            new TestDesignOperationTraffic(new OperationTrafficOfDesign(volume), threshold)).HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
     }
 
     /// <summary>A pass as the projector of the instance runs it: a Microcks out of reach fails it, and nothing is written.</summary>
-    private void TryAPass()
+    private async Task TryAPass()
     {
         try
         {
-            Pass();
+            await Pass();
         }
         catch (MicrocksUnavailableException)
         {

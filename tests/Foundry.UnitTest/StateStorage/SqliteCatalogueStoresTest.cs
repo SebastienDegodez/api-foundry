@@ -95,7 +95,7 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
     }
 
     [Fact]
-    public void Every_argument_is_required()
+    public async Task Every_argument_is_required()
     {
         var counts = new SqliteReplicaTrafficCounts(database);
         var sums = new SqliteSummedTrafficCounts(database);
@@ -124,6 +124,7 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
         Assert.Throws<ArgumentNullException>("decided", () => journal.Record(Payments, null!, 10, _ => true));
         Assert.Throws<ArgumentNullException>("admits", () => journal.Record(Payments, Decided(), 10, null!));
         Assert.Throws<ArgumentNullException>("pass", () => CatalogueProjectionLock.OneReplica().Alone(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>("pass", () => CatalogueProjectionLock.OneReplica().AloneAsync(null!, TestContext.Current.CancellationToken));
     }
 
     public void Dispose()

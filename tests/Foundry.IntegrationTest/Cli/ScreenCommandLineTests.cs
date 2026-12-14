@@ -12,9 +12,9 @@ public sealed class ScreenCommandLineTests
 
     /// <summary>The root help lists the commands there are: not <c>generate</c>, which waits for the core it runs.</summary>
     [Fact]
-    public void Every_action_of_the_screens_is_a_command()
+    public async Task Every_action_of_the_screens_is_a_command()
     {
-        var run = CliRun.Of("--help");
+        var run = await CliRun.Of("--help");
 
         Assert.True(run.ExitCode == 0, run.Errors);
         foreach (var command in new[] { "review", "audit", "traffic", "divergences", "workflows", "correction", "pr" })
@@ -38,18 +38,18 @@ public sealed class ScreenCommandLineTests
 
     [Theory]
     [MemberData(nameof(UsageErrors))]
-    public void A_command_line_the_screens_do_not_accept_ends_with_the_usage_code(string usage, string[] arguments, string message)
+    public async Task A_command_line_the_screens_do_not_accept_ends_with_the_usage_code(string usage, string[] arguments, string message)
     {
-        var run = CliRun.Of(arguments);
+        var run = await CliRun.Of(arguments);
 
         Assert.True(run.ExitCode == 64, usage + ": " + run.Errors);
         Assert.Contains(message, run.Errors, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_refusal_is_in_French_with_lang_fr()
+    public async Task A_refusal_is_in_French_with_lang_fr()
     {
-        var run = CliRun.Of("workflows", "--contract", "openapi.yaml", "--lang", "fr", "--foundry-url", Nowhere);
+        var run = await CliRun.Of("workflows", "--contract", "openapi.yaml", "--lang", "fr", "--foundry-url", Nowhere);
 
         Assert.True(run.ExitCode == 64, run.Errors);
         Assert.Contains("choisissez l'un : --from-traffic ou --arazzo <fichier>", run.Errors, StringComparison.Ordinal);
@@ -64,18 +64,18 @@ public sealed class ScreenCommandLineTests
 
     [Theory]
     [MemberData(nameof(Commands))]
-    public void A_Foundry_instance_that_does_not_answer_ends_with_one_in_the_persons_language(string[] arguments)
+    public async Task A_Foundry_instance_that_does_not_answer_ends_with_one_in_the_persons_language(string[] arguments)
     {
-        var run = CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = Nowhere, ["LANG"] = "fr_FR.UTF-8" }, arguments);
+        var run = await CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = Nowhere, ["LANG"] = "fr_FR.UTF-8" }, arguments);
 
         Assert.True(run.ExitCode == 1, run.Errors);
         Assert.Contains("Foundry injoignable à http://127.0.0.1:9", run.Errors, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_HAR_file_that_cannot_be_read_ends_with_one()
+    public async Task A_HAR_file_that_cannot_be_read_ends_with_one()
     {
-        var run = CliRun.Of("traffic", "--har", "absent-capture.har", "--foundry-url", Nowhere);
+        var run = await CliRun.Of("traffic", "--har", "absent-capture.har", "--foundry-url", Nowhere);
 
         Assert.True(run.ExitCode == 1, run.Errors);
         Assert.Contains("absent-capture.har", run.Errors, StringComparison.Ordinal);

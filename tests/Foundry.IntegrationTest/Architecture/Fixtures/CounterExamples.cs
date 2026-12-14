@@ -199,6 +199,24 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public void Handle(NamelessCommand command) { }
     }
 
+    /// <summary>An async command handler that returns nothing and carries an identifier: allowed.</summary>
+    internal sealed class AdjustingAsyncUseCase
+    {
+        public Task HandleAsync(AdjustCommand command, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    /// <summary>Counter-example: an async command handler that returns a value.</summary>
+    internal sealed class ReturningAsyncUseCase
+    {
+        public Task<object> HandleAsync(AdjustCommand command, CancellationToken cancellationToken) => Task.FromResult<object>(command);
+    }
+
+    /// <summary>Counter-example: an async command handler whose command carries no identifier.</summary>
+    internal sealed class NamelessAsyncUseCase
+    {
+        public ValueTask HandleAsync(NamelessCommand command, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+    }
+
     /// <summary>Counter-example: a use case that takes six parameters.</summary>
     internal sealed class CrowdedUseCase(object a, object b, object c, object d, object e, object f)
     {

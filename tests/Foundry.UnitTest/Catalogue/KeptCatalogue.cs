@@ -20,6 +20,14 @@ internal sealed class KeptCatalogue : ICatalogueStoreGateway
         kept = microcksStopped ? throw new InvalidOperationException("no pass verifies the catalogue after the last one") : catalogue;
 
     public InternalCatalogue? Read() => kept;
+
+    public Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken)
+    {
+        Write(catalogue);
+        return Task.CompletedTask;
+    }
+
+    public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(Read());
 }
 
 /// <summary>

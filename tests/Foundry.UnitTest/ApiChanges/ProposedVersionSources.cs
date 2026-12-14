@@ -35,6 +35,18 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
     /// <summary>How many times the open pull requests of a repository were listed.</summary>
     public int PullRequestListings { get; private set; }
 
+    /// <summary>How many times Microcks was asked for the text of a contract (the versions in force of the pass, and the audits).</summary>
+    public int ContractTextReads { get; private set; }
+
+    /// <summary>How many times the forge was asked what became of a pull request no longer listed open.</summary>
+    public int OutcomeReads { get; private set; }
+
+    /// <summary>How many times <c>diff.classifier v1</c> was asked to classify two contracts.</summary>
+    public int Classifications { get; private set; }
+
+    /// <summary>Counts one classification of two contracts.</summary>
+    public void Classified() => Classifications++;
+
     public void Bind(TeamBinding binding) => bindings.Add(binding);
 
     public void Import(ImportedApi api, string contract)
@@ -91,8 +103,11 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
 
     public IReadOnlyList<ImportedApi> ImportedApis() => [.. imported];
 
-    public ContractDocument? ContractOf(ApiIdentity api) =>
-        contracts.TryGetValue(api, out var contract) ? new ContractDocument(api.Name.Value + ".yaml", contract) : null;
+    public ContractDocument? ContractOf(ApiIdentity api)
+    {
+        ContractTextReads++;
+        return contracts.TryGetValue(api, out var contract) ? new ContractDocument(api.Name.Value + ".yaml", contract) : null;
+    }
 
     public RepositoryOwners Owners() => new(bindings);
 
@@ -114,15 +129,29 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
             .SelectMany(open => open.Files)];
     }
 
-    public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) =>
-        pullRequests.FirstOrDefault(pullRequest => pullRequest.Repository == repository && pullRequest.Number == number)?.Outcome;
+    public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number)
+    {
+        OutcomeReads++;
+        return pullRequests.FirstOrDefault(pullRequest => pullRequest.Repository == repository && pullRequest.Number == number)?.Outcome;
+    }
 
     public void Write(InternalCatalogue catalogue) => kept = catalogue;
 
     public InternalCatalogue? Read() => kept;
 
+    public Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken)
+    {
+        Write(catalogue);
+        return Task.CompletedTask;
+    }
+
+    public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(Read());
+
     /// <summary>No traffic counted: these scenarios compare versions, not traffic.</summary>
     public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [];
+
+    public ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(CountedUntil(pass));
 
     private ForgePullRequest Numbered(int number) => pullRequests.Single(pullRequest => pullRequest.Number == number);
 
@@ -139,4 +168,14 @@ internal sealed class PassTime : TimeProvider
     public DateTimeOffset Now { get; set; } = new(2026, 12, 9, 9, 50, 0, TimeSpan.Zero);
 
     public override DateTimeOffset GetUtcNow() => Now;
+}
+
+/// <summary>The classifier of the proposed versions, counted: it answers as the real one and tells the sources it was asked.</summary>
+internal sealed class CountedCompatibility(IContractCompatibility classifier, ProposedVersionSources sources) : IContractCompatibility
+{
+    public CatalogueCompatibility Classify(string current, string proposed)
+    {
+        sources.Classified();
+        return classifier.Classify(current, proposed);
+    }
 }

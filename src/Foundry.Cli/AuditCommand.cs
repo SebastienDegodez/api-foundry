@@ -20,7 +20,10 @@ internal sealed class AuditCommand(TextWriter output, CliEnvironment environment
     /// <summary>The words of this command, in the person's language.</summary>
     public MessageBundle Messages => MessageBundle.ForCommandLine(environment.Language(scan.Value(model.AuditLanguage)));
 
-    public int Run(CancellationToken cancellation)
+    /// <summary>The use cases this command calls are synchronous until their own leaves: there is no async call for the token to reach.</summary>
+    public Task<int> RunAsync(CancellationToken cancellation) => Task.FromResult(Run());
+
+    private int Run()
     {
         var contract = scan.Value(model.Contract)!;
         var sarif = scan.Value(model.Sarif);

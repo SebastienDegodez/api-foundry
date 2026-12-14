@@ -180,6 +180,31 @@ public sealed class FileCatalogueStoreTest : IDisposable
         Assert.Single(skipped);
     }
 
+    [Theory]
+    [InlineData("{ not json")]
+    [InlineData("{\"projectedAt\":\"2026-12-09T10:20:00Z\",\"apis\":[{\"name\":\"acme-payments\",\"version\":\"2.3.0\",\"protocol\":\"REST\",\"owner\":{\"knowledge\":\"PERHAPS\",\"teams\":[]}}]}")]
+    public async Task A_document_that_cannot_be_read_counts_as_no_catalogue_and_is_told_by_the_asynchronous_reading(string content)
+    {
+        Directory.CreateDirectory(Path.Combine(directory, ".catalogue"));
+        File.WriteAllText(Path.Combine(directory, ".catalogue", "internal.json"), content);
+
+        Assert.Null(await Store().ReadAsync(TestContext.Current.CancellationToken));
+        Assert.Single(skipped);
+    }
+
+    [Fact]
+    public async Task A_second_asynchronous_reading_without_a_pass_in_between_keeps_the_copy_in_memory()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await Store().WriteAsync(InternalCatalogue.Of([Entry("acme-payments", "2.3.0", ApiOwner.Common(), null)], PassedAt), token);
+        var store = Store();
+
+        var first = await store.ReadAsync(token);
+
+        Assert.NotNull(first);
+        Assert.Same(first, await store.ReadAsync(token));
+    }
+
     [Fact]
     public void A_second_reading_without_a_pass_in_between_does_not_read_the_document_again()
     {
@@ -252,6 +277,31 @@ public sealed class FileCatalogueStoreTest : IDisposable
         Assert.False(ran);
         Assert.Equal(1, passes);
         Assert.True(projection.Alone(() => passes++));
+        Assert.Equal(2, passes);
+    }
+
+    [Fact]
+    public async Task A_replica_that_finds_the_projection_lock_held_skips_its_asynchronous_pass()
+    {
+        var passes = 0;
+        var projection = new CatalogueProjectionLock(directory);
+        Task Counted(CancellationToken stopping)
+        {
+            passes++;
+            return Task.CompletedTask;
+        }
+
+        Assert.True(await projection.AloneAsync(Counted, TestContext.Current.CancellationToken));
+
+        bool ran;
+        using (new FileStream(Path.Combine(directory, ".catalogue", "projection.lock"), FileMode.Open, FileAccess.Write, FileShare.None))
+        {
+            ran = await projection.AloneAsync(Counted, TestContext.Current.CancellationToken);
+        }
+
+        Assert.False(ran);
+        Assert.Equal(1, passes);
+        Assert.True(await projection.AloneAsync(Counted, TestContext.Current.CancellationToken));
         Assert.Equal(2, passes);
     }
 

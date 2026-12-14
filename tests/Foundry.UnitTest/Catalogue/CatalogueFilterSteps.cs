@@ -60,21 +60,30 @@ public sealed partial class CatalogueFilterSteps
     public void MicrocksIsStopped() => store.KeepTheLastPass();
 
     [When(@"^(\S+) choisit le filtre « ([^»]+) »$")]
-    public void APersonChoosesTheFilter(string person, string filter) =>
-        opened = Read(new CatalogueFilter(Scope(filter, teamsOf[person]), null));
+    public async Task APersonChoosesTheFilter(string person, string filter)
+    {
+
+        opened = (await Read(new CatalogueFilter(Scope(filter, teamsOf[person]), null)));
+    }
 
     [When(@"^Karim choisit le filtre « ([^»]+) » et (aucun protocole|le protocole REST)$")]
-    public void KarimChoosesTheFilters(string filter, string protocol) =>
-        opened = Read(new CatalogueFilter(Scope(filter, teamsOf["Karim"]), protocol == "aucun protocole" ? null : ApiProtocol.Rest));
+    public async Task KarimChoosesTheFilters(string filter, string protocol)
+    {
+
+        opened = (await Read(new CatalogueFilter(Scope(filter, teamsOf["Karim"]), protocol == "aucun protocole" ? null : ApiProtocol.Rest)));
+    }
 
     [When(@"^Karim ouvre le catalogue$")]
-    public void KarimOpensTheCatalogue() => opened = Read(new CatalogueFilter(CatalogueScope.All, null));
+    public async Task KarimOpensTheCatalogue()
+    {
+        opened = (await Read(new CatalogueFilter(CatalogueScope.All, null)));
+    }
 
     [When(@"^Karim ouvre le catalogue (7 jours exactement|7 jours et 1 heure) après la dernière vérification$")]
-    public void KarimOpensTheCatalogueLater(string delay)
+    public async Task KarimOpensTheCatalogueLater(string delay)
     {
         clock.Now = PassClock.Now + (delay == "7 jours exactement" ? TimeSpan.FromDays(7) : TimeSpan.FromDays(7) + TimeSpan.FromHours(1));
-        opened = Read(new CatalogueFilter(CatalogueScope.All, null));
+        opened = (await Read(new CatalogueFilter(CatalogueScope.All, null)));
     }
 
     [Then(@"^le catalogue liste (les 4 API|une liste vide|\S+ seule)$")]
@@ -93,7 +102,7 @@ public sealed partial class CatalogueFilterSteps
     [Then(@"^la page (n'est pas|est) marquée « ancienne »$")]
     public void ThePageIsMarkedStale(string marked) => Assert.Equal(marked == "est", Opened().Stale);
 
-    private CatalogueViewModel Read(CatalogueFilter filter) => new ReadCatalogueUseCase(store, threshold, clock).Handle(new ReadCatalogueQuery(filter));
+    private async Task<CatalogueViewModel> Read(CatalogueFilter filter) => (await new ReadCatalogueUseCase(store, threshold, clock).HandleAsync(new ReadCatalogueQuery(filter), TestContext.Current.CancellationToken));
 
     private CatalogueViewModel Opened() => opened ?? throw new InvalidOperationException("the catalogue has not been opened");
 

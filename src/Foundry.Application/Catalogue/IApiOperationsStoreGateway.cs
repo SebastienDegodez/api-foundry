@@ -25,4 +25,13 @@ public interface IApiOperationsStoreGateway
     /// or when they were kept before the counts were (EP-001-S11).
     /// </summary>
     OperationsTraffic? TrafficOf(ApiIdentity api);
+
+    /// <summary>The async twin of <see cref="Write"/>.</summary>
+    Task WriteAsync(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Read"/>.</summary>
+    Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="TrafficOf"/>.</summary>
+    Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken);
 }

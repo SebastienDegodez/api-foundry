@@ -9,7 +9,7 @@ namespace Foundry.Api.Catalogue;
 /// is logged, each of its failures when it gathers several (<see cref="AggregateException"/>), and the next one comes; the shutdown ends the wait. The pages never trigger a pass: they read what the last
 /// one kept.
 /// </summary>
-internal sealed partial class CatalogueProjection(Action pass, TimeSpan interval, TimeProvider clock, ILogger<CatalogueProjection> logger) : BackgroundService
+internal sealed partial class CatalogueProjection(Func<CancellationToken, Task> pass, TimeSpan interval, TimeProvider clock, ILogger<CatalogueProjection> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stopping)
     {
@@ -25,7 +25,7 @@ internal sealed partial class CatalogueProjection(Action pass, TimeSpan interval
         {
             do
             {
-                Project();
+                await ProjectAsync(stopping);
             }
             while (await ticks.WaitForNextTickAsync(stopping));
         }
@@ -36,11 +36,16 @@ internal sealed partial class CatalogueProjection(Action pass, TimeSpan interval
     }
 
     /// <summary>One pass of the projection, as the timer runs it: each failure is logged, never thrown.</summary>
-    internal void Project()
+    internal async Task ProjectAsync(CancellationToken stopping)
     {
         try
         {
-            pass();
+            await pass(stopping);
+        }
+        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+        {
+            // The host is stopping: the pass is not a failure.
+            throw;
         }
         catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException))
         {
