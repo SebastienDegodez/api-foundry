@@ -70,24 +70,22 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
 
     /// <summary>The engine of this executable and model, serving every team space, with <see cref="ConcurrentRuns"/> runs at once and the instance's environment.</summary>
     public CopilotCliEngine(string? command, string? model, TimeSpan timeout)
-        : this(command, model, timeout, ConcurrentRuns, null, EnabledSpaces.Every())
+        : this(new CopilotCliEngineOptions(command, model, timeout), EnabledSpaces.Every())
     {
     }
 
     /// <summary>
-    /// The engine of this executable and model; enabled only when both are given, the executable can be run and the model
-    /// is a model name. A relative executable is resolved from the current folder, not from the empty folder it runs in;
-    /// a bare name is looked for on the <c>PATH</c> of the environment.
+    /// The engine of these settings; enabled only when the executable and the model are given, the executable can be run and
+    /// the model is a model name. A relative executable is resolved from the current folder, not from the empty folder it runs
+    /// in; a bare name is looked for on the <c>PATH</c> of the environment.
     /// </summary>
-    /// <param name="command">The executable, a path or a bare name (<c>foundry.ai.copilot-cli.command</c>).</param>
-    /// <param name="model">The model asked (<c>foundry.ai.copilot-cli.model</c>).</param>
-    /// <param name="timeout">How long a run may take.</param>
-    /// <param name="concurrentRuns">How many runs at once, at least one.</param>
-    /// <param name="environment">The instance's environment, only <see cref="PassedEnvironment"/> of it reaches the process; the process's own by default.</param>
+    /// <param name="options">The executable, the model, the timeout, the concurrent runs and the instance's environment.</param>
     /// <param name="spaces">The team spaces it serves.</param>
     /// <param name="warn">Told why a run gave no answer, never what was asked nor answered; a warning on the standard error by default.</param>
-    public CopilotCliEngine(string? command, string? model, TimeSpan timeout, int concurrentRuns, IReadOnlyDictionary<string, string>? environment, EnabledSpaces spaces, Action<string>? warn = null)
+    public CopilotCliEngine(CopilotCliEngineOptions options, EnabledSpaces spaces, Action<string>? warn = null)
     {
+        ArgumentNullException.ThrowIfNull(options);
+        var (command, model, timeout, concurrentRuns, environment) = options;
         ArgumentNullException.ThrowIfNull(spaces);
         AiTimeouts.Check(timeout, "foundry.ai.copilot-cli.timeout");
         this.environment = Passed(environment ?? CurrentEnvironment());

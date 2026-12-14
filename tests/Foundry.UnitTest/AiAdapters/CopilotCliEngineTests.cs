@@ -88,7 +88,7 @@ public sealed class CopilotCliEngineTests : IDisposable
     {
         OnUnix();
         var environment = new Dictionary<string, string> { ["PATH"] = Environment.GetEnvironmentVariable("PATH")!, ["COPILOT_HOME"] = scripts.Folder };
-        using var engine = new CopilotCliEngine(scripts.Path("marksItsEnd"), "gpt-4.1", Timeout, 1, environment, EnabledSpaces.Every(), Warn);
+        using var engine = new CopilotCliEngine(new CopilotCliEngineOptions(scripts.Path("marksItsEnd"), "gpt-4.1", Timeout, 1, environment), EnabledSpaces.Every(), Warn);
         using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         var asked = engine.FillAsync(Question(Price), caller.Token).AsTask();
@@ -105,7 +105,7 @@ public sealed class CopilotCliEngineTests : IDisposable
     {
         OnUnix();
         CopilotCliEngine? engine = null;
-        engine = new CopilotCliEngine(scripts.Path("answers"), "gpt-4.1", Timeout, 2, null, EnabledSpaces.Every(), Warn) { AfterShutdownCheck = () => engine!.Dispose() };
+        engine = new CopilotCliEngine(new CopilotCliEngineOptions(scripts.Path("answers"), "gpt-4.1", Timeout, 2, null), EnabledSpaces.Every(), Warn) { AfterShutdownCheck = () => engine!.Dispose() };
 
         Assert.Null(await engine.FillAsync(Question(Price), TestContext.Current.CancellationToken));
     }
@@ -268,11 +268,11 @@ public sealed class CopilotCliEngineTests : IDisposable
     public async Task FindsABareExecutableNameOnThePath()
     {
         OnUnix();
-        var onPath = new CopilotCliEngine("answers", "gpt-4.1", Timeout, 1, new Dictionary<string, string> { ["PATH"] = "/nonexistent" + Path.PathSeparator + scripts.Folder }, EnabledSpaces.Every(), Warn);
+        var onPath = new CopilotCliEngine(new CopilotCliEngineOptions("answers", "gpt-4.1", Timeout, 1, new Dictionary<string, string> { ["PATH"] = "/nonexistent" + Path.PathSeparator + scripts.Folder }), EnabledSpaces.Every(), Warn);
 
         Assert.Equal(["copilot-cli gpt-4.1"], Described(onPath));
         Assert.Equal("12.50", (await onPath.FillAsync(Question(Price), TestContext.Current.CancellationToken))?.Replies[0].Value);
-        Assert.Empty(new CopilotCliEngine("answers", "gpt-4.1", Timeout, 1, new Dictionary<string, string>(), EnabledSpaces.Every(), Warn).Enabled());
+        Assert.Empty(new CopilotCliEngine(new CopilotCliEngineOptions("answers", "gpt-4.1", Timeout, 1, new Dictionary<string, string>()), EnabledSpaces.Every(), Warn).Enabled());
     }
 
     [Fact]
@@ -292,7 +292,7 @@ public sealed class CopilotCliEngineTests : IDisposable
     {
         OnUnix();
         var spaces = EnabledSpaces.Only([new TeamSpaceId("payments-team")]);
-        var engine = new CopilotCliEngine(scripts.Path("answers"), "gpt-4.1", Timeout, 1, null, spaces, Warn);
+        var engine = new CopilotCliEngine(new CopilotCliEngineOptions(scripts.Path("answers"), "gpt-4.1", Timeout, 1, null), spaces, Warn);
 
         var enabled = Assert.Single(engine.Enabled());
 
@@ -322,7 +322,7 @@ public sealed class CopilotCliEngineTests : IDisposable
             ["AWS_SECRET_ACCESS_KEY"] = "key",
         };
 
-        var names = (await new CopilotCliEngine(scripts.Path("environment"), "gpt-4.1", Timeout, 1, instance, EnabledSpaces.Every(), Warn)
+        var names = (await new CopilotCliEngine(new CopilotCliEngineOptions(scripts.Path("environment"), "gpt-4.1", Timeout, 1, instance), EnabledSpaces.Every(), Warn)
             .FillAsync(Question(Name), TestContext.Current.CancellationToken))?.Replies[0].Value ?? throw new InvalidOperationException("no answer");
 
         var passed = names.Replace("\"", "", StringComparison.Ordinal).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
@@ -339,7 +339,7 @@ public sealed class CopilotCliEngineTests : IDisposable
     {
         OnUnix();
         var environment = new Dictionary<string, string> { ["PATH"] = Environment.GetEnvironmentVariable("PATH")!, ["COPILOT_HOME"] = scripts.Folder };
-        using var one = new CopilotCliEngine(scripts.Path("holds"), "gpt-4.1", TimeSpan.FromMinutes(2), 1, environment, EnabledSpaces.Every(), Warn);
+        using var one = new CopilotCliEngine(new CopilotCliEngineOptions(scripts.Path("holds"), "gpt-4.1", TimeSpan.FromMinutes(2), 1, environment), EnabledSpaces.Every(), Warn);
         var first = Task.Run(async () => await one.FillAsync(Question(Price), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         await Marked(Path.Combine(scripts.Folder, "started"));
 
@@ -355,7 +355,7 @@ public sealed class CopilotCliEngineTests : IDisposable
     public async Task AProcessThatKeepsWritingAfterItsParentEndedIsNoAnswerPastTheDeadline()
     {
         OnUnix();
-        using var one = new CopilotCliEngine(scripts.Path("drips"), "gpt-4.1", TimeSpan.FromSeconds(3), 1, null, EnabledSpaces.Every(), Warn);
+        using var one = new CopilotCliEngine(new CopilotCliEngineOptions(scripts.Path("drips"), "gpt-4.1", TimeSpan.FromSeconds(3), 1, null), EnabledSpaces.Every(), Warn);
 
         Assert.Null(await one.FillAsync(Question(Price), TestContext.Current.CancellationToken));
         Assert.Contains(warnings, warning => warning.Contains("did not answer in time", StringComparison.Ordinal));
@@ -388,7 +388,7 @@ public sealed class CopilotCliEngineTests : IDisposable
     public async Task NeitherWaitsForNorHoldsARunForAProcessThatEscapedItHoldingItsOutput()
     {
         OnUnix();
-        using var one = new CopilotCliEngine(scripts.Path("escapes"), "gpt-4.1", TimeSpan.FromSeconds(30), 1, null, EnabledSpaces.Every(), Warn);
+        using var one = new CopilotCliEngine(new CopilotCliEngineOptions(scripts.Path("escapes"), "gpt-4.1", TimeSpan.FromSeconds(30), 1, null), EnabledSpaces.Every(), Warn);
         var started = Stopwatch.StartNew();
 
         var first = await one.FillAsync(Question(Price), TestContext.Current.CancellationToken);
@@ -406,7 +406,7 @@ public sealed class CopilotCliEngineTests : IDisposable
         OnUnix();
         var relative = Path.GetRelativePath(Directory.GetCurrentDirectory(), scripts.Path("answers"));
 
-        var answer = await new CopilotCliEngine(relative, "gpt-4.1", Timeout, 1, null, EnabledSpaces.Every(), Warn).FillAsync(Question(Price), TestContext.Current.CancellationToken);
+        var answer = await new CopilotCliEngine(new CopilotCliEngineOptions(relative, "gpt-4.1", Timeout, 1, null), EnabledSpaces.Every(), Warn).FillAsync(Question(Price), TestContext.Current.CancellationToken);
 
         Assert.Equal("12.50", answer?.Replies[0].Value);
     }
@@ -414,7 +414,7 @@ public sealed class CopilotCliEngineTests : IDisposable
     private static AiQuestion Question(params AskedField[] fields) => new(Copilot, [.. fields]);
 
     private CopilotCliEngine Engine(string script, TimeSpan timeout) =>
-        new(scripts.Path(script), "gpt-4.1", timeout, 2, null, EnabledSpaces.Every(), Warn);
+        new(new CopilotCliEngineOptions(scripts.Path(script), "gpt-4.1", timeout, 2, null), EnabledSpaces.Every(), Warn);
 
     private void Warn(string warning)
     {

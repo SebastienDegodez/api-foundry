@@ -23,7 +23,7 @@ public sealed class InstanceAiEnginesTests : IDisposable
         using var engines = new InstanceAiEngines(
         [
             new CopilotCliEngine(scripts.Path("answers"), "gpt-4.1", TimeSpan.FromSeconds(60)),
-            new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, EnabledSpaces.Every(), TimeSpan.FromSeconds(5), 1, _ => { }),
+            new OpenAiCompatibleEngine(new OpenAiEngineOptions(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, TimeSpan.FromSeconds(5), 1), EnabledSpaces.Every(), _ => { }),
         ]);
 
         Assert.Equal([Copilot, OpenAi], engines.Enabled().Select(enabled => enabled.Provider));
@@ -39,7 +39,7 @@ public sealed class InstanceAiEnginesTests : IDisposable
         using var engines = new InstanceAiEngines(
         [
             new CopilotCliEngine(scripts.Path("answers"), "gpt-4.1", TimeSpan.FromSeconds(60)),
-            new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, EnabledSpaces.Every(), TimeSpan.FromSeconds(5), 1, _ => { }),
+            new OpenAiCompatibleEngine(new OpenAiEngineOptions(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, TimeSpan.FromSeconds(5), 1), EnabledSpaces.Every(), _ => { }),
         ]);
 
         Assert.Equal("gpt-4.1", (await engines.FillAsync(new AiQuestion(Copilot, [Price]), TestContext.Current.CancellationToken))?.Model);

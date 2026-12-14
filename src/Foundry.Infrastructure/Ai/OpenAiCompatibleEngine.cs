@@ -56,27 +56,25 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
     private readonly CancellationTokenSource shutdown = new();
 
     /// <summary>The engine of this endpoint and model, with its key file if any, serving these team spaces; refused when the settings are not usable.</summary>
-    /// <param name="url">The base URL of the endpoint (<c>foundry.ai.openai.url</c>).</param>
-    /// <param name="model">The model asked (<c>foundry.ai.openai.model</c>).</param>
-    /// <param name="keyFile">The file holding the key, if the endpoint needs one (<c>foundry.ai.openai.key-path</c>).</param>
+    /// <param name="options">The endpoint, the model, the key file, the timeout and the concurrent calls.</param>
     /// <param name="spaces">The team spaces it serves.</param>
-    /// <param name="timeout">How long a call, its body included, may take.</param>
-    /// <param name="concurrentCalls">How many calls run at once, at least one.</param>
     /// <param name="warn">Told why a call gave no answer, never what was asked nor answered; a warning on the standard error by default.</param>
-    public OpenAiCompatibleEngine(Uri url, string? model, string? keyFile, EnabledSpaces spaces, TimeSpan timeout, int concurrentCalls, Action<string>? warn = null)
-        : this(url, model, keyFile, spaces, timeout, concurrentCalls, warn, null)
+    public OpenAiCompatibleEngine(OpenAiEngineOptions options, EnabledSpaces spaces, Action<string>? warn = null)
+        : this(options, spaces, warn, null)
     {
     }
 
     /// <summary>As the public one, reading the key with this reader (the tests' way to stand for a mount that stops answering).</summary>
-    internal OpenAiCompatibleEngine(Uri url, string? model, string? keyFile, EnabledSpaces spaces, TimeSpan timeout, int concurrentCalls, Action<string>? warn, Func<string, Action<string>, string?>? keyReader)
+    internal OpenAiCompatibleEngine(OpenAiEngineOptions options, EnabledSpaces spaces, Action<string>? warn, Func<string, Action<string>, string?>? keyReader)
     {
+        ArgumentNullException.ThrowIfNull(options);
+        var (url, model, keyFile, timeout, concurrentCalls) = options;
         this.keyReader = keyReader ?? Key;
         ArgumentNullException.ThrowIfNull(spaces);
         var checkedUrl = Checked(url, keyFile is not null);
         if (model is null || !ModelName().IsMatch(model))
         {
-            throw new ArgumentException("foundry.ai.openai.model must name a model: " + model, nameof(model));
+            throw new ArgumentException("foundry.ai.openai.model must name a model: " + model, nameof(options));
         }
 
         AiTimeouts.Check(timeout, "foundry.ai.openai.timeout");
@@ -85,7 +83,7 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         this.keyFile = keyFile;
         if (keyFile is not null && !StoreFiles.IsRegularFile(keyFile))
         {
-            throw new ArgumentException("foundry.ai.openai.key-path names no readable key: " + keyFile, nameof(keyFile));
+            throw new ArgumentException("foundry.ai.openai.key-path names no readable key: " + keyFile, nameof(options));
         }
 
         engine = new EnabledEngine(Provider, model, spaces, new EngineConnection(checkedUrl.OriginalString, keyFile ?? string.Empty));

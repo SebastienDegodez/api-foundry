@@ -20,8 +20,6 @@ internal static class UseCaseKnownGaps
     public static readonly string[] ConstructorsOverSixParameters =
     [
         "Foundry.Application.Proposal.OpenPullRequestUseCase",
-        "Foundry.Infrastructure.Ai.CopilotCliEngine",
-        "Foundry.Infrastructure.Ai.OpenAiCompatibleEngine",
     ];
 
     /// <summary>The published shared code that still uses a feature folder (a prefix: the type and its nested types).</summary>
