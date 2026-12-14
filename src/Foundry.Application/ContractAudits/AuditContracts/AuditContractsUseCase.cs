@@ -36,9 +36,11 @@ public sealed class AuditContractsUseCase(
         var answered = Answered(contracts).ToList();
         if (answered.Count > 0)
         {
-            using var budget = WriteBudget.After(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
             foreach (var source in answered)
             {
+                // Each replace waits as long as the store may for its lock, so that neither the stop nor the other replace cuts it half way.
+                using var budget = new WriteBudget(WriteBudget.StoreWrite);
                 await audits.ReplaceAsync(
                     teamSpaceId, source, source == SourceKind.Git ? contracts.Repository : null, [.. audited.Where(audit => audit.Source() == source)], budget.Token);
             }
