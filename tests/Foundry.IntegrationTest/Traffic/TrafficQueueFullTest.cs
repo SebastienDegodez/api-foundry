@@ -37,7 +37,7 @@ public sealed class TrafficQueueFullTest(OtlpHost host)
         }
         finally
         {
-            Empty();
+            await Empty();
         }
 
         Assert.Equal(200, (int)(await ExportAsync(host, PaymentsToken, session)).StatusCode);
@@ -78,7 +78,7 @@ public sealed class TrafficQueueFullTest(OtlpHost host)
         }
         finally
         {
-            Empty();
+            await Empty();
         }
     }
 
@@ -97,10 +97,10 @@ public sealed class TrafficQueueFullTest(OtlpHost host)
         }
     }
 
-    private void Empty()
+    private async Task Empty()
     {
         var keep = host.Service<KeepQueuedTracesUseCase>();
-        while (keep.Keep() is not null)
+        while (await keep.KeepAsync(TestContext.Current.CancellationToken) is not null)
         {
             Thread.SpinWait(1);
         }

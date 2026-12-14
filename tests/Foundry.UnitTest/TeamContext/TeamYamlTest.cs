@@ -140,6 +140,30 @@ public sealed class TeamYamlTest
         }
     }
 
+    [Fact]
+    public async Task The_async_read_gives_the_root_and_refuses_a_missing_file_an_oversize_one_and_bytes_that_are_not_utf8()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        var file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(file, "traffic:\n  enabled: false\n");
+            Assert.False((await TeamYaml.ReadFirstDocumentAsync(file, cancellation)).Field("traffic").Field("enabled").Boolean());
+
+            File.WriteAllText(file, "x: '" + new string('a', TeamYaml.MostCharacters) + "'\n");
+            await Assert.ThrowsAsync<IOException>(() => TeamYaml.ReadFirstDocumentAsync(file, cancellation));
+
+            File.WriteAllBytes(file, [.. "x: "u8, 0xC3, 0x28, (byte)'\n']);
+            await Assert.ThrowsAsync<IOException>(() => TeamYaml.ReadFirstDocumentAsync(file, cancellation));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+
+        await Assert.ThrowsAsync<FileNotFoundException>(() => TeamYaml.ReadFirstDocumentAsync(file, cancellation));
+    }
+
     private static YamlNode? Read(string text) => TeamYaml.ReadFirstDocument(new StringReader(text));
 
     private static YamlNode? Traffic(string text) => Read(text).Field("traffic");

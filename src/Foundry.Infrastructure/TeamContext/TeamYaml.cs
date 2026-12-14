@@ -61,6 +61,44 @@ internal static class TeamYaml
     }
 
     /// <summary>
+    /// The async twin of <see cref="ReadFirstDocument(string, bool)"/>: the same root, the same refusals. The file is read
+    /// asynchronously, only up to one character past <see cref="MostCharacters"/> (what the bound counts), then parsed by
+    /// the same bounded reader, so that a file the sync read parses is parsed the same way.
+    /// </summary>
+    public static async Task<YamlNode?> ReadFirstDocumentAsync(string file, CancellationToken cancellationToken, bool uniqueKeys = false)
+    {
+        try
+        {
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, bufferSize: 4096, useAsync: true);
+            using var reader = new StreamReader(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true));
+            var fetched = await FetchAsync(reader, cancellationToken);
+            return ReadFirstDocument(new StringReader(fetched), uniqueKeys);
+        }
+        catch (UnauthorizedAccessException denied)
+        {
+            throw new IOException(denied.Message, denied);
+        }
+        catch (DecoderFallbackException notUtf8)
+        {
+            throw new IOException("Not a UTF-8 YAML file", notUtf8);
+        }
+    }
+
+    /// <summary>The text read asynchronously, until it passes the bound by one character (or the file ends).</summary>
+    private static async Task<string> FetchAsync(TextReader text, CancellationToken cancellationToken)
+    {
+        var fetched = new StringBuilder();
+        var block = new char[4096];
+        int count;
+        while (fetched.Length <= MostCharacters && (count = await text.ReadAsync(block.AsMemory(), cancellationToken)) > 0)
+        {
+            fetched.Append(block, 0, count);
+        }
+
+        return fetched.ToString();
+    }
+
+    /// <summary>
     /// The node the parser is at, read with what it holds. Aliases are refused (no team file needs them; resolved, they
     /// make cycles and exponential trees), and so is a mapping key that is not a scalar.
     /// </summary>

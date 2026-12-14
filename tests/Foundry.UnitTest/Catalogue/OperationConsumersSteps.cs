@@ -126,14 +126,14 @@ public sealed partial class OperationConsumersSteps
     /// (« amount = 4999 et iban = … ») is the body of each request.
     /// </summary>
     [Given("^le " + Day + " à " + Time + @", la recette reçoit ([\d ]+) appels de (\S+) dont les spans clients portent le service ([^\s,]+)$")]
-    public void CallsWithClientSpans(string day, string time, string calls, string operation, string caller) =>
+    public Task CallsWithClientSpans(string day, string time, string calls, string operation, string caller) =>
         CallsWithClientSpansCarrying(day, time, calls, operation, caller, string.Empty);
 
     [Given("^le " + Day + " à " + Time + @", la recette reçoit ([\d ]+) appels de (\S+) dont les spans clients portent le service ([^\s,]+), dont le corps porte (.+)$")]
-    public void CallsWithClientSpansCarrying(string day, string time, string calls, string operation, string caller, string body)
+    public Task CallsWithClientSpansCarrying(string day, string time, string calls, string operation, string caller, string body)
     {
         var request = Body(body);
-        foundry.Receive(At(day, time), Team(), Enumerable.Range(0, Number(calls)).SelectMany(_ =>
+        return foundry.Receive(At(day, time), Team(), Enumerable.Range(0, Number(calls)).SelectMany(_ =>
         {
             var trace = NextTrace();
             var client = "c" + trace[17..];
@@ -152,13 +152,13 @@ public sealed partial class OperationConsumersSteps
     }
 
     [Given("^le " + Day + " à " + Time + @", la recette reçoit (\d+) appels de (\S+) sans span client, dont l'en-tête Foundry-Caller porte (\S+)$")]
-    public void CallsWithTheCallerHeader(string day, string time, int calls, string operation, string caller) =>
+    public Task CallsWithTheCallerHeader(string day, string time, int calls, string operation, string caller) =>
         foundry.Receive(At(day, time), Team(), Enumerable.Range(0, calls).Select(_ =>
             Server(operation, NextTrace(), string.Empty, new Dictionary<string, string> { [CallerHeader] = caller })));
 
     /// <summary>Calls neither a client span nor the header names the caller of; only their address tells where they came from.</summary>
     [Given("^le " + Day + " à " + Time + @", la recette reçoit (\d+) appels de (\S+) sans span client ni en-tête Foundry-Caller, venus de l'adresse (\S+)$")]
-    public void CallsOfNoNamedCaller(string day, string time, int calls, string operation, string address) =>
+    public Task CallsOfNoNamedCaller(string day, string time, int calls, string operation, string address) =>
         foundry.Receive(At(day, time), Team(), Enumerable.Range(0, calls).Select(_ =>
             Server(operation, NextTrace(), string.Empty, new Dictionary<string, string>
             {
@@ -183,10 +183,10 @@ public sealed partial class OperationConsumersSteps
 
     /// <summary>The replica counts every ten minutes until the pass, then the pass of the catalogue reads the counts.</summary>
     [Given("^la passe du catalogue le " + Day + " à " + Time + "$")]
-    public void ThePassOfTheCatalogue(string day, string time)
+    public async Task ThePassOfTheCatalogue(string day, string time)
     {
         var at = At(day, time);
-        foundry.AdvanceTo(at);
+        await foundry.AdvanceTo(at);
         passClock.Now = at;
         readClock.Now = at;
         project.Handle(new ProjectCatalogueCommand());

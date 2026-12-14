@@ -110,7 +110,6 @@ internal static class UseCaseKnownGaps
     /// <summary>The source files that default a cancellation token (<c>CancellationToken.None</c>, a parameter <c>= default</c>), measured.</summary>
     public static readonly string[] DefaultingACancellationToken =
     [
-        "Foundry.Api/Traffic/OtlpReceiver.cs",
         "Foundry.Infrastructure/Ai/OpenAiCompatibleEngine.cs",
     ];
 }

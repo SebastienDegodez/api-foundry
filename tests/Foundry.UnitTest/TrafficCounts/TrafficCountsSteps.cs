@@ -83,10 +83,10 @@ public sealed partial class TrafficCountsSteps
     }
 
     [Given(@"^(\d+) appels de recette « ([^»]+) » du flux « ([^»]+) » reçus le (\S+) à (\S+)$")]
-    public void LegacyCalls(int calls, string operation, string flow, string day, string time)
+    public Task LegacyCalls(int calls, string operation, string flow, string day, string time)
     {
         var space = operation.IndexOf(' ', StringComparison.Ordinal);
-        foundry.Receive(
+        return foundry.Receive(
             At(day, time), PaymentsTeam, flow,
             Enumerable.Repeat(new ServerCall(operation[..space], operation[(space + 1)..], 200, string.Empty, string.Empty), calls));
     }
@@ -102,7 +102,7 @@ public sealed partial class TrafficCountsSteps
     }
 
     [Given(@"^(\d[\d ]*) appels de recette à refunds\.create d'acme-payments sur (\d+) jours, le dernier reçu le (\S+) à (\S+), reason présent dans (\d[\d ]*), (\d+) appels enfreignant une règle classée cassante$")]
-    public void RefundsCalls(string total, int days, string day, string time, string withReason, int breaking, DataTable received)
+    public async Task RefundsCalls(string total, int days, string day, string time, string withReason, int breaking, DataTable received)
     {
         var rows = received.Rows.Select(row => new ReceivedCalls(
             DateTimeOffset.ParseExact(row["reçus le"], "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal),
@@ -119,38 +119,38 @@ public sealed partial class TrafficCountsSteps
         {
             var reason = row.Reason.Length == 0 ? string.Empty : ",\"reason\":\"" + row.Reason + "\"";
             var body = "{\"paymentId\":\"" + row.Payment + "\"" + reason + ",\"amount\":" + row.Amount + "}";
-            foundry.Receive(row.At, PaymentsTeam, service, Enumerable.Repeat(Call(Refunds, body, string.Empty), row.Calls));
+            await foundry.Receive(row.At, PaymentsTeam, service, Enumerable.Repeat(Call(Refunds, body, string.Empty), row.Calls));
         }
     }
 
     [Given(@"^Foundry, arrêté proprement le (\S+) à (\S+), moins de (\d+) minutes après (?:ce dernier|cet) appel, a redémarré \(même version\)$")]
-    public void FoundryStoppedCleanlyThenRestarted(string day, string time, int minutes)
+    public async Task FoundryStoppedCleanlyThenRestarted(string day, string time, int minutes)
     {
         var stopped = At(day, time);
         Assert.InRange(stopped - lastCall, TimeSpan.Zero, TimeSpan.FromMinutes(minutes));
-        foundry.Restart(stopped);
+        await foundry.Restart(stopped);
     }
 
     [Given(@"^un appel de recette à refunds\.create, reçu le (\S+) à (\S+), portant paymentId (\S+), amount (\d+) \(centimes\) et l'IBAN (.+)$")]
-    public void ARefundCarryingValues(string day, string time, string payment, int amount, string iban)
+    public Task ARefundCarryingValues(string day, string time, string payment, int amount, string iban)
     {
         lastCall = At(day, time);
         var request = "{\"paymentId\":\"" + payment + "\",\"amount\":" + amount.ToString(CultureInfo.InvariantCulture) + ",\"iban\":\"" + iban + "\"}";
         var response = "{\"paymentId\":\"" + payment + "\",\"amount\":" + amount.ToString(CultureInfo.InvariantCulture) + "}";
         carried = [iban, iban.Replace(" ", string.Empty, StringComparison.Ordinal), request, response];
-        foundry.Receive(lastCall, PaymentsTeam, service, [Call(Refunds, request, response)]);
+        return foundry.Receive(lastCall, PaymentsTeam, service, [Call(Refunds, request, response)]);
     }
 
     [Given(@"^payments\.capture sans aucun appel de recette sur les (\d+) jours$")]
-    public void NoCaptureCall(int days) => foundry.AdvanceTo(foundry.Clock.Now + TimeSpan.FromDays(days));
+    public Task NoCaptureCall(int days) => foundry.AdvanceTo(foundry.Clock.Now + TimeSpan.FromDays(days));
 
     [Given(@"^Foundry a redémarré \(même version\) depuis$")]
-    public void FoundryRestarted() => foundry.Restart(foundry.Clock.Now);
+    public Task FoundryRestarted() => foundry.Restart(foundry.Clock.Now);
 
     [When(@"^Inès ouvre l'espace d'équipe de payments-team le (\S+) à (\S+)$")]
-    public void InesOpensTheTeamSpaceAt(string day, string time)
+    public async Task InesOpensTheTeamSpaceAt(string day, string time)
     {
-        foundry.AdvanceTo(At(day, time));
+        await foundry.AdvanceTo(At(day, time));
         InesOpensTheTeamSpace();
     }
 

@@ -13,21 +13,21 @@ public sealed class InMemoryExchangeLogTest
     private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-12-03T14:02:00Z", System.Globalization.CultureInfo.InvariantCulture);
 
     [Fact]
-    public void Keeps_each_team_space_apart_forgets_the_oldest_beyond_its_limit_and_before_a_retention()
+    public async Task Keeps_each_team_space_apart_forgets_the_oldest_beyond_its_limit_and_before_a_retention()
     {
         var log = new InMemoryExchangeLog(2, 1_000, 10_000);
-        log.Append(Payments, Received(Now.AddSeconds(-30), 1, []));
-        log.Append(Payments, Received(Now.AddSeconds(-20), 2, []));
-        log.Append(Payments, Received(Now.AddSeconds(-10), 3, []));
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(-30), 1, []), TestContext.Current.CancellationToken);
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(-20), 2, []), TestContext.Current.CancellationToken);
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(-10), 3, []), TestContext.Current.CancellationToken);
 
-        Assert.Equal(5, log.History(Payments).IgnoredCount());
-        log.ForgetBefore(Payments, Now.AddSeconds(-15));
-        Assert.Equal(3, log.History(Payments).IgnoredCount());
-        Assert.Null(log.History(Claims).LastReceivedAt());
-        log.ForgetBefore(Claims, Now);
-        Assert.Equal([Payments], log.TeamSpaces());
-        log.ForgetBefore(Payments, Now);
-        Assert.Empty(log.TeamSpaces());
+        Assert.Equal(5, (await log.HistoryAsync(Payments, TestContext.Current.CancellationToken)).IgnoredCount());
+        await log.ForgetBeforeAsync(Payments, Now.AddSeconds(-15), TestContext.Current.CancellationToken);
+        Assert.Equal(3, (await log.HistoryAsync(Payments, TestContext.Current.CancellationToken)).IgnoredCount());
+        Assert.Null((await log.HistoryAsync(Claims, TestContext.Current.CancellationToken)).LastReceivedAt());
+        await log.ForgetBeforeAsync(Claims, Now, TestContext.Current.CancellationToken);
+        Assert.Equal([Payments], await log.TeamSpacesAsync(TestContext.Current.CancellationToken));
+        await log.ForgetBeforeAsync(Payments, Now, TestContext.Current.CancellationToken);
+        Assert.Empty(await log.TeamSpacesAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -50,103 +50,103 @@ public sealed class InMemoryExchangeLogTest
     }
 
     [Fact]
-    public void Tiny_exchanges_cost_what_holds_them_so_a_team_space_cannot_keep_countless_ones()
+    public async Task Tiny_exchanges_cost_what_holds_them_so_a_team_space_cannot_keep_countless_ones()
     {
         var log = new InMemoryExchangeLog(1_000, 5_000, 1_000_000);
         for (var second = 0; second < 20; second++)
         {
-            log.Append(Payments, Received(Now.AddSeconds(second), 1, [Exchange(string.Empty)]));
+            await log.AppendAsync(Payments, Received(Now.AddSeconds(second), 1, [Exchange(string.Empty)]), TestContext.Current.CancellationToken);
         }
 
-        Assert.Equal(9, log.History(Payments).IgnoredCount());
+        Assert.Equal(9, (await log.HistoryAsync(Payments, TestContext.Current.CancellationToken)).IgnoredCount());
     }
 
     [Fact]
-    public void Forgets_the_oldest_past_its_characters_but_keeps_the_last_reception_alone()
+    public async Task Forgets_the_oldest_past_its_characters_but_keeps_the_last_reception_alone()
     {
         var log = new InMemoryExchangeLog(10, 1_200, 10_000);
-        log.Append(Payments, Received(Now.AddSeconds(-30), 1, [Exchange("{}")]));
-        log.Append(Payments, Received(Now.AddSeconds(-20), 2, [Exchange("{}")]));
-        Assert.Equal(3, log.History(Payments).IgnoredCount());
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(-30), 1, [Exchange("{}")]), TestContext.Current.CancellationToken);
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(-20), 2, [Exchange("{}")]), TestContext.Current.CancellationToken);
+        Assert.Equal(3, (await log.HistoryAsync(Payments, TestContext.Current.CancellationToken)).IgnoredCount());
 
-        log.Append(Payments, Received(Now.AddSeconds(-10), 4, [Exchange("{}")]));
-        Assert.Equal(6, log.History(Payments).IgnoredCount());
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(-10), 4, [Exchange("{}")]), TestContext.Current.CancellationToken);
+        Assert.Equal(6, (await log.HistoryAsync(Payments, TestContext.Current.CancellationToken)).IgnoredCount());
 
-        log.Append(Payments, Received(Now, 8, [Exchange(new string('x', 1_000))]));
-        Assert.Equal(8, log.History(Payments).IgnoredCount());
-        log.ForgetBefore(Payments, Now.AddSeconds(-1));
-        log.Append(Payments, Received(Now, 16, [Exchange("{}")]));
-        Assert.Equal(16, log.History(Payments).IgnoredCount());
+        await log.AppendAsync(Payments, Received(Now, 8, [Exchange(new string('x', 1_000))]), TestContext.Current.CancellationToken);
+        Assert.Equal(8, (await log.HistoryAsync(Payments, TestContext.Current.CancellationToken)).IgnoredCount());
+        await log.ForgetBeforeAsync(Payments, Now.AddSeconds(-1), TestContext.Current.CancellationToken);
+        await log.AppendAsync(Payments, Received(Now, 16, [Exchange("{}")]), TestContext.Current.CancellationToken);
+        Assert.Equal(16, (await log.HistoryAsync(Payments, TestContext.Current.CancellationToken)).IgnoredCount());
     }
 
     [Fact]
-    public void Forgets_the_oldest_reception_of_the_replica_past_the_characters_of_all_team_spaces()
+    public async Task Forgets_the_oldest_reception_of_the_replica_past_the_characters_of_all_team_spaces()
     {
         var log = new InMemoryExchangeLog(10, 10_000, 1_700);
-        log.Append(Payments, Received(Now.AddSeconds(-30), 1, [Exchange("{}")]));
-        log.Append(Claims, Received(Now.AddSeconds(-20), 2, [Exchange("{}")]));
-        log.Append(Payments, Received(Now.AddSeconds(-10), 4, [Exchange("{}")]));
-        Assert.Equal(5, log.History(Payments).IgnoredCount());
-        Assert.Equal(2, log.History(Claims).IgnoredCount());
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(-30), 1, [Exchange("{}")]), TestContext.Current.CancellationToken);
+        await log.AppendAsync(Claims, Received(Now.AddSeconds(-20), 2, [Exchange("{}")]), TestContext.Current.CancellationToken);
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(-10), 4, [Exchange("{}")]), TestContext.Current.CancellationToken);
+        Assert.Equal(5, (await log.HistoryAsync(Payments, TestContext.Current.CancellationToken)).IgnoredCount());
+        Assert.Equal(2, (await log.HistoryAsync(Claims, TestContext.Current.CancellationToken)).IgnoredCount());
 
-        log.Append(Payments, Received(Now, 8, [Exchange("{}")]));
-        Assert.Equal([Payments, Claims], log.TeamSpaces().ToHashSet());
-        Assert.Equal(12, log.History(Payments).IgnoredCount());
-        Assert.Equal(2, log.History(Claims).IgnoredCount());
+        await log.AppendAsync(Payments, Received(Now, 8, [Exchange("{}")]), TestContext.Current.CancellationToken);
+        Assert.Equal([Payments, Claims], (await log.TeamSpacesAsync(TestContext.Current.CancellationToken)).ToHashSet());
+        Assert.Equal(12, (await log.HistoryAsync(Payments, TestContext.Current.CancellationToken)).IgnoredCount());
+        Assert.Equal(2, (await log.HistoryAsync(Claims, TestContext.Current.CancellationToken)).IgnoredCount());
 
-        log.Append(Claims, Received(Now.AddSeconds(10), 16, [Exchange(new string('x', 2_000))]));
-        Assert.Equal([Claims], log.TeamSpaces());
-        Assert.Equal(16, log.History(Claims).IgnoredCount());
+        await log.AppendAsync(Claims, Received(Now.AddSeconds(10), 16, [Exchange(new string('x', 2_000))]), TestContext.Current.CancellationToken);
+        Assert.Equal([Claims], await log.TeamSpacesAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(16, (await log.HistoryAsync(Claims, TestContext.Current.CancellationToken)).IgnoredCount());
 
-        log.ForgetBefore(Claims, Now.AddSeconds(20));
-        log.Append(Payments, Received(Now.AddSeconds(20), 32, [Exchange("{}")]));
-        log.Append(Claims, Received(Now.AddSeconds(30), 64, [Exchange("{}")]));
-        log.Append(Payments, Received(Now.AddSeconds(40), 128, [Exchange("{}")]));
-        Assert.Equal(160, log.History(Payments).IgnoredCount());
-        Assert.Equal(64, log.History(Claims).IgnoredCount());
+        await log.ForgetBeforeAsync(Claims, Now.AddSeconds(20), TestContext.Current.CancellationToken);
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(20), 32, [Exchange("{}")]), TestContext.Current.CancellationToken);
+        await log.AppendAsync(Claims, Received(Now.AddSeconds(30), 64, [Exchange("{}")]), TestContext.Current.CancellationToken);
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(40), 128, [Exchange("{}")]), TestContext.Current.CancellationToken);
+        Assert.Equal(160, (await log.HistoryAsync(Payments, TestContext.Current.CancellationToken)).IgnoredCount());
+        Assert.Equal(64, (await log.HistoryAsync(Claims, TestContext.Current.CancellationToken)).IgnoredCount());
     }
 
     [Fact]
-    public void Its_traffic_is_complete_since_the_first_reception_though_a_retention_forgets_it()
+    public async Task Its_traffic_is_complete_since_the_first_reception_though_a_retention_forgets_it()
     {
         var log = new InMemoryExchangeLog(10, 10_000, 100_000);
-        Assert.Null(log.CompleteSince(Payments));
-        log.Append(Payments, Received(Now.AddSeconds(-30), 0, []));
-        log.Append(Payments, Received(Now.AddSeconds(-10), 0, []));
-        log.ForgetBefore(Payments, Now.AddSeconds(-20));
+        Assert.Null(await log.CompleteSinceAsync(Payments, TestContext.Current.CancellationToken));
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(-30), 0, []), TestContext.Current.CancellationToken);
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(-10), 0, []), TestContext.Current.CancellationToken);
+        await log.ForgetBeforeAsync(Payments, Now.AddSeconds(-20), TestContext.Current.CancellationToken);
 
-        Assert.Equal(Now.AddSeconds(-30), log.CompleteSince(Payments));
-        Assert.Null(log.CompleteSince(Claims));
+        Assert.Equal(Now.AddSeconds(-30), await log.CompleteSinceAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Null(await log.CompleteSinceAsync(Claims, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void Once_a_bound_made_it_forget_a_reception_its_traffic_is_complete_only_since_the_oldest_kept()
+    public async Task Once_a_bound_made_it_forget_a_reception_its_traffic_is_complete_only_since_the_oldest_kept()
     {
         var log = new InMemoryExchangeLog(2, 10_000, 100_000);
-        log.Append(Payments, Received(Now.AddSeconds(-30), 0, []));
-        log.Append(Payments, Received(Now.AddSeconds(-20), 0, []));
-        Assert.Equal(Now.AddSeconds(-30), log.CompleteSince(Payments));
-        log.Append(Payments, Received(Now.AddSeconds(-10), 0, []));
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(-30), 0, []), TestContext.Current.CancellationToken);
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(-20), 0, []), TestContext.Current.CancellationToken);
+        Assert.Equal(Now.AddSeconds(-30), await log.CompleteSinceAsync(Payments, TestContext.Current.CancellationToken));
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(-10), 0, []), TestContext.Current.CancellationToken);
 
-        Assert.Equal(Now.AddSeconds(-20), log.CompleteSince(Payments));
+        Assert.Equal(Now.AddSeconds(-20), await log.CompleteSinceAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void When_another_team_space_makes_the_replica_forget_a_reception_its_traffic_is_complete_only_since_the_oldest_kept()
+    public async Task When_another_team_space_makes_the_replica_forget_a_reception_its_traffic_is_complete_only_since_the_oldest_kept()
     {
         var log = new InMemoryExchangeLog(10, 10_000, 1_700);
-        log.Append(Payments, Received(Now.AddSeconds(-30), 0, [Exchange("{}")]));
-        log.Append(Payments, Received(Now.AddSeconds(-20), 0, [Exchange("{}")]));
-        log.Append(Claims, Received(Now.AddSeconds(-10), 0, [Exchange("{}")]));
-        Assert.Equal(Now.AddSeconds(-30), log.CompleteSince(Payments));
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(-30), 0, [Exchange("{}")]), TestContext.Current.CancellationToken);
+        await log.AppendAsync(Payments, Received(Now.AddSeconds(-20), 0, [Exchange("{}")]), TestContext.Current.CancellationToken);
+        await log.AppendAsync(Claims, Received(Now.AddSeconds(-10), 0, [Exchange("{}")]), TestContext.Current.CancellationToken);
+        Assert.Equal(Now.AddSeconds(-30), await log.CompleteSinceAsync(Payments, TestContext.Current.CancellationToken));
 
-        log.Append(Claims, Received(Now, 0, [Exchange("{}")]));
+        await log.AppendAsync(Claims, Received(Now, 0, [Exchange("{}")]), TestContext.Current.CancellationToken);
 
-        Assert.Equal(Now.AddSeconds(-20), log.CompleteSince(Payments));
-        Assert.Equal(Now.AddSeconds(-10), log.CompleteSince(Claims));
-        log.Append(Claims, Received(Now.AddSeconds(10), 0, [Exchange("{}")]));
-        Assert.Equal([Claims], log.TeamSpaces());
-        Assert.Null(log.CompleteSince(Payments));
+        Assert.Equal(Now.AddSeconds(-20), await log.CompleteSinceAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Equal(Now.AddSeconds(-10), await log.CompleteSinceAsync(Claims, TestContext.Current.CancellationToken));
+        await log.AppendAsync(Claims, Received(Now.AddSeconds(10), 0, [Exchange("{}")]), TestContext.Current.CancellationToken);
+        Assert.Equal([Claims], await log.TeamSpacesAsync(TestContext.Current.CancellationToken));
+        Assert.Null(await log.CompleteSinceAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     private static Exchange Exchange(string body) =>

@@ -19,15 +19,17 @@ public sealed class IngestTracesUseCase(ITrafficTokensGateway tokens, ITeamTraff
     /// Receives the export whose payload, in its encoding, these bytes hold: the receiver bounds them. The payload is
     /// read only once the token and the team space's reception are checked, so that a refused export is never inflated.
     /// </summary>
-    public QueuedTraces Ingest(string? token, TraceEncoding encoding, Func<ReadOnlyMemory<byte>> payload)
+    public async ValueTask<QueuedTraces> IngestAsync(string? token, TraceEncoding encoding, Func<ReadOnlyMemory<byte>> payload, CancellationToken cancellationToken)
     {
-        var teamSpace = TeamSpaceOf(token);
-        if (!settings.ReceptionOf(teamSpace).Receives())
+        var teamSpace = await TeamSpaceOfAsync(token, cancellationToken);
+        var reception = await settings.ReceptionOfAsync(teamSpace, cancellationToken);
+        if (!reception.Receives())
         {
             throw new TrafficReceptionSwitchedOffException(teamSpace);
         }
 
-        var traces = new QueuedTraces(teamSpace, new Spans(reader.Spans(encoding, payload())));
+        var spans = await reader.SpansAsync(encoding, payload(), cancellationToken);
+        var traces = new QueuedTraces(teamSpace, new Spans(spans));
         if (!queue.Offer(traces))
         {
             throw new TrafficQueueFullException();
@@ -36,8 +38,8 @@ public sealed class IngestTracesUseCase(ITrafficTokensGateway tokens, ITeamTraff
         return traces;
     }
 
-    private TeamSpaceId TeamSpaceOf(string? token) =>
-        (Issued(token) is { } issued ? tokens.TeamSpaceOf(issued) : null) ?? throw new TrafficTokenRefusedException();
+    private async ValueTask<TeamSpaceId> TeamSpaceOfAsync(string? token, CancellationToken cancellationToken) =>
+        (Issued(token) is { } issued ? await tokens.TeamSpaceOfAsync(issued, cancellationToken) : null) ?? throw new TrafficTokenRefusedException();
 
     private static TrafficToken? Issued(string? token)
     {

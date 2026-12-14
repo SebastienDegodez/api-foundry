@@ -41,11 +41,11 @@ internal static class PaymentsCounting
     }
 
     /// <summary>refunds-svc receives that many refunds of that body at that moment.</summary>
-    public static void ReceiveRefunds(this CountingFoundry foundry, DateTimeOffset at, int calls, string body) =>
+    public static Task ReceiveRefunds(this CountingFoundry foundry, DateTimeOffset at, int calls, string body) =>
         foundry.Receive(at, PaymentsTeam, Service, Enumerable.Repeat(new ReplicaTraffic.ServerCall("POST", "/refunds", 201, body, string.Empty), calls));
 
     /// <summary>refunds-svc receives that many refunds of that body at that moment, each answered with these response headers.</summary>
-    public static void ReceiveRefunds(this CountingFoundry foundry, DateTimeOffset at, int calls, string body, IReadOnlyList<string> headers) =>
+    public static Task ReceiveRefunds(this CountingFoundry foundry, DateTimeOffset at, int calls, string body, IReadOnlyList<string> headers) =>
         foundry.Receive(at, PaymentsTeam, Service, Enumerable.Repeat(new ReplicaTraffic.ServerCall("POST", "/refunds", 201, body, string.Empty, headers), calls));
 
     /// <summary>What the team space shows of refunds.create of that version of acme-payments.</summary>

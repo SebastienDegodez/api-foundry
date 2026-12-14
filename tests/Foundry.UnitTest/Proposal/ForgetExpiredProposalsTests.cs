@@ -180,6 +180,12 @@ public sealed class ForgetExpiredProposalsTests
 
     private sealed class TeamRetentions : ITeamTrafficSettingsGateway
     {
+        public ValueTask<TrafficSettings> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(SettingsOf(teamSpaceId));
+
+        public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ReceptionOf(teamSpaceId));
+
         private readonly Dictionary<TeamSpaceId, int> days = [];
         private readonly Dictionary<TeamSpaceId, string> unreadable = [];
 

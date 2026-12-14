@@ -12,15 +12,16 @@ namespace Foundry.Application.Traffic;
 /// </summary>
 public sealed class KeepQueuedTracesUseCase(ITrafficQueue queue, ITeamTrafficSettingsGateway settings, IExchangeLog log, TimeProvider clock)
 {
-    public KeptTraces? Keep() => queue.Next() is { } traces ? Kept(traces) : null;
+    public async ValueTask<KeptTraces?> KeepAsync(CancellationToken cancellationToken) =>
+        queue.Next() is { } traces ? await KeptAsync(traces, cancellationToken) : null;
 
-    private KeptTraces Kept(QueuedTraces traces)
+    private async ValueTask<KeptTraces> KeptAsync(QueuedTraces traces, CancellationToken cancellationToken)
     {
-        var teamSettings = settings.SettingsOf(traces.TeamSpaceId);
+        var teamSettings = await settings.SettingsOfAsync(traces.TeamSpaceId, cancellationToken);
         var reception = traces.Spans.Receive(teamSettings.Bodies);
         var now = clock.GetUtcNow();
-        log.Append(traces.TeamSpaceId, new ReceivedTraffic(now, reception));
-        log.ForgetBefore(traces.TeamSpaceId, teamSettings.Retention.OldestKept(now));
+        await log.AppendAsync(traces.TeamSpaceId, new ReceivedTraffic(now, reception), cancellationToken);
+        await log.ForgetBeforeAsync(traces.TeamSpaceId, teamSettings.Retention.OldestKept(now), cancellationToken);
         return new KeptTraces(traces, new ReceptionReport(
             reception.Exchanges.Count, reception.Ignored.Count, reception.Exchanges.IncompleteCount));
     }

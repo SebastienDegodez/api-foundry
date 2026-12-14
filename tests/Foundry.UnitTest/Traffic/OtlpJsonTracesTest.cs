@@ -14,10 +14,10 @@ public sealed class OtlpJsonTracesTest
     private readonly OtlpTraces reader = new();
 
     [Fact]
-    public void The_recorded_session_in_json_gives_the_spans_its_protobuf_gives()
+    public async Task The_recorded_session_in_json_gives_the_spans_its_protobuf_gives()
     {
-        var json = reader.Spans(TraceEncoding.Json, Encoding.UTF8.GetBytes(OtlpProtobufTracesTest.PastrySession.Json()));
-        var protobuf = reader.Spans(TraceEncoding.Protobuf, OtlpProtobufTracesTest.PastrySession.Payload());
+        var json = await reader.SpansAsync(TraceEncoding.Json, Encoding.UTF8.GetBytes(OtlpProtobufTracesTest.PastrySession.Json()), TestContext.Current.CancellationToken);
+        var protobuf = await reader.SpansAsync(TraceEncoding.Protobuf, OtlpProtobufTracesTest.PastrySession.Payload(), TestContext.Current.CancellationToken);
 
         Assert.Equal(protobuf, json);
         Assert.Equal(
@@ -26,9 +26,9 @@ public sealed class OtlpJsonTracesTest
     }
 
     [Fact]
-    public void Writes_scalars_as_text_joins_arrays_and_leaves_out_nested_values_and_unknown_fields()
+    public async Task Writes_scalars_as_text_joins_arrays_and_leaves_out_nested_values_and_unknown_fields()
     {
-        var span = Only("""
+        var span = await Only("""
             {"resourceSpans":[{"resource":{"attributes":[]},"unknown":{"deep":[1,2,{"x":null}]},
              "scopeSpans":[{"scope":{"name":"tomcat"},"spans":[{"traceId":"4bf92f3577b34da6a3ce929d0e0e4700",
               "kind":"SPAN_KIND_SERVER","flags":1,"attributes":[
@@ -66,7 +66,7 @@ public sealed class OtlpJsonTracesTest
     }
 
     [Fact]
-    public void Keeps_the_trace_id_text_in_place_of_a_senders_own_attribute_and_leaves_out_any_other_value()
+    public async Task Keeps_the_trace_id_text_in_place_of_a_senders_own_attribute_and_leaves_out_any_other_value()
     {
         const string attributes = """
             {"key":"http.request.method","value":{"stringValue":"GET"}},
@@ -82,7 +82,7 @@ public sealed class OtlpJsonTracesTest
              {"kind":2,"attributes":[{{attributes}}]}]}]}]}
             """;
 
-        var read = reader.Spans(TraceEncoding.Json, Encoding.UTF8.GetBytes(spans));
+        var read = await reader.SpansAsync(TraceEncoding.Json, Encoding.UTF8.GetBytes(spans), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             ["4bf92f3577b34da6a3ce929d0e0e4736", null, null, null],
@@ -90,7 +90,7 @@ public sealed class OtlpJsonTracesTest
     }
 
     [Fact]
-    public void Keeps_the_span_id_and_the_parent_span_id_text_in_place_of_a_senders_own_attributes()
+    public async Task Keeps_the_span_id_and_the_parent_span_id_text_in_place_of_a_senders_own_attributes()
     {
         const string server = """
             {"key":"http.request.method","value":{"stringValue":"GET"}},
@@ -111,7 +111,7 @@ public sealed class OtlpJsonTracesTest
               {"kind":2,{{{trace}}},"attributes":[{{{server}}}]}]}]}]}
             """;
 
-        var read = reader.Spans(TraceEncoding.Json, Encoding.UTF8.GetBytes(spans));
+        var read = await reader.SpansAsync(TraceEncoding.Json, Encoding.UTF8.GetBytes(spans), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             ["checkout-service", null, null],
@@ -119,23 +119,28 @@ public sealed class OtlpJsonTracesTest
     }
 
     [Fact]
-    public void Reads_the_kind_as_its_number_or_its_name_and_any_other_as_unspecified()
+    public async Task Reads_the_kind_as_its_number_or_its_name_and_any_other_as_unspecified()
     {
-        var kinds = Enumerable.Range(0, 7).Select(kind => Only("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"kind\":" + kind + "}]}]}]}").Kind);
+        var kinds = new List<SpanKind>();
+        foreach (var kind in Enumerable.Range(0, 7))
+        {
+            kinds.Add((await Only("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"kind\":" + kind + "}]}]}]}")).Kind);
+        }
+
 
         Assert.Equal(
             [SpanKind.Unspecified, SpanKind.Internal, SpanKind.Server, SpanKind.Client, SpanKind.Producer, SpanKind.Consumer, SpanKind.Unspecified],
             kinds);
-        Assert.Equal(SpanKind.Consumer, Only("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"kind\":\"SPAN_KIND_CONSUMER\"}]}]}]}").Kind);
-        Assert.Equal(SpanKind.Unspecified, Only("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"kind\":\"SERVER\"}]}]}]}").Kind);
+        Assert.Equal(SpanKind.Consumer, (await Only("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"kind\":\"SPAN_KIND_CONSUMER\"}]}]}]}")).Kind);
+        Assert.Equal(SpanKind.Unspecified, (await Only("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"kind\":\"SERVER\"}]}]}]}")).Kind);
     }
 
     [Fact]
-    public void An_empty_export_or_null_lists_hold_no_span()
+    public async Task An_empty_export_or_null_lists_hold_no_span()
     {
-        Assert.Empty(Spans("{}"));
-        Assert.Empty(Spans("{\"resourceSpans\":null}"));
-        Assert.Empty(Spans("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[]}]}]}"));
+        Assert.Empty(await Spans("{}"));
+        Assert.Empty(await Spans("{\"resourceSpans\":null}"));
+        Assert.Empty(await Spans("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[]}]}]}"));
     }
 
     [Theory]
@@ -151,45 +156,45 @@ public sealed class OtlpJsonTracesTest
     [InlineData("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"attributes\":[{\"key\":\"k\",\"value\":{\"doubleValue\":\"many\"}}]}]}]}]}")]
     [InlineData("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"attributes\":[{\"key\":\"k\",\"value\":{\"stringValue\":5}}]}]}]}]}")]
     [InlineData("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"kind\":2")]
-    public void Refuses_what_is_not_an_otlp_json_export(string payload) =>
-        Assert.Throws<TracesNotReadableException>(() => Spans(payload));
+    public async Task Refuses_what_is_not_an_otlp_json_export(string payload) =>
+        await Assert.ThrowsAsync<TracesNotReadableException>(() => Spans(payload));
 
     [Fact]
-    public void Refuses_a_nesting_deeper_than_its_bound()
+    public async Task Refuses_a_nesting_deeper_than_its_bound()
     {
         var deep = new string('[', OtlpJsonTraces.MostNesting) + new string(']', OtlpJsonTraces.MostNesting);
 
-        Assert.Throws<TracesNotReadableException>(() => Spans("{\"resourceSpans\":[{\"scopeSpans\":[{\"other\":" + deep + "}]}]}"));
+        await Assert.ThrowsAsync<TracesNotReadableException>(() => Spans("{\"resourceSpans\":[{\"scopeSpans\":[{\"other\":" + deep + "}]}]}"));
     }
 
     [Fact]
-    public void Refuses_more_spans_than_its_bytes_allow()
+    public async Task Refuses_more_spans_than_its_bytes_allow()
     {
         var tiny = string.Join(",", Enumerable.Repeat("{}", OtlpProtobufTraces.Least + 500));
 
-        Assert.Throws<TracesTooLargeException>(() => Spans("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[" + tiny + "]}]}]}"));
+        await Assert.ThrowsAsync<TracesTooLargeException>(() => Spans("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[" + tiny + "]}]}]}"));
     }
 
     [Fact]
-    public void Refuses_more_attributes_than_its_bytes_allow_array_elements_counted()
+    public async Task Refuses_more_attributes_than_its_bytes_allow_array_elements_counted()
     {
         var tiny = string.Join(",", Enumerable.Repeat("{}", 2 * OtlpProtobufTraces.Least));
 
-        Assert.Throws<TracesTooLargeException>(() => Spans(
+        await Assert.ThrowsAsync<TracesTooLargeException>(() => Spans(
             "{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"attributes\":[{\"key\":\"k\","
             + "\"value\":{\"arrayValue\":{\"values\":[" + tiny + "]}}}]}]}]}]}"));
     }
 
     [Fact]
-    public void Reads_as_many_spans_as_their_bytes_allow()
+    public async Task Reads_as_many_spans_as_their_bytes_allow()
     {
         var spans = string.Join(",", Enumerable.Repeat("{\"kind\":2}", OtlpProtobufTraces.Least));
 
-        Assert.Equal(OtlpProtobufTraces.Least, Spans("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[" + spans + "]}]}]}").Count);
+        Assert.Equal(OtlpProtobufTraces.Least, (await Spans("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[" + spans + "]}]}]}")).Count);
     }
 
     [Fact]
-    public void Each_span_takes_the_service_name_of_its_resource_whatever_the_order_of_its_fields()
+    public async Task Each_span_takes_the_service_name_of_its_resource_whatever_the_order_of_its_fields()
     {
         static string Span(string more) =>
             "{\"kind\":2,\"attributes\":[{\"key\":\"http.request.method\",\"value\":{\"stringValue\":\"GET\"}},"
@@ -203,31 +208,31 @@ public sealed class OtlpJsonTracesTest
 
         Assert.Equal(
             ["orders-svc", "own-svc", "-"],
-            new Spans(Spans(json)).Receive(BodyAttributes.Standard()).Exchanges.All.Select(exchange => exchange.Flow.Service?.Value ?? "-"));
+            new Spans(await Spans(json)).Receive(BodyAttributes.Standard()).Exchanges.All.Select(exchange => exchange.Flow.Service?.Value ?? "-"));
     }
 
     [Theory]
     [InlineData("\"a\\ud83d\"")]
     [InlineData("\"a\u00e9\"", false)]
-    public void Refuses_a_string_that_is_no_unicode_text(string value, bool refused = true)
+    public async Task Refuses_a_string_that_is_no_unicode_text(string value, bool refused = true)
     {
         var json = "{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"attributes\":[{\"key\":\"k\",\"value\":{\"stringValue\":" + value + "}}]}]}]}]}";
 
         if (refused)
         {
-            Assert.Throws<TracesNotReadableException>(() => Spans(json));
+            await Assert.ThrowsAsync<TracesNotReadableException>(() => Spans(json));
         }
         else
         {
-            Assert.Single(Spans(json));
+            Assert.Single(await Spans(json));
         }
     }
 
     [Fact]
-    public void Refuses_a_string_that_is_no_utf8()
+    public async Task Refuses_a_string_that_is_no_utf8()
     {
-        Assert.Throws<TracesNotReadableException>(() => reader.Spans(TraceEncoding.Json, Attribute("{\"stringValue\":\"a", [0xC0, 0x80], "b\"}")));
-        Assert.Throws<TracesNotReadableException>(() => reader.Spans(TraceEncoding.Json, Attribute("{\"stringValue\":\"a", [0xED, 0xA0, 0x80], "\"}")));
+        await Assert.ThrowsAsync<TracesNotReadableException>(() => reader.SpansAsync(TraceEncoding.Json, Attribute("{\"stringValue\":\"a", [0xC0, 0x80], "b\"}"), TestContext.Current.CancellationToken).AsTask());
+        await Assert.ThrowsAsync<TracesNotReadableException>(() => reader.SpansAsync(TraceEncoding.Json, Attribute("{\"stringValue\":\"a", [0xED, 0xA0, 0x80], "\"}"), TestContext.Current.CancellationToken).AsTask());
     }
 
     [Theory]
@@ -236,39 +241,39 @@ public sealed class OtlpJsonTracesTest
     [InlineData("1e21", "1E+21")]
     [InlineData("\"NaN\"", "NaN")]
     [InlineData("\"-Infinity\"", "-Infinity")]
-    public void Writes_a_double_as_its_shortest_round_trip_text(string number, string text) =>
+    public async Task Writes_a_double_as_its_shortest_round_trip_text(string number, string text) =>
         Assert.Equal(
             new SpanAttributes(new Dictionary<string, string> { ["k"] = text }),
-            Only("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"attributes\":[{\"key\":\"k\",\"value\":{\"doubleValue\":"
-                + number + "}}]}]}]}]}").Attributes);
+            (await Only("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"attributes\":[{\"key\":\"k\",\"value\":{\"doubleValue\":"
+                + number + "}}]}]}]}]}")).Attributes);
 
     [Fact]
-    public void Bounds_a_field_name()
+    public async Task Bounds_a_field_name()
     {
         string Named(string name) => "{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"" + name + "\":1}]}]}]}";
 
-        Assert.Single(Spans(Named(new string('n', OtlpJsonTraces.LongestName))));
-        Assert.Throws<TracesNotReadableException>(() => Spans(Named(new string('n', OtlpJsonTraces.LongestName + 1))));
+        Assert.Single(await Spans(Named(new string('n', OtlpJsonTraces.LongestName))));
+        await Assert.ThrowsAsync<TracesNotReadableException>(() => Spans(Named(new string('n', OtlpJsonTraces.LongestName + 1))));
     }
 
     [Fact]
-    public void A_root_null_holds_no_span_and_reads_with_a_byte_order_mark() =>
-        Assert.Empty(reader.Spans(TraceEncoding.Json, new byte[] { 0xEF, 0xBB, 0xBF, (byte)'n', (byte)'u', (byte)'l', (byte)'l' }));
+    public async Task A_root_null_holds_no_span_and_reads_with_a_byte_order_mark() =>
+        Assert.Empty(await reader.SpansAsync(TraceEncoding.Json, new byte[] { 0xEF, 0xBB, 0xBF, (byte)'n', (byte)'u', (byte)'l', (byte)'l' }, TestContext.Current.CancellationToken));
 
     [Theory]
     [InlineData("null garbage")]
     [InlineData("nullgarbage")]
     [InlineData("{} {}")]
-    public void Refuses_what_follows_the_export(string json) =>
-        Assert.Throws<TracesNotReadableException>(() => Spans(json));
+    public async Task Refuses_what_follows_the_export(string json) =>
+        await Assert.ThrowsAsync<TracesNotReadableException>(() => Spans(json));
 
     private static byte[] Attribute(string before, byte[] raw, string after) =>
         [.. Encoding.UTF8.GetBytes("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"attributes\":[{\"key\":\"k\",\"value\":" + before), .. raw,
             .. Encoding.UTF8.GetBytes(after + "}]}]}]}]}")];
 
-    private Span OnlyOf(byte[] json) => Assert.Single(reader.Spans(TraceEncoding.Json, json));
+    private async Task<Span> OnlyOf(byte[] json) => Assert.Single(await reader.SpansAsync(TraceEncoding.Json, json, TestContext.Current.CancellationToken));
 
-    private IReadOnlyList<Span> Spans(string json) => reader.Spans(TraceEncoding.Json, Encoding.UTF8.GetBytes(json));
+    private async Task<IReadOnlyList<Span>> Spans(string json) => await reader.SpansAsync(TraceEncoding.Json, Encoding.UTF8.GetBytes(json), TestContext.Current.CancellationToken);
 
-    private Span Only(string json) => Assert.Single(Spans(json));
+    private async Task<Span> Only(string json) => Assert.Single(await Spans(json));
 }

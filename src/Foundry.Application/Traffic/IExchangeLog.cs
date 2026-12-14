@@ -26,4 +26,20 @@ public interface IExchangeLog
 
     /// <summary>The team spaces it keeps traffic for.</summary>
     IReadOnlySet<TeamSpaceId> TeamSpaces();
+
+    /// <summary>The async twin of <see cref="Append"/>.</summary>
+    ValueTask AppendAsync(TeamSpaceId teamSpaceId, ReceivedTraffic traffic, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="History"/>.</summary>
+    ValueTask<TrafficHistory> HistoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="ForgetBefore"/>.</summary>
+    ValueTask ForgetBeforeAsync(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="CompleteSince"/>; by default, the sync answer, which every adapter keeps pure.</summary>
+    ValueTask<DateTimeOffset?> CompleteSinceAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(CompleteSince(teamSpaceId));
+
+    /// <summary>The async twin of <see cref="TeamSpaces"/>.</summary>
+    ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken);
 }

@@ -13,6 +13,24 @@ namespace Foundry.UnitTest.TrafficCounts;
 /// </summary>
 internal sealed class ReplicaTraffic(TimeProvider clock) : IExchangeLog
 {
+    public ValueTask AppendAsync(TeamSpaceId teamSpaceId, ReceivedTraffic traffic, CancellationToken cancellationToken)
+    {
+        Append(teamSpaceId, traffic);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<TrafficHistory> HistoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(History(teamSpaceId));
+
+    public ValueTask ForgetBeforeAsync(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept, CancellationToken cancellationToken)
+    {
+        ForgetBefore(teamSpaceId, oldestKept);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult(TeamSpaces());
+
     private readonly Dictionary<TeamSpaceId, List<ReceivedTraffic>> log = [];
     private int traces;
 

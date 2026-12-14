@@ -25,8 +25,8 @@ internal static class TrafficEndpoints
         // The OTLP address a team's Collector exports to, as the Sources screen shows it: Foundry's own for this deployment.
         var endpoint = FoundrySettings.Text(configuration, "foundry.otlp.endpoint") ?? "https://foundry.example.com:4318";
         var traffic = api.MapGroup("/traffic");
-        traffic.MapGet("", (HttpContext context, CallerTeamSpace caller, SummarizeTrafficReceptionUseCase summarize) =>
-            TrafficView.Of(summarize.Summarize(caller.Of(context)), endpoint));
+        traffic.MapGet("", async (HttpContext context, CallerTeamSpace caller, SummarizeTrafficReceptionUseCase summarize, CancellationToken cancellation) =>
+            TrafficView.Of(await summarize.SummarizeAsync(caller.Of(context), cancellation), endpoint));
         traffic.MapGet("/exchanges", (HttpContext context, CallerTeamSpace caller, ListObservedExchangesUseCase exchanges) =>
             exchanges.List(caller.Of(context)));
         traffic.MapGet("/bindings", (HttpContext context, CallerTeamSpace caller, BindTrafficFlowsUseCase bind) =>

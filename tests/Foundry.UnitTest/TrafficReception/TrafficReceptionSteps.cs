@@ -57,7 +57,7 @@ public sealed class TrafficReceptionSteps
     private readonly ProposeTrafficExamplesUseCase proposeTrafficExamples;
     private readonly RetrieveProposalUseCase retrieveProposal;
     private ReceptionReport? report;
-    private Action? refusedExport;
+    private Func<Task>? refusedExport;
     private Action? refusedOpening;
     private ProposalReviewViewModel? proposal;
     private IReadOnlyList<ApiTrafficCandidates>? openedCandidates;
@@ -87,21 +87,21 @@ public sealed class TrafficReceptionSteps
         traffic.Configure(PaymentsTeam, new TrafficSettings(BodyAttributes.WithAliases([], [alias]), RetentionPeriod.DefaultPeriod()));
 
     [When(@"^le Collector de payments-team exporte avec le jeton « (\S+) » une lecture de Millefeuille : « GET /pastry/Millefeuille », statut (-?\d+), en-tête de réponse « content-type: (\S+) », corps de réponse « (.*) »$")]
-    public void TheCollectorExportsAMillefeuilleRead(string token, int status, string contentType, string body)
+    public async Task TheCollectorExportsAMillefeuilleRead(string token, int status, string contentType, string body)
     {
         var payload = traffic.Payload([ObservedSpans.HttpServer(Millefeuille, status,
             new Dictionary<string, string> { ["http.response.header.content-type"] = contentType }, ResponseBody, body)]);
-        ingestTraces.Ingest(token, TraceEncoding.Protobuf, () => payload);
-        report = (keepQueuedTraces.Keep() ?? throw new InvalidOperationException("Nothing queued")).Report;
+        await ingestTraces.IngestAsync(token, TraceEncoding.Protobuf, () => payload, TestContext.Current.CancellationToken);
+        report = (await KeepAsync()).Report;
     }
 
     [When(@"^le Collector de payments-team exporte (-?\d+) spans HTTP serveur et (-?\d+) spans de requête base de données$")]
-    public void TheCollectorExportsServerAndDatabaseSpans(int servers, int queries) =>
-        report = Export([.. Enumerable.Range(0, servers).Select(_ => ObservedSpans.MillefeuilleRead()),
+    public async Task TheCollectorExportsServerAndDatabaseSpans(int servers, int queries) =>
+        report = await Export([.. Enumerable.Range(0, servers).Select(_ => ObservedSpans.MillefeuilleRead()),
             .. Enumerable.Range(0, queries).Select(_ => ObservedSpans.DatabaseQuery())]);
 
     [When(@"^le Collector de payments-team exporte (-?\d+) spans HTTP serveur « GET /pastry/Millefeuille », dont (-?\d+) portent sous « (\S+) » le corps « (.*) » et (-?\d+) aucun corps$")]
-    public void TheCollectorExportsSpansWithAndWithoutBody(int servers, int withBody, string alias, string body, int withoutBody)
+    public async Task TheCollectorExportsSpansWithAndWithoutBody(int servers, int withBody, string alias, string body, int withoutBody)
     {
         var noHeader = new Dictionary<string, string>();
         List<Span> spans =
@@ -110,26 +110,26 @@ public sealed class TrafficReceptionSteps
             .. Enumerable.Range(0, withoutBody).Select(_ => ObservedSpans.HttpServer(Millefeuille, 200, noHeader, alias, null)),
         ];
         Assert.Equal(servers, spans.Count);
-        report = Export(spans);
+        report = await Export(spans);
     }
 
     [When(@"^un Collector exporte avec le jeton « (\S+) » une lecture de Millefeuille$")]
     public void ACollectorExportsWithAnUnknownToken(string token)
     {
         var payload = traffic.Payload([ObservedSpans.MillefeuilleRead()]);
-        refusedExport = () => ingestTraces.Ingest(token, TraceEncoding.Protobuf, () => payload);
+        refusedExport = () => ingestTraces.IngestAsync(token, TraceEncoding.Protobuf, () => payload, TestContext.Current.CancellationToken).AsTask();
     }
 
     [Given(@"^payments-team a reçu (-?\d+) lectures de Millefeuille il y a (-?\d+) jours$")]
-    public void PaymentsTeamReceivedReadsDaysAgo(int reads, int days)
+    public async Task PaymentsTeamReceivedReadsDaysAgo(int reads, int days)
     {
         traffic.TravelTo(InMemoryTraffic.Now - TimeSpan.FromDays(days));
-        Export([.. Enumerable.Range(0, reads).Select(_ => ObservedSpans.MillefeuilleRead())]);
+        await Export([.. Enumerable.Range(0, reads).Select(_ => ObservedSpans.MillefeuilleRead())]);
         traffic.TravelTo(InMemoryTraffic.Now);
     }
 
     [Given(@"^payments-team a reçu ces échanges, chacun avec l'en-tête de requête « (\S+): (.*)» :$")]
-    public void PaymentsTeamReceivedTheseExchanges(string header, string value, DataTable exchanges) =>
+    public Task PaymentsTeamReceivedTheseExchanges(string header, string value, DataTable exchanges) =>
         Export([.. exchanges.Rows.Select(row => ObservedSpans.HttpServer(row["requête"], int.Parse(row["statut"], System.Globalization.CultureInfo.InvariantCulture),
             new Dictionary<string, string>
             {
@@ -167,10 +167,10 @@ public sealed class TrafficReceptionSteps
         Assert.Equal(count, ExchangesOf(PaymentsTeam).Count(exchange => exchange.ResponseBody == body));
 
     [Then(@"^le rapport de réception compte (-?\d+) échange incomplet$")]
-    public void TheReceptionReportCountsIncomplete(int incomplete)
+    public async Task TheReceptionReportCountsIncomplete(int incomplete)
     {
         Assert.Equal(incomplete, Report.Incomplete);
-        Assert.Equal(incomplete, Summary().Incomplete);
+        Assert.Equal(incomplete, (await Summary()).Incomplete);
     }
 
     [Then(@"^le journal de payments-team ne garde plus les lectures d'il y a (-?\d+) jours$")]
@@ -182,20 +182,20 @@ public sealed class TrafficReceptionSteps
     }
 
     [When(@"Foundry oublie le trafic expiré, sans nouvel export")]
-    public void FoundryForgetsExpiredTraffic() => forgetExpiredTraffic.Forget();
+    public Task FoundryForgetsExpiredTraffic() => forgetExpiredTraffic.ForgetAsync(TestContext.Current.CancellationToken).AsTask();
 
     [Then(@"^le journal de payments-team ne garde que les (-?\d+) lectures d'hier$")]
     public void TheLogKeepsOnlyYesterday(int reads) =>
         Assert.Equal((reads, 1), (traffic.History(PaymentsTeam).Exchanges().Count, traffic.TeamSpaces().Count));
 
     [Then(@"l'export est refusé pour jeton inconnu")]
-    public void TheExportIsRefused() =>
-        Assert.Throws<TrafficTokenRefusedException>(refusedExport ?? throw new InvalidOperationException("No export"));
+    public Task TheExportIsRefused() =>
+        Assert.ThrowsAsync<TrafficTokenRefusedException>(refusedExport ?? throw new InvalidOperationException("No export"));
 
     [Then(@"^le rapport de réception de payments-team compte (-?\d+) échanges, (-?\d+) spans ignorés et une rétention de (-?\d+) jours$")]
-    public void TheSummaryCounts(int exchanges, int ignored, int days)
+    public async Task TheSummaryCounts(int exchanges, int ignored, int days)
     {
-        var summary = Summary();
+        var summary = await Summary();
         Assert.Equal((exchanges, ignored, (long)days, InMemoryTraffic.Now.ToUnixTimeSeconds()),
             (summary.Exchanges, summary.IgnoredSpans, summary.RetentionDays, summary.LastReceivedAt?.ToUnixTimeSeconds()));
         Assert.Equal("fdy_••••••••3f2a", summary.MaskedToken);
@@ -326,14 +326,17 @@ public sealed class TrafficReceptionSteps
     private static RestContract PastryContract() =>
         ContractMother.RestContract("API Pastry 2.0", [new OperationKey("GET /pastry"), new OperationKey("GET /pastry/{name}")]);
 
-    private ReceptionReport Export(IReadOnlyList<Span> spans)
+    private async Task<ReceptionReport> Export(IReadOnlyList<Span> spans)
     {
         var payload = traffic.Payload(spans);
-        ingestTraces.Ingest(Token, TraceEncoding.Protobuf, () => payload);
-        return (keepQueuedTraces.Keep() ?? throw new InvalidOperationException("Nothing queued")).Report;
+        await ingestTraces.IngestAsync(Token, TraceEncoding.Protobuf, () => payload, TestContext.Current.CancellationToken);
+        return (await KeepAsync()).Report;
     }
+
+    private async Task<KeptTraces> KeepAsync() =>
+        await keepQueuedTraces.KeepAsync(TestContext.Current.CancellationToken) ?? throw new InvalidOperationException("Nothing queued");
 
     private IReadOnlyList<ObservedExchange> ExchangesOf(TeamSpaceId teamSpaceId) => listObservedExchanges.List(teamSpaceId);
 
-    private TrafficReceptionSummaryViewModel Summary() => summarizeReception.Summarize(PaymentsTeam);
+    private Task<TrafficReceptionSummaryViewModel> Summary() => summarizeReception.SummarizeAsync(PaymentsTeam, TestContext.Current.CancellationToken).AsTask();
 }
