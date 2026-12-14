@@ -25,6 +25,7 @@ var checks = new (string Name, Func<Task> Run)[]
     ("Foundry stores in SQLite", () => StoresInSqliteChecks.Run(root)),
 };
 
+using var timeout = SpikeToken.Start();
 var failed = 0;
 foreach (var (name, run) in checks)
 {
