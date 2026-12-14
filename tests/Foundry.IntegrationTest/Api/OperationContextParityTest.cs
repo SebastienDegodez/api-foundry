@@ -24,7 +24,13 @@ public sealed class OperationContextParityTest
 
     private static readonly CatalogueFieldRules NoRule = new([], null, null, null, null, null, null, null);
 
-    /// <summary>The page of refunds.create, as the last pass of 2026-12-09 at 10:40 kept it, with its examples.</summary>
+    /// <summary>The pass of 2026-12-09 at 08:30 counted the traffic, 2 h 10 min before the page is read (EP-001-S11).</summary>
+    private static readonly DateTimeOffset CountedAt = new(2026, 12, 9, 8, 30, 0, TimeSpan.Zero);
+
+    /// <summary>
+    /// The page of refunds.create, as the last pass of 2026-12-09 at 10:40 kept it, with its examples and the traffic counted
+    /// of it: one of the two operations observed, refunds.create called 1,284 times, currency in none of them.
+    /// </summary>
     private static readonly ApiOperationViewModel Page = new(
         ApiIdentity.Of("acme-payments", "2.3.0"),
         ApiOwner.Of([new TeamSpaceId("payments-team")]),
@@ -52,7 +58,12 @@ public sealed class OperationContextParityTest
                     new("remboursement-partiel", "nominal", "201", "nominal", ["dictionary"], null, null,
                         new DateTimeOffset(2026, 12, 10, 9, 0, 0, TimeSpan.Zero)),
                 ]),
-        });
+            Traffic = new OperationTrafficViewModel(true, 1284, CountedAt, TimeSpan.FromMinutes(130), false,
+                [new("paymentId", 1284), new("amount", 1284), new("currency", 0), new("reason", 1102)]),
+        })
+    {
+        Traffic = new ApiTrafficViewModel(1, 2, CountedAt, TimeSpan.FromMinutes(130), false),
+    };
 
     [Fact]
     public void The_page_of_refunds_create_is_answered_as_the_JSON_of_reference()

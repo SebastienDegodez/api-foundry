@@ -143,6 +143,92 @@ public sealed class WriteOperationContextTest
         Assert.Equal(Line("ui.operations.rule", "ui.operations.optional · " + written), Field(new CatalogueField("x", "body", Text, false, rules))[2]);
     }
 
+    // EP-001-S11 with EP-002-S01 (Q2): the traffic counted, as the page says it, dated in UTC, never an alert.
+    [Fact]
+    public void An_observed_operation_says_its_calls_and_those_of_each_field_its_counts_cover_and_the_card_its_operations_observed()
+    {
+        var counted = new DateTimeOffset(2026, 12, 9, 9, 30, 0, TimeSpan.FromHours(1));
+        var page = Bare with
+        {
+            Operation = Bare.Operation! with
+            {
+                Fields = [new CatalogueField("paymentId", "path", Text, true, NoRule), new CatalogueField("amount", "body", Text, true, NoRule),
+                    new CatalogueField("items[].sku", "body", Text, false, NoRule)],
+                Traffic = new OperationTrafficViewModel(true, 1284, counted, TimeSpan.FromMinutes(130), false, [new("amount", 1102)]),
+            },
+            Traffic = new ApiTrafficViewModel(12, 14, counted, TimeSpan.FromMinutes(130), false),
+        };
+
+        var context = Write(page);
+
+        Assert.Contains("\n\nui.operations.traffic.dated(ui.operations.traffic.card.many(12; 14); operation.context.utc(2026-12-09 08:30); "
+            + "ui.catalogue.age.hours(2) ui.catalogue.age.minutes(10))\n\n## ui.operations.mock", context, StringComparison.Ordinal);
+        Assert.Contains("## operation.context.fields\n\nui.operations.traffic.dated(ui.operations.traffic.observed.many(1,284); "
+            + "operation.context.utc(2026-12-09 08:30); ui.catalogue.age.hours(2) ui.catalogue.age.minutes(10))\n\n", context, StringComparison.Ordinal);
+        Assert.Contains(Line("ui.operations.traffic.column", "ui.operations.traffic.notCounted") + "\n```", context, StringComparison.Ordinal);
+        Assert.Contains(Line("ui.operations.rule", "ui.operations.required") + "\n" + Line("ui.operations.traffic.column", "ui.operations.traffic.calls.many(1,102; 1,284)"),
+            context, StringComparison.Ordinal);
+        Assert.Equal(2, context.Split("ui.operations.traffic.notCounted").Length - 1);
+    }
+
+    [Theory]
+    [InlineData(0, 1, "ui.operations.traffic.card.zero(0; 1)")]
+    [InlineData(1, 1, "ui.operations.traffic.card.one(1; 1)")]
+    [InlineData(2, 3, "ui.operations.traffic.card.many(2; 3)")]
+    public void The_card_says_its_operations_observed_in_the_form_of_their_number(int observed, int operations, string written)
+    {
+        var context = Write(Bare with { Traffic = new ApiTrafficViewModel(observed, operations, DateTimeOffset.UnixEpoch, TimeSpan.Zero, false) });
+
+        Assert.Contains("\nui.operations.traffic.dated(" + written + "; operation.context.utc(1970-01-01 00:00); ui.catalogue.age.minutes(0))\n", context, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(59, "ui.catalogue.age.minutes(59)")]
+    [InlineData(60, "ui.catalogue.age.hours(1)")]
+    [InlineData(24 * 60 + 5, "ui.catalogue.age.days(1)")]
+    [InlineData(8 * 24 * 60 + 61, "ui.catalogue.age.days(8) ui.catalogue.age.hours(1)")]
+    public void A_count_says_its_age_in_its_two_largest_units_as_the_page(int minutes, string age)
+    {
+        var context = Write(Bare with { Operation = Bare.Operation! with { Traffic = new OperationTrafficViewModel(true, 1, DateTimeOffset.UnixEpoch, TimeSpan.FromMinutes(minutes), false, []) } });
+
+        Assert.Contains("ui.operations.traffic.observed.one(1); operation.context.utc(1970-01-01 00:00); " + age + ")\n", context, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_operation_nobody_called_says_so_dated_with_no_calls_of_its_fields_and_a_stale_count_says_ancienne()
+    {
+        var at = new DateTimeOffset(2026, 12, 1, 9, 10, 0, TimeSpan.Zero);
+        var page = Bare with
+        {
+            Operation = Bare.Operation! with
+            {
+                Fields = [new CatalogueField("amount", "body", Text, true, NoRule)],
+                Traffic = new OperationTrafficViewModel(false, 0, at, TimeSpan.FromDays(8), true, []),
+            },
+        };
+
+        var context = Write(page);
+
+        Assert.Contains("ui.operations.stale(ui.operations.traffic.dated(ui.operations.traffic.notObserved; operation.context.utc(2026-12-01 09:10); ui.catalogue.age.days(8)))",
+            context, StringComparison.Ordinal);
+        Assert.DoesNotContain("ui.operations.traffic.column", context, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_field_of_an_operation_called_once_says_its_calls_in_the_singular()
+    {
+        var page = Bare with
+        {
+            Operation = Bare.Operation! with
+            {
+                Fields = [new CatalogueField("amount", "body", Text, true, NoRule)],
+                Traffic = new OperationTrafficViewModel(true, 1, DateTimeOffset.UnixEpoch, TimeSpan.Zero, false, [new("amount", 1)]),
+            },
+        };
+
+        Assert.Contains(Line("ui.operations.traffic.column", "ui.operations.traffic.calls.one(1; 1)"), Write(page), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_field_sent_elsewhere_than_in_the_body_says_where()
     {

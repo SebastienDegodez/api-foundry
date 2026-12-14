@@ -1,8 +1,8 @@
 # Operation page
 
-From the catalogue, a person opens the page of an API, then the page of one of its operations: the fields of its request, their types written in French (« chaîne », « entier », « nombre », « booléen », « tableau de … », « objet », with the format and the unit the contract declares, « chaîne, date », « entier en centimes »), the rules the contract gives them (required or optional, values, bounds, lengths, pattern, number of items), the card of the API (its team and its version) and the address of its mock in Microcks, to copy. Like every page of the portal, it shows when it was last verified, « ancienne » strictly beyond the staleness threshold of the instance. The page shows what the last pass of the catalogue kept: it never reads Microcks, so a Microcks stopped leaves the last operations verified on the page; no value of the traffic is shown. An operation the version in force does not hold has no page: « Opération introuvable dans la version en vigueur », with a link to the page of its API; nothing is invented.
+From the catalogue, a person opens the page of an API, then the page of one of its operations: the fields of its request, their types written in French (« chaîne », « entier », « nombre », « booléen », « tableau de … », « objet », with the format and the unit the contract declares, « chaîne, date », « entier en centimes »), the rules the contract gives them (required or optional, values, bounds, lengths, pattern, number of items), the card of the API (its team and its version) and the address of its mock in Microcks, to copy. Like every page of the portal, it shows when it was last verified, « ancienne » strictly beyond the staleness threshold of the instance. The page shows what the last pass of the catalogue kept: it never reads Microcks, so a Microcks stopped leaves the last operations verified on the page; no value of the traffic is shown. Beside each field of the body of the request, the page shows in how many calls of recette traffic it appeared, out of the calls of the operation, « 1 102 sur 1 284 appels », « 0 sur 1 284 appels » for a field no call carried, never an alert; an operation nobody called reads « opération non observée », and the card of the API « 12 opérations observées sur 14 », each dated by the pass that counted them and « ancienne » beyond the threshold. An operation the version in force does not hold has no page: « Opération introuvable dans la version en vigueur », with a link to the page of its API; nothing is invented.
 
-Contexts: Catalogue (read only), which asks, through a port of its own whose adapter calls them, Contract governance's published `DescribeContractOperations` (new) for the operations of the text Test design's published `IDesignImportedContractTexts` (the text of its contract, unchanged). PRD: FR-103 (without the traffic counts), FR-105 (the address of the mock), NFR-03.
+Contexts: Catalogue (read only), which asks, through a port of its own whose adapter calls them, Contract governance's published `DescribeContractOperations` (new) for the operations of the text Test design's published `IDesignImportedContractTexts` (the text of its contract, unchanged). For the traffic, the pass asks, through a port of its own (`IOperationTrafficGateway`) whose adapter calls it, Test design's published `IDesignOperationTraffic.CountSince` (new). PRD: FR-103, FR-105 (the address of the mock), NFR-02, NFR-03.
 
 ```mermaid
 timeline
@@ -12,9 +12,11 @@ timeline
   section Query
     IDesignImportedContractTexts : Test design, the text of the contract Microcks holds for an API
     DescribeContractOperations : Contract governance, the operations a contract text describes
+    CountOperationTraffic : Test design, the calls of each operation and of each field of its request in the window
     ReadApiOperation : the page of an API, and of one of its operations, as the last pass kept them
   section Read Model
     CatalogueOperationDescription : per API and version, its operations and the fields of their request
+    OperationsTraffic : per API and version, beside its operations, the calls counted of each, dated by the pass
     ApiOperationViewModel : the card, the mock, the last verification, the operations, the operation asked
 ```
 
@@ -28,7 +30,8 @@ Context: Catalogue. Trigger: each pass of the projection of the catalogue, under
 | Reads | Gateway | `ICatalogueStoreGateway.Read` | the `InternalCatalogue` the pass kept: the `ApiIdentity` of each entry, its most recent version |
 | Reads | Gateway | `IApiContractTextsGateway.TextOf` (new; its adapter asks Test design's published `IDesignImportedContractTexts`, unchanged) | per entry: `ImportedContractText?` (`Artifact`, `Content`); none when Microcks holds no contract; `MicrocksUnavailable` when Microcks does not answer |
 | Reads | Gateway | `IApiContractTextsGateway.Operations` (its adapter `PublishedContractTexts` asks Contract governance's published `IContractOperations.Operations` and translates it field by field) | per text: `CatalogueOperationDescription?` (below); none for a text that is not an OpenAPI 3.x document |
-| Writes | Gateway | `IApiOperationsStoreGateway.Write` (new) | per entry: its `ApiIdentity` and its `CatalogueOperationDescription`, one document per API in `<foundry.decisions.directory>/.catalogue/operations/`, or one row of `api_operations` in the SQLite database of the state, replaced whole; nothing is written to Microcks |
+| Reads | Gateway | `IOperationTrafficGateway.CountedUntil` (new; its adapter asks Test design's published `IDesignOperationTraffic.CountSince`, below, for the window of the staleness threshold that ends at the pass) | per API counted: `ObservedApiTraffic` (`Api`, `Operations: list of ObservedOperationTraffic` (`Key`, `Calls`, `Fields: list of ObservedFieldTraffic` (`Field`, `Calls`))) |
+| Writes | Gateway | `IApiOperationsStoreGateway.Write` (new) | per entry: its `ApiIdentity`, its `CatalogueOperationDescription` and its `OperationsTraffic` (`CountedAt`: the pass, `Operations: list of OperationTraffic` (`Key`, `Calls`, `Fields: list of FieldTraffic` (`Name`, `Calls`))), one document per API in `<foundry.decisions.directory>/.catalogue/operations/`, or one row of `api_operations` in the SQLite database of the state, replaced whole; nothing is written to Microcks |
 
 Rules:
 
@@ -36,6 +39,22 @@ Rules:
 - **One document per API**, beside the internal view: reading the catalogue never reads the operations, and a page reads only those of its API.
 - **The version described.** A document holds the version it describes; the page of an API reads the document of the version in force only.
 - **A failure keeps the last description.** No contract in Microcks, a text that cannot be read, is no OpenAPI 3.x document or is too large to describe, Microcks not answering for this contract: the document kept stays as it is, and the other APIs are described; nothing is thrown.
+
+## Count the calls of each field of an operation
+
+Test design publishes to the catalogue the calls its traffic counts kept of each operation and of each field of its request, as numbers only (FR-103, NFR-02).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `CountOperationTraffic` (new) | `OldestKept: date`, the start of the window |
+| Reads | Repository | `IReplicaTrafficCountsRepository` (unchanged) | per team space, the counts of each replica, summed over the hours that end after the start of the window (`TrafficSum`, unchanged) |
+| Outcome | Read Model | `ApiOperationCalls` (new) | per API counted: `Api: ApiIdentity`, `Operations: list of OperationCallCount` (`Operation: text` — `VERB /path` —, `Calls: int`, `Fields: list of FieldCallCount` (`Field: text`, written `parent.child`, `Calls: int`)) |
+
+Rules:
+
+- **The body of the request only.** The counts hold the fields of the body of a request and of a response; only those of the request are told. A parameter and a field of the items of an array are not counted: the page writes « non compté ».
+- **One team space per API.** An API several team spaces counted keeps the counts of the one that counted the most calls of it, never their sum, which could count a call twice; at equal calls, the first team space in the order of their names.
+- **The window.** The duration of the staleness threshold (`foundry.catalogue.stale-after`, seven days by default) that ends at the pass; the counts are dated by the pass that counted them, so that a pass that fails leaves them to grow stale.
 
 ## Describe the operations of a contract
 
@@ -67,7 +86,8 @@ Context: Catalogue. Trigger: a signed-in person opens the page of an API from th
 | Reads | Setting | `StalenessThreshold` | `foundry.catalogue.stale-after` (`P7D` by default), the threshold of the catalogue |
 | Reads | Setting | the address of Microcks as the browser reaches it | `foundry.microcks.console-url`, else `foundry.microcks.url` |
 | Reads | Clock | `TimeProvider` | the moment of the reading |
-| Outcome | Read Model | `ApiOperationViewModel` (new) | `Api: ApiIdentity`, `Owner: ApiOwner`, `MockAddress: text?` (`MockAddress`, new), `VerifiedAt: date?`, `Stale: bool`, `Operations: list of OperationSummaryViewModel` (`Operation: text`, `Key: text`, `Group: text?`), `Operation: OperationPageViewModel?` (`Operation`, `Key`, `Group`, `Fields: list of CatalogueField`), none on the page of the API |
+| Reads | Gateway | `IApiOperationsStoreGateway.TrafficOf` (new) | the `OperationsTraffic` kept beside the operations of the version in force; none in a document written before the counts were kept |
+| Outcome | Read Model | `ApiOperationViewModel` (new) | `Api: ApiIdentity`, `Owner: ApiOwner`, `MockAddress: text?` (`MockAddress`, new), `VerifiedAt: date?`, `Stale: bool`, `Operations: list of OperationSummaryViewModel` (`Operation: text`, `Key: text`, `Group: text?`), `Operation: OperationPageViewModel?` (`Operation`, `Key`, `Group`, `Fields: list of CatalogueField`, `Traffic: OperationTrafficViewModel?` (`Observed: bool`, `Calls: int`, `CountedAt: date`, `Age`, `Stale: bool`, `Fields: list of FieldTrafficViewModel` (`Name`, `Calls`))), none on the page of the API; `Traffic: ApiTrafficViewModel?` (`Observed: int`, `Operations: int`, `CountedAt: date`, `Age`, `Stale: bool`) |
 
 Rules:
 
@@ -75,6 +95,7 @@ Rules:
 - **Mock address.** The address of Microcks as the browser reaches it, then `/rest/`, the name of the API and its version, as Microcks serves its mocks (« https://microcks.acme.internal/rest/acme-payments/2.3.0 »); a space is written `+`, any other character outside the unreserved ones escaped; none when Foundry knows no address of Microcks.
 - **Last verification.** The date of the last pass of the catalogue; stale when the reading comes strictly more than the threshold after it (`CatalogueVerification`, `StalenessThreshold`, unchanged): at seven days exactly it is not.
 - **Owner.** As the catalogue tells it: its teams, « API commune », or « propriétaire inconnu ».
+- **Traffic.** Names and numbers only, never a value the traffic carried. An operation observed shows, for each field of the body of its request, the calls it appeared in, zero for one no call carried, never an alert; an operation of no call counted is « opération non observée », dated; the card counts the operations observed out of those of the version in force. Dated by the pass that counted them, « ancienne » strictly beyond the threshold, as the last verification.
 - **The name of an operation.** Its `operationId`, else `VERB /path`; the page lists the operations of the version in force in the order of the contract.
 
 Refusals:
@@ -82,7 +103,7 @@ Refusals:
 - `ApiNotInCatalogue` (404): the catalogue of the last pass holds no API of that name.
 - `OperationNotFound` (404, « Opération introuvable dans la version en vigueur »): the version in force holds no operation of that name, or no description of it was kept; the page links to the page of the API and shows no field, type nor rule.
 
-Observed: `name`, `version`, `owner` (`kind`, `teams`), `mockUrl`, `verifiedAt`, `stale`, `operations` (`operation`, `key`, `group`) and `operation` (`operation`, `key`, `group`, `fields` with `name`, `place`, `type` (`kind`, `items`, `format`, `unit`), `required`, `rules` (`values`, `minimum`, `maximum` (`value`, `exclusive`), `minLength`, `maxLength`, `pattern`, `minItems`, `maxItems`)) (`GET /api/portal/apis/{name}/operations[/{operation}]`). The page, opened from the « Opérations » of an API in the catalogue, shows « Catalogue › acme-payments › remboursements », the operations of the API grouped by their group, then for refunds.create its key « POST /refunds » and a table Champ, Type, Règle: « paymentId · chaîne · requis », « amount · entier en centimes · requis · de 1 à 99 999 999 », « currency · chaîne · requis · parmi EUR, USD, GBP », « reason · chaîne · facultatif · 140 caractères au plus »; beside it the card « payments-team · version 2.3.0 », « vérifié le 2026-12-09 10:40 » (« · ancienne » once stale), and the address of the mock with its « Copier » button, which puts it in the clipboard exactly as shown. An operation absent of the version in force reads « Opération introuvable dans la version en vigueur » with a link to the page of its API.
+Observed: `name`, `version`, `owner` (`kind`, `teams`), `mockUrl`, `verifiedAt`, `stale`, `traffic` (`observed`, `operations`, `countedAt`, `ageMinutes`, `stale`), `operations` (`operation`, `key`, `group`) and `operation` (`operation`, `key`, `group`, `traffic` (`observed`, `calls`, `countedAt`, `ageMinutes`, `stale`, `fields` with `name`, `calls`), `fields` with `name`, `place`, `type` (`kind`, `items`, `format`, `unit`), `required`, `rules` (`values`, `minimum`, `maximum` (`value`, `exclusive`), `minLength`, `maxLength`, `pattern`, `minItems`, `maxItems`)) (`GET /api/portal/apis/{name}/operations[/{operation}]`). The page, opened from the « Opérations » of an API in the catalogue, shows « Catalogue › acme-payments › remboursements », the operations of the API grouped by their group, then for refunds.create its key « POST /refunds » and a table Champ, Type, Règle: « paymentId · chaîne · requis », « amount · entier en centimes · requis · de 1 à 99 999 999 », « currency · chaîne · requis · parmi EUR, USD, GBP », « reason · chaîne · facultatif · 140 caractères au plus »; beside it the card « payments-team · version 2.3.0 », « vérifié le 2026-12-09 10:40 » (« · ancienne » once stale), and the address of the mock with its « Copier » button, which puts it in the clipboard exactly as shown. An operation absent of the version in force reads « Opération introuvable dans la version en vigueur » with a link to the page of its API.
 
 ## Traceability
 
@@ -90,4 +111,5 @@ Observed: `name`, `version`, `owner` (`kind`, `teams`), `mockUrl`, `verifiedAt`,
 | --- | --- |
 | Describe the operations of the APIs | #534 AC-01, AC-03, AC-07 |
 | Describe the operations of a contract | #534 AC-01 (fields, types, required, values, bounds, lengths), AC-07 (number, boolean, array, object, format, unit) |
-| Read the page of an API and of an operation | #534 AC-01 (no value of the traffic), AC-02 (card and mock address, copied as shown), AC-03 (« propriétaire inconnu »), AC-04 (« vérifié le »), AC-05 (Microcks stopped, « ancienne » strictly beyond seven days), AC-06 (« Opération introuvable dans la version en vigueur », link to the page of the API), AC-07; #533 AC-04 (no private data of a team on the page of an operation) |
+| Count the calls of each field of an operation | #541 AC-01 (calls of each field out of the total), AC-02 (never a value of the traffic), AC-04 (the window of the threshold), AC-05 (« 0 sur 1 284 appels ») |
+| Read the page of an API and of an operation | #541 AC-01, AC-03 (« 12 opérations observées sur 14 »), AC-04 (« ancienne » strictly beyond seven days), AC-05, AC-06 (« opération non observée », dated); #534 AC-01 (no value of the traffic), AC-02 (card and mock address, copied as shown), AC-03 (« propriétaire inconnu »), AC-04 (« vérifié le »), AC-05 (Microcks stopped, « ancienne » strictly beyond seven days), AC-06 (« Opération introuvable dans la version en vigueur », link to the page of the API), AC-07; #533 AC-04 (no private data of a team on the page of an operation) |

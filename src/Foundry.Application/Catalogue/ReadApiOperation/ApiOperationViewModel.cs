@@ -16,7 +16,14 @@ public sealed record ApiOperationViewModel(
     DateTimeOffset? VerifiedAt,
     bool Stale,
     IReadOnlyList<OperationSummaryViewModel> Operations,
-    OperationPageViewModel? Operation);
+    OperationPageViewModel? Operation)
+{
+    /// <summary>
+    /// The operations observed in the traffic counted, out of those of the version in force, dated (EP-001-S11); none while
+    /// the last pass kept no count of them.
+    /// </summary>
+    public ApiTrafficViewModel? Traffic { get; init; }
+}
 
 /// <summary>An operation of the version in force: how the page names it (its <c>operationId</c>, else its key), its key and its group.</summary>
 public sealed record OperationSummaryViewModel(string Operation, string Key, string? Group);
@@ -26,4 +33,7 @@ public sealed record OperationPageViewModel(string Operation, string Key, string
 {
     /// <summary>Its examples delivered by a merged pull request: reviewed, then apart those the team's rule accepted (FR-104).</summary>
     public OperationExamplesViewModel Examples { get; init; } = OperationExamplesViewModel.None;
+
+    /// <summary>Its calls and those of the fields of its request in the traffic counted, dated (EP-001-S11); none while the last pass kept no count of it.</summary>
+    public OperationTrafficViewModel? Traffic { get; init; }
 }

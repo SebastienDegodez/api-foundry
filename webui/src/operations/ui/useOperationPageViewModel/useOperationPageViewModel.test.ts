@@ -26,7 +26,12 @@ const labels = {
   'ui.operations.examples.automatic': 'accepté par la règle automatique, non relu',
   'ui.operations.examples.delivered': 'livré le {0}',
   'ui.origin.kind.dictionary': 'dictionnaire',
-  'ui.technique.nominal': 'Nominal'
+  'ui.technique.nominal': 'Nominal',
+  'ui.operations.traffic.calls.many': '{0} sur {1} appels',
+  'ui.operations.traffic.observed.many': '{0} appels observés',
+  'ui.operations.traffic.card.many': '{0} opérations observées sur {1}',
+  'ui.operations.traffic.dated': '{0} · comptes du {1} · vu il y a {2}',
+  'ui.catalogue.age.hours': '{0} h'
 };
 
 const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
@@ -102,15 +107,34 @@ describe('useOperationPageViewModel', () => {
     expect(operationPage).toHaveBeenCalledWith('acme-payments', 'refunds.create');
     expect(hook.result.current.chosen).toBe('refunds.create');
     expect(hook.result.current.operation).toEqual({ name: 'refunds.create', key: 'POST /refunds', verb: 'POST', path: '/refunds', group: 'remboursements', rows: [
-      { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999' }],
+      { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null }],
       examples: {
         reviewed: [{ key: 'remboursement-total', name: 'remboursement-total', kind: 'nominal', technique: 'technique : Nominal',
           provenance: 'provenance : dictionnaire', standing: 'relu et livré', by: 'relu par Inès Garnier' }],
         automatic: [{ key: 'remboursement-partiel', name: 'remboursement-partiel', kind: 'nominal', technique: 'technique : Nominal',
-          provenance: 'provenance : dictionnaire', standing: 'accepté par la règle automatique, non relu', by: 'livré le ' }] } });
+          provenance: 'provenance : dictionnaire', standing: 'accepté par la règle automatique, non relu', by: 'livré le ' }] },
+      traffic: null, trafficStale: false, seenColumn: false });
     act(() => hook.result.current.backToApi());
     await waitFor(() => expect(hook.result.current.chosen).toBeNull());
     expect(hook.result.current.operation).toBeNull();
+    hook.unmount();
+  });
+
+  // EP-001-S11: the operations observed on the card, and each field of the operation in how many calls it appears.
+  it('reads the traffic counted of the API and of the operation chosen, each field in how many calls of recette it appears', async () => {
+    const countedAt = local(2026, 12, 9, 8, 30);
+    const counted: ApiPage = {
+      ...refundsPage,
+      traffic: { observed: 12, operations: 14, countedAt, ageMinutes: 120, stale: false },
+      operation: { ...refundsPage.operation!, traffic: { observed: true, calls: 1284, countedAt, ageMinutes: 120, stale: true, fields: [{ name: 'amount', calls: 1102 }] } }
+    };
+    const hook = setup({ operationPage: async () => counted }, { operation: 'refunds.create' });
+    await waitFor(() => expect(hook.result.current.operation).not.toBeNull());
+    expect([hook.result.current.traffic, hook.result.current.trafficStale])
+      .toEqual(['12 opérations observées sur 14 · comptes du 2026-12-09 08:30 · vu il y a 2 h', false]);
+    const operation = hook.result.current.operation!;
+    expect([operation.traffic, operation.trafficStale, operation.seenColumn, operation.rows.map(row => row.seen)])
+      .toEqual(['1 284 appels observés · comptes du 2026-12-09 08:30 · vu il y a 2 h · ancienne', true, true, ['1 102 sur 1 284 appels']]);
     hook.unmount();
   });
 

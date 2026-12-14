@@ -86,7 +86,7 @@ public sealed partial class OperationContextSteps
             passClock,
             NoProposedApis.Instance);
         projectOperations = new ProjectApiOperationsUseCase(
-            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())), sources);
+            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())), sources, sources);
     }
 
     [Given(@"^le contrat d'(\S+) (\S+), de (\S+), dont le mock est à l'adresse « (\S+) »$")]
@@ -197,7 +197,8 @@ public sealed partial class OperationContextSteps
 
     /// <summary>
     /// Closed world: every line outside the blocks is a word of Foundry (the title, the preamble, the headings, the
-    /// announcement of a block, the date of the last verification, « aucun exemple »), and every line inside a block is a
+    /// announcement of a block, the date of the last verification, the traffic counted of the API and of the operation as
+    /// the page says it (EP-001-S11), « aucun exemple »), and every line inside a block is a
     /// text the page shows: the name of the API, its card, the operation, the address of the mock, the fields.
     /// </summary>
     [Then("^le Markdown ne contient aucune information absente de la page$")]
@@ -210,6 +211,8 @@ public sealed partial class OperationContextSteps
             "## " + French.Text("ui.operations.mock"), "## " + French.Text("operation.context.operation"), "## " + French.Text("operation.context.fields"),
             "## " + French.Text("ui.operations.examples"), French.Text("operation.context.contract"), French.Text("ui.operations.examples.none"),
             "vérifié le 2026-12-09 10:20 UTC",
+            "0 opération observée sur 2 · comptes du 2026-12-09 10:20 UTC · vu il y a 40 min",
+            "opération non observée · comptes du 2026-12-09 10:20 UTC · vu il y a 40 min",
         ];
         string[] texts =
         [

@@ -49,7 +49,11 @@ function contextOf(markdown: string): Context {
 
 const texts = (root: Element, selector: string) => [...root.querySelectorAll(selector)].map(node => node.textContent ?? '');
 
-// What the page shows, as the Markdown writes it: the blocks of the texts of the contract, in their order, and the date.
+// What the page shows, as the Markdown writes it: the blocks of the texts of the contract, in their order, each field with the
+// calls it appears in (EP-001-S11), and the dates: of the last verification, and of the traffic counted of the API and of
+// the operation, which the Markdown writes in UTC.
+const utc = (text: string) => text.replace(/(\d{4}-\d{2}-\d{2} \d{2}:\d{2})/, '$1 UTC');
+
 function shown(root: Element): Context {
   const page = root.querySelector('#operations') as Element;
   const operation = page.querySelector('.operation') as Element;
@@ -58,7 +62,8 @@ function shown(root: Element): Context {
     const place = row.querySelector('.place')?.textContent;
     const name = row.querySelector('code')?.textContent ?? '';
     return [line('ui.operations.field', place ? name + label('ui.operations.separator') + place : name),
-      line('ui.operations.type', row.querySelector('.type')?.textContent ?? ''), line('ui.operations.rule', row.querySelector('.rule')?.textContent ?? '')];
+      line('ui.operations.type', row.querySelector('.type')?.textContent ?? ''), line('ui.operations.rule', row.querySelector('.rule')?.textContent ?? ''),
+      ...[...row.querySelectorAll('.seen')].map(seen => line('ui.operations.traffic.column', seen.textContent ?? ''))];
   });
   const examples = [...operation.querySelectorAll('.examples li')].map(item => [...item.children].map(span => span.textContent ?? ''));
   return {
@@ -69,7 +74,11 @@ function shown(root: Element): Context {
       ...fields,
       ...examples
     ],
-    outside: [label('ui.operations.verified', `${texts(page, '.card .verified')[0]?.replace(label('ui.operations.verified', ''), '')} UTC`)]
+    outside: [
+      label('ui.operations.verified', `${texts(page, '.card .verified')[0]?.replace(label('ui.operations.verified', ''), '')} UTC`),
+      ...texts(page, 'aside .card.api .traffic').map(utc),
+      ...texts(operation, '.fields .traffic').map(utc)
+    ]
   };
 }
 
@@ -97,9 +106,10 @@ describe('the page of refunds.create and its context for an agent', () => {
   afterAll(() => { process.env.TZ = zone; });
   afterEach(cleanup);
 
-  it('show the same card, date, mock, operation, fields, types, rules and examples', async () => {
+  it('show the same card, date, mock, operation, fields, types, rules, calls of the traffic and examples', async () => {
     const page = await renderedPage();
     expect(page.blocks).toHaveLength(10);
+    expect(page.outside).toHaveLength(3);
     expect(differences(page, contextOf(reference('refunds-create.fr.md')))).toEqual([]);
   });
 
@@ -107,9 +117,23 @@ describe('the page of refunds.create and its context for an agent', () => {
     const page = await renderedPage();
     const diverging = reference('refunds-create.fr.md').replace('entier en centimes', 'entier');
     const rule = line('ui.operations.rule', `requis · de 1 à 99${label('ui.operations.number.group')}999${label('ui.operations.number.group')}999`);
+    const seen = line('ui.operations.traffic.column', `1${label('ui.operations.number.group')}284 sur 1${label('ui.operations.number.group')}284 appels`);
     expect(differences(page, contextOf(diverging))).toEqual([
-      `on the page only: ${line('ui.operations.field', 'amount')} | ${line('ui.operations.type', 'entier en centimes')} | ${rule}`,
-      `in the Markdown only: ${line('ui.operations.field', 'amount')} | ${line('ui.operations.type', 'entier')} | ${rule}`
+      `on the page only: ${line('ui.operations.field', 'amount')} | ${line('ui.operations.type', 'entier en centimes')} | ${rule} | ${seen}`,
+      `in the Markdown only: ${line('ui.operations.field', 'amount')} | ${line('ui.operations.type', 'entier')} | ${rule} | ${seen}`
+    ]);
+  });
+
+  // EP-001-S11 with EP-002-S01 (Q2): the calls of recette traffic are on the page and in the Markdown alike.
+  it('differ as soon as the Markdown says other calls of the traffic than the page', async () => {
+    const page = await renderedPage();
+    const group = label('ui.operations.number.group');
+    const diverging = reference('refunds-create.fr.md').replace(`Vu dans le trafic : 0 sur 1${group}284 appels`, `Vu dans le trafic : 3 sur 1${group}284 appels`)
+      .replace('1 opération observée sur 2', '2 opérations observées sur 2');
+    expect(differences(page, contextOf(diverging))).toEqual([
+      `on the page only: ${line('ui.operations.field', 'currency')} | ${line('ui.operations.type', 'chaîne')} | ${line('ui.operations.rule', 'requis · parmi EUR, USD, GBP')} | ${line('ui.operations.traffic.column', `0 sur 1${group}284 appels`)}`,
+      `in the Markdown only: ${line('ui.operations.field', 'currency')} | ${line('ui.operations.type', 'chaîne')} | ${line('ui.operations.rule', 'requis · parmi EUR, USD, GBP')} | ${line('ui.operations.traffic.column', `3 sur 1${group}284 appels`)}`,
+      'date on the page only: 1 opération observée sur 2 · comptes du 2026-12-09 08:30 UTC · vu il y a 2 h 10 min'
     ]);
   });
 });

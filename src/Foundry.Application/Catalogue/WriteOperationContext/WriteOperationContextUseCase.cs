@@ -7,7 +7,8 @@ namespace Foundry.Application.Catalogue;
 /// Handles <see cref="WriteOperationContextQuery"/> (FR-201, FR-206, NFR-02, NFR-03, NFR-05): the page of an operation
 /// written in Markdown for an agent, in the order of the page and with its words (<see cref="IOperationContextWording"/>):
 /// the card of the API, the date of its last verification (« ancienne » once stale), the address of its mock, the operation,
-/// the fields of its request with their type and rules, then its examples reviewed and delivered and, apart, those the
+/// the operations observed in the traffic counted, the fields of its request with their type and rules and, once the
+/// operation was observed, the calls of recette traffic each appears in (EP-001-S11), then its examples reviewed and delivered and, apart, those the
 /// team's rule accepted. It writes what the page holds and nothing else: no other operation of the API, nothing read
 /// elsewhere. Each text that comes from the contract is in a block announced as such, which no text of the contract can
 /// close (<see cref="ContractTextBlock"/>, Q3); the hours are written in UTC.
@@ -26,6 +27,11 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         if (page.VerifiedAt is { } verifiedAt)
         {
             context.Paragraph(Say(OperationContextWords.Verified(verifiedAt, page.Stale)));
+        }
+
+        if (page.Traffic is { } traffic)
+        {
+            context.Paragraph(Say(OperationContextWords.ApiTraffic(traffic)));
         }
 
         context.Heading(2, Say(Phrase.Label("ui.operations.mock")));
@@ -56,7 +62,12 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
 
         context.Contract(named);
         context.Heading(2, say(Phrase.Label("operation.context.fields")));
-        context.Contracts([.. operation.Fields.Select(field => SaidLines(say, OperationContextWords.Field(field)))], say(Phrase.Label("ui.operations.noField")));
+        if (operation.Traffic is { } traffic)
+        {
+            context.Paragraph(say(OperationContextWords.OperationTraffic(traffic)));
+        }
+
+        context.Contracts([.. operation.Fields.Select(field => SaidLines(say, OperationContextWords.Field(field, operation.Traffic)))], say(Phrase.Label("ui.operations.noField")));
         context.Heading(2, say(Phrase.Label("ui.operations.examples")));
         context.Contracts(
             [.. operation.Examples.Reviewed.Select(example => SaidLines(say, OperationContextWords.Example(example, reviewed: true)))],

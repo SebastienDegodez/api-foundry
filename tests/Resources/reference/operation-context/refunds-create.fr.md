@@ -13,6 +13,8 @@ payments-team · version 2.3.0
 
 vérifié le 2026-12-09 10:40 UTC
 
+1 opération observée sur 2 · comptes du 2026-12-09 08:30 UTC · vu il y a 2 h 10 min
+
 ## Adresse du mock
 
 Texte du contrat :
@@ -33,12 +35,15 @@ remboursements
 
 ## Champs
 
+1 284 appels observés · comptes du 2026-12-09 08:30 UTC · vu il y a 2 h 10 min
+
 Texte du contrat :
 
 ```text
 Champ : paymentId
 Type : chaîne
 Règle : requis
+Vu dans le trafic : 1 284 sur 1 284 appels
 ```
 
 Texte du contrat :
@@ -47,6 +52,7 @@ Texte du contrat :
 Champ : amount
 Type : entier en centimes
 Règle : requis · de 1 à 99 999 999
+Vu dans le trafic : 1 284 sur 1 284 appels
 ```
 
 Texte du contrat :
@@ -55,6 +61,7 @@ Texte du contrat :
 Champ : currency
 Type : chaîne
 Règle : requis · parmi EUR, USD, GBP
+Vu dans le trafic : 0 sur 1 284 appels
 ```
 
 Texte du contrat :
@@ -63,6 +70,7 @@ Texte du contrat :
 Champ : reason
 Type : chaîne
 Règle : facultatif · 140 caractères au plus
+Vu dans le trafic : 1 102 sur 1 284 appels
 ```
 
 ## Exemples relus et livrés
