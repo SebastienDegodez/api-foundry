@@ -269,26 +269,32 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public object Use() => new[] { a, b, c, d, e, f };
     }
 
-    /// <summary>Counter-example: a class that is not a use case and takes seven parameters.</summary>
-    internal sealed class CrowdedService(object a, object b, object c, object d, object e, object f, object g)
+    /// <summary>Counter-example: a service that is not a use case and takes seven interface parameters.</summary>
+    internal sealed class CrowdedService(Infrastructure.ICrowdingPart a, Infrastructure.ICrowdingPart b, Infrastructure.ICrowdingPart c, Infrastructure.ICrowdingPart d, Infrastructure.ICrowdingPart e, Infrastructure.ICrowdingPart f, Infrastructure.ICrowdingPart g)
     {
         public object Use() => new[] { a, b, c, d, e, f, g };
     }
 
-    /// <summary>Counter-example: a positional record, whose public constructor takes seven parameters.</summary>
+    /// <summary>Spared: a positional record, whose public constructor takes seven parameters (data, not a service).</summary>
     internal sealed record CrowdedRecord(object A, object B, object C, object D, object E, object F, object G);
+
+    /// <summary>Spared: a data class, whose seven-parameter constructor takes no dependency.</summary>
+    internal sealed class CrowdedData(string a, string b, string c, string d, string e, string f, string g)
+    {
+        public string Joined() => a + b + c + d + e + f + g;
+    }
 
     /// <summary>Spared: a class whose seven-parameter constructor is private, so nothing outside builds it with them.</summary>
     internal sealed class PrivatelyCrowdedService
     {
-        private PrivatelyCrowdedService(object a, object b, object c, object d, object e, object f, object g)
+        private PrivatelyCrowdedService(Infrastructure.ICrowdingPart a, Infrastructure.ICrowdingPart b, Infrastructure.ICrowdingPart c, Infrastructure.ICrowdingPart d, Infrastructure.ICrowdingPart e, Infrastructure.ICrowdingPart f, Infrastructure.ICrowdingPart g)
         {
             Parts = [a, b, c, d, e, f, g];
         }
 
-        public object[] Parts { get; }
+        public Infrastructure.ICrowdingPart[] Parts { get; }
 
-        public static PrivatelyCrowdedService Of() => new(1, 2, 3, 4, 5, 6, 7);
+        public static PrivatelyCrowdedService Of(Infrastructure.ICrowdingPart part) => new(part, part, part, part, part, part, part);
     }
 
     /// <summary>Counter-example: another class, named as the pipeline's old composition class, that runs the guarded use case.</summary>
@@ -312,6 +318,9 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure
 {
+    /// <summary>A dependency of the crowded fixtures of Application, held from outside the Application root.</summary>
+    internal interface ICrowdingPart;
+
     internal sealed class AnInfrastructureType;
 
     /// <summary>Counter-example: an adapter that reaches an entry point.</summary>

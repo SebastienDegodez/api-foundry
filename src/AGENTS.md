@@ -97,7 +97,7 @@ Rules to maintain:
 - `Published` depends only on the domain and itself, and contains no `*UseCase` and no domain entity; a published event implements `IDomainEvent` of `Foundry.SharedKernel.Events` (that interface alone: never the publisher), the one kernel besides the domain's it may reference;
 - a command handler (any public method of a use case taking one `*Command`) returns nothing (`void` or `Task`), and its command carries an identifier (`Guid` or a `*Id`; in the TeamSpace context `TeamSpaceId` is that identifier, §6). The architecture test counts `TeamSpaceId` only for a command whose namespace is `Foundry.Application.TeamSpace` or below; in every other context the team space alone does not count;
 - only use cases, handlers and `Published` hold a port;
-- a constructor of `Domain`, `Application` and `Infrastructure` takes at most six parameters (public and internal constructors of hand-written classes).
+- a constructor of `Domain`, `Application` and `Infrastructure` takes at most six parameters (public and internal constructors of hand-written classes); services only: records and dependency-free data types are not counted.
 
 ATDD approach: write the use case's acceptance test first, then the code that makes it pass.
 
@@ -143,7 +143,7 @@ The orchestration plumbing duplicated between use cases is thin; that cost is ac
 - A decision journal is not an aggregate by default: its adapter checks the bound under the journal's lock; a short overrun under concurrency is tolerated, the next entry is refused.
 - An effect that may fail without refusing the command is a domain event: the aggregate returns it, the use case publishes it after the save through the in-process dispatcher of `Foundry.SharedKernel.Events`; a failing handler is logged and the command is not undone.
 - Never add MediatR, a command bus or a query bus. Register every domain event handler explicitly, without reflection.
-- Give every constructor at most six parameters, and a use case at most five (architecture test).
+- Give every constructor at most six parameters, and a use case at most five (architecture test); services only: records and dependency-free data types are not counted.
 - Apply Object Calisthenics strictly in `Foundry.Domain`: at most two instance fields, no `else`, one level of indentation, first-class collections, wrapped primitives, no abbreviation.
 - Move a type to its folder with `git mv` only.
 - Go async end to end for every I/O: an async method returns `Task` or `ValueTask` and its caller awaits it; never `.Result`, `.Wait()`, `.GetAwaiter().GetResult()` or `async void`. The one exemption: the compiler's entry wrapper of an async `Main` (`<Main>`) waits for the task `Main` returns, as the process must; the architecture rule `Source_blocks_on_no_task` spares that generated method only, every wait written in the source still fails.

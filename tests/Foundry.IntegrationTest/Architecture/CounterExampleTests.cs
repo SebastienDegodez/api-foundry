@@ -280,8 +280,12 @@ public sealed class CounterExampleTests
         Assert.Contains(Fixtures + ".Application.CrowdedService", Rules.ClassesOverTheConstructorBound(Application, 6));
 
     [Fact]
-    public void Constructor_bound_rule_fails_on_a_positional_record_with_seven_parameters() =>
-        Assert.Contains(Fixtures + ".Application.CrowdedRecord", Rules.ClassesOverTheConstructorBound(Application, 6));
+    public void Constructor_bound_rule_spares_a_positional_record_with_seven_parameters() =>
+        Assert.DoesNotContain(Fixtures + ".Application.CrowdedRecord", Rules.ClassesOverTheConstructorBound(Application, 6));
+
+    [Fact]
+    public void Constructor_bound_rule_spares_a_data_class_with_seven_string_parameters() =>
+        Assert.DoesNotContain(Fixtures + ".Application.CrowdedData", Rules.ClassesOverTheConstructorBound(Application, 6));
 
     [Fact]
     public void Constructor_bound_rule_spares_a_class_whose_seven_parameter_constructor_is_private() =>

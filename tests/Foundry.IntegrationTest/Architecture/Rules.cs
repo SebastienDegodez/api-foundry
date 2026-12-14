@@ -586,24 +586,50 @@ internal static class Rules
     ];
 
     /// <summary>
-    /// The types of the layer, written by hand (classes, abstract ones, structs, records and record structs; a <c>file</c> type
-    /// included), with a public or internal constructor of more than <paramref name="most"/> parameters: one that needs more
-    /// does several things. The types the compiler generates (the <c>CompilerGenerated</c> attribute), the tools' namespaces
-    /// and the protected copy constructor of a record are out of the scan.
+    /// The services of the layer, written by hand (classes, abstract ones and structs; a <c>file</c> type included), with a
+    /// public or internal constructor of more than <paramref name="most"/> parameters: one that needs more does several
+    /// things. Services only: records and record structs (detected by the compiler's <c>EqualityContract</c>,
+    /// <c>&lt;Clone&gt;$</c> or <c>PrintMembers</c>) and data types with no dependency (no parameter is an interface of the
+    /// solution or of Microsoft.Extensions, a delegate, <c>TimeProvider</c> or a class that is not a record) are not counted.
+    /// The types the compiler generates (the <c>CompilerGenerated</c> attribute), the tools' namespaces and the protected copy
+    /// constructor of a record are out of the scan.
     /// </summary>
     public static string[] ClassesOverTheConstructorBound(Layer layer, int most, params string[] knownGaps) =>
     [
         .. layer.Assembly.GetTypes()
-            .Where(type => !type.IsInterface
+            .Where(type => !type.IsInterface && !IsRecord(type)
                 && !type.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), inherit: false)
                 && type.Namespace is { } name && name.StartsWith(layer.Namespace, StringComparison.Ordinal)
                 && !layer.Tools().Any(tool => name.StartsWith(tool, StringComparison.Ordinal)))
             .Where(type => type.GetConstructors(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
                 .Where(constructor => constructor.IsPublic || constructor.IsAssembly)
-                .Any(constructor => constructor.GetParameters().Length > most))
+                .Any(constructor => constructor.GetParameters().Length > most && constructor.GetParameters().Any(parameter => IsDependency(parameter.ParameterType))))
             .Select(type => type.FullName!)
             .Where(name => !knownGaps.Contains(name)),
     ];
+
+    private static bool IsRecord(Type type) =>
+        type.GetProperty("EqualityContract", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public) is not null
+        || type.GetMethod("<Clone>$") is not null
+        || type.GetMethod("PrintMembers", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public) is not null;
+
+    /// <summary>A constructor parameter that is a service the class works with: an interface of the solution or of Microsoft.Extensions, a delegate, <c>TimeProvider</c>, or a class of the solution that is not a record.</summary>
+    private static bool IsDependency(Type type)
+    {
+        var element = type.IsArray || type.IsByRef ? type.GetElementType()! : type;
+        var arguments = element.IsGenericType ? element.GetGenericArguments() : [];
+        if (arguments.Any(IsDependency))
+        {
+            return true;
+        }
+
+        var space = element.Namespace ?? string.Empty;
+        var ours = space.StartsWith("Foundry.", StringComparison.Ordinal) || space.StartsWith("Microsoft.Extensions", StringComparison.Ordinal);
+        return element.IsInterface && ours
+            || typeof(Delegate).IsAssignableFrom(element)
+            || element == typeof(TimeProvider)
+            || element.IsClass && ours && !IsRecord(element);
+    }
 
     private const string UseCase = "UseCase";
 
