@@ -61,8 +61,7 @@ public sealed class DeliveredExamplesSteps
     public DeliveredExamplesSteps()
     {
         proposals = new InMemoryProposalStore(time);
-        var retrieveAcceptance = new RetrieveAutomaticAcceptanceUseCase(new ConfigurationTexts(configurations));
-        var rules = new Rules(async (teamSpace, token) => Setting(await retrieveAcceptance.HandleAsync(new RetrieveAutomaticAcceptanceQuery(teamSpace), token)));
+        var rules = new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations)));
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, decisions, clock, Gate(), rules);
         submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
     }
@@ -280,9 +279,6 @@ public sealed class DeliveredExamplesSteps
 
     private static IDeliverySources Gate() => DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks());
 
-    private static AcceptanceSetting Setting(AutomaticAcceptanceSetting setting) =>
-        new(setting.Allowed, new ReviewThreshold(setting.Threshold.Threshold.Value, setting.Threshold.Valid), setting.MergeAllowed);
-
     /// <summary>An entry as the team space shows it: its parts, joined by « · », and whether it is delivered.</summary>
     private sealed record ExampleRendering(string Example, IReadOnlyList<string> Parts, bool Delivered)
     {
@@ -329,12 +325,6 @@ public sealed class DeliveredExamplesSteps
         private TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => days.TryGetValue(teamSpaceId, out var kept)
             ? new TrafficSettings(BodyAttributes.Standard(), RetentionPeriod.OfDays(kept))
             : TrafficSettings.Standard();
-    }
-
-    private sealed class Rules(Func<TeamSpaceId, CancellationToken, ValueTask<AcceptanceSetting>> of) : ITeamAcceptanceRules
-    {
-        public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            of(teamSpaceId, cancellationToken);
     }
 
     private sealed class Declared(RepositoryName repository) : IInMemoryRepositories

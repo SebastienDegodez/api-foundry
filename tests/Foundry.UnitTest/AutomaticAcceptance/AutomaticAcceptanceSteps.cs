@@ -1,6 +1,9 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Infrastructure.Proposal;
 // Bindings of automatic-acceptance.feature: a proposal enters through SubmitProposalUseCase, followed by the team's rule
 // as the composition root wires it (AcceptAutomaticallyUseCase, the rule read by Team context's
-// RetrieveAutomaticAcceptanceUseCase from the team folder's config.yaml held in memory); the cancellation through
+// published TeamSpaceAutomaticRules, through the adapter TeamContextAcceptanceRules, from the team folder's config.yaml held in
+// memory); the cancellation through
 // CancelAutomaticAcceptanceUseCase, the command the Review screen calls. Every example is an example of POST /orders,
 // one line each in the proposal's file, which LineRejectionFilter edits as the YAML filter edits APIExamples.
 using System.Globalization;
@@ -52,8 +55,7 @@ public sealed class AutomaticAcceptanceSteps
     public AutomaticAcceptanceSteps()
     {
         gate = DeliveryGates.Sources(filter, checks);
-        var retrieveAcceptance = new RetrieveAutomaticAcceptanceUseCase(new ConfigurationTexts(configurations));
-        rules = new Rules(async (teamSpace, token) => Setting(await retrieveAcceptance.HandleAsync(new RetrieveAutomaticAcceptanceQuery(teamSpace), token)));
+        rules = new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations)));
         failing = new Journal(journal);
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, failing, clock, gate, rules);
         submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
@@ -285,16 +287,6 @@ public sealed class AutomaticAcceptanceSteps
 
     private static IEnumerable<ValueDraft> Values(int count, string origin, int from) =>
         Enumerable.Range(from, count).Select(index => new ValueDraft("response.body.v" + index, "\"v" + index + "\"", origin));
-
-    private static AcceptanceSetting Setting(AutomaticAcceptanceSetting setting) =>
-        new(setting.Allowed, new ReviewThreshold(setting.Threshold.Threshold.Value, setting.Threshold.Valid));
-
-    /// <summary>The team's rule, read again on every question.</summary>
-    private sealed class Rules(Func<TeamSpaceId, CancellationToken, ValueTask<AcceptanceSetting>> of) : ITeamAcceptanceRules
-    {
-        public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            of(teamSpaceId, cancellationToken);
-    }
 
     /// <summary>The journal, refusing the write it is told to refuse, as a full disk would.</summary>
     private sealed class Journal(InMemoryDecisionJournal kept) : IDecisionJournalGateway

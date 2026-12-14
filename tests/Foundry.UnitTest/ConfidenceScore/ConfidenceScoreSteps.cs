@@ -1,6 +1,9 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Infrastructure.Proposal;
 // Bindings of confidence-score.feature: every scenario enters through RetrieveProposalUseCase, the query the Review screen
 // and "foundry review list" both call (E5.4), with an in-memory proposal store and the team folders' config.yaml texts in
-// memory, read by Team context's RetrieveConfidenceThresholdUseCase as in production. Every example is an example of GET
+// memory, read by Team context's published TeamSpaceAutomaticRules through the adapter TeamContextAcceptanceRules, as in
+// production. Every example is an example of GET
 // /pastries/{name}.
 using System.Globalization;
 using Foundry.Application.Proposal;
@@ -39,9 +42,8 @@ public sealed class ConfidenceScoreSteps
     public ConfidenceScoreSteps()
     {
         submitProposal = new SubmitProposalUseCase(proposals);
-        var retrieveThreshold = new RetrieveConfidenceThresholdUseCase(new ConfigurationTexts(configurations));
         retrieveProposal = new RetrieveProposalUseCase(proposals,
-            new Thresholds(async (teamSpace, token) => await retrieveThreshold.RetrieveAsync(teamSpace, token)));
+            new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations))));
         correctItem = new CorrectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(),
             new CorrectionSourcesDouble(new FixedDecisionClock(), new ExampleEditing(new NoFindings(), new UnchangedFiles())), new CorrectionEvents());
     }
@@ -142,15 +144,6 @@ public sealed class ConfidenceScoreSteps
         review!.Items.First(item => item.Key == Key(example));
 
     private static ReviewItemKey Key(string example) => new(Operation, new ItemName(example));
-
-    private sealed class Thresholds(Func<TeamSpaceId, CancellationToken, ValueTask<ConfidenceThresholdSetting>> setting) : IConfidenceThresholds
-    {
-        public async ValueTask<ReviewThreshold> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
-        {
-            var read = await setting(teamSpaceId, cancellationToken);
-            return new ReviewThreshold(read.Threshold.Value, read.Valid);
-        }
-    }
 
     private sealed class NoFindings : IValueConformance
     {

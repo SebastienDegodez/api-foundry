@@ -42,7 +42,7 @@ Trigger: Foundry opened the pull request of a proposal ([Pull request delivery](
 | --- | --- | --- | --- |
 | Prior state | Read Model | `OpenedPullRequest` | the address and the branch the forge answered, its number and the commit Foundry pushed |
 | Trigger | Command | `ScheduleAutomaticMerge` | `ProposalId`, `TeamSpaceId`, `PullRequestLocation` (base, head branch, address, `PullRequestPin`: number and pushed commit) |
-| Reads | Query (published by Team context) | `RetrieveAutomaticAcceptance` | `AutomaticAcceptanceSetting (…, MergeAllowed: yes/no)` |
+| Reads | Query (published by Team context) | `ITeamSpaceAutomaticRules` | `AutomaticRules (…, MergeAllowed: yes/no)` |
 | Reads | Query (published by Team context) | `ITeamRepositoryReads`, `ITeamSpaceRepositoryOwners` | the team's own repository |
 | Reads | Gateway | `IDeliverySources` | the checks on what leaves, through the static `DeliveryGate` |
 | State change | Aggregate | `AutomaticMerge` | `Awaiting`, for that proposal and pull request |

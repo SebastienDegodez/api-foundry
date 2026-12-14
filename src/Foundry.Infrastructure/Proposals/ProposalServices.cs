@@ -100,9 +100,11 @@ public static class ProposalServices
         services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();
         services.TryAddSingleton<IDrawSource, DigestDrawSource>();
 
-        // The team folder's settings are not read yet (EP-015): no automatic acceptance, no threshold, deny by default.
-        services.TryAddSingleton(ITeamAcceptanceRules.Denied);
-        services.TryAddSingleton(IConfidenceThresholds.Unset);
+        // The team's rules of its config.yaml (E4.3, E1.13): threshold, automatic acceptance and merge, read again on every question.
+        services.TryAddSingleton<ITeamSpaceAutomaticRules, TeamSpaceAutomaticRules>();
+        services.TryAddSingleton<TeamContextAcceptanceRules>();
+        services.TryAddSingleton<ITeamAcceptanceRules>(provider => provider.GetRequiredService<TeamContextAcceptanceRules>());
+        services.TryAddSingleton<IConfidenceThresholds>(provider => provider.GetRequiredService<TeamContextAcceptanceRules>());
     }
 
     private static void AddTeamContext(IServiceCollection services)

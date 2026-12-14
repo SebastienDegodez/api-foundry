@@ -1,16 +1,16 @@
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.TeamContext;
 
 namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
-/// The asynchronous twins of the ports Test design and Proposal read Team context through, and of the two Team context
-/// queries behind Proposal's ports (E1.7, E1.12, E1.13, E4.3, E4.5, E5.3), answer as the synchronous members do. Real
+/// The asynchronous twins of the ports Test design and Proposal read Team context through, and of Team context's published
+/// automatic rules behind Proposal's ports (E1.7, E1.12, E1.13, E4.3, E4.5, E5.3), answer as the synchronous members do. Real
 /// temporary files, no double.
 /// </summary>
 public sealed class TeamContextConsumerPortsAsyncTest : IDisposable
@@ -43,12 +43,11 @@ public sealed class TeamContextConsumerPortsAsyncTest : IDisposable
     public async Task The_automatic_acceptance_is_read_asynchronously_from_the_configuration()
     {
         Write("autoAccept: true\nautoMerge: true\nconfidenceThreshold: 0.9\n");
-        var query = new RetrieveAutomaticAcceptanceQuery(Payments);
-        var acceptance = new RetrieveAutomaticAcceptanceUseCase(new FileSystemTeamFolder(directory));
 
-        var setting = await acceptance.HandleAsync(query, Token);
+        var setting = await ((ITeamAcceptanceRules)Adapter()).OfAsync(Payments, Token);
 
-        Assert.Equal((true, true, 0.9m, true), (setting.Allowed, setting.MergeAllowed, setting.Threshold.Threshold.Value, setting.Threshold.Valid));
+        Assert.Equal(new AcceptanceSetting(true, new ReviewThreshold(0.9m, true), true), setting);
+        Assert.True(setting.AllowsMerge());
     }
 
     [Theory]
@@ -58,26 +57,31 @@ public sealed class TeamContextConsumerPortsAsyncTest : IDisposable
     public async Task The_confidence_threshold_is_read_asynchronously_from_the_configuration(string configuration, double expected, bool valid)
     {
         Write(configuration);
-        var threshold = new RetrieveConfidenceThresholdUseCase(new FileSystemTeamFolder(directory));
 
-        var setting = await threshold.RetrieveAsync(Payments, Token);
+        var threshold = await ((IConfidenceThresholds)Adapter()).OfAsync(Payments, Token);
 
-        Assert.Equal(((decimal)expected, valid), (setting.Threshold.Value, setting.Valid));
+        Assert.Equal(new ReviewThreshold((decimal)expected, valid), threshold);
     }
 
     [Fact]
-    public async Task A_configuration_that_cannot_be_read_gives_the_default_marked_not_valid_asynchronously()
+    public async Task A_configuration_that_cannot_be_read_gives_the_default_marked_not_valid_and_allows_nothing_asynchronously()
     {
-        Directory.CreateDirectory(Path.Combine(directory, "payments-team", ".foundry"));
+        Write("autoAccept: true\nautoMerge: true\nconfidenceThreshold: 0.9\n");
         File.WriteAllBytes(Path.Combine(directory, "payments-team", ".foundry", "config.yaml"), [0xFF, 0xFE, 0xFD]);
-        var files = new FileSystemTeamFolder(directory);
 
-        var threshold = await new RetrieveConfidenceThresholdUseCase(files).RetrieveAsync(Payments, Token);
-        var acceptance = await new RetrieveAutomaticAcceptanceUseCase(files)
-            .HandleAsync(new RetrieveAutomaticAcceptanceQuery(Payments), Token);
+        var threshold = await ((IConfidenceThresholds)Adapter()).OfAsync(Payments, Token);
+        var acceptance = await ((ITeamAcceptanceRules)Adapter()).OfAsync(Payments, Token);
 
-        Assert.False(threshold.Valid);
-        Assert.False(acceptance.Threshold.Valid);
+        Assert.Equal(new ReviewThreshold(0.80m, false), threshold);
+        Assert.Equal(new AcceptanceSetting(false, new ReviewThreshold(0.80m, false), false), acceptance);
+    }
+
+    [Fact]
+    public async Task An_absent_configuration_keeps_the_default_threshold_and_allows_nothing_asynchronously()
+    {
+        var acceptance = await ((ITeamAcceptanceRules)Adapter()).OfAsync(Payments, Token);
+
+        Assert.Equal(new AcceptanceSetting(false, ReviewThreshold.Unset, false), acceptance);
     }
 
     [Fact]
@@ -86,6 +90,8 @@ public sealed class TeamContextConsumerPortsAsyncTest : IDisposable
         Assert.Equal(AcceptanceSetting.Denied, await ITeamAcceptanceRules.Denied.OfAsync(Payments, Token));
         Assert.Equal(ReviewThreshold.Unset, await IConfidenceThresholds.Unset.OfAsync(Payments, Token));
     }
+
+    private TeamContextAcceptanceRules Adapter() => new(new TeamSpaceAutomaticRules(new FileSystemTeamFolder(directory)));
 
     private void Write(string configuration)
     {

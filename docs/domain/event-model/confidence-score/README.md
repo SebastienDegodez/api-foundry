@@ -9,7 +9,7 @@ timeline
   title Confidence score
   section Command
     RetrieveProposal : Query, raises no event
-    RetrieveConfidenceThreshold : Query from Proposal and decision, raises no event
+    ITeamSpaceAutomaticRules : Query from Proposal and decision, raises no event
   section Event
     none : the score is computed on each read
   section Read Model
@@ -53,7 +53,7 @@ Context: Proposal and decision, reading Team context through its open host servi
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveProposal` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
-| Reads | Query (published by Team context) | `RetrieveConfidenceThreshold` | `TeamSpaceId: TeamSpaceId` → `ConfidenceThresholdSetting (Threshold: ConfidenceThreshold, Valid: yes/no)` |
+| Reads | Query (published by Team context) | `ITeamSpaceAutomaticRules` | `TeamSpaceId: TeamSpaceId` → `AutomaticRules (Threshold: decimal, ThresholdValid: yes/no, …)` |
 | Outcome | Read Model | `ProposalReview` | `Threshold: decimal`, `ThresholdInvalid: yes/no`, `Weights: AlgorithmRef` (`confidence.origins v1`), `Items[].Confidence: ConfidenceScore (Score: decimal?, Shares: list of (Kind: text, Values: count, Weight: decimal, Contribution: decimal))`, `Items[].BelowThreshold: yes/no`; the rest as in [Read a proposal for review](../proposal-review/README.md#read-a-proposal-for-review) |
 
 Refusal: an absent proposal returns `ProposalNotFound`, as every read of a proposal; it is looked for before the threshold is read. The threshold is read from the caller's team space only (§11 Isolation).

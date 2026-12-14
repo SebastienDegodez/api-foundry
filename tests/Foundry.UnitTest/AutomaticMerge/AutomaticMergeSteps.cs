@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposal;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.TeamContext;
@@ -5,7 +6,8 @@ using Foundry.Infrastructure.TeamContext;
 // automatic acceptance, as the composition root wires it; Karim opens its pull request through OpenPullRequestUseCase,
 // which hands it to the rule of automatic merge (MergeAutomaticallyUseCase.Schedule); the retries go through
 // MergeAutomaticallyUseCase.RetryAwaiting, as the instance's timer calls it. The rules are read by Team context's
-// RetrieveAutomaticAcceptanceUseCase from a config.yaml held in memory, the team's repositories from its list, the
+// published TeamSpaceAutomaticRules, through the adapter TeamContextAcceptanceRules, from a config.yaml held in memory, the
+// team's repositories from its list, the
 // administrator's bindings from the scenario. The forge is ScriptedForge.
 using System.Collections.Concurrent;
 using System.Globalization;
@@ -63,8 +65,7 @@ public sealed class AutomaticMergeSteps
     public AutomaticMergeSteps()
     {
         gate = DeliveryGates.Sources(filter, checks);
-        var retrieveAcceptance = new RetrieveAutomaticAcceptanceUseCase(new ConfigurationTexts(configurations));
-        rules = new Rules(async (teamSpace, token) => Setting(await retrieveAcceptance.HandleAsync(new RetrieveAutomaticAcceptanceQuery(teamSpace), token)));
+        rules = new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations)));
         reads = new TeamRepositoryReads(
             new TeamRepositories(teamSpace => new AllowedRepositories(Repositories(configurations.GetValueOrDefault(teamSpace, "")))),
             new TeamBindings(teamSpace => new BoundRepositories(bindings.Where(binding => binding.TeamSpace == teamSpace)
@@ -360,9 +361,6 @@ public sealed class AutomaticMergeSteps
         LineRejectionFilter.Lines(configuration).Select(line => line.Trim()).Where(line => line.StartsWith("- ", StringComparison.Ordinal))
             .Select(line => new RepositoryName(Forge.GitHub, line[2..]));
 
-    private static AcceptanceSetting Setting(AutomaticAcceptanceSetting setting) =>
-        new(setting.Allowed, new ReviewThreshold(setting.Threshold.Threshold.Value, setting.Threshold.Valid), setting.MergeAllowed);
-
     /// <summary>The operator log of the automatic merge: the proposals it left to the next retry.</summary>
     private sealed class RetryLog : IAutomaticMergeLog
     {
@@ -371,13 +369,6 @@ public sealed class AutomaticMergeSteps
         public IReadOnlyList<string> Proposals => [.. proposals];
 
         public void AwaitsNextRetry(string proposalId, string? failure) => proposals.Enqueue(proposalId);
-    }
-
-    /// <summary>The team's rule, read again on every question.</summary>
-    private sealed class Rules(Func<TeamSpaceId, CancellationToken, ValueTask<AcceptanceSetting>> of) : ITeamAcceptanceRules
-    {
-        public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            of(teamSpaceId, cancellationToken);
     }
 
     private sealed class TeamRepositories(Func<TeamSpaceId, AllowedRepositories> of) : ITeamRepositoriesGateway
