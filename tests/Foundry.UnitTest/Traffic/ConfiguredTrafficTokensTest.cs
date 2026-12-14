@@ -13,19 +13,20 @@ public sealed class ConfiguredTrafficTokensTest : IDisposable
     private readonly string directory = Directory.CreateTempSubdirectory("traffic-tokens").FullName;
 
     [Fact]
-    public void Each_token_designates_its_team_space()
+    public async Task Each_token_designates_its_team_space()
     {
         var tokens = Read("# issued 2026-12-01\n\npayments-team = fdy_5b0e9c71d4a2e83f2a\n" + "claims-team=fdy_c1a1m5c1a1m5c1a1m5\n");
 
-        Assert.Equal(Payments, tokens.TeamSpaceOf(PaymentsToken));
-        Assert.Equal(new TeamSpaceId("claims-team"), tokens.TeamSpaceOf(new TrafficToken("fdy_c1a1m5c1a1m5c1a1m5")));
-        Assert.Null(tokens.TeamSpaceOf(new TrafficToken("fdy_5b0e9c71d4a2e83f2b")));
-        Assert.Equal(PaymentsToken, tokens.TokenOf(Payments));
-        Assert.Null(tokens.TokenOf(new TeamSpaceId("qa-team")));
+        Assert.Equal(Payments, await tokens.TeamSpaceOfAsync(PaymentsToken, TestContext.Current.CancellationToken));
+        Assert.Equal(new TeamSpaceId("claims-team"), await tokens.TeamSpaceOfAsync(new TrafficToken("fdy_c1a1m5c1a1m5c1a1m5"), TestContext.Current.CancellationToken));
+        Assert.Null(await tokens.TeamSpaceOfAsync(new TrafficToken("fdy_5b0e9c71d4a2e83f2b"), TestContext.Current.CancellationToken));
+        Assert.Equal(PaymentsToken, await tokens.TokenOfAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Null(await tokens.TokenOfAsync(new TeamSpaceId("qa-team"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void Without_file_no_token_is_issued() => Assert.Null(ConfiguredTrafficTokens.Read(null).TeamSpaceOf(PaymentsToken));
+    public async Task Without_file_no_token_is_issued() =>
+        Assert.Null(await ConfiguredTrafficTokens.Read(null).TeamSpaceOfAsync(PaymentsToken, TestContext.Current.CancellationToken));
 
     [Theory]
     [InlineData("fdy_5b0e9c71d4a2e83f2a\n")]

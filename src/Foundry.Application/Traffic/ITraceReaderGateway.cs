@@ -15,4 +15,7 @@ public interface ITraceReaderGateway
     /// stream (no <c>System.IO</c>): the entry point reads the bounded body and hands its bytes over.
     /// </summary>
     IReadOnlyList<Span> Spans(TraceEncoding encoding, ReadOnlyMemory<byte> payload);
+
+    /// <summary>The async twin of <see cref="Spans"/>: the same spans, read without blocking a thread.</summary>
+    ValueTask<IReadOnlyList<Span>> SpansAsync(TraceEncoding encoding, ReadOnlyMemory<byte> payload, CancellationToken cancellationToken);
 }

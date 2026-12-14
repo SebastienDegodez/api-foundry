@@ -83,6 +83,12 @@ public sealed class ProposalPurgeCompositionTest
 
     private sealed class NoSettings : ITeamTrafficSettingsGateway
     {
+        public ValueTask<TrafficSettings> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(SettingsOf(teamSpaceId));
+
+        public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ReceptionOf(teamSpaceId));
+
         public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => throw new NotSupportedException();
 
         public ReceptionSwitch ReceptionOf(TeamSpaceId teamSpaceId) => throw new NotSupportedException();

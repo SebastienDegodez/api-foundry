@@ -13,6 +13,30 @@ namespace Foundry.UnitTest.ContractFromTraffic;
 /// </summary>
 internal sealed class OrdersTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
 {
+    public ValueTask AppendAsync(TeamSpaceId teamSpaceId, ReceivedTraffic traffic, CancellationToken cancellationToken)
+    {
+        Append(teamSpaceId, traffic);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<TrafficHistory> HistoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(History(teamSpaceId));
+
+    public ValueTask ForgetBeforeAsync(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept, CancellationToken cancellationToken)
+    {
+        ForgetBefore(teamSpaceId, oldestKept);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult(TeamSpaces());
+
+    public ValueTask<TrafficSettings> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(SettingsOf(teamSpaceId));
+
+    public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(ReceptionOf(teamSpaceId));
+
     private const string Json = "application/json";
     private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-12-04T09:00:00Z", CultureInfo.InvariantCulture);
 

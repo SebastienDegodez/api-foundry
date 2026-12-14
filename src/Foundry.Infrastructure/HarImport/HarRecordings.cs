@@ -38,6 +38,10 @@ public sealed class HarRecordings(int entryLimit, int bodyLimit) : IRecordingRea
     private const int HighestStatus = 599;
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
+    /// <summary>Pure: the recording is parsed from the bytes already read, nothing is awaited.</summary>
+    public ValueTask<Recording> RecordingAsync(ReadOnlyMemory<byte> file, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Recording(file));
+
     public Recording Recording(ReadOnlyMemory<byte> file)
     {
         try

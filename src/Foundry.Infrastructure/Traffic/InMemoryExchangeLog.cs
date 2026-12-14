@@ -37,6 +37,32 @@ public sealed class InMemoryExchangeLog(int receptions, long characters, long al
 
     public IReadOnlySet<TeamSpaceId> TeamSpaces() => teams.TeamSpaces();
 
+    /// <summary>Pure: the log lives in memory, the sync member is the whole of its work, nothing is awaited.</summary>
+    public ValueTask AppendAsync(TeamSpaceId teamSpaceId, ReceivedTraffic traffic, CancellationToken cancellationToken)
+    {
+        Append(teamSpaceId, traffic);
+        return ValueTask.CompletedTask;
+    }
+
+    /// <summary>Pure: the log lives in memory, nothing is awaited.</summary>
+    public ValueTask<TrafficHistory> HistoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(History(teamSpaceId));
+
+    /// <summary>Pure: the log lives in memory, nothing is awaited.</summary>
+    public ValueTask<DateTimeOffset?> CompleteSinceAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(CompleteSince(teamSpaceId));
+
+    /// <summary>Pure: the log lives in memory, nothing is awaited.</summary>
+    public ValueTask ForgetBeforeAsync(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept, CancellationToken cancellationToken)
+    {
+        ForgetBefore(teamSpaceId, oldestKept);
+        return ValueTask.CompletedTask;
+    }
+
+    /// <summary>Pure: the log lives in memory, nothing is awaited.</summary>
+    public ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult(TeamSpaces());
+
     /// <summary>The characters one reception costs, what its bounds count.</summary>
     internal static long Characters(ReceivedTraffic traffic) => traffic.Reception.Exchanges.All.Sum(Characters);
 
