@@ -55,12 +55,7 @@ internal static class CatalogueComposition
                 await delivered.HandleAsync(new ProjectApiExamplesCommand(), stopping);
                 await operations.HandleAsync(new ProjectApiOperationsCommand(), stopping);
             },
-            _ =>
-            {
-                // Synchronous while its own leaf is: it holds no await.
-                sum.Handle(new SumTrafficCountsCommand());
-                return Task.CompletedTask;
-            },
+            async stopping => await sum.HandleAsync(new SumTrafficCountsCommand(), stopping),
             _ =>
             {
                 examples.Handle(new ReadMicrocksExamplesCommand());

@@ -253,7 +253,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
         {
             await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
             await projectOperations.HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
-            sum.Handle(new SumTrafficCountsCommand());
+            await sum.HandleAsync(new SumTrafficCountsCommand(), TestContext.Current.CancellationToken);
         }
 
         /// <summary>The catalogue, the page of that operation, the summed counts and the divergences of the team space, as one text.</summary>

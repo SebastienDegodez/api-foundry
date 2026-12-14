@@ -95,10 +95,10 @@ public sealed partial class TrafficCountsSteps
     public void PaymentsTeamKeepsItsTraffic(int days) => foundry.Settings.Keep(PaymentsTeam, days);
 
     [Given(@"^Foundry compte le trafic de recette toutes les (\d+) minutes depuis le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
-    public void FoundryCountsSince(int minutes, string day, string time)
+    public async Task FoundryCountsSince(int minutes, string day, string time)
     {
         Assert.Equal(TimeSpan.FromMinutes(minutes), CountingFoundry.Pass);
-        foundry.Start(At(day, time));
+        await foundry.Start(At(day, time));
     }
 
     [Given(@"^(\d[\d ]*) appels de recette à refunds\.create d'acme-payments sur (\d+) jours, le dernier reçu le (\S+) à (\S+), reason présent dans (\d[\d ]*), (\d+) appels enfreignant une règle classée cassante$")]

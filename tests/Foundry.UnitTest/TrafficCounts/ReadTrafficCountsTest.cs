@@ -24,7 +24,7 @@ public sealed class ReadTrafficCountsTest
         string refund, string impact, int breaking, int nonBreaking)
     {
         var foundry = Counting();
-        foundry.Start(Started);
+        await foundry.Start(Started);
         await foundry.ReceiveRefunds(Started.AddMinutes(17), 1, refund);
         await foundry.AdvanceTo(Started.AddMinutes(30));
 
@@ -56,7 +56,7 @@ public sealed class ReadTrafficCountsTest
     {
         var later = ApiIdentity.Of("acme-payments", "3.0.0");
         var foundry = Counting(AcmePayments.Identity, later);
-        foundry.Start(Started);
+        await foundry.Start(Started);
         await foundry.ReceiveRefunds(Started.AddMinutes(17), 1, "{\"paymentId\":\"pay_31Fz9c\",\"amount\":2500}");
         await foundry.AdvanceTo(Started.AddMinutes(30));
 
@@ -66,7 +66,7 @@ public sealed class ReadTrafficCountsTest
     }
 
     [Fact]
-    public void The_fields_of_an_operation_are_listed_by_part_then_path_and_its_divergences_by_part_location_path_then_rule()
+    public async Task The_fields_of_an_operation_are_listed_by_part_then_path_and_its_divergences_by_part_location_path_then_rule()
     {
         var foundry = Counting();
         var hour = new DateTimeOffset(2026, 12, 9, 10, 0, 0, TimeSpan.Zero);
@@ -85,7 +85,7 @@ public sealed class ReadTrafficCountsTest
                 Count(Divergence("request", DivergenceLocation.Body, "amount", DivergenceRule.ValueOutsideBounds)),
             ]))]))));
 
-        foundry.Start(Summed);
+        await foundry.Start(Summed);
         var refunds = foundry.RefundsShown();
 
         Assert.Equal(["201 refundId", "request amount", "request paymentId"], refunds.Fields.Select(field => field.Part + " " + field.Field));

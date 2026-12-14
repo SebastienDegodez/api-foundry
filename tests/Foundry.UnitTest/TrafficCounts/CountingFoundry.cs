@@ -82,13 +82,13 @@ internal sealed class CountingFoundry
     public void BindFlow(ApiIdentity api, string service) => sources.Label(api, "foundry-service-name=" + service);
 
     /// <summary>Starts a replica at that moment; the projector sums the counts at its start.</summary>
-    public void Start(DateTimeOffset at)
+    public async Task Start(DateTimeOffset at)
     {
         Clock.Now = at;
         starts++;
         replica = new Replica(this, "replica-" + starts);
         nextPass = at + Pass;
-        Project();
+        await Project();
     }
 
     /// <summary>The replica receives that export of a Collector at that moment, after the passes due before it.</summary>
@@ -105,7 +105,7 @@ internal sealed class CountingFoundry
         {
             Clock.Now = nextPass;
             await Started.CountThenForget();
-            Project();
+            await Project();
             nextPass += Pass;
         }
         Clock.Now = at;
@@ -116,14 +116,14 @@ internal sealed class CountingFoundry
     {
         await AdvanceTo(at);
         Started.Count();
-        Start(at);
+        await Start(at);
     }
 
     /// <summary>The team space opens its traffic counts.</summary>
     public TrafficCountsViewModel Read(TeamSpaceId teamSpaceId) =>
         new ReadTrafficCountsUseCase(Volume, teamContracts, contractReader).Handle(new ReadTrafficCountsQuery(teamSpaceId));
 
-    private void Project() => new SumTrafficCountsUseCase(Volume, Settings, Volume, Clock).Handle(new SumTrafficCountsCommand());
+    private Task Project() => new SumTrafficCountsUseCase(Volume, Settings, Volume, Clock).HandleAsync(new SumTrafficCountsCommand(), TestContext.Current.CancellationToken);
 
     /// <summary>One start of a replica: its memory and its passes.</summary>
     private sealed class Replica
