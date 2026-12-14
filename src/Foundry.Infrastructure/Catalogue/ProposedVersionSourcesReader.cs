@@ -28,4 +28,25 @@ internal sealed class ProposedVersionSourcesReader(
     public ContractDocument InForce(ApiIdentity api) => imported.InForce(api);
 
     public CatalogueCompatibility Classify(string current, string proposed) => compatibility.Classify(current, proposed);
+
+    // The twins answer what the sync members answer, in the thread of the caller: the read underneath is still that of its
+    // sync port, which the adapter never awaits (an adapter never blocks on a task).
+
+    public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(OpenOn(repository));
+
+    public ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(ContractsOf(repository, pullRequest));
+
+    public ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(OutcomeOf(repository, number));
+
+    public ValueTask<ProposedVersionIdentity?> IdentifyAsync(string content, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Identify(content));
+
+    public ValueTask<ContractDocument> InForceAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(InForce(api));
+
+    public ValueTask<CatalogueCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Classify(current, proposed));
 }

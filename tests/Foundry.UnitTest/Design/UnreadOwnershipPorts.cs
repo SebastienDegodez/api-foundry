@@ -59,4 +59,13 @@ internal sealed class AdmittingOwnedApis : IOwnedApis
     public void RequireChangeOf(TeamSpaceId teamSpaceId, ContractDocument contract)
     {
     }
+
+    public ValueTask<IReadOnlyList<OwnedApi>> ImportedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Imported());
+
+    public ValueTask<IReadOnlyList<OwnedApi>> ServedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Served());
+
+    public ValueTask<ApiOwner> OfImportedAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult(OfImported(api));
+
+    public ValueTask<ApiOwner> OfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(OfRepository(repository));
 }

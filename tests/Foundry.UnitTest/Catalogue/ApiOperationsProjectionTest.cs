@@ -190,5 +190,8 @@ public sealed class ApiOperationsProjectionTest
         public Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult(TrafficOf(api));
 
         public IReadOnlyList<ObservedApiTraffic> CountedUntil(DateTimeOffset pass) => [];
+
+        public ValueTask<IReadOnlyList<ObservedApiTraffic>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(CountedUntil(pass));
     }
 }

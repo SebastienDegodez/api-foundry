@@ -106,6 +106,9 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     /// <summary>No call counted of any operation: the pages of these scenarios show every operation not observed.</summary>
     IReadOnlyList<ObservedApiTraffic> IOperationTrafficGateway.CountedUntil(DateTimeOffset pass) => [];
 
+    ValueTask<IReadOnlyList<ObservedApiTraffic>> IOperationTrafficGateway.CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ObservedApiTraffic>>([]);
+
     /// <summary>The divergences counted in the traffic of this API, as Test design would count them; none until a scenario gives them.</summary>
     public void Count(CountedApiDivergences divergences) => counted.Add(divergences);
 

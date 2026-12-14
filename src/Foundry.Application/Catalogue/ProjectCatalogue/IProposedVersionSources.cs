@@ -26,4 +26,22 @@ public interface IProposedVersionSources
     ContractDocument InForce(ApiIdentity api);
 
     CatalogueCompatibility Classify(string current, string proposed);
+
+    /// <summary>The async twin of <see cref="OpenOn"/>.</summary>
+    ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="ContractsOf"/>.</summary>
+    ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="OutcomeOf"/>.</summary>
+    ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Identify"/>.</summary>
+    ValueTask<ProposedVersionIdentity?> IdentifyAsync(string content, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="InForce"/>.</summary>
+    ValueTask<ContractDocument> InForceAsync(ApiIdentity api, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Classify"/>.</summary>
+    ValueTask<CatalogueCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken);
 }
