@@ -310,6 +310,10 @@ internal static class TeamSpaceRequests
         return refusal;
     }
 
+    /// <summary>A request the entry point cannot read: <c>MalformedRequest</c> (400) naming exactly these fields, in this order.</summary>
+    public static async Task AssertMalformedAsync(this HttpResponseMessage response, params string[] fields) =>
+        Assert.Equal(fields, (await response.AssertRefusedAsync(System.Net.HttpStatusCode.BadRequest, "MalformedRequest")).GetProperty("parameters").Strings());
+
     public static string[] Strings(this JsonElement array, string? property = null) =>
         [.. array.EnumerateArray().Select(element => (property is null ? element : element.GetProperty(property)).GetString()!)];
 }

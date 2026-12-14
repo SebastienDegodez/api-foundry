@@ -162,6 +162,54 @@ public sealed class ProposalGenerationApiTest(FoundryHost host) : IClassFixture<
     }
 
     [Fact]
+    public async Task A_generation_from_an_imported_API_names_it_by_its_name_and_its_version()
+    {
+        var (unnamed, nameless) = await Post("/api/proposals/microcks", new FormUrlEncodedContent([new("version", "1.3")]));
+        var (unversioned, versionless) = await Post("/api/proposals/microcks", new FormUrlEncodedContent([new("name", "Order API"), new("version", " ")]));
+
+        Assert.Equal((HttpStatusCode.BadRequest, "MalformedRequest"), (unnamed, Proposals.Refusal(nameless)));
+        Assert.Equal(["name"], nameless.GetProperty("parameters").Strings());
+        Assert.Equal((HttpStatusCode.BadRequest, "MalformedRequest"), (unversioned, Proposals.Refusal(versionless)));
+        Assert.Equal(["version"], versionless.GetProperty("parameters").Strings());
+    }
+
+    [Fact]
+    public async Task A_technique_Foundry_does_not_offer_is_refused_before_Microcks_is_asked()
+    {
+        var (status, refusal) = await Post("/api/proposals/microcks", new FormUrlEncodedContent([new("name", "Order API"), new("version", "1.3"), new("technique", "mutation")]));
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "TechniqueNotSupported"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal(["mutation"], refusal.GetProperty("parameters").Strings());
+    }
+
+    [Fact]
+    public async Task A_generation_from_a_repository_reads_it_on_the_forge_the_form_names()
+    {
+        var (status, refusal) = await Post("/api/proposals/repository", new FormUrlEncodedContent(
+            [new("forge", "gitlab"), new("repository", "payments/order-api"), new("branch", "main"), new("path", "openapi/order-api.yaml")]));
+
+        Assert.Equal((HttpStatusCode.BadRequest, "RepositoryLocationInvalid"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal(["gitlab"], refusal.GetProperty("parameters").Strings());
+    }
+
+    [Fact]
+    public async Task A_generation_from_scenarios_reads_the_uploaded_contract_before_the_API_the_form_names()
+    {
+        var form = new MultipartFormDataContent
+        {
+            { new ByteArrayContent(Claims("claims-api-0.9.yaml")), "contract", "claims-api-0.9.yaml" },
+            { new ByteArrayContent(Claims("features/claims.feature")), "features", "claims.feature" },
+            { new StringContent("Order API"), "name" },
+            { new StringContent("1.3"), "version" },
+        };
+
+        var (status, _) = await Post("/api/proposals/scenarios", form);
+
+        // The API the form names is in Microcks, which this host does not reach: read, it would answer MicrocksUnavailable.
+        Assert.Equal(HttpStatusCode.Created, status);
+    }
+
+    [Fact]
     public async Task A_generation_from_a_repository_the_team_does_not_reach_is_refused()
     {
         var (status, refusal) = await Post("/api/proposals/repository", new FormUrlEncodedContent(

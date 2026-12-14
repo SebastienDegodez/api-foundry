@@ -40,9 +40,8 @@ internal static class TrafficEndpoints
         traffic.MapPost("/candidates", async (CandidatesRequest? request, HttpContext context, CallerTeamSpace caller, ProposeTrafficExamplesUseCase propose,
             SubmitProposalUseCase submit, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
-            var api = request is { ApiName: { } name, ApiVersion: { } version }
-                ? ApiIdentity.Of(name, version)
-                : throw new MalformedRequestException("apiName and apiVersion are required");
+            MalformedRequestException.RequireNamed(("apiName", request?.ApiName), ("apiVersion", request?.ApiVersion));
+            var api = ApiIdentity.Of(request!.ApiName!, request.ApiVersion!);
             var asking = ProposalCaller.Of(context, caller);
             var id = Guid.NewGuid().ToString();
             var draft = await propose.HandleAsync(new ProposeTrafficExamplesQuery(id, asking.TeamSpace, api), context.RequestAborted);

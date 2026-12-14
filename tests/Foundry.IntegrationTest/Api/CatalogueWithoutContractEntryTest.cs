@@ -11,8 +11,8 @@ namespace Foundry.IntegrationTest.Api;
 /// The APIs without contract at the entry point (EP-001-S15, FR-101, FR-107): the parameter <c>state</c> of
 /// <c>GET /api/portal/catalogue</c>, the dated review of each proposed contract on its card, and
 /// <c>GET /api/portal/apis/{name}/proposed-contract</c>. The catalogue is the document a last pass kept in the host's
-/// shared directory (acme-payments with a contract, label-printer rejected, loyalty-points in review); Microcks is stopped,
-/// so every pass of the host fails and writes nothing.
+/// shared directory (acme-payments with a contract, label-printer rejected, loyalty-points in review, parcel-tracker accepted
+/// and owned in common); Microcks is stopped, so every pass of the host fails and writes nothing.
 /// </summary>
 public sealed class CatalogueWithoutContractEntryTest
 {
@@ -22,12 +22,13 @@ public sealed class CatalogueWithoutContractEntryTest
     private static readonly DateTimeOffset RejectedAt = new(2026, 12, 6, 16, 45, 0, TimeSpan.Zero);
 
     [Theory]
-    [InlineData("", new[] { "acme-payments", "label-printer", "loyalty-points" })]
-    [InlineData("?state=without-contract", new[] { "label-printer", "loyalty-points" })]
-    [InlineData("?state=proposed", new[] { "loyalty-points" })]
-    [InlineData("?scope=common&state=without-contract", new string[0])]
+    [InlineData("", new[] { "acme-payments", "label-printer", "loyalty-points", "parcel-tracker" })]
+    [InlineData("?scope=", new[] { "acme-payments", "label-printer", "loyalty-points", "parcel-tracker" })]
+    [InlineData("?state=without-contract", new[] { "label-printer", "loyalty-points", "parcel-tracker" })]
+    [InlineData("?state=proposed", new[] { "loyalty-points", "parcel-tracker" })]
+    [InlineData("?scope=common&state=without-contract", new[] { "parcel-tracker" })]
     [InlineData("?protocol=EVENT", new string[0])]
-    [InlineData("?protocol=%20", new[] { "acme-payments", "label-printer", "loyalty-points" })]
+    [InlineData("?protocol=%20", new[] { "acme-payments", "label-printer", "loyalty-points", "parcel-tracker" })]
     public async Task The_state_of_the_contract_keeps_the_APIs_without_contract_or_those_whose_proposed_contract_is_under_way(string filters, string[] listed)
     {
         using var host = new CatalogueHost();
@@ -53,18 +54,35 @@ public sealed class CatalogueWithoutContractEntryTest
         Assert.Equal(JsonValueKind.Null, apis["acme-payments"].ValueKind);
         Assert.Equal(("rejected", RejectedAt), (apis["label-printer"].GetProperty("state").GetString(), apis["label-printer"].GetProperty("at").GetDateTimeOffset()));
         Assert.Equal(("inReview", ProposedAt), (apis["loyalty-points"].GetProperty("state").GetString(), apis["loyalty-points"].GetProperty("at").GetDateTimeOffset()));
+        Assert.Equal(("accepted", RejectedAt), (apis["parcel-tracker"].GetProperty("state").GetString(), apis["parcel-tracker"].GetProperty("at").GetDateTimeOffset()));
     }
 
     [Fact]
-    public async Task A_state_the_catalogue_does_not_offer_is_refused_400()
+    public async Task Each_card_names_the_kind_of_its_owner_a_team_or_every_team_in_common()
     {
         using var host = new CatalogueHost();
         await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
 
-        using var response = await Get(client, Catalogue + "?state=rejected");
+        using var response = await Get(client, Catalogue);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(["acme-payments team", "label-printer team", "loyalty-points team", "parcel-tracker common"],
+            (await ContractApiTest.Body(response)).GetProperty("apis").EnumerateArray()
+                .Select(api => api.GetProperty("name").GetString() + " " + api.GetProperty("owner").GetProperty("kind").GetString()));
+    }
+
+    [Fact]
+    public async Task A_state_or_a_scope_the_catalogue_does_not_offer_is_refused_naming_it()
+    {
+        using var host = new CatalogueHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+
+        using var state = await Get(client, Catalogue + "?state=rejected");
+        using var scope = await Get(client, Catalogue + "?scope=everyone");
+
+        await state.AssertMalformedAsync("state");
+        await scope.AssertMalformedAsync("scope");
     }
 
     [Fact]
@@ -134,6 +152,7 @@ public sealed class CatalogueWithoutContractEntryTest
                 new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", "2.3.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null))),
                 WithoutContract("label-printer", "labelling-team", ProposalReviewState.Rejected, RejectedAt),
                 WithoutContract("loyalty-points", "loyalty-team", ProposalReviewState.InReview, null),
+                WithoutContract("parcel-tracker", null, ProposalReviewState.Accepted, RejectedAt),
             ], []), new CataloguePass(LastPass, VersionComparisons.None)), cancellationToken);
         }
 
@@ -153,10 +172,10 @@ public sealed class CatalogueWithoutContractEntryTest
             }
         }
 
-        private static CatalogueEntry WithoutContract(string name, string team, ProposalReviewState state, DateTimeOffset? decidedAt) =>
+        private static CatalogueEntry WithoutContract(string name, string? team, ProposalReviewState state, DateTimeOffset? decidedAt) =>
             CatalogueEntry.WithoutContract(
                 new ServedApi(ApiIdentity.Of(name, "0.1.0"), ApiProtocol.Rest),
-                ApiOwner.Of([new TeamSpaceId(team)]),
+                team is null ? ApiOwner.Common() : ApiOwner.Of([new TeamSpaceId(team)]),
                 new ContractProposal(
                     new ProposalReview(state, new ReviewDates(ProposedAt, decidedAt)),
                     new ProposedShape([new ShapeOperation(new ShapeRoute("POST", "/points"), [new ShapeField(new FieldSpot("request", "points"), new FieldKind(true, ["integer"]))])])));

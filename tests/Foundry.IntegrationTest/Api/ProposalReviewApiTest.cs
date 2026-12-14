@@ -83,13 +83,54 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     }
 
     [Fact]
-    public async Task A_decision_without_its_item_is_a_bad_request()
+    public async Task A_decision_without_its_item_is_a_bad_request_naming_what_it_lacks()
     {
         var id = await Proposals.Seed(host.Services);
 
-        var (status, _) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/accept", new { operation = Proposals.Operation });
+        var (status, refusal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/accept", new { operation = Proposals.Operation, itemName = " " });
+        var (_, empty) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/reject", new { });
 
-        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal((HttpStatusCode.BadRequest, "MalformedRequest"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal(["itemName"], refusal.GetProperty("parameters").Strings());
+        Assert.Equal(["operation", "itemName"], empty.GetProperty("parameters").Strings());
+    }
+
+    [Fact]
+    public async Task An_item_rejected_without_reason_is_journaled_with_none()
+    {
+        var id = await Proposals.Seed(host.Services);
+
+        await Send(HttpMethod.Post, $"/api/proposals/{id}/items/reject", new { operation = Proposals.Operation, itemName = Proposals.Declared });
+        var (_, journal) = await Send(HttpMethod.Get, $"/api/decisions?proposal={id}");
+
+        Assert.Equal(string.Empty, Assert.Single(journal.GetProperty("entries").EnumerateArray()).GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    public async Task A_caller_whose_identity_carries_no_name_decides_nothing_and_is_told_which_claim_it_lacks()
+    {
+        var id = await Proposals.Seed(host.Services);
+        using var client = host.CreateClient();
+        using var nameless = Proposals.Request(HttpMethod.Post, $"/api/proposals/{id}/items/accept", json: new { operation = Proposals.Operation, itemName = Proposals.Nominal });
+        nameless.Headers.Add(TestIdentity.SubjectHeader, TestIdentity.NoName);
+
+        var (status, refusal) = await Proposals.SendAsync(client, nameless);
+        var (_, journal) = await Send(HttpMethod.Get, $"/api/decisions?proposal={id}");
+
+        Assert.Equal((HttpStatusCode.BadRequest, "MalformedRequest"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal(["preferred_username"], refusal.GetProperty("parameters").Strings());
+        Assert.Empty(journal.GetProperty("entries").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task What_a_proposal_could_not_cover_is_explained_in_the_language_of_the_request()
+    {
+        var id = await Proposals.SeedWithGap(host.Services);
+
+        var (_, proposal) = await Send(HttpMethod.Get, $"/api/proposals/{id}");
+
+        var gap = Assert.Single(proposal.GetProperty("uncovered").EnumerateArray());
+        Assert.Equal(("no-constraint", "no constraint to vary"), (gap.GetProperty("reason").GetString(), gap.GetProperty("message").GetString()));
     }
 
     [Fact]
@@ -127,14 +168,17 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     }
 
     [Fact]
-    public async Task A_correction_without_value_is_a_bad_request()
+    public async Task A_correction_without_value_is_a_bad_request_naming_what_it_lacks()
     {
         var id = await Proposals.Seed(host.Services);
 
-        var (status, _) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/correct",
+        var (status, refusal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/correct",
             new { operation = Proposals.Operation, itemName = Proposals.Nominal, path = "request.parameters.id", value = " " });
+        var (_, empty) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/correct", new { operation = Proposals.Operation, itemName = Proposals.Nominal, value = "" });
 
-        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal((HttpStatusCode.BadRequest, "MalformedRequest"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal(["value"], refusal.GetProperty("parameters").Strings());
+        Assert.Equal(["path", "value"], empty.GetProperty("parameters").Strings());
     }
 
     [Fact]
@@ -221,11 +265,12 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
         var (status, refusal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/approval");
 
         Assert.Equal((HttpStatusCode.Conflict, "DeliveryBlocked"), (status, Proposals.Refusal(refusal)));
-        Assert.StartsWith("delivery blocked: OpenAPI valid — no contract to check against", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
-        // Its one parameter, each failed check with what it found, is the one the detail is written with.
-        var failed = Assert.Single(refusal.GetProperty("parameters").EnumerateArray()).GetString();
-        Assert.False(string.IsNullOrWhiteSpace(failed));
-        Assert.Contains(failed!, refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        // Each failed check with what it found is a parameter of its own, the detail listing them.
+        var failed = refusal.GetProperty("parameters").Strings();
+        Assert.Equal(3, failed.Length);
+        Assert.Equal("OpenAPI valid — no contract to check against", failed[0]);
+        Assert.StartsWith("APIExamples valid against v1alpha1 — examples/order-api-1.3.examples.yaml: ", failed[1], StringComparison.Ordinal);
+        Assert.Equal("delivery blocked: " + string.Join(" ; ", failed), refusal.GetProperty("detail").GetString());
     }
 
     [Fact]

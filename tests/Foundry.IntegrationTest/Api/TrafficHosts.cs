@@ -63,9 +63,11 @@ public static class TrafficSeeds
             new ReceivedTraffic(Received, new Spans([.. calls.Select(call => call.Span(service))]).Receive(BodyAttributes.Standard())));
 }
 
-/// <summary>One call a service answered, as its Collector exports it.</summary>
+/// <summary>One call a service answered, as its Collector exports it, in the trace it names when it names one.</summary>
 public sealed record TrafficCall(string Method, string Path, int Status, string? ResponseBody)
 {
+    public string? Trace { get; init; }
+
     public static TrafficCall Get(string path, string responseBody) => new("GET", path, 200, responseBody);
 
     internal Span Span(string service)
@@ -81,6 +83,11 @@ public sealed record TrafficCall(string Method, string Path, int Status, string?
         if (ResponseBody is { } body)
         {
             attributes["http.response.body.content"] = body;
+        }
+
+        if (Trace is { } trace)
+        {
+            attributes[SpanAttributes.Trace] = trace;
         }
 
         return new Span(SpanKind.Server, new SpanAttributes(attributes));
