@@ -19,7 +19,7 @@ internal sealed record CoverageView(
     TransitionsView Transitions)
 {
     /// <summary>The techniques of the Overview, in its order.</summary>
-    private static readonly string[] OverviewTechniques = ["equivalence-partitions", "boundary-values", "nominal", "declared-error", "constraint-negative"];
+    private static string[] OverviewTechniques() => ["equivalence-partitions", "boundary-values", "nominal", "declared-error", "constraint-negative"];
 
     /// <summary>A technique and the operations it covers.</summary>
     internal sealed record TechniqueView(string Technique, int Covered);
@@ -34,7 +34,7 @@ internal sealed record CoverageView(
         report.OperationCount(),
         report.WithNominal(),
         report.WithError(),
-        [.. OverviewTechniques.Select(code => new TechniqueView(code, report.CoveredBy(new TechniqueCode(code))))],
+        [.. OverviewTechniques().Select(code => new TechniqueView(code, report.CoveredBy(new TechniqueCode(code))))],
         [.. report.Operations.Select(coverage => new OperationView(coverage.Operation.Value, [.. coverage.Techniques.Select(technique => technique.Value)], coverage.HasError()))],
         new ScenariosView(scenarios.Traced, scenarios.Scenarios),
         TransitionsView.Of(transitions));

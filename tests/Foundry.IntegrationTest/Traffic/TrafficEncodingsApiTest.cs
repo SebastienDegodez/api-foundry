@@ -69,7 +69,10 @@ public sealed class TrafficEncodingsApiTest(OtlpHost host)
         foreach (var refused in new[] { protobuf, json })
         {
             Assert.Equal((503, "3600"), ((int)refused.StatusCode, RetryAfter(refused)));
+            Assert.NotEmpty(await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         }
+
+        Assert.NotEmpty(grpc.Message);
 
         Assert.Equal(0, ReceivedTraffic.Exchanges(host, "paused-team"));
     }
@@ -107,7 +110,56 @@ public sealed class TrafficEncodingsApiTest(OtlpHost host)
         Assert.Equal(GrpcExports.InvalidArgument, (await GrpcAsync(PaymentsToken, [.. GrpcExports.Framed(session), .. GrpcExports.Framed(session)])).GrpcStatus);
         Assert.Equal(GrpcExports.InvalidArgument, (await GrpcAsync(PaymentsToken, GrpcExports.Framed(false, session.Length, session[..10]))).GrpcStatus);
         Assert.Equal(GrpcExports.InvalidArgument, (await GrpcAsync(PaymentsToken, new byte[2])).GrpcStatus);
-        Assert.Equal(415, (int)(await PostAsync(host, host.Receiver.GrpcPort, GrpcExports.Export, GrpcExports.Framed(session), "Content-Type", "application/grpc", "x-foundry-token", PaymentsToken)).StatusCode);
+    }
+
+    // Untrusted gRPC input: a call in HTTP/1.1 is answered 415 and its connection closed, its export never read
+    [Fact]
+    public async Task A_grpc_call_in_http_1_1_is_refused_415_unread()
+    {
+        var before = ReceivedTraffic.Exchanges(host);
+
+        var answer = await PostAsync(host, host.Receiver.GrpcPort, GrpcExports.Export, GrpcExports.Framed(Session()), "Content-Type", "application/grpc", "x-foundry-token", PaymentsToken);
+        await KeptAsync(host);
+
+        Assert.Equal((415, true), ((int)answer.StatusCode, answer.Headers.ConnectionClose));
+        Assert.Equal(before, ReceivedTraffic.Exchanges(host));
+    }
+
+    // Untrusted gRPC input, M1: a call whose prefix, or message, stops coming is answered DEADLINE_EXCEEDED once the read
+    // timeout (2 s in tests) passes; one whose prefix declares too large a message is refused as soon as the prefix comes,
+    // the rest never awaited
+    [Fact]
+    public async Task A_grpc_call_that_stalls_is_answered_deadline_exceeded_and_one_declaring_too_much_at_once()
+    {
+        var session = Session();
+
+        var answers = await Task.WhenAll(
+            HeldCallAsync(GrpcExports.Framed(session)[..2]),
+            HeldCallAsync(GrpcExports.Framed(false, session.Length, session[..10])),
+            HeldCallAsync(GrpcExports.Framed(false, 5L * 1024 * 1024, [])));
+
+        Assert.Equal([DeadlineExceeded, DeadlineExceeded, GrpcExports.ResourceExhausted], answers);
+    }
+
+    // E2.1, §11 Innocuité: the gzip header is read at once, before the reception of the team space is: a body that is not
+    // gzip, or whose header is cut, is refused 400 even by a switched-off team space; a whole header, its extra field and
+    // its CRC with it, reaches the switch, and is received by a team space that receives
+    [Fact]
+    public async Task The_gzip_header_is_read_before_the_reception_of_the_team_space()
+    {
+        var before = ReceivedTraffic.Exchanges(host);
+        var gzip = Gzip(Session());
+        byte[] notGzip = [0x1f, 0x8c, .. gzip[2..]];
+        byte[] extraAndCrc = WithExtraFieldAndCrc(gzip);
+
+        var answered = new List<int>();
+        foreach (var (token, body) in new[] { (PausedToken, notGzip), (PausedToken, gzip[..7]), (PausedToken, gzip[..10]), (PausedToken, extraAndCrc), (PaymentsToken, extraAndCrc) })
+        {
+            answered.Add((int)(await PostAsync(host, "/v1/traces", body, "Content-Type", Protobuf, "Content-Encoding", "gzip", "x-foundry-token", token)).StatusCode);
+        }
+
+        Assert.Equal([400, 400, 503, 503, 200], answered);
+        Assert.Equal(before + 12, ReceivedTraffic.Exchanges(host));
     }
 
     // Untrusted gRPC input, §11 Innocuité: a client that opens a call, sends part of its message and resets it, then keeps
@@ -157,8 +209,45 @@ public sealed class TrafficEncodingsApiTest(OtlpHost host)
         Assert.Equal(413, (int)(await PostAsync(host, "/v1/traces", bomb, "Content-Type", OtlpExports.Json, "Content-Encoding", "gzip", "x-foundry-token", PaymentsToken)).StatusCode);
     }
 
+    private const int DeadlineExceeded = 4;
+
     private Task<GrpcExports.Answer> GrpcAsync(string? token, byte[] body, params string[] headers) =>
         GrpcExports.ExportAsync(host.Receiver.GrpcPort, token, body, headers);
+
+    /// <summary>The gRPC status of a call of payments-team that sends these bytes, then holds until it is answered.</summary>
+    private async Task<int> HeldCallAsync(byte[] first)
+    {
+        using var client = GrpcExports.Client();
+        using var call = GrpcExports.Call(host.Receiver.GrpcPort, PaymentsToken, new HeldContent(first));
+        using var answer = await client.SendAsync(call, HttpCompletionOption.ResponseHeadersRead, TestContext.Current.CancellationToken);
+        return int.Parse(answer.Headers.GetValues("grpc-status").Single(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// The same gzip with a header that flags an extra field (two bytes) and its CRC: the low 16 bits of the CRC-32 of the
+    /// header before it (RFC 1952).
+    /// </summary>
+    private static byte[] WithExtraFieldAndCrc(byte[] gzip)
+    {
+        byte[] header = [0x1f, 0x8b, 8, 4 | 2, 0, 0, 0, 0, 0, 255, 2, 0, 0xAB, 0xCD];
+        var crc = Crc32(header);
+        return [.. header, (byte)(crc & 0xff), (byte)((crc >> 8) & 0xff), .. gzip.AsSpan(10)];
+    }
+
+    private static uint Crc32(byte[] bytes)
+    {
+        var crc = 0xffffffffu;
+        foreach (var value in bytes)
+        {
+            crc ^= value;
+            for (var bit = 0; bit < 8; bit++)
+            {
+                crc = (crc & 1) == 1 ? (crc >> 1) ^ 0xedb88320u : crc >> 1;
+            }
+        }
+
+        return ~crc;
+    }
 
     /// <summary>A body that sends these bytes, then nothing more until its call is cancelled.</summary>
     private sealed class PartialContent(byte[] bytes) : HttpContent

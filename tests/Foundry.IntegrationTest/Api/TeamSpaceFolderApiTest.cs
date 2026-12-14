@@ -115,6 +115,26 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
         Assert.StartsWith("foundry/config-", opened.GetProperty("branch").GetString(), StringComparison.Ordinal);
     }
 
+    // E5.3, E4.2, E4.7: a dictionary, the settings and a learned value open their pull requests the same way
+    [Fact]
+    public async Task A_dictionary_the_settings_and_a_learned_value_each_open_a_pull_request_onto_the_repository_the_team_space_reaches()
+    {
+        doubles.Memory.Confirm("payments-qa-team", "customer.id", "CUS-20003", "proposal-4", "proposal-5", "proposal-6");
+
+        using var dictionary = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/dictionaries/pastry-names.csv/pull-request", Claire,
+            new { text = PastryNames + "Paris-Brest\n", repository = "payments/order-api", @base = "main" });
+        using var settings = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/settings/pull-request", Claire,
+            new { language = "en", repository = "payments/order-api", @base = "main" });
+        using var memory = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/memory/pull-request", Claire,
+            new { field = "customer.id", value = "CUS-20003", repository = "payments/order-api", @base = "main" });
+
+        foreach (var opened in new[] { dictionary, settings, memory })
+        {
+            Assert.Equal(HttpStatusCode.Created, opened.StatusCode);
+            Assert.StartsWith("https://github.com/payments/order-api/pull/", (await opened.JsonAsync()).GetProperty("address").GetString(), StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public async Task A_repository_the_team_space_does_not_reach_opens_nothing()
     {

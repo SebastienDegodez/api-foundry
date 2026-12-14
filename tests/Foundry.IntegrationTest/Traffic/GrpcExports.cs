@@ -19,8 +19,8 @@ internal static class GrpcExports
     public const int Unavailable = 14;
     public const int Unauthenticated = 16;
 
-    /// <summary>The answer of a call: its HTTP status, gRPC status, message and details.</summary>
-    public sealed record Answer(int HttpStatus, int GrpcStatus, string Message, byte[]? Details, byte[] Body);
+    /// <summary>The answer of a call: its HTTP status, gRPC status, message and details, body and media type.</summary>
+    public sealed record Answer(int HttpStatus, int GrpcStatus, string Message, byte[]? Details, byte[] Body, string? ContentType);
 
     /// <summary>One framed message, plain.</summary>
     public static byte[] Framed(byte[] message) => Framed(false, message.Length, message);
@@ -45,15 +45,19 @@ internal static class GrpcExports
         };
 
     /// <summary>The call of Export to that port, with this token and body, and these more header names and values.</summary>
-    public static HttpRequestMessage Call(int port, string? token, HttpContent body, params string[] headers)
+    public static HttpRequestMessage Call(int port, string? token, HttpContent body, params string[] headers) =>
+        Call(port, Export, token, body, headers);
+
+    /// <summary>The call of that method to that port, with this token and body, and these more header names and values.</summary>
+    public static HttpRequestMessage Call(int port, string method, string? token, HttpContent body, params string[] headers)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, $"http://{OtlpExports.Loopback}:{port}{Export}")
+        var request = new HttpRequestMessage(HttpMethod.Post, $"http://{OtlpExports.Loopback}:{port}{method}")
         {
             Version = HttpVersion.Version20,
             VersionPolicy = HttpVersionPolicy.RequestVersionExact,
             Content = body,
         };
-        body.Headers.ContentType = new MediaTypeHeaderValue("application/grpc");
+        body.Headers.ContentType ??= new MediaTypeHeaderValue("application/grpc");
         request.Headers.TryAddWithoutValidation("te", "trailers");
         if (token is not null)
         {
@@ -69,10 +73,14 @@ internal static class GrpcExports
     }
 
     /// <summary>Calls Export with this token and body, and these more header names and values.</summary>
-    public static async Task<Answer> ExportAsync(int port, string? token, byte[] body, params string[] headers)
+    public static Task<Answer> ExportAsync(int port, string? token, byte[] body, params string[] headers) =>
+        CallAsync(port, Export, token, new ByteArrayContent(body), headers);
+
+    /// <summary>Calls that method with this token and body, and these more header names and values.</summary>
+    public static async Task<Answer> CallAsync(int port, string method, string? token, HttpContent body, params string[] headers)
     {
         using var client = Client();
-        using var request = Call(port, token, new ByteArrayContent(body), headers);
+        using var request = Call(port, method, token, body, headers);
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
         var received = await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
         var status = response.Headers.Contains("grpc-status") ? response.Headers : response.TrailingHeaders;
@@ -81,7 +89,8 @@ internal static class GrpcExports
             int.Parse(status.GetValues("grpc-status").First(), System.Globalization.CultureInfo.InvariantCulture),
             status.TryGetValues("grpc-message", out var message) ? message.First() : string.Empty,
             status.TryGetValues("grpc-status-details-bin", out var details) ? FromBase64(details.First()) : null,
-            received);
+            received,
+            response.Content.Headers.ContentType?.MediaType);
     }
 
     /// <summary>Whether these bytes hold that part.</summary>

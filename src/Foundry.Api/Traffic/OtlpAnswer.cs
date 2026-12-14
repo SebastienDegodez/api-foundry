@@ -33,21 +33,13 @@ internal sealed record OtlpAnswer(int Status, string Text, long RetryAfterSecond
         [503] = 14,
     };
 
-    /// <summary>The reason phrases of the receiver's status lines.</summary>
-    private static readonly Dictionary<int, string> ReasonPhrases = new()
-    {
-        [200] = "OK",
-        [400] = "Bad Request",
-        [401] = "Unauthorized",
-        [404] = "Not Found",
-        [408] = "Request Timeout",
-        [411] = "Length Required",
-        [413] = "Request Entity Too Large",
-        [415] = "Unsupported Media Type",
-        [429] = "Too Many Requests",
-        [503] = "Service Unavailable",
-    };
+    /// <summary>
+    /// The reason phrase of a 413 as Netty words it (RFC 2616), where Kestrel writes <c>Payload Too Large</c>; Kestrel's
+    /// standard phrase for every other status.
+    /// </summary>
+    private const string TooLargePhrase = "Request Entity Too Large";
 
+    // Stryker disable once String : an accepted export is answered without its text, over HTTP and gRPC alike
     public static OtlpAnswer Accepted() => new(200, string.Empty, NoRetry);
 
     public static OtlpAnswer BadRequest(string reason) => new(400, reason, NoRetry);
@@ -92,7 +84,7 @@ internal sealed record OtlpAnswer(int Status, string Text, long RetryAfterSecond
         }
 
         response.StatusCode = Status;
-        context.Features.Get<IHttpResponseFeature>()!.ReasonPhrase = ReasonPhrases.GetValueOrDefault(Status);
+        context.Features.Get<IHttpResponseFeature>()!.ReasonPhrase = Status == 413 ? TooLargePhrase : null;
         if (RetryAfterSeconds > NoRetry)
         {
             response.Headers.RetryAfter = RetryAfterSeconds.ToString(CultureInfo.InvariantCulture);
@@ -138,11 +130,12 @@ internal sealed record OtlpAnswer(int Status, string Text, long RetryAfterSecond
 
         response.Headers["grpc-status"] = code.ToString(CultureInfo.InvariantCulture);
         response.Headers["grpc-message"] = PercentEncoded(Text);
-        if (code == GrpcUnavailable && RetryAfterSeconds > NoRetry)
+        if (RetryAfterSeconds > NoRetry)
         {
             response.Headers["grpc-status-details-bin"] = Convert.ToBase64String(RetryStatus(code)).TrimEnd('=');
         }
 
+        // Stryker disable once Statement : the handler's return completes the Trailers-Only answer the same way
         await response.CompleteAsync();
     }
 
@@ -206,13 +199,14 @@ internal sealed record OtlpAnswer(int Status, string Text, long RetryAfterSecond
 
         public byte[] Bytes() => written.ToArray();
 
+        /// <summary>A varint: seven bits a byte, the lowest first, each byte but the last flagged 0x80.</summary>
         private void Raw(long value)
         {
             var rest = (ulong)value;
             while ((rest & ~0x7FUL) != 0)
             {
                 written.Add((byte)((rest & 0x7F) | 0x80));
-                rest >>= 7;
+                rest /= 128;
             }
 
             written.Add((byte)rest);
