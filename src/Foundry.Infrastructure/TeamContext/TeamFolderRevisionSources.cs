@@ -25,4 +25,25 @@ internal sealed class TeamFolderRevisionSources(ITeamFolderFilesGateway files, I
     public IReadOnlyList<TeamDictionary> ReadMemory(TeamSpaceId teamSpaceId) => folder.ReadMemory(teamSpaceId);
 
     public TeamMemory Memory(TeamSpaceId teamSpaceId) => journal.Memory(teamSpaceId);
+
+    public ValueTask<string?> DictionaryTextAsync(TeamSpaceId teamSpaceId, DictionaryName dictionary, CancellationToken cancellationToken) =>
+        files.DictionaryTextAsync(teamSpaceId, dictionary, cancellationToken);
+
+    public ValueTask<string?> ConfigurationTextOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        files.ConfigurationTextOfAsync(teamSpaceId, cancellationToken);
+
+    public ValueTask<TeamDictionary> ReadDictionaryAsync(DictionaryName dictionary, string text, CancellationToken cancellationToken) =>
+        files.ReadDictionaryAsync(dictionary, text, cancellationToken);
+
+    public ValueTask<string?> MemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName file, CancellationToken cancellationToken) =>
+        files.MemoryTextAsync(teamSpaceId, file, cancellationToken);
+
+    public ValueTask<ConfiguredSettings> ReadConfigurationAsync(string text, CancellationToken cancellationToken) =>
+        files.ReadConfigurationAsync(text, cancellationToken);
+
+    public ValueTask<IReadOnlyList<TeamDictionary>> ReadMemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        folder.ReadMemoryAsync(teamSpaceId, cancellationToken);
+
+    public ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        journal.MemoryAsync(teamSpaceId, cancellationToken);
 }

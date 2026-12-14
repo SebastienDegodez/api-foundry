@@ -126,4 +126,95 @@ internal static class TeamFolderRevisions
             throw new MemoryFileNotReadableException(name);
         }
     }
+
+    /// <summary>The async twin of <see cref="Dictionary"/>: the same reads, in the same order, awaited.</summary>
+    internal static async ValueTask<TeamFolderRevision> DictionaryAsync(
+        DictionaryReads reads, TeamSpaceId teamSpaceId, string dictionary, string text, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(dictionary))
+        {
+            throw new DictionaryNotFoundException(dictionary);
+        }
+
+        var name = new DictionaryName(dictionary);
+        var current = await reads.Text(teamSpaceId, name, cancellationToken) ?? throw new DictionaryNotFoundException(name.Value);
+        var revised = new DictionaryText(text).CheckedFor(name).WrittenLike(current);
+        await reads.Read(name, revised.Value, cancellationToken);
+        return new TeamFolderRevision(Dictionaries + name.Value, current, revised.Value);
+    }
+
+    /// <summary>The async twin of <see cref="ConfidenceThreshold"/>.</summary>
+    internal static async ValueTask<TeamFolderRevision> ConfidenceThresholdAsync(
+        ConfigurationReads reads, TeamSpaceId teamSpaceId, string threshold, CancellationToken cancellationToken)
+    {
+        var current = new ConfigurationText(await reads.Text(teamSpaceId, cancellationToken) ?? throw new ConfigurationNotFoundException());
+        var revised = current.WithThreshold(Foundry.Domain.TeamContext.ConfidenceThreshold.Written(threshold));
+        return new TeamFolderRevision(Configuration, current.Value, revised.Value);
+    }
+
+    /// <summary>The async twin of <see cref="Memory"/>.</summary>
+    internal static async ValueTask<TeamFolderRevision> MemoryAsync(
+        MemoryReads reads, TeamSpaceId teamSpaceId, string field, string value, CancellationToken cancellationToken)
+    {
+        var memoryFiles = new MemoryFiles((await reads.Files(teamSpaceId, cancellationToken)).ToValueList());
+        var learned = LearnedValue.Named(field, value);
+        var proposed = learned is not null && (await reads.Remembered(teamSpaceId, cancellationToken)).Proposal(learned, memoryFiles) is not null
+            ? learned
+            : throw new LearnedValueNotFoundException(field, value);
+        var existing = memoryFiles.FileFor(proposed.Field);
+        var name = existing ?? memoryFiles.NewFileFor(proposed.Field);
+        var current = (existing is null ? null : await reads.Text(teamSpaceId, existing, cancellationToken)) ?? "";
+        var revised = current.Length == 0 ? MemoryText.Created(proposed) : new MemoryText(current).Adding(proposed.Value);
+        await ReadableAsync(reads.Read, name, revised.Value, cancellationToken);
+        return new TeamFolderRevision(MemoryFolder + name.Value, current, revised.Value);
+    }
+
+    /// <summary>The async twin of <see cref="DictionaryValue"/>.</summary>
+    internal static async ValueTask<TeamFolderRevision> DictionaryValueAsync(
+        DictionaryReads reads, TeamSpaceId teamSpaceId, string? dictionary, string? value, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(dictionary))
+        {
+            throw new DictionaryNotFoundException(dictionary ?? "null");
+        }
+
+        var name = new DictionaryName(dictionary);
+        var current = await reads.Text(teamSpaceId, name, cancellationToken) ?? throw new DictionaryNotFoundException(dictionary);
+        var added = MemoryValue.Named(value) ?? throw new DictionaryNotReadableException(name);
+        var revised = new DictionaryText(current).Adding(name, added);
+        await reads.Read(name, revised.Value, cancellationToken);
+        return new TeamFolderRevision(Dictionaries + name.Value, current, revised.Value);
+    }
+
+    /// <summary>The async twin of <see cref="SpaceSettings"/>.</summary>
+    internal static async ValueTask<TeamFolderRevision> SpaceSettingsAsync(
+        ConfigurationReads reads, TeamSpaceId teamSpaceId, string? language, string? retentionDays, CancellationToken cancellationToken)
+    {
+        var current = new ConfigurationText(await reads.Text(teamSpaceId, cancellationToken) ?? throw new ConfigurationNotFoundException());
+        var newLanguage = language is null ? null : new PullRequestLanguage(language);
+        var newRetention = retentionDays is null ? null : RetentionDays.Written(retentionDays);
+        var languaged = newLanguage is null ? current : current.WithLanguage(newLanguage);
+        var revised = newRetention is null ? languaged : languaged.WithRetention(newRetention);
+        var before = await reads.Read(current.Value, cancellationToken);
+        var after = await reads.Read(revised.Value, cancellationToken);
+        var intended = IntendedSettings.Of(newLanguage, newRetention, before.Language, before.RetentionWritten)
+            .ReadBackAs(after.SingleDocument, after.Language, after.RetentionWritten);
+        return intended
+            ? new TeamFolderRevision(Configuration, current.Value, revised.Value)
+            : throw new ConfigurationNotEditableException();
+    }
+
+    private static async ValueTask ReadableAsync(
+        Func<DictionaryName, string, CancellationToken, ValueTask<TeamDictionary>> read, DictionaryName name, string text,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await read(name, text, cancellationToken);
+        }
+        catch (DictionaryNotReadableException)
+        {
+            throw new MemoryFileNotReadableException(name);
+        }
+    }
 }

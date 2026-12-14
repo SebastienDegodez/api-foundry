@@ -11,4 +11,8 @@ public sealed record MemoryPromotion(string Field, string Value) : TeamFolderEdi
 {
     public override TeamFolderRevision RevisedBy(ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId) =>
         TeamFolderRevisions.Memory(sources, teamSpaceId, Field, Value);
+
+    public override ValueTask<TeamFolderRevision> RevisedByAsync(
+        ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        TeamFolderRevisions.MemoryAsync(MemoryReads.Of(sources), teamSpaceId, Field, Value, cancellationToken);
 }

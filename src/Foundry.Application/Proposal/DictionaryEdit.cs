@@ -13,6 +13,10 @@ public sealed record DictionaryEdit(string Dictionary, string Text) : TeamFolder
     public override TeamFolderRevision RevisedBy(ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId) =>
         TeamFolderRevisions.Dictionary(sources, teamSpaceId, Dictionary, Text);
 
+    public override ValueTask<TeamFolderRevision> RevisedByAsync(
+        ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        TeamFolderRevisions.DictionaryAsync(DictionaryReads.Of(sources), teamSpaceId, Dictionary, Text, cancellationToken);
+
     public override CheckResult SecretCheck(RevisedFile file, PullRequestText description) =>
         file.SecretCheckOfTestData(description);
 }
