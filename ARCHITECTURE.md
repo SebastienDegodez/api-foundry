@@ -43,7 +43,7 @@ Architecture tests (NetArchTest, in `Foundry.IntegrationTest`, run on every pull
 
 - each project references only its inner neighbour; the domain uses no framework, I/O or network API, the application no adapter, entry point, ASP.NET Core or hosting library, and infrastructure no entry point;
 - a context uses another only through its published contract or the shared kernel;
-- the core never formats user-facing text: it returns a reason and its parameters, and the entry points write it in the reader's language;
+- the core never formats user-facing text: it returns a reason and its parameters, and the entry points write it in the reader's language (the HTTP API answers a refusal as an RFC 9457 problem, `application/problem+json`, with the reason and the parameters as extension members);
 - the core draws no random number itself: randomness comes through a domain interface, so generation stays reproducible;
 - examples are generated only by the use cases that first check the team may change the API.
 

@@ -19,7 +19,7 @@ const KINDS = [
 
 // The Generate screen (PRD §19, Générer): markup only, everything it shows comes ready from the ViewModel.
 export const GenerateView = ({ viewModel }: GenerateViewProps) => {
-  const { label, kind, needs, protocols, traffic, actions, contract, scenarios, techniques } = viewModel;
+  const { label, kind, needs, protocols, turnProtocolPage, traffic, actions, contract, scenarios, techniques } = viewModel;
   return (
     <section className="generate" aria-labelledby="generate-heading">
       <header className="intro">
@@ -36,7 +36,7 @@ export const GenerateView = ({ viewModel }: GenerateViewProps) => {
 
       <GenerationNeeds label={label} needs={needs} />
 
-      <ProtocolsTable label={label} protocols={protocols} />
+      <ProtocolsTable label={label} protocols={protocols} turnProtocolPage={turnProtocolPage} />
 
       {kind === 'traffic-contract' ? (
         <>

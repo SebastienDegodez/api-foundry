@@ -76,6 +76,13 @@ internal static class Proposals
     {
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        if (!response.IsSuccessStatusCode && text.Length > 0)
+        {
+            // A refusal is an RFC 9457 problem, whose status is the answer's.
+            Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+            Assert.Equal((int)response.StatusCode, JsonDocument.Parse(text).RootElement.GetProperty("status").GetInt32());
+        }
+
         return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
     }
 

@@ -173,8 +173,8 @@ test.describe('standalone Workflows', () => {
 
   test('shows the refusal of a document that changed since it was previewed, and keeps the preview', async ({ page }) => {
     await page.route('**/api/workflows/scenarios/file', route => route.fulfill({
-      status: 409, contentType: 'application/json',
-      body: JSON.stringify({ message: 'the workflow pay-an-invoice changed since you previewed it', reason: 'ScenarioWorkflowOutdated', parameters: ['pay-an-invoice'] })
+      status: 409, contentType: 'application/problem+json',
+      body: JSON.stringify({ title: 'Conflict', status: 409, detail: 'the workflow pay-an-invoice changed since you previewed it', reason: 'ScenarioWorkflowOutdated', parameters: ['pay-an-invoice'] })
     }));
     await page.goto('/#workflows');
     await buildFromGherkin(page);

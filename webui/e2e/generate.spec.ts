@@ -53,6 +53,13 @@ test.describe('standalone Generate', () => {
     await expect(page.locator('#generation-needs tr[data-result="contractExamples"]')).toContainText('Examples from a contract');
     await expect(page.locator('#protocols tbody tr')).toHaveCount(5);
     await expect(page.locator('#protocols tr[data-protocol="rest"] .protocol')).toHaveText('REST');
+    // The APIs of each protocol come from the catalogue, every team's: never a name written in the page.
+    await expect(page.locator('#protocols tr[data-protocol="rest"] .api'))
+      .toHaveText(['acme-geo 1.3.0', 'acme-legacy 1.0.0', 'acme-orders 1.2.0', 'acme-payments 2.3.0']);
+    await expect(page.locator('#protocols tr[data-protocol="graphql"] .api')).toHaveText(['catalog-graph 3.0.0']);
+    await expect(page.locator('#protocols tr[data-protocol="event"] .api')).toHaveText(['orders-events 1.2.0', 'stock-events 0.9.0']);
+    await expect(page.locator('#protocols tr[data-protocol="grpc"] .no-api')).toHaveText('Foundry does not read these APIs in Microcks yet');
+    await expect(page.locator('#protocols .pager')).toHaveCount(0);
     await expect(page.locator('#techniques input[type="checkbox"]')).toHaveCount(5);
     await expect(page.locator('#techniques input[type="checkbox"]:checked')).toHaveCount(2);
     await expect(page.locator('.seed')).toHaveText('acme-seed-2026');
