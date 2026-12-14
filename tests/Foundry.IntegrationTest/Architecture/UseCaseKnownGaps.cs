@@ -100,7 +100,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Catalogue.RestApiIndicators",
         "Foundry.Application.Design.AiGapFilling",
         "Foundry.Application.Proposal.CorrectionPreviews",
-        "Foundry.Application.Proposal.PullRequestMarkdown",
     ];
 
     /// <summary>The types of the source that wait for a task (<c>Task.Wait</c>, <c>Result</c>, a <c>GetResult</c> outside an await), measured.</summary>

@@ -13,19 +13,19 @@ public static class PullRequestTexts
 {
     /// <summary>The description as it stands: the person's or frozen text, or Foundry's.</summary>
     public static PullRequestDescription Describe(DomainProposal proposal, Func<TeamSpaceId, Language> languageOf,
-        TeamSpaceId teamSpace, PullRequestMarkdown markdown)
+        TeamSpaceId teamSpace, IPullRequestWording wording, ReviewPage reviewPage)
     {
         PullRequestDescriptionBuilder builder = new();
         proposal.DescribeTo(builder);
-        return builder.Build(languageOf(teamSpace), markdown);
+        return builder.Build(languageOf(teamSpace), wording, reviewPage);
     }
 
     /// <summary>The text Foundry generates for a proposal of that team space, whatever a person edited.</summary>
     public static PullRequestText Generated(DomainProposal proposal, Func<TeamSpaceId, Language> languageOf,
-        TeamSpaceId teamSpace, PullRequestMarkdown markdown)
+        TeamSpaceId teamSpace, IPullRequestWording wording, ReviewPage reviewPage)
     {
         PullRequestDescriptionBuilder builder = new();
         proposal.DescribeTo(builder);
-        return builder.Generated(languageOf(teamSpace), markdown);
+        return builder.Generated(languageOf(teamSpace), wording, reviewPage);
     }
 }
