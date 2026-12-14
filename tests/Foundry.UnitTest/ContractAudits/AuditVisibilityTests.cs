@@ -55,7 +55,7 @@ public sealed class AuditVisibilityTests
     }
 
     [Fact]
-    public void WithoutTheOwnersEveryMicrocksAuditIsKeptWhateverItsRepository()
+    public void AGitAuditIsDroppedWhenItsRepositoryDoesNotAdmitTheTeamWhileTheMicrocksAuditStays()
     {
         var kept = new List<ContractAudited>
         {
@@ -71,7 +71,6 @@ public sealed class AuditVisibilityTests
     [Fact]
     public void AnAuditIsAdmittedByItsOwnRuleAndAsksOnlyForTheReadItNeeds()
     {
-        var visibility = new AuditVisibility(Payments);
         var file = Audited(SourceKind.File, "payment-api.yaml", PaymentApi);
         var git = Audited(SourceKind.Git, "payment-api.yaml", PaymentApi);
         var microcks = Audited(SourceKind.Microcks, "payment.yaml", PaymentApi);

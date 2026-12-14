@@ -18,9 +18,10 @@ internal static class OwnedAuditLists
         IReadOnlyList<string> unreached,
         IReadOnlyList<string> unreadable)
     {
+        var visibility = new AuditVisibility(teamSpaceId);
         var owners = Owners(sources);
         return AuditOverviewViewModel.Of(
-            Shown(sources, teamSpaceId, owners),
+            Shown(sources, teamSpaceId, visibility, owners),
             unreached,
             unreadable,
             owners is null ? new HashSet<ApiIdentity>() : Common(owners),
@@ -28,48 +29,57 @@ internal static class OwnedAuditLists
     }
 
     /// <summary>The audit of this contract; refused as not found when the team space may not see it.</summary>
-    public static ContractAudited One(IOwnedAuditSources sources, TeamSpaceId teamSpaceId, string contract)
-    {
-        var kept = sources.Kept(teamSpaceId);
-        var audited = kept.Audits.FirstOrDefault(audit => audit.Key() == contract) ?? throw new ContractAuditNotFoundException(contract);
-        var visibility = new AuditVisibility(teamSpaceId);
-        var admitted = AuditVisibility.Admits(
-            audited,
-            AuditVisibility.ReadsRepository(audited) && RepositoryAdmits(sources, teamSpaceId, kept),
-            AuditVisibility.ReadsOwner(audited) && OwnerAdmits(sources, teamSpaceId, audited));
-        return admitted ? audited : throw new ContractAuditNotFoundException(contract);
-    }
+    public static ContractAudited One(IOwnedAuditSources sources, TeamSpaceId teamSpaceId, string contract) =>
+        OneWith(sources, new AuditVisibility(teamSpaceId), teamSpaceId, contract);
 
     /// <summary>The audit of this contract when it is the primary copy; refused when it is the secondary one.</summary>
     public static ContractAudited Primary(IOwnedAuditSources sources, TeamSpaceId teamSpaceId, string contract)
     {
-        var audited = One(sources, teamSpaceId, contract);
-        var shown = Shown(sources, teamSpaceId, Owners(sources));
+        var visibility = new AuditVisibility(teamSpaceId);
+        var audited = OneWith(sources, visibility, teamSpaceId, contract);
+        var shown = Shown(sources, teamSpaceId, visibility, Owners(sources));
         return SourceRoles.Of(shown, sources.PrimarySourceOf(teamSpaceId)).Of(audited) == SourceRoles.Secondary
             ? throw new ContractIsSecondarySourceException(contract, SourceRoles.PrimaryKeyOf(audited, shown))
             : audited;
     }
 
+    private static ContractAudited OneWith(
+        IOwnedAuditSources sources,
+        AuditVisibility visibility,
+        TeamSpaceId teamSpaceId,
+        string contract)
+    {
+        var kept = sources.Kept(teamSpaceId);
+        var audited = kept.Audits.FirstOrDefault(audit => audit.Key() == contract) ?? throw new ContractAuditNotFoundException(contract);
+        var admitted = AuditVisibility.Admits(
+            audited,
+            AuditVisibility.ReadsRepository(audited) && RepositoryAdmits(sources, visibility, teamSpaceId, kept),
+            AuditVisibility.ReadsOwner(audited) && OwnerAdmits(sources, visibility, audited));
+        return admitted ? audited : throw new ContractAuditNotFoundException(contract);
+    }
+
     private static List<ContractAudited> Shown(
         IOwnedAuditSources sources,
         TeamSpaceId teamSpaceId,
+        AuditVisibility visibility,
         Dictionary<ApiIdentity, ApiOwner>? owners)
     {
         var snapshot = sources.Kept(teamSpaceId);
-        var repository = RepositoryAdmits(sources, teamSpaceId, snapshot);
-        return new AuditVisibility(teamSpaceId).Shown(snapshot.Audits, repository, owners);
+        var repository = RepositoryAdmits(sources, visibility, teamSpaceId, snapshot);
+        return visibility.Shown(snapshot.Audits, repository, owners);
     }
 
-    private static bool RepositoryAdmits(IOwnedAuditSources sources, TeamSpaceId teamSpaceId, AuditsKept kept)
-    {
-        var visibility = new AuditVisibility(teamSpaceId);
-        return kept.ReadFrom is { } read
-            && AuditVisibility.Declares(sources.DeclaredRepository(teamSpaceId), read)
-            && visibility.OwnerAdmits(sources.OwnerOfRepository(read));
-    }
+    private static bool RepositoryAdmits(
+        IOwnedAuditSources sources,
+        AuditVisibility visibility,
+        TeamSpaceId teamSpaceId,
+        AuditsKept kept) =>
+        kept.ReadFrom is { } read
+        && AuditVisibility.Declares(sources.DeclaredRepository(teamSpaceId), read)
+        && visibility.OwnerAdmits(sources.OwnerOfRepository(read));
 
-    private static bool OwnerAdmits(IOwnedAuditSources sources, TeamSpaceId teamSpaceId, ContractAudited audited) =>
-        new AuditVisibility(teamSpaceId).OwnerAdmits(OwnerOf(sources, audited));
+    private static bool OwnerAdmits(IOwnedAuditSources sources, AuditVisibility visibility, ContractAudited audited) =>
+        visibility.OwnerAdmits(OwnerOf(sources, audited));
 
     private static ApiOwner OwnerOf(IOwnedAuditSources sources, ContractAudited audited)
     {

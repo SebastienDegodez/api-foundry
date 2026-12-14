@@ -19,7 +19,7 @@ namespace Foundry.UnitTest.ContractAudits;
 /// ones, never another team's; which copy of an API is the primary one; which sources an audit asked for. The scenarios of
 /// contract-audit and api-ownership prove them too.
 /// </summary>
-public sealed class OwnedAuditsTests
+public sealed class OwnedAuditListsTests
 {
     private static readonly TeamSpaceId Payments = new("payments-team");
     private static readonly TeamSpaceId Orders = new("orders-team");
