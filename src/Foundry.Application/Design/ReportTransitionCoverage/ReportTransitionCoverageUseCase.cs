@@ -1,9 +1,9 @@
-using Foundry.Application.Design;
+using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// Handles <see cref="ReportTransitionCoverageQuery"/> (E3.5): the lifecycles <c>state.transitions v1</c> reads in the

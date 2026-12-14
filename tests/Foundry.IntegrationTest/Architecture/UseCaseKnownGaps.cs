@@ -29,7 +29,6 @@ internal static class UseCaseKnownGaps
     /// <summary>The published shared code that still uses a feature folder (a prefix: the type and its nested types).</summary>
     public static readonly string[] SharedUsingAFeature =
     [
-        "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase",
     ];
 
     /// <summary>The adapters of Infrastructure that still depend on a use case (a type name: its nested types included). Each calls its upstream's published API instead.</summary>

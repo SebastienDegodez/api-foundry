@@ -86,8 +86,7 @@ public sealed class ArchitectureTests
             UseCaseKnownGaps.FeaturesReachingAnotherFeature));
 
     /// <summary>
-    /// The published shared code uses no feature folder, except a feature's Published namespace. One known gap remains, the
-    /// transition coverage report (ReportTransitionCoverageUseCase), to route through the published API of its feature.
+    /// The published shared code uses no feature folder, except a feature's Published namespace.
     /// </summary>
     [Fact]
     public void Application_shared_uses_no_feature() =>
