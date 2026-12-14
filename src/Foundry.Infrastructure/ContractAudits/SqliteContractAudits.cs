@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
-using Foundry.Application.Shared.ContractAudits;
+using Foundry.Application.ContractAudits;
 using Foundry.Domain.Contract;
 using Foundry.Application.Proposal;
 using Foundry.Domain.SharedKernel;

@@ -1,7 +1,7 @@
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// Port: what the owned audits read (API ownership rule, §11 Isolation): the kept audits of a team space, the imported APIs

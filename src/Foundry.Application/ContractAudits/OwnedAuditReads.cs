@@ -1,7 +1,7 @@
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// What <see cref="OwnedAuditLists"/> reads of <see cref="IOwnedAuditSources"/>, held as functions so that no port is held

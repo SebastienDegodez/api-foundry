@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>Refusal: the contract is the secondary copy of an API whose primary source is another; names the primary.</summary>
 public sealed class ContractIsSecondarySourceException(string contract, string primary) : Exception(Reason)

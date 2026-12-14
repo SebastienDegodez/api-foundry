@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// Refusal: the audit rules of the team cannot be read (E1.18). The adapter that reads them through Team context translates

@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// Port: the text of the contract Microcks holds for an imported API, none when it holds none (EP-001-S03). Contract audits

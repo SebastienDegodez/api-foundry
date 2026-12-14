@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// Refusal: Microcks does not answer the reads of the audits. The adapter that reads Microcks through Test design translates

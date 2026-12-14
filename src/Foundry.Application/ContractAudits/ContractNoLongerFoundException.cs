@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// Refusal: the source of an audited contract no longer holds it, or does not answer (E1.9): it cannot be corrected

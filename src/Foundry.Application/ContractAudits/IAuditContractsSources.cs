@@ -2,7 +2,7 @@ using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// Port: what the audit of a team space's contracts reads, on top of the owned audits it already answers

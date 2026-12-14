@@ -1,6 +1,6 @@
 using Foundry.Domain.Contract;
 
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// Lists the error responses a contract is expected to declare and does not, operation by operation and in status order,

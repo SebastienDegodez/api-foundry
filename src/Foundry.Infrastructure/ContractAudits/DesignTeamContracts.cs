@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Shared.Design;

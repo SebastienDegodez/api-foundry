@@ -18,7 +18,6 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;

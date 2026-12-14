@@ -1,7 +1,7 @@
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// Port: the audit rule choices a team space wrote in its <c>.foundry/rules/audit.yaml</c> (E1.18), read by the callers that

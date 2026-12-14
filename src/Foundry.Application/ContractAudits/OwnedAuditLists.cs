@@ -3,7 +3,7 @@ using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// The audits a team space may see (API ownership rule, §11 Isolation), read through <see cref="OwnedAuditReads"/> in the

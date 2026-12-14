@@ -1,6 +1,6 @@
 using Foundry.Domain.Contract;
 
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// Port: reads a contract's text into what the audit rules read of it (E1.9). Refused with

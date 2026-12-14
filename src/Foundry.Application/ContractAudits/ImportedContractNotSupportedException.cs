@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// Refusal: the contract Microcks holds is no OpenAPI contract the audits read. The adapter that reads Microcks through Test
