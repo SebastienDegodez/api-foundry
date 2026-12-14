@@ -141,8 +141,16 @@ public sealed class ContractFromTrafficSteps
     }
 
     [When(@"^Karim demande la consolidation du flux « (\S+) »$")]
-    public async Task KarimConsolidates(string flow) =>
-        consolidated = Attempt(() => consolidate.Consolidate(new ConsolidateTrafficContractQuery(OrdersTeam, flow)));
+    public async Task KarimConsolidates(string flow)
+    {
+        var query = new ConsolidateTrafficContractQuery(OrdersTeam, flow);
+        consolidated = await AttemptAsync(() => consolidate.ConsolidateAsync(query, TestContext.Current.CancellationToken));
+        var refusedAsynchronously = refusal;
+        var synchronous = Attempt(() => consolidate.Consolidate(query));
+        Assert.Equal(synchronous, consolidated);
+        Assert.Equal(refusal?.GetType(), refusedAsynchronously?.GetType());
+        refusal = refusedAsynchronously;
+    }
 
     [When(@"^Karim télécharge l'OpenAPI du flux « (\S+) » sans l'avoir prévisualisé$")]
     public async Task KarimDownloadsUnpreviewed(string flow) =>

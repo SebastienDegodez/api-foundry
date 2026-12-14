@@ -24,9 +24,9 @@ public sealed class ContractLinksPatchTests
     private readonly List<IReadOnlyList<IContractEdit>> asked = [];
 
     [Fact]
-    public void EachLinkIsAskedUnderItsResponseWithWhereItIsDeducedFrom()
+    public async Task EachLinkIsAskedUnderItsResponseWithWhereItIsDeducedFrom()
     {
-        var patch = Handler(AddsOneLine).Patch(Contract, [Order, Unnamed]);
+        var patch = await Handler(AddsOneLine).PatchAsync(Contract, [Order, Unnamed], TestContext.Current.CancellationToken);
 
         var addition = (LinkAddition)asked[0][0];
         Assert.Single(asked[0]);
@@ -46,10 +46,10 @@ public sealed class ContractLinksPatchTests
     }
 
     [Fact]
-    public void ALinkTheEditorRefusesIsShownRefusedAndNoLinkLeavesTheContractAsItIs()
+    public async Task ALinkTheEditorRefusesIsShownRefusedAndNoLinkLeavesTheContractAsItIs()
     {
-        var refused = Handler(new Editor((content, edits) => new EditedContract(content + "# x\n", [edits[1]]))).Patch(Contract, [Order, Cart]);
-        var none = Handler(new Editor((content, edits) => new EditedContract(content, [.. edits]))).Patch(Contract, [Order]);
+        var refused = await Handler(new Editor((content, edits) => new EditedContract(content + "# x\n", [edits[1]]))).PatchAsync(Contract, [Order, Cart], TestContext.Current.CancellationToken);
+        var none = await Handler(new Editor((content, edits) => new EditedContract(content, [.. edits]))).PatchAsync(Contract, [Order], TestContext.Current.CancellationToken);
 
         Assert.Equal([Order], refused.Preview.Links);
         Assert.Equal([Cart], refused.Preview.Refused);
@@ -64,9 +64,9 @@ public sealed class ContractLinksPatchTests
 
     // Whatever the editor wrote while refusing every link, the contract stays its own text
     [Fact]
-    public void AContractWithNoLinkAddedIsItsOwnContentWhateverTheEditorWrote()
+    public async Task AContractWithNoLinkAddedIsItsOwnContentWhateverTheEditorWrote()
     {
-        var none = Handler(new Editor((content, edits) => new EditedContract(content + "# x\n", [.. edits]))).Patch(Contract, [Order]);
+        var none = await Handler(new Editor((content, edits) => new EditedContract(content + "# x\n", [.. edits]))).PatchAsync(Contract, [Order], TestContext.Current.CancellationToken);
 
         Assert.Equal([Order], none.Preview.Refused);
         Assert.Equal(Contract.Content, none.Revised);
@@ -74,10 +74,10 @@ public sealed class ContractLinksPatchTests
     }
 
     [Fact]
-    public void AContractTheEditorCannotReadRefusesEveryLinkAndNoLinkAsksNothing()
+    public async Task AContractTheEditorCannotReadRefusesEveryLinkAndNoLinkAsksNothing()
     {
-        var unreadable = Handler(new Editor((content, edits) => throw new ContractNotReadableException())).Patch(Contract, [Order]);
-        var none = Handler(AddsOneLine).Patch(Contract, []);
+        var unreadable = await Handler(new Editor((content, edits) => throw new ContractNotReadableException())).PatchAsync(Contract, [Order], TestContext.Current.CancellationToken);
+        var none = await Handler(AddsOneLine).PatchAsync(Contract, [], TestContext.Current.CancellationToken);
 
         Assert.Equal([Order], unreadable.Preview.Refused);
         Assert.Equal(string.Empty, none.Preview.File);

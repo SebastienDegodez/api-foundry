@@ -23,7 +23,7 @@ public sealed class DownloadTrafficContractUseCase(
             : null;
         if (proposed is null || proposed.Flow != query.Flow)
         {
-            throw NotProposed(query);
+            throw await NotProposedAsync(query, cancellationToken);
         }
 
         var delivery = new TrafficContractDelivery(proposed.Flow, proposed.Document);
@@ -33,8 +33,8 @@ public sealed class DownloadTrafficContractUseCase(
     }
 
     /// <summary>Why nothing was proposed for that preview: the flow has no operation yet, or its contract changed since.</summary>
-    private Exception NotProposed(DownloadTrafficContractQuery query) =>
-        consolidation.Consolidate(new ConsolidateTrafficContractQuery(query.TeamSpaceId, query.Flow)).Empty
+    private async ValueTask<Exception> NotProposedAsync(DownloadTrafficContractQuery query, CancellationToken cancellationToken) =>
+        (await consolidation.ConsolidateAsync(new ConsolidateTrafficContractQuery(query.TeamSpaceId, query.Flow), cancellationToken)).Empty
             ? new TrafficContractEmptyException(query.Flow)
             : new TrafficContractOutdatedException(query.Flow);
 }

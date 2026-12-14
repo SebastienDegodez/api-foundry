@@ -16,12 +16,11 @@ internal static class ContractCorrections
     /// <summary>
     /// A contract corrected by Contract governance, its compatibility with the current one (E1.14), its file revision and
     /// its pull request text in the team space's language. The compatibility and the language are read by the callers'
-    /// own ports, given here as functions.
+    /// own ports, awaited, and given here.
     /// </summary>
     public static PreparedCorrection Prepared(ContractCorrectionDraft correction,
-        Func<string, string, ProposedCompatibility> classify, Language language, Words words)
+        ProposedCompatibility compatibility, Language language, Words words)
     {
-        var compatibility = classify(correction.Current, correction.Revised);
         return new PreparedCorrection(
             correction,
             compatibility,

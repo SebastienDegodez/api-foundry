@@ -9,7 +9,8 @@ public sealed class DownloadContractLinksUseCase(PreviewScenarioWorkflowsUseCase
 {
     public async ValueTask<ContractLinksFile> DownloadAsync(DownloadContractLinksQuery query, CancellationToken cancellationToken)
     {
-        var patch = preview.Patch(query.Contract, (await preview.WorkflowsAsync(query.TeamSpaceId, query.Contract, query.Features, cancellationToken)).DeducedLinks);
+        var workflows = await preview.WorkflowsAsync(query.TeamSpaceId, query.Contract, query.Features, cancellationToken);
+        var patch = await preview.PatchAsync(query.Contract, workflows.DeducedLinks, cancellationToken);
         return new ContractLinksFile(query.Contract.Name, patch.AsPreviewed(query.Contract.Name, query.Previewed));
     }
 }

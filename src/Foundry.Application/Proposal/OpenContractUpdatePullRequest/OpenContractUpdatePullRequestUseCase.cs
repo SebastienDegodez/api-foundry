@@ -43,13 +43,14 @@ public sealed class OpenContractUpdatePullRequestUseCase
 
     public async ValueTask<OpenedPullRequest> HandleAsync(OpenContractUpdatePullRequestCommand command, CancellationToken cancellationToken)
     {
+        var correction = await update.UpdateAsync(command.TeamSpaceId, command.Api, cancellationToken);
         var prepared = ContractCorrections.Prepared(
-            update.Update(command.TeamSpaceId, command.Api),
-            compatibility.Classify,
+            correction,
+            await compatibility.ClassifyAsync(correction.Current, correction.Revised, cancellationToken),
             await languages.OfAsync(command.TeamSpaceId, cancellationToken),
-            (language, correction, compatibility) => new PullRequestText(
-                wording.Title(language, correction.Path),
-                wording.Body(language, command.Author.Name, correction, compatibility)));
+            (language, drafted, classified) => new PullRequestText(
+                wording.Title(language, drafted.Path),
+                wording.Body(language, command.Author.Name, drafted, classified)));
         var reaches = (await reads.SettingsOfAsync(command.TeamSpaceId, cancellationToken))
             .Reaches(CorrectionPullRequests.BaseOf(prepared).Repository, () => reads.BoundTo(command.TeamSpaceId));
         CorrectionPullRequests.Admitted(prepared, command.Previewed, reaches);
