@@ -203,10 +203,10 @@ public sealed partial class ApiOwnershipSteps
 
     [Given(@"{word} a audité ses contrats")]
     [When(@"{word} audite ses contrats")]
-    public void ATeamAuditsItsContracts(string team)
+    public async Task ATeamAuditsItsContracts(string team)
     {
         var caller = new TeamSpaceId(team);
-        audited[caller] = auditContracts.Audit(caller);
+        audited[caller] = await auditContracts.AuditAsync(caller, TestContext.Current.CancellationToken);
     }
 
     [Then(@"l'audit de {word} liste {word} {word} {word}, et Payment API 2.1 marquée commune")]
@@ -216,10 +216,10 @@ public sealed partial class ApiOwnershipSteps
             audited[new TeamSpaceId(team)].Contracts.Select(summary => $"{summary.ApiName} {summary.ApiVersion}|{summary.Common}"));
 
     [Then(@"payments-team ne trouve pas l'audit de Shipping API 1.0")]
-    public void PaymentsTeamDoesNotFindTheShippingAudit()
+    public async Task PaymentsTeamDoesNotFindTheShippingAudit()
     {
         var shippingKey = audited[new TeamSpaceId("shipping-team")].Contracts.First(summary => summary.ApiName == "Shipping API").Key;
-        Assert.Throws<ContractAuditNotFoundException>(() => retrieveAudit.Retrieve(new TeamSpaceId("payments-team"), shippingKey));
+        await Assert.ThrowsAsync<ContractAuditNotFoundException>(async () => await retrieveAudit.RetrieveAsync(new TeamSpaceId("payments-team"), shippingKey, TestContext.Current.CancellationToken));
     }
 
     [Given(@"un importeur de Microcks importe désormais Payment API 2.1 depuis le dépôt « {word} »")]
@@ -231,16 +231,12 @@ public sealed partial class ApiOwnershipSteps
     {
         var caller = new TeamSpaceId("payments-team");
         var key = audited[caller].Contracts.Where(summary => summary.ApiName == "Payment API").Select(summary => summary.Key).First();
-        refused = () =>
-        {
-            correctContract.Correct(new CorrectContractQuery(caller, key));
-            return Task.CompletedTask;
-        };
+        refused = async () => await correctContract.CorrectAsync(new CorrectContractQuery(caller, key), TestContext.Current.CancellationToken);
     }
 
     [Then(@"l'audit de payments-team ne liste plus Payment API 2.1")]
-    public void TheAuditNoLongerListsPaymentApi() =>
-        Assert.Equal(["Order API"], listAudits.List(new TeamSpaceId("payments-team")).Contracts.Select(summary => summary.ApiName));
+    public async Task TheAuditNoLongerListsPaymentApi() =>
+        Assert.Equal(["Order API"], (await listAudits.ListAsync(new TeamSpaceId("payments-team"), TestContext.Current.CancellationToken)).Contracts.Select(summary => summary.ApiName));
 
     [Then(@"la correction est refusée comme celle d'un audit absent")]
     public async Task TheCorrectionIsRefusedAsAnAbsentAudit() => await Assert.ThrowsAsync<ContractAuditNotFoundException>(refused!);

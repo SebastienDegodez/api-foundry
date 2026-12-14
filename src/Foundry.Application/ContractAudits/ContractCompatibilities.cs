@@ -13,4 +13,10 @@ public sealed class ContractCompatibilities(IContractShapes shapes) : IContractC
 {
     public ContractCompatibilityViewModel Classify(string current, string proposed) =>
         ContractCompatibilityViews.Classify(shapes, current, proposed);
+
+    public ValueTask<ContractCompatibilityViewModel> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult(Classify(current, proposed));
+    }
 }

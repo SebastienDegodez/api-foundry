@@ -33,43 +33,43 @@ public sealed class OwnedAuditListsTests
     private readonly InMemorySources sources = new();
 
     [Fact]
-    public void ATeamSeesTheMicrocksAuditsOfItsApisAndOfTheCommonOnesAndNoOtherTeamsApi()
+    public async Task ATeamSeesTheMicrocksAuditsOfItsApisAndOfTheCommonOnesAndNoOtherTeamsApi()
     {
         var owned = OwnedWithKeptAudits();
 
-        var overview = OwnedAuditLists.Overview(owned, Payments, [], []);
+        var overview = await OwnedAuditLists.OverviewAsync(OwnedAuditReads.Of(owned), Payments, [], [], TestContext.Current.CancellationToken);
 
         Assert.Equal(["microcks:Payment API-2.1.yaml", "microcks:Shared API-1.0.yaml"], overview.Contracts.Select(summary => summary.Key));
         Assert.Equal([false, true], overview.Contracts.Select(summary => summary.Common));
-        Assert.Equal("microcks:Shared API-1.0.yaml", OwnedAuditLists.One(owned, Payments, "microcks:Shared API-1.0.yaml").Key());
-        Assert.Equal("microcks:Payment API-2.1.yaml", OwnedAuditLists.One(owned, Payments, "microcks:Payment API-2.1.yaml").Key());
-        Assert.Throws<ContractAuditNotFoundException>(() => OwnedAuditLists.One(owned, Payments, "microcks:Order API-1.3.yaml"));
+        Assert.Equal("microcks:Shared API-1.0.yaml", (await OwnedAuditLists.OneAsync(OwnedAuditReads.Of(owned), Payments, "microcks:Shared API-1.0.yaml", TestContext.Current.CancellationToken)).Key());
+        Assert.Equal("microcks:Payment API-2.1.yaml", (await OwnedAuditLists.OneAsync(OwnedAuditReads.Of(owned), Payments, "microcks:Payment API-2.1.yaml", TestContext.Current.CancellationToken)).Key());
+        await Assert.ThrowsAsync<ContractAuditNotFoundException>(async () => await OwnedAuditLists.OneAsync(OwnedAuditReads.Of(owned), Payments, "microcks:Order API-1.3.yaml", TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AnAuditOfAnApiMicrocksNoLongerHoldsIsNotFoundAndNotShown()
+    public async Task AnAuditOfAnApiMicrocksNoLongerHoldsIsNotFoundAndNotShown()
     {
         var owned = OwnedWithKeptAudits();
 
-        Assert.Throws<ContractAuditNotFoundException>(() => OwnedAuditLists.One(owned, Payments, "microcks:Gone API-1.0.yaml"));
-        var keys = OwnedAuditLists.Overview(owned, Payments, [], []).Contracts.Select(summary => summary.Key);
+        await Assert.ThrowsAsync<ContractAuditNotFoundException>(async () => await OwnedAuditLists.OneAsync(OwnedAuditReads.Of(owned), Payments, "microcks:Gone API-1.0.yaml", TestContext.Current.CancellationToken));
+        var keys = (await OwnedAuditLists.OverviewAsync(OwnedAuditReads.Of(owned), Payments, [], [], TestContext.Current.CancellationToken)).Contracts.Select(summary => summary.Key);
         Assert.DoesNotContain("microcks:Gone API-1.0.yaml", keys);
     }
 
     [Fact]
-    public void WhenMicrocksDoesNotAnswerTheOverviewShowsTheAuditsKeptAndNoneIsCommon()
+    public async Task WhenMicrocksDoesNotAnswerTheOverviewShowsTheAuditsKeptAndNoneIsCommon()
     {
         var owned = OwnedWithKeptAudits();
         sources.StopMicrocks();
 
-        var overview = OwnedAuditLists.Overview(owned, Payments, [], []);
+        var overview = await OwnedAuditLists.OverviewAsync(OwnedAuditReads.Of(owned), Payments, [], [], TestContext.Current.CancellationToken);
 
         Assert.Equal(4, overview.Contracts.Count);
         Assert.DoesNotContain(true, overview.Contracts.Select(summary => summary.Common));
     }
 
     [Fact]
-    public void OnlyTheCopyOfThePrimarySourceIsRetrievedAndTheOtherNamesIt()
+    public async Task OnlyTheCopyOfThePrimarySourceIsRetrievedAndTheOtherNamesIt()
     {
         sources.SetUp(Payments, new TeamSetup(new ContractSource(PaymentRepository, new ContractFilePattern("**/*.yaml")), new DeliveryPlan(DeliveryChannel.Zip, null)));
         sources.Bind(Payments, new RepositoryScope(Forge.GitHub, "payments/*"));
@@ -81,19 +81,20 @@ public sealed class OwnedAuditListsTests
         var calls = new List<(SourceKind Source, RepositoryName? ReadFrom)>();
 
         var gitFirst = Wired(PrimarySource.Git, calls);
-        gitFirst.Audit.Audit(Payments);
+        await gitFirst.Audit.AuditAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.Equal([(SourceKind.Microcks, null), (SourceKind.Git, PaymentRepository)], calls);
-        Assert.Equal("git:payment-api.yaml", OwnedAuditLists.Primary(gitFirst.Owned, Payments, "git:payment-api.yaml").Key());
-        var secondary = Assert.Throws<ContractIsSecondarySourceException>(() =>
-            OwnedAuditLists.Primary(gitFirst.Owned, Payments, "microcks:Payment API-2.1.yaml"));
+        Assert.Equal("git:payment-api.yaml", (await OwnedAuditLists.PrimaryAsync(OwnedAuditReads.Of(gitFirst.Owned), Payments, "git:payment-api.yaml", TestContext.Current.CancellationToken)).Key());
+        var secondary = await Assert.ThrowsAsync<ContractIsSecondarySourceException>(async () =>
+            await OwnedAuditLists.PrimaryAsync(OwnedAuditReads.Of(gitFirst.Owned), Payments, "microcks:Payment API-2.1.yaml", TestContext.Current.CancellationToken));
         Assert.Equal(["microcks:Payment API-2.1.yaml", "git:payment-api.yaml"], [secondary.Contract, secondary.Primary]);
 
         var microcksFirst = Wired(PrimarySource.Microcks, []);
-        var microcksPrimary = OwnedAuditLists.Primary(microcksFirst.Owned, Payments, "microcks:Payment API-2.1.yaml");
+        var microcksPrimary = await OwnedAuditLists.PrimaryAsync(OwnedAuditReads.Of(microcksFirst.Owned), Payments, "microcks:Payment API-2.1.yaml", TestContext.Current.CancellationToken);
         Assert.Equal("microcks:Payment API-2.1.yaml", microcksPrimary.Key());
-        Assert.Equal("microcks:Payment API-2.1.yaml", Assert.Throws<ContractIsSecondarySourceException>(() =>
-            OwnedAuditLists.Primary(microcksFirst.Owned, Payments, "git:payment-api.yaml")).Primary);
+        var refusedSecondary = await Assert.ThrowsAsync<ContractIsSecondarySourceException>(async () =>
+            await OwnedAuditLists.PrimaryAsync(OwnedAuditReads.Of(microcksFirst.Owned), Payments, "git:payment-api.yaml", TestContext.Current.CancellationToken));
+        Assert.Equal("microcks:Payment API-2.1.yaml", refusedSecondary.Primary);
     }
 
     private IOwnedAuditSources OwnedWithKeptAudits()

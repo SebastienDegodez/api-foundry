@@ -9,4 +9,7 @@ public interface IContractCompatibilities
 {
     /// <summary>Unavailable when a text cannot be read or classified: never a refusal.</summary>
     ContractCompatibilityViewModel Classify(string current, string proposed);
+
+    /// <summary>The async twin of <see cref="Classify"/>: the same classification.</summary>
+    ValueTask<ContractCompatibilityViewModel> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken);
 }

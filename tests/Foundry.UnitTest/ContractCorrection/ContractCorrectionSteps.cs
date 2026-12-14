@@ -158,9 +158,9 @@ public sealed class ContractCorrectionSteps
     }
 
     [Given(@"^l'audit des contrats de payments-team$")]
-    public void TheAuditOfPaymentsTeam()
+    public async Task TheAuditOfPaymentsTeam()
     {
-        auditContracts.Audit(PaymentsTeam);
+        await auditContracts.AuditAsync(PaymentsTeam, TestContext.Current.CancellationToken);
     }
 
     [Given(@"^deux lignes ajoutées en tête de « openapi.yaml » depuis l'audit$")]

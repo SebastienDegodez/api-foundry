@@ -94,8 +94,8 @@ public sealed class PreviewContractCorrectionTests
         return Preview(sources, "git:" + File);
     }
 
-    private static ValueTask<ContractCorrectionPreviewViewModel> Preview(CorrectionSources sources, string contract) =>
-        new CorrectionWiring(sources).Preview(contract);
+    private static async ValueTask<ContractCorrectionPreviewViewModel> Preview(CorrectionSources sources, string contract) =>
+        await (await CorrectionWiring.AuditedAsync(sources)).Preview(contract);
 
     private static string Sha256Hex(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 }

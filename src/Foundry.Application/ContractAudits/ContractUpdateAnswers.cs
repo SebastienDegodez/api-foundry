@@ -28,16 +28,16 @@ public sealed class ContractUpdateAnswers(
 
     private static readonly string Citation = CompatibilityClassifier.Algorithm.Text();
 
-    public ContractCorrectionViewModel Update(UpdateContractToTrafficQuery query)
+    public async ValueTask<ContractCorrectionViewModel> UpdateAsync(UpdateContractToTrafficQuery query, CancellationToken cancellationToken)
     {
         var teamSpaceId = query.TeamSpaceId;
         var api = query.Api;
-        var departed = departures.Retrieve(new RetrieveContractDeparturesQuery(teamSpaceId, api));
-        var located = LocatedContract.Of(
+        var departed = await departures.RetrieveAsync(new RetrieveContractDeparturesQuery(teamSpaceId, api), cancellationToken);
+        var located = await LocatedContract.OfAsync(
             departed.Source,
             departed.Artifact,
-            () => imported.TextOf(api),
-            () => teams.At(teamSpaceId, departed.Artifact))
+            () => imported.TextOfAsync(api, cancellationToken),
+            () => teams.AtAsync(teamSpaceId, departed.Artifact, cancellationToken))
             ?? throw new ContractNoLongerFoundException(api.DisplayName());
         var current = located.Content;
         var planned = TrafficCorrector.Plan(

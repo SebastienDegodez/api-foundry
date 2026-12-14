@@ -29,7 +29,7 @@ public sealed class OpenContractCorrectionPullRequestTests
         sources.Allow(PaymentsTeam, OrderRepository);
         sources.Commit(ContractLocation.Of(Forge.GitHub, OrderRepository.Value, "main", File), WithBothDefects(), Outline(0, Adress, false));
         sources.Revise(WithBothDefects(), Corrected());
-        var wiring = new CorrectionWiring(sources);
+        var wiring = await CorrectionWiring.AuditedAsync(sources);
         var previewed = await wiring.Preview("git:" + File);
         FullJournal journal = new();
         var openPullRequest = wiring.OpenPullRequest(new ContractChangeJournal(journal, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
@@ -50,7 +50,7 @@ public sealed class OpenContractCorrectionPullRequestTests
         sources.Allow(PaymentsTeam, OrderRepository);
         sources.Commit(ContractLocation.Of(Forge.GitHub, OrderRepository.Value, "main", File), WithBothDefects(), Outline(0, Adress, false));
         sources.Revise(WithBothDefects(), Corrected());
-        var wiring = new CorrectionWiring(sources);
+        var wiring = await CorrectionWiring.AuditedAsync(sources);
         var previewed = await wiring.Preview("git:" + File);
         using CancellationTokenSource stop = new();
         StoppingJournal journal = new();
@@ -71,7 +71,7 @@ public sealed class OpenContractCorrectionPullRequestTests
         sources.Bind(PaymentsTeam, new RepositoryScope(Forge.GitHub, "payments/*"));
         sources.Allow(PaymentsTeam, OrderRepository);
         sources.Commit(ContractLocation.Of(Forge.GitHub, OrderRepository.Value, "main", File), Corrected(), Outline(0, Address, true));
-        var wiring = new CorrectionWiring(sources);
+        var wiring = await CorrectionWiring.AuditedAsync(sources);
         var previewed = await wiring.Preview("git:" + File);
         var openPullRequest = wiring.OpenPullRequest(new ContractChangeJournal(new InMemoryContractChangeJournal(), new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
 

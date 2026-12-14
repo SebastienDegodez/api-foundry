@@ -17,18 +17,19 @@ public sealed record LocatedContract(string Content, RepositoryBranch? Branch)
     /// through <paramref name="imported"/>, the team's repository through <paramref name="repository"/> (one read). None when
     /// the source holds none, or names no known source.
     /// </summary>
-    public static LocatedContract? Of(string source, string artifact, Func<ContractText?> imported, Func<RepositoryContract?> repository) => source switch
-    {
-        TeamContract.Microcks => Imported(imported, artifact),
-        TeamContract.Git => InRepository(repository()),
-        _ => null,
-    };
+    public static async ValueTask<LocatedContract?> OfAsync(
+        string source, string artifact, Func<ValueTask<ContractText?>> imported, Func<ValueTask<RepositoryContract?>> repository) => source switch
+        {
+            TeamContract.Microcks => await ImportedAsync(imported, artifact),
+            TeamContract.Git => InRepository(await repository()),
+            _ => null,
+        };
 
-    private static LocatedContract? Imported(Func<ContractText?> text, string artifact)
+    private static async ValueTask<LocatedContract?> ImportedAsync(Func<ValueTask<ContractText?>> text, string artifact)
     {
         try
         {
-            return text() is { } found && found.Artifact == artifact ? new LocatedContract(found.Content, null) : null;
+            return await text() is { } found && found.Artifact == artifact ? new LocatedContract(found.Content, null) : null;
         }
         catch (ContractNotSupportedException)
         {
