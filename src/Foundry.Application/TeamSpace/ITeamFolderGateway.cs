@@ -1,7 +1,7 @@
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.TeamSpace;
 
 /// <summary>
 /// Port: what the application reads of a team space's own folder (<c>.foundry</c>): its configuration, the names of its

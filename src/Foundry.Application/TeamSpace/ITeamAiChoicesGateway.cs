@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.TeamSpace;
 
 /// <summary>
 /// Port: which AI provider a team space chose in its <c>.foundry/config.yaml</c> (key <c>ai</c>, E4.5); none when it

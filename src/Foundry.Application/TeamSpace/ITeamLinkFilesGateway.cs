@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.TeamSpace;
 
 /// <summary>
 /// Gateway: « Which links does this team space declare between its operations? » (E3.4) The entries of its

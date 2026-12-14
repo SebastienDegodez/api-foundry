@@ -1,7 +1,6 @@
 using Foundry.Application.TeamSpace;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Infrastructure.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.AiGapFilling;

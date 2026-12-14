@@ -1,6 +1,6 @@
 using Foundry.Domain.TeamContext;
 
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.TeamSpace;
 
 /// <summary>
 /// Open host service of Team context (E4.7): appends <c>LearnedValueDiscarded</c> to the team space's memory journal, after

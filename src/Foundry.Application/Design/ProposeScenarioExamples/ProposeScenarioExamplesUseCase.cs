@@ -1,6 +1,5 @@
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 
 namespace Foundry.Application.Design;

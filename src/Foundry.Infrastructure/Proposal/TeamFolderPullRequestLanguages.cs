@@ -1,5 +1,5 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.Proposal;

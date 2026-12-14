@@ -124,7 +124,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.OpenTeamFolderPullRequestUseCase",
         "Foundry.Application.Proposal.ReadMicrocksExamplesUseCase",
         "Foundry.Application.Shared.Proposal.SubmitProposalUseCase",
-        "Foundry.Application.Shared.TeamContext.DiscardTeamValueUseCase",
     ];
 
     /// <summary>The use cases that handle a query and hold a port whose members also write (a use case name), measured.</summary>
