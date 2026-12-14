@@ -285,10 +285,15 @@ public sealed class DeliveryPreviewSteps
             packed.AddRange(files.Paths());
             return [];
         }
+
+        public ValueTask<byte[]> PackAsync(ProposedFiles files, CancellationToken cancellationToken) => ValueTask.FromResult(Pack(files));
     }
 
     private sealed class French : IPullRequestLanguagesGateway
     {
+        public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Of(teamSpaceId));
+
         public Language Of(TeamSpaceId teamSpaceId) => Language.French;
     }
 }

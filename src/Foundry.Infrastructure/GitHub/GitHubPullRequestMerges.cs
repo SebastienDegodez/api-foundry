@@ -4,6 +4,7 @@ using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Forges;
+using Foundry.Infrastructure.JsonTrees;
 
 namespace Foundry.Infrastructure.GitHub;
 
@@ -32,20 +33,19 @@ internal sealed class GitHubPullRequestMerges(GitHubApp app, IForgeLog log) : IP
     public ForgeMergeResult Merge(PullRequestLocation pullRequest) =>
         Exchange(pullRequest, session => session.Merge(pullRequest));
 
+    public async ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
+        await ExchangeAsync(pullRequest, session => session.StatusAsync(pullRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
+
+    public async ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
+        await ExchangeAsync(pullRequest, session => session.MergeAsync(pullRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
+
     private T Exchange<T>(PullRequestLocation pullRequest, Func<Session, T> exchange)
     {
         var @base = pullRequest.Branches.Base;
         try
         {
-            if (@base.Repository.Forge != Forge.GitHub)
-            {
-                throw new ForgeRepositoryNotFoundException(@base);
-            }
-            var installation = app.InstallationOn(@base.Repository) ?? throw new ForgeRepositoryNotFoundException(@base);
-            if (installation.MissingWrite(Writes) is { } missing)
-            {
-                throw new ForgePermissionMissingException(missing);
-            }
+            Known(@base);
+            var installation = Installed(@base, app.InstallationOn(@base.Repository));
             var token = app.TokenFor(installation, @base.Repository, GitHubApp.WritePullRequest);
             return exchange(new Session(app.Api, token, "/repos/" + @base.Repository.Value, log));
         }
@@ -55,12 +55,77 @@ internal sealed class GitHubPullRequestMerges(GitHubApp app, IForgeLog log) : IP
         }
     }
 
+    private async Task<T> ExchangeAsync<T>(PullRequestLocation pullRequest, Func<Session, Task<T>> exchange, CancellationToken cancellation)
+    {
+        var @base = pullRequest.Branches.Base;
+        try
+        {
+            Known(@base);
+            var installation = Installed(@base, await app.InstallationOnAsync(@base.Repository, cancellation).ConfigureAwait(false));
+            var token = await app.TokenForAsync(installation, @base.Repository, GitHubApp.WritePullRequest, cancellation).ConfigureAwait(false);
+            return await exchange(new Session(app.Api, token, "/repos/" + @base.Repository.Value, log)).ConfigureAwait(false);
+        }
+        catch (GitHubUnreachableException unreachable)
+        {
+            throw new ForgeUnavailableException(Forge.GitHub, unreachable);
+        }
+    }
+
+    /// <summary>Refuses a repository of another forge, before anything is asked.</summary>
+    private static void Known(RepositoryBranch @base)
+    {
+        if (@base.Repository.Forge != Forge.GitHub)
+        {
+            throw new ForgeRepositoryNotFoundException(@base);
+        }
+    }
+
+    /// <summary>The installation, when the App holds it with the write permissions; refused otherwise.</summary>
+    private static Installation Installed(RepositoryBranch @base, Installation? installation)
+    {
+        var found = installation ?? throw new ForgeRepositoryNotFoundException(@base);
+        return found.MissingWrite(Writes) is { } missing ? throw new ForgePermissionMissingException(missing) : found;
+    }
+
     /// <summary>The exchanges of one question on one repository, with one token.</summary>
     private sealed record Session(GitHubApi Api, InstallationToken Token, string Repository, IForgeLog Log)
     {
-        public ForgePullRequestStatus Status(PullRequestLocation location)
+        public ForgePullRequestStatus Status(PullRequestLocation location) =>
+            StatusOf(location, GitHubApp.Succeeded(Api.Get(PullRequestPath(location), Token.Value)));
+
+        public async Task<ForgePullRequestStatus> StatusAsync(PullRequestLocation location, CancellationToken cancellation) =>
+            StatusOf(location, GitHubApp.Succeeded(await Api.GetAsync(PullRequestPath(location), Token.Value, cancellation).ConfigureAwait(false)));
+
+        public ForgeMergeResult Merge(PullRequestLocation location)
         {
-            var pullRequest = GitHubApp.Succeeded(Api.Get(Repository + "/pulls/" + location.Pin().Number, Token.Value));
+            var merged = Api.Put(MergePath(location), Token.Value, MergeBody(location));
+            var result = MergeResult(merged);
+            if (result.Outcome == ForgeMergeOutcome.Merged)
+            {
+                DeleteBranch(location);
+            }
+            return result;
+        }
+
+        public async Task<ForgeMergeResult> MergeAsync(PullRequestLocation location, CancellationToken cancellation)
+        {
+            var merged = await Api.PutAsync(MergePath(location), Token.Value, MergeBody(location), cancellation).ConfigureAwait(false);
+            var result = MergeResult(merged);
+            if (result.Outcome == ForgeMergeOutcome.Merged)
+            {
+                await DeleteBranchAsync(location, cancellation).ConfigureAwait(false);
+            }
+            return result;
+        }
+
+        private string PullRequestPath(PullRequestLocation location) => Repository + "/pulls/" + location.Pin().Number;
+
+        private string MergePath(PullRequestLocation location) => PullRequestPath(location) + "/merge";
+
+        private static JsonObject MergeBody(PullRequestLocation location) => new() { ["sha"] = location.Pin().Head.Value };
+
+        private static ForgePullRequestStatus StatusOf(PullRequestLocation location, JsonTree pullRequest)
+        {
             var head = pullRequest.Path("head").Path("sha").AsText();
             var number = pullRequest.Path("number").AsText();
             var @base = pullRequest.Path("base").Path("ref").AsText();
@@ -78,10 +143,8 @@ internal sealed class GitHubPullRequestMerges(GitHubApp app, IForgeLog log) : IP
             return new ForgePullRequestStatus(number, head, Readiness(state), state);
         }
 
-        public ForgeMergeResult Merge(PullRequestLocation location)
+        private static ForgeMergeResult MergeResult(GitHubAnswer merged)
         {
-            var merged = Api.Put(Repository + "/pulls/" + location.Pin().Number + "/merge", Token.Value,
-                new JsonObject { ["sha"] = location.Pin().Head.Value });
             if (merged.Is(403))
             {
                 throw new ForgePermissionMissingException("contents:write");
@@ -92,12 +155,9 @@ internal sealed class GitHubPullRequestMerges(GitHubApp app, IForgeLog log) : IP
                 409 => ForgeMergeOutcome.Moved,
                 _ => ForgeMergeOutcome.Refused,
             };
-            if (outcome == ForgeMergeOutcome.Merged)
-            {
-                DeleteBranch(location);
-                return new ForgeMergeResult(outcome, merged.Body.Path("sha").AsText());
-            }
-            return new ForgeMergeResult(outcome, merged.Body.Path("message").AsText(merged.Status.ToString(CultureInfo.InvariantCulture)));
+            return outcome == ForgeMergeOutcome.Merged
+                ? new ForgeMergeResult(outcome, merged.Body.Path("sha").AsText())
+                : new ForgeMergeResult(outcome, merged.Body.Path("message").AsText(merged.Status.ToString(CultureInfo.InvariantCulture)));
         }
 
         private static MergeReadiness Readiness(string state)
@@ -109,21 +169,41 @@ internal sealed class GitHubPullRequestMerges(GitHubApp app, IForgeLog log) : IP
             return Ready.Contains(state) ? MergeReadiness.Ready : MergeReadiness.Waiting;
         }
 
+        private string BranchPath(PullRequestLocation location) => Repository + "/git/refs/heads/" + location.Branches.Head.Value;
+
         private void DeleteBranch(PullRequestLocation location)
         {
-            var branch = location.Branches.Head.Value;
             try
             {
-                var deleted = Api.Delete(Repository + "/git/refs/heads/" + branch, Token.Value);
-                if (!deleted.Succeeded())
-                {
-                    Log.Info("The merged branch " + branch + " stays: GitHub answered " + deleted.Status.ToString(CultureInfo.InvariantCulture));
-                }
+                Left(location, Api.Delete(BranchPath(location), Token.Value));
             }
             catch (GitHubUnreachableException)
             {
-                Log.Info("The merged branch " + branch + " stays: GitHub did not answer");
+                Unanswered(location);
             }
         }
+
+        private async Task DeleteBranchAsync(PullRequestLocation location, CancellationToken cancellation)
+        {
+            try
+            {
+                Left(location, await Api.DeleteAsync(BranchPath(location), Token.Value, cancellation).ConfigureAwait(false));
+            }
+            catch (GitHubUnreachableException)
+            {
+                Unanswered(location);
+            }
+        }
+
+        private void Left(PullRequestLocation location, GitHubAnswer deleted)
+        {
+            if (!deleted.Succeeded())
+            {
+                Log.Info("The merged branch " + location.Branches.Head.Value + " stays: GitHub answered " + deleted.Status.ToString(CultureInfo.InvariantCulture));
+            }
+        }
+
+        private void Unanswered(PullRequestLocation location) =>
+            Log.Info("The merged branch " + location.Branches.Head.Value + " stays: GitHub did not answer");
     }
 }

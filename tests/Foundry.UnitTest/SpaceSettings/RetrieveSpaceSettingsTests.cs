@@ -14,17 +14,20 @@ public sealed class RetrieveSpaceSettingsTests
     private readonly InMemorySpaceFolder folder = new();
 
     [Fact]
-    public void ATeamSpaceWithoutConfigurationShowsTheDefaults() =>
-        Assert.Equal(new SpaceSettingsViewModel("en", true, "7", true, 1, 30), Retrieve());
+    public async Task ATeamSpaceWithoutConfigurationShowsTheDefaults()
+    {
+        Assert.Equal(new SpaceSettingsViewModel("en", true, "7", true, 1, 30), await Retrieve());
+    }
 
     [Fact]
-    public void ALanguageFoundryDoesNotSpeakIsShownAsWrittenMarkedNotValid()
+    public async Task ALanguageFoundryDoesNotSpeakIsShownAsWrittenMarkedNotValid()
     {
         folder.Configure(Team, "prLanguage: de\n");
 
-        Assert.Equal(("de", false), (Retrieve().Language, Retrieve().LanguageValid));
+        var settings = await Retrieve();
+        Assert.Equal(("de", false), (settings.Language, settings.LanguageValid));
     }
 
-    private SpaceSettingsViewModel Retrieve() =>
-        new RetrieveSpaceSettingsUseCase(folder).Handle(new RetrieveSpaceSettingsQuery(Team));
+    private Task<SpaceSettingsViewModel> Retrieve() =>
+        new RetrieveSpaceSettingsUseCase(folder).HandleAsync(new RetrieveSpaceSettingsQuery(Team), TestContext.Current.CancellationToken);
 }

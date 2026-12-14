@@ -12,12 +12,12 @@ namespace Foundry.Application.FirstLaunch;
 /// </summary>
 public sealed class SetUpTeamSpaceUseCase(ITeamSetupsGateway setups, ITeamBindings bindings, ISetupJournalGateway journal)
 {
-    public void SetUp(SetUpTeamSpaceCommand command)
+    public async Task SetUpAsync(SetUpTeamSpaceCommand command, CancellationToken cancellationToken)
     {
         var setup = command.Setup;
-        setups.State(command.TeamSpaceId).RequireSetupAllowed();
+        (await setups.StateAsync(command.TeamSpaceId, cancellationToken)).RequireSetupAllowed();
         bindings.RepositoriesOf(command.TeamSpaceId).RequireCovers(setup.Contracts.Repository);
-        journal.Record(command.TeamSpaceId, command.Author, setup);
-        setups.Record(command.TeamSpaceId, setup);
+        await journal.RecordAsync(command.TeamSpaceId, command.Author, setup, cancellationToken);
+        await setups.RecordAsync(command.TeamSpaceId, setup, cancellationToken);
     }
 }

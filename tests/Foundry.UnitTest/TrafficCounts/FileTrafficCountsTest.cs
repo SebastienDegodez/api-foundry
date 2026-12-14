@@ -24,6 +24,78 @@ public sealed class FileTrafficCountsTest : IDisposable
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-traffic-counts-").FullName;
     private readonly List<string> skipped = [];
 
+    [Fact]
+    public async Task The_counts_saved_and_removed_asynchronously_are_read_back_the_same_way()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await Replicas().SaveAsync(Counts("replica-1"), token);
+        await Replicas().SaveAsync(Counts("replica-2"), token);
+
+        var found = await Replicas().FindAsync(PaymentsTeam, new ReplicaId("replica-1"), token);
+
+        Assert.Equal(Recorded(Counts("replica-1")), Recorded(found!));
+        Assert.Equal(2, (await Replicas().AllInAsync(PaymentsTeam, token)).Count);
+        Assert.Equal([PaymentsTeam], await Replicas().TeamSpacesAsync(token));
+
+        await Replicas().RemoveAsync(Counts("replica-1"), token);
+
+        Assert.Null(await Replicas().FindAsync(PaymentsTeam, new ReplicaId("replica-1"), token));
+        Assert.Equal("replica-2", Recorded(Assert.Single(await Replicas().AllInAsync(PaymentsTeam, token))).Replica);
+    }
+
+    [Fact]
+    public async Task Before_the_first_counts_there_is_none_asynchronously()
+    {
+        var token = TestContext.Current.CancellationToken;
+
+        Assert.Null(await Replicas().FindAsync(PaymentsTeam, new ReplicaId("replica-1"), token));
+        Assert.Empty(await Replicas().AllInAsync(PaymentsTeam, token));
+        Assert.Empty(await Replicas().TeamSpacesAsync(token));
+        Assert.Null(await Sums().ReadAsync(PaymentsTeam, token));
+    }
+
+    [Fact]
+    public async Task A_document_of_counts_that_cannot_be_read_asynchronously_counts_as_none_and_is_told()
+    {
+        Directory.CreateDirectory(Path.Combine(directory, "payments-team", "traffic-counts"));
+        File.WriteAllText(Path.Combine(directory, "payments-team", "traffic-counts", "replica-1.json"), "{ not json");
+
+        Assert.Null(await Replicas().FindAsync(PaymentsTeam, new ReplicaId("replica-1"), TestContext.Current.CancellationToken));
+        Assert.Empty(await Replicas().AllInAsync(PaymentsTeam, TestContext.Current.CancellationToken));
+        Assert.NotEmpty(skipped);
+    }
+
+    [Fact]
+    public async Task The_sum_written_asynchronously_is_read_back_whole()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var sum = SummedTrafficCounts.Of(
+            Last.AddMinutes(30), RetentionPeriod.OfDays(7), Counts("replica-1").AddTo(TrafficSum.None(), Last.AddDays(-7)));
+
+        await Sums().WriteAsync(PaymentsTeam, sum, token);
+
+        Assert.Equal(sum, await Sums().ReadAsync(PaymentsTeam, token));
+    }
+
+    [Fact]
+    public async Task A_sum_that_cannot_be_read_asynchronously_counts_as_none_and_is_told()
+    {
+        Directory.CreateDirectory(Path.Combine(directory, "payments-team"));
+        File.WriteAllText(Path.Combine(directory, "payments-team", "traffic-counts.json"), "{ not json");
+
+        Assert.Null(await Sums().ReadAsync(PaymentsTeam, TestContext.Current.CancellationToken));
+        Assert.Single(skipped);
+    }
+
+    [Fact]
+    public async Task A_cancelled_listing_of_the_team_spaces_is_not_answered()
+    {
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () => await Replicas().TeamSpacesAsync(cancelled.Token));
+    }
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     [Fact]

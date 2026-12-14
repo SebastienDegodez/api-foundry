@@ -47,11 +47,46 @@ internal sealed class AzureDevOpsContracts(AzureDevOpsApi api) : IRepositoryCont
         }
     }
 
-    private ContractDocument? Read(AzureDevOpsRepository repository, ContractLocation location)
+    /// <summary>The asynchronous form of <see cref="ContractAt"/>: the same contract, read without blocking.</summary>
+    public async ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken)
     {
-        var file = api.Get(repository.Path() + "/items?path=" + Uri.EscapeDataString("/" + location.Path.Value)
-            + "&versionDescriptor.versionType=branch&versionDescriptor.version="
-            + Uri.EscapeDataString(location.Branch.Branch.Value) + "&includeContent=true");
+        try
+        {
+            return AzureDevOpsRepository.Of(location.Branch.Repository) is { } repository
+                ? ContractOf(location, await api.GetAsync(ItemPath(repository, location), cancellationToken).ConfigureAwait(false))
+                : null;
+        }
+        catch (AzureDevOpsUnreachableException unreachable)
+        {
+            throw new RepositoryUnavailableException(Forge.AzureDevOps, unreachable);
+        }
+    }
+
+    /// <summary>The asynchronous form of <see cref="FilesOn"/>: the same files, read without blocking.</summary>
+    public async ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return AzureDevOpsRepository.Of(branch.Repository) is { } repository
+                ? FilesOf(await api.GetAsync(ListingPath(repository, branch), cancellationToken).ConfigureAwait(false))
+                : null;
+        }
+        catch (AzureDevOpsUnreachableException unreachable)
+        {
+            throw new RepositoryUnavailableException(Forge.AzureDevOps, unreachable);
+        }
+    }
+
+    private ContractDocument? Read(AzureDevOpsRepository repository, ContractLocation location) =>
+        ContractOf(location, api.Get(ItemPath(repository, location)));
+
+    private static string ItemPath(AzureDevOpsRepository repository, ContractLocation location) =>
+        repository.Path() + "/items?path=" + Uri.EscapeDataString("/" + location.Path.Value)
+        + "&versionDescriptor.versionType=branch&versionDescriptor.version="
+        + Uri.EscapeDataString(location.Branch.Branch.Value) + "&includeContent=true";
+
+    private static ContractDocument? ContractOf(ContractLocation location, AzureDevOpsAnswer file)
+    {
         if (file.Is(404))
         {
             return null;
@@ -60,11 +95,16 @@ internal sealed class AzureDevOpsContracts(AzureDevOpsApi api) : IRepositoryCont
         return content.IsTextual ? new ContractDocument(location.Path.Value, content.AsText()) : null;
     }
 
-    private RepositoryFiles? List(AzureDevOpsRepository repository, RepositoryBranch branch)
+    private RepositoryFiles? List(AzureDevOpsRepository repository, RepositoryBranch branch) =>
+        FilesOf(api.Get(ListingPath(repository, branch)));
+
+    private static string ListingPath(AzureDevOpsRepository repository, RepositoryBranch branch) =>
+        repository.Path()
+        + "/items?scopePath=%2F&recursionLevel=Full&versionDescriptor.versionType=branch&versionDescriptor.version="
+        + Uri.EscapeDataString(branch.Branch.Value);
+
+    private static RepositoryFiles? FilesOf(AzureDevOpsAnswer listing)
     {
-        var listing = api.Get(repository.Path()
-            + "/items?scopePath=%2F&recursionLevel=Full&versionDescriptor.versionType=branch&versionDescriptor.version="
-            + Uri.EscapeDataString(branch.Branch.Value));
         if (listing.Is(404))
         {
             return null;

@@ -33,21 +33,46 @@ public sealed class MicrocksRestExamples : IMicrocksExamplesGateway
         reads = new MicrocksReads(microcks, timeout, serviceAccount);
     }
 
-    public IReadOnlyList<ApiVersion> VersionsOf(ApiName api) =>
-        [.. RestServices().Where(service => service.Path("name").AsText() == api.Value).Select(service => new ApiVersion(service.Path("version").AsText())).Distinct()];
+    public IReadOnlyList<ApiVersion> VersionsOf(ApiName api) => VersionsIn(RestServices(), api);
+
+    public async ValueTask<IReadOnlyList<ApiVersion>> VersionsOfAsync(ApiName api, CancellationToken cancellationToken) =>
+        VersionsIn(await RestServicesAsync(cancellationToken).ConfigureAwait(false), api);
+
+    private static IReadOnlyList<ApiVersion> VersionsIn(List<JsonTree> services, ApiName api) =>
+        [.. services.Where(service => service.Path("name").AsText() == api.Value).Select(service => new ApiVersion(service.Path("version").AsText())).Distinct()];
 
     public MicrocksExamples ExamplesOf(ApiIdentity api)
     {
-        var held = reads.GetOrNone("/api/services/" + Uri.EscapeDataString(api.Name.Value + ":" + api.Version.Value) + "?messages=true");
-        if (held is null || held.Path("service").Path("type").AsText() != Rest
-            || held.Path("service").Path("id").AsText() is not { Length: > 0 } identifier)
+        var held = reads.GetOrNone(ServicePath(api));
+        if (ServiceIdentifier(held) is not { } identifier)
         {
             return MicrocksExamples.None;
         }
 
-        List<ReviewItemKey> imported = [.. Imported(held)];
-        return new MicrocksExamples([.. imported], [.. TestsOf(Uri.EscapeDataString(identifier), imported)]);
+        List<ReviewItemKey> imported = [.. Imported(held!)];
+        return new MicrocksExamples([.. imported], [.. TestsOf(identifier, imported)]);
     }
+
+    public async ValueTask<MicrocksExamples> ExamplesOfAsync(ApiIdentity api, CancellationToken cancellationToken)
+    {
+        var held = await reads.GetOrNoneAsync(ServicePath(api), cancellationToken).ConfigureAwait(false);
+        if (ServiceIdentifier(held) is not { } identifier)
+        {
+            return MicrocksExamples.None;
+        }
+
+        List<ReviewItemKey> imported = [.. Imported(held!)];
+        return new MicrocksExamples([.. imported], [.. await TestsOfAsync(identifier, imported, cancellationToken).ConfigureAwait(false)]);
+    }
+
+    private static string ServicePath(ApiIdentity api) =>
+        "/api/services/" + Uri.EscapeDataString(api.Name.Value + ":" + api.Version.Value) + "?messages=true";
+
+    /// <summary>The escaped identifier of the REST service Microcks holds; none when it holds no REST service of this name.</summary>
+    private static string? ServiceIdentifier(JsonTree? held) =>
+        held is not null && held.Path("service").Path("type").AsText() == Rest && held.Path("service").Path("id").AsText() is { Length: > 0 } identifier
+            ? Uri.EscapeDataString(identifier)
+            : null;
 
     /// <summary>The examples of a service's messages, by operation and name: the name of each request and response pair.</summary>
     private static IEnumerable<ReviewItemKey> Imported(JsonTree service) =>
@@ -67,16 +92,39 @@ public sealed class MicrocksRestExamples : IMicrocksExamplesGateway
         var waiting = imported.ToHashSet();
         for (var number = 0; number < MostTestPages; number++)
         {
-            var page = reads.Get($"/api/tests/service/{id}?page={number}&size={PageSize}").Elements().ToList();
-            runs.AddRange(page.Where(test => !test.Path("inProgress").AsBoolean(false)).Select(Run).OfType<MicrocksTestRun>());
-            waiting.ExceptWith(runs.SelectMany(run => run.Replays).Select(replay => replay.Example));
-            if (page.Count < PageSize || waiting.Count == 0)
+            if (Last(runs, waiting, reads.Get(TestsPath(id, number)).Elements().ToList()))
             {
                 break;
             }
         }
 
         return runs;
+    }
+
+    private async Task<List<MicrocksTestRun>> TestsOfAsync(string id, List<ReviewItemKey> imported, CancellationToken cancellationToken)
+    {
+        var runs = new List<MicrocksTestRun>();
+        var waiting = imported.ToHashSet();
+        for (var number = 0; number < MostTestPages; number++)
+        {
+            var page = (await reads.GetAsync(TestsPath(id, number), cancellationToken).ConfigureAwait(false)).Elements().ToList();
+            if (Last(runs, waiting, page))
+            {
+                break;
+            }
+        }
+
+        return runs;
+    }
+
+    private static string TestsPath(string id, int number) => $"/api/tests/service/{id}?page={number}&size={PageSize}";
+
+    /// <summary>Keeps the finished tests of this page; whether it was the last one needed.</summary>
+    private static bool Last(List<MicrocksTestRun> runs, HashSet<ReviewItemKey> waiting, List<JsonTree> page)
+    {
+        runs.AddRange(page.Where(test => !test.Path("inProgress").AsBoolean(false)).Select(Run).OfType<MicrocksTestRun>());
+        waiting.ExceptWith(runs.SelectMany(run => run.Replays).Select(replay => replay.Example));
+        return page.Count < PageSize || waiting.Count == 0;
     }
 
     /// <summary>A finished test: when it was launched and each request it replayed, by operation; none without a readable date.</summary>
@@ -100,16 +148,34 @@ public sealed class MicrocksRestExamples : IMicrocksExamplesGateway
     private List<JsonTree> RestServices()
     {
         var all = new List<JsonTree>();
-        var page = reads.Get($"/api/services?page=0&size={PageSize}").Elements().ToList();
+        var page = reads.Get(ServicesPath(0)).Elements().ToList();
         for (var number = 1; page.Count == PageSize; number++)
         {
             all.AddRange(page);
-            page = [.. reads.Get($"/api/services?page={number}&size={PageSize}").Elements()];
+            page = [.. reads.Get(ServicesPath(number)).Elements()];
         }
 
         all.AddRange(page);
         return [.. all.Where(service => service.Path("type").AsText() == Rest)];
     }
+
+    private async Task<List<JsonTree>> RestServicesAsync(CancellationToken cancellationToken)
+    {
+        var all = new List<JsonTree>();
+        var page = (await reads.GetAsync(ServicesPath(0), cancellationToken).ConfigureAwait(false)).Elements().ToList();
+        var number = 1;
+        while (page.Count == PageSize)
+        {
+            all.AddRange(page);
+            page = [.. (await reads.GetAsync(ServicesPath(number), cancellationToken).ConfigureAwait(false)).Elements()];
+            number++;
+        }
+
+        all.AddRange(page);
+        return [.. all.Where(service => service.Path("type").AsText() == Rest)];
+    }
+
+    private static string ServicesPath(int number) => $"/api/services?page={number}&size={PageSize}";
 
     private static ReviewItemKey Key(string operation, string example) => new(new OperationKey(operation), new ItemName(example));
 }

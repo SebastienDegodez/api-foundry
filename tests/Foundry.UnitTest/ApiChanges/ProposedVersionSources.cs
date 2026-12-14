@@ -22,6 +22,24 @@ namespace Foundry.UnitTest.ApiChanges;
 /// </summary>
 internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, IRepositoryPullRequestsGateway, ICatalogueStoreGateway, ITrafficDivergencesGateway
 {
+    public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+    public ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<PullRequestContract>>(ContractsOf(repository, pullRequest));
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+    public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<OpenPullRequest>>(OpenOn(repository));
+
+    public ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<PullRequestOutcome?>(OutcomeOf(repository, number));
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
     private readonly List<ImportedApi> imported = [];
     private readonly Dictionary<ApiIdentity, string> contracts = [];
     private readonly List<TeamBinding> bindings = [];

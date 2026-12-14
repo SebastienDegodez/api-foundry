@@ -363,6 +363,9 @@ public sealed class AutomaticMergeSteps
     private sealed class Rules(Func<TeamSpaceId, AcceptanceSetting> of) : ITeamAcceptanceRules
     {
         public AcceptanceSetting Of(TeamSpaceId teamSpaceId) => of(teamSpaceId);
+
+        public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(of(teamSpaceId));
     }
 
     private sealed class TeamRepositories(Func<TeamSpaceId, AllowedRepositories> of) : ITeamRepositoriesGateway
@@ -402,6 +405,15 @@ public sealed class AutomaticMergeSteps
         }
 
         public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => journal.Decisions(teamSpaceId);
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, decided);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Decisions(teamSpaceId));
     }
 
     /// <summary>

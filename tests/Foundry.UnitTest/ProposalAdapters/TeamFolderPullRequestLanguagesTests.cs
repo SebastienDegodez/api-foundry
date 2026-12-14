@@ -36,6 +36,20 @@ public sealed class TeamFolderPullRequestLanguagesTests : IDisposable
     public void ATeamWithoutFolderWritesEnglish() =>
         Assert.Same(Language.English, Languages().Of(new TeamSpaceId("unknown-team")));
 
+    [Theory]
+    [InlineData("prLanguage: fr\n", "fr")]
+    [InlineData("seed: 42\n", "en")]
+    public async Task The_language_is_read_asynchronously_as_the_synchronous_read_gives_it(string configuration, string tag)
+    {
+        Write(configuration);
+
+        Assert.Equal(tag, (await Languages().OfAsync(Payments, TestContext.Current.CancellationToken)).Tag);
+    }
+
+    [Fact]
+    public async Task A_team_without_folder_writes_english_asynchronously() =>
+        Assert.Same(Language.English, await Languages().OfAsync(new TeamSpaceId("unknown-team"), TestContext.Current.CancellationToken));
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     private TeamFolderPullRequestLanguages Languages() => new(new FileSystemTeamFolder(directory));

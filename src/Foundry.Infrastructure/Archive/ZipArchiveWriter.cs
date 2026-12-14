@@ -29,6 +29,8 @@ public sealed class ZipArchiveWriter : IArchiveWriterGateway
         return archive.ToArray();
     }
 
+    public ValueTask<byte[]> PackAsync(ProposedFiles files, CancellationToken cancellationToken) => ValueTask.FromResult(Pack(files));
+
     private static void Add(ZipArchive zip, ProposedFile file)
     {
         var entry = zip.CreateEntry(file.Path, CompressionLevel.Optimal);

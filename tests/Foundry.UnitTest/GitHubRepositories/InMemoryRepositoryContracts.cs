@@ -9,6 +9,9 @@ namespace Foundry.UnitTest.GitHubRepositories;
 /// </summary>
 internal sealed class InMemoryRepositoryContracts : IRepositoryContractsGateway
 {
+    public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ContractDocument?>(ContractAt(location));
+
     private readonly Dictionary<ContractLocation, ContractDocument> files = [];
 
     /// <summary>How many reads the repositories received.</summary>

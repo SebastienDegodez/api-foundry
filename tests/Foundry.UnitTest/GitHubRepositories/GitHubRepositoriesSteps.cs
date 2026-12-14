@@ -111,10 +111,10 @@ public sealed class GitHubRepositoriesSteps
     }
 
     [When(@"^Karim déclare le fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt « ([^»]+) » comme source$")]
-    public void KarimDeclaresTheFile(string path, string branch, string repository)
+    public async Task KarimDeclaresTheFile(string path, string branch, string repository)
     {
         read = retrieveRepositoryContract.Handle(new RetrieveRepositoryContractQuery(Payments, ContractLocation.Of(Forge.GitHub, repository, branch, path)));
-        overview = inspectContract.Inspect(new InspectContractQuery(read));
+        overview = await inspectContract.HandleAsync(new InspectContractQuery(read), TestContext.Current.CancellationToken);
     }
 
     // S5_Claire, d'une autre équipe, ne lit pas le contrat du dépôt de l'équipe de Karim
@@ -313,6 +313,8 @@ public sealed class GitHubRepositoriesSteps
     /// <summary>The APIExamples writer of these scenarios: the API's display name.</summary>
     private sealed class DisplayNameWriter : IApiExamplesWriterGateway
     {
+
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
         public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
     }
 
@@ -325,6 +327,15 @@ public sealed class GitHubRepositoriesSteps
     /// <summary>Microcks as the scenario imports the APIs: none until a scenario imports one, so the ownership admits the change.</summary>
     private sealed class ServedImports : IMicrocksContractsGateway
     {
+        public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
         private readonly List<ImportedApi> imported = [];
 
         public void Import(ImportedApi api) => imported.Add(api);

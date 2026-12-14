@@ -34,14 +34,35 @@ public sealed class FileContractChangeJournal : IContractChangeJournalGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(delivered);
-        journal.Append(teamSpaceId, JsonSerializer.SerializeToUtf8Bytes(ContractChangeLine.Of(delivered), ContractChangeLineJson.Default.ContractChangeLine));
+        journal.Append(teamSpaceId, LineOf(delivered));
+    }
+
+    public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(delivered);
+        await journal.AppendAsync(teamSpaceId, LineOf(delivered), cancellationToken);
     }
 
     public IReadOnlyList<ContractChangeDelivered> Deliveries(TeamSpaceId teamSpaceId)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
-        return [.. journal.Lines(teamSpaceId).Select(line => Delivered(teamSpaceId, line)).OfType<ContractChangeDelivered>()];
+        return DeliveredLines(teamSpaceId, journal.Lines(teamSpaceId));
     }
+
+    public async ValueTask<IReadOnlyList<ContractChangeDelivered>> DeliveriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        return await journal.ReadAsync(teamSpaceId, lines => DeliveredLines(teamSpaceId, lines), cancellationToken);
+    }
+
+    /// <summary>The line the journal appends for the delivery: the same bytes for the synchronous and the asynchronous paths.</summary>
+    private static byte[] LineOf(ContractChangeDelivered delivered) =>
+        JsonSerializer.SerializeToUtf8Bytes(ContractChangeLine.Of(delivered), ContractChangeLineJson.Default.ContractChangeLine);
+
+    /// <summary>The deliveries of the lines, those it cannot read left out, in the order they were kept.</summary>
+    private List<ContractChangeDelivered> DeliveredLines(TeamSpaceId teamSpaceId, IEnumerable<string> lines) =>
+        [.. lines.Select(line => Delivered(teamSpaceId, line)).OfType<ContractChangeDelivered>()];
 
     private ContractChangeDelivered? Delivered(TeamSpaceId teamSpaceId, string line)
     {

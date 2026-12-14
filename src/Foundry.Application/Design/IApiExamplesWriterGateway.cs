@@ -7,4 +7,7 @@ namespace Foundry.Application.Design;
 public interface IApiExamplesWriterGateway
 {
     string Write(ApiIdentity api, ExampleSet examples);
+
+    /// <summary>The async twin of <see cref="Write"/>: the same APIExamples text, written without blocking.</summary>
+    ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken);
 }

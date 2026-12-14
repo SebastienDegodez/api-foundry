@@ -18,6 +18,12 @@ public interface IAiOutputsGateway
     /// </summary>
     void Update(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change);
 
+    /// <summary>The async twin of <see cref="Written"/>: the same outputs, read without blocking.</summary>
+    ValueTask<WrittenAiOutputs> WrittenAsync(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Update"/>: the same change, kept without blocking.</summary>
+    ValueTask UpdateAsync(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change, CancellationToken cancellationToken);
+
     /// <summary>Outputs never kept: every generation asks the AI, as an instance without store.</summary>
     static IAiOutputsGateway None() => new NoOutputs();
 
@@ -29,5 +35,11 @@ public interface IAiOutputsGateway
         {
             // Nothing is kept.
         }
+
+        public ValueTask<WrittenAiOutputs> WrittenAsync(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(WrittenAiOutputs.None());
+
+        public ValueTask UpdateAsync(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change, CancellationToken cancellationToken) =>
+            ValueTask.CompletedTask;
     }
 }

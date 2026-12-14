@@ -140,6 +140,19 @@ public sealed class FileDivergenceDecisionJournalTests : IDisposable
         Assert.Throws<ArgumentNullException>(parameter, call);
     }
 
+    [Fact]
+    public async Task The_decisions_kept_asynchronously_are_read_back_and_a_refused_one_is_not_kept()
+    {
+        var token = TestContext.Current.CancellationToken;
+
+        Assert.True(await Journal().RecordAsync(Payments, Decided("status", DivergenceChoice.ContractOutdated, Noon), 10, _ => true, token));
+        Assert.False(await Journal().RecordAsync(Payments, Decided("total", DivergenceChoice.RuleIgnored, Noon), 10, _ => false, token));
+
+        var kept = Assert.Single(await Journal().DecisionsAsync(Payments, 10, token));
+        Assert.Equal(Decided("status", DivergenceChoice.ContractOutdated, Noon), kept);
+        Assert.Empty(await Journal().DecisionsAsync(Claims, 10, token));
+    }
+
     private FileDivergenceDecisionJournal Journal() => new(directory, skipped.Add);
 
     private static DivergenceDecided Decided(string field, DivergenceChoice choice, DateTimeOffset at, string decider = "Nadia") => new(

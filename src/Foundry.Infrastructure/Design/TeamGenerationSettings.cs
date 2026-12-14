@@ -13,4 +13,10 @@ public sealed class TeamGenerationSettings(ITeamSpaceSettings settings) : IGener
     public GenerationSettings Of(TeamSpaceId teamSpaceId) => settings.Generation(teamSpaceId);
 
     public GenerationSettings? IfSeeded(TeamSpaceId teamSpaceId) => settings.GenerationIfSeeded(teamSpaceId);
+
+    public ValueTask<GenerationSettings> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        settings.GenerationAsync(teamSpaceId, cancellationToken);
+
+    public ValueTask<GenerationSettings?> IfSeededAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        settings.GenerationIfSeededAsync(teamSpaceId, cancellationToken);
 }

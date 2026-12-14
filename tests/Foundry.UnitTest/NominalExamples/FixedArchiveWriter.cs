@@ -8,4 +8,6 @@ namespace Foundry.UnitTest.NominalExamples;
 internal sealed class FixedArchiveWriter : IArchiveWriterGateway
 {
     public byte[] Pack(ProposedFiles files) => Encoding.UTF8.GetBytes(string.Join("\n", files.Paths()));
+
+    public ValueTask<byte[]> PackAsync(ProposedFiles files, CancellationToken cancellationToken) => ValueTask.FromResult(Pack(files));
 }

@@ -48,6 +48,15 @@ public sealed class ContractAuditHost : TeamSpaceHost
 
     private sealed class Microcks(ContractAuditHost host) : IMicrocksContractsGateway
     {
+        public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
         private static readonly ApiIdentity Order = ApiIdentity.Of("Order API", "1.3");
         private static readonly ApiIdentity Payment = ApiIdentity.Of("Payment API", "2.1");
 
@@ -70,6 +79,12 @@ public sealed class ContractAuditHost : TeamSpaceHost
 
     private sealed class Repository(ContractAuditHost host) : IRepositoryContractsGateway, IRepositoryContractFilesGateway
     {
+        public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractAt(location));
+
+        public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<RepositoryFiles?>(FilesOn(branch));
+
         private static readonly RepositoryName OrderRepository = new(Forge.GitHub, "payments/order-api");
 
         public ContractDocument? ContractAt(ContractLocation location) =>
@@ -91,6 +106,9 @@ public sealed class ContractAuditHost : TeamSpaceHost
     /// <summary>The forge opens pull request 43 of its base repository on the branch Foundry chose.</summary>
     private sealed class OpeningForge : IPullRequestForgeGateway
     {
+        public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Open(delivery));
+
         public OpenedPullRequest Open(PullRequestDelivery delivery) => new(new Uri(PullRequest), delivery.Branches.Head);
     }
 }

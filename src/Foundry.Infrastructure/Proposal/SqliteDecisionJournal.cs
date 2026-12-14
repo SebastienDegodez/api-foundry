@@ -27,6 +27,14 @@ public sealed class SqliteDecisionJournal : IDecisionJournalGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
+    private const string InsertQuery =
+        "INSERT INTO decisions (team_space, proposal_id, operation, item_name, decision, reason, reviewer, decided_at) "
+        + "VALUES (@team, @proposal, @operation, @item, @decision, @reason, @reviewer, @decidedAt)";
+
+    private const string DecisionsQuery =
+        "SELECT proposal_id AS ProposalId, operation AS Operation, item_name AS ItemName, decision AS Decision, reason AS Reason, "
+        + "reviewer AS Reviewer, decided_at AS DecidedAt FROM decisions WHERE team_space = @team ORDER BY position";
+
     public void Record(TeamSpaceId teamSpaceId, ProposalItemDecided decided)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -34,8 +42,7 @@ public sealed class SqliteDecisionJournal : IDecisionJournalGateway
         var line = JournalLine.Of(decided);
         using var connection = database.Open();
         connection.Execute(
-            "INSERT INTO decisions (team_space, proposal_id, operation, item_name, decision, reason, reviewer, decided_at) "
-            + "VALUES (@team, @proposal, @operation, @item, @decision, @reason, @reviewer, @decidedAt)",
+            InsertQuery,
             new
             {
                 team = teamSpaceId.Value,
@@ -49,15 +56,42 @@ public sealed class SqliteDecisionJournal : IDecisionJournalGateway
             });
     }
 
+    public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(decided);
+        var line = JournalLine.Of(decided);
+        await using var connection = await database.OpenAsync(cancellationToken);
+        await SqliteStateDatabase.ExecuteAsync(connection, InsertQuery, cancellationToken,
+            ("@team", teamSpaceId.Value), ("@proposal", line.ProposalId), ("@operation", line.Operation), ("@item", line.ItemName),
+            ("@decision", line.Decision), ("@reason", line.Reason), ("@reviewer", line.Reviewer), ("@decidedAt", line.DecidedAt));
+    }
+
     public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         using var connection = database.Open();
-        return [.. connection.Query<DecisionRow>(
-                "SELECT proposal_id AS ProposalId, operation AS Operation, item_name AS ItemName, decision AS Decision, reason AS Reason, "
-                + "reviewer AS Reviewer, decided_at AS DecidedAt FROM decisions WHERE team_space = @team ORDER BY position",
-                new { team = teamSpaceId.Value })
+        return [.. connection.Query<DecisionRow>(DecisionsQuery, new { team = teamSpaceId.Value })
             .Select(Decided).OfType<ProposalItemDecided>()];
+    }
+
+    public async ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        await using var connection = await database.OpenAsync(cancellationToken);
+        var rows = await SqliteStateDatabase.RowsAsync(connection, null, DecisionsQuery,
+            reader => new DecisionRow
+            {
+                ProposalId = reader.GetString(0),
+                Operation = reader.GetString(1),
+                ItemName = reader.GetString(2),
+                Decision = reader.GetString(3),
+                Reason = reader.GetString(4),
+                Reviewer = reader.GetString(5),
+                DecidedAt = reader.GetString(6),
+            },
+            cancellationToken, ("@team", teamSpaceId.Value));
+        return [.. rows.Select(Decided).OfType<ProposalItemDecided>()];
     }
 
     private ProposalItemDecided? Decided(DecisionRow row)

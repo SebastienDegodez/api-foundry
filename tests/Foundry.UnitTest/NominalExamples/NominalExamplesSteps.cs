@@ -169,11 +169,11 @@ public sealed class NominalExamplesSteps
     }
 
     [When("Karim le charge")]
-    public void KarimLoadsIt()
+    public async Task KarimLoadsIt()
     {
         try
         {
-            overview = inspectContract.Inspect(new InspectContractQuery(contract!));
+            overview = await inspectContract.HandleAsync(new InspectContractQuery(contract!), TestContext.Current.CancellationToken);
         }
         catch (ContractNotSupportedException refusal)
         {

@@ -39,22 +39,40 @@ public sealed class FileDeliveredExamplesJournal : IDeliveredExamplesJournalGate
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(opened);
-        journal.Append(teamSpaceId, JsonSerializer.SerializeToUtf8Bytes(OpenedLine.Of(opened), DeliveredExampleLineJson.Default.DeliveredExampleLine));
+        journal.Append(teamSpaceId, OpenedBytes(opened));
+    }
+
+    public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(opened);
+        await journal.AppendAsync(teamSpaceId, OpenedBytes(opened), cancellationToken);
     }
 
     public bool Settle(TeamSpaceId teamSpaceId, PullRequestSettled settled)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(settled);
-        return journal.Append(teamSpaceId, JsonSerializer.SerializeToUtf8Bytes(SettledLine.Of(settled), DeliveredExampleLineJson.Default.DeliveredExampleLine),
-            lines => !lines.Select(line => Read(teamSpaceId, line)).OfType<PullRequestSettled>().Any(other => other.Address == settled.Address));
+        return journal.Append(teamSpaceId, SettledBytes(settled), lines => HoldsNone(teamSpaceId, lines, settled));
+    }
+
+    public async ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(settled);
+        return await journal.AppendAsync(teamSpaceId, SettledBytes(settled), lines => HoldsNone(teamSpaceId, lines, settled), cancellationToken);
     }
 
     public ExampleDeliveries Journal(TeamSpaceId teamSpaceId)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
-        List<object> lines = [.. journal.Lines(teamSpaceId).Select(line => Read(teamSpaceId, line)).OfType<object>()];
-        return new ExampleDeliveries(lines.OfType<ExamplePullRequestOpened>(), lines.OfType<PullRequestSettled>());
+        return Deliveries(teamSpaceId, journal.Lines(teamSpaceId));
+    }
+
+    public async ValueTask<ExampleDeliveries> JournalAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        return await journal.ReadAsync(teamSpaceId, lines => Deliveries(teamSpaceId, lines), cancellationToken);
     }
 
     public IReadOnlyList<TeamSpaceId> TeamSpaces()
@@ -67,6 +85,25 @@ public sealed class FileDeliveredExamplesJournal : IDeliveredExamplesJournalGate
         return [.. Directory.EnumerateDirectories(directory).Order(StringComparer.Ordinal)
             .Where(team => !StoreFiles.IsLink(team) && File.Exists(Path.Combine(team, FileName)))
             .Select(TeamSpaceOf).OfType<TeamSpaceId>()];
+    }
+
+    public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
+
+    private static byte[] OpenedBytes(ExamplePullRequestOpened opened) =>
+        JsonSerializer.SerializeToUtf8Bytes(OpenedLine.Of(opened), DeliveredExampleLineJson.Default.DeliveredExampleLine);
+
+    private static byte[] SettledBytes(PullRequestSettled settled) =>
+        JsonSerializer.SerializeToUtf8Bytes(SettledLine.Of(settled), DeliveredExampleLineJson.Default.DeliveredExampleLine);
+
+    /// <summary>Whether none of the lines is a settlement of the same address as <paramref name="settled"/>.</summary>
+    private bool HoldsNone(TeamSpaceId teamSpaceId, IEnumerable<string> lines, PullRequestSettled settled) =>
+        !lines.Select(line => Read(teamSpaceId, line)).OfType<PullRequestSettled>().Any(other => other.Address == settled.Address);
+
+    /// <summary>The openings and the settlements of the lines, those it cannot read left out.</summary>
+    private ExampleDeliveries Deliveries(TeamSpaceId teamSpaceId, IEnumerable<string> lines)
+    {
+        List<object> read = [.. lines.Select(line => Read(teamSpaceId, line)).OfType<object>()];
+        return new ExampleDeliveries(read.OfType<ExamplePullRequestOpened>(), read.OfType<PullRequestSettled>());
     }
 
     private TeamSpaceId? TeamSpaceOf(string team)

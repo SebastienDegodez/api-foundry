@@ -10,6 +10,8 @@ namespace Foundry.UnitTest.ArazzoExamples;
 /// </summary>
 internal sealed class PreparedArazzo : IArazzoReaderGateway
 {
+
+    public ValueTask<WrittenWorkflows> ReadAsync(ArazzoDocument document, CancellationToken cancellationToken) => ValueTask.FromResult(Read(document));
     private WrittenWorkflows workflows = new([]);
 
     public string File { get; private set; } = string.Empty;

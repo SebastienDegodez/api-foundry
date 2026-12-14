@@ -3,6 +3,7 @@ using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Stores;
+using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
@@ -99,6 +100,27 @@ public sealed class SqliteStateDatabaseTests : IDisposable
         Assert.Empty(new SqlitePathDecisionJournal(database, skipped.Add).Decisions(Payments));
         Assert.Equal(new AuditsKept([], null), new SqliteContractAudits(database, skipped.Add).Kept(Payments));
         Assert.Equal(8, skipped.Count);
+    }
+
+    [Fact]
+    public async Task A_microcks_reading_is_kept_and_read_back_asynchronously_and_a_row_nobody_wrote_reads_as_absent_and_is_told()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var path = SqliteSchema.AppliedIn(folder);
+        var readings = new SqliteMicrocksReadings(new SqliteStateDatabase(path), skipped.Add);
+        var at = new DateTimeOffset(2027, 1, 7, 8, 0, 0, TimeSpan.Zero);
+        Assert.Null(await readings.ReadAsync(Payments, token));
+
+        await readings.WriteAsync(Payments, new MicrocksReading(at, []), token);
+        await readings.WriteAsync(Payments, new MicrocksReading(at.AddDays(1), []), token);
+
+        Assert.Equal(at.AddDays(1), (await readings.ReadAsync(Payments, token))!.ReadAt);
+        Assert.Equal(at.AddDays(1), readings.Read(Payments)!.ReadAt);
+        Assert.Null(await readings.ReadAsync(new TeamSpaceId("claims-team"), token));
+        Assert.Empty(skipped);
+        SqliteSchema.Execute(path, "UPDATE microcks_readings SET document = 'not json'");
+        Assert.Null(await readings.ReadAsync(Payments, token));
+        Assert.Single(skipped);
     }
 
     public void Dispose()

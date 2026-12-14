@@ -18,6 +18,15 @@ internal sealed class InMemoryAiOutputs : IAiOutputsGateway
     public void Update(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change) =>
         outputs[Key(teamSpaceId, provider, api)] = change(Written(teamSpaceId, provider, api));
 
+    public ValueTask<WrittenAiOutputs> WrittenAsync(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Written(teamSpaceId, provider, api));
+
+    public ValueTask UpdateAsync(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change, CancellationToken cancellationToken)
+    {
+        Update(teamSpaceId, provider, api, change);
+        return ValueTask.CompletedTask;
+    }
+
     private static string Key(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api) =>
         string.Join('\u0000', teamSpaceId.Value, provider.Identifier, api.Name.Value, api.Version.Value);
 }

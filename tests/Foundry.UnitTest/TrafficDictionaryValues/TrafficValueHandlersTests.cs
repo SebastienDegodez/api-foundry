@@ -61,12 +61,12 @@ public sealed class TrafficValueHandlersTests
     }
 
     [Fact]
-    public void RefusesToDiscardAValueOutOfBoundsAndRecordsNothing()
+    public async Task RefusesToDiscardAValueOutOfBoundsAndRecordsNothing()
     {
         var discard = new DiscardTeamValueUseCase(journal);
 
-        Assert.Throws<LearnedValueNotFoundException>(()
-            => discard.Handle(new DiscardTeamValueCommand(Team, "order status", "DELAYED", "Claire")));
+        await Assert.ThrowsAsync<LearnedValueNotFoundException>(()
+            => discard.HandleAsync(new DiscardTeamValueCommand(Team, "order status", "DELAYED", "Claire"), TestContext.Current.CancellationToken));
         Assert.Empty(journal.Authors());
     }
 }

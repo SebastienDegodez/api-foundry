@@ -23,10 +23,10 @@ internal static class TeamFolderEndpoints
     public static RouteGroupBuilder MapTeamFolder(this RouteGroupBuilder api)
     {
         var folder = api.MapGroup("/team-folder");
-        folder.MapGet("", (HttpContext context, CallerTeamSpace caller, RetrieveTeamFolderUseCase retrieve) =>
-            retrieve.Handle(new RetrieveTeamFolderQuery(caller.Of(context))));
-        folder.MapGet("/settings", (HttpContext context, CallerTeamSpace caller, RetrieveSpaceSettingsUseCase settings) =>
-            settings.Handle(new RetrieveSpaceSettingsQuery(caller.Of(context))));
+        folder.MapGet("", (HttpContext context, CallerTeamSpace caller, RetrieveTeamFolderUseCase retrieve, CancellationToken cancellation) =>
+            retrieve.HandleAsync(new RetrieveTeamFolderQuery(caller.Of(context)), cancellation));
+        folder.MapGet("/settings", (HttpContext context, CallerTeamSpace caller, RetrieveSpaceSettingsUseCase settings, CancellationToken cancellation) =>
+            settings.HandleAsync(new RetrieveSpaceSettingsQuery(caller.Of(context)), cancellation));
 
         folder.MapPost("/dictionaries/{name}/preview", (string name, DictionaryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview) =>
             Preview(preview, TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, input?.Text ?? string.Empty)));

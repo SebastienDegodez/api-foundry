@@ -297,6 +297,8 @@ public sealed class ArazzoExamplesSteps
     /// <summary>The APIExamples writer: keeps the examples it is given and answers a text naming the API.</summary>
     private sealed class WrittenExamples(ArazzoExamplesSteps steps) : IApiExamplesWriterGateway
     {
+
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
         public string Write(ApiIdentity api, ExampleSet examples)
         {
             steps.written = examples;

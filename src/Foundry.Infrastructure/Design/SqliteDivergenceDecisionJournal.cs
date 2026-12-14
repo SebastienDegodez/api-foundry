@@ -5,6 +5,7 @@ using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Stores;
+using Microsoft.Data.Sqlite;
 
 namespace Foundry.Infrastructure.Design;
 
@@ -22,6 +23,10 @@ public sealed class SqliteDivergenceDecisionJournal : IDivergenceDecisionJournal
     private const string DecisionsQuery =
         "SELECT api AS Api, version AS Version, operation AS Operation, part AS Part, location AS Location, field AS Field, rule AS Rule, "
         + "choice AS Choice, decider AS Decider, decided_at AS DecidedAt FROM divergence_decisions WHERE team_space = @team ORDER BY position";
+
+    private const string InsertQuery =
+        "INSERT INTO divergence_decisions (team_space, api, version, operation, part, location, field, rule, choice, decider, decided_at) "
+        + "VALUES (@team, @api, @version, @operation, @part, @location, @field, @rule, @choice, @decider, @decidedAt)";
 
     private readonly SqliteStateDatabase database;
     private readonly Action<string> skipped;
@@ -47,13 +52,27 @@ public sealed class SqliteDivergenceDecisionJournal : IDivergenceDecisionJournal
             return false;
         }
 
-        SqliteStateDatabase.Write(transaction,
-            "INSERT INTO divergence_decisions (team_space, api, version, operation, part, location, field, rule, choice, decider, decided_at) "
-            + "VALUES (@team, @api, @version, @operation, @part, @location, @field, @rule, @choice, @decider, @decidedAt)",
-            ("@team", teamSpaceId.Value), ("@api", line.Api!), ("@version", line.Version!), ("@operation", line.Operation!), ("@part", line.Part!),
-            ("@location", line.Location!), ("@field", JsonSerializer.Serialize([.. line.Field ?? []], DivergenceFieldJson.Default.ListString)),
-            ("@rule", line.Rule!), ("@choice", line.Choice!), ("@decider", line.Decider!), ("@decidedAt", line.DecidedAt!));
+        SqliteStateDatabase.Write(transaction, InsertQuery, Parameters(teamSpaceId, line));
         transaction.Commit();
+        return true;
+    }
+
+    public async ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, DivergenceDecided decided, int limit, Func<IReadOnlyList<DivergenceDecided>, bool> admits, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(decided);
+        ArgumentNullException.ThrowIfNull(admits);
+        var line = DivergenceLine.Of(decided);
+        await using var connection = await database.OpenAsync(cancellationToken);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+        var rows = await SqliteStateDatabase.RowsAsync(connection, transaction, DecisionsQuery, RowOf, cancellationToken, ("@team", teamSpaceId.Value));
+        if (!admits(Decided(rows, limit)))
+        {
+            return false;
+        }
+
+        await SqliteStateDatabase.WriteAsync(transaction, InsertQuery, cancellationToken, Parameters(teamSpaceId, line));
+        await transaction.CommitAsync(cancellationToken);
         return true;
     }
 
@@ -63,6 +82,36 @@ public sealed class SqliteDivergenceDecisionJournal : IDivergenceDecisionJournal
         using var connection = database.Open();
         return Decided(connection.Query<DivergenceRow>(DecisionsQuery, new { team = teamSpaceId.Value }), limit);
     }
+
+    public async ValueTask<IReadOnlyList<DivergenceDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, int limit, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        await using var connection = await database.OpenAsync(cancellationToken);
+        return Decided(await SqliteStateDatabase.RowsAsync(connection, null, DecisionsQuery, RowOf, cancellationToken, ("@team", teamSpaceId.Value)), limit);
+    }
+
+    /// <summary>The parameters of the insert of one decision: the same for the synchronous and the asynchronous appends.</summary>
+    private static (string Name, object Value)[] Parameters(TeamSpaceId teamSpaceId, DivergenceLine line) =>
+    [
+        ("@team", teamSpaceId.Value), ("@api", line.Api!), ("@version", line.Version!), ("@operation", line.Operation!), ("@part", line.Part!),
+        ("@location", line.Location!), ("@field", JsonSerializer.Serialize([.. line.Field ?? []], DivergenceFieldJson.Default.ListString)),
+        ("@rule", line.Rule!), ("@choice", line.Choice!), ("@decider", line.Decider!), ("@decidedAt", line.DecidedAt!),
+    ];
+
+    /// <summary>One row of the decisions query, read through ADO.NET by column position.</summary>
+    private static DivergenceRow RowOf(SqliteDataReader reader) => new()
+    {
+        Api = reader.GetString(0),
+        Version = reader.GetString(1),
+        Operation = reader.GetString(2),
+        Part = reader.GetString(3),
+        Location = reader.GetString(4),
+        Field = reader.GetString(5),
+        Rule = reader.GetString(6),
+        Choice = reader.GetString(7),
+        Decider = reader.GetString(8),
+        DecidedAt = reader.GetString(9),
+    };
 
     /// <summary>The decisions of the rows, those it cannot read left out, at most the limit first.</summary>
     private List<DivergenceDecided> Decided(IEnumerable<DivergenceRow> rows, int limit) => [.. rows.Select(Decided).OfType<DivergenceDecided>().Take(limit)];

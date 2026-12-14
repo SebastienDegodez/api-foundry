@@ -294,6 +294,9 @@ public sealed class AutomaticAcceptanceSteps
     private sealed class Rules(Func<TeamSpaceId, AcceptanceSetting> of) : ITeamAcceptanceRules
     {
         public AcceptanceSetting Of(TeamSpaceId teamSpaceId) => of(teamSpaceId);
+
+        public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(of(teamSpaceId));
     }
 
     /// <summary>The journal, refusing the write it is told to refuse, as a full disk would.</summary>
@@ -316,6 +319,15 @@ public sealed class AutomaticAcceptanceSteps
         }
 
         public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => kept.Decisions(teamSpaceId);
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, decided);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Decisions(teamSpaceId));
     }
 
     /// <summary>The values and notes of one proposed example.</summary>

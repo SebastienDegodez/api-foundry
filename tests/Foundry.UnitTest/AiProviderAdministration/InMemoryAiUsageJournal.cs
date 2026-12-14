@@ -46,4 +46,11 @@ internal sealed class InMemoryAiUsageJournal : IAiUsageJournalGateway
     public IReadOnlyList<AiCallEntry> Calls(TeamSpaceId teamSpaceId) => [.. journals.GetValueOrDefault(teamSpaceId) ?? []];
 
     public IReadOnlyList<TeamSpaceId> TeamSpaces() => [.. journals.Keys];
+
+    public ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, AiCalled call, CancellationToken cancellationToken) => ValueTask.FromResult(Record(teamSpaceId, call));
+
+    public ValueTask<bool> ReadAsync(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Read(teamSpaceId, since, reader));
+
+    public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
 }

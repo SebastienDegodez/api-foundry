@@ -381,6 +381,8 @@ public sealed partial class ApiOwnershipSteps
     /// <summary>The writer of the scenarios: the file is the name of the API (<c>(api, examples) -> api.displayName()</c>).</summary>
     private sealed class ExamplesNamedAfterTheApi : IApiExamplesWriterGateway
     {
+
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
         public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
     }
 
@@ -394,6 +396,8 @@ public sealed partial class ApiOwnershipSteps
 
     private sealed class NoScenarioRead : IScenarioReaderGateway
     {
+
+        public ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken) => ValueTask.FromResult(Read(feature));
         public IReadOnlyList<Scenario> Read(FeatureDocument feature) =>
             throw new InvalidOperationException("no scenario of another team's API is read");
     }

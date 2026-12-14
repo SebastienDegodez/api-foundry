@@ -14,6 +14,15 @@ namespace Foundry.UnitTest.PathPatternDecisions;
 /// </summary>
 internal sealed class InMemoryPathDecisions : TimeProvider, IPathDecisionJournalGateway, ITeamFolderGateway
 {
+
+    public ValueTask RecordAsync(TeamSpaceId teamSpaceId, PathPatternDecided decided, CancellationToken cancellationToken)
+    {
+        Record(teamSpaceId, decided);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<IReadOnlyList<PathPatternDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Decisions(teamSpaceId));
     public ValueTask<global::Foundry.Domain.SharedKernel.DisabledAlgorithms> DisabledAlgorithmsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         ValueTask.FromResult(global::Foundry.Domain.SharedKernel.DisabledAlgorithms.None());
 

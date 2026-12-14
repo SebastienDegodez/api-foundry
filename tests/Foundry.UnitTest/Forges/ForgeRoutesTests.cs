@@ -42,6 +42,33 @@ public sealed class ForgeRoutesTests
     }
 
     [Fact]
+    public async Task Opens_a_pull_request_asynchronously_with_the_gateway_of_its_base_repositorys_forge()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var routes = new ForgeRoutes(
+            new Dictionary<Forge, IRepositoryContractsGateway>(),
+            new Dictionary<Forge, IPullRequestForgeGateway>
+            {
+                [Forge.GitHub] = new Opening("https://github.example/1"),
+                [Forge.AzureDevOps] = new Opening("https://dev.azure.example/1"),
+            });
+
+        Assert.Equal(new Uri("https://github.example/1"), (await routes.OpenAsync(Delivery(RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main")), token)).Address);
+        Assert.Equal(new Uri("https://dev.azure.example/1"), (await routes.OpenAsync(Delivery(RepositoryBranch.Of(Forge.AzureDevOps, "contoso/Payments/order-api", "main")), token)).Address);
+    }
+
+    [Fact]
+    public async Task A_forge_without_gateway_cannot_open_a_pull_request_asynchronously()
+    {
+        var routes = new ForgeRoutes(new Dictionary<Forge, IRepositoryContractsGateway>(), new Dictionary<Forge, IPullRequestForgeGateway>());
+
+        var failure = await Assert.ThrowsAsync<ForgeUnavailableException>(async () =>
+            await routes.OpenAsync(Delivery(RepositoryBranch.Of(Forge.AzureDevOps, "contoso/Payments/order-api", "main")), TestContext.Current.CancellationToken));
+
+        Assert.Equal(Forge.AzureDevOps, failure.Forge);
+    }
+
+    [Fact]
     public void A_forge_without_gateway_is_unavailable()
     {
         var routes = new ForgeRoutes(
@@ -64,11 +91,17 @@ public sealed class ForgeRoutesTests
 
     private sealed class Named(string content) : IRepositoryContractsGateway
     {
+        public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractAt(location));
+
         public ContractDocument? ContractAt(ContractLocation location) => new(location.Path.Value, content);
     }
 
     private sealed class Opening(string address) : IPullRequestForgeGateway
     {
+        public ValueTask<OpenedPullRequest> OpenAsync(global::Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Open(delivery));
+
         public OpenedPullRequest Open(global::Foundry.Domain.Proposal.PullRequestDelivery delivery) => new(new Uri(address), delivery.Branch());
     }
 }

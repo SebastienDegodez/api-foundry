@@ -122,6 +122,9 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
     /// <summary>Every branch holds the same three files.</summary>
     private sealed class BranchFiles : IRepositoryContractFilesGateway
     {
+        public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<RepositoryFiles?>(FilesOn(branch));
+
         public RepositoryFiles? FilesOn(RepositoryBranch branch) => new(["README.md", "api/order-api.yaml", "api/shop-api.yaml"], false);
     }
 
@@ -137,6 +140,9 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
     /// <summary>The forge opens pull request 43 of its base repository on the branch Foundry chose.</summary>
     private sealed class OpeningForge : IPullRequestForgeGateway
     {
+        public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Open(delivery));
+
         public OpenedPullRequest Open(PullRequestDelivery delivery) =>
             new(new Uri("https://github.com/payments/order-api/pull/43"), delivery.Branches.Head);
     }

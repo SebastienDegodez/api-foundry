@@ -51,6 +51,21 @@ public sealed class FileDivergenceDecisionJournal : IDivergenceDecisionJournalGa
         return journal.Read(teamSpaceId, lines => Decided(teamSpaceId, lines, limit));
     }
 
+    public async ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, DivergenceDecided decided, int limit, Func<IReadOnlyList<DivergenceDecided>, bool> admits, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(decided);
+        ArgumentNullException.ThrowIfNull(admits);
+        return await journal.AppendAsync(teamSpaceId, JsonSerializer.SerializeToUtf8Bytes(DivergenceLine.Of(decided), lineJson),
+            lines => admits(Decided(teamSpaceId, lines, limit)), cancellationToken);
+    }
+
+    public async ValueTask<IReadOnlyList<DivergenceDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, int limit, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        return await journal.ReadAsync(teamSpaceId, lines => Decided(teamSpaceId, lines, limit), cancellationToken);
+    }
+
     /// <summary>The decisions of the lines, those it cannot read left out, at most the limit first: no line is read past it.</summary>
     private List<DivergenceDecided> Decided(TeamSpaceId teamSpaceId, IEnumerable<string> lines, int limit) =>
         [.. lines.Select(line => Decided(teamSpaceId, line)).OfType<DivergenceDecided>().Take(limit)];

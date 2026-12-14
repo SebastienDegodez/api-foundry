@@ -78,11 +78,17 @@ public sealed class FollowOpenedPullRequestsTests
     {
         public int Asked { get; private set; }
 
+        public ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(StatusOf(pullRequest));
+
         public ForgePullRequestStatus StatusOf(PullRequestLocation pullRequest)
         {
             Asked++;
             return new(pullRequest.Pin().Number, DeliveredExamplesForge.Pushed.Value, says(pullRequest.Pin().Number), "");
         }
+
+        public ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
+            ValueTask.FromException<ForgeMergeResult>(new NotSupportedException("the follow-up never merges"));
 
         public ForgeMergeResult Merge(PullRequestLocation pullRequest) => throw new NotSupportedException("the follow-up never merges");
     }

@@ -26,6 +26,14 @@ public sealed class ZipArchiveWriterTests
     }
 
     [Fact]
+    public async Task TheArchiveIsPackedAsynchronouslyAsItIsPackedSynchronously()
+    {
+        var files = new ProposedFiles([new ProposedFile("a.examples.yaml", "kind: APIExamples\n"), new ProposedFile("b.examples.yaml", "")]);
+
+        Assert.Equal(writer.Pack(files), await writer.PackAsync(files, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public void TheSameFilesGiveTheSameArchive()
     {
         var files = new ProposedFiles([new ProposedFile("a.examples.yaml", "kind: APIExamples\n")]);

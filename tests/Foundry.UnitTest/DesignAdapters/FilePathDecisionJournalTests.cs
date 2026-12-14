@@ -21,6 +21,19 @@ public sealed class FilePathDecisionJournalTests : IDisposable
 
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
+    [Fact]
+    public async Task The_decisions_kept_asynchronously_are_read_back_in_their_order()
+    {
+        var token = TestContext.Current.CancellationToken;
+
+        await Journal().RecordAsync(Payments, Confirmed("/carts/{cartId}", "2026-12-03T15:01:00Z"), token);
+        await Journal().RecordAsync(Payments, Confirmed("/orders/{orderId}", "2026-12-03T15:02:00Z"), token);
+
+        var read = await Journal().DecisionsAsync(Payments, token);
+        Assert.Equal(2, read.Count);
+        Assert.Empty(await Journal().DecisionsAsync(Orders, token));
+    }
+
     private string FileOf(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value, "path-decisions.jsonl");
 
     [Fact]

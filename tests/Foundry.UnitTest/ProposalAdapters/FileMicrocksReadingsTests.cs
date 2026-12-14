@@ -75,6 +75,52 @@ public sealed class FileMicrocksReadingsTests : IDisposable
         Assert.Single(skipped);
     }
 
+    [Fact]
+    public async Task A_reading_written_asynchronously_is_read_back_asynchronously_and_by_the_synchronous_read()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var reading = new MicrocksReading(ReadAt,
+        [
+            new ExampleReading(Subject("2.3.0", "remboursement-nominal"),
+                ExampleInMicrocks.ImportedWith(new LastTest(TestOutcome.Passed, new DateTimeOffset(2027, 1, 6, 9, 12, 0, TimeSpan.Zero)))),
+            new ExampleReading(Subject("2.2.0", "remboursement-ancien"), ExampleInMicrocks.NotYetIn(new ApiVersion("2.4.0"))),
+        ]);
+        var store = Store();
+        Assert.Null(await store.ReadAsync(Payments, token));
+
+        await store.WriteAsync(Payments, reading, token);
+        await store.WriteAsync(Payments, new MicrocksReading(ReadAt.AddDays(1), reading.Examples), token);
+
+        var read = await Store().ReadAsync(Payments, token);
+        Assert.NotNull(read);
+        Assert.Equal(ReadAt.AddDays(1), read.ReadAt);
+        Assert.Equal(reading.Examples, read.Examples);
+        Assert.Equal(read.ReadAt, store.Read(Payments)!.ReadAt);
+        Assert.Null(await store.ReadAsync(new TeamSpaceId("claims-team"), token));
+        Assert.Empty(skipped);
+    }
+
+    [Fact]
+    public async Task A_document_it_cannot_read_is_no_reading_asynchronously_and_is_told()
+    {
+        Directory.CreateDirectory(Path.Combine(directory, Payments.Value));
+        File.WriteAllText(Path.Combine(directory, Payments.Value, "microcks-reading.json"), "{\"readAt\": \"2027-01-07T08:00:00Z\", \"examples\": [{\"import\": \"lost\"");
+
+        Assert.Null(await Store().ReadAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Single(skipped);
+    }
+
+    [Fact]
+    public async Task A_cancelled_asynchronous_read_is_cancelled_not_told_as_unreadable()
+    {
+        await Store().WriteAsync(Payments, new MicrocksReading(ReadAt, []), TestContext.Current.CancellationToken);
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await Store().ReadAsync(Payments, cancelled.Token));
+        Assert.Empty(skipped);
+    }
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     private FileMicrocksReadings Store() => new(directory, skipped.Add);

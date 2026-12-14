@@ -6,4 +6,7 @@ namespace Foundry.Application.Shared.Design;
 public interface IRepositoryContractsGateway
 {
     ContractDocument? ContractAt(ContractLocation location);
+
+    /// <summary>The async twin of <see cref="ContractAt"/>: the same contract, read without blocking.</summary>
+    ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken);
 }

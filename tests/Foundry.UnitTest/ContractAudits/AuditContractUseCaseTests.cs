@@ -128,6 +128,15 @@ public sealed class AuditContractUseCaseTests
 
     private sealed class MicrocksWith(params ImportedApi[] apis) : IMicrocksContractsGateway
     {
+        public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
         /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
         public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 

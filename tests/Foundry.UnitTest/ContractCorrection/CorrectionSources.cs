@@ -51,6 +51,9 @@ internal sealed class CorrectionSources : InMemorySources, ITeamRepositoriesGate
 
     public IReadOnlyList<Foundry.Domain.Proposal.PullRequestDelivery> Opened() => [.. opened];
 
+    public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Open(delivery));
+
     public OpenedPullRequest Open(Foundry.Domain.Proposal.PullRequestDelivery delivery)
     {
         opened.Add(delivery);

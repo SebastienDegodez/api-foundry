@@ -11,6 +11,18 @@ namespace Foundry.UnitTest.DesignAdapters;
 /// </summary>
 public sealed class YamlArazzoReaderTests
 {
+
+
+    [Fact]
+    public async Task The_async_reader_reads_the_workflows_the_sync_reader_reads()
+    {
+        var document = Document(Contracts.Text("reference/arazzo-order-flow/payer-une-commande.arazzo.yaml"));
+
+        var read = await reader.ReadAsync(document, TestContext.Current.CancellationToken);
+
+        Assert.Equal(reader.Read(document).Workflows.Single().WorkflowId, read.Workflows.Single().WorkflowId);
+    }
+
     private readonly YamlArazzoReader reader = new();
 
     [Fact]

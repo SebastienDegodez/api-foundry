@@ -11,6 +11,8 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 /// </summary>
 internal sealed class FlatWorkflowDocuments : IGeneratedDocumentWriterGateway
 {
+
+    public ValueTask<string> WriteAsync(DocumentMapping document, CancellationToken cancellationToken) => ValueTask.FromResult(Write(document));
     internal const string Separator = " > ";
 
     public string Write(DocumentMapping document)

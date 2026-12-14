@@ -238,6 +238,9 @@ public sealed class ContractCompatibilitySteps
 
     private sealed class EnglishLanguages : IPullRequestLanguagesGateway
     {
+        public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Of(teamSpaceId));
+
         public Language Of(TeamSpaceId teamSpaceId) => Language.English;
     }
 

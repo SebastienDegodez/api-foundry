@@ -18,6 +18,9 @@ internal sealed class InMemoryAzureDevOpsForge : IPullRequestForgeGateway
 
     public IReadOnlyList<Foundry.Domain.Proposal.PullRequestDelivery> Pushed() => [.. pushed];
 
+    public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Open(delivery));
+
     public OpenedPullRequest Open(Foundry.Domain.Proposal.PullRequestDelivery delivery)
     {
         if (!codeWritable)

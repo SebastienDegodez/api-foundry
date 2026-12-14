@@ -176,6 +176,13 @@ public sealed class ListAiUsageTests
         }
 
         public IReadOnlyList<TeamSpaceId> TeamSpaces() => [Payments];
+
+        public ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, AiCalled call, CancellationToken cancellationToken) => ValueTask.FromResult(Record(teamSpaceId, call));
+
+        public ValueTask<bool> ReadAsync(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Read(teamSpaceId, since, reader));
+
+        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
     }
 
     /// <summary>A journal holding the calls the test keeps, per team space.</summary>
@@ -231,5 +238,12 @@ public sealed class ListAiUsageTests
 
         public IReadOnlyList<TeamSpaceId> TeamSpaces() =>
             Unlisted ? throw new InvalidOperationException("the journals cannot be listed") : [.. calls.Keys];
+
+        public ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, AiCalled call, CancellationToken cancellationToken) => ValueTask.FromResult(Record(teamSpaceId, call));
+
+        public ValueTask<bool> ReadAsync(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Read(teamSpaceId, since, reader));
+
+        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
     }
 }

@@ -32,6 +32,20 @@ internal sealed class InMemoryDeliveredExamplesJournal : IDeliveredExamplesJourn
 
     public IReadOnlyList<TeamSpaceId> TeamSpaces() => [.. openings.Keys];
 
+    public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken)
+    {
+        Record(teamSpaceId, opened);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Settle(teamSpaceId, settled));
+
+    public ValueTask<ExampleDeliveries> JournalAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Journal(teamSpaceId));
+
+    public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
+
     private static List<T> Of<T>(Dictionary<TeamSpaceId, List<T>> lines, TeamSpaceId teamSpaceId)
     {
         if (!lines.TryGetValue(teamSpaceId, out var kept))

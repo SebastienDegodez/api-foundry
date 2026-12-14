@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -6,6 +5,7 @@ using System.Text.Json;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Stores;
 
 namespace Foundry.Infrastructure.Proposal;
 
@@ -15,7 +15,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// <c>&lt;directory&gt;/&lt;team space&gt;/proposals/&lt;SHA-256 of its id&gt;.json</c>, with the time it was first saved.
 /// <para>
 /// Every <see cref="Find"/> reads the document and rebuilds a proposal of its own (never a shared live aggregate) and
-/// remembers the digest of what it read. A <see cref="Save"/>, under a lock of that proposal (a <see cref="Lock"/> in this
+/// remembers the digest of what it read. A <see cref="Save"/>, under a lock of that proposal (the gate of <see cref="StoreFiles.InProcess"/> in this
 /// process, an exclusive <see cref="FileShare.None"/> lock file for the other replicas), refuses with
 /// <see cref="ProposalChangedMeanwhileException"/> a proposal whose document changed or disappeared since it was loaded:
 /// two requests on one proposal serialise and the later one is told, never silently overwriting the first. A proposal
@@ -41,9 +41,6 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
     private static readonly TimeSpan LockRetry = TimeSpan.FromMilliseconds(5);
 
     private static readonly StoredProposalJson Json = StoredProposalJson.Documents;
-
-    // One lock per document file for the whole process, so that two stores on one directory serialise too.
-    private static readonly ConcurrentDictionary<string, Lock> InProcessLocks = new(StringComparer.Ordinal);
 
     private readonly string directory;
     private readonly TimeProvider time;
@@ -74,7 +71,50 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         return proposal is not null && proposal.IsIdentifiedBy(id, teamSpaceId) ? proposal : null;
     }
 
+    public async ValueTask<Domain.Proposal.Proposal?> FindAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        var proposal = (await LoadAsync(DocumentOf(teamSpaceId, id), cancellationToken).ConfigureAwait(false))?.Proposal;
+        return proposal is not null && proposal.IsIdentifiedBy(id, teamSpaceId) ? proposal : null;
+    }
+
     public void Save(Domain.Proposal.Proposal proposal)
+    {
+        var (stored, document, loaded) = Prepared(proposal);
+        var gate = StoreFiles.InProcess(document);
+        gate.Wait();
+        try
+        {
+            using var exclusive = Exclusive(document + ".lock");
+            var written = Written(stored, document, loaded, Read(document));
+            Replace(document, written);
+            LoadedFrom.AddOrUpdate(proposal, Digest(written));
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    public async ValueTask SaveAsync(Domain.Proposal.Proposal proposal, CancellationToken cancellationToken)
+    {
+        var (stored, document, loaded) = Prepared(proposal);
+        var gate = StoreFiles.InProcess(document);
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var exclusive = await ExclusiveAsync(document + ".lock", cancellationToken).ConfigureAwait(false);
+            var written = Written(stored, document, loaded, await ReadAsync(document, cancellationToken).ConfigureAwait(false));
+            await StoreFiles.ReplaceAsync(document, written, cancellationToken).ConfigureAwait(false);
+            LoadedFrom.AddOrUpdate(proposal, Digest(written));
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>What a save of the proposal starts from, for the synchronous and the asynchronous saves; the folder of its document exists.</summary>
+    private (StoredProposal Stored, string Document, string? Loaded) Prepared(Domain.Proposal.Proposal proposal)
     {
         ArgumentNullException.ThrowIfNull(proposal);
         var stored = StoredProposal.Of(proposal, DateTimeOffset.UnixEpoch);
@@ -83,31 +123,58 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         RefuseLinks(document);
         Directory.CreateDirectory(Path.GetDirectoryName(document)!);
         RefuseLinks(document);
-        lock (InProcessLocks.GetOrAdd(document, _ => new Lock()))
+        return (stored, document, loaded);
+    }
+
+    /// <summary>
+    /// The next document, written over what is kept now (read under the lock): refused when the proposal was loaded from a
+    /// document that changed or disappeared since, or when it is too long. The first submission time is kept.
+    /// </summary>
+    private byte[] Written(StoredProposal stored, string document, string? loaded, byte[]? current)
+    {
+        if (loaded is not null && (current is null || Digest(current) != loaded))
         {
-            using var exclusive = Exclusive(document + ".lock");
-            var current = Read(document);
-            if (loaded is not null && (current is null || Digest(current) != loaded))
-            {
-                throw new ProposalChangedMeanwhileException();
-            }
-
-            var submittedAt = Parsed(document, current)?.Submitted() ?? time.GetUtcNow();
-            var written = JsonSerializer.SerializeToUtf8Bytes(
-                stored with { SubmittedAt = submittedAt.ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture) },
-                Json.StoredProposal);
-            if (written.Length > MaximumDocumentBytes)
-            {
-                throw new InvalidOperationException(
-                    $"The proposal {stored.Id} is {written.Length} bytes long once written: the store keeps at most {MaximumDocumentBytes} bytes a proposal");
-            }
-
-            Replace(document, written);
-            LoadedFrom.AddOrUpdate(proposal, Digest(written));
+            throw new ProposalChangedMeanwhileException();
         }
+
+        var submittedAt = Parsed(document, current)?.Submitted() ?? time.GetUtcNow();
+        var written = JsonSerializer.SerializeToUtf8Bytes(
+            stored with { SubmittedAt = submittedAt.ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture) },
+            Json.StoredProposal);
+        if (written.Length > MaximumDocumentBytes)
+        {
+            throw new InvalidOperationException(
+                $"The proposal {stored.Id} is {written.Length} bytes long once written: the store keeps at most {MaximumDocumentBytes} bytes a proposal");
+        }
+
+        return written;
     }
 
     public IReadOnlyList<Domain.Proposal.Proposal> AllIn(TeamSpaceId teamSpaceId)
+    {
+        var loaded = Documents(teamSpaceId).Select(Load).OfType<Loaded>();
+        return Ordered(loaded, teamSpaceId);
+    }
+
+    public async ValueTask<IReadOnlyList<Domain.Proposal.Proposal>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        var loaded = new List<Loaded>();
+        foreach (var document in Documents(teamSpaceId))
+        {
+            if (await LoadAsync(document, cancellationToken).ConfigureAwait(false) is { } found)
+            {
+                loaded.Add(found);
+            }
+        }
+
+        return Ordered(loaded, teamSpaceId);
+    }
+
+    private static IReadOnlyList<Domain.Proposal.Proposal> Ordered(IEnumerable<Loaded> loaded, TeamSpaceId teamSpaceId) =>
+        [.. loaded.Where(entry => entry.Proposal.BelongsTo(teamSpaceId)).OrderBy(entry => entry.SubmittedAt).Select(entry => entry.Proposal)];
+
+    /// <summary>The documents of the team space in ordinal order; none when its folder is missing or a link.</summary>
+    private IReadOnlyList<string> Documents(TeamSpaceId teamSpaceId)
     {
         var team = Path.Combine(directory, teamSpaceId.Value);
         var proposals = Path.Combine(team, ProposalsFolder);
@@ -116,11 +183,7 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
             return [];
         }
 
-        return [.. Directory.EnumerateFiles(proposals, "*" + Suffix).Order(StringComparer.Ordinal)
-            .Select(Load).OfType<Loaded>()
-            .Where(loaded => loaded.Proposal.BelongsTo(teamSpaceId))
-            .OrderBy(loaded => loaded.SubmittedAt)
-            .Select(loaded => loaded.Proposal)];
+        return [.. Directory.EnumerateFiles(proposals, "*" + Suffix).Order(StringComparer.Ordinal)];
     }
 
     public IReadOnlyList<TeamSpaceId> TeamSpaces()
@@ -143,17 +206,34 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
     /// </summary>
     public void ForgetSubmittedBefore(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept)
     {
+        foreach (var document in ExpirableDocuments(teamSpaceId))
+        {
+            ForgetIfExpired(document, oldestKept);
+        }
+    }
+
+    /// <summary>The asynchronous form of <see cref="ForgetSubmittedBefore"/>: the locks and the reads are waited for asynchronously.</summary>
+    public async ValueTask ForgetSubmittedBeforeAsync(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept, CancellationToken cancellationToken)
+    {
+        foreach (var document in ExpirableDocuments(teamSpaceId))
+        {
+            await ForgetIfExpiredAsync(document, oldestKept, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
+
+    /// <summary>The documents of the team space a forget looks at, in ordinal order; none when its folders are missing or a link.</summary>
+    private List<string> ExpirableDocuments(TeamSpaceId teamSpaceId)
+    {
         var team = Path.Combine(directory, teamSpaceId.Value);
         var proposals = Path.Combine(team, ProposalsFolder);
         if (!Directory.Exists(proposals) || IsLink(directory) || IsLink(team) || IsLink(proposals))
         {
-            return;
+            return [];
         }
 
-        foreach (var document in Directory.EnumerateFiles(proposals, "*" + Suffix).Order(StringComparer.Ordinal).ToList())
-        {
-            ForgetIfExpired(document, oldestKept);
-        }
+        return [.. Directory.EnumerateFiles(proposals, "*" + Suffix).Order(StringComparer.Ordinal)];
     }
 
     /// <summary>
@@ -179,20 +259,71 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
             return; // gone already, or a link: no lock file is created for it
         }
 
-        var inProcess = InProcessLocks.GetOrAdd(document, _ => new Lock());
-        lock (inProcess)
+        var gate = StoreFiles.InProcess(document);
+        gate.Wait();
+        try
         {
             using var exclusive = Exclusive(document + ".lock");
             if (SubmittedAt(document) is { } submitted && submitted < oldestKept)
             {
                 File.Delete(document);
+                StoreFiles.Forget(document);
                 // The lock file stays, and is never removed while held: a replica waiting on the old file and one creating
-                // a new file of the same name would both think they hold the lock. The in-process entry can go: the lock
-                // file is the mutual exclusion, this object only saves the wait; a thread already holding it still
-                // contends on the lock file.
-                InProcessLocks.TryRemove(document, out _);
+                // a new file of the same name would both think they hold the lock.
             }
         }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private async Task ForgetIfExpiredAsync(string document, DateTimeOffset oldestKept, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ForgetUnderLockAsync(document, oldestKept, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception failed) when (!IsFatal(failed) && failed is not OperationCanceledException)
+        {
+            skipped(Printable.Of($"Did not forget the proposal {document}: {failed.Message}"));
+        }
+    }
+
+    private async Task ForgetUnderLockAsync(string document, DateTimeOffset oldestKept, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(document) || IsLinked(document))
+        {
+            return; // gone already, or a link: no lock file is created for it
+        }
+
+        var gate = StoreFiles.InProcess(document);
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var exclusive = await ExclusiveAsync(document + ".lock", cancellationToken).ConfigureAwait(false);
+            if (await SubmittedAtAsync(document, cancellationToken).ConfigureAwait(false) is { } submitted && submitted < oldestKept)
+            {
+                File.Delete(document);
+                StoreFiles.Forget(document);
+            }
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>The asynchronous form of <see cref="SubmittedAt"/>.</summary>
+    private async Task<DateTimeOffset?> SubmittedAtAsync(string document, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(document) || IsLinked(document))
+        {
+            return null;
+        }
+
+        var stored = Parsed(document, await ReadAsync(document, cancellationToken).ConfigureAwait(false));
+        return stored is null ? File.GetLastWriteTimeUtc(document) : stored.Submitted();
     }
 
     /// <summary>
@@ -235,9 +366,13 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         return null;
     }
 
-    private Loaded? Load(string document)
+    private Loaded? Load(string document) => Recalled(document, Read(document));
+
+    private async Task<Loaded?> LoadAsync(string document, CancellationToken cancellationToken) =>
+        Recalled(document, await ReadAsync(document, cancellationToken).ConfigureAwait(false));
+
+    private Loaded? Recalled(string document, byte[]? content)
     {
-        var content = Read(document);
         var stored = Parsed(document, content);
         var proposal = Rebuilt(document, stored);
         if (proposal is null)
@@ -285,8 +420,7 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
     /// <summary>The bytes of a regular document at most <see cref="MaximumDocumentBytes"/> long; null when absent, a link or too large.</summary>
     private byte[]? Read(string document)
     {
-        if (!File.Exists(document) || IsLink(document) || IsLink(Path.GetDirectoryName(document)!)
-            || IsLink(Path.GetDirectoryName(Path.GetDirectoryName(document)!)!))
+        if (!IsReadable(document))
         {
             return null;
         }
@@ -309,6 +443,37 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
             return null;
         }
     }
+
+    /// <summary>The asynchronous form of <see cref="Read"/>: the document is read without blocking the thread.</summary>
+    private async Task<byte[]?> ReadAsync(string document, CancellationToken cancellationToken)
+    {
+        if (!IsReadable(document))
+        {
+            return null;
+        }
+
+        try
+        {
+            await using var stream = new FileStream(document, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 4096, useAsync: true);
+            if (stream.Length > MaximumDocumentBytes)
+            {
+                skipped($"Skipped the proposal {document}: it is larger than {MaximumDocumentBytes} bytes");
+                return null;
+            }
+
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+            return buffer.ToArray();
+        }
+        catch (FileNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    private static bool IsReadable(string document) =>
+        File.Exists(document) && !IsLink(document) && !IsLink(Path.GetDirectoryName(document)!)
+        && !IsLink(Path.GetDirectoryName(Path.GetDirectoryName(document)!)!);
 
     private static void Replace(string document, byte[] content)
     {
@@ -349,6 +514,28 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
             }
 
             Task.Delay(LockRetry, time).GetAwaiter().GetResult();
+        }
+    }
+
+    /// <summary>The asynchronous form of <see cref="Exclusive"/>: the wait between tries is an asynchronous delay that honours the token.</summary>
+    private async Task<FileStream> ExclusiveAsync(string lockFile, CancellationToken cancellationToken)
+    {
+        var started = time.GetTimestamp();
+        while (true)
+        {
+            RefuseLinks(lockFile);
+            var held = TryHold(lockFile);
+            if (held is not null)
+            {
+                return held;
+            }
+
+            if (time.GetElapsedTime(started) >= lockPatience)
+            {
+                throw new IOException($"Could not lock {lockFile} within {lockPatience}: another replica holds it");
+            }
+
+            await Task.Delay(LockRetry, time, cancellationToken).ConfigureAwait(false);
         }
     }
 
