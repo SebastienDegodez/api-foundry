@@ -17,7 +17,7 @@ using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
-using Foundry.Domain.TeamSpace;
+using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.ContractCorrection;
