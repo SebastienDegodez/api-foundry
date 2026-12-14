@@ -141,6 +141,8 @@ public static class TrafficDesignServices
     {
         services.TryAddSingleton<ListFieldDivergencesUseCase>();
         services.TryAddSingleton<ITrafficDesignSources, TrafficDesignSourceReader>();
+        // One journal, one instance per process: the read port is the same instance as the gateway.
+        services.TryAddSingleton<IKeptDivergenceDecisionsGateway>(provider => provider.GetRequiredService<IDivergenceDecisionJournalGateway>());
         services.TryAddSingleton<ListDivergenceFollowUpsUseCase>();
         services.TryAddSingleton<ReadDivergenceFollowUpUseCase>();
         services.TryAddSingleton<DecideDivergenceUseCase>();
@@ -156,6 +158,7 @@ public static class TrafficDesignServices
     {
         services.TryAddSingleton<CountObservedTrafficUseCase>();
         services.TryAddSingleton<SumTrafficCountsUseCase>();
+        services.TryAddSingleton<IKeptSummedTrafficCountsGateway>(provider => provider.GetRequiredService<ISummedTrafficCountsGateway>());
         services.TryAddSingleton<ReadTrafficCountsUseCase>();
     }
 

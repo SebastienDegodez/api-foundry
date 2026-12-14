@@ -240,6 +240,7 @@ public sealed class ArchitectureTests
             "Foundry.Application.Shared.TeamContext.ITeamFolderRevisionSources",
             "Foundry.Application.Proposal.IDecisionJournalGateway",
             "Foundry.Application.Design.IDivergenceDecisionJournalGateway",
+            "Foundry.Application.Design.IKeptDivergenceDecisionsGateway",
             "Foundry.Application.Design.IPathDecisionJournalGateway",
             "Foundry.Application.Design.IPathPatternSources",
             "Foundry.Application.Design.ITrafficDesignSources",
