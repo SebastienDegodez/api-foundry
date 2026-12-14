@@ -74,7 +74,10 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         var checkedUrl = Checked(url, keyFile is not null);
         if (model is null || !ModelName().IsMatch(model))
         {
-            throw new ArgumentException("foundry.ai.openai.model must name a model: " + model, nameof(options));
+            // The parameter name is the setting the person gave, not a parameter of this constructor: the options carry it.
+#pragma warning disable CA2208
+            throw new ArgumentException("foundry.ai.openai.model must name a model: " + model, "model");
+#pragma warning restore CA2208
         }
 
         AiTimeouts.Check(timeout, "foundry.ai.openai.timeout");
@@ -83,7 +86,10 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         this.keyFile = keyFile;
         if (keyFile is not null && !StoreFiles.IsRegularFile(keyFile))
         {
-            throw new ArgumentException("foundry.ai.openai.key-path names no readable key: " + keyFile, nameof(options));
+            // Same: the name is that of the option the key path comes from.
+#pragma warning disable CA2208
+            throw new ArgumentException("foundry.ai.openai.key-path names no readable key: " + keyFile, "keyFile");
+#pragma warning restore CA2208
         }
 
         engine = new EnabledEngine(Provider, model, spaces, new EngineConnection(checkedUrl.OriginalString, keyFile ?? string.Empty));
