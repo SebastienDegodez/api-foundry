@@ -21,15 +21,15 @@ public sealed class GitHubPullRequestReadsTests(SharedInfrastructure infrastruct
     [InlineData(42, PullRequestState.Open, null)]
     [InlineData(40, PullRequestState.Merged, "2026-12-10T14:05:00Z")]
     [InlineData(41, PullRequestState.Closed, null)]
-    public void Tells_what_became_of_a_pull_request(int number, PullRequestState state, string? mergedAt) =>
+    public async Task Tells_what_became_of_a_pull_request(int number, PullRequestState state, string? mergedAt) =>
         Assert.Equal(new PullRequestOutcome(state, mergedAt is null ? null : DateTimeOffset.Parse(mergedAt, CultureInfo.InvariantCulture)),
-            Reads().OutcomeOf(PaymentsContracts, number));
+            await Reads().OutcomeOfAsync(PaymentsContracts, number, TestContext.Current.CancellationToken));
 
     [Theory]
     [InlineData(44)]
     [InlineData(45)]
-    public void A_state_not_foreseen_or_a_merge_without_its_date_gives_no_outcome(int number) =>
-        Assert.Null(Reads().OutcomeOf(PaymentsContracts, number));
+    public async Task A_state_not_foreseen_or_a_merge_without_its_date_gives_no_outcome(int number) =>
+        Assert.Null(await Reads().OutcomeOfAsync(PaymentsContracts, number, TestContext.Current.CancellationToken));
 
     [Fact]
     public async Task Tells_what_became_of_a_pull_request_asynchronously_as_the_synchronous_read_does()
@@ -48,10 +48,10 @@ public sealed class GitHubPullRequestReadsTests(SharedInfrastructure infrastruct
         var token = TestContext.Current.CancellationToken;
         var open = await Reads().OpenOnAsync(PaymentsContracts, token);
 
-        Assert.Equal(Reads().OpenOn(PaymentsContracts), open);
+        Assert.Equal(await Reads().OpenOnAsync(PaymentsContracts, TestContext.Current.CancellationToken), open);
         foreach (var pullRequest in open)
         {
-            Assert.Equal(Reads().ContractsOf(PaymentsContracts, pullRequest), await Reads().ContractsOfAsync(PaymentsContracts, pullRequest, token));
+            Assert.Equal(await Reads().ContractsOfAsync(PaymentsContracts, pullRequest, TestContext.Current.CancellationToken), await Reads().ContractsOfAsync(PaymentsContracts, pullRequest, token));
         }
     }
 

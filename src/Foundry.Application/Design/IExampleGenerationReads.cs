@@ -13,9 +13,7 @@ namespace Foundry.Application.Design;
 /// </summary>
 public interface IExampleGenerationReads : IContractReaderGateway
 {
-    GenerationSettings Settings(TeamSpaceId teamSpaceId);
-
-    /// <summary>The async twin of <see cref="Settings"/>: the same settings, read without blocking.</summary>
+    /// <summary>The same settings, read without blocking.</summary>
     ValueTask<GenerationSettings> SettingsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
     IDrawSource Draws();

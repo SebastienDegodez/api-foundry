@@ -156,14 +156,14 @@ public sealed partial class ResourceLifecycleSteps
     }
 
     [When(@"Claire construit les workflows d'Order API 2.0")]
-    public void ClaireBuildsTheWorkflows() =>
-        composed = new ScenarioWorkflowComposition(new ScenarioWorkflowsOfDesign(
+    public async Task ClaireBuildsTheWorkflows() =>
+        composed = await new ScenarioWorkflowComposition(new ScenarioWorkflowsOfDesign(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new ClaireFeatures(),
             TeamInputs.Of(PaymentsTeam, links, teamFolder, traffic),
             new FlatWorkflowDocuments()))
-            .Scenario(PaymentsTeam, Contract, new ValueList<FeatureDocument>([]));
+            .ScenarioAsync(PaymentsTeam, Contract, new ValueList<FeatureDocument>([]), TestContext.Current.CancellationToken);
 
     [Then(@"^un workflow décrit le chemin « ([^»]+) » :$")]
     public void AWorkflowDescribesThePath(string path, DataTable steps)

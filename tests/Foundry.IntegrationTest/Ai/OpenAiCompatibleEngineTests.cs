@@ -39,9 +39,9 @@ public sealed class OpenAiCompatibleEngineTests(SharedInfrastructure infrastruct
     }
 
     [Fact]
-    public void AnswersWithTheModelVersionOfTheProviderAndOneValuePerGapSynchronously()
+    public async Task AnswersWithTheModelVersionOfTheProviderAndOneValuePerGapSynchronously()
     {
-        var answer = Engine("gpt-4o-mini", Timeout).Fill(Price);
+        var answer = await Engine("gpt-4o-mini", Timeout).FillAsync(Price, TestContext.Current.CancellationToken);
 
         Assert.Equal(new AiAnswer("gpt-4o-mini", [new AiReply("12.50", null)]), answer);
     }
@@ -131,10 +131,10 @@ public sealed class OpenAiCompatibleEngineTests(SharedInfrastructure infrastruct
             },
             TestContext.Current.CancellationToken);
         var one = Engine("gpt-4o-mini", TimeSpan.FromMinutes(2), new Uri($"http://127.0.0.1:{port}/v1"));
-        var first = Task.Run(() => one.Fill(Price), TestContext.Current.CancellationToken);
+        var first = Task.Run(async () => await one.FillAsync(Price, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         await held.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
 
-        var second = one.Fill(Price);
+        var second = await one.FillAsync(Price, TestContext.Current.CancellationToken);
         release.SetResult();
 
         Assert.Null(second);

@@ -239,7 +239,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     }
 
     [Given(@"^le journal de payments-team, borné à (\d+) décisions, en tient déjà (\d+)$")]
-    public void ABoundedJournal(int most, int count)
+    public async Task ABoundedJournal(int most, int count)
     {
         bound = new DivergenceDecisionsBound(most);
         Wire();
@@ -250,7 +250,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             new DivergenceStamp(Ines, DateTimeOffset.Parse("2026-12-01T09:00:00Z", CultureInfo.InvariantCulture)));
         for (var held = Journal(PaymentsTeam).Count; held < count; held++)
         {
-            Assert.True(journal.Record(PaymentsTeam, other, int.MaxValue, _ => true));
+            Assert.True(await journal.RecordAsync(PaymentsTeam, other, int.MaxValue, _ => true, TestContext.Current.CancellationToken));
         }
 
         journaledBefore = Journal(PaymentsTeam).Count;

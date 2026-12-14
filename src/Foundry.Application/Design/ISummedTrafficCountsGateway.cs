@@ -10,13 +10,8 @@ namespace Foundry.Application.Design;
 public interface ISummedTrafficCountsGateway
 {
     /// <summary>The last sum written for the team space; none before the first.</summary>
-    SummedTrafficCounts? Read(TeamSpaceId teamSpaceId);
-
-    void Write(TeamSpaceId teamSpaceId, SummedTrafficCounts counts);
-
-    /// <summary>The async twin of <see cref="Read"/>: the same sum, read without blocking.</summary>
     ValueTask<SummedTrafficCounts?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
-    /// <summary>The async twin of <see cref="Write"/>: the same sum, kept without blocking.</summary>
+    /// <summary>The same sum, kept without blocking.</summary>
     ValueTask WriteAsync(TeamSpaceId teamSpaceId, SummedTrafficCounts counts, CancellationToken cancellationToken);
 }

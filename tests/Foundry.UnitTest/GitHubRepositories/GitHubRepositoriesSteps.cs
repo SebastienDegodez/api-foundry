@@ -314,8 +314,7 @@ public sealed class GitHubRepositoriesSteps
     private sealed class DisplayNameWriter : IApiExamplesWriterGateway
     {
 
-        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
-        public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(api.DisplayName());
     }
 
     /// <summary>The administrator's bindings, as the scenario adds them.</summary>
@@ -334,7 +333,7 @@ public sealed class GitHubRepositoriesSteps
             ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
         public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(imported);
 
         private readonly List<ImportedApi> imported = [];
 
@@ -342,7 +341,6 @@ public sealed class GitHubRepositoriesSteps
 
         public IReadOnlyList<ImportedApi> ImportedApis() => imported;
 
-        public IReadOnlyList<ImportedApi> ServedApis() => imported;
 
         public ContractDocument? ContractOf(ApiIdentity api) => null;
     }

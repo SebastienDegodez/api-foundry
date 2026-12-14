@@ -7,8 +7,6 @@ namespace Foundry.Application.Design;
 /// </summary>
 internal sealed class NoAiUsage : IAiUsageJournalGateway
 {
-    public bool Record(TeamSpaceId teamSpaceId, AiCalled call) => true;
-
     public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader) => true;
 
     public IReadOnlyList<TeamSpaceId> TeamSpaces() => [];

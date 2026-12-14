@@ -101,7 +101,6 @@ internal static class UseCaseKnownGaps
     /// <summary>The types of the source that wait for a task (<c>Task.Wait</c>, <c>Result</c>, a <c>GetResult</c> outside an await), measured.</summary>
     public static readonly string[] BlockingOnATask =
     [
-        "Foundry.Infrastructure.Ai.CopilotCliEngine",
         "Foundry.Infrastructure.Ai.OpenAiCompatibleEngine",
         "Foundry.Infrastructure.Proposal.FileProposalStore",
         "Foundry.Infrastructure.TeamContext.DeclarationFiles",

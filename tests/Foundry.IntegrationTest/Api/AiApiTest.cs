@@ -54,8 +54,8 @@ public sealed class AiApiTest(AiApiTest.AiHost host) : IClassFixture<AiApiTest.A
     [Fact]
     public async Task The_administrator_reads_the_AI_calls_of_the_last_thirty_days()
     {
-        host.Services.GetRequiredService<IAiUsageJournalGateway>()
-            .Record(new TeamSpaceId("openai-team"), new AiCalled(new AiProvider("openai"), "llama3.1:8b", "gap-filling", "POST /orders", new AiScore(1, 2)));
+        await host.Services.GetRequiredService<IAiUsageJournalGateway>()
+            .RecordAsync(new TeamSpaceId("openai-team"), new AiCalled(new AiProvider("openai"), "llama3.1:8b", "gap-filling", "POST /orders", new AiScore(1, 2)), TestContext.Current.CancellationToken);
 
         var (status, usage) = await Get("/api/admin/ai-usage", Administrator);
 

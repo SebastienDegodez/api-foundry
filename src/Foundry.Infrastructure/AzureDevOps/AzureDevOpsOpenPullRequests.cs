@@ -29,15 +29,6 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
 
     private static readonly string[] ContractExtensions = [".yaml", ".yml", ".json"];
 
-    public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) =>
-        Read<IReadOnlyList<OpenPullRequest>>(repository, [], Open);
-
-    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) =>
-        Read<IReadOnlyList<PullRequestContract>>(repository, [], azure => Contracts(azure, pullRequest));
-
-    public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) =>
-        Read(repository, null, azure => Outcome(api.Get(azure.Path() + PullRequestsSegment + Number(number))));
-
     public async ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         await ReadAsync<IReadOnlyList<OpenPullRequest>>(repository, [], azure => OpenAsync(azure, cancellationToken)).ConfigureAwait(false);
 

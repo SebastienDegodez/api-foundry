@@ -50,9 +50,9 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
 
         Assert.Null(await new SqliteCatalogueStore(database, skipped.Add).ReadAsync(TestContext.Current.CancellationToken));
         Assert.Null(await new SqliteApiOperationsStore(database, skipped.Add).ReadAsync(AcmePayments, TestContext.Current.CancellationToken));
-        Assert.Null(new SqliteReplicaTrafficCounts(database, skipped.Add).Find(Payments, new ReplicaId("replica-1")));
+        Assert.Null(await new SqliteReplicaTrafficCounts(database, skipped.Add).FindAsync(Payments, new ReplicaId("replica-1"), TestContext.Current.CancellationToken));
         Assert.Empty(new SqliteReplicaTrafficCounts(database, skipped.Add).AllIn(Payments));
-        Assert.Null(new SqliteSummedTrafficCounts(database, skipped.Add).Read(Payments));
+        Assert.Null(await new SqliteSummedTrafficCounts(database, skipped.Add).ReadAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Empty(new SqliteDivergenceDecisionJournal(database, skipped.Add).Decisions(Payments, 10));
         Assert.Equal(7, skipped.Count);
     }
@@ -111,18 +111,18 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
         await Assert.ThrowsAsync<ArgumentNullException>("api", () => operations.WriteAsync(null!, new CatalogueOperationDescription([]), new OperationsTraffic(DateTimeOffset.UnixEpoch, []), TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<ArgumentNullException>("operations", () => operations.WriteAsync(AcmePayments, null!, new OperationsTraffic(DateTimeOffset.UnixEpoch, []), TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<ArgumentNullException>("api", () => operations.ReadAsync(null!, TestContext.Current.CancellationToken));
-        Assert.Throws<ArgumentNullException>("teamSpaceId", () => counts.Find(null!, new ReplicaId("replica-1")));
-        Assert.Throws<ArgumentNullException>("replica", () => counts.Find(Payments, null!));
+        await Assert.ThrowsAsync<ArgumentNullException>("teamSpaceId", async () => await counts.FindAsync(null!, new ReplicaId("replica-1"), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>("replica", async () => await counts.FindAsync(Payments, null!, TestContext.Current.CancellationToken));
         Assert.Throws<ArgumentNullException>("teamSpaceId", () => counts.AllIn(null!));
-        Assert.Throws<ArgumentNullException>("counts", () => counts.Save(null!));
-        Assert.Throws<ArgumentNullException>("counts", () => counts.Remove(null!));
-        Assert.Throws<ArgumentNullException>("teamSpaceId", () => sums.Read(null!));
-        Assert.Throws<ArgumentNullException>("teamSpaceId", () => sums.Write(null!, SummedTrafficCounts.Of(DateTimeOffset.UnixEpoch, RetentionPeriod.OfDays(7), TrafficSum.None())));
-        Assert.Throws<ArgumentNullException>("counts", () => sums.Write(Payments, null!));
+        await Assert.ThrowsAsync<ArgumentNullException>("counts", async () => await counts.SaveAsync(null!, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>("counts", async () => await counts.RemoveAsync(null!, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>("teamSpaceId", async () => await sums.ReadAsync(null!, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>("teamSpaceId", async () => await sums.WriteAsync(null!, SummedTrafficCounts.Of(DateTimeOffset.UnixEpoch, RetentionPeriod.OfDays(7), TrafficSum.None()), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>("counts", async () => await sums.WriteAsync(Payments, null!, TestContext.Current.CancellationToken));
         Assert.Throws<ArgumentNullException>("teamSpaceId", () => journal.Decisions(null!, 10));
-        Assert.Throws<ArgumentNullException>("teamSpaceId", () => journal.Record(null!, Decided(), 10, _ => true));
-        Assert.Throws<ArgumentNullException>("decided", () => journal.Record(Payments, null!, 10, _ => true));
-        Assert.Throws<ArgumentNullException>("admits", () => journal.Record(Payments, Decided(), 10, null!));
+        await Assert.ThrowsAsync<ArgumentNullException>("teamSpaceId", async () => await journal.RecordAsync(null!, Decided(), 10, _ => true, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>("decided", async () => await journal.RecordAsync(Payments, null!, 10, _ => true, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>("admits", async () => await journal.RecordAsync(Payments, Decided(), 10, null!, TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<ArgumentNullException>("pass", () => CatalogueProjectionLock.OneReplica().AloneAsync(null!, TestContext.Current.CancellationToken));
     }
 

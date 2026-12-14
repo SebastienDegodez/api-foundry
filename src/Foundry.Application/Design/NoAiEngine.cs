@@ -8,7 +8,5 @@ internal sealed class NoAiEngine : IAiEngineGateway
 {
     public IReadOnlyList<EnabledEngine> Enabled() => [];
 
-    public AiAnswer? Fill(AiQuestion question) => null;
-
     public ValueTask<AiAnswer?> FillAsync(AiQuestion question, CancellationToken cancellationToken) => ValueTask.FromResult<AiAnswer?>(null);
 }

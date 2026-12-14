@@ -14,16 +14,6 @@ public sealed class MicrocksConsoleServices(IMicrocksContractsGateway contracts,
 {
     private readonly string? console = console?.TrimEnd('/') is { Length: > 0 } address ? address : null;
 
-    public MicrocksService? ServiceOf(ApiIdentity api)
-    {
-        if (contracts is not IMicrocksServicesGateway services || services.ServiceOf(api) is not { } service)
-        {
-            return null;
-        }
-
-        return Addressed(service);
-    }
-
     public async ValueTask<MicrocksService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken)
     {
         if (contracts is not IMicrocksServicesGateway services

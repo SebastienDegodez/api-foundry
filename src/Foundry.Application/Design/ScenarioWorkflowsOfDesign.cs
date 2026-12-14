@@ -9,7 +9,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// The implementation of <see cref="IDesignScenarioWorkflows"/> (E3.1 to E3.5). <see cref="Compose"/> handles the composition:
+/// The implementation of <see cref="IDesignScenarioWorkflows"/> (E3.1 to E3.5). <see cref="ComposeAsync"/> handles the composition:
 /// the API ownership rule first, then at most <see cref="ScenarioFeatureReads.MostFeatures"/> feature files of at most
 /// <see cref="ScenarioFeatureReads.LongestFeature"/> characters (the others, and any the Gherkin reader cannot read, counted
 /// <c>feature</c>), the team's step patterns and what the contract offers a workflow, with the links the team declares and
@@ -30,12 +30,6 @@ public sealed class ScenarioWorkflowsOfDesign(
     private const string Gherkin = "gherkin";
     private const string StateTransitions = "state-transitions";
 
-    public PublishedScenarioWorkflows ScenarioWorkflowsOf(TeamSpaceId teamSpaceId, PublishedContractDocument contract, ValueList<PublishedFeatureDocument> features) =>
-        PublishedWorkflowViews.Scenario(Compose(
-            teamSpaceId,
-            new ContractDocument(contract.Name, contract.Content),
-            features.Select(feature => new FeatureDocument(feature.Path, feature.Content)).ToValueList()));
-
     public async ValueTask<PublishedScenarioWorkflows> ScenarioWorkflowsOfAsync(
         TeamSpaceId teamSpaceId, PublishedContractDocument contract, ValueList<PublishedFeatureDocument> features, CancellationToken cancellationToken) =>
         PublishedWorkflowViews.Scenario(await ComposeAsync(
@@ -43,19 +37,6 @@ public sealed class ScenarioWorkflowsOfDesign(
             new ContractDocument(contract.Name, contract.Content),
             features.Select(feature => new FeatureDocument(feature.Path, feature.Content)).ToValueList(),
             cancellationToken));
-
-    private ScenarioWorkflows Compose(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> documents)
-    {
-        rights.RequireChangeOf(teamSpaceId, contract);
-        var read = ScenarioFeatureReads.Read(documents, scenarios.Read);
-        var contractModel = contracts.Read(contract);
-        var exchanges = team.Exchanges(teamSpaceId);
-        var declaredLinks = team.DeclaredLinks(teamSpaceId);
-        var patterns = team.StepPatterns(teamSpaceId);
-        var disabled = team.DisabledAlgorithms(teamSpaceId);
-        var composition = Composition.Of(read, contractModel, exchanges, declaredLinks, patterns, disabled);
-        return View(composition, workflow => writer.Write(WorkflowDocument.Of(workflow, contractModel.Source).Mapping));
-    }
 
     private async ValueTask<ScenarioWorkflows> ComposeAsync(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> documents, CancellationToken cancellationToken)
     {

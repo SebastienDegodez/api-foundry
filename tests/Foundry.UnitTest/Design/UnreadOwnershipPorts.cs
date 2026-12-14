@@ -44,11 +44,10 @@ internal sealed class UnreadMicrocks : IMicrocksContractsGateway
         ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
     public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+        throw new InvalidOperationException("not read on this path");
 
     public IReadOnlyList<ImportedApi> ImportedApis() => throw new InvalidOperationException("not read on this path");
 
-    public IReadOnlyList<ImportedApi> ServedApis() => throw new InvalidOperationException("not read on this path");
 
     public ContractDocument? ContractOf(ApiIdentity api) => throw new InvalidOperationException("not read on this path");
 }
@@ -70,13 +69,8 @@ internal sealed class AdmittingOwnedApis : IOwnedApis
 {
     public IReadOnlyList<OwnedApi> Imported() => [];
 
-    public ApiOwner OfImported(ApiIdentity api) => ApiOwner.Common();
 
     public ApiOwner OfRepository(RepositoryName repository) => ApiOwner.Common();
-
-    public void RequireChangeOf(TeamSpaceId teamSpaceId, ContractDocument contract)
-    {
-    }
 
     public ValueTask RequireChangeOfAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CancellationToken cancellationToken) => ValueTask.CompletedTask;
 
@@ -84,7 +78,7 @@ internal sealed class AdmittingOwnedApis : IOwnedApis
 
     public ValueTask<IReadOnlyList<OwnedApi>> ServedAsync(CancellationToken cancellationToken) => ValueTask.FromResult<IReadOnlyList<OwnedApi>>([]);
 
-    public ValueTask<ApiOwner> OfImportedAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult(OfImported(api));
+    public ValueTask<ApiOwner> OfImportedAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult(ApiOwner.Common());
 
     public ValueTask<ApiOwner> OfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         ValueTask.FromResult(OfRepository(repository));

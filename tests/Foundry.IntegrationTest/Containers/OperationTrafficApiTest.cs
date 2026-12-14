@@ -75,11 +75,32 @@ public sealed class OperationTrafficApiTest(SharedInfrastructure infrastructure)
         var traffic = JsonDocument.Parse(text).RootElement.GetProperty("operation").GetProperty("traffic");
         Assert.Equal(1, Assert.Single(traffic.GetProperty("fields").EnumerateArray(), field => field.GetProperty("name").GetString() == "paymentId")
             .GetProperty("calls").GetInt32());
+        var documents = new List<string>();
+        foreach (var document in Directory.EnumerateFiles(Path.Combine(shared.FullName, ".catalogue", "operations")))
+        {
+            documents.Add(await ReadBetweenPasses(document, token));
+        }
+
         foreach (var value in new[] { "pay_8F3K2Q", "4990", "colis jamais livré" })
         {
             Assert.DoesNotContain(value, text, StringComparison.Ordinal);
-            Assert.DoesNotContain(Directory.EnumerateFiles(Path.Combine(shared.FullName, ".catalogue", "operations")), document =>
-                File.ReadAllText(document).Contains(value, StringComparison.Ordinal));
+            Assert.DoesNotContain(documents, document => document.Contains(value, StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>A document the projection keeps, read once no pass of the projection holds it.</summary>
+    private static async Task<string> ReadBetweenPasses(string document, CancellationToken token)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await File.ReadAllTextAsync(document, token);
+            }
+            catch (IOException) when (attempt < 40)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(50), token);
+            }
         }
     }
 

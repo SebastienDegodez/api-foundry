@@ -19,8 +19,8 @@ namespace Foundry.Infrastructure.Design;
 /// while writing keeps the former. A document that is a link, larger than <see cref="LargestDocument"/> bytes, not JSON, or written
 /// for another provider, API or version counts as no output, reported to <c>skipped</c>: the AI is asked again and the next output
 /// replaces it; so does a next document beyond that size (it is not kept, the AI is asked again). A folder or a file that cannot be
-/// read or written, or a lock not obtained in time, is an <see cref="IOException"/> from <see cref="Update"/>, and no output from
-/// <see cref="Written"/>. A team space reads only its own documents (§11 Isolation).
+/// read or written, or a lock not obtained in time, is an <see cref="IOException"/> from <see cref="UpdateAsync"/>, and no output from
+/// <see cref="WrittenAsync"/>. A team space reads only its own documents (§11 Isolation).
 /// </summary>
 public sealed class FileAiOutputs : IAiOutputsGateway
 {
@@ -42,22 +42,6 @@ public sealed class FileAiOutputs : IAiOutputsGateway
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         this.directory = Path.GetFullPath(directory);
         this.skipped = skipped ?? (message => Console.Error.WriteLine("WARNING " + message));
-    }
-
-    public WrittenAiOutputs Written(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(provider);
-        ArgumentNullException.ThrowIfNull(api);
-        try
-        {
-            return Read(FileOf(teamSpaceId, provider, api), provider, api);
-        }
-        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
-        {
-            skipped($"Cannot read the AI outputs of {teamSpaceId.Value}: {unreadable.GetType().Name}");
-            return WrittenAiOutputs.None();
-        }
     }
 
     public async ValueTask<WrittenAiOutputs> WrittenAsync(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, CancellationToken cancellationToken)
@@ -100,37 +84,6 @@ public sealed class FileAiOutputs : IAiOutputsGateway
 
             RefuseLinks(file);
             await StoreFiles.ReplaceAsync(file, content, cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            gate.Release();
-        }
-    }
-
-    public void Update(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(provider);
-        ArgumentNullException.ThrowIfNull(api);
-        ArgumentNullException.ThrowIfNull(change);
-        var file = FileOf(teamSpaceId, provider, api);
-        var guard = Path.Combine(directory, teamSpaceId.Value, LockName);
-        PrepareFolder(file);
-        var gate = StoreFiles.InProcess(guard);
-        gate.Wait();
-        try
-        {
-            using var exclusive = HoldLock(guard);
-            var next = change(Read(file, provider, api));
-            var content = Serialized(provider, api, next);
-            if (content.Length > LargestDocument)
-            {
-                skipped($"Did not keep the AI outputs {file}: they are larger than {LargestDocument} bytes");
-                return;
-            }
-
-            RefuseLinks(file);
-            StoreFiles.Replace(file, content);
         }
         finally
         {

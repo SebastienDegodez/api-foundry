@@ -33,19 +33,6 @@ internal static class DeliveryGate
         return Candidate(proposal, rejectionFilter, writer).CheckedWith(checks);
     }
 
-    /// <summary>Approves: the checks run on what would leave, and exactly that is frozen.</summary>
-    public static void Approve(DomainProposal proposal, IRejectionFilter rejectionFilter, IPullRequestWriter writer, IDeliveryChecks checks)
-    {
-        proposal.Approve(rejectionFilter, writer, checks);
-    }
-
-    /// <summary>The snapshot a pull request leaves from: approves first, as <see cref="Approve"/> does, only when nobody approved yet (P-I7).</summary>
-    public static ApprovedSnapshot ApprovedForDelivery(DomainProposal proposal, IRejectionFilter rejectionFilter, IPullRequestWriter writer,
-        IDeliveryChecks checks)
-    {
-        return proposal.ApprovedForDelivery(rejectionFilter, writer, checks);
-    }
-
     /// <summary>What a pipeline generation lets out, the report of the checks read already, awaited by the use case.</summary>
     public static DeliveryContent Export(DeliveryCandidate candidate, CheckReport report)
     {

@@ -12,29 +12,11 @@ namespace Foundry.Application.Shared.Design;
 /// </summary>
 public interface IWorkflowTeamInputsGateway
 {
-    MappedScenarios StepPatterns(TeamSpaceId teamSpaceId);
-
-    TeamLinks DeclaredLinks(TeamSpaceId teamSpaceId);
-
-    TeamTransitions DeclaredTransitions(TeamSpaceId teamSpaceId);
-
-    DisabledAlgorithms DisabledAlgorithms(TeamSpaceId teamSpaceId);
-
-    /// <summary>The exchanges the team space keeps, in the order they were kept.</summary>
-    IReadOnlyList<ObservedExchange> Exchanges(TeamSpaceId teamSpaceId);
-
-    /// <summary>The async twin of <see cref="StepPatterns"/>.</summary>
     ValueTask<MappedScenarios> StepPatternsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
-
-    /// <summary>The async twin of <see cref="DeclaredLinks"/>.</summary>
     ValueTask<TeamLinks> DeclaredLinksAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
-
-    /// <summary>The async twin of <see cref="DeclaredTransitions"/>.</summary>
     ValueTask<TeamTransitions> DeclaredTransitionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
-
-    /// <summary>The async twin of <see cref="DisabledAlgorithms"/>.</summary>
     ValueTask<DisabledAlgorithms> DisabledAlgorithmsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
-    /// <summary>The async twin of <see cref="Exchanges"/>.</summary>
+    /// <summary>The exchanges the team space keeps, in the order they were kept.</summary>
     ValueTask<IReadOnlyList<ObservedExchange>> ExchangesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

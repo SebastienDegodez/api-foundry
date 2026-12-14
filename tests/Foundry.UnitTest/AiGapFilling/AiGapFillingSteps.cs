@@ -141,8 +141,6 @@ public sealed class AiGapFillingSteps
     private sealed class ListingWriter : IApiExamplesWriterGateway
     {
 
-        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
-        public string Write(ApiIdentity api, ExampleSet examples) =>
-            string.Join("\n", examples.Stream().Select(example => example.Operation().Value + " " + example.Name()));
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(string.Join("\n", examples.Stream().Select(example => example.Operation().Value + " " + example.Name())));
     }
 }

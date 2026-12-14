@@ -37,14 +37,14 @@ public sealed class FilePathDecisionJournalTests : IDisposable
     private string FileOf(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value, "path-decisions.jsonl");
 
     [Fact]
-    public void ReadsBackEveryDecisionInOrderAfterARestart()
+    public async Task ReadsBackEveryDecisionInOrderAfterARestart()
     {
         var confirmed = Confirmed("/carts/{cartId}", "2026-12-03T15:01:00Z");
         var corrected = new PathPatternDecided(new PathCorrection(Pattern("/orders/{orderId}"), Pattern("/orders/history")),
             new PathDecisionStamp(new Decider("karim"), At("2026-12-03T15:02:00.5Z")));
         var journal = Journal();
-        journal.Record(Payments, confirmed);
-        journal.Record(Payments, corrected);
+        await journal.RecordAsync(Payments, confirmed, TestContext.Current.CancellationToken);
+        await journal.RecordAsync(Payments, corrected, TestContext.Current.CancellationToken);
 
         var read = Journal().Decisions(Payments);
 
@@ -53,10 +53,10 @@ public sealed class FilePathDecisionJournalTests : IDisposable
     }
 
     [Fact]
-    public void ATeamSpaceReadsOnlyItsOwnJournal()
+    public async Task ATeamSpaceReadsOnlyItsOwnJournal()
     {
         var journal = Journal();
-        journal.Record(Orders, Confirmed("/carts/{cartId}", "2026-12-03T15:01:00Z"));
+        await journal.RecordAsync(Orders, Confirmed("/carts/{cartId}", "2026-12-03T15:01:00Z"), TestContext.Current.CancellationToken);
 
         Assert.Empty(journal.Decisions(Payments));
         Assert.Single(journal.Decisions(Orders));
@@ -81,25 +81,25 @@ public sealed class FilePathDecisionJournalTests : IDisposable
     }
 
     [Fact]
-    public void ClosesALineTornByACrashBeforeTheNextDecision()
+    public async Task ClosesALineTornByACrashBeforeTheNextDecision()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(FileOf(Payments))!);
         File.WriteAllText(FileOf(Payments), "{\"decision\":\"CONFIRMED\",\"pattern\":");
         var confirmed = Confirmed("/carts/{cartId}", "2026-12-03T15:04:00Z");
         var journal = Journal();
-        journal.Record(Payments, confirmed);
-        journal.Record(Payments, confirmed);
+        await journal.RecordAsync(Payments, confirmed, TestContext.Current.CancellationToken);
+        await journal.RecordAsync(Payments, confirmed, TestContext.Current.CancellationToken);
 
         Assert.Equal(2, journal.Decisions(Payments).Count);
         Assert.Equal(3, File.ReadAllLines(FileOf(Payments)).Length);
     }
 
     [Fact]
-    public void ReadsTheEarlierLinesWhenTheLastIsCutInTheMiddleOfACharacter()
+    public async Task ReadsTheEarlierLinesWhenTheLastIsCutInTheMiddleOfACharacter()
     {
         var confirmed = Confirmed("/carts/{cartId}", "2026-12-03T15:05:00Z");
         var journal = Journal();
-        journal.Record(Payments, confirmed);
+        await journal.RecordAsync(Payments, confirmed, TestContext.Current.CancellationToken);
         var torn = Encoding.UTF8.GetBytes("{\"decision\":\"CONFIRMED\",\"pattern\":\"/café");
         using (var stream = new FileStream(FileOf(Payments), FileMode.Append))
         {
@@ -107,7 +107,7 @@ public sealed class FilePathDecisionJournalTests : IDisposable
         }
 
         Assert.Single(journal.Decisions(Payments));
-        journal.Record(Payments, confirmed);
+        await journal.RecordAsync(Payments, confirmed, TestContext.Current.CancellationToken);
         Assert.Equal(2, journal.Decisions(Payments).Count);
     }
 
@@ -120,7 +120,7 @@ public sealed class FilePathDecisionJournalTests : IDisposable
     }
 
     [Fact]
-    public void AJournalLinkedOutsideTheStoreIsRefused()
+    public async Task AJournalLinkedOutsideTheStoreIsRefused()
     {
         var outside = Path.Combine(Directory.CreateTempSubdirectory("foundry-outside-").FullName, "path-decisions.jsonl");
         try
@@ -129,7 +129,7 @@ public sealed class FilePathDecisionJournalTests : IDisposable
             Directory.CreateDirectory(Path.GetDirectoryName(FileOf(Payments))!);
             File.CreateSymbolicLink(FileOf(Payments), outside);
 
-            Assert.Throws<IOException>(() => Journal().Record(Payments, Confirmed("/carts/{cartId}", "2026-12-03T15:01:00Z")));
+            await Assert.ThrowsAsync<IOException>(async () => await Journal().RecordAsync(Payments, Confirmed("/carts/{cartId}", "2026-12-03T15:01:00Z"), TestContext.Current.CancellationToken));
             Assert.Throws<IOException>(() => Journal().Decisions(Payments));
             Assert.Equal("", File.ReadAllText(outside));
         }
@@ -157,16 +157,21 @@ public sealed class FilePathDecisionJournalTests : IDisposable
     [InlineData("Record", "teamSpaceId")]
     [InlineData("Record", "decided")]
     [InlineData("Decisions", "teamSpaceId")]
-    public void EveryArgumentIsRequired(string member, string parameter)
+    public async Task EveryArgumentIsRequired(string member, string parameter)
     {
-        Action call = (member, parameter) switch
+        Func<Task> call = (member, parameter) switch
         {
-            ("Record", "teamSpaceId") => () => Journal().Record(null!, Confirmed("/carts/{cartId}", "2026-12-03T15:01:00Z")),
-            ("Record", _) => () => Journal().Record(Payments, null!),
-            _ => () => Journal().Decisions(null!),
+            ("Record", "teamSpaceId") => async () => await Journal().RecordAsync(null!, Confirmed("/carts/{cartId}", "2026-12-03T15:01:00Z"), TestContext.Current.CancellationToken),
+            ("Record", _) => async () => await Journal().RecordAsync(Payments, null!, TestContext.Current.CancellationToken),
+            _ => () =>
+            {
+                Journal().Decisions(null!);
+                return Task.CompletedTask;
+            }
+            ,
         };
 
-        Assert.Throws<ArgumentNullException>(parameter, call);
+        await Assert.ThrowsAsync<ArgumentNullException>(parameter, call);
     }
 
     private FilePathDecisionJournal Journal() => new(directory, message => { lock (skipped) { skipped.Add(message); } });

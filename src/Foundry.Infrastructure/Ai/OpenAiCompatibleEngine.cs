@@ -101,13 +101,6 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
     public IReadOnlyList<EnabledEngine> Enabled() => [engine];
 
     /// <summary>
-    /// The answer of the endpoint to this question, waited for here: the synchronous port stays until the contract leaf and
-    /// takes the shutdown as its token, so that it is stopped by <see cref="Dispose"/> only. No synchronization context is
-    /// captured.
-    /// </summary>
-    public AiAnswer? Fill(AiQuestion question) => FillAsync(question, shutdown.Token).AsTask().GetAwaiter().GetResult();
-
-    /// <summary>
     /// The answer of the endpoint to this question; none for another provider, beyond the concurrent calls (without
     /// waiting), and for every failure; a call the caller cancels is cancelled, a call the shutdown stops answers none.
     /// </summary>

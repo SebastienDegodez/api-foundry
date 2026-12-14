@@ -14,12 +14,6 @@ namespace Foundry.Infrastructure.Proposals;
 /// </summary>
 internal sealed class ScenarioWorkflowComposition(IDesignScenarioWorkflows scenarios) : IScenarioWorkflowComposition
 {
-    public ScenarioWorkflows Scenario(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> features) =>
-        ToScenario(scenarios.ScenarioWorkflowsOf(
-            teamSpaceId,
-            new PublishedContractDocument(contract.Name, contract.Content),
-            features.Select(feature => new PublishedFeatureDocument(feature.Path, feature.Content)).ToValueList()));
-
     public async ValueTask<ScenarioWorkflows> ScenarioAsync(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> features, CancellationToken cancellationToken) =>
         ToScenario(await scenarios.ScenarioWorkflowsOfAsync(
             teamSpaceId,

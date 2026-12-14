@@ -40,17 +40,6 @@ internal sealed partial class AiGapFilling(
     IAiOutputsGateway outputs,
     IGapFillingLog log) : IExampleGapFilling
 {
-    public ExampleDesign Design(
-        TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration)
-    {
-        var enabled = choices.Of(teamSpaceId).Provider is { } provider
-            ? engine.Enabled().FirstOrDefault(candidate => candidate.Serves(provider, teamSpaceId))
-            : null;
-        return enabled is null
-            ? designer.Design(contract, resolution)
-            : Filled(new Asking(teamSpaceId, enabled, regeneration), designer, contract, resolution);
-    }
-
     public async ValueTask<ExampleDesign> DesignAsync(
         TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration, CancellationToken cancellationToken)
     {
@@ -84,94 +73,6 @@ internal sealed partial class AiGapFilling(
     private static AskedSkill AskedSkillOf(AiSkill skill) => new(skill.Name, skill.Description, skill.Instructions);
 
     private static AskedField AskedFieldOf(ValueField gap) => new(gap.Operation.Value, gap.Path.Text, gap.Name, gap.Schema.Description());
-
-    private ExampleDesign Filled(Asking asking, ExampleDesigner designer, RestContract contract, ValueResolution resolution)
-    {
-        var gaps = new ValueGaps();
-        var first = designer.Design(contract, resolution.With(gaps));
-        if (gaps.Fields().Count == 0)
-        {
-            return first;
-        }
-        var api = contract.Api;
-        var skills = SkillsOf(asking.TeamSpaceId);
-        var askedWith = new AskedWith(asking.Enabled.Model, [.. skills.Skills.Select(Sent)]);
-        var written = WrittenOf(asking, api);
-        var asked = asking.Regeneration == AiRegeneration.Requested ? gaps.Fields() : written.Unwritten(gaps.Fields(), askedWith);
-        IReadOnlyList<AnsweredGap> answered = [];
-        if (asked.Count != 0)
-        {
-            var fresh = Asked(asking, skills, asked);
-            if (fresh is not null)
-            {
-                Write(asking, api, current => current.With(fresh, askedWith));
-            }
-            answered = fresh ?? AnsweredGap.Paired(asked, []);
-        }
-        var answers = written.Answers(gaps.Fields(), askedWith, answered);
-        return designer.Design(contract, resolution.With(ValueGaps.Accepted(answers)));
-    }
-
-    /// <summary>
-    /// The engine's answers about the gaps asked, in their order, once its call is journaled; none when it answered
-    /// nothing or its call could not be journaled.
-    /// </summary>
-    private IReadOnlyList<AnsweredGap>? Asked(Asking asking, AiSkills skills, IReadOnlyList<ValueField> asked)
-    {
-        var enabled = asking.Enabled;
-        var fields = new ValueList<AskedField>(asked.Select(AskedFieldOf));
-        var answer = engine.Fill(new AiQuestion(enabled.Provider, fields, [.. skills.Skills.Select(AskedSkillOf)]));
-        var given = AnsweredGap.Paired(asked, answer is null ? [] : Answers(enabled, answer, skills));
-        var score = ValueGaps.ScoreOf(given);
-        var kept = journal.Record(
-            asking.TeamSpaceId,
-            new AiCalled(enabled.Provider, answer?.Model ?? enabled.Model, AiCallSkills.Of(skills.Skills), AiCallInput.Of(fields), score, asking.Reason()));
-        if (!kept)
-        {
-            log.CallNotJournaled(asking.TeamSpaceId);
-            return null;
-        }
-        return answer is null ? null : given;
-    }
-
-    private WrittenAiOutputs WrittenOf(Asking asking, ApiIdentity api)
-    {
-        try
-        {
-            return outputs.Written(asking.TeamSpaceId, asking.Enabled.Provider, api);
-        }
-        catch (Exception unreadable) when (unreadable is not OutOfMemoryException)
-        {
-            log.OutputsNotReadable(asking.TeamSpaceId, unreadable.GetType().Name);
-            return WrittenAiOutputs.None();
-        }
-    }
-
-    private void Write(Asking asking, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change)
-    {
-        try
-        {
-            outputs.Update(asking.TeamSpaceId, asking.Enabled.Provider, api, change);
-        }
-        catch (Exception failed) when (failed is not OutOfMemoryException)
-        {
-            log.OutputsNotKept(asking.TeamSpaceId, failed.GetType().Name);
-        }
-    }
-
-    /// <summary>
-    /// The team space's skills, each refused one logged with its file, its control characters written <c>?</c> so that a
-    /// file name never forges a log line, and its reason, never its content.
-    /// </summary>
-    private AiSkills SkillsOf(TeamSpaceId teamSpaceId)
-    {
-        var skills = teamSkills.Of(teamSpaceId);
-        foreach (var refusal in skills.Refusals)
-        {
-            log.SkillLeftOut(teamSpaceId, Printable(refusal.File), refusal.Reason);
-        }
-        return skills;
-    }
 
     private async ValueTask<ExampleDesign> FilledAsync(
         Asking asking, ExampleDesigner designer, RestContract contract, ValueResolution resolution, CancellationToken cancellationToken)

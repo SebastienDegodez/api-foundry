@@ -392,8 +392,7 @@ public sealed partial class ApiOwnershipSteps
     private sealed class ExamplesNamedAfterTheApi : IApiExamplesWriterGateway
     {
 
-        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
-        public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(api.DisplayName());
     }
 
     private sealed class NoMappings : ITeamMappingsGateway

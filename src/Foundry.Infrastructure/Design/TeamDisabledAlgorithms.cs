@@ -10,8 +10,6 @@ namespace Foundry.Infrastructure.Design;
 /// </summary>
 public sealed class TeamDisabledAlgorithms(ITeamSpaceSettings settings) : IDisabledAlgorithms
 {
-    public DisabledAlgorithms Of(TeamSpaceId teamSpaceId) => settings.DisabledAlgorithmsOf(teamSpaceId);
-
     public ValueTask<DisabledAlgorithms> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         settings.DisabledAlgorithmsOfAsync(teamSpaceId, cancellationToken);
 }

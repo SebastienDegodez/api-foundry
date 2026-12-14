@@ -11,8 +11,6 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public interface ITrafficWorkflowComposition
 {
-    TrafficWorkflows Traffic(TeamSpaceId teamSpaceId, ContractDocument contract, CorrelationView correlation);
-
-    /// <summary>The async twin of <see cref="Traffic"/>: the same workflows, composed without blocking.</summary>
+    /// <summary>The same workflows, composed without blocking.</summary>
     ValueTask<TrafficWorkflows> TrafficAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CorrelationView correlation, CancellationToken cancellationToken);
 }

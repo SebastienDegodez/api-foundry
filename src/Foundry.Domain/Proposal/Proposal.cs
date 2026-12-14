@@ -264,6 +264,29 @@ public sealed class Proposal
         reviewed.Approve(filter, () => writer.Write(this), checks);
     }
 
+    /// <summary>
+    /// The candidate an approval would freeze, refused while an item awaits a decision (P-I1). A caller reads its checks
+    /// and hands that very instance back with the report to <see cref="Approve(DeliveryCandidate, CheckReport)"/> (P-I5).
+    /// </summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public DeliveryCandidate ApprovalCandidate(IRejectionFilter filter, IPullRequestWriter writer)
+    {
+        return reviewed.ApprovalCandidate(filter, () => writer.Write(this));
+    }
+
+    /// <summary>Approves, freezing exactly the candidate the report was made from (P-I5).</summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void Approve(DeliveryCandidate candidate, CheckReport report)
+    {
+        reviewed.Approve(candidate, report);
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public bool IsApproved()
+    {
+        return reviewed.IsApproved();
+    }
+
     [MethodImpl(MethodImplOptions.Synchronized)]
     public ApprovedSnapshot ApprovedForDelivery(IRejectionFilter filter, IPullRequestWriter writer,
         IDeliveryChecks checks)

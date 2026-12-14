@@ -66,7 +66,13 @@ public sealed class OpenPullRequestUseCase
         var repository = command.Base.Repository;
         (await owners.OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
         var writer = await deliveries.WriterAsync(command.TeamSpaceId, cancellationToken);
-        ApprovedSnapshot snapshot = DeliveryGate.ApprovedForDelivery(proposal, deliveries.Filter, writer, deliveries.Checks);
+        if (!proposal.IsApproved())
+        {
+            var candidate = proposal.ApprovalCandidate(deliveries.Filter, writer);
+            proposal.Approve(candidate, await deliveries.CheckAsync(candidate, cancellationToken));
+        }
+
+        ApprovedSnapshot snapshot = proposal.ApprovedSnapshot();
         cancellationToken.ThrowIfCancellationRequested();
         await unitOfWork.CommitAsync(proposal, cancellationToken);
         // The approval is the first write: the forge call, the traces and the first save of the merge scheduling finish

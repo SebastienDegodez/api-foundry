@@ -64,12 +64,12 @@ public sealed class OpenAiKeyFileTests : IDisposable
         File.Delete(key);
         Mkfifo(key);
 
-        var called = Task.Run(() => engine.Fill(Price), TestContext.Current.CancellationToken);
+        var called = Task.Run(async () => await engine.FillAsync(Price, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
 
         Assert.True(await Ended(called), "the call is waiting for a writer of the pipe");
         Release(key);
         Assert.Null(await called);
-        Assert.Null(await Task.Run(() => engine.Fill(Price), TestContext.Current.CancellationToken));
+        Assert.Null(await Task.Run(async () => await engine.FillAsync(Price, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class OpenAiKeyFileTests : IDisposable
         Mkfifo(key);
         HoldOpen(key);
 
-        var called = Task.Run(() => engine.Fill(Price), TestContext.Current.CancellationToken);
+        var called = Task.Run(async () => await engine.FillAsync(Price, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
 
         Assert.True(await Ended(called), "the call is waiting for the writer of the pipe to write or close");
         Assert.Null(await called);
@@ -109,14 +109,14 @@ public sealed class OpenAiKeyFileTests : IDisposable
         File.Delete(key);
         File.CreateSymbolicLink(key, Pipe());
 
-        var called = Task.Run(() => engine.Fill(Price), TestContext.Current.CancellationToken);
+        var called = Task.Run(async () => await engine.FillAsync(Price, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
 
         Assert.True(await Ended(called), "the call is waiting for a writer of the pipe the key links to");
         Assert.Null(await called);
     }
 
     [Fact]
-    public void AKeyFileHungOnAMountCostsOneReadNotOnePerCall()
+    public async Task AKeyFileHungOnAMountCostsOneReadNotOnePerCall()
     {
         using var hung = new ManualResetEventSlim();
         var reads = 0;
@@ -133,9 +133,9 @@ public sealed class OpenAiKeyFileTests : IDisposable
 
         using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", Key("sk-test"), Payments, TimeSpan.FromSeconds(1), 1, _ => { }, Reader);
 
-        Assert.Null(engine.Fill(Price));
-        Assert.Null(engine.Fill(Price));
-        Assert.Null(engine.Fill(Price));
+        Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
+        Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
+        Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
         hung.Set();
 
         // The start's read, and at most one for the three calls (a busy pool may not have begun it yet).

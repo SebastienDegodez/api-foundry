@@ -8,14 +8,12 @@ namespace Foundry.UnitTest.Design;
 internal sealed class EmptyApiExamplesWriter : IApiExamplesWriterGateway
 {
 
-    public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
-    public string Write(ApiIdentity api, ExampleSet examples) => "";
+    public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult("");
 }
 
 /// <summary>Double of the APIExamples writer: the API's display name is the content of the file.</summary>
 internal sealed class DisplayNameApiExamplesWriter : IApiExamplesWriterGateway
 {
 
-    public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
-    public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
+    public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(api.DisplayName());
 }

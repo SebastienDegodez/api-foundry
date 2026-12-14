@@ -10,8 +10,6 @@ namespace Foundry.Infrastructure.Design;
 /// </summary>
 public sealed class TeamSkillFiles(ITeamSpaceSkills skills) : ITeamSkills
 {
-    public AiSkills Of(TeamSpaceId teamSpaceId) => Translated(skills.SkillsOf(teamSpaceId));
-
     public async ValueTask<AiSkills> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         Translated(await skills.SkillsOfAsync(teamSpaceId, cancellationToken));
 

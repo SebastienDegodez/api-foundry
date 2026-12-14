@@ -9,12 +9,6 @@ namespace Foundry.Application.Design;
 public interface IAiUsageJournalGateway
 {
     /// <summary>
-    /// Keeps this call in the team space's journal; false when it cannot be kept, and the call's answer is then not used
-    /// (no AI call without its trace).
-    /// </summary>
-    bool Record(TeamSpaceId teamSpaceId, AiCalled call);
-
-    /// <summary>
     /// Gives the reader each call the team space's journal keeps since this time, oldest first, one at a time; false when
     /// the journal cannot be read whole.
     /// </summary>
@@ -23,7 +17,10 @@ public interface IAiUsageJournalGateway
     /// <summary>The team spaces whose journal holds a call.</summary>
     IReadOnlyList<TeamSpaceId> TeamSpaces();
 
-    /// <summary>The async twin of <see cref="Record"/>: the same call kept, without blocking.</summary>
+    /// <summary>
+    /// Keeps this call in the team space's journal; false when it cannot be kept, and the call's answer is then not used
+    /// (no AI call without its trace).
+    /// </summary>
     ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, AiCalled call, CancellationToken cancellationToken);
 
     /// <summary>The async twin of <see cref="Read"/>: the same calls given to the reader, read without blocking.</summary>

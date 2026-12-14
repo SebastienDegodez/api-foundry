@@ -17,7 +17,7 @@ public sealed class InstanceAiEnginesTests : IDisposable
     public void Dispose() => scripts.Dispose();
 
     [Fact]
-    public void ListsTheEnginesOfEveryAdapterAndAsksOnlyTheOneOfTheProvider()
+    public async Task ListsTheEnginesOfEveryAdapterAndAsksOnlyTheOneOfTheProvider()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The scripts of Copilot CLI are shell scripts");
         using var engines = new InstanceAiEngines(
@@ -27,9 +27,9 @@ public sealed class InstanceAiEnginesTests : IDisposable
         ]);
 
         Assert.Equal([Copilot, OpenAi], engines.Enabled().Select(enabled => enabled.Provider));
-        Assert.Equal("gpt-4.1", engines.Fill(new AiQuestion(Copilot, [Price]))?.Model);
-        Assert.Null(engines.Fill(new AiQuestion(OpenAi, [Price])));
-        Assert.Null(engines.Fill(new AiQuestion(new AiProvider("local"), [Price])));
+        Assert.Equal("gpt-4.1", (await engines.FillAsync(new AiQuestion(Copilot, [Price]), TestContext.Current.CancellationToken))?.Model);
+        Assert.Null(await engines.FillAsync(new AiQuestion(OpenAi, [Price]), TestContext.Current.CancellationToken));
+        Assert.Null(await engines.FillAsync(new AiQuestion(new AiProvider("local"), [Price]), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -56,20 +56,20 @@ public sealed class InstanceAiEnginesTests : IDisposable
     }
 
     [Fact]
-    public void AnEngineNotEnabledIsAskedNothing()
+    public async Task AnEngineNotEnabledIsAskedNothing()
     {
         using var engines = new InstanceAiEngines([new CopilotCliEngine(null, null, TimeSpan.FromSeconds(1))]);
 
         Assert.Empty(engines.Enabled());
-        Assert.Null(engines.Fill(new AiQuestion(Copilot, [Price])));
+        Assert.Null(await engines.FillAsync(new AiQuestion(Copilot, [Price]), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void WithoutEngineThereIsNothingEnabledAndNothingAnswered()
+    public async Task WithoutEngineThereIsNothingEnabledAndNothingAnswered()
     {
         using var none = new InstanceAiEngines([]);
 
         Assert.Empty(none.Enabled());
-        Assert.Null(none.Fill(new AiQuestion(Copilot, [Price])));
+        Assert.Null(await none.FillAsync(new AiQuestion(Copilot, [Price]), TestContext.Current.CancellationToken));
     }
 }

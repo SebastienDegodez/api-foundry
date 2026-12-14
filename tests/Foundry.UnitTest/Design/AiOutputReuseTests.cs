@@ -154,13 +154,13 @@ public sealed class AiOutputReuseTests
 
         internal int Writes { get; private set; }
 
-        public WrittenAiOutputs Written(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api)
+        private WrittenAiOutputs Written(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api)
         {
             Reads++;
             return unreadable ? throw new IOException("ai-outputs cannot be read") : WrittenAiOutputs.None();
         }
 
-        public void Update(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change)
+        private void Update(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change)
         {
             Writes++;
             if (unwritable)
@@ -182,7 +182,7 @@ public sealed class AiOutputReuseTests
     /// <summary>A journal that keeps every call, or none.</summary>
     private sealed class Journal(bool keeps) : IAiUsageJournalGateway
     {
-        public bool Record(TeamSpaceId teamSpaceId, AiCalled call) => keeps;
+        private bool Record(TeamSpaceId teamSpaceId, AiCalled call) => keeps;
 
         public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader) => true;
 

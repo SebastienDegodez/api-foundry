@@ -30,14 +30,6 @@ public sealed class SqliteSummedTrafficCounts : ISummedTrafficCountsGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public SummedTrafficCounts? Read(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        using var connection = database.Open();
-        var document = connection.QuerySingleOrDefault<string>(ReadQuery, new { team = teamSpaceId.Value });
-        return document is null ? null : Summed(document);
-    }
-
     public async ValueTask<SummedTrafficCounts?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -45,17 +37,6 @@ public sealed class SqliteSummedTrafficCounts : ISummedTrafficCountsGateway
         var document = (await SqliteStateDatabase.RowsAsync(connection, null, ReadQuery, reader => reader.GetString(0), cancellationToken, ("@team", teamSpaceId.Value)))
             .SingleOrDefault();
         return document is null ? null : Summed(document);
-    }
-
-    public void Write(TeamSpaceId teamSpaceId, SummedTrafficCounts counts)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(counts);
-        var written = Written(counts);
-        using var connection = database.Open();
-        using var transaction = connection.BeginTransaction();
-        SqliteStateDatabase.Write(transaction, WriteQuery, ("@team", teamSpaceId.Value), ("@document", written));
-        transaction.Commit();
     }
 
     public async ValueTask WriteAsync(TeamSpaceId teamSpaceId, SummedTrafficCounts counts, CancellationToken cancellationToken)

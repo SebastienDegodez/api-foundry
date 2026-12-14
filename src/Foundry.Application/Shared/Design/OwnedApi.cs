@@ -51,27 +51,6 @@ public sealed record OwnedApi
         imported.FirstOrDefault(owned => owned.Api == api)?.Owner ?? throw new ImportedApiNotFoundException(api);
 
     /// <summary>The owner of an API when it can be told; none when Microcks does not hold it or does not answer.</summary>
-    public static ApiOwner? KnownOwner(Func<ApiIdentity, ApiOwner> ownerOfImported, ApiIdentity api)
-    {
-        try
-        {
-            return ownerOfImported(api);
-        }
-        catch (Exception unknown) when (unknown is ImportedApiNotFoundException or MicrocksUnavailableException)
-        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
-        {
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Refuses a change of an imported API by a team it does not admit, when Microcks can tell its owner (API ownership
-    /// rule, §11 Isolation). A Microcks that does not answer admits the change: the pull request is checked anyway.
-    /// </summary>
-    public static void RequireChangeOf(TeamSpaceId teamSpaceId, ApiIdentity api, Func<ApiIdentity, ApiOwner> ownerOfImported) =>
-        KnownOwner(ownerOfImported, api)?.RequireChangeBy(teamSpaceId, api);
-
-    /// <summary>The async twin of <see cref="KnownOwner"/>.</summary>
     public static async ValueTask<ApiOwner?> KnownOwnerAsync(Func<ApiIdentity, ValueTask<ApiOwner>> ownerOfImported, ApiIdentity api)
     {
         try
@@ -85,7 +64,10 @@ public sealed record OwnedApi
         }
     }
 
-    /// <summary>The async twin of <see cref="RequireChangeOf(TeamSpaceId, ApiIdentity, Func{ApiIdentity, ApiOwner})"/>.</summary>
+    /// <summary>
+    /// Refuses a change of an imported API by a team it does not admit, when Microcks can tell its owner (API ownership
+    /// rule, §11 Isolation). A Microcks that does not answer admits the change: the pull request is checked anyway.
+    /// </summary>
     public static async ValueTask RequireChangeOfAsync(TeamSpaceId teamSpaceId, ApiIdentity api, Func<ApiIdentity, ValueTask<ApiOwner>> ownerOfImported) =>
         (await KnownOwnerAsync(ownerOfImported, api))?.RequireChangeBy(teamSpaceId, api);
 

@@ -19,10 +19,9 @@ public sealed class RetrieveImportedContractUseCaseTests
             ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
         public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
         /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
-        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 
         public IReadOnlyList<ImportedApi> ImportedApis() => [];
 
@@ -38,10 +37,9 @@ public sealed class RetrieveImportedContractUseCaseTests
             ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
         public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
         /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
-        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 
         public IReadOnlyList<ImportedApi> ImportedApis() => throw new MicrocksUnavailableException();
 

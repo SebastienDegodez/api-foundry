@@ -26,12 +26,6 @@ public sealed class InstanceAiEngines : IAiEngineGateway, IDisposable
 
     public IReadOnlyList<EnabledEngine> Enabled() => [.. engines.SelectMany(engine => engine.Enabled())];
 
-    public AiAnswer? Fill(AiQuestion question)
-    {
-        ArgumentNullException.ThrowIfNull(question);
-        return EngineOf(question)?.Fill(question);
-    }
-
     public ValueTask<AiAnswer?> FillAsync(AiQuestion question, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(question);

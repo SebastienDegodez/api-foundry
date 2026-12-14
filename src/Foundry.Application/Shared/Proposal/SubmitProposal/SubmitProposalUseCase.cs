@@ -36,8 +36,8 @@ public sealed class SubmitProposalUseCase
     }
 
     /// <summary>
-    /// The synchronous entry of the pipeline generation (YPg): it saves with <see cref="IUnitOfWork.Commit"/> and follows
-    /// with the synchronous rule. <see cref="HandleAsync"/> is the one of every other caller.
+    /// The synchronous entry behind the synchronous port IProposalSubmissions.Submit (it goes with YDe7): it saves with
+    /// <see cref="IUnitOfWork.Commit"/> and follows with the synchronous rule. <see cref="HandleAsync"/> is the one of every caller.
     /// </summary>
     public void Handle(SubmitProposalCommand command)
     {

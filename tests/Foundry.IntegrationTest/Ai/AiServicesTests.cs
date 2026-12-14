@@ -106,7 +106,7 @@ public sealed class AiServicesTests : IDisposable
     }
 
     [Fact]
-    public void TheJournalIsKeptUnderTheDecisionsDirectoryAndTheTeamsChoiceIsReadFromItsFolder()
+    public async Task TheJournalIsKeptUnderTheDecisionsDirectoryAndTheTeamsChoiceIsReadFromItsFolder()
     {
         var teamSpaces = Path.Combine(directory, "team-spaces");
         Directory.CreateDirectory(Path.Combine(teamSpaces, "payments-team", ".foundry"));
@@ -120,14 +120,14 @@ public sealed class AiServicesTests : IDisposable
 
         var journal = provider.GetRequiredService<IAiUsageJournalGateway>();
 
-        Assert.True(journal.Record(payments, new AiCalled(new AiProvider("openai"), "gpt-4o-mini", "gap-filling", "POST /pastry", new AiScore(1, 1))));
+        Assert.True(await journal.RecordAsync(payments, new AiCalled(new AiProvider("openai"), "gpt-4o-mini", "gap-filling", "POST /pastry", new AiScore(1, 1)), TestContext.Current.CancellationToken));
         Assert.True(File.Exists(Path.Combine(directory, "decisions", "payments-team", "ai-calls.jsonl")));
         Assert.Equal([payments], journal.TeamSpaces());
         Assert.Equal(new AiProvider("openai"), provider.GetRequiredService<ITeamAiChoicesGateway>().AiProviderOf(payments));
     }
 
     [Fact]
-    public void TheAiOutputsAreKeptUnderTheDecisionsDirectory()
+    public async Task TheAiOutputsAreKeptUnderTheDecisionsDirectory()
     {
         using var provider = Provider(new Dictionary<string, string?> { ["foundry:decisions:directory"] = Path.Combine(directory, "decisions") });
         var api = ApiIdentity.Of("API Pastry", "2.0");
@@ -136,9 +136,9 @@ public sealed class AiServicesTests : IDisposable
             new OperationPrint(new OperationKey("POST /pastry"), new string('a', 64)),
             new Dictionary<ValuePath, GapAnswer> { [new ValuePath("request.body.price")] = new("12.50", ValueOrigin.SuggestedBy(new AiProvider("openai"), "gpt-4o-mini")) });
 
-        outputs.Update(new TeamSpaceId("payments-team"), new AiProvider("openai"), api, _ => new WrittenAiOutputs([operation]));
+        await outputs.UpdateAsync(new TeamSpaceId("payments-team"), new AiProvider("openai"), api, _ => new WrittenAiOutputs([operation]), TestContext.Current.CancellationToken);
 
-        Assert.Single(outputs.Written(new TeamSpaceId("payments-team"), new AiProvider("openai"), api).Operations);
+        Assert.Single((await outputs.WrittenAsync(new TeamSpaceId("payments-team"), new AiProvider("openai"), api, TestContext.Current.CancellationToken)).Operations);
         Assert.Single(Directory.GetFiles(Path.Combine(directory, "decisions", "payments-team", "ai-outputs")));
     }
 
