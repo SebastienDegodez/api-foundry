@@ -109,6 +109,6 @@ internal static class StateStorageChecks
             new DivergenceStamp(new Decider("Inès"), hour));
         var journal = new SqliteDivergenceDecisionJournal(database);
         Assert.That(await journal.RecordAsync(team, decided, 10, held => held.Count == 0, SpikeToken.Token) && !await journal.RecordAsync(team, decided, 10, held => held.Count == 0, SpikeToken.Token)
-            && journal.Decisions(team, 10).SequenceEqual([decided]), "the SQLite journal did not keep the divergence decision once");
+            && (await journal.DecisionsAsync(team, 10, SpikeToken.Token)).SequenceEqual([decided]), "the SQLite journal did not keep the divergence decision once");
     }
 }

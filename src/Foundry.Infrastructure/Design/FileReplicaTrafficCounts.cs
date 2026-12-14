@@ -122,21 +122,7 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
 
     private string FileOf(TeamSpaceId teamSpaceId, string replica) => Path.Combine(FolderOf(teamSpaceId), replica + Extension);
 
-    /// <summary>The counts of that file of the team space, from memory while its fingerprint holds; none without a file or one it cannot read.</summary>
-    private ReplicaTrafficCounts? Read(TeamSpaceId teamSpaceId, string file)
-    {
-        StoreFiles.RefuseLinks(file);
-        var fingerprint = DocumentFingerprint.Of(file);
-        if (fingerprint is null)
-        {
-            return null;
-        }
-
-        var known = Fresh(file, fingerprint) ?? Keep(file, new KeptCounts(fingerprint, Parsed(file)));
-        return Recalled(teamSpaceId, file, known.Counts);
-    }
-
-    /// <summary>The asynchronous form of <see cref="Read(TeamSpaceId, string)"/>: the same memory, the document read asynchronously.</summary>
+    /// <summary>The counts of that file of the team space, from memory while its fingerprint holds, the document read asynchronously; none without a file or one it cannot read.</summary>
     private async Task<ReplicaTrafficCounts?> ReadAsync(TeamSpaceId teamSpaceId, string file, CancellationToken cancellationToken)
     {
         StoreFiles.RefuseLinks(file);
@@ -160,21 +146,7 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
         return counts;
     }
 
-    private StoredReplicaCounts? Parsed(string file)
-    {
-        try
-        {
-            return Decoded(File.ReadAllBytes(file));
-        }
-        catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
-        {
-            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
-            skipped($"Ignored the unreadable traffic counts {file}: {unreadable.Message}");
-            return null;
-        }
-    }
-
-    /// <summary>The asynchronous form of <see cref="Parsed"/>: the same document, read asynchronously; a cancelled read is not a document it cannot read.</summary>
+    /// <summary>The document of the file, read asynchronously; a cancelled read is not a document it cannot read.</summary>
     private async Task<StoredReplicaCounts?> ParsedAsync(string file, CancellationToken cancellationToken)
     {
         try

@@ -210,7 +210,7 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
             .OfAsync(PaymentsTeam, TestContext.Current.CancellationToken)).RulesetOf(PaymentsTeam);
         var audit = new AuditContractUseCase(new YamlContractOutlines(), ruleset)
             .Audit(new ContractOrigin(SourceKind.Microcks, "acme-payments-2.3.0.yaml"), File.ReadAllText(Contract("acme-payments-2.3.0-audited.yaml")));
-        new FileContractAudits(decisions).Replace(PaymentsTeam, SourceKind.Microcks, null, [new ContractAudited(audit, Pass)]);
+        await new FileContractAudits(decisions).ReplaceAsync(PaymentsTeam, SourceKind.Microcks, null, [new ContractAudited(audit, Pass)], TestContext.Current.CancellationToken);
     }
 
     /// <summary>Every text the space of payments-team holds: its files as written, and the texts of its JSON documents unescaped.</summary>

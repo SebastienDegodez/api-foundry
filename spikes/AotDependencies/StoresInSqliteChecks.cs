@@ -64,7 +64,7 @@ internal static class StoresInSqliteChecks
             var decided = new PathPatternDecided(new PathConfirmation(PathPattern.Parse("/payments/{paymentId}", NamingOrigin.Person())),
                 new PathDecisionStamp(new Decider("Inès"), DateTimeOffset.UnixEpoch));
             await new SqlitePathDecisionJournal(database).RecordAsync(team, decided, SpikeToken.Token);
-            Assert.That(new SqlitePathDecisionJournal(database).Decisions(team) is [{ Decision: PathConfirmation confirmed }] && confirmed.Pattern.Text() == "/payments/{paymentId}",
+            Assert.That(await new SqlitePathDecisionJournal(database).DecisionsAsync(team, SpikeToken.Token) is [{ Decision: PathConfirmation confirmed }] && confirmed.Pattern.Text() == "/payments/{paymentId}",
                 "the SQLite journal did not give the path decision back");
 
             var outline = new YamlContractOutlines().Outline("openapi: 3.0.3\ninfo:\n  title: acme-payments\n  version: '2.3.0'\npaths:\n  /payments:\n"

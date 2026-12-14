@@ -25,7 +25,7 @@ internal sealed class FollowUpDoubles :
     }
 
     public ValueTask<IReadOnlyList<PathPatternDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Decisions(teamSpaceId));
+        ValueTask.FromResult<IReadOnlyList<PathPatternDecided>>([.. paths.GetValueOrDefault(teamSpaceId) ?? []]);
 
     public ValueTask<DivergenceHandling> HandlingOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         ValueTask.FromResult(
@@ -58,8 +58,6 @@ internal sealed class FollowUpDoubles :
     public override DateTimeOffset GetUtcNow() => now = now.AddMinutes(1);
 
     public void Record(TeamSpaceId teamSpaceId, PathPatternDecided decided) => Of(paths, teamSpaceId).Add(decided);
-
-    public IReadOnlyList<PathPatternDecided> Decisions(TeamSpaceId teamSpaceId) => [.. paths.GetValueOrDefault(teamSpaceId) ?? []];
 
     private MicrocksService? ServiceOf(ApiIdentity api) =>
         services.TryGetValue(api, out var identifier)
