@@ -16,11 +16,11 @@ public sealed class AuditCommandTests : IDisposable
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-audit-command-").FullName;
 
     [Fact]
-    public void The_audit_of_Order_API_prints_its_four_findings_writes_their_SARIF_report_and_exits_two()
+    public async Task The_audit_of_Order_API_prints_its_four_findings_writes_their_SARIF_report_and_exits_two()
     {
         var sarif = Path.Combine(directory, "order-api.sarif");
 
-        var run = CliRun.Of("audit", "--contract", OrderApi, "--sarif", sarif);
+        var run = await CliRun.Of("audit", "--contract", OrderApi, "--sarif", sarif);
 
         Assert.True(run.ExitCode == 2, run.Errors);
         Assert.Equal(
@@ -41,11 +41,11 @@ public sealed class AuditCommandTests : IDisposable
     }
 
     [Fact]
-    public void A_contract_without_defect_gives_an_empty_report_and_exits_zero_in_French()
+    public async Task A_contract_without_defect_gives_an_empty_report_and_exits_zero_in_French()
     {
         var sarif = Path.Combine(directory, "payment-api.sarif");
 
-        var run = CliRun.In(CliRun.French, "audit", "--contract", PaymentApi, "--sarif", sarif);
+        var run = await CliRun.In(CliRun.French, "audit", "--contract", PaymentApi, "--sarif", sarif);
 
         Assert.True(run.ExitCode == 0, run.Errors);
         Assert.Contains("0 constats : 0 erreurs, 0 avertissements", run.Output, StringComparison.Ordinal);
@@ -54,10 +54,10 @@ public sealed class AuditCommandTests : IDisposable
 
     // contract-audit.feature S16 (#616 AC-01), on the contract file: the 404 a resource named in the path makes expected
     [Fact]
-    public void The_audit_names_the_expected_error_the_contract_does_not_declare_as_a_warning()
+    public async Task The_audit_names_the_expected_error_the_contract_does_not_declare_as_a_warning()
     {
-        var english = CliRun.Of("audit", "--contract", CustomerAccounts);
-        var french = CliRun.In(CliRun.French, "audit", "--contract", CustomerAccounts);
+        var english = await CliRun.Of("audit", "--contract", CustomerAccounts);
+        var french = await CliRun.In(CliRun.French, "audit", "--contract", CustomerAccounts);
 
         Assert.True(english.ExitCode == 0, english.Errors);
         Assert.Contains("warning audit.expected-errors v1 GET /customers/by-siren/{siren}:8: 404 expected, not declared", english.Output, StringComparison.Ordinal);
@@ -66,35 +66,35 @@ public sealed class AuditCommandTests : IDisposable
     }
 
     [Fact]
-    public void A_file_that_is_not_an_OpenAPI_3_contract_exits_one()
+    public async Task A_file_that_is_not_an_OpenAPI_3_contract_exits_one()
     {
         var swagger = Path.Combine(directory, "swagger.yaml");
         File.WriteAllText(swagger, "swagger: '2.0'\n");
 
-        var run = CliRun.Of("audit", "--contract", swagger);
+        var run = await CliRun.Of("audit", "--contract", swagger);
 
         Assert.Equal(1, run.ExitCode);
         Assert.Equal("the contract is not an OpenAPI 3.x document in YAML or JSON\n", run.Errors);
     }
 
     [Fact]
-    public void A_contract_refused_before_being_read_says_why_instead_of_not_OpenAPI()
+    public async Task A_contract_refused_before_being_read_says_why_instead_of_not_OpenAPI()
     {
         var twice = Path.Combine(directory, "twice.yaml");
         File.WriteAllText(twice, "openapi: 3.0.3\ninfo: {title: Twice, version: '1'}\npaths:\n  /a:\n    get: {}\n    get: {}\n");
 
-        var run = CliRun.In(CliRun.French, "audit", "--contract", twice);
+        var run = await CliRun.In(CliRun.French, "audit", "--contract", twice);
 
         Assert.Equal(1, run.ExitCode);
         Assert.Equal("le contrat est refusé avant d'être lu : il écrit deux fois la même clé dans un même objet (hors exemple)\n", run.Errors);
     }
 
     [Fact]
-    public void A_contract_that_cannot_be_read_writes_no_report()
+    public async Task A_contract_that_cannot_be_read_writes_no_report()
     {
         var sarif = Path.Combine(directory, "none.sarif");
 
-        var run = CliRun.Of("audit", "--contract", "missing.yaml", "--sarif", sarif);
+        var run = await CliRun.Of("audit", "--contract", "missing.yaml", "--sarif", sarif);
 
         Assert.Equal(1, run.ExitCode);
         Assert.Equal("file not readable or not writable: missing.yaml\n", run.Errors);
@@ -102,11 +102,11 @@ public sealed class AuditCommandTests : IDisposable
     }
 
     [Fact]
-    public void A_report_that_cannot_be_written_is_a_file_error_after_the_findings_are_printed()
+    public async Task A_report_that_cannot_be_written_is_a_file_error_after_the_findings_are_printed()
     {
         var sarif = Path.Combine(directory, "missing-folder", "order-api.sarif");
 
-        var run = CliRun.Of("audit", "--contract", OrderApi, "--sarif", sarif);
+        var run = await CliRun.Of("audit", "--contract", OrderApi, "--sarif", sarif);
 
         Assert.Equal(1, run.ExitCode);
         Assert.Contains("4 findings: 2 errors, 2 warnings", run.Output, StringComparison.Ordinal);
@@ -114,12 +114,12 @@ public sealed class AuditCommandTests : IDisposable
     }
 
     [Fact]
-    public void A_contract_outside_the_working_directory_is_located_by_its_file_URI()
+    public async Task A_contract_outside_the_working_directory_is_located_by_its_file_URI()
     {
         var sarif = Path.Combine(directory, "outside.sarif");
         var contract = Path.GetFullPath(OrderApi, CliRun.Workspace);
 
-        var run = CliRun.In(directory, CliRun.English, "audit", "--contract", contract, "--sarif", sarif);
+        var run = await CliRun.In(directory, CliRun.English, "audit", "--contract", contract, "--sarif", sarif);
 
         Assert.True(run.ExitCode == 2, run.Errors);
         var uri = JsonDocument.Parse(File.ReadAllText(sarif)).RootElement.GetProperty("runs")[0].GetProperty("results")[0]
@@ -128,11 +128,11 @@ public sealed class AuditCommandTests : IDisposable
     }
 
     [Fact]
-    public void The_language_option_wins_over_LANG_and_the_report_stays_in_English()
+    public async Task The_language_option_wins_over_LANG_and_the_report_stays_in_English()
     {
         var sarif = Path.Combine(directory, "language.sarif");
 
-        var run = CliRun.In(CliRun.English, "audit", "--contract", OrderApi, "--language", "fr", "--sarif", sarif);
+        var run = await CliRun.In(CliRun.English, "audit", "--contract", OrderApi, "--language", "fr", "--sarif", sarif);
 
         Assert.Contains("4 constats : 2 erreurs, 2 avertissements", run.Output, StringComparison.Ordinal);
         Assert.Contains("Unresolved reference", File.ReadAllText(sarif), StringComparison.Ordinal);

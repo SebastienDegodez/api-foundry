@@ -18,9 +18,9 @@ public sealed class InstanceCommandLineTests
 
     [Theory]
     [MemberData(nameof(UsageErrors))]
-    public void A_command_line_the_command_line_does_not_accept_ends_with_the_usage_code(string usage, string[] arguments, string message)
+    public async Task A_command_line_the_command_line_does_not_accept_ends_with_the_usage_code(string usage, string[] arguments, string message)
     {
-        var run = CliRun.Of(arguments);
+        var run = await CliRun.Of(arguments);
 
         Assert.True(run.ExitCode == 64, usage + ": " + run.Errors);
         Assert.Contains(message, run.Errors, StringComparison.Ordinal);
@@ -39,9 +39,9 @@ public sealed class InstanceCommandLineTests
     // Checked before the proposal is read and before the instance is called: none runs.
     [Theory]
     [MemberData(nameof(InvalidAddresses))]
-    public void An_invalid_address_is_a_usage_error_checked_first(string which, string address)
+    public async Task An_invalid_address_is_a_usage_error_checked_first(string which, string address)
     {
-        var run = CliRun.Of("review", "list", "--proposal", "p-1", "--foundry-url", address);
+        var run = await CliRun.Of("review", "list", "--proposal", "p-1", "--foundry-url", address);
 
         Assert.True(run.ExitCode == 64, which + ": " + run.Errors);
         Assert.Equal("--foundry-url needs an absolute http or https address, not: " + address + "\n", run.Errors);
@@ -55,9 +55,9 @@ public sealed class InstanceCommandLineTests
     [InlineData("workflows")]
     [InlineData("correction")]
     [InlineData("pr")]
-    public void Help_ends_with_zero(string command)
+    public async Task Help_ends_with_zero(string command)
     {
-        var run = CliRun.Of([.. command.Split(' '), "--help"]);
+        var run = await CliRun.Of([.. command.Split(' '), "--help"]);
 
         Assert.True(run.ExitCode == 0, run.Errors);
         Assert.StartsWith("Usage: foundry " + command + " ", run.Output, StringComparison.Ordinal);
@@ -65,20 +65,20 @@ public sealed class InstanceCommandLineTests
     }
 
     [Fact]
-    public void The_help_asked_of_the_root_wins_over_the_one_of_its_command_and_a_version_over_nothing()
+    public async Task The_help_asked_of_the_root_wins_over_the_one_of_its_command_and_a_version_over_nothing()
     {
-        var root = CliRun.Of("--help", "review", "list", "--version");
-        var version = CliRun.Of("review", "--version", "list", "--help");
+        var root = await CliRun.Of("--help", "review", "list", "--version");
+        var version = await CliRun.Of("review", "--version", "list", "--help");
 
         Assert.StartsWith("Usage: foundry [-hV] [COMMAND]\n", root.Output, StringComparison.Ordinal);
         Assert.Equal((0, string.Empty, string.Empty), (version.ExitCode, version.Output, version.Errors));
     }
 
     [Fact]
-    public void The_commands_of_review_are_listed_by_name_and_named_in_the_order_they_are_declared()
+    public async Task The_commands_of_review_are_listed_by_name_and_named_in_the_order_they_are_declared()
     {
-        var help = CliRun.Of("review", "--help");
-        var missing = CliRun.Of("review");
+        var help = await CliRun.Of("review", "--help");
+        var missing = await CliRun.Of("review");
 
         Assert.Contains("Commands:\n  accept    Accept an item.\n  approve   Approve", help.Output, StringComparison.Ordinal);
         Assert.StartsWith("Missing command: list, accept, correct, reject, approve, download, describe or preview\n", missing.Errors, StringComparison.Ordinal);
@@ -95,9 +95,9 @@ public sealed class InstanceCommandLineTests
 
     [Theory]
     [MemberData(nameof(NumbersAreReadAsJavaReadsThem))]
-    public void An_item_that_is_no_int_is_refused_with_the_usage_of_its_command(string[] arguments, string reason)
+    public async Task An_item_that_is_no_int_is_refused_with_the_usage_of_its_command(string[] arguments, string reason)
     {
-        var run = CliRun.Of(arguments);
+        var run = await CliRun.Of(arguments);
 
         Assert.True(run.ExitCode == 64, run.Errors);
         Assert.StartsWith(reason + "\nUsage: foundry review accept [-hV] [--foundry-url=<url>] --item=<number>\n", run.Errors, StringComparison.Ordinal);
@@ -106,20 +106,20 @@ public sealed class InstanceCommandLineTests
     [Theory]
     [InlineData("010")]
     [InlineData("+5")]
-    public void An_item_written_with_a_sign_or_a_leading_zero_is_a_number(string item)
+    public async Task An_item_written_with_a_sign_or_a_leading_zero_is_a_number(string item)
     {
-        var run = CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = "http://127.0.0.1:9" }, "review", "accept", "--proposal", "p", "--item", item);
+        var run = await CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = "http://127.0.0.1:9" }, "review", "accept", "--proposal", "p", "--item", item);
 
         Assert.Equal("Foundry unreachable at http://127.0.0.1:9\n", run.Errors);
         Assert.Equal(1, run.ExitCode);
     }
 
     [Fact]
-    public void A_flag_takes_true_or_false_and_is_refused_twice()
+    public async Task A_flag_takes_true_or_false_and_is_refused_twice()
     {
-        var off = CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = "http://127.0.0.1:9" }, "correction", "--contract", "c", "--open=false");
-        var bad = CliRun.Of("correction", "--contract", "c", "--open=x");
-        var twice = CliRun.Of("correction", "--contract", "c", "--open", "--open");
+        var off = await CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = "http://127.0.0.1:9" }, "correction", "--contract", "c", "--open=false");
+        var bad = await CliRun.Of("correction", "--contract", "c", "--open=x");
+        var twice = await CliRun.Of("correction", "--contract", "c", "--open", "--open");
 
         Assert.Equal("Foundry unreachable at http://127.0.0.1:9\n", off.Errors);
         Assert.StartsWith("Invalid value for option '--open': 'x' is not a boolean\nUsage: foundry correction [-hV] [--open] --contract=<key>", bad.Errors, StringComparison.Ordinal);
@@ -140,9 +140,9 @@ public sealed class InstanceCommandLineTests
 
     [Theory]
     [MemberData(nameof(RefusalsOfTheCommandThatRefuses))]
-    public void The_refusal_comes_with_the_usage_of_the_command_that_refuses(string[] arguments, string reason, string usage)
+    public async Task The_refusal_comes_with_the_usage_of_the_command_that_refuses(string[] arguments, string reason, string usage)
     {
-        var run = CliRun.Of(arguments);
+        var run = await CliRun.Of(arguments);
 
         Assert.Equal(64, run.ExitCode);
         Assert.StartsWith(reason + "\n" + usage, run.Errors, StringComparison.Ordinal);
