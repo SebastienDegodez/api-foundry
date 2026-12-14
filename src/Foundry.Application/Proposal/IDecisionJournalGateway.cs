@@ -14,4 +14,10 @@ public interface IDecisionJournalGateway
 
     /// <summary>The decisions the team space's journal holds, in the order they were kept.</summary>
     IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId);
+
+    /// <summary>The asynchronous form of <see cref="Record"/>.</summary>
+    ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken);
+
+    /// <summary>The asynchronous form of <see cref="Decisions"/>.</summary>
+    ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

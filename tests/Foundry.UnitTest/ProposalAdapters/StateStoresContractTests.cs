@@ -294,6 +294,39 @@ public abstract class StateStoresContractTests : IDisposable
         Assert.Equal([accepted, rejected], Start().Journal.Decisions(Payments));
     }
 
+    [Fact]
+    public async Task Decisions_are_kept_and_read_asynchronously_in_the_order_they_were_kept_by_their_team_space_only()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var stores = Start();
+        Assert.Empty(await stores.Journal.DecisionsAsync(Payments, token));
+        var accepted = Decided("nominal", Verdict.Accepted(), Noon);
+        var rejected = Decided("boundary", Verdict.Rejected(new DecisionReason("montant « hors plage »")), Noon.AddMinutes(1));
+        await stores.Journal.RecordAsync(Payments, accepted, token);
+        await stores.Journal.RecordAsync(Claims, Decided("other", Verdict.Accepted(), Noon), token);
+        await stores.Journal.RecordAsync(Payments, rejected, token);
+
+        Assert.Equal([accepted, rejected], await Start().Journal.DecisionsAsync(Payments, token));
+        Assert.Equal(Start().Journal.Decisions(Payments), await Start().Journal.DecisionsAsync(Payments, token));
+    }
+
+    [Fact]
+    public async Task Forgetting_asynchronously_removes_the_proposals_of_that_team_space_submitted_strictly_before_and_keeps_the_others()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var stores = Start();
+        Assert.Empty(await stores.Kept.TeamSpacesAsync(token));
+        SubmitAt(stores, "before", Noon.AddSeconds(-1));
+        SubmitAt(stores, "at", Noon);
+        SubmitAt(stores, "claims-before", Noon.AddDays(-1), Claims);
+
+        await stores.Kept.ForgetSubmittedBeforeAsync(Payments, Noon, token);
+
+        Assert.Equal(["at"], IdsIn(stores, Payments));
+        Assert.Equal(["claims-before"], IdsIn(stores, Claims));
+        Assert.Equal([Claims, Payments], await stores.Kept.TeamSpacesAsync(token));
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();

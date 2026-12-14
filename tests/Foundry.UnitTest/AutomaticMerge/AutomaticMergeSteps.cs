@@ -405,6 +405,15 @@ public sealed class AutomaticMergeSteps
         }
 
         public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => journal.Decisions(teamSpaceId);
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, decided);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Decisions(teamSpaceId));
     }
 
     /// <summary>

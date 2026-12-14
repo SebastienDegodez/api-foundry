@@ -41,6 +41,12 @@ public sealed class ContractChangeTraceTests
         public void Record(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered) => throw new InvalidOperationException(failure);
 
         public IReadOnlyList<ContractChangeDelivered> Deliveries(TeamSpaceId teamSpaceId) => [];
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered, CancellationToken cancellationToken) =>
+            ValueTask.FromException(new InvalidOperationException(failure));
+
+        public ValueTask<IReadOnlyList<ContractChangeDelivered>> DeliveriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ContractChangeDelivered>>([]);
     }
 
     private sealed class RecordedWarnings : IContractChangeLog

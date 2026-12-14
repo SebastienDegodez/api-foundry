@@ -174,6 +174,15 @@ public sealed class OpenPullRequestTests
         }
 
         public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => [];
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, decided);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ProposalItemDecided>>([]);
     }
 
     private sealed class FullDeliveries : IDeliveredExamplesJournalGateway
@@ -186,6 +195,21 @@ public sealed class OpenPullRequestTests
         public ExampleDeliveries Journal(TeamSpaceId teamSpaceId) => new([], []);
 
         public IReadOnlyList<TeamSpaceId> TeamSpaces() => [];
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, opened);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(false);
+
+        public ValueTask<ExampleDeliveries> JournalAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(new ExampleDeliveries([], []));
+
+        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<TeamSpaceId>>([]);
     }
 
     private sealed class PinningForge : IPullRequestForgeGateway

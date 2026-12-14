@@ -37,6 +37,24 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
     }
 
     [Fact]
+    public async Task AnOpeningAndItsSettlementAreKeptAsynchronouslyAndAPullRequestSettlesOnce()
+    {
+        var token = TestContext.Current.CancellationToken;
+        Assert.Empty(await Journal().TeamSpacesAsync(token));
+        var opened = Opened("482", "Claire", [OriginKind.Contract]);
+        await Journal().RecordAsync(Payments, opened, token);
+        File.AppendAllText(FileOf(Payments), "{torn\n");
+
+        Assert.True(await Journal().SettleAsync(Payments, Settled(Address, PullRequestState.Merged), token));
+        Assert.False(await Journal().SettleAsync(Payments, Settled(Address, PullRequestState.Closed), token));
+
+        Assert.Equal([new ExampleDelivery(opened, PullRequestState.Merged)], (await Journal().JournalAsync(Payments, token)).Entries());
+        Assert.Empty((await Journal().JournalAsync(new TeamSpaceId("claims-team"), token)).Entries());
+        Assert.Equal([Payments], await Journal().TeamSpacesAsync(token));
+        Assert.Contains(skipped, told => told.Contains("unreadable", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void APullRequestSettlesOnceEvenWhenTwoReplicasSettleItAtOnce()
     {
         Journal().Record(Payments, Opened("482", "Claire", []));

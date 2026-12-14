@@ -285,6 +285,8 @@ public sealed class DeliveryPreviewSteps
             packed.AddRange(files.Paths());
             return [];
         }
+
+        public ValueTask<byte[]> PackAsync(ProposedFiles files, CancellationToken cancellationToken) => ValueTask.FromResult(Pack(files));
     }
 
     private sealed class French : IPullRequestLanguagesGateway

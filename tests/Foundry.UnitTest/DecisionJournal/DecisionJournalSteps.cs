@@ -179,5 +179,7 @@ public sealed class DecisionJournalSteps
     private sealed class JoiningArchiveWriter : IArchiveWriterGateway
     {
         public byte[] Pack(ProposedFiles files) => Encoding.UTF8.GetBytes(string.Join("\n", files.Select(file => file.Content)));
+
+        public ValueTask<byte[]> PackAsync(ProposedFiles files, CancellationToken cancellationToken) => ValueTask.FromResult(Pack(files));
     }
 }

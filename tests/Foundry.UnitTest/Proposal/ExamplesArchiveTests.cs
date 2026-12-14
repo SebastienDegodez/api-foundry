@@ -64,5 +64,7 @@ public sealed class ExamplesArchiveTests
     private sealed class NothingPacked : IArchiveWriterGateway
     {
         public byte[] Pack(ProposedFiles files) => throw new InvalidOperationException("nothing is packed for an absent proposal");
+
+        public ValueTask<byte[]> PackAsync(ProposedFiles files, CancellationToken cancellationToken) => ValueTask.FromException<byte[]>(new InvalidOperationException("nothing is packed for an absent proposal"));
     }
 }

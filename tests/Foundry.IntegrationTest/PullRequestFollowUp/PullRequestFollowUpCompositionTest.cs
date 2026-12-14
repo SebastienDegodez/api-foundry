@@ -90,6 +90,14 @@ public sealed class PullRequestFollowUpCompositionTest
         public ExampleDeliveries Journal(TeamSpaceId teamSpaceId) => throw new NotSupportedException();
 
         public IReadOnlyList<TeamSpaceId> TeamSpaces() => throw new NotSupportedException();
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask<ExampleDeliveries> JournalAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class NoForge : IPullRequestMergesGateway

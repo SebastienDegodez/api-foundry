@@ -75,6 +75,23 @@ public sealed class FileDecisionJournalTests : IDisposable
     }
 
     [Fact]
+    public async Task TheDecisionsAreKeptAndReadBackAsynchronouslyAndATornLineOrAnUnknownDecisionIsSkippedAndReported()
+    {
+        var token = TestContext.Current.CancellationToken;
+        Assert.Empty(await Journal().DecisionsAsync(Payments, token));
+        await Journal().RecordAsync(Payments, Decided("nominal-1", Verdict.Accepted(), Noon), token);
+        File.AppendAllText(Path.Combine(directory, "payments-team", "decisions.jsonl"),
+            """{"proposalId":"proposal-1","operation":"GET /orders/{id}","itemName":"nominal-2","decision":"ESCALATED","reason":"","reviewer":"Nadia","decidedAt":"2026-12-06T12:00:00Z"}""" + "\n{\"proposalId\":\"pro");
+        await Journal().RecordAsync(Payments, Decided("nominal-3", Verdict.Accepted(), Noon.AddMinutes(1)), token);
+
+        var decisions = await Journal().DecisionsAsync(Payments, token);
+
+        Assert.Equal([Decided("nominal-1", Verdict.Accepted(), Noon), Decided("nominal-3", Verdict.Accepted(), Noon.AddMinutes(1))], decisions);
+        Assert.Equal(2, skipped.Count);
+        Assert.Empty(await Journal().DecisionsAsync(Claims, token));
+    }
+
+    [Fact]
     public void ConcurrentRecordsKeepEveryLineWhole()
     {
         Parallel.For(0, 50, index => Journal().Record(Payments, Decided("nominal-" + index, Verdict.Accepted(), Noon)));

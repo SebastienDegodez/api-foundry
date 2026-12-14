@@ -24,4 +24,13 @@ internal sealed class InMemoryDecisionJournal : IDecisionJournalGateway
 
     public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) =>
         journals.TryGetValue(teamSpaceId, out var journal) ? [.. journal] : [];
+
+    public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
+    {
+        Record(teamSpaceId, decided);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Decisions(teamSpaceId));
 }

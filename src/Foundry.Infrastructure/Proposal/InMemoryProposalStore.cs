@@ -77,6 +77,14 @@ public sealed class InMemoryProposalStore(TimeProvider? time = null) : IProposal
         }
     }
 
+    public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
+
+    public ValueTask ForgetSubmittedBeforeAsync(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept, CancellationToken cancellationToken)
+    {
+        ForgetSubmittedBefore(teamSpaceId, oldestKept);
+        return ValueTask.CompletedTask;
+    }
+
     private static TeamSpaceId TeamSpaceOf(Domain.Proposal.Proposal proposal) =>
         new(StoredProposal.Of(proposal, DateTimeOffset.UnixEpoch).TeamSpace);
 

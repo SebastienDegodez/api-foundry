@@ -206,17 +206,34 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
     /// </summary>
     public void ForgetSubmittedBefore(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept)
     {
+        foreach (var document in ExpirableDocuments(teamSpaceId))
+        {
+            ForgetIfExpired(document, oldestKept);
+        }
+    }
+
+    /// <summary>The asynchronous form of <see cref="ForgetSubmittedBefore"/>: the locks and the reads are waited for asynchronously.</summary>
+    public async ValueTask ForgetSubmittedBeforeAsync(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept, CancellationToken cancellationToken)
+    {
+        foreach (var document in ExpirableDocuments(teamSpaceId))
+        {
+            await ForgetIfExpiredAsync(document, oldestKept, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
+
+    /// <summary>The documents of the team space a forget looks at, in ordinal order; none when its folders are missing or a link.</summary>
+    private List<string> ExpirableDocuments(TeamSpaceId teamSpaceId)
+    {
         var team = Path.Combine(directory, teamSpaceId.Value);
         var proposals = Path.Combine(team, ProposalsFolder);
         if (!Directory.Exists(proposals) || IsLink(directory) || IsLink(team) || IsLink(proposals))
         {
-            return;
+            return [];
         }
 
-        foreach (var document in Directory.EnumerateFiles(proposals, "*" + Suffix).Order(StringComparer.Ordinal).ToList())
-        {
-            ForgetIfExpired(document, oldestKept);
-        }
+        return [.. Directory.EnumerateFiles(proposals, "*" + Suffix).Order(StringComparer.Ordinal)];
     }
 
     /// <summary>
@@ -259,6 +276,54 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         {
             gate.Release();
         }
+    }
+
+    private async Task ForgetIfExpiredAsync(string document, DateTimeOffset oldestKept, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ForgetUnderLockAsync(document, oldestKept, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception failed) when (!IsFatal(failed) && failed is not OperationCanceledException)
+        {
+            skipped(Printable.Of($"Did not forget the proposal {document}: {failed.Message}"));
+        }
+    }
+
+    private async Task ForgetUnderLockAsync(string document, DateTimeOffset oldestKept, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(document) || IsLinked(document))
+        {
+            return; // gone already, or a link: no lock file is created for it
+        }
+
+        var gate = StoreFiles.InProcess(document);
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var exclusive = await ExclusiveAsync(document + ".lock", cancellationToken).ConfigureAwait(false);
+            if (await SubmittedAtAsync(document, cancellationToken).ConfigureAwait(false) is { } submitted && submitted < oldestKept)
+            {
+                File.Delete(document);
+                StoreFiles.Forget(document);
+            }
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>The asynchronous form of <see cref="SubmittedAt"/>.</summary>
+    private async Task<DateTimeOffset?> SubmittedAtAsync(string document, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(document) || IsLinked(document))
+        {
+            return null;
+        }
+
+        var stored = Parsed(document, await ReadAsync(document, cancellationToken).ConfigureAwait(false));
+        return stored is null ? File.GetLastWriteTimeUtc(document) : stored.Submitted();
     }
 
     /// <summary>

@@ -179,6 +179,22 @@ public sealed class SqliteProposalStore : IProposalRepository, IKeptProposalsGat
             new { team = teamSpaceId.Value, oldest = oldestKept.UtcTicks });
     }
 
+    public async ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var names = await SqliteStateDatabase.RowsAsync(connection, null, "SELECT DISTINCT team_space FROM proposals ORDER BY team_space",
+            reader => reader.GetString(0), cancellationToken).ConfigureAwait(false);
+        return [.. names.Select(name => new TeamSpaceId(name))];
+    }
+
+    public async ValueTask ForgetSubmittedBeforeAsync(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await SqliteStateDatabase.ExecuteAsync(connection, "DELETE FROM proposals WHERE team_space = @team AND submitted_at < @oldest",
+            cancellationToken, ("@team", teamSpaceId.Value), ("@oldest", oldestKept.UtcTicks)).ConfigureAwait(false);
+    }
+
     private Loaded? Load(string? document)
     {
         var stored = document is null ? null : Parsed(document);

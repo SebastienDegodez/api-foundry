@@ -39,14 +39,35 @@ public sealed class FileDecisionJournal : IDecisionJournalGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(decided);
-        journal.Append(teamSpaceId, JsonSerializer.SerializeToUtf8Bytes(JournalLine.Of(decided), JournalLineJson.Lines.JournalLine));
+        journal.Append(teamSpaceId, LineOf(decided));
+    }
+
+    public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(decided);
+        await journal.AppendAsync(teamSpaceId, LineOf(decided), cancellationToken);
     }
 
     public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
-        return [.. journal.Lines(teamSpaceId).Select(line => Decided(teamSpaceId, line)).OfType<ProposalItemDecided>()];
+        return DecidedLines(teamSpaceId, journal.Lines(teamSpaceId));
     }
+
+    public async ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        return await journal.ReadAsync(teamSpaceId, lines => DecidedLines(teamSpaceId, lines), cancellationToken);
+    }
+
+    /// <summary>The line the journal appends for the decision: the same bytes for the synchronous and the asynchronous paths.</summary>
+    private static byte[] LineOf(ProposalItemDecided decided) =>
+        JsonSerializer.SerializeToUtf8Bytes(JournalLine.Of(decided), JournalLineJson.Lines.JournalLine);
+
+    /// <summary>The decisions of the lines, those it cannot read left out, in the order they were kept.</summary>
+    private List<ProposalItemDecided> DecidedLines(TeamSpaceId teamSpaceId, IEnumerable<string> lines) =>
+        [.. lines.Select(line => Decided(teamSpaceId, line)).OfType<ProposalItemDecided>()];
 
     private ProposalItemDecided? Decided(TeamSpaceId teamSpaceId, string line)
     {

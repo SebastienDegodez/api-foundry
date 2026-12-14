@@ -782,6 +782,97 @@ public sealed class FileProposalStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task AsynchronousForgettingRemovesTheExpiredDocumentsKeepsTheCutoffAndTheOthersAndNamesTheTeamSpaces()
+    {
+        var token = TestContext.Current.CancellationToken;
+        Store(Monday.AddDays(-8)).Save(Submitted("proposal-old"));
+        Store(Monday).Save(Submitted("proposal-cutoff"));
+        Store(Monday.AddDays(-8)).Save(Submitted("proposal-old", Claims));
+        var old = Document(new ProposalId("proposal-old"));
+
+        await Store().ForgetSubmittedBeforeAsync(Payments, Monday, token);
+
+        Assert.False(File.Exists(old));
+        Assert.True(File.Exists(old + ".lock"));
+        Assert.Equal([new ProposalId("proposal-cutoff")], IdsOf(Store().AllIn(Payments)));
+        Assert.Single(Store().AllIn(Claims));
+        Assert.Equal([Claims, Payments], await Store().TeamSpacesAsync(token));
+    }
+
+    [Fact]
+    public async Task AsynchronousForgettingExpiresADocumentThatIsNoProposalByItsLastWrite()
+    {
+        Store().Save(Submitted("proposal-1"));
+        Store().Save(Submitted("proposal-2"));
+        File.WriteAllText(Document(One), "{\"id\": ");
+        File.SetLastWriteTimeUtc(Document(One), Monday.AddDays(-9).UtcDateTime);
+        File.WriteAllText(Document(new ProposalId("proposal-2")), "not json");
+        File.SetLastWriteTimeUtc(Document(new ProposalId("proposal-2")), Monday.AddDays(-1).UtcDateTime);
+
+        await Store().ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), TestContext.Current.CancellationToken);
+
+        Assert.False(File.Exists(Document(One)));
+        Assert.True(File.Exists(Document(new ProposalId("proposal-2"))));
+    }
+
+    [Fact]
+    public async Task AsynchronousForgettingOfANeverUsedDirectoryOrALinkedFolderTouchesNothing()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
+        try
+        {
+            Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+            File.Copy(Document(One), Path.Combine(outside, "a.json"));
+            var proposals = Path.Combine(directory, "payments-team", "proposals");
+            Directory.Delete(proposals, recursive: true);
+            Directory.CreateSymbolicLink(proposals, outside);
+
+            await Store().ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), token);
+
+            Assert.True(File.Exists(Path.Combine(outside, "a.json")));
+            Directory.Delete(proposals);
+            Directory.Delete(directory, recursive: true);
+            await Store().ForgetSubmittedBeforeAsync(Payments, Monday, token);
+            Assert.Empty(await Store().TeamSpacesAsync(token));
+            Directory.CreateDirectory(directory);
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task AsynchronousForgettingSkipsAProposalWhoseLockStaysHeldAndForgetsTheOthers()
+    {
+        var token = TestContext.Current.CancellationToken;
+        Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+        Store(Monday.AddDays(-8)).Save(Submitted("proposal-2"));
+        using var held = new FileStream(Document(One) + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+
+        await Store(lockPatience: TimeSpan.FromMilliseconds(200)).ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), token);
+
+        Assert.True(File.Exists(Document(One)));
+        Assert.False(File.Exists(Document(new ProposalId("proposal-2"))));
+        Assert.Contains(skipped, line => line.Contains("another replica", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AsynchronousForgettingStopsWhenItsTokenIsCancelled()
+    {
+        Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await Store().ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), cancelled.Token));
+
+        Assert.True(File.Exists(Document(One)));
+        Assert.Empty(skipped);
+    }
+
+    [Fact]
     public async Task ForgettingSkipsAProposalWhoseLockStaysHeldAndForgetsTheOthers()
     {
         Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
