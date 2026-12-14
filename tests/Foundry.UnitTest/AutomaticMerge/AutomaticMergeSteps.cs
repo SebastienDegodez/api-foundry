@@ -238,6 +238,13 @@ public sealed class AutomaticMergeSteps
     [When(@"^Foundry relance les fusions en attente$")]
     public async Task FoundryRetries() => await mergeAutomatically.RetryAwaitingAsync(TestContext.Current.CancellationToken);
 
+    /// <summary>Retries while the journal is told to cancel <paramref name="stop"/> after its first entry.</summary>
+    public async Task FoundryRetriesUntilTheJournalStopsIt(CancellationTokenSource stop)
+    {
+        mergeJournal.StopsAfterTheFirstWrite = stop;
+        await mergeAutomatically.RetryAwaitingAsync(stop.Token);
+    }
+
     [When(@"^un contrôle d'E1\.10 échoue désormais sur la proposition$")]
     public void ACheckNowFails() =>
         checks.Finds(DeliveryCheck.ApiExamplesValid, new CheckFinding(FindingReason.SchemaViolation, File, "unknown property comment"));
@@ -401,6 +408,9 @@ public sealed class AutomaticMergeSteps
 
         public int Failing { get; set; }
 
+        /// <summary>Cancelled right after the first entry is kept: the stop of a shutdown that comes between two writes.</summary>
+        public CancellationTokenSource? StopsAfterTheFirstWrite { get; set; }
+
         public void Record(TeamSpaceId teamSpaceId, ProposalItemDecided decided)
         {
             writes++;
@@ -414,10 +424,15 @@ public sealed class AutomaticMergeSteps
 
         public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => journal.Decisions(teamSpaceId);
 
-        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
+        public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             Record(teamSpaceId, decided);
-            return ValueTask.CompletedTask;
+            if (StopsAfterTheFirstWrite is { } stop)
+            {
+                StopsAfterTheFirstWrite = null;
+                await stop.CancelAsync();
+            }
         }
 
         public ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
@@ -449,6 +464,7 @@ public sealed class AutomaticMergeSteps
 
         public ValueTask SaveAsync(Foundry.Domain.Proposal.AutomaticMerge merge, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             Save(merge);
             return ValueTask.CompletedTask;
         }

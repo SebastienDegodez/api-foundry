@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 
@@ -6,7 +7,7 @@ namespace Foundry.Application.Proposal;
 /// <summary>
 /// Handles <see cref="CancelAutomaticAcceptanceCommand"/> (E4.3, PRD §11 Audit): the proposal appends the cancellation to
 /// the team space's journal with the person who cancelled, then cancels the automatic acceptance of the item, under its
-/// lock; then the withdrawal proposal, when the proposal was already approved, and the proposal are committed, under the
+/// lock; then the proposal and, when it was already approved, the withdrawal proposal after it are committed, under the
 /// lock the automatic merge of the same proposal takes too, so neither interleaves with the other. An item already
 /// withdrawn is refused with <see cref="AutomaticAcceptanceNotFoundException"/>, so one acceptance is never withdrawn
 /// twice. Nothing is written to any repository: a person delivers the withdrawal. The entry point reads the withdrawal
@@ -54,13 +55,16 @@ public sealed class CancelAutomaticAcceptanceUseCase
             ?? throw new ProposalNotFoundException(command.ProposalId);
         CancelledAcceptance cancelled = proposal.CancellationOf(command.Key,
             new DecisionStamp(command.Reviewer, clock.Now()), command.WithdrawalId, filter);
-        await journal.RecordAsync(command.TeamSpaceId, cancelled.Decided, cancellationToken);
-        proposal.CancelAutomaticAcceptance(command.Key);
+        cancellationToken.ThrowIfCancellationRequested();
+        // The journal entry is the first write: from here the writes finish under a budget, the proposal first, so that
+        // no withdrawal proposal exists without the cancellation it follows.
+        using WriteBudget budget = new();
+        await journal.RecordAsync(command.TeamSpaceId, cancelled.Decided, budget.Token);
+        proposal.CancelAutomaticAcceptance(cancelled);
+        await unitOfWork.CommitAsync(proposal, budget.Token);
         if (cancelled.Withdrawal is { } withdrawal)
         {
-            await unitOfWork.CommitAsync(withdrawal, cancellationToken);
+            await unitOfWork.CommitAsync(withdrawal, budget.Token);
         }
-
-        await unitOfWork.CommitAsync(proposal, cancellationToken);
     }
 }

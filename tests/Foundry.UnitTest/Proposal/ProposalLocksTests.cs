@@ -25,6 +25,19 @@ public sealed class ProposalLocksTests
     }
 
     [Fact]
+    public void TwoInstancesDoNotShareTheReentrancyOfAFlow()
+    {
+        ProposalLocks first = new();
+        ProposalLocks second = new();
+
+        int heldBySecond = first.Under(Proposal, Payments, () => second.Under(Proposal, Payments, second.Held));
+
+        Assert.Equal(1, heldBySecond);
+        Assert.Equal(0, first.Held());
+        Assert.Equal(0, second.Held());
+    }
+
+    [Fact]
     public void ReleasesTheLockOfAWorkThatFailed()
     {
         ProposalLocks locks = new();

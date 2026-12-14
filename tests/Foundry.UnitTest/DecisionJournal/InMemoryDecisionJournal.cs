@@ -27,6 +27,7 @@ internal sealed class InMemoryDecisionJournal : IDecisionJournalGateway
 
     public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         Record(teamSpaceId, decided);
         return ValueTask.CompletedTask;
     }

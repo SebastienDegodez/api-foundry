@@ -63,6 +63,7 @@ public sealed class OpenPullRequestUseCase
         (await owners.OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
         var writer = await deliveries.WriterAsync(command.TeamSpaceId, cancellationToken);
         ApprovedSnapshot snapshot = DeliveryGate.ApprovedForDelivery(proposal, deliveries.Filter, writer, deliveries.Checks);
+        cancellationToken.ThrowIfCancellationRequested();
         await unitOfWork.CommitAsync(proposal, cancellationToken);
         PullRequestDelivery delivery = PullRequestDelivery.Of(command.Base, command.ProposalId, snapshot);
         OpenedPullRequest opened = await forge.OpenAsync(delivery, cancellationToken);
@@ -83,7 +84,7 @@ public sealed class OpenPullRequestUseCase
             await automaticMerge(command, cancellationToken);
         }
 #pragma warning disable CA1031 // The team's rule, whatever the reason it fails, never fails an opened pull request.
-        catch (Exception failed) when (failed is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
+        catch (Exception failed) when (failed is not OutOfMemoryException)
 #pragma warning restore CA1031
         {
             log.AutomaticMergeNotTaken(command.ProposalId.Value, failed.Message);

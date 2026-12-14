@@ -594,10 +594,93 @@ public sealed class ProposalTests
         Assert.Equal(VerdictKind.AcceptanceCancelled, cancelled.Decided.Ruling.Verdict.Decision);
         Assert.Null(cancelled.Withdrawal);
         Assert.Equal(0, proposal.PendingCount());
-        proposal.CancelAutomaticAcceptance(ReadPastry);
+        proposal.CancelAutomaticAcceptance(cancelled);
         Assert.Equal(1, proposal.PendingCount());
         Assert.Throws<AutomaticAcceptanceNotFoundException>(() =>
             proposal.CancellationOf(ReadPastry, ClaireAt1042, new ProposalId("withdrawal"), KeepFiles));
+    }
+
+    [Fact]
+    public void KeepsNoAutomaticAcceptanceOnceTheProposalIsApproved()
+    {
+        Aggregate proposal = Submit(Valued(ReadPastry, ["contract"], []), Valued(ListPastries, ["contract"], []));
+        ProposalItemDecided decided = proposal.AutomaticAcceptances(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), true)[0];
+        proposal.Decide(ReadPastry, ByClaire);
+        proposal.Decide(ListPastries, ByClaire);
+        proposal.Approve(KeepFiles, PullRequestWriter, AllPassed);
+
+        Assert.Throws<ProposalAlreadyApprovedException>(() => proposal.KeepAutomaticAcceptance(decided));
+    }
+
+    [Fact]
+    public void KeepsNoAutomaticAcceptanceOfAnItemAPersonDecidedMeanwhile()
+    {
+        Aggregate proposal = Submit(Valued(ReadPastry, ["contract"], []));
+        ProposalItemDecided decided = Assert.Single(proposal.AutomaticAcceptances(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), true));
+        proposal.Decide(ReadPastry, ByClaire);
+
+        Assert.Throws<ProposalChangedMeanwhileException>(() => proposal.KeepAutomaticAcceptance(decided));
+        Assert.Equal(0, proposal.PendingCount());
+    }
+
+    [Fact]
+    public void KeepsNoAutomaticAcceptanceDecidedOnAnotherProposal()
+    {
+        Aggregate proposal = Submit(Valued(ReadPastry, ["contract"], []));
+        ProposalItemDecided other = new(new DecidedItem(new ProposalId("other"), ReadPastry),
+            new Ruling(Verdict.AutomaticallyAccepted(new DecisionReason("rule")), ClaireAt1042));
+
+        Assert.Throws<ProposalNotFoundException>(() => proposal.KeepAutomaticAcceptance(other));
+        Assert.Equal(1, proposal.PendingCount());
+    }
+
+    [Fact]
+    public void KeepsAsAnAutomaticAcceptanceOnlyADecisionOfTheRule()
+    {
+        Aggregate proposal = Submit(Valued(ReadPastry, ["contract"], []));
+        ProposalItemDecided byAPerson = new(new DecidedItem(ProposalIdentifier, ReadPastry), ByClaire);
+
+        Assert.Throws<ArgumentException>(() => proposal.KeepAutomaticAcceptance(byAPerson));
+        Assert.Equal(1, proposal.PendingCount());
+    }
+
+    [Fact]
+    public void KeepsNoCancellationWithoutWithdrawalOnceTheProposalIsApprovedMeanwhile()
+    {
+        Aggregate proposal = Submit(Valued(ReadPastry, ["contract"], []));
+        proposal.KeepAutomaticAcceptance(Assert.Single(proposal.AutomaticAcceptances(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), true)));
+        CancelledAcceptance cancelled = proposal.CancellationOf(ReadPastry, ClaireAt1042, new ProposalId("withdrawal"), KeepFiles);
+        proposal.Approve(KeepFiles, PullRequestWriter, AllPassed);
+
+        Assert.Null(cancelled.Withdrawal);
+        Assert.Throws<ProposalChangedMeanwhileException>(() => proposal.CancelAutomaticAcceptance(cancelled));
+    }
+
+    [Fact]
+    public void KeepsNoCancellationWithAWithdrawalWhenTheProposalIsNotApproved()
+    {
+        Aggregate approved = Submit(Valued(ReadPastry, ["contract"], []));
+        approved.KeepAutomaticAcceptance(Assert.Single(approved.AutomaticAcceptances(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), true)));
+        approved.Approve(KeepFiles, PullRequestWriter, AllPassed);
+        CancelledAcceptance withdrawing = approved.CancellationOf(ReadPastry, ClaireAt1042, new ProposalId("withdrawal"), KeepFiles);
+        Aggregate awaiting = Submit(Valued(ReadPastry, ["contract"], []));
+        awaiting.KeepAutomaticAcceptance(Assert.Single(awaiting.AutomaticAcceptances(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), true)));
+
+        Assert.NotNull(withdrawing.Withdrawal);
+        Assert.Throws<ProposalChangedMeanwhileException>(() => awaiting.CancelAutomaticAcceptance(withdrawing));
+        Assert.Equal(0, awaiting.PendingCount());
+    }
+
+    [Fact]
+    public void KeepsNoCancellationDecidedOnAnotherProposal()
+    {
+        Aggregate proposal = Submit(Valued(ReadPastry, ["contract"], []));
+        proposal.KeepAutomaticAcceptance(Assert.Single(proposal.AutomaticAcceptances(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), true)));
+        CancelledAcceptance other = new(new ProposalItemDecided(new DecidedItem(new ProposalId("other"), ReadPastry),
+            new Ruling(Verdict.AcceptanceCancelled(new DecisionReason("")), ClaireAt1042)), null);
+
+        Assert.Throws<ProposalNotFoundException>(() => proposal.CancelAutomaticAcceptance(other));
+        Assert.Equal(0, proposal.PendingCount());
     }
 
     [Fact]

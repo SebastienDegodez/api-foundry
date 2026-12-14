@@ -37,7 +37,7 @@ public sealed class ForgetExpiredProposalsUseCase(
             await proposals.ForgetSubmittedBeforeAsync(teamSpace,
                 (await settings.SettingsOfAsync(teamSpace, cancellationToken)).Retention.OldestKept(now), cancellationToken);
         }
-        catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException) && !cancellationToken.IsCancellationRequested)
+        catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException) && !(failed is OperationCanceledException && cancellationToken.IsCancellationRequested))
         {
             log.NotForgotten(teamSpace.Value, Printable.Of(failed.Message));
         }

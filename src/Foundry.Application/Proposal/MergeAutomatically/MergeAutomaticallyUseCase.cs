@@ -1,4 +1,5 @@
 using System.Globalization;
+using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using DomainProposal = Foundry.Domain.Proposal.Proposal;
@@ -106,7 +107,12 @@ public sealed class MergeAutomaticallyUseCase
 
             AutomaticMerge merge = AutomaticMerge.Awaiting(command.ProposalId, command.TeamSpaceId, command.PullRequest,
                 clock.Now());
-            await merges.SaveAsync(merge, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            using (WriteBudget budget = new())
+            {
+                await merges.SaveAsync(merge, budget.Token);
+            }
+
             await AttemptAsync(merge, cancellationToken);
         }, cancellationToken);
     }
@@ -213,8 +219,13 @@ public sealed class MergeAutomaticallyUseCase
             return;
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         merge.RequestMerge();
-        await merges.SaveAsync(merge, cancellationToken);
+        using (WriteBudget budget = new())
+        {
+            await merges.SaveAsync(merge, budget.Token);
+        }
+
         await AnsweredAsync(merge, proposal, await forge.MergeAsync(merge.PullRequest(), cancellationToken), cancellationToken);
     }
 
@@ -256,7 +267,7 @@ public sealed class MergeAutomaticallyUseCase
     {
         if (result.Outcome == ForgeMergeOutcome.Merged)
         {
-            await MergedAsync(merge, proposal, result.Words, cancellationToken);
+            await MergedAsync(merge, proposal, result.Words);
         }
 
         if (MergeStops.TryGetValue(result.Outcome, out MergeStopCause cause))
@@ -273,26 +284,41 @@ public sealed class MergeAutomaticallyUseCase
     {
         if (merge.MergeRequested())
         {
-            await MergedAsync(merge, proposal, commit, cancellationToken);
+            await MergedAsync(merge, proposal, commit);
             return;
         }
 
         await StopAsync(merge, proposal, MergeStopCause.MergedByPerson, commit, cancellationToken);
     }
 
-    private async Task MergedAsync(AutomaticMerge merge, DomainProposal proposal, string commit, CancellationToken cancellationToken)
+    /// <summary>
+    /// The forge merged: the journal and the save finish under a budget, never cut by the stop token, since no retry
+    /// worker would complete a journal left short.
+    /// </summary>
+    private async Task MergedAsync(AutomaticMerge merge, DomainProposal proposal, string commit)
     {
+        using WriteBudget budget = new();
         MergeCommit merged = new(commit);
-        await JournalOnceAsync(merge, proposal, merge.MergeVerdict(merged), cancellationToken);
+        await JournalOnceAsync(merge, proposal, merge.MergeVerdict(merged), budget.Token);
         merge.Merged(merged);
-        await merges.SaveAsync(merge, cancellationToken);
+        await merges.SaveAsync(merge, budget.Token);
     }
 
+    /// <summary>
+    /// Stops the merge: the stop token cuts it before its first write, unless the merge was already asked, which the
+    /// forge may be completing; the journal and the save then finish under a budget.
+    /// </summary>
     private async Task StopAsync(AutomaticMerge merge, DomainProposal proposal, MergeStopCause cause, string words, CancellationToken cancellationToken)
     {
-        await JournalOnceAsync(merge, proposal, merge.StopVerdict(cause, words), cancellationToken);
+        if (!merge.MergeRequested())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        using WriteBudget budget = new();
+        await JournalOnceAsync(merge, proposal, merge.StopVerdict(cause, words), budget.Token);
         merge.Stopped(cause, words);
-        await merges.SaveAsync(merge, cancellationToken);
+        await merges.SaveAsync(merge, budget.Token);
     }
 
     /// <summary>

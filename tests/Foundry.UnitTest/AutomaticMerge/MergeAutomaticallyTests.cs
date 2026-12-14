@@ -124,6 +124,22 @@ public sealed class MergeAutomaticallyTests
         merge.TheJournalKeeps(Team, Example, "automatic_merge_stopped", "team rule", "11:02", "not-accepted-by-rule");
     }
 
+    // A shutdown that comes after the forge merged, between the journal entry and the save, must not leave the journal
+    // ahead of the store: nothing retries the merge afterwards.
+    [Fact]
+    public async Task AShutdownAfterTheForgeMergedStillSavesTheMergeTheJournalKeeps()
+    {
+        AutomaticMergeSteps merge = await AwaitingTheForge();
+        merge.TheForgeWillSayReady("a1b2c3d");
+        using CancellationTokenSource stop = new();
+
+        await merge.FoundryRetriesUntilTheJournalStopsIt(stop);
+
+        Assert.True(stop.IsCancellationRequested);
+        await merge.TheMergeIs("merged");
+        merge.TheJournalKeeps(Team, Example, "automatically_merged", "team rule", "11:02", ScriptedForge.Address + " · 9f8e7d6");
+    }
+
     /// <summary>A merge Foundry took for the pull request it opened, which waits for the forge's required checks.</summary>
     private static async Task<AutomaticMergeSteps> AwaitingTheForge()
     {

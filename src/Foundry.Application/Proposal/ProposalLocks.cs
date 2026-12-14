@@ -9,10 +9,19 @@ namespace Foundry.Application.Proposal;
 /// cancelled; the proposals of other teams and the other proposals never wait on it. Shared by the use cases that take
 /// it. A lock is kept only while someone holds or awaits it: the proposals done with leave nothing behind.
 /// </summary>
+/// <remarks>
+/// Reentrancy follows the flow of execution (an <see cref="AsyncLocal{T}"/>). Work under the lock must not spawn
+/// proposal operations on child tasks (<c>Task.Run</c>, <c>Task.WhenAll</c> over started tasks, a thread) without
+/// <see cref="ExecutionContext.SuppressFlow"/>: a child inherits the holding flow, takes the lock again without waiting
+/// and runs beside its parent instead of after it.
+/// </remarks>
 public sealed class ProposalLocks
 {
-    /// <summary>The proposals the current flow of execution holds the lock of, which it takes again without waiting.</summary>
-    private static readonly AsyncLocal<IReadOnlyList<string>?> Holding = new();
+    /// <summary>
+    /// The proposals the current flow of execution holds the lock of in this instance, which it takes again without
+    /// waiting: per instance, as the locks are, so that two instances never share a reentrancy.
+    /// </summary>
+    private readonly AsyncLocal<IReadOnlyList<string>?> holding = new();
 
     private readonly Dictionary<string, HeldLock> locks = [];
 
@@ -61,15 +70,15 @@ public sealed class ProposalLocks
 
     private T Worked<T>(string key, HeldLock held, Func<T> work)
     {
-        IReadOnlyList<string> before = Holding.Value ?? [];
-        Holding.Value = [.. before, key];
+        IReadOnlyList<string> before = holding.Value ?? [];
+        holding.Value = [.. before, key];
         try
         {
             return work();
         }
         finally
         {
-            Holding.Value = before;
+            holding.Value = before;
             held.Gate.Release();
             Released(key, held);
         }
@@ -77,15 +86,15 @@ public sealed class ProposalLocks
 
     private async Task<T> WorkedAsync<T>(string key, HeldLock held, Func<Task<T>> work)
     {
-        IReadOnlyList<string> before = Holding.Value ?? [];
-        Holding.Value = [.. before, key];
+        IReadOnlyList<string> before = holding.Value ?? [];
+        holding.Value = [.. before, key];
         try
         {
             return await work();
         }
         finally
         {
-            Holding.Value = before;
+            holding.Value = before;
             held.Gate.Release();
             Released(key, held);
         }
@@ -104,7 +113,7 @@ public sealed class ProposalLocks
 
     private static string KeyOf(ProposalId proposal, TeamSpaceId teamSpace) => teamSpace.Value + "\n" + proposal.Value;
 
-    private static bool HeldByThisFlow(string key) => Holding.Value?.Contains(key) == true;
+    private bool HeldByThisFlow(string key) => holding.Value?.Contains(key) == true;
 
     /// <summary>Runs this under the lock of that proposal of that team space.</summary>
     public void Run(ProposalId proposal, TeamSpaceId teamSpace, Action work)

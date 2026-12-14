@@ -61,7 +61,13 @@ internal sealed class ReviewItems
 
     internal void AcceptAutomatically(ReviewItemKey key)
     {
-        Item(key).AcceptAutomatically();
+        ReviewItem item = Item(key);
+        if (!item.IsPending())
+        {
+            throw new ProposalChangedMeanwhileException();
+        }
+
+        item.AcceptAutomatically();
     }
 
     private static ProposalItemDecided AcceptedOnceRecorded(ReviewItem item, ProposalItemDecided recorded)

@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using DomainProposal = Foundry.Domain.Proposal.Proposal;
@@ -47,18 +48,31 @@ public sealed class AcceptAutomaticallyUseCase(
 
     private async Task AcceptAsync(DomainProposal proposal, AcceptanceRule rule, AcceptAutomaticallyCommand command, CancellationToken cancellationToken)
     {
+        bool deliverable = proposal.AwaitsApproval() && await CheckedAsync(proposal, command, cancellationToken);
+        IReadOnlyList<ProposalItemDecided> decisions = proposal.AutomaticAcceptances(rule, clock.Now(), deliverable);
+        if (decisions.Count == 0)
+        {
+            return;
+        }
+
+        // Before the first journal entry the stop token cuts; from then on the entries and the commit finish together.
+        using WriteBudget budget = WriteBudget.After(cancellationToken);
+        int kept = 0;
         try
         {
-            bool deliverable = proposal.AwaitsApproval() && await CheckedAsync(proposal, command, cancellationToken);
-            foreach (ProposalItemDecided decided in proposal.AutomaticAcceptances(rule, clock.Now(), deliverable))
+            foreach (ProposalItemDecided decided in decisions)
             {
-                await journal.RecordAsync(command.TeamSpaceId, decided, cancellationToken);
+                await journal.RecordAsync(command.TeamSpaceId, decided, budget.Token);
                 proposal.KeepAutomaticAcceptance(decided);
+                kept++;
             }
         }
         finally
         {
-            await unitOfWork.CommitAsync(proposal, cancellationToken);
+            if (kept > 0)
+            {
+                await unitOfWork.CommitAsync(proposal, budget.Token);
+            }
         }
     }
 

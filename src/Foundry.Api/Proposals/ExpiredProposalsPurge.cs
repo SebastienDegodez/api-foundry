@@ -38,7 +38,7 @@ internal sealed partial class ExpiredProposalsPurge(Func<CancellationToken, Task
         {
             await round(stopping);
         }
-        catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException) && !stopping.IsCancellationRequested)
+        catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException) && !(failed is OperationCanceledException && stopping.IsCancellationRequested))
         {
             LogRoundFailed(logger, failed.GetType().Name, Printable.Of(failed.Message));
         }

@@ -74,6 +74,11 @@ internal sealed class ReviewedContent
 
     internal void AcceptAutomatically(ReviewItemKey key)
     {
+        if (approval.IsApproved())
+        {
+            throw new ProposalAlreadyApprovedException();
+        }
+
         material.AcceptAutomatically(key);
     }
 
@@ -86,6 +91,16 @@ internal sealed class ReviewedContent
         }
 
         return approval.Withdrawal(filter, [.. material.Withdrawn(), key]);
+    }
+
+    internal void CancelAutomaticAcceptance(ReviewItemKey key, bool withdrawn)
+    {
+        if (approval.IsApproved() != withdrawn)
+        {
+            throw new ProposalChangedMeanwhileException();
+        }
+
+        CancelAutomaticAcceptance(key);
     }
 
     internal void CancelAutomaticAcceptance(ReviewItemKey key)

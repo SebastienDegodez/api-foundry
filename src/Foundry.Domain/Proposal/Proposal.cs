@@ -107,7 +107,21 @@ public sealed class Proposal
     [MethodImpl(MethodImplOptions.Synchronized)]
     public void KeepAutomaticAcceptance(ProposalItemDecided decided)
     {
+        RequireOwnDecision(decided.Item);
+        if (decided.Ruling.Verdict.Decision != VerdictKind.AutomaticallyAccepted)
+        {
+            throw new ArgumentException("Only an automatic acceptance is kept as one.", nameof(decided));
+        }
+
         reviewed.AcceptAutomatically(decided.Item.Key);
+    }
+
+    private void RequireOwnDecision(DecidedItem item)
+    {
+        if (item.ProposalId != identity.Id)
+        {
+            throw new ProposalNotFoundException(item.ProposalId);
+        }
     }
 
     private static ProposalItemDecided Journaled(ProposalItemDecided decided, Action<ProposalItemDecided> journal)
@@ -172,7 +186,7 @@ public sealed class Proposal
     /// <summary>
     /// What cancelling the automatic acceptance of that item decides: the decision to journal and, when the proposal was
     /// approved, the withdrawal proposal. Nothing changes: the caller journals the decision, then keeps the cancellation
-    /// with <see cref="CancelAutomaticAcceptance(ReviewItemKey)"/>. An item not accepted automatically is refused.
+    /// with <see cref="CancelAutomaticAcceptance(CancelledAcceptance)"/>. An item not accepted automatically is refused.
     /// </summary>
     [MethodImpl(MethodImplOptions.Synchronized)]
     public CancelledAcceptance CancellationOf(ReviewItemKey key, DecisionStamp stamp,
@@ -188,11 +202,16 @@ public sealed class Proposal
             new Ruling(Verdict.AcceptanceCancelled(reason), stamp)), withdrawal);
     }
 
-    /// <summary>Keeps the cancellation of the automatic acceptance of that item, once the caller journaled it.</summary>
+    /// <summary>
+    /// Keeps the cancellation that <see cref="CancellationOf"/> decided, once the caller journaled it: the item is
+    /// withdrawn when the decision carries a withdrawal proposal, cancelled otherwise. A proposal whose approval is no
+    /// longer what was decided is refused with <see cref="ProposalChangedMeanwhileException"/>.
+    /// </summary>
     [MethodImpl(MethodImplOptions.Synchronized)]
-    public void CancelAutomaticAcceptance(ReviewItemKey key)
+    public void CancelAutomaticAcceptance(CancelledAcceptance cancelled)
     {
-        reviewed.CancelAutomaticAcceptance(key);
+        RequireOwnDecision(cancelled.Decided.Item);
+        reviewed.CancelAutomaticAcceptance(cancelled.Decided.Item.Key, cancelled.Withdrawal is not null);
     }
 
     [MethodImpl(MethodImplOptions.Synchronized)]
