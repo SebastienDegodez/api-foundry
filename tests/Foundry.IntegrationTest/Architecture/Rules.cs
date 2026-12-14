@@ -253,8 +253,22 @@ internal static class Rules
 
     private static bool HandlesAnInvalidCommand(Type useCase) => useCase
         .GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
-        .Where(method => method.DeclaringType == useCase && method.GetParameters() is [{ ParameterType: var command }] && command.Name.EndsWith("Command", StringComparison.Ordinal))
-        .Any(method => method.ReturnType != typeof(void) || !CarriesAnIdentifier(method.GetParameters()[0].ParameterType));
+        .Where(method => method.DeclaringType == useCase && TakesACommand(method))
+        .Any(method => ReturnsAValue(method) || !CarriesAnIdentifier(method.GetParameters()[0].ParameterType));
+
+    /// <summary>A handler takes the command alone, or the command then a cancellation token (an async handler).</summary>
+    private static bool TakesACommand(System.Reflection.MethodInfo method) => method.GetParameters() switch
+    {
+        [{ ParameterType: var command }] => IsACommand(command),
+        [{ ParameterType: var command }, { ParameterType: var token }] => IsACommand(command) && token == typeof(CancellationToken),
+        _ => false,
+    };
+
+    private static bool IsACommand(Type type) => type.Name.EndsWith("Command", StringComparison.Ordinal);
+
+    /// <summary>A <c>Task</c> or <c>ValueTask</c> returns nothing; <c>Task&lt;T&gt;</c> or <c>ValueTask&lt;T&gt;</c> returns a value.</summary>
+    private static bool ReturnsAValue(System.Reflection.MethodInfo method) =>
+        method.ReturnType != typeof(void) && method.ReturnType != typeof(Task) && method.ReturnType != typeof(ValueTask);
 
     private static bool CarriesAnIdentifier(Type command) => command
         .GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
