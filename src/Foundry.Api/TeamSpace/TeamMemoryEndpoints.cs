@@ -1,6 +1,5 @@
 using Foundry.Api.Security;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 
 namespace Foundry.Api.TeamSpace;

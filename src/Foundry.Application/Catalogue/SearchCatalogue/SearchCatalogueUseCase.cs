@@ -6,7 +6,7 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Handles <see cref="SearchCatalogueQuery"/> (FR-106, NFR-02): the APIs, operations and fields of the catalogue the last
-/// pass of the projection kept (<see cref="ICatalogueStoreGateway"/>, <see cref="IApiOperationsStoreGateway"/>), never
+/// pass of the projection kept (<see cref="IKeptCatalogueGateway"/>, <see cref="IKeptApiOperationsGateway"/>), never
 /// Microcks nor a team space, found in the inverted index of the internal view (<see cref="CatalogueIndex"/>). The index is
 /// kept in memory with the pass it was built from, and built again, without a restart, at the first search after a new
 /// pass of the projector, which reads every import into Microcks (Q3); or once an API whose operations the pass had not
@@ -14,7 +14,7 @@ namespace Foundry.Application.Catalogue;
 /// operations). An API without contract is found by its name alone: no operation is described for it. Two searches at the
 /// very moment a pass changes may both build the index of that pass: they build the same, and the last one is kept.
 /// </summary>
-public sealed class SearchCatalogueUseCase(ICatalogueStoreGateway catalogue, IApiOperationsStoreGateway operations)
+public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKeptApiOperationsGateway operations)
 {
     private KeptIndex? kept;
 

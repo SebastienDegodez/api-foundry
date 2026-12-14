@@ -1,5 +1,4 @@
 using Foundry.Application.Shared;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 
 namespace Foundry.Application.Proposal;
@@ -14,12 +13,9 @@ namespace Foundry.Application.Proposal;
 public sealed class OpenContractUpdatePullRequestUseCase
 {
     private readonly IContractTrafficUpdates update;
-    private readonly IProposedCompatibility compatibility;
-    private readonly ITeamRepositoryReads reads;
-    private readonly IPullRequestLanguagesGateway languages;
+    private readonly IContractChangeSources sources;
     private readonly IContractUpdateWording wording;
     private readonly IPullRequestForgeGateway forge;
-    private readonly IAsyncDeliveryChecks checks;
     private readonly IContractChangeJournal journal;
 
     /// <summary>The time the forge call and the journal entry may take once the stop token was last checked.</summary>
@@ -27,21 +23,15 @@ public sealed class OpenContractUpdatePullRequestUseCase
 
     public OpenContractUpdatePullRequestUseCase(
         IContractTrafficUpdates update,
-        IProposedCompatibility compatibility,
-        ITeamRepositoryReads reads,
-        IPullRequestLanguagesGateway languages,
+        IContractChangeSources sources,
         IContractUpdateWording wording,
         IPullRequestForgeGateway forge,
-        IAsyncDeliveryChecks checks,
         IContractChangeJournal journal)
     {
         this.update = update;
-        this.compatibility = compatibility;
-        this.reads = reads;
-        this.languages = languages;
+        this.sources = sources;
         this.wording = wording;
         this.forge = forge;
-        this.checks = checks;
         this.journal = journal;
     }
 
@@ -50,16 +40,16 @@ public sealed class OpenContractUpdatePullRequestUseCase
         var correction = await update.UpdateAsync(command.TeamSpaceId, command.Api, cancellationToken);
         var prepared = ContractCorrections.Prepared(
             correction,
-            await compatibility.ClassifyAsync(correction.Current, correction.Revised, cancellationToken),
-            await languages.OfAsync(command.TeamSpaceId, cancellationToken),
+            await sources.ClassifyAsync(correction.Current, correction.Revised, cancellationToken),
+            await sources.LanguageOfAsync(command.TeamSpaceId, cancellationToken),
             (language, drafted, classified) => new PullRequestText(
                 wording.Title(language, drafted.Path),
                 wording.Body(language, command.Author.Name, drafted, classified)));
-        var reaches = (await reads.SettingsOfAsync(command.TeamSpaceId, cancellationToken))
-            .Reaches(CorrectionPullRequests.BaseOf(prepared).Repository, () => reads.BoundTo(command.TeamSpaceId));
+        var reaches = (await sources.SettingsOfAsync(command.TeamSpaceId, cancellationToken))
+            .Reaches(CorrectionPullRequests.BaseOf(prepared).Repository, () => sources.BoundTo(command.TeamSpaceId));
         CorrectionPullRequests.Admitted(prepared, command.Previewed, reaches);
         var candidate = prepared.Candidate();
-        var report = await checks.CheckAsync(candidate, cancellationToken);
+        var report = await sources.CheckAsync(candidate, cancellationToken);
         // The forge call is the first write: it and the journal entry finish under a budget, so a stop cannot leave a pull
         // request the forge opened and the journal knows nothing of.
         using WriteBudget budget = WriteBudget.After(ForgeWrites, cancellationToken);

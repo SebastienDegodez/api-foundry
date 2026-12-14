@@ -1,10 +1,9 @@
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using Foundry.Application.FirstLaunch;
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;

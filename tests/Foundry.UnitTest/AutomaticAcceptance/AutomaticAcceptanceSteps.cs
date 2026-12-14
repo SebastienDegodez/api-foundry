@@ -16,6 +16,7 @@ using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
 using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.Proposals;
 
 namespace Foundry.UnitTest.AutomaticAcceptance;
 
@@ -56,9 +57,11 @@ public sealed class AutomaticAcceptanceSteps
         var configured = new ConfiguredTeamRules(new ConfigurationTexts(configurations));
         rules = new Rules(configured.OfAsync);
         failing = new Journal(journal);
-        var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, failing, clock, gate, rules);
+        var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals,
+            new DecisionJournals(failing, clock, new NoAutomaticMergeLog()), gate, rules);
         submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
-        cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals, journal, clock, filter);
+        cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals,
+            new DecisionJournals(journal, clock, new NoAutomaticMergeLog()), filter, new ProposalLocks());
         withdrawals = new RetrieveWithdrawalUseCase(proposals);
     }
 

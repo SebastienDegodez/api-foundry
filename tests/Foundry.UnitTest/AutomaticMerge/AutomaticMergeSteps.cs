@@ -72,11 +72,13 @@ public sealed class AutomaticMergeSteps
                 .Select(binding => binding.Scope))));
         owners = new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new InstanceBindings(() => new RepositoryOwners(bindings))));
         mergeJournal = new FlakyJournal(journal);
-        mergeAutomatically = new MergeAutomaticallyUseCase(proposals, merges, new MergeSourcesReader(rules, gate, reads, owners),
-            forge, mergeJournal, clock, locks, retryLog);
-        cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals, journal, clock, filter, locks);
+        mergeAutomatically = new MergeAutomaticallyUseCase(proposals, new MergesOnForge(merges, forge),
+            new MergeSourcesReader(rules, gate, reads, owners), new DecisionJournals(mergeJournal, clock, retryLog), locks);
+        cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals,
+            new DecisionJournals(journal, clock, new NoAutomaticMergeLog()), filter, locks);
         withdrawals = new RetrieveWithdrawalUseCase(proposals);
-        var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, journal, clock, gate, rules);
+        var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals,
+            new DecisionJournals(journal, clock, new NoAutomaticMergeLog()), gate, rules);
         submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
     }
 

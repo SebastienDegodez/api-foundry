@@ -21,7 +21,6 @@ using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
@@ -127,15 +126,13 @@ public sealed class DivergenceFollowUpSteps : IDisposable
                     new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             sources);
         preview = new PreviewContractUpdateUseCase(
-            new GovernedUpdates(update), new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new PlainWording(), new ScriptedDeliveryChecks());
+            new GovernedUpdates(update), new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks()),
+            new PlainWording());
         openPullRequest = new OpenContractUpdatePullRequestUseCase(
             new GovernedUpdates(update),
-            new GovernedCompatibility(new ContractCompatibilities(sources)),
-            AdminBindings.DeclaredAndBound(sources),
-            new EnglishLanguages(),
+            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks()),
             new PlainWording(),
             sources,
-            new ScriptedDeliveryChecks(),
             new ContractChangeJournal(contractChanges, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
     }
 

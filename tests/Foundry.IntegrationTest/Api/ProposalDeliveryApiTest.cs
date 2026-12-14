@@ -1,8 +1,8 @@
+using Foundry.Application.TeamSpace;
 using System.IO.Compression;
 using System.Net;
 using System.Text.Json;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;

@@ -9,7 +9,7 @@ namespace Foundry.Application.Design;
 /// these counts and these calls. A journal that cannot be read whole is named unreadable and none of its calls counts; the
 /// others are still read. Journals that cannot be listed give no usage, said so, never an error.
 /// </summary>
-public sealed class ListAiUsageUseCase(IAiUsageJournalGateway journal)
+public sealed class ListAiUsageUseCase(IKeptAiUsageGateway journal)
 {
     internal const int Latest = 50;
 

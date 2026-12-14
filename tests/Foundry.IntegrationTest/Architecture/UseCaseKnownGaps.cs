@@ -13,15 +13,15 @@ internal static class UseCaseKnownGaps
 
     public static readonly string[] OverTheParameterBound =
     [
-        "Foundry.Application.Proposal.AcceptAutomaticallyUseCase",
-        "Foundry.Application.Proposal.CancelAutomaticAcceptanceUseCase",
-        "Foundry.Application.Proposal.MergeAutomaticallyUseCase",
-        "Foundry.Application.Proposal.OpenContractCorrectionPullRequestUseCase",
-        "Foundry.Application.Proposal.OpenContractUpdatePullRequestUseCase",
         "Foundry.Application.Proposal.OpenPullRequestUseCase",
-        "Foundry.Application.Proposal.OpenTeamFolderPullRequestUseCase",
-        "Foundry.Application.Proposal.PreviewContractCorrectionUseCase",
-        "Foundry.Application.Proposal.PreviewContractUpdateUseCase",
+    ];
+
+    /// <summary>The services of Domain, Application and Infrastructure whose constructor still takes more than six parameters, measured (records and dependency-free data types are not counted).</summary>
+    public static readonly string[] ConstructorsOverSixParameters =
+    [
+        "Foundry.Application.Proposal.OpenPullRequestUseCase",
+        "Foundry.Infrastructure.Ai.CopilotCliEngine",
+        "Foundry.Infrastructure.Ai.OpenAiCompatibleEngine",
     ];
 
     /// <summary>The published shared code that still uses a feature folder (a prefix: the type and its nested types).</summary>
@@ -59,7 +59,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Catalogue.ProjectCatalogueUseCase",
         "Foundry.Application.Design.CountObservedTrafficUseCase",
         "Foundry.Application.Design.SumTrafficCountsUseCase",
-        "Foundry.Application.FirstLaunch.SetUpTeamSpaceUseCase",
         "Foundry.Application.Proposal.FollowOpenedPullRequestsUseCase",
         "Foundry.Application.Proposal.ForgetExpiredProposalsUseCase",
         "Foundry.Application.Proposal.OpenContractCorrectionPullRequestUseCase",
@@ -68,23 +67,11 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.OpenTeamFolderPullRequestUseCase",
         "Foundry.Application.Proposal.ReadMicrocksExamplesUseCase",
         "Foundry.Application.Shared.Proposal.SubmitProposalUseCase",
-        "Foundry.Application.Shared.TeamContext.DiscardTeamValueUseCase",
-        "Foundry.Application.TeamSpace.DiscardLearnedValueUseCase",
     ];
 
     /// <summary>The use cases that handle a query and hold a port whose members also write (a use case name), measured.</summary>
     public static readonly string[] QueryHandlersHoldingAWritingPort =
     [
-        "Foundry.Application.Catalogue.ReadApiChangesUseCase",
-        "Foundry.Application.Catalogue.ReadApiOperationUseCase",
-        "Foundry.Application.Catalogue.ReadCatalogueUseCase",
-        "Foundry.Application.Catalogue.ReadProposedContractUseCase",
-        "Foundry.Application.Catalogue.SearchCatalogueUseCase",
-        "Foundry.Application.Design.ListAiUsageUseCase",
-        "Foundry.Application.Design.ListDivergenceFollowUpsUseCase",
-        "Foundry.Application.Design.ReadDivergenceFollowUpUseCase",
-        "Foundry.Application.Design.ReadTrafficCountsUseCase",
-        "Foundry.Application.Design.RetrieveContractDeparturesUseCase",
         "Foundry.Application.Proposal.ListContractChangesUseCase",
         "Foundry.Application.Proposal.ListDecisionsUseCase",
         "Foundry.Application.Proposal.ListDeliveredExamplesUseCase",
@@ -93,10 +80,7 @@ internal static class UseCaseKnownGaps
     ];
 
     /// <summary>The application classes that hold a port without being a use case, a handler or a published implementation (a type name), measured.</summary>
-    public static readonly string[] ClassesHoldingAPort =
-    [
-        "Foundry.Application.Proposal.CorrectionPreviews",
-    ];
+    public static readonly string[] ClassesHoldingAPort = [];
 
     /// <summary>The types of the source that wait for a task (<c>Task.Wait</c>, <c>Result</c>, a <c>GetResult</c> outside an await), measured.</summary>
     public static readonly string[] BlockingOnATask = [];

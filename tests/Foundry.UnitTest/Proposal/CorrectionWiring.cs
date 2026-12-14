@@ -5,7 +5,6 @@ using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
@@ -61,21 +60,15 @@ internal sealed class CorrectionWiring
     public ValueTask<ContractCorrectionPreviewViewModel> Preview(string contract) =>
         new PreviewContractCorrectionUseCase(
             new GovernedCorrections(correct),
-            new GovernedCompatibility(new ContractCompatibilities(sources)),
-            AdminBindings.DeclaredAndBound(sources),
-            new EnglishLanguages(),
-            new PlainWording(),
-            new ScriptedDeliveryChecks()).PreviewAsync(new PreviewContractCorrectionQuery(PaymentsTeam, contract, new Reviewer("ines")), TestContext.Current.CancellationToken);
+            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks()),
+            new PlainWording()).PreviewAsync(new PreviewContractCorrectionQuery(PaymentsTeam, contract, new Reviewer("ines")), TestContext.Current.CancellationToken);
 
     public OpenContractCorrectionPullRequestUseCase OpenPullRequest(IContractChangeJournal journal, IPullRequestForgeGateway? forge = null) =>
         new(
             new GovernedCorrections(correct),
-            new GovernedCompatibility(new ContractCompatibilities(sources)),
-            AdminBindings.DeclaredAndBound(sources),
-            new EnglishLanguages(),
+            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks()),
             new PlainWording(),
             forge ?? sources,
-            new ScriptedDeliveryChecks(),
             journal);
 
     private sealed class GitIsPrimary : ITeamContractSourcesGateway

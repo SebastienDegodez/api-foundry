@@ -174,10 +174,11 @@ public sealed class CounterExampleTests
             Rules.DomainServicesReferencingAPort(Domain, Rules.PortNames, new HashSet<string>(StringComparer.Ordinal)));
 
     [Fact]
-    public void Command_rule_fails_on_a_handler_that_returns_a_value_or_takes_a_command_without_identifier() =>
+    public void Command_rule_fails_on_a_handler_that_returns_a_value_or_takes_a_command_without_identifier_but_spares_the_team_space_as_identifier_in_the_team_space_context() =>
         Assert.Equal([
             Fixtures + ".Application.NamelessAsyncUseCase", Fixtures + ".Application.NamelessUseCase",
-            Fixtures + ".Application.ReturningAsyncUseCase", Fixtures + ".Application.ReturningUseCase"],
+            Fixtures + ".Application.ReturningAsyncUseCase", Fixtures + ".Application.ReturningUseCase",
+            Fixtures + ".Application.ScopedOnlyUseCase"],
             Rules.CommandHandlersBreakingCqs(Application));
 
     [Fact]
@@ -273,6 +274,22 @@ public sealed class CounterExampleTests
     [Fact]
     public void Parameter_bound_rule_fails_on_a_use_case_with_six_parameters() =>
         Assert.Equal([Fixtures + ".Application.CrowdedUseCase"], Rules.UseCasesOverTheParameterBound(Application, 5));
+
+    [Fact]
+    public void Constructor_bound_rule_fails_on_a_class_with_seven_parameters() =>
+        Assert.Contains(Fixtures + ".Application.CrowdedService", Rules.ClassesOverTheConstructorBound(Application, 6));
+
+    [Fact]
+    public void Constructor_bound_rule_spares_a_positional_record_with_seven_parameters() =>
+        Assert.DoesNotContain(Fixtures + ".Application.CrowdedRecord", Rules.ClassesOverTheConstructorBound(Application, 6));
+
+    [Fact]
+    public void Constructor_bound_rule_spares_a_data_class_with_seven_string_parameters() =>
+        Assert.DoesNotContain(Fixtures + ".Application.CrowdedData", Rules.ClassesOverTheConstructorBound(Application, 6));
+
+    [Fact]
+    public void Constructor_bound_rule_spares_a_class_whose_seven_parameter_constructor_is_private() =>
+        Assert.DoesNotContain(Fixtures + ".Application.PrivatelyCrowdedService", Rules.ClassesOverTheConstructorBound(Application, 6));
 
     [Fact]
     public void Guarded_entry_rule_fails_on_a_type_that_runs_the_guarded_use_case_around_its_guard()

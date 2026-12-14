@@ -63,7 +63,8 @@ public sealed class DeliveredExamplesSteps
         proposals = new InMemoryProposalStore(time);
         var configured = new ConfiguredTeamRules(new ConfigurationTexts(configurations));
         var rules = new Rules(configured.OfAsync);
-        var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, decisions, clock, Gate(), rules);
+        var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals,
+            new DecisionJournals(decisions, clock, new NoAutomaticMergeLog()), Gate(), rules);
         submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
     }
 

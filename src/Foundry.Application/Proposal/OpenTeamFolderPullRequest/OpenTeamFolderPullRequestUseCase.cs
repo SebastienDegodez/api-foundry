@@ -13,10 +13,8 @@ namespace Foundry.Application.Proposal;
 /// own branch. Foundry remembers nothing: the pull request is the record of the change.
 /// </summary>
 public sealed class OpenTeamFolderPullRequestUseCase(
-    ITeamRepositoryReads reads,
-    IRepositoryOwners owners,
+    IOpenTeamFolderSources reads,
     ITeamFolderRevisionSources sources,
-    IPullRequestLanguagesGateway languages,
     ITeamFolderWording wording,
     IPullRequestForgeGateway forge)
 {
@@ -28,10 +26,10 @@ public sealed class OpenTeamFolderPullRequestUseCase(
         }
 
         var repository = command.Base.Repository;
-        (await owners.OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
+        (await reads.OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
         var revision = await command.Edit.RevisedByAsync(sources, command.TeamSpaceId, cancellationToken);
         var change = TeamFolderChanges.Prepare(revision, wording, command.Edit, command.Author,
-            await languages.OfAsync(command.TeamSpaceId, cancellationToken));
+            await reads.LanguageOfAsync(command.TeamSpaceId, cancellationToken));
         return await forge.OpenAsync(PullRequestDelivery.Of(command.Base, change.File, change.Description), cancellationToken);
     }
 }
