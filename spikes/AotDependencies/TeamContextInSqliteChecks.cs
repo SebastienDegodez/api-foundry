@@ -49,7 +49,8 @@ internal static class TeamContextInSqliteChecks
             var openAi = new AiProvider("openai");
             var journal = new SqliteAiUsageJournal(database);
             var call = new AiCalled(openAi, "gpt-4o-mini", "gap-filling", "POST /refunds request.body.amount", new AiScore(1, 1));
-            Assert.That(journal.Record(team, call) && journal.Record(team, call), "the SQLite journal did not keep the AI calls");
+            Assert.That(journal.Record(team, call), "the SQLite journal did not keep the first AI call");
+            Assert.That(journal.Record(team, call), "the SQLite journal did not keep the second AI call");
             var read = new List<AiCallEntry>();
             Assert.That(journal.Read(team, DateTimeOffset.MinValue, read.Add) && read.Count == 2 && read[0].Call == call && journal.TeamSpaces().SequenceEqual([team]),
                 "the SQLite journal did not give the AI calls back");
