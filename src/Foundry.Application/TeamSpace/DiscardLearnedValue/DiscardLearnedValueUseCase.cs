@@ -11,13 +11,13 @@ namespace Foundry.Application.TeamSpace;
 /// </summary>
 public sealed class DiscardLearnedValueUseCase(IMemoryJournalGateway journal, ITeamFolderGateway folder)
 {
-    public void Handle(DiscardLearnedValueCommand command)
+    public async Task HandleAsync(DiscardLearnedValueCommand command, CancellationToken cancellationToken)
     {
-        var promoted = new MemoryFiles(folder.ReadMemory(command.TeamSpaceId).ToValueList());
+        var promoted = new MemoryFiles((await folder.ReadMemoryAsync(command.TeamSpaceId, cancellationToken)).ToValueList());
         var learned = LearnedValue.Named(command.Field, command.Value);
-        var proposed = learned is not null && journal.Memory(command.TeamSpaceId).Proposal(learned, promoted) is not null
+        var proposed = learned is not null && (await journal.MemoryAsync(command.TeamSpaceId, cancellationToken)).Proposal(learned, promoted) is not null
             ? learned
             : throw new LearnedValueNotFoundException(command.Field, command.Value);
-        journal.Record(command.TeamSpaceId, MemoryEntry.Discarded(proposed), command.Author);
+        await journal.RecordAsync(command.TeamSpaceId, MemoryEntry.Discarded(proposed), command.Author, cancellationToken);
     }
 }

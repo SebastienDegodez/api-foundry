@@ -68,9 +68,9 @@ public sealed class TeamSpaceSteps
     }
 
     [When(@"^un membre de « ([^»]+) » liste ses dictionnaires$")]
-    public void AMemberListsTheirDictionaries(string teamSpace)
+    public async Task AMemberListsTheirDictionaries(string teamSpace)
     {
-        listed = listDictionaries.List(new TeamSpaceId(teamSpace));
+        listed = await listDictionaries.ListAsync(new TeamSpaceId(teamSpace), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^le dictionnaire « ([^»]+) » n'apparaît pas$")]
@@ -81,9 +81,9 @@ public sealed class TeamSpaceSteps
     }
 
     [Then(@"^un membre de « ([^»]+) » voit le dictionnaire « ([^»]+) »$")]
-    public void AMemberSeesTheDictionary(string teamSpace, string dictionary)
+    public async Task AMemberSeesTheDictionary(string teamSpace, string dictionary)
     {
-        var own = listDictionaries.List(new TeamSpaceId(teamSpace));
+        var own = await listDictionaries.ListAsync(new TeamSpaceId(teamSpace), TestContext.Current.CancellationToken);
         Assert.Equal([dictionary], own.Names);
     }
 
@@ -111,8 +111,10 @@ public sealed class TeamSpaceSteps
     }
 
     [Then(@"^la graine retenue pour la génération est (\d+)$")]
-    public async Task TheSeedOfTheGenerationIs(string seed) =>
+    public async Task TheSeedOfTheGenerationIs(string seed)
+    {
         Assert.Equal(new Seed(seed), (await retrieveSeed.RetrieveAsync(generatingSpace!, TestContext.Current.CancellationToken)).Seed);
+    }
 
     // S3_Karim est refusé quand il génère sans graine dans la configuration
     [Given(@"^une configuration de « ([^»]+) » sans graine$")]

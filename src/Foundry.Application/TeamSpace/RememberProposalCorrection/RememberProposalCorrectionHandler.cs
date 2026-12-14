@@ -13,15 +13,13 @@ namespace Foundry.Application.TeamSpace;
 /// </summary>
 public sealed class RememberProposalCorrectionHandler(IMemoryJournalGateway journal) : IDomainEventHandler<ProposalItemCorrected>
 {
-    public Task HandleAsync(ProposalItemCorrected domainEvent, CancellationToken cancellationToken)
+    public async Task HandleAsync(ProposalItemCorrected domainEvent, CancellationToken cancellationToken)
     {
         var learned = LearnedValue.Corrected(domainEvent.Path, domainEvent.Value);
-        var confirmed = learned is null ? null : journal.Memory(domainEvent.TeamSpaceId).Confirm(learned, domainEvent.Proposal);
+        var confirmed = learned is null ? null : (await journal.MemoryAsync(domainEvent.TeamSpaceId, cancellationToken)).Confirm(learned, domainEvent.Proposal);
         if (confirmed is not null)
         {
-            journal.Record(domainEvent.TeamSpaceId, confirmed, domainEvent.Author);
+            await journal.RecordAsync(domainEvent.TeamSpaceId, confirmed, domainEvent.Author, cancellationToken);
         }
-
-        return Task.CompletedTask;
     }
 }

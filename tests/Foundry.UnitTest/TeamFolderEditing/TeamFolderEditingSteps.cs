@@ -70,9 +70,9 @@ public sealed class TeamFolderEditingSteps
     }
 
     [When(@"^Claire y ajoute la valeur « (.+) » et prévisualise la PR$")]
-    public void ClaireAddsTheValueAndPreviews(string value)
+    public async Task ClaireAddsTheValueAndPreviews(string value)
     {
-        valuesBefore = retrieveTeamFolder.Handle(new RetrieveTeamFolderQuery(ClaireTeam)).Dictionaries
+        valuesBefore = (await retrieveTeamFolder.HandleAsync(new RetrieveTeamFolderQuery(ClaireTeam), TestContext.Current.CancellationToken)).Dictionaries
             .Where(editable => editable.Name == dictionary).Select(editable => editable.Values).DefaultIfEmpty(-1).First();
         preview = Attempt(() => previewChange.Handle(new PreviewTeamFolderChangeQuery(ClaireTeam,
             new DictionaryEdit(dictionary, dictionaryText + value + "\n"), Claire)));

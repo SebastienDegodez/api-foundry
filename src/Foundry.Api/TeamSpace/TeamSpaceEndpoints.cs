@@ -22,10 +22,10 @@ internal static class TeamSpaceEndpoints
     {
         var installation = FoundrySettings.Text(configuration, "foundry.github-app.install-url") is { } url && !string.IsNullOrWhiteSpace(url) ? url : null;
         var space = api.MapGroup("/team-space");
-        space.MapGet("", (HttpContext context, CallerTeamSpace caller, RetrieveTeamSettingsUseCase settings) =>
-            settings.Retrieve(caller.Of(context)));
-        space.MapGet("/dictionaries", (HttpContext context, CallerTeamSpace caller, ListDictionariesUseCase dictionaries) =>
-            dictionaries.List(caller.Of(context)));
+        space.MapGet("", (HttpContext context, CallerTeamSpace caller, RetrieveTeamSettingsUseCase settings, CancellationToken cancellation) =>
+            settings.RetrieveAsync(caller.Of(context), cancellation));
+        space.MapGet("/dictionaries", (HttpContext context, CallerTeamSpace caller, ListDictionariesUseCase dictionaries, CancellationToken cancellation) =>
+            dictionaries.ListAsync(caller.Of(context), cancellation));
         space.MapGet("/setup", async (HttpContext context, CallerTeamSpace caller, RetrieveTeamSetupUseCase setup, CancellationToken cancellation) =>
             SetupPage.Of(await setup.RetrieveAsync(caller.Of(context), cancellation), installation));
         // The answer is a read after the write: a concurrent write, or a team folder whose configuration cannot be read, shows what the read finds.
