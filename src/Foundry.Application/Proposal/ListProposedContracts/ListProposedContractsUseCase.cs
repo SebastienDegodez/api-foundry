@@ -8,9 +8,9 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class ListProposedContractsUseCase(IProposedContractRepository proposedContracts)
 {
-    public ProposedContractListViewModel Handle(ListProposedContractsQuery query)
+    public async Task<ProposedContractListViewModel> HandleAsync(ListProposedContractsQuery query, CancellationToken cancellationToken)
     {
-        return new ProposedContractListViewModel([.. proposedContracts.AllIn(query.TeamSpaceId)
+        return new ProposedContractListViewModel([.. (await proposedContracts.AllInAsync(query.TeamSpaceId, cancellationToken))
             .Select(ProposedContractReading.Whole)
             .OrderByDescending(contract => contract.ProposedAt)
             .Select(ProposedContractSummary.Of)]);

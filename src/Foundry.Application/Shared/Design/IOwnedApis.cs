@@ -23,6 +23,9 @@ public interface IOwnedApis
     /// </summary>
     void RequireChangeOf(TeamSpaceId teamSpaceId, ContractDocument contract);
 
+    /// <summary>The async twin of <see cref="RequireChangeOf"/>.</summary>
+    ValueTask RequireChangeOfAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CancellationToken cancellationToken);
+
     /// <summary>The async twin of <see cref="Imported"/>.</summary>
     ValueTask<IReadOnlyList<OwnedApi>> ImportedAsync(CancellationToken cancellationToken);
 

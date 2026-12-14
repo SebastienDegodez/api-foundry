@@ -18,7 +18,8 @@ internal sealed class CorrectionPreviews(ITeamRepositoryReads reads, IDeliveryCh
 {
     private static TargetViewModel NoTarget => new(string.Empty, string.Empty, string.Empty);
 
-    public ContractCorrectionPreviewViewModel Preview(TeamSpaceId teamSpaceId, PreparedCorrection prepared)
+    public async ValueTask<ContractCorrectionPreviewViewModel> PreviewAsync(TeamSpaceId teamSpaceId, PreparedCorrection prepared,
+        CancellationToken cancellationToken)
     {
         var correction = prepared.Correction;
         var differences = prepared.Revision.Differences();
@@ -32,7 +33,7 @@ internal sealed class CorrectionPreviews(ITeamRepositoryReads reads, IDeliveryCh
             correction.Source,
             correction.Path,
             target,
-            Deliverable(teamSpaceId, correction),
+            await DeliverableAsync(teamSpaceId, correction, cancellationToken),
             Branch(prepared),
             differences.Added(),
             differences.Removed(),
@@ -47,9 +48,9 @@ internal sealed class CorrectionPreviews(ITeamRepositoryReads reads, IDeliveryCh
             DeliveryVerdict.Of(checks.Check(prepared.Candidate())));
     }
 
-    private bool Deliverable(TeamSpaceId teamSpaceId, ContractCorrectionDraft correction) =>
+    private async ValueTask<bool> DeliverableAsync(TeamSpaceId teamSpaceId, ContractCorrectionDraft correction, CancellationToken cancellationToken) =>
         correction.Corrected() > 0 && correction.Branch is { } @base
-            && reads.SettingsOf(teamSpaceId).Reaches(@base.Repository, () => reads.BoundTo(teamSpaceId));
+            && (await reads.SettingsOfAsync(teamSpaceId, cancellationToken)).Reaches(@base.Repository, () => reads.BoundTo(teamSpaceId));
 
     private static string Branch(PreparedCorrection prepared) =>
         prepared.Correction.Corrected() == 0 ? string.Empty : new RevisedFile(prepared.Path, prepared.Revision).Branch().Value;

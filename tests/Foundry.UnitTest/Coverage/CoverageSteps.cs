@@ -47,12 +47,12 @@ public sealed class CoverageSteps
 
     // S2_Un exemple rejeté ne couvre plus son opération
     [Given(@"^Claire rejette l'exemple « ([^»]+) » de l'opération (\d+)$")]
-    public void ClaireRejectsTheExampleOf(string technique, int rank)
+    public async Task ClaireRejectsTheExampleOf(string technique, int rank)
     {
         Submit();
-        new RejectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock()).Handle(
+        await new RejectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock()).HandleAsync(
             new RejectItemCommand(Proposal, Payments, new ReviewItemKey(operations[rank - 1], new ItemName(technique)),
-                new Reviewer("Claire"), new DecisionReason("doublon")));
+                new Reviewer("Claire"), new DecisionReason("doublon")), TestContext.Current.CancellationToken);
     }
 
     // S3_Une opération sans exemple d'erreur est signalée sans cas d'erreur
@@ -86,10 +86,10 @@ public sealed class CoverageSteps
     }
 
     [When("Claire ouvre la couverture")]
-    public void ClaireOpensTheCoverage()
+    public async Task ClaireOpensTheCoverage()
     {
         Submit();
-        contract = new RetrieveSourceContractUseCase(proposals).Handle(new RetrieveSourceContractQuery(Proposal, Payments));
+        contract = await new RetrieveSourceContractUseCase(proposals).HandleAsync(new RetrieveSourceContractQuery(Proposal, Payments), TestContext.Current.CancellationToken);
         coverage = new ReportOperationCoverageUseCase(proposals)
             .Handle(new ReportOperationCoverageQuery(Proposal, Payments, [.. operations]));
         scenarios = new ReportScenarioTracesUseCase(proposals).Handle(new ReportScenarioTracesQuery(Proposal, Payments));

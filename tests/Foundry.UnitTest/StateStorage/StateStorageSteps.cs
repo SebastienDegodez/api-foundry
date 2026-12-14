@@ -101,31 +101,31 @@ public sealed partial class StateStorageSteps : IDisposable
     }
 
     [Given(@"^un contrat proposé depuis le trafic de ([a-z-]+) dans l'espace ([a-z-]+), accepté par Inès le " + Date + " à " + Time + "$")]
-    public void AProposedContractAcceptedByInes(string flowName, string teamSpace, string date, string time)
+    public async Task AProposedContractAcceptedByInes(string flowName, string teamSpace, string date, string time)
     {
         team = new TeamSpaceId(teamSpace);
         flow = Propose(foundry!, flowName);
         decisionClock.Set(At(date, time));
-        foundry!.Accept.Handle(new AcceptProposedContractCommand(team, new ProposedContractId(flow), Ines));
+        await foundry!.Accept.HandleAsync(new AcceptProposedContractCommand(team, new ProposedContractId(flow), Ines), TestContext.Current.CancellationToken);
     }
 
     [When(@"^Foundry redémarre sur la même base$")]
     public void FoundryRestarts() => foundry = Start();
 
     [Then(@"^l'espace d'équipe de ([a-z-]+) montre ce contrat « ([^»]+) »$")]
-    public void TheTeamSpaceShowsTheContract(string teamSpace, string label)
+    public async Task TheTeamSpaceShowsTheContract(string teamSpace, string label)
     {
-        var listed = foundry!.List.Handle(new ListProposedContractsQuery(new TeamSpaceId(teamSpace))).Contracts
+        var listed = (await foundry!.List.HandleAsync(new ListProposedContractsQuery(new TeamSpaceId(teamSpace)), TestContext.Current.CancellationToken)).Contracts
             .SingleOrDefault(contract => contract.Id == flow);
         Assert.Equal(label, listed is null ? "(no proposed contract " + flow + " listed)" : Label(listed));
     }
 
     [Given(@"^un répertoire des décisions écrit en mode fichiers, avec un contrat proposé de ([a-z-]+) dans l'espace ([a-z-]+) accepté par Inès le " + Date + " à " + Time + " et sa décision au journal$")]
-    public void ADecisionsDirectoryWrittenInFiles(string flowName, string teamSpace, string date, string time)
+    public async Task ADecisionsDirectoryWrittenInFiles(string flowName, string teamSpace, string date, string time)
     {
         settings = SettingsOf("file", database: null);
         foundry = Start();
-        AProposedContractAcceptedByInes(flowName, teamSpace, date, time);
+        await AProposedContractAcceptedByInes(flowName, teamSpace, date, time);
     }
 
     [When(@"^Foundry démarre sans réglage de mode de stockage$")]
@@ -140,9 +140,9 @@ public sealed partial class StateStorageSteps : IDisposable
         Assert.Equal(mode, foundry!.ProposedContracts.GetType().Name.StartsWith("File", StringComparison.Ordinal) ? "file" : foundry.ProposedContracts.GetType().Name);
 
     [Then(@"^le journal des décisions de ([a-z-]+) garde l'acceptation d'Inès du " + Date + " à " + Time + " sur ce contrat$")]
-    public void TheJournalKeepsTheAcceptance(string teamSpace, string date, string time)
+    public async Task TheJournalKeepsTheAcceptance(string teamSpace, string date, string time)
     {
-        var entries = foundry!.Decisions.Handle(ListDecisionsQuery.On(new TeamSpaceId(teamSpace), new ProposalId(flow!))).Entries;
+        var entries = (await foundry!.Decisions.HandleAsync(ListDecisionsQuery.On(new TeamSpaceId(teamSpace), new ProposalId(flow!)), TestContext.Current.CancellationToken)).Entries;
         var entry = Assert.Single(entries);
         Assert.Equal((VerdictKind.Accepted, Ines, At(date, time)), (entry.Decision, entry.Reviewer, entry.DecidedAt));
     }
@@ -150,7 +150,7 @@ public sealed partial class StateStorageSteps : IDisposable
     [Given(@"^le même jeu de données de ([a-z-]+) écrit en mode « (file) » puis en mode « (sqlite) » : une proposition soumise le " + Date + " à " + Time
         + ", une autre le " + Date + " à " + Time + ", le contrat proposé de ([a-z-]+) accepté par Inès le " + Date + " à " + Time
         + " et le rejet par Inès le " + Date + " à " + Time + " d'un contrat proposé de ([a-z-]+)$")]
-    public void TheSameDataset(string teamSpace, string fileMode, string sqliteMode, string firstDate, string firstTime, string secondDate,
+    public async Task TheSameDataset(string teamSpace, string fileMode, string sqliteMode, string firstDate, string firstTime, string secondDate,
         string secondTime, string acceptedFlow, string acceptedDate, string acceptedTime, string rejectedDate, string rejectedTime, string rejectedFlow)
     {
         team = new TeamSpaceId(teamSpace);
@@ -162,23 +162,23 @@ public sealed partial class StateStorageSteps : IDisposable
             SubmitAt("p-" + secondTime.Replace(":", "", StringComparison.Ordinal), At(secondDate, secondTime));
             var accepted = Propose(foundry, acceptedFlow);
             decisionClock.Set(At(acceptedDate, acceptedTime));
-            foundry.Accept.Handle(new AcceptProposedContractCommand(team, new ProposedContractId(accepted), Ines));
+            await foundry.Accept.HandleAsync(new AcceptProposedContractCommand(team, new ProposedContractId(accepted), Ines), TestContext.Current.CancellationToken);
             var rejected = Propose(foundry, rejectedFlow);
             decisionClock.Set(At(rejectedDate, rejectedTime));
-            foundry.Reject.Handle(new RejectProposedContractCommand(team, new ProposedContractId(rejected), Ines, new DecisionReason("legacy")));
+            await foundry.Reject.HandleAsync(new RejectProposedContractCommand(team, new ProposedContractId(rejected), Ines, new DecisionReason("legacy")), TestContext.Current.CancellationToken);
         }
     }
 
     [When(@"^on lit les propositions, les contrats proposés et les décisions de ([a-z-]+) en mode « (file) » puis en mode « (sqlite) »$")]
-    public void TheDatasetIsReadInBothModes(string teamSpace, string fileMode, string sqliteMode)
+    public async Task TheDatasetIsReadInBothModes(string teamSpace, string fileMode, string sqliteMode)
     {
         var sqlite = settings;
         settings = SettingsOf(fileMode, database: null);
-        var fileReading = Reading(Start(), new TeamSpaceId(teamSpace));
+        var fileReading = await Reading(Start(), new TeamSpaceId(teamSpace));
         settings = sqlite;
         Assert.Equal(sqliteMode, settings[StateStorageSetting]);
-        readings = [fileReading, Reading(Start(), new TeamSpaceId(teamSpace))];
-        nothing = Reading(Start(), Untouched);
+        readings = [fileReading, await Reading(Start(), new TeamSpaceId(teamSpace))];
+        nothing = await Reading(Start(), Untouched);
     }
 
     [Then(@"^les deux lectures sont identiques$")]
@@ -226,8 +226,8 @@ public sealed partial class StateStorageSteps : IDisposable
     }
 
     [Then(@"^l'espace d'équipe de ([a-z-]+) ne montre aucun contrat proposé$")]
-    public void TheTeamSpaceShowsNoProposedContract(string teamSpace) =>
-        Assert.Empty(foundry!.List.Handle(new ListProposedContractsQuery(new TeamSpaceId(teamSpace))).Contracts);
+    public async Task TheTeamSpaceShowsNoProposedContract(string teamSpace) =>
+        Assert.Empty((await foundry!.List.HandleAsync(new ListProposedContractsQuery(new TeamSpaceId(teamSpace)), TestContext.Current.CancellationToken)).Contracts);
 
     [Then(@"^le fichier du contrat proposé reste sur le volume, inchangé$")]
     public void TheFileStaysUnchanged() => Assert.Equal(keptBytes, File.ReadAllBytes(keptFile!));
@@ -255,15 +255,15 @@ public sealed partial class StateStorageSteps : IDisposable
     }
 
     [Then(@"^la proposition du " + Date + " à " + Time + " est oubliée, sa ligne supprimée de la base$")]
-    public void TheProposalIsForgotten(string date, string time)
+    public async Task TheProposalIsForgotten(string date, string time)
     {
-        Assert.Throws<ProposalNotFoundException>(() => foundry!.Retrieve.Handle(new RetrieveProposalQuery(new ProposalId(ProposalNamed(date, time)), team)));
+        await Assert.ThrowsAsync<ProposalNotFoundException>(() => foundry!.Retrieve.HandleAsync(new RetrieveProposalQuery(new ProposalId(ProposalNamed(date, time)), team), TestContext.Current.CancellationToken));
         Assert.Equal(0L, Scalar(database!, "SELECT count(*) FROM proposals WHERE id = '" + ProposalNamed(date, time) + "'"));
     }
 
     [Then(@"^la proposition du " + Date + " à " + Time + " reste$")]
-    public void TheProposalStays(string date, string time) =>
-        Assert.NotNull(foundry!.Retrieve.Handle(new RetrieveProposalQuery(new ProposalId(ProposalNamed(date, time)), team)));
+    public async Task TheProposalStays(string date, string time) =>
+        Assert.NotNull(await foundry!.Retrieve.HandleAsync(new RetrieveProposalQuery(new ProposalId(ProposalNamed(date, time)), team), TestContext.Current.CancellationToken));
 
     [Given(@"^une instance de Foundry en mode « (sqlite) » dont la base est (au schéma de version 0|sans schéma)$")]
     public void AnInstanceWhoseDatabaseIs(string mode, string state)
@@ -365,12 +365,16 @@ public sealed partial class StateStorageSteps : IDisposable
     }
 
     /// <summary>What a team space reads of its state: its proposals in order, its proposed contracts and its decisions.</summary>
-    private static string Reading(Foundry started, TeamSpaceId teamSpace)
+    private static async Task<string> Reading(Foundry started, TeamSpaceId teamSpace)
     {
-        var proposals = started.Proposals.AllIn(teamSpace).Select(proposal => IdOf(proposal))
-            .Select(id => JsonSerializer.Serialize(started.Retrieve.Handle(new RetrieveProposalQuery(id, teamSpace))));
-        var contracts = started.List.Handle(new ListProposedContractsQuery(teamSpace));
-        var decisions = started.Decisions.Handle(ListDecisionsQuery.Of(teamSpace));
+        List<string> proposals = [];
+        foreach (var id in started.Proposals.AllIn(teamSpace).Select(proposal => IdOf(proposal)))
+        {
+            proposals.Add(JsonSerializer.Serialize(await started.Retrieve.HandleAsync(new RetrieveProposalQuery(id, teamSpace), TestContext.Current.CancellationToken)));
+        }
+
+        var contracts = await started.List.HandleAsync(new ListProposedContractsQuery(teamSpace), TestContext.Current.CancellationToken);
+        var decisions = await started.Decisions.HandleAsync(ListDecisionsQuery.Of(teamSpace), TestContext.Current.CancellationToken);
         return string.Join('\n', proposals) + '\n' + JsonSerializer.Serialize(contracts) + '\n' + JsonSerializer.Serialize(decisions);
     }
 

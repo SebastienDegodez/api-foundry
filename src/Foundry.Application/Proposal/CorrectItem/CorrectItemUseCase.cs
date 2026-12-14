@@ -17,11 +17,11 @@ public sealed class CorrectItemUseCase(IProposalRepository proposals, IUnitOfWor
 {
     public async Task HandleAsync(CorrectItemCommand command, CancellationToken cancellationToken)
     {
-        var proposal = proposals.Find(command.ProposalId, command.TeamSpaceId) ?? throw new ProposalNotFoundException(command.ProposalId);
+        var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken) ?? throw new ProposalNotFoundException(command.ProposalId);
         var stamp = new DecisionStamp(command.Reviewer, sources.Now());
         ItemCorrected corrected = proposal.Correct(command.Key, command.Correction, stamp, sources.Editing());
-        journal.Record(command.TeamSpaceId, corrected.Decision);
-        unitOfWork.Commit(proposal);
+        await journal.RecordAsync(command.TeamSpaceId, corrected.Decision, cancellationToken);
+        await unitOfWork.CommitAsync(proposal, cancellationToken);
         await publisher.PublishAsync(new ProposalItemCorrected(command.TeamSpaceId, command.ProposalId.Value,
             corrected.Correction.Path.Text, corrected.Correction.Value.Text, command.Reviewer.Name), cancellationToken).ConfigureAwait(false);
     }

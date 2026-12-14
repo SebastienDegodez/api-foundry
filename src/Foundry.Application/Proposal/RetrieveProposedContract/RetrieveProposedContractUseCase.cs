@@ -9,9 +9,9 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class RetrieveProposedContractUseCase(IProposedContractRepository proposedContracts)
 {
-    public ProposedContractViewModel Handle(RetrieveProposedContractQuery query)
+    public async Task<ProposedContractViewModel> HandleAsync(RetrieveProposedContractQuery query, CancellationToken cancellationToken)
     {
         var id = new ProposedContractId(query.Id);
-        return ProposedContractReading.Whole(proposedContracts.Find(id, query.TeamSpaceId) ?? throw new ProposedContractNotFoundException(id));
+        return ProposedContractReading.Whole(await proposedContracts.FindAsync(id, query.TeamSpaceId, cancellationToken) ?? throw new ProposedContractNotFoundException(id));
     }
 }

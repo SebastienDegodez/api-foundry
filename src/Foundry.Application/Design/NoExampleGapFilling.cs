@@ -12,4 +12,8 @@ internal sealed class NoExampleGapFilling : IExampleGapFilling
 {
     public ExampleDesign Design(TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration) =>
         designer.Design(contract, resolution);
+
+    public ValueTask<ExampleDesign> DesignAsync(
+        TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(designer.Design(contract, resolution));
 }

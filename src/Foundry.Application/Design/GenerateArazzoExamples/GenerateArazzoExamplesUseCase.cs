@@ -38,16 +38,17 @@ public sealed class GenerateArazzoExamplesUseCase
         proposal = new ArazzoProposal(apiExamplesWriter, submitProposal);
     }
 
-    public void Generate(GenerateArazzoExamplesCommand command)
+    public async Task GenerateAsync(GenerateArazzoExamplesCommand command, CancellationToken cancellationToken)
     {
-        rights.RequireChangeOf(command.TeamSpaceId, command.Contract);
-        var settings = generationSettings.Of(command.TeamSpaceId);
-        var written = inputs.ArazzoReader.Read(command.Arazzo);
-        var rest = inputs.ContractReader.Read(command.Contract);
-        var completed = ArazzoCompletions.Complete(settings, written, inputs.WorkflowContracts.Read(command.Contract), rest, inputs.Draws);
+        await rights.RequireChangeOfAsync(command.TeamSpaceId, command.Contract, cancellationToken);
+        var settings = await generationSettings.OfAsync(command.TeamSpaceId, cancellationToken);
+        var written = await inputs.ArazzoReader.ReadAsync(command.Arazzo, cancellationToken);
+        var rest = await inputs.ContractReader.ReadAsync(command.Contract, cancellationToken);
+        var workflowContract = await inputs.WorkflowContracts.ReadAsync(command.Contract, cancellationToken);
+        var completed = ArazzoCompletions.Complete(settings, written, workflowContract, rest, inputs.Draws);
         if (!completed.Designed.IsEmpty())
         {
-            proposal.Submit(command, rest.Api, completed.Designed);
+            await proposal.SubmitAsync(command, rest.Api, completed.Designed, cancellationToken);
         }
     }
 
@@ -58,22 +59,24 @@ public sealed class GenerateArazzoExamplesUseCase
     /// <summary>Writes and submits the designed examples as a proposal.</summary>
     private sealed record ArazzoProposal(IApiExamplesWriterGateway Writer, IProposalSubmissions SubmitProposal)
     {
-        internal void Submit(GenerateArazzoExamplesCommand command, ApiIdentity api, ExampleSet designed)
+        internal async Task SubmitAsync(GenerateArazzoExamplesCommand command, ApiIdentity api, ExampleSet designed, CancellationToken cancellationToken)
         {
             var slug = ApiSlug.Of(api);
-            var file = new SubmittedFile(new ExamplesFileName(slug).Path(), Writer.Write(api, designed.Valid()));
-            SubmitProposal.Submit(new SubmitProposalCommand(
-                command.ProposalId.Value,
-                command.TeamSpaceId,
-                api.Name.Value,
-                api.Version.Value,
-                slug.Value,
-                [file],
-                [.. designed.Stream().Select(ExampleDrafts.Draft)],
-                [],
-                [],
-                [],
-                new SubmittedFile(command.Contract.Name, command.Contract.Content)));
+            var file = new SubmittedFile(new ExamplesFileName(slug).Path(), await Writer.WriteAsync(api, designed.Valid(), cancellationToken));
+            await SubmitProposal.SubmitAsync(
+                new SubmitProposalCommand(
+                    command.ProposalId.Value,
+                    command.TeamSpaceId,
+                    api.Name.Value,
+                    api.Version.Value,
+                    slug.Value,
+                    [file],
+                    [.. designed.Stream().Select(ExampleDrafts.Draft)],
+                    [],
+                    [],
+                    [],
+                    new SubmittedFile(command.Contract.Name, command.Contract.Content)),
+                cancellationToken);
         }
     }
 }

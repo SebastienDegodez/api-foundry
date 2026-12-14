@@ -21,7 +21,7 @@ public sealed class OpenContractCorrectionPullRequestTests
     private static readonly RepositoryName OrderRepository = new(Forge.GitHub, "payments/order-api");
 
     [Fact]
-    public void AnOpeningTheJournalCannotKeepStillAnswersThePullRequest()
+    public async Task AnOpeningTheJournalCannotKeepStillAnswersThePullRequest()
     {
         var sources = new CorrectionSources();
         sources.SetUp(PaymentsTeam, new TeamSetup(new ContractSource(OrderRepository, new ContractFilePattern(File)), new DeliveryPlan(DeliveryChannel.Zip, null)));
@@ -30,11 +30,11 @@ public sealed class OpenContractCorrectionPullRequestTests
         sources.Commit(ContractLocation.Of(Forge.GitHub, OrderRepository.Value, "main", File), WithBothDefects(), Outline(0, Adress, false));
         sources.Revise(WithBothDefects(), Corrected());
         var wiring = new CorrectionWiring(sources);
-        var previewed = wiring.Preview("git:" + File);
+        var previewed = await wiring.Preview("git:" + File);
         FullJournal journal = new();
         var openPullRequest = wiring.OpenPullRequest(new ContractChangeJournal(journal, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
 
-        var opened = openPullRequest.Handle(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, previewed.Contract, previewed.Digest, new Reviewer("ines")));
+        var opened = await openPullRequest.HandleAsync(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, previewed.Contract, previewed.Digest, new Reviewer("ines")), TestContext.Current.CancellationToken);
 
         Assert.Equal(new Uri("https://github.com/payments/order-api/pull/1"), opened.Address);
         Assert.Equal(previewed.Branch, opened.Branch.Value);
@@ -42,7 +42,7 @@ public sealed class OpenContractCorrectionPullRequestTests
     }
 
     [Fact]
-    public void ACorrectionThatChangesNoLineOpensNoPullRequest()
+    public async Task ACorrectionThatChangesNoLineOpensNoPullRequest()
     {
         var sources = new CorrectionSources();
         sources.SetUp(PaymentsTeam, new TeamSetup(new ContractSource(OrderRepository, new ContractFilePattern(File)), new DeliveryPlan(DeliveryChannel.Zip, null)));
@@ -50,11 +50,12 @@ public sealed class OpenContractCorrectionPullRequestTests
         sources.Allow(PaymentsTeam, OrderRepository);
         sources.Commit(ContractLocation.Of(Forge.GitHub, OrderRepository.Value, "main", File), Corrected(), Outline(0, Address, true));
         var wiring = new CorrectionWiring(sources);
-        var previewed = wiring.Preview("git:" + File);
+        var previewed = await wiring.Preview("git:" + File);
         var openPullRequest = wiring.OpenPullRequest(new ContractChangeJournal(new InMemoryContractChangeJournal(), new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
 
-        Assert.Equal("git:" + File, Assert.Throws<ContractCorrectionEmptyException>(() => openPullRequest.Handle(
-            new OpenContractCorrectionPullRequestCommand(PaymentsTeam, previewed.Contract, previewed.Digest, new Reviewer("ines")))).Contract);
+        Assert.Equal("git:" + File, (await Assert.ThrowsAsync<ContractCorrectionEmptyException>(() => openPullRequest.HandleAsync(
+            new OpenContractCorrectionPullRequestCommand(PaymentsTeam, previewed.Contract, previewed.Digest, new Reviewer("ines")),
+            TestContext.Current.CancellationToken).AsTask())).Contract);
     }
 
     private sealed class FullJournal : IContractChangeJournalGateway

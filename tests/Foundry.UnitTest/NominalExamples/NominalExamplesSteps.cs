@@ -68,22 +68,23 @@ public sealed class NominalExamplesSteps
     }
 
     [When("Karim génère les exemples")]
-    public void KarimGeneratesTheExamples() => generateExamples.Handle(new GenerateExamplesCommand(ProposalName, TeamSpace, contract!));
+    public async Task KarimGeneratesTheExamples() =>
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(ProposalName, TeamSpace, contract!), TestContext.Current.CancellationToken);
 
     [Then("chaque opération reçoit un exemple nominal conforme à son schéma de réponse")]
-    public void EachOperationReceivesOneNominalExample()
+    public async Task EachOperationReceivesOneNominalExample()
     {
         // The conformance of each example to its response schema needs the real contract reader and writer: the entry
         // point's NominalExamplesApiIT proves it on the API Pastry 2.0 reference contract.
-        var review = CurrentReview();
+        var review = await CurrentReview();
         var expected = contractOperations.Select(operation => new ReviewItemKey(operation, new ItemName(NominalItem))).ToList();
         Assert.Equal(expected, review.Items.Select(item => item.Key));
     }
 
     [Then(@"^chaque exemple porte la technique « ([^»]+) »$")]
-    public void EachExampleCarriesTheTechnique(string technique)
+    public async Task EachExampleCarriesTheTechnique(string technique)
     {
-        var review = CurrentReview();
+        var review = await CurrentReview();
         Assert.NotEmpty(review.Items);
         Assert.All(review.Items, item => Assert.Equal(technique, item.Technique));
     }
@@ -91,32 +92,32 @@ public sealed class NominalExamplesSteps
     // S2_Karim télécharge l'archive des exemples une fois la proposition approuvée
     // S3_Karim est refusé quand il approuve alors qu'un exemple attend une décision
     [Given(@"^une proposition d'exemples du contrat « ([^»]+) » où :$")]
-    public void AProposalWithDecisions(string contractName, DataTable decisions)
+    public async Task AProposalWithDecisions(string contractName, DataTable decisions)
     {
         var rows = decisions.Rows.ToList();
         PrepareContract(contractName, [.. rows.Select(row => row["opération"])]);
-        generateExamples.Handle(new GenerateExamplesCommand(ProposalName, TeamSpace, contract!));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(ProposalName, TeamSpace, contract!), TestContext.Current.CancellationToken);
         foreach (var operation in rows.Where(row => row["décision"] == "acceptée").Select(row => ContractMother.Operation(row["opération"])))
         {
-            acceptItem.Handle(new AcceptItemCommand(ProposalId(), TeamSpace, new ReviewItemKey(operation, new ItemName(NominalItem)), new Reviewer("Claire")));
+            await acceptItem.HandleAsync(new AcceptItemCommand(ProposalId(), TeamSpace, new ReviewItemKey(operation, new ItemName(NominalItem)), new Reviewer("Claire")), TestContext.Current.CancellationToken);
         }
     }
 
     [When("Karim approuve puis télécharge les exemples")]
-    public void KarimApprovesThenDownloads()
+    public async Task KarimApprovesThenDownloads()
     {
-        reviewBeforeApproval = CurrentReview();
+        reviewBeforeApproval = await CurrentReview();
         try
         {
-            downloadArchive.Handle(new DownloadExamplesArchiveQuery(ProposalId(), TeamSpace));
+            await downloadArchive.HandleAsync(new DownloadExamplesArchiveQuery(ProposalId(), TeamSpace), TestContext.Current.CancellationToken);
         }
         catch (ArchiveUnavailableException refusal)
         {
             downloadBeforeApproval = refusal;
         }
 
-        approveProposal.Handle(new ApproveProposalCommand(ProposalId(), TeamSpace));
-        archive = downloadArchive.Handle(new DownloadExamplesArchiveQuery(ProposalId(), TeamSpace));
+        await approveProposal.HandleAsync(new ApproveProposalCommand(ProposalId(), TeamSpace), TestContext.Current.CancellationToken);
+        archive = await downloadArchive.HandleAsync(new DownloadExamplesArchiveQuery(ProposalId(), TeamSpace), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^l'archive « ([^»]+) » contient un fichier APIExamples « ([^»]+) » valide contre le schéma v1alpha1$")]
@@ -137,11 +138,11 @@ public sealed class NominalExamplesSteps
     }
 
     [When("Karim approuve la proposition")]
-    public void KarimApproves()
+    public async Task KarimApproves()
     {
         try
         {
-            approveProposal.Handle(new ApproveProposalCommand(ProposalId(), TeamSpace));
+            await approveProposal.HandleAsync(new ApproveProposalCommand(ProposalId(), TeamSpace), TestContext.Current.CancellationToken);
         }
         catch (ApprovalRefusedException refusal)
         {
@@ -157,8 +158,8 @@ public sealed class NominalExamplesSteps
     }
 
     [Then("aucun ZIP n'est proposé")]
-    public void NoArchiveIsOffered() =>
-        Assert.Throws<ArchiveUnavailableException>(() => downloadArchive.Handle(new DownloadExamplesArchiveQuery(ProposalId(), TeamSpace)));
+    public async Task NoArchiveIsOffered() =>
+        await Assert.ThrowsAsync<ArchiveUnavailableException>(() => downloadArchive.HandleAsync(new DownloadExamplesArchiveQuery(ProposalId(), TeamSpace), TestContext.Current.CancellationToken).AsTask());
 
     // S4_Karim est refusé quand il charge un contrat qui n'est pas REST
     [Given(@"^le contrat ([^«]+) « ([^»]+) »$")]
@@ -197,7 +198,7 @@ public sealed class NominalExamplesSteps
         contractReader.Prepare(contract.Name, ContractMother.RestContract(contractName, contractOperations));
     }
 
-    private ProposalReviewViewModel CurrentReview() => retrieveProposal.Handle(new RetrieveProposalQuery(ProposalId(), TeamSpace));
+    private async Task<ProposalReviewViewModel> CurrentReview() => await retrieveProposal.HandleAsync(new RetrieveProposalQuery(ProposalId(), TeamSpace), TestContext.Current.CancellationToken);
 
     private static ProposalId ProposalId() => new(ProposalName);
 

@@ -12,8 +12,8 @@ internal static class AlgorithmEndpoints
 {
     public static RouteGroupBuilder MapAlgorithms(this RouteGroupBuilder api)
     {
-        api.MapGet("/algorithms", (HttpContext context, CallerTeamSpace caller, ListAlgorithmsUseCase algorithms) =>
-            algorithms.Handle(new ListAlgorithmsQuery(caller.Of(context))));
+        api.MapGet("/algorithms", async (HttpContext context, CallerTeamSpace caller, ListAlgorithmsUseCase algorithms, CancellationToken cancellation) =>
+            await algorithms.HandleAsync(new ListAlgorithmsQuery(caller.Of(context)), cancellation));
         return api;
     }
 }

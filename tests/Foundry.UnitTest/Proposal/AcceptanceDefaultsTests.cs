@@ -47,13 +47,13 @@ public sealed class AcceptanceDefaultsTests
     }
 
     [Fact]
-    public void AProposalReadAgainstTheTeamsThresholdAloneAllowsNoAutomaticAcceptance()
+    public async Task AProposalReadAgainstTheTeamsThresholdAloneAllowsNoAutomaticAcceptance()
     {
         InMemoryProposalRepository proposals = new();
         proposals.Save(Aggregate.Submit(Pastry, Payments, new ProposedDelivery(Content, null),
             [ReviewItem.Pending(new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("pastries")), new Provenance("nominal"))], [], []));
 
-        var review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(Pastry, Payments));
+        var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Pastry, Payments), TestContext.Current.CancellationToken);
 
         Assert.Equal((0.80m, false, false), (review.Threshold, review.ThresholdInvalid, review.AutomaticAcceptance));
     }

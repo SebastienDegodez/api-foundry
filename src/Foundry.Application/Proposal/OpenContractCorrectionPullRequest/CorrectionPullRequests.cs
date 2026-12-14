@@ -14,17 +14,18 @@ namespace Foundry.Application.Proposal;
 /// (<see cref="ContractCorrectionOutdatedException"/>) and change something (<see cref="ContractCorrectionEmptyException"/>);
 /// then the forge opens it, once the checks of E1.10 find no failure (<c>DeliveryBlockedException</c>, P-I5). Once opened,
 /// it is journaled in the name of the person who opened it, so that the overview lists it with the other deliveries
-/// (E1.13). The use case passes whether the team space reaches a repository, read from its own ports.
+/// (E1.13). The use case reads whether the team space reaches the repository and passes it.
 /// </summary>
 internal static class CorrectionPullRequests
 {
-    public static OpenedPullRequest Open(TeamSpaceId teamSpaceId, PreparedCorrection prepared, string previewed, Reviewer author,
-        ContractChange kind, Func<RepositoryName, bool> reaches, IPullRequestForgeGateway forge, IDeliveryChecks checks,
-        IContractChangeJournal journal)
+    public static RepositoryBranch BaseOf(PreparedCorrection prepared) =>
+        prepared.Correction.Branch ?? throw new ContractNotInRepositoryException(prepared.Correction.Contract);
+
+    public static PullRequestDelivery Delivery(PreparedCorrection prepared, string previewed, bool reaches, IDeliveryChecks checks)
     {
         var contract = prepared.Correction.Contract;
-        var @base = prepared.Correction.Branch ?? throw new ContractNotInRepositoryException(contract);
-        if (!reaches(@base.Repository))
+        var @base = BaseOf(prepared);
+        if (!reaches)
         {
             throw new ForgeRepositoryNotFoundException(@base);
         }
@@ -40,8 +41,6 @@ internal static class CorrectionPullRequests
         }
 
         prepared.Candidate().CheckedWith(checks);
-        var opened = forge.Open(PullRequestDelivery.Of(@base, new RevisedFile(prepared.Path, prepared.Revision), prepared.Description));
-        ContractChangeTraces.Trace(journal, teamSpaceId, author, new ChangedContract(kind, prepared.Path), opened);
-        return opened;
+        return PullRequestDelivery.Of(@base, new RevisedFile(prepared.Path, prepared.Revision), prepared.Description);
     }
 }

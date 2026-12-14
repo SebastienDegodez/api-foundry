@@ -50,21 +50,21 @@ public sealed class OpenPullRequestUseCase
         this.log = log;
     }
 
-    public OpenedPullRequest Handle(OpenPullRequestCommand command)
+    public async ValueTask<OpenedPullRequest> HandleAsync(OpenPullRequestCommand command, CancellationToken cancellationToken)
     {
-        var proposal = proposals.Find(command.ProposalId, command.TeamSpaceId)
+        var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken)
             ?? throw new ProposalNotFoundException(command.ProposalId);
-        if (!reads.SettingsOf(command.TeamSpaceId).Reaches(command.Base.Repository, () => reads.BoundTo(command.TeamSpaceId)))
+        if (!(await reads.SettingsOfAsync(command.TeamSpaceId, cancellationToken)).Reaches(command.Base.Repository, () => reads.BoundTo(command.TeamSpaceId)))
         {
             throw new ForgeRepositoryNotFoundException(command.Base);
         }
 
         var repository = command.Base.Repository;
-        owners.OwnerOf(repository).RequireChangeBy(command.TeamSpaceId, repository);
+        (await owners.OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
         ApprovedSnapshot snapshot = DeliveryGate.ApprovedForDelivery(proposal, deliveries.Filter, deliveries.Writer(command.TeamSpaceId), deliveries.Checks);
-        unitOfWork.Commit(proposal);
+        await unitOfWork.CommitAsync(proposal, cancellationToken);
         PullRequestDelivery delivery = PullRequestDelivery.Of(command.Base, command.ProposalId, snapshot);
-        OpenedPullRequest opened = forge.Open(delivery);
+        OpenedPullRequest opened = await forge.OpenAsync(delivery, cancellationToken);
         PullRequestTraces.Trace(journals, log, proposal, command, opened, delivery.Branches, snapshot.Files());
         if (opened.Pin is { } pin)
         {

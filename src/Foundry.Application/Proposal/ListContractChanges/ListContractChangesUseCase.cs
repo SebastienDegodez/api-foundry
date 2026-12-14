@@ -6,6 +6,6 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class ListContractChangesUseCase(IContractChangeJournalGateway journal)
 {
-    public ContractChangeHistoryViewModel Handle(ListContractChangesQuery query) =>
-        new(new(journal.Deliveries(query.TeamSpaceId).OrderByDescending(delivered => delivered.Delivered.Stamp.DecidedAt)));
+    public async Task<ContractChangeHistoryViewModel> HandleAsync(ListContractChangesQuery query, CancellationToken cancellationToken) =>
+        new(new((await journal.DeliveriesAsync(query.TeamSpaceId, cancellationToken)).OrderByDescending(delivered => delivered.Delivered.Stamp.DecidedAt)));
 }

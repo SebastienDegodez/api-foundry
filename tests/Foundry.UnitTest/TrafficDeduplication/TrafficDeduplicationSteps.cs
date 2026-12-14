@@ -79,11 +79,11 @@ public sealed class TrafficDeduplicationSteps
     }
 
     [When(@"^Claire demande les exemples d'API Pastry 2\.0 depuis le trafic$")]
-    public void ClaireAsksForTheExamplesFromTraffic()
+    public async Task ClaireAsksForTheExamplesFromTraffic()
     {
         candidates = listTrafficCandidates.List(PaymentsTeam).Apis.First(candidate => candidate.Api.Equals(ApiPastry));
-        proposeTrafficExamples.Handle(new ProposeTrafficExamplesCommand(ProposalName, PaymentsTeam, ApiPastry));
-        proposal = retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(ProposalName), PaymentsTeam));
+        await proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand(ProposalName, PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken);
+        proposal = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(ProposalName), PaymentsTeam), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^(\d+) candidats sont proposés :$")]

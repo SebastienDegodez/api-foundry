@@ -54,7 +54,7 @@ public sealed class PullRequestFromReviewSteps
     }
 
     [Given(@"^the proposal of Claims API 0.9 holds 6 examples Lina accepted$")]
-    public void SixExamplesLinaAccepted()
+    public async Task SixExamplesLinaAccepted()
     {
         new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Proposal.Value, ClaimsQa, "Claims API", "0.9",
             "claims-api-0.9",
@@ -63,7 +63,7 @@ public sealed class PullRequestFromReviewSteps
         AcceptItemUseCase accept = new(proposals, proposals, journal, clock);
         foreach (var example in SixExamples)
         {
-            accept.Handle(new AcceptItemCommand(Proposal, ClaimsQa, new ReviewItemKey(example.Operation, new ItemName(example.ItemName)), Lina));
+            await accept.HandleAsync(new AcceptItemCommand(Proposal, ClaimsQa, new ReviewItemKey(example.Operation, new ItemName(example.ItemName)), Lina), TestContext.Current.CancellationToken);
         }
     }
 
@@ -80,11 +80,11 @@ public sealed class PullRequestFromReviewSteps
         bindings.Add(new TeamBinding(new TeamSpaceId(team), new RepositoryScope(Forge.GitHub, repository)));
 
     [When(@"^Lina opens the pull request onto ""([^""]+)"" of ""([^""]+)""$")]
-    public void LinaOpensThePullRequest(string @base, string repository)
+    public async Task LinaOpensThePullRequest(string @base, string repository)
     {
         try
         {
-            opened = openPullRequest.Handle(new OpenPullRequestCommand(Proposal, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, repository, @base), Lina));
+            opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Proposal, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, repository, @base), Lina), TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is DeliveryBlockedException or ForgeRepositoryNotFoundException or RepositoryOwnedByAnotherTeamException)
         {

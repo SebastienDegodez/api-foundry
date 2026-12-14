@@ -24,19 +24,19 @@ public sealed class SummarizeOpenProposalsUseCase
     {
     }
 
-    public OpenProposalsSummaryViewModel Handle(SummarizeOpenProposalsQuery query)
+    public async Task<OpenProposalsSummaryViewModel> HandleAsync(SummarizeOpenProposalsQuery query, CancellationToken cancellationToken)
     {
-        var open = ReviewsIn(query.TeamSpaceId).Where(review => !review.Approved).ToList();
+        var open = (await ReviewsInAsync(query.TeamSpaceId, cancellationToken)).Where(review => !review.Approved).ToList();
         var pending = open.Sum(review => review.PendingCount);
         var values = open.SelectMany(review => review.Items).SelectMany(item => item.Values).ToList();
         var aiValues = values.Count(value => OriginKinds.Of(value.Origin()).ByAi());
         return new OpenProposalsSummaryViewModel(open.Count, pending, values.Count, aiValues);
     }
 
-    private List<ProposalReviewViewModel> ReviewsIn(TeamSpaceId teamSpaceId)
+    private async Task<List<ProposalReviewViewModel>> ReviewsInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
-        var threshold = thresholds.Of(teamSpaceId);
-        return proposals.AllIn(teamSpaceId).Select(proposal =>
+        var threshold = await thresholds.OfAsync(teamSpaceId, cancellationToken);
+        return (await proposals.AllInAsync(teamSpaceId, cancellationToken)).Select(proposal =>
         {
             ProposalReviewBuilder review = new(threshold);
             proposal.DescribeTo(review);

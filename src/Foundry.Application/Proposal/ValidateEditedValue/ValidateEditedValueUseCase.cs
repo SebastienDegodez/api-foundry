@@ -17,9 +17,9 @@ public sealed class ValidateEditedValueUseCase
         this.conformance = conformance;
     }
 
-    public ConformanceFindings Handle(ValidateEditedValueQuery query)
+    public async Task<ConformanceFindings> HandleAsync(ValidateEditedValueQuery query, CancellationToken cancellationToken)
     {
-        var proposal = proposals.Find(query.ProposalId, query.TeamSpaceId)
+        var proposal = await proposals.FindAsync(query.ProposalId, query.TeamSpaceId, cancellationToken)
             ?? throw new ProposalNotFoundException(query.ProposalId);
         return proposal.Judge(query.Key, query.Edit, conformance);
     }

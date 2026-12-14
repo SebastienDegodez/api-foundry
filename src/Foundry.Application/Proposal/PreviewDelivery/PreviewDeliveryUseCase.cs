@@ -9,9 +9,9 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class PreviewDeliveryUseCase(IProposalRepository proposals, IDeliverySources deliveries)
 {
-    public DeliveryPreviewViewModel Handle(PreviewDeliveryQuery query)
+    public async ValueTask<DeliveryPreviewViewModel> HandleAsync(PreviewDeliveryQuery query, CancellationToken cancellationToken)
     {
-        var proposal = proposals.Find(query.ProposalId, query.TeamSpaceId)
+        var proposal = await proposals.FindAsync(query.ProposalId, query.TeamSpaceId, cancellationToken)
             ?? throw new ProposalNotFoundException(query.ProposalId);
         DeliveryPreviewBuilder preview = new();
         proposal.DescribeTo(preview);

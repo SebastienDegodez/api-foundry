@@ -113,7 +113,7 @@ public sealed class ArazzoExamplesSteps
     }
 
     [When(@"Claire génère les exemples du workflow")]
-    public void ClaireGenerates()
+    public async Task ClaireGenerates()
     {
         contractReader.Prepare(Contract.Name, restContract.Contract());
         var folder = new InMemoryTeamFolder();
@@ -134,7 +134,7 @@ public sealed class ArazzoExamplesSteps
         var reading = new ReadArazzoExamplesUseCase(settings, arazzo, workflowContracts, contractReader, draws);
         try
         {
-            generation.Generate(new GenerateArazzoExamplesCommand(Proposal, PaymentsTeam, Contract, document));
+            await generation.GenerateAsync(new GenerateArazzoExamplesCommand(Proposal, PaymentsTeam, Contract, document), TestContext.Current.CancellationToken);
             completed = reading.Handle(new ReadArazzoExamplesQuery(PaymentsTeam, Contract, document));
         }
         catch (ApiOwnedByAnotherTeamException refused)
@@ -220,10 +220,10 @@ public sealed class ArazzoExamplesSteps
     public void TheExampleAnswersTheStatus(string stepId, string status) => Assert.Equal(status, Field(Designed(stepId), "status"));
 
     [Then(@"^(\d+) exemples nouveaux sont proposés en revue, technique « ([^»]+) »$")]
-    public void NewExamplesProposed(int count, string technique)
+    public async Task NewExamplesProposed(int count, string technique)
     {
         Assert.True(completed!.Submitted, "une proposition est soumise");
-        var review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(Proposal, PaymentsTeam));
+        var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, PaymentsTeam), TestContext.Current.CancellationToken);
         Assert.Equal(count, review.Items.Count);
         foreach (var item in review.Items)
         {

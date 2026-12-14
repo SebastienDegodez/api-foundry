@@ -15,24 +15,24 @@ public sealed class ListAlgorithmsTests
     private static readonly TeamSpaceId Payments = new("payments-team");
 
     [Fact]
-    public void SwitchingOffAnAlgorithmATeamCanSwitchOffReportsNothing()
+    public async Task SwitchingOffAnAlgorithmATeamCanSwitchOffReportsNothing()
     {
-        var listed = Listed([], "boundary.values");
+        var listed = await Listed([], "boundary.values");
 
         Assert.Empty(listed.Ignored);
     }
 
     [Fact]
-    public void AnIdentifierIsNotReportedWhenOneOfItsVersionsCanBeSwitchedOff()
+    public async Task AnIdentifierIsNotReportedWhenOneOfItsVersionsCanBeSwitchedOff()
     {
         var secondVersion = new DeclaredAlgorithm(new Company(new AlgorithmReference("boundary.values", 2)), new AlgorithmSource("com.acme.Numbers"));
 
-        var listed = Listed([secondVersion], "boundary.values");
+        var listed = await Listed([secondVersion], "boundary.values");
 
         Assert.Empty(listed.Ignored);
     }
 
-    private static AlgorithmListViewModel Listed(IEnumerable<DeclaredAlgorithm> added, string off)
+    private static async Task<AlgorithmListViewModel> Listed(IEnumerable<DeclaredAlgorithm> added, string off)
     {
         var folder = new InMemoryTeamFolder();
         folder.SwitchOff(Payments, off);
@@ -41,8 +41,8 @@ public sealed class ListAlgorithmsTests
             new(new BoundaryValuesV1(), new AlgorithmSource("core")),
             new(new EquivalencePartitionsV1(), new AlgorithmSource("core")),
         ];
-        return new ListAlgorithmsUseCase(AlgorithmCatalog.Of([.. core, .. added]), new TeamDisabledAlgorithms(new TeamSpaceSettings(folder, new NoTeamAiChoices())))
-            .Handle(new ListAlgorithmsQuery(Payments));
+        return await new ListAlgorithmsUseCase(AlgorithmCatalog.Of([.. core, .. added]), new TeamDisabledAlgorithms(new TeamSpaceSettings(folder, new NoTeamAiChoices())))
+            .HandleAsync(new ListAlgorithmsQuery(Payments), TestContext.Current.CancellationToken);
     }
 
     private sealed record Company(AlgorithmReference Reference) : IDesignAlgorithm

@@ -60,6 +60,8 @@ public sealed class InMemoryProposalStore(TimeProvider? time = null) : IProposal
 
     public void Commit(Domain.Proposal.Proposal proposal) => Save(proposal);
 
+    public ValueTask CommitAsync(Domain.Proposal.Proposal proposal, CancellationToken cancellationToken) => SaveAsync(proposal, cancellationToken);
+
     public IReadOnlyList<TeamSpaceId> TeamSpaces()
     {
         lock (gate)

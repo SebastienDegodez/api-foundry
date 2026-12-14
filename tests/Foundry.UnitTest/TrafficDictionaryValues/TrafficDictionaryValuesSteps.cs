@@ -98,13 +98,13 @@ public sealed class TrafficDictionaryValuesSteps
         proposals = listProposals.List(new TeamSpaceId(teamSpace));
 
     [When(@"^Claire accepte « ([^»]+) » de « ([^»]+) » et prévisualise la PR$")]
-    public void ClaireAcceptsAndPreviews(string value, string field) =>
-        preview = Attempt(() => previewChange.Handle(new PreviewTeamFolderChangeQuery(ClaireTeam, Accepted(ClaireTeam, field, value), Claire)));
+    public async Task ClaireAcceptsAndPreviews(string value, string field) =>
+        preview = await AttemptAsync(() => previewChange.HandleAsync(new PreviewTeamFolderChangeQuery(ClaireTeam, Accepted(ClaireTeam, field, value), Claire), TestContext.Current.CancellationToken));
 
     [When(@"^Claire accepte « ([^»]+) » de « ([^»]+) » et ouvre la PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
-    public void ClaireAcceptsAndOpens(string value, string field, string branch, string repository) =>
-        Attempt(() => openPullRequest.Handle(new OpenTeamFolderPullRequestCommand(ClaireTeam, Accepted(ClaireTeam, field, value), Claire,
-            RepositoryBranch.Of(Forge.GitHub, repository, branch))));
+    public async Task ClaireAcceptsAndOpens(string value, string field, string branch, string repository) =>
+        await AttemptAsync(() => openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(ClaireTeam, Accepted(ClaireTeam, field, value), Claire,
+            RepositoryBranch.Of(Forge.GitHub, repository, branch)), TestContext.Current.CancellationToken));
 
     [When(@"^Claire écarte la valeur du trafic « ([^»]+) » de « ([^»]+) »$")]
     public async Task ClaireDiscards(string value, string field)
@@ -153,17 +153,17 @@ public sealed class TrafficDictionaryValuesSteps
     }
 
     [Then(@"^l'acceptation de « ([^»]+) » de « ([^»]+) » est refusée sans qu'aucune PR ne soit préparée$")]
-    public void TheAcceptanceIsRefused(string value, string field) => RefusedAcceptance(ClaireTeam, field, value);
+    public async Task TheAcceptanceIsRefused(string value, string field) => await RefusedAcceptance(ClaireTeam, field, value);
 
     [Then(@"^l'acceptation de « ([^»]+) » de « ([^»]+) » par « ([^»]+) » est refusée sans qu'aucune PR ne soit préparée$")]
-    public void TheAcceptanceByAnotherTeamIsRefused(string value, string field, string teamSpace) =>
-        RefusedAcceptance(new TeamSpaceId(teamSpace), field, value);
+    public async Task TheAcceptanceByAnotherTeamIsRefused(string value, string field, string teamSpace) =>
+        await RefusedAcceptance(new TeamSpaceId(teamSpace), field, value);
 
-    private void RefusedAcceptance(TeamSpaceId teamSpaceId, string field, string value)
+    private async Task RefusedAcceptance(TeamSpaceId teamSpaceId, string field, string value)
     {
-        Attempt(() => previewChange.Handle(new PreviewTeamFolderChangeQuery(teamSpaceId, Accepted(teamSpaceId, field, value), Claire)));
-        Attempt(() => openPullRequest.Handle(new OpenTeamFolderPullRequestCommand(teamSpaceId, Accepted(teamSpaceId, field, value), Claire,
-            RepositoryBranch.Of(Forge.GitHub, repositories[teamSpaceId], "main"))));
+        await AttemptAsync(() => previewChange.HandleAsync(new PreviewTeamFolderChangeQuery(teamSpaceId, Accepted(teamSpaceId, field, value), Claire), TestContext.Current.CancellationToken));
+        await AttemptAsync(() => openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(teamSpaceId, Accepted(teamSpaceId, field, value), Claire,
+            RepositoryBranch.Of(Forge.GitHub, repositories[teamSpaceId], "main")), TestContext.Current.CancellationToken));
         Assert.True(refusals.Count == 2, string.Join(", ", refusals));
         Assert.All(refusals, refusal => Assert.IsType<ObservedValueNotFoundException>(refusal));
         Assert.Empty(forge.Opened());
@@ -191,6 +191,20 @@ public sealed class TrafficDictionaryValuesSteps
         try
         {
             return action();
+        }
+        catch (Exception refusal) when (refusal is not Xunit.Sdk.XunitException)
+        {
+            refusals.Add(refusal);
+            return null;
+        }
+    }
+
+    private async Task<T?> AttemptAsync<T>(Func<ValueTask<T>> action)
+        where T : class
+    {
+        try
+        {
+            return await action();
         }
         catch (Exception refusal) when (refusal is not Xunit.Sdk.XunitException)
         {

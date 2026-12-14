@@ -15,13 +15,12 @@ namespace Foundry.Application.Proposal;
 internal static class TeamFolderChanges
 {
     /// <summary>The revised file of this edit, its differences and its pull request text.</summary>
-    public static PreparedChange Prepare(ITeamFolderRevisionSources sources, IPullRequestLanguagesGateway languages,
-        ITeamFolderWording wording, TeamSpaceId teamSpaceId, TeamFolderEdit edit, Reviewer author)
+    public static PreparedChange Prepare(ITeamFolderRevisionSources sources,
+        ITeamFolderWording wording, TeamSpaceId teamSpaceId, TeamFolderEdit edit, Reviewer author, Language language)
     {
         var revision = edit.RevisedBy(sources, teamSpaceId);
         var file = new RevisedFile(new DocumentPath(revision.Path), new FileRevision(revision.Current, revision.Revised));
         var differences = file.Revision.Differences();
-        var language = languages.Of(teamSpaceId);
         var plain = new PullRequestText(wording.Title(language, revision.Path),
             wording.Body(language, author.Name, differences.Added(), differences.Removed()));
         var flags = edit.SecretCheck(file, plain).Findings

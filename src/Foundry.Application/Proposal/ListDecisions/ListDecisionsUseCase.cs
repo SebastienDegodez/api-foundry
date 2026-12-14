@@ -10,15 +10,19 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class ListDecisionsUseCase(IDecisionJournalGateway journal, IProposalRepository proposals)
 {
-    public DecisionHistoryViewModel Handle(ListDecisionsQuery query)
+    public async Task<DecisionHistoryViewModel> HandleAsync(ListDecisionsQuery query, CancellationToken cancellationToken)
     {
-        var entries = journal.Decisions(query.TeamSpaceId)
-            .Where(decided => query.ProposalId is null || query.ProposalId == decided.Item.ProposalId)
-            .Select(decided => Entry(query, decided))
-            .Reverse();
+        List<DecisionEntry> entries = [];
+        foreach (var decided in (await journal.DecisionsAsync(query.TeamSpaceId, cancellationToken))
+                     .Where(decided => query.ProposalId is null || query.ProposalId == decided.Item.ProposalId))
+        {
+            entries.Add(await EntryAsync(query, decided, cancellationToken));
+        }
+
+        entries.Reverse();
         return new DecisionHistoryViewModel(new ValueList<DecisionEntry>(entries));
     }
 
-    private DecisionEntry Entry(ListDecisionsQuery query, ProposalItemDecided decided) =>
-        DecisionEntry.Of(decided, proposals.Find(decided.Item.ProposalId, query.TeamSpaceId)?.Delivery());
+    private async Task<DecisionEntry> EntryAsync(ListDecisionsQuery query, ProposalItemDecided decided, CancellationToken cancellationToken) =>
+        DecisionEntry.Of(decided, (await proposals.FindAsync(decided.Item.ProposalId, query.TeamSpaceId, cancellationToken))?.Delivery());
 }

@@ -17,7 +17,7 @@ internal static class HarImportEndpoints
 
     public static RouteGroupBuilder MapHarImport(this RouteGroupBuilder api)
     {
-        api.MapPost("/traffic/har", async (HttpContext context, CallerTeamSpace caller, ImportHarFileUseCase import, HarLimits limits, HarImports imports, CancellationToken cancellation) =>
+        api.MapPost("/traffic/har", async (HttpContext context, CallerTeamSpace caller, ImportHarFileUseCase import, HarLimits limits, HarImports imports, IHostApplicationLifetime lifetime) =>
         {
             if (!imports.TryEnter())
             {
@@ -38,7 +38,7 @@ internal static class HarImportEndpoints
                     throw TooLarge(limits);
                 }
 
-                return HarImportView.Of(await import.ImportAsync(teamSpace, Content(file, limits), cancellation));
+                return HarImportView.Of(await import.ImportAsync(teamSpace, Content(file, limits), lifetime.ApplicationStopping));
             }
             finally
             {

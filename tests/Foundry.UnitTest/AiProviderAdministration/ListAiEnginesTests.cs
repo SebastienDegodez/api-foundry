@@ -29,15 +29,15 @@ public sealed class ListAiEnginesTests
     }
 
     [Fact]
-    public void ASpaceSeesItsChoiceWhenTheInstanceEnablesItForThatSpace()
+    public async Task ASpaceSeesItsChoiceWhenTheInstanceEnablesItForThatSpace()
     {
         engine.Enable(Copilot, "gpt-4.1");
         engine.Enable(Openai, "gpt-4o-mini", EnabledSpaces.Only([Payments]));
         choices.Choose(Payments, Openai);
         choices.Choose(Claims, Openai);
 
-        var payments = useCase.List(Payments);
-        var claims = useCase.List(Claims);
+        var payments = await useCase.ListAsync(Payments, TestContext.Current.CancellationToken);
+        var claims = await useCase.ListAsync(Claims, TestContext.Current.CancellationToken);
 
         Assert.Equal(Openai, payments.Chosen);
         Assert.Equal([Copilot, Openai], payments.Engines.Select(enabled => enabled.Provider).ToList());

@@ -14,6 +14,8 @@ namespace Foundry.UnitTest.Design;
 internal sealed class UnreadRepositoryOwners : IRepositoryOwners
 {
     public ApiOwner OwnerOf(RepositoryName repository) => throw new InvalidOperationException("not read on this path");
+
+    public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) => ValueTask.FromResult(OwnerOf(repository));
 }
 
 internal sealed class UnreadTeamRepositoryReads : ITeamRepositoryReads
@@ -57,6 +59,10 @@ internal sealed class UnreadScenarioLinks : IScenarioLinkSources
     public ScenarioMappings Mappings(TeamSpaceId teamSpaceId) => throw new InvalidOperationException("not read on this path");
 
     public IReadOnlyList<Scenario> Read(FeatureDocument feature) => throw new InvalidOperationException("not read on this path");
+
+    public ValueTask<ScenarioMappings> MappingsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Mappings(teamSpaceId));
+
+    public ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken) => ValueTask.FromResult(Read(feature));
 }
 
 /// <summary>The API ownership of a scenario with no owner to check: every team may change every API.</summary>
@@ -71,6 +77,8 @@ internal sealed class AdmittingOwnedApis : IOwnedApis
     public void RequireChangeOf(TeamSpaceId teamSpaceId, ContractDocument contract)
     {
     }
+
+    public ValueTask RequireChangeOfAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CancellationToken cancellationToken) => ValueTask.CompletedTask;
 
     public ValueTask<IReadOnlyList<OwnedApi>> ImportedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Imported());
 

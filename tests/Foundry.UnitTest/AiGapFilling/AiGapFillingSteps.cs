@@ -78,14 +78,14 @@ public sealed class AiGapFillingSteps
     public void TheAiProposesTheValueFor(string value, string field) => engine.Proposes(field, value);
 
     [When(@"Karim génère les exemples de son espace")]
-    public void KarimGenerates()
+    public async Task KarimGenerates()
     {
-        generateExamples.Handle(new GenerateExamplesCommand(Proposal, teamSpace!, AiContracts.Document(contract!)));
-        review = retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace!));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal, teamSpace!, AiContracts.Document(contract!)), TestContext.Current.CancellationToken);
+        review = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace!), TestContext.Current.CancellationToken);
     }
 
     [When(@"Karim prévisualise la livraison")]
-    public void KarimPreviews() => preview = previewDelivery.Handle(new PreviewDeliveryQuery(new ProposalId(Proposal), teamSpace!));
+    public async Task KarimPreviews() => preview = await previewDelivery.HandleAsync(new PreviewDeliveryQuery(new ProposalId(Proposal), teamSpace!), TestContext.Current.CancellationToken);
 
     [Then(@"^l'exemple de « ([^»]+) » envoie « ([^»]+) » = ([\d.]+)$")]
     public void TheExampleSendsTheValue(string operation, string field, string value) =>

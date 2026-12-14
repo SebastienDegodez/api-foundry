@@ -68,8 +68,8 @@ public sealed class DeclaredErrorsSteps
         Prepare(contractName, DeclaredErrorsContracts.WithNotFound(contractName, operation));
 
     [When(@"Claire génère les exemples")]
-    public void ClaireGeneratesTheExamples() =>
-        generateExamples.Handle(new GenerateExamplesCommand(Proposal.Value, TeamSpace, contract!));
+    public async Task ClaireGeneratesTheExamples() =>
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal.Value, TeamSpace, contract!), TestContext.Current.CancellationToken);
 
     [Then(@"^un exemple de « ([^»]+) » reproduit la réponse « non trouvée » avec une valeur absente du contrat$")]
     public void AnExampleReproducesTheNotFoundResponse(string operation)
@@ -87,10 +87,10 @@ public sealed class DeclaredErrorsSteps
     }
 
     [Then(@"^cet exemple porte la technique « ([^»]+) »$")]
-    public void ThisExampleCarriesTheTechnique(string technique)
+    public async Task ThisExampleCarriesTheTechnique(string technique)
     {
         Assert.NotNull(observed);
-        Assert.Equal(Techniques[technique], TechniqueOf(observed));
+        Assert.Equal(Techniques[technique], await TechniqueOf(observed));
     }
 
     // S2_Claire obtient un négatif par contrainte du champ obligatoire au format email
@@ -134,13 +134,13 @@ public sealed class DeclaredErrorsSteps
         Prepare(contractName, DeclaredErrorsContracts.WithoutErrorResponse(contractName, operation));
 
     [Then(@"^« ([^»]+) » n'a aucun exemple d'erreur$")]
-    public void TheOperationHasNoErrorExample(string operation)
+    public async Task TheOperationHasNoErrorExample(string operation)
     {
         var examples = ExamplesOf(operation);
         Assert.False(examples.Count == 0, "l'opération garde son exemple nominal");
         foreach (var example in examples)
         {
-            Assert.Equal(Techniques["nominal"], TechniqueOf(example));
+            Assert.Equal(Techniques["nominal"], await TechniqueOf(example));
         }
         foreach (var example in examples)
         {
@@ -149,10 +149,10 @@ public sealed class DeclaredErrorsSteps
     }
 
     [Then(@"^le rapport signale « ([^»]+) » pour « ([^»]+) »$")]
-    public void TheReportSignals(string notice, string operation) =>
+    public async Task TheReportSignals(string notice, string operation) =>
         Assert.Equal(
             [new ProposalReviewViewModel.Notice(DeclaredErrorsContracts.Operation(operation), Notices[notice])],
-            Review().Notices);
+            (await Review()).Notices);
 
     private static string ParentName(string fieldPath) => LeafName(fieldPath[..fieldPath.LastIndexOf('.')]);
 
@@ -188,12 +188,12 @@ public sealed class DeclaredErrorsSteps
         return matching[0];
     }
 
-    private string TechniqueOf(Example example)
+    private async Task<string> TechniqueOf(Example example)
     {
-        var item = Review().Items.FirstOrDefault(candidate => candidate.Key.Operation == example.Operation() && candidate.Key.ItemName.Value == example.Name());
+        var item = (await Review()).Items.FirstOrDefault(candidate => candidate.Key.Operation == example.Operation() && candidate.Key.ItemName.Value == example.Name());
         Assert.True(item is not null, "l'exemple " + example.Name() + " est un élément de la proposition");
         return item.Technique;
     }
 
-    private ProposalReviewViewModel Review() => retrieveProposal.Handle(new RetrieveProposalQuery(Proposal, TeamSpace));
+    private async Task<ProposalReviewViewModel> Review() => await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Proposal, TeamSpace), TestContext.Current.CancellationToken);
 }

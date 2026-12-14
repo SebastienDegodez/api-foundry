@@ -92,21 +92,27 @@ public sealed partial class LlmSimulationSteps
         contract!.DeclareExchange("la liste des modèles", null, "{\"data\":[{\"id\":" + Quoted(model) + "}]}");
 
     [When(@"Karim génère les exemples du contrat compatible OpenAI")]
-    public void KarimGeneratesTheExamples()
+    public async Task KarimGeneratesTheExamples()
     {
         var document = contract!.Document();
         contractReader.Prepare(document.Name, contract.Build());
-        generateExamples.Handle(new GenerateExamplesCommand(Proposal.Value, TeamSpace, document));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal.Value, TeamSpace, document), TestContext.Current.CancellationToken);
     }
 
     [Then(@"chaque opération du contrat compatible OpenAI reçoit un exemple nominal")]
-    public void EveryOperationGetsANominalExample()
+    public async Task EveryOperationGetsANominalExample()
     {
         var operations = contract!.Build().OperationKeys();
         Assert.True(operations.Count == 3, "le contrat déclare la complétion de chat, les embeddings et les modèles");
         foreach (var operation in operations)
         {
-            Assert.Equal(1, ExamplesOf(operation).Count(example => "nominal" == TechniqueOf(example)));
+            var nominal = 0;
+            foreach (var example in ExamplesOf(operation))
+            {
+                nominal += "nominal" == await TechniqueOf(example) ? 1 : 0;
+            }
+
+            Assert.Equal(1, nominal);
         }
     }
 
@@ -156,10 +162,10 @@ public sealed partial class LlmSimulationSteps
     }
 
     [Then(@"^l'exemple de la réponse (\d{3}) porte la technique « ([^»]+) »$")]
-    public void TheProviderErrorExampleCarriesTheTechnique(string status, string technique)
+    public async Task TheProviderErrorExampleCarriesTheTechnique(string status, string technique)
     {
         Assert.NotNull(observed);
-        Assert.Equal(Techniques[technique], TechniqueOf(observed));
+        Assert.Equal(Techniques[technique], await TechniqueOf(observed));
     }
 
     // S3_Karim n'obtient aucun exemple de streaming que le contrat ne décrit pas
@@ -182,10 +188,10 @@ public sealed partial class LlmSimulationSteps
     }
 
     [Then(@"^le rapport signale « ([^»]+) » pour la complétion de chat$")]
-    public void TheReportSignalsTheUndescribedStream(string notice)
+    public async Task TheReportSignalsTheUndescribedStream(string notice)
     {
         var expected = new ProposalReviewViewModel.Notice(OpenAiCompatibleContract.Operation("la complétion de chat"), Notices[notice]);
-        Assert.True(Review().Notices.Contains(expected), "notices : " + Review().Notices);
+        Assert.True((await Review()).Notices.Contains(expected), "notices : " + (await Review()).Notices);
     }
 
     private static string RequestBody(Example example) => example.Request().Body?.Json ?? "";
@@ -229,12 +235,12 @@ public sealed partial class LlmSimulationSteps
         return [.. writer.Written.Stream().Where(example => example.Operation() == operation)];
     }
 
-    private string TechniqueOf(Example example) =>
-        Review().Items
+    private async Task<string> TechniqueOf(Example example) =>
+        (await Review()).Items
             .Where(item => item.Key.Operation == example.Operation() && item.Key.ItemName.Value == example.Name())
             .Select(item => item.Technique)
             .FirstOrDefault()
             ?? throw new Xunit.Sdk.XunitException("l'exemple " + example.Name() + " n'est pas proposé");
 
-    private ProposalReviewViewModel Review() => retrieveProposal.Handle(new RetrieveProposalQuery(Proposal, TeamSpace));
+    private async Task<ProposalReviewViewModel> Review() => await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Proposal, TeamSpace), TestContext.Current.CancellationToken);
 }

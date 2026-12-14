@@ -80,7 +80,7 @@ public sealed partial class ValueResolutionSteps
         teamFolder.AddDictionary(KarimTeam, dictionary, field, [value]);
 
     [When(@"Karim génère")]
-    public void KarimGenerates() => review = Generate("value-resolution-1");
+    public async Task KarimGenerates() => review = await Generate("value-resolution-1");
 
     [Then(@"^« ([^»]+) » vaut ([\d.]+) dans l'exemple de « ([^»]+) »$")]
     public void TheFieldIsWorthInTheExampleOf(string field, string value, string operation) =>
@@ -145,10 +145,10 @@ public sealed partial class ValueResolutionSteps
 
     // S4_Karim retrouve les mêmes valeurs générées avec la graine 4211 inchangée
     [When(@"Karim relance la génération")]
-    public void KarimGeneratesAgain()
+    public async Task KarimGeneratesAgain()
     {
-        previousReview = Generate("value-resolution-1");
-        review = Generate("value-resolution-2");
+        previousReview = await Generate("value-resolution-1");
+        review = await Generate("value-resolution-2");
     }
 
     [Then(@"chaque valeur générée est identique au run précédent")]
@@ -200,10 +200,10 @@ public sealed partial class ValueResolutionSteps
         contractReader.Prepare(ValueContracts.Document(contract).Name, contract);
     }
 
-    private ProposalReviewViewModel Generate(string proposalId)
+    private async Task<ProposalReviewViewModel> Generate(string proposalId)
     {
-        generateExamples.Handle(new GenerateExamplesCommand(proposalId, KarimTeam, ValueContracts.Document(contract!)));
-        return retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(proposalId), KarimTeam));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(proposalId, KarimTeam, ValueContracts.Document(contract!)), TestContext.Current.CancellationToken);
+        return await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposalId), KarimTeam), TestContext.Current.CancellationToken);
     }
 
     private ProposalReviewViewModel.Item Item(OperationKey operation) =>

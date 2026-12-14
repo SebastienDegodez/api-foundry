@@ -75,10 +75,10 @@ public sealed class ConfidenceScoreSteps
     }
 
     [When(@"^Claire ouvre la revue$")]
-    public void ClaireOpensTheReview()
+    public async Task ClaireOpensTheReview()
     {
         Submitted();
-        review = retrieveProposal.Handle(new RetrieveProposalQuery(Pastry, Payments));
+        review = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Pastry, Payments), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^le score de « ([^»]+) » est (\d\.\d{2})$")]

@@ -116,18 +116,18 @@ public sealed partial class ResourceLifecycleSteps
     }
 
     [When(@"^Claire génère les exemples d'Order API 2.0 avec la technique « ([^»]+) »$")]
-    public void ClaireGenerates(string technique)
+    public async Task ClaireGenerates(string technique)
     {
         Assert.True(Techniques.TryGetValue(technique, out var selected), "technique connue des scénarios : " + technique);
         teamFolder.Configure(PaymentsTeam, "4211");
-        ContractExampleProposals.Of(
+        await ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             new LifecycleContractReader(lifecycle),
             new RecordingWriter(this),
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource())
-            .Handle(new GenerateExamplesCommand(Proposal.Value, PaymentsTeam, Contract, [selected!]));
+            .HandleAsync(new GenerateExamplesCommand(Proposal.Value, PaymentsTeam, Contract, [selected!]), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^(\d+) exemples sont produits pour « ([^»]+) », un par état :$")]
@@ -140,9 +140,9 @@ public sealed partial class ResourceLifecycleSteps
     }
 
     [Then(@"^chaque exemple produit cite « ([^»]+) »$")]
-    public void EachExampleCites(string algorithm)
+    public async Task EachExampleCites(string algorithm)
     {
-        var review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(Proposal, PaymentsTeam));
+        var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, PaymentsTeam), TestContext.Current.CancellationToken);
         Assert.Equal(written!.Stream().Count(), review.Items.Count);
         foreach (var item in review.Items)
         {

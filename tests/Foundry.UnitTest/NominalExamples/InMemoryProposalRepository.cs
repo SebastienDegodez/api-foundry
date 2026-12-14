@@ -38,6 +38,8 @@ internal sealed class InMemoryProposalRepository : IProposalRepository, IUnitOfW
 
     public void Commit(Foundry.Domain.Proposal.Proposal proposal) => Save(proposal);
 
+    public ValueTask CommitAsync(Foundry.Domain.Proposal.Proposal proposal, CancellationToken cancellationToken) => SaveAsync(proposal, cancellationToken);
+
     private static Foundry.Domain.Proposal.Proposal Copy(Foundry.Domain.Proposal.Proposal proposal)
     {
         var recall = new ProposalRecall();

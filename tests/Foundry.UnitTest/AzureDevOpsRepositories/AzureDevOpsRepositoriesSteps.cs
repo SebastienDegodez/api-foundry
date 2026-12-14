@@ -115,29 +115,29 @@ public sealed class AzureDevOpsRepositoriesSteps
     }
 
     [Then("la génération part du contrat lu dans le dépôt Azure DevOps")]
-    public void TheGenerationStartsFromTheContractRead()
+    public async Task TheGenerationStartsFromTheContractRead()
     {
-        generateExamples.Handle(new GenerateExamplesCommand(Proposal.Value, Payments, read!));
-        var review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(Proposal, Payments));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal.Value, Payments, read!), TestContext.Current.CancellationToken);
+        var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken);
         Assert.Equal(OrderApi, review.Subject.Api);
         Assert.Equal(OrderOperations, review.Items.Select(item => item.Key.Operation).Distinct());
     }
 
     // S2_Karim ouvre la PR Azure DevOps d'une proposition relue et une branche dédiée la porte avec le titre et la description relus
     [Given("^une proposition relue d'« Order API 1.3 » à livrer dans Azure DevOps, dont les contrôles sont au vert$")]
-    public void AReviewedProposalWithGreenChecks() => SubmitAndReview("apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\n");
+    public async Task AReviewedProposalWithGreenChecks() => await SubmitAndReview("apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\n");
 
     [Given("^la description de PR relue pour Azure DevOps « ([^»]+) » avec le texte « ([^»]+) »$")]
     public void TheReviewedDescription(string title, string body) =>
         editDescription.Handle(new EditPullRequestDescriptionCommand(Proposal, Payments, title, body));
 
     [When("^Karim (?:ouvre|tente d'ouvrir) la PR Azure DevOps sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
-    public void KarimOpensThePullRequest(string @base, string repository)
+    public async Task KarimOpensThePullRequest(string @base, string repository)
     {
         try
         {
-            opened = openPullRequest.Handle(new OpenPullRequestCommand(Proposal, Payments, RepositoryBranch.Of(Forge.AzureDevOps, repository, @base),
-                new Reviewer("Karim")));
+            opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Proposal, Payments, RepositoryBranch.Of(Forge.AzureDevOps, repository, @base),
+                new Reviewer("Karim")), TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is DeliveryBlockedException or ForgePermissionMissingException)
         {
@@ -167,10 +167,10 @@ public sealed class AzureDevOpsRepositoriesSteps
 
     // S3_Karim ne peut pas ouvrir la PR Azure DevOps quand le fichier APIExamples est invalide
     [Given("^une proposition relue d'« Order API 1.3 » à livrer dans Azure DevOps, dont le fichier APIExamples « ([^»]+) » contient la propriété inconnue « ([^»]+) » à sa racine$")]
-    public void AReviewedProposalWithAnUnknownProperty(string path, string property)
+    public async Task AReviewedProposalWithAnUnknownProperty(string path, string property)
     {
         checks.Finds(DeliveryCheck.ApiExamplesValid, new CheckFinding(FindingReason.UnknownProperty, path, property));
-        SubmitAndReview(property + ": relu par Karim\nkind: APIExamples\n");
+        await SubmitAndReview(property + ": relu par Karim\nkind: APIExamples\n");
     }
 
     [Then("la PR Azure DevOps n'est pas ouverte")]
@@ -232,12 +232,12 @@ public sealed class AzureDevOpsRepositoriesSteps
     [Then("^le dépôt Azure DevOps n'est pas lu$")]
     public void TheRepositoryIsNotRead() => Assert.Equal(0, repositories.Reads);
 
-    private void SubmitAndReview(string examples)
+    private async Task SubmitAndReview(string examples)
     {
         submitProposal.Handle(new SubmitProposalCommand(Proposal.Value, Payments, "Order API", "1.3", "order-api-1.3",
             [new SubmittedFile(ExamplesFile, examples)], [Nominal], [], [], [], OrderContract));
-        acceptItem.Handle(new AcceptItemCommand(Proposal, Payments, new ReviewItemKey(Nominal.Operation, new ItemName(Nominal.ItemName)),
-            new Reviewer("Karim")));
+        await acceptItem.HandleAsync(new AcceptItemCommand(Proposal, Payments, new ReviewItemKey(Nominal.Operation, new ItemName(Nominal.ItemName)),
+            new Reviewer("Karim")), TestContext.Current.CancellationToken);
     }
 
     private Foundry.Domain.Proposal.PullRequestDelivery OnlyDelivery() => Assert.Single(forge.Pushed());

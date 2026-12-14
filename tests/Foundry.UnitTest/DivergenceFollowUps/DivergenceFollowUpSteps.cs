@@ -256,10 +256,10 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     }
 
     [When(@"^Inès juge le contrat en retard sur l'écart « ([^»]+) » de « ([^»]+) » d'Order API 1\.3$")]
-    public void InesJudgesTheContractOutdated(string place, string operation)
+    public async Task InesJudgesTheContractOutdated(string place, string operation)
     {
         Decide(PaymentsTeam, place, operation, "contract-outdated", Ines);
-        previewed = Refused(() => Preview(PaymentsTeam));
+        previewed = await RefusedAsync(() => Preview(PaymentsTeam));
     }
 
     [When(@"^Inès juge l'implémentation suspecte sur l'écart « ([^»]+) » de « ([^»]+) » d'Order API 1\.3$")]
@@ -284,7 +284,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         Refused(() => proposeTest.Handle(new ProposeMicrocksTestQuery(ShopTeam, OrderApi, new OperationKey(operation.Trim()))));
 
     [When(@"^Karim, de shop-team, demande la prévisualisation de la PR d'Order API 1\.3$")]
-    public void KarimAsksThePreview() => Refused(() => Preview(ShopTeam));
+    public async Task KarimAsksThePreview() => await RefusedAsync(() => Preview(ShopTeam));
 
     [Given(@"^Microcks connaît aussi le service « ([^»]+) » de (.+) (\d+\.\d+)$")]
     public void MicrocksKnowsAnotherService(string identifier, string name, string version) =>
@@ -350,11 +350,11 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     }
 
     [Then(@"^la PR peut être ouverte sur payments/order-api, branche main$")]
-    public void ThePullRequestCanBeOpened()
+    public async Task ThePullRequestCanBeOpened()
     {
         Assert.True(Previewed.Deliverable, "deliverable: " + Previewed);
         Assert.Equal(new ContractCorrectionPreviewViewModel.TargetViewModel("github", "payments/order-api", "main"), Previewed.Target);
-        openedPullRequest = openPullRequest.Handle(new OpenContractUpdatePullRequestCommand(PaymentsTeam, OrderApi, Previewed.Digest, new Reviewer("ines")));
+        openedPullRequest = await openPullRequest.HandleAsync(new OpenContractUpdatePullRequestCommand(PaymentsTeam, OrderApi, Previewed.Digest, new Reviewer("ines")), TestContext.Current.CancellationToken);
         Assert.Single(sources.Opened());
         Assert.Contains("foundry: update", sources.Opened()[0].Description().Title.Value, StringComparison.Ordinal);
     }
@@ -388,9 +388,9 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     }
 
     [Then(@"^le contrat d'Order API 1\.3 reste inchangé : aucune modification n'est proposée$")]
-    public void TheContractStaysAsItIs()
+    public async Task TheContractStaysAsItIs()
     {
-        previewed = Preview(PaymentsTeam);
+        previewed = await Preview(PaymentsTeam);
         TheContractIsNotChanged();
     }
 
@@ -460,10 +460,10 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             Listed.Apis.Select(api => string.Join(" | ", api.ApiName, api.ApiVersion, api.Mode)));
 
     [Then(@"^la prévisualisation de la PR d'Order API 1\.3, sans que personne n'ait jugé, corrige (\d+) écarts?$")]
-    public void ThePreviewWithoutJudgement(int corrected)
+    public async Task ThePreviewWithoutJudgement(int corrected)
     {
         Assert.Empty(Journal(PaymentsTeam));
-        previewed = Preview(PaymentsTeam);
+        previewed = await Preview(PaymentsTeam);
         Assert.Equal(corrected, Previewed.Corrected);
     }
 
@@ -583,8 +583,24 @@ public sealed class DivergenceFollowUpSteps : IDisposable
 
     private static string YesNo(bool alert) => alert ? "oui" : "non";
 
-    private ContractCorrectionPreviewViewModel Preview(TeamSpaceId teamSpaceId) =>
-        preview.Preview(new PreviewContractUpdateQuery(teamSpaceId, OrderApi, new Reviewer("ines")));
+    private ValueTask<ContractCorrectionPreviewViewModel> Preview(TeamSpaceId teamSpaceId) =>
+        preview.PreviewAsync(new PreviewContractUpdateQuery(teamSpaceId, OrderApi, new Reviewer("ines")), TestContext.Current.CancellationToken);
+
+    private async Task<T?> RefusedAsync<T>(Func<ValueTask<T>> asked)
+        where T : class
+    {
+        // a refusal left by an earlier step never stands for this one (S8: isolation)
+        refusal = null;
+        try
+        {
+            return await asked();
+        }
+        catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
+        {
+            refusal = refused;
+            return null;
+        }
+    }
 
     private T? Refused<T>(Func<T> asked)
         where T : class

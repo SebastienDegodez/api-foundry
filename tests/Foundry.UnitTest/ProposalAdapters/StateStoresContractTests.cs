@@ -46,7 +46,7 @@ public abstract class StateStoresContractTests : IDisposable
     }
 
     [Fact]
-    public void Proposals_are_listed_in_the_order_of_their_first_submission_kept_when_saved_again()
+    public async Task Proposals_are_listed_in_the_order_of_their_first_submission_kept_when_saved_again()
     {
         var stores = Start();
         SubmitAt(stores, "late", Noon.AddMinutes(30));
@@ -55,7 +55,7 @@ public abstract class StateStoresContractTests : IDisposable
         stores.Proposals.Save(stores.Proposals.Find(new ProposalId("late"), Payments)!);
         SubmitAt(stores, "latest", Noon.AddHours(1));
 
-        Assert.Equal(["early", "late", "latest"], IdsIn(Start(), Payments));
+        Assert.Equal(["early", "late", "latest"], await IdsIn(Start(), Payments));
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public abstract class StateStoresContractTests : IDisposable
     }
 
     [Fact]
-    public void Forgetting_removes_the_proposals_of_that_team_space_submitted_strictly_before_and_keeps_the_others()
+    public async Task Forgetting_removes_the_proposals_of_that_team_space_submitted_strictly_before_and_keeps_the_others()
     {
         var stores = Start();
         SubmitAt(stores, "before", Noon.AddSeconds(-1));
@@ -80,13 +80,13 @@ public abstract class StateStoresContractTests : IDisposable
 
         stores.Kept.ForgetSubmittedBefore(Payments, Noon);
 
-        Assert.Equal(["at"], IdsIn(stores, Payments));
-        Assert.Equal(["claims-before"], IdsIn(stores, Claims));
+        Assert.Equal(["at"], await IdsIn(stores, Payments));
+        Assert.Equal(["claims-before"], await IdsIn(stores, Claims));
         Assert.Equal([Claims, Payments], stores.Kept.TeamSpaces());
     }
 
     [Fact]
-    public void A_new_proposed_contract_never_overwrites_the_one_kept_under_its_id()
+    public async Task A_new_proposed_contract_never_overwrites_the_one_kept_under_its_id()
     {
         var stores = Start();
         stores.ProposedContracts.Save(ProposedContract("payment-webhooks", Noon));
@@ -94,11 +94,11 @@ public abstract class StateStoresContractTests : IDisposable
         stores.ProposedContracts.Save(ProposedContract("payment-webhooks", Noon.AddDays(1)));
 
         var kept = Assert.Single(stores.ProposedContracts.AllIn(Payments));
-        Assert.Equal(Noon, ViewOf(kept).ProposedAt);
+        Assert.Equal(Noon, (await ViewOf(kept)).ProposedAt);
     }
 
     [Fact]
-    public void A_proposed_contract_decided_by_another_request_since_it_was_found_is_refused()
+    public async Task A_proposed_contract_decided_by_another_request_since_it_was_found_is_refused()
     {
         var stores = Start();
         var proposed = ProposedContract("payment-webhooks", Noon);
@@ -112,19 +112,24 @@ public abstract class StateStoresContractTests : IDisposable
         second.Reject(new DecisionReason("legacy"), new DecisionStamp(new Reviewer("Malik"), Noon));
 
         Assert.Throws<ProposalChangedMeanwhileException>(() => stores.ProposedContracts.Save(second));
-        Assert.Equal(("Inès", Decision.Accepted), (ViewOf(Start().ProposedContracts.Find(id, Payments)!).DecidedBy, ViewOf(stores.ProposedContracts.Find(id, Payments)!).State));
+        Assert.Equal(("Inès", Decision.Accepted), ((await ViewOf(Start().ProposedContracts.Find(id, Payments)!)).DecidedBy, (await ViewOf(stores.ProposedContracts.Find(id, Payments)!)).State));
     }
 
     [Fact]
-    public void Proposed_contracts_are_listed_by_id_for_their_team_space_only_and_name_their_team_spaces()
+    public async Task Proposed_contracts_are_listed_by_id_for_their_team_space_only_and_name_their_team_spaces()
     {
         var stores = Start();
         stores.ProposedContracts.Save(ProposedContract("legacy-batch", Noon));
         stores.ProposedContracts.Save(ProposedContract("payment-webhooks", Noon));
         stores.ProposedContracts.Save(ProposedContract("claims-feed", Noon, Claims));
 
-        Assert.Equal(new[] { IdOf("legacy-batch"), IdOf("payment-webhooks") }.Order(StringComparer.Ordinal),
-            Start().ProposedContracts.AllIn(Payments).Select(contract => ViewOf(contract).Id));
+        List<string> listed = [];
+        foreach (var contract in Start().ProposedContracts.AllIn(Payments))
+        {
+            listed.Add((await ViewOf(contract)).Id);
+        }
+
+        Assert.Equal(new[] { IdOf("legacy-batch"), IdOf("payment-webhooks") }.Order(StringComparer.Ordinal), listed);
         Assert.Null(stores.ProposedContracts.Find(new ProposedContractId(IdOf("claims-feed")), Payments));
         Assert.Equal([Claims, Payments], stores.Spaces.TeamSpaces());
     }
@@ -189,8 +194,14 @@ public abstract class StateStoresContractTests : IDisposable
         Assert.NotNull(await again.Proposals.FindAsync(new ProposalId("late"), Payments, token));
         Assert.Null(await again.Proposals.FindAsync(new ProposalId("late"), Claims, token));
         Assert.Empty(await again.Proposals.AllInAsync(Claims, token));
-        Assert.Equal(["early", "late"], (await again.Proposals.AllInAsync(Payments, token)).Select(StoredProposalOf));
-        Assert.Equal(["early", "late"], IdsIn(again, Payments));
+        List<string> stored = [];
+        foreach (var proposal in await again.Proposals.AllInAsync(Payments, token))
+        {
+            stored.Add(await StoredProposalOf(proposal));
+        }
+
+        Assert.Equal(["early", "late"], stored);
+        Assert.Equal(["early", "late"], await IdsIn(again, Payments));
     }
 
     [Fact]
@@ -232,7 +243,7 @@ public abstract class StateStoresContractTests : IDisposable
         var again = Start();
 
         var kept = Assert.Single(await again.ProposedContracts.AllInAsync(Payments, token));
-        Assert.Equal(Noon, ViewOf(kept).ProposedAt);
+        Assert.Equal(Noon, (await ViewOf(kept)).ProposedAt);
         Assert.Null(await again.ProposedContracts.FindAsync(new ProposedContractId(IdOf("claims-feed")), Payments, token));
         Assert.NotNull(await again.ProposedContracts.FindAsync(new ProposedContractId(IdOf("claims-feed")), Claims, token));
     }
@@ -252,8 +263,8 @@ public abstract class StateStoresContractTests : IDisposable
         second.Reject(new DecisionReason("legacy"), new DecisionStamp(new Reviewer("Malik"), Noon));
 
         await Assert.ThrowsAsync<ProposalChangedMeanwhileException>(async () => await stores.ProposedContracts.SaveAsync(second, token));
-        Assert.Equal(("Inès", Decision.Accepted), (ViewOf((await Start().ProposedContracts.FindAsync(id, Payments, token))!).DecidedBy,
-            ViewOf((await stores.ProposedContracts.FindAsync(id, Payments, token))!).State));
+        Assert.Equal(("Inès", Decision.Accepted), ((await ViewOf((await Start().ProposedContracts.FindAsync(id, Payments, token))!)).DecidedBy,
+            (await ViewOf((await stores.ProposedContracts.FindAsync(id, Payments, token))!)).State));
     }
 
     [Fact]
@@ -322,8 +333,8 @@ public abstract class StateStoresContractTests : IDisposable
 
         await stores.Kept.ForgetSubmittedBeforeAsync(Payments, Noon, token);
 
-        Assert.Equal(["at"], IdsIn(stores, Payments));
-        Assert.Equal(["claims-before"], IdsIn(stores, Claims));
+        Assert.Equal(["at"], await IdsIn(stores, Payments));
+        Assert.Equal(["claims-before"], await IdsIn(stores, Claims));
         Assert.Equal([Claims, Payments], await stores.Kept.TeamSpacesAsync(token));
     }
 
@@ -350,11 +361,19 @@ public abstract class StateStoresContractTests : IDisposable
         stores.Proposals.Save(Proposal(id, teamSpace ?? Payments));
     }
 
-    private static List<string> IdsIn(Stores stores, TeamSpaceId teamSpace) =>
-        [.. stores.Proposals.AllIn(teamSpace).Select(proposal => StoredProposalOf(proposal))];
+    private static async Task<List<string>> IdsIn(Stores stores, TeamSpaceId teamSpace)
+    {
+        List<string> ids = [];
+        foreach (var proposal in stores.Proposals.AllIn(teamSpace))
+        {
+            ids.Add(await StoredProposalOf(proposal));
+        }
 
-    private static string StoredProposalOf(Aggregate proposal) =>
-        new RetrieveProposalUseCase(new OneProposal(proposal)).Handle(new RetrieveProposalQuery(new ProposalId("any"), Payments)).ProposalId.Value;
+        return ids;
+    }
+
+    private static async Task<string> StoredProposalOf(Aggregate proposal) =>
+        (await new RetrieveProposalUseCase(new OneProposal(proposal)).HandleAsync(new RetrieveProposalQuery(new ProposalId("any"), Payments), TestContext.Current.CancellationToken)).ProposalId.Value;
 
     private static Aggregate Proposal(string id, TeamSpaceId teamSpace) =>
         Aggregate.Submit(
@@ -383,8 +402,8 @@ public abstract class StateStoresContractTests : IDisposable
 
     private static string IdOf(string flow) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Document(flow))));
 
-    private static ProposedContractViewModel ViewOf(ProposedContract contract) =>
-        new RetrieveProposedContractUseCase(new OneProposedContract(contract)).Handle(new RetrieveProposedContractQuery(Payments, "any"));
+    private static async Task<ProposedContractViewModel> ViewOf(ProposedContract contract) =>
+        await new RetrieveProposedContractUseCase(new OneProposedContract(contract)).HandleAsync(new RetrieveProposedContractQuery(Payments, "any"), TestContext.Current.CancellationToken);
 
     private static ProposalItemDecided Decided(string item, Verdict verdict, DateTimeOffset at) =>
         new(new DecidedItem(new ProposalId("proposal-1"), new ReviewItemKey(new OperationKey("POST /payments"), new ItemName(item))),

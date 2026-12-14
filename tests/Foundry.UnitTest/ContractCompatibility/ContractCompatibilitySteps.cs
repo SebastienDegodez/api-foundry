@@ -123,14 +123,14 @@ public sealed class ContractCompatibilitySteps
     public void FoundryProposesANewDescription() => Proposes(Variant.DescriptionChanged);
 
     [When(@"^Inès ouvre la prévisualisation de « (.*)»$")]
-    public void InesOpensThePreviewOf(string contract) =>
-        previewed = preview.Preview(new PreviewContractCorrectionQuery(PaymentsTeam, contract.Trim(), Ines));
+    public async Task InesOpensThePreviewOf(string contract) =>
+        previewed = await preview.PreviewAsync(new PreviewContractCorrectionQuery(PaymentsTeam, contract.Trim(), Ines), TestContext.Current.CancellationToken);
 
     [When(@"^Inès ouvre la pull request de la prévisualisation de « (.*)»$")]
-    public void InesOpensThePullRequestOfThePreviewOf(string contract)
+    public async Task InesOpensThePullRequestOfThePreviewOf(string contract)
     {
-        InesOpensThePreviewOf(contract);
-        openPullRequest.Handle(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, previewed!.Contract, previewed.Digest, Ines));
+        await InesOpensThePreviewOf(contract);
+        await openPullRequest.HandleAsync(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, previewed!.Contract, previewed.Digest, Ines), TestContext.Current.CancellationToken);
     }
 
     [Given(@"^la version que Foundry propose est trop grande pour être comparée$")]
