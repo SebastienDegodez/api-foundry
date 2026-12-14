@@ -47,13 +47,6 @@ internal sealed class ReviewItems
         return items.FirstOrDefault(item => item.IsIdentifiedBy(key)) ?? throw new ReviewItemNotFoundException(key);
     }
 
-    internal IReadOnlyList<ProposalItemDecided> AcceptAutomatically(AcceptanceRule rule,
-        Func<ItemVerdict, ProposalItemDecided> record)
-    {
-        return [.. items.Where(item => item.IsAcceptedBy(rule))
-            .Select(item => AcceptedOnceRecorded(item, record(item.AutomaticVerdict(rule))))];
-    }
-
     internal IReadOnlyList<ItemVerdict> AutomaticVerdicts(AcceptanceRule rule)
     {
         return [.. items.Where(item => item.IsAcceptedBy(rule)).Select(item => item.AutomaticVerdict(rule))];
@@ -71,12 +64,6 @@ internal sealed class ReviewItems
     {
         RequirePending(key);
         Item(key).AcceptAutomatically();
-    }
-
-    private static ProposalItemDecided AcceptedOnceRecorded(ReviewItem item, ProposalItemDecided recorded)
-    {
-        item.AcceptAutomatically();
-        return recorded;
     }
 
     internal void RequireAutomaticallyAccepted(ReviewItemKey key)

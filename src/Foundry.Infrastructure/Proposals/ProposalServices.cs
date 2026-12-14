@@ -192,10 +192,8 @@ public static class ProposalServices
         services.TryAddSingleton(provider => new AcceptAutomaticallyUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<ITeamAcceptanceRules>()));
-        services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton(provider => new SubmitProposalUseCase(
-            provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().Handle,
-            provider.GetRequiredService<AcceptAutomaticallyUseCase>().HandleAsync, ISubmissionLog.Silent));
+            provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().HandleAsync, ISubmissionLog.Silent));
         services.TryAddSingleton(_ => AlgorithmCatalog.Of([]));
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IAiChoices, TeamAiChoices>();
@@ -218,6 +216,11 @@ public static class ProposalServices
             provider.GetRequiredService<IAiChoices>(), provider.GetRequiredService<IAiEngineGateway>(),
             provider.GetRequiredService<IAiUsageJournalGateway>(), provider.GetRequiredService<ITeamSkills>(),
             provider.GetRequiredService<IAiOutputsGateway>(), provider.GetRequiredService<IGapFillingLog>()));
+        services.TryAddSingleton(provider => new ProposalGapAnswers(provider.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<IKeptGapAnswers>(provider => provider.GetRequiredService<ProposalGapAnswers>());
+        services.TryAddSingleton<IGapAnswersOfProposal>(provider => provider.GetRequiredService<ProposalGapAnswers>());
+        services.TryAddSingleton<IExampleGapAnswers, StoredAiAnswers>();
+        services.TryAddSingleton<FillExampleGapsUseCase>();
         services.TryAddSingleton<ProposeContractExamplesUseCase>();
         services.TryAddSingleton<ProposeScenarioExamplesUseCase>();
         services.TryAddSingleton<ProposeRepositoryContractExamplesUseCase>();

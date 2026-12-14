@@ -77,7 +77,7 @@ public sealed class AutomaticMergeSteps
         cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals, journal, clock, filter, locks);
         withdrawals = new RetrieveWithdrawalUseCase(proposals);
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, journal, clock, gate, rules);
-        submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.Handle, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
+        submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
     }
 
     [Given(@"^l'heure de la fusion est (\d{2}:\d{2})$")]
@@ -411,23 +411,16 @@ public sealed class AutomaticMergeSteps
         /// <summary>Cancelled right after the first entry is kept: the stop of a shutdown that comes between two writes.</summary>
         public CancellationTokenSource? StopsAfterTheFirstWrite { get; set; }
 
-        public void Record(TeamSpaceId teamSpaceId, ProposalItemDecided decided)
+        public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             writes++;
             if (writes == Failing)
             {
                 throw new InvalidOperationException("the journal could not be written");
             }
 
-            journal.Record(teamSpaceId, decided);
-        }
-
-        public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => journal.Decisions(teamSpaceId);
-
-        public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            Record(teamSpaceId, decided);
+            await journal.RecordAsync(teamSpaceId, decided, cancellationToken);
             if (StopsAfterTheFirstWrite is { } stop)
             {
                 StopsAfterTheFirstWrite = null;
@@ -436,7 +429,7 @@ public sealed class AutomaticMergeSteps
         }
 
         public ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Decisions(teamSpaceId));
+            journal.DecisionsAsync(teamSpaceId, cancellationToken);
     }
 
     /// <summary>

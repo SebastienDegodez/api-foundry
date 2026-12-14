@@ -57,7 +57,7 @@ public sealed class AutomaticAcceptanceSteps
         rules = new Rules(teamSpace => Setting(retrieveAcceptance.Handle(new RetrieveAutomaticAcceptanceQuery(teamSpace))));
         failing = new Journal(journal);
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, failing, clock, gate, rules);
-        submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.Handle, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
+        submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals, journal, clock, filter);
         withdrawals = new RetrieveWithdrawalUseCase(proposals);
     }

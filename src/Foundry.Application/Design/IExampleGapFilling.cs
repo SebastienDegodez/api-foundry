@@ -5,13 +5,17 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// Port: the design of the examples of a generation, its gaps filled by the AI of the team space when it allows one
-/// (E4.4, E4.5). Its implementation keeps the journal, the outputs and the log of the AI calls, so it is a parameter of
-/// the generation, not a read.
+/// Port: the AI answers about the gaps of a design, asked of the AI of the team space when it allows one and kept
+/// (E4.4, E4.5). Its implementation writes the journal and the outputs of the AI calls and keeps their log, so only the
+/// command that fills the gaps holds it; the generation reads the answers kept for its proposal through <see cref="IExampleGapAnswers"/>.
 /// </summary>
 public interface IExampleGapFilling
 {
-    /// <summary>The same design, its AI calls awaited, cancelled by the caller's token.</summary>
-    ValueTask<ExampleDesign> DesignAsync(
+    /// <summary>
+    /// Asks the AI about the gaps of this design and keeps its answers in the AI outputs, awaited, cancelled by the caller's
+    /// token. It answers the gaps as this request resolves them: the written answers taken again, those just given, and no
+    /// answer for a gap asked of an AI that answered nothing or whose call the journal refused. None when no AI is asked.
+    /// </summary>
+    ValueTask<IReadOnlyList<AnsweredGap>> FillAsync(
         TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration, CancellationToken cancellationToken);
 }

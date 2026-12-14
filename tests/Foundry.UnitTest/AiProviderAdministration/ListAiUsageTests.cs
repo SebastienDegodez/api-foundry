@@ -20,14 +20,14 @@ public sealed class ListAiUsageTests
     private readonly Journal journal = new();
 
     [Fact]
-    public void CountsTheCallsOfEverySpaceSinceTheStartByProviderAndListsTheLatestFirst()
+    public async Task CountsTheCallsOfEverySpaceSinceTheStartByProviderAndListsTheLatestFirst()
     {
         journal.Keep(Payments, Since.AddSeconds(-1), Openai);
         journal.Keep(Payments, Since, Openai);
         journal.Keep(Claims, Since.AddSeconds(60), Copilot);
         journal.Keep(Payments, Since.AddSeconds(120), Openai);
 
-        var usage = new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(Since));
+        var usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.Equal([new ProviderCalls(Openai, 2), new ProviderCalls(Copilot, 1)], usage.Providers);
         Assert.Equal([Since.AddSeconds(120), Since.AddSeconds(60), Since], usage.Latest.Select(entry => entry.At).ToList());
@@ -35,14 +35,14 @@ public sealed class ListAiUsageTests
     }
 
     [Fact]
-    public void ListsAtMostFiftyCallsButCountsThemAll()
+    public async Task ListsAtMostFiftyCallsButCountsThemAll()
     {
         foreach (var minute in Enumerable.Range(0, 60))
         {
             journal.Keep(Payments, Since.AddSeconds(60L * minute), Openai);
         }
 
-        var usage = new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(Since));
+        var usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.Equal(50, usage.Latest.Count);
         Assert.Equal(Since.AddSeconds(60L * 59), usage.Latest[0].At);
@@ -50,9 +50,9 @@ public sealed class ListAiUsageTests
     }
 
     [Fact]
-    public void ReadsEveryCallOfAHugeJournalButHoldsOnlyTheLatestFiftyAndTheCounts()
+    public async Task ReadsEveryCallOfAHugeJournalButHoldsOnlyTheLatestFiftyAndTheCounts()
     {
-        var usage = new ListAiUsageUseCase(new Endless(200_000)).List(new ListAiUsageQuery(Since));
+        var usage = await new ListAiUsageUseCase(new Endless(200_000)).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.Equal([new ProviderCalls(Openai, 100_000), new ProviderCalls(Copilot, 100_000)], usage.Providers);
         Assert.Equal(ListAiUsageUseCase.Latest, usage.Latest.Count);
@@ -61,41 +61,41 @@ public sealed class ListAiUsageTests
     }
 
     [Fact]
-    public void JournalsThatCannotBeListedGiveNoUsageAndSaySoRatherThanFail()
+    public async Task JournalsThatCannotBeListedGiveNoUsageAndSaySoRatherThanFail()
     {
         journal.Keep(Payments, Since, Openai);
         journal.Unlisted = true;
 
-        var usage = new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(Since));
+        var usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.False(usage.Listed);
         Assert.Empty(usage.Providers);
         Assert.Empty(usage.Latest);
-        Assert.True(new ListAiUsageUseCase(new Journal()).List(new ListAiUsageQuery(Since)).Listed);
+        Assert.True((await new ListAiUsageUseCase(new Journal()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken)).Listed);
     }
 
     [Fact]
-    public void NamesAJournalThatCannotBeReadAndStillReadsTheOthers()
+    public async Task NamesAJournalThatCannotBeReadAndStillReadsTheOthers()
     {
         journal.Keep(Payments, Since, Openai);
         journal.Keep(Claims, Since.AddSeconds(60), Copilot);
         journal.Unreadable.Add(Claims);
 
-        var usage = new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(Since));
+        var usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.Equal([Claims], usage.Unreadable);
         Assert.Equal([new ProviderCalls(Openai, 1)], usage.Providers);
-        Assert.Empty(new ListAiUsageUseCase(new Journal()).List(new ListAiUsageQuery(Since)).Unreadable);
+        Assert.Empty((await new ListAiUsageUseCase(new Journal()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken)).Unreadable);
     }
 
     [Fact]
-    public void NamesAJournalThatFailsWhileBeingReadAndCountsNoneOfItsCalls()
+    public async Task NamesAJournalThatFailsWhileBeingReadAndCountsNoneOfItsCalls()
     {
         journal.Keep(Payments, Since, Openai);
         journal.Keep(Claims, Since.AddSeconds(60), Copilot);
         journal.Failing.Add(Claims);
 
-        var usage = new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(Since));
+        var usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.Equal([Claims], usage.Unreadable);
         Assert.Equal([new ProviderCalls(Openai, 1)], usage.Providers);
@@ -103,22 +103,22 @@ public sealed class ListAiUsageTests
     }
 
     [Fact]
-    public void ACancelledReadStopsTheListingInsteadOfNamingTheJournalUnreadable()
+    public async Task ACancelledReadStopsTheListingInsteadOfNamingTheJournalUnreadable()
     {
         journal.Keep(Payments, Since, Openai);
         journal.Cancelled.Add(Payments);
 
-        Assert.Throws<OperationCanceledException>(() => new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(Since)));
+        await Assert.ThrowsAsync<OperationCanceledException>(async () => await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AProvidersFirstCallIsTheEarliestEvenWhenTheJournalIsNotInOrder()
+    public async Task AProvidersFirstCallIsTheEarliestEvenWhenTheJournalIsNotInOrder()
     {
         journal.Keep(Payments, Since.AddSeconds(120), Openai);
         journal.Keep(Payments, Since.AddSeconds(60), Copilot);
         journal.Keep(Payments, Since, Openai);
 
-        var usage = new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(Since));
+        var usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.Equal([new ProviderCalls(Openai, 2), new ProviderCalls(Copilot, 1)], usage.Providers);
     }
@@ -126,13 +126,13 @@ public sealed class ListAiUsageTests
     [Theory]
     [InlineData(0, 90)]
     [InlineData(90, 0)]
-    public void AProviderOfTwoSpacesIsCountedOnceWithTheEarliestOfTheirFirstCalls(int paymentsAt, int claimsAt)
+    public async Task AProviderOfTwoSpacesIsCountedOnceWithTheEarliestOfTheirFirstCalls(int paymentsAt, int claimsAt)
     {
         journal.Keep(Payments, Since.AddSeconds(paymentsAt), Openai);
         journal.Keep(Claims, Since.AddSeconds(claimsAt), Openai);
         journal.Keep(Claims, Since.AddSeconds(45), Copilot);
 
-        var usage = new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(Since));
+        var usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.Equal([new ProviderCalls(Openai, 2), new ProviderCalls(Copilot, 1)], usage.Providers);
     }
@@ -140,14 +140,14 @@ public sealed class ListAiUsageTests
     // Ties: 60 calls of the same time. A binary heap keeps the 50 latest and lists them 59, 1, 2, ... 49; a 4-ary heap
     // would not.
     [Fact]
-    public void CallsOfTheSameTimeAreKeptUpToTheLatestCount()
+    public async Task CallsOfTheSameTimeAreKeptUpToTheLatestCount()
     {
         foreach (var call in Enumerable.Range(0, 60))
         {
             journal.Keep(Payments, Since, Openai, "call " + call);
         }
 
-        var usage = new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(Since));
+        var usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             ["call 59", .. Enumerable.Range(1, 49).Select(call => "call " + call)],
@@ -165,7 +165,7 @@ public sealed class ListAiUsageTests
     {
         private bool Record(TeamSpaceId teamSpaceId, AiCalled call) => throw new NotSupportedException("read only");
 
-        public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader)
+        private bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader)
         {
             foreach (var second in Enumerable.Range(0, Calls))
             {
@@ -175,14 +175,12 @@ public sealed class ListAiUsageTests
             return true;
         }
 
-        public IReadOnlyList<TeamSpaceId> TeamSpaces() => [Payments];
-
         public ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, AiCalled call, CancellationToken cancellationToken) => ValueTask.FromResult(Record(teamSpaceId, call));
 
         public ValueTask<bool> ReadAsync(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader, CancellationToken cancellationToken) =>
             ValueTask.FromResult(Read(teamSpaceId, since, reader));
 
-        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
+        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult<IReadOnlyList<TeamSpaceId>>([Payments]);
     }
 
     /// <summary>A journal holding the calls the test keeps, per team space.</summary>
@@ -212,7 +210,7 @@ public sealed class ListAiUsageTests
 
         private bool Record(TeamSpaceId teamSpaceId, AiCalled call) => throw new NotSupportedException("read only");
 
-        public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader)
+        private bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader)
         {
             Asked.Add(since);
             if (Cancelled.Contains(teamSpaceId))
@@ -236,7 +234,7 @@ public sealed class ListAiUsageTests
             return !Unreadable.Contains(teamSpaceId);
         }
 
-        public IReadOnlyList<TeamSpaceId> TeamSpaces() =>
+        private IReadOnlyList<TeamSpaceId> TeamSpaces() =>
             Unlisted ? throw new InvalidOperationException("the journals cannot be listed") : [.. calls.Keys];
 
         public ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, AiCalled call, CancellationToken cancellationToken) => ValueTask.FromResult(Record(teamSpaceId, call));

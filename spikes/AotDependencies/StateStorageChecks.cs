@@ -42,25 +42,25 @@ internal static class StateStorageChecks
                 new ProposedContent(new ProposalSubject(ApiIdentity.Of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),
                     new ProposedFiles([new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples")]), new CoverageReport([])),
                 [ReviewItem.Pending(new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal")), new Provenance("nominal"))]);
-            new SqliteProposalStore(database).Save(proposal);
-            var kept = new SqliteProposalStore(database).Find(new ProposalId("proposal-1"), team);
+            await new SqliteProposalStore(database).SaveAsync(proposal, SpikeToken.Token);
+            var kept = await new SqliteProposalStore(database).FindAsync(new ProposalId("proposal-1"), team, SpikeToken.Token);
             Assert.That(kept is not null && kept.PendingCount() == 1, "the SQLite store did not give the proposal back");
             var decided = new ProposalItemDecided(new DecidedItem(new ProposalId("proposal-1"), new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal"))),
                 new Ruling(Verdict.Accepted(), new DecisionStamp(new Reviewer("Inès"), DateTimeOffset.UnixEpoch)));
-            new SqliteDecisionJournal(database).Record(team, decided);
-            Assert.That(new SqliteDecisionJournal(database).Decisions(team).SequenceEqual([decided]), "the SQLite journal did not give the decision back");
+            await new SqliteDecisionJournal(database).RecordAsync(team, decided, SpikeToken.Token);
+            Assert.That((await new SqliteDecisionJournal(database).DecisionsAsync(team, SpikeToken.Token)).SequenceEqual([decided]), "the SQLite journal did not give the decision back");
             var document = "openapi: 3.0.3\ninfo: {title: payment-webhooks, version: 1.0.0}\n";
             var id = new ProposedContractId(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(document))));
-            new SqliteProposedContractStore(database).Save(ProposedContract.Propose(id, team,
+            await new SqliteProposedContractStore(database).SaveAsync(ProposedContract.Propose(id, team,
                 new ProposedContractContent(new ProposedFlow(new TrafficFlowName("payment-webhooks"), new ItemName("payment-webhooks.openapi.yaml")),
-                    new ContractStructure(new ProposedOperations([]), new DocumentText(document))), DateTimeOffset.UnixEpoch));
+                    new ContractStructure(new ProposedOperations([]), new DocumentText(document))), DateTimeOffset.UnixEpoch), SpikeToken.Token);
             var contracts = new SqliteProposedContractStore(database);
-            Assert.That(contracts.Find(id, team) is not null && contracts.AllIn(team).Count == 1 && contracts.TeamSpaces().SequenceEqual([team]),
+            Assert.That(await contracts.FindAsync(id, team, SpikeToken.Token) is not null && contracts.AllIn(team).Count == 1 && contracts.TeamSpaces().SequenceEqual([team]),
                 "the SQLite store did not give the proposed contract back");
             var proposals = new SqliteProposalStore(database);
-            Assert.That(proposals.TeamSpaces().SequenceEqual([team]) && proposals.AllIn(team).Count == 1, "the SQLite store did not list the proposal");
-            proposals.ForgetSubmittedBefore(team, DateTimeOffset.MaxValue);
-            Assert.That(proposals.AllIn(team).Count == 0, "the SQLite store did not forget the proposal");
+            Assert.That((await proposals.TeamSpacesAsync(SpikeToken.Token)).SequenceEqual([team]) && (await proposals.AllInAsync(team, SpikeToken.Token)).Count == 1, "the SQLite store did not list the proposal");
+            await proposals.ForgetSubmittedBeforeAsync(team, DateTimeOffset.MaxValue, SpikeToken.Token);
+            Assert.That((await proposals.AllInAsync(team, SpikeToken.Token)).Count == 0, "the SQLite store did not forget the proposal");
             await CatalogueAndCountsAsync(database, team);
         }
         finally

@@ -56,20 +56,6 @@ public sealed class FileProposedContractStore : IProposedContractRepository, IPr
         this.patience = patience ?? StoreFiles.LockPatience;
     }
 
-    public ProposedContract? Find(ProposedContractId id, TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(id);
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        if (!IsDigest(id.Value))
-        {
-            return null;
-        }
-
-        var document = DocumentOf(teamSpaceId, id.Value);
-        var contract = Recalled(document, Read(document));
-        return contract is not null && contract.IsIdentifiedBy(id, teamSpaceId) ? contract : null;
-    }
-
     public async ValueTask<ProposedContract?> FindAsync(ProposedContractId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(id);
@@ -82,26 +68,6 @@ public sealed class FileProposedContractStore : IProposedContractRepository, IPr
         var document = DocumentOf(teamSpaceId, id.Value);
         var contract = Recalled(document, await ReadAsync(document, cancellationToken).ConfigureAwait(false));
         return contract is not null && contract.IsIdentifiedBy(id, teamSpaceId) ? contract : null;
-    }
-
-    public void Save(ProposedContract contract)
-    {
-        var (document, written) = Prepared(contract);
-        var gate = StoreFiles.InProcess(document);
-        gate.Wait();
-        try
-        {
-            using var exclusive = StoreFiles.Open(document + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, patience);
-            if (Replaces(contract, Read(document)))
-            {
-                StoreFiles.Replace(document, written);
-                LoadedFrom.AddOrUpdate(contract, Digest(written));
-            }
-        }
-        finally
-        {
-            gate.Release();
-        }
     }
 
     public async ValueTask SaveAsync(ProposedContract contract, CancellationToken cancellationToken)

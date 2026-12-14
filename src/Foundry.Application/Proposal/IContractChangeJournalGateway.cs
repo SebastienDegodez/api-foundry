@@ -9,11 +9,7 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public interface IContractChangeJournalGateway
 {
-    /// <summary>Keeps this delivery in the team space's journal.</summary>
-    void Record(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered);
 
-    /// <summary>The deliveries the team space's journal holds, in the order they were kept.</summary>
-    IReadOnlyList<ContractChangeDelivered> Deliveries(TeamSpaceId teamSpaceId);
 
     /// <summary>The asynchronous form of <see cref="Record"/>.</summary>
     ValueTask RecordAsync(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered, CancellationToken cancellationToken);

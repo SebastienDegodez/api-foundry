@@ -141,10 +141,7 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
     private sealed class OpeningForge : IPullRequestForgeGateway
     {
         public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Open(delivery));
-
-        public OpenedPullRequest Open(PullRequestDelivery delivery) =>
-            new(new Uri("https://github.com/payments/order-api/pull/43"), delivery.Branches.Head);
+            ValueTask.FromResult(new OpenedPullRequest(new Uri("https://github.com/payments/order-api/pull/43"), delivery.Branches.Head));
     }
 
     /// <summary>One skill of the team space.</summary>

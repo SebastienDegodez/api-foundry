@@ -36,10 +36,6 @@ internal sealed class ExampleGenerationSourceReader(IExampleGenerationReads read
 
     public IMicrocksContractsGateway Microcks() => ownership.Microcks();
 
-    public ScenarioMappings Mappings(TeamSpaceId teamSpaceId) => scenarios.Mappings(teamSpaceId);
-
-    public IReadOnlyList<Scenario> Read(FeatureDocument feature) => scenarios.Read(feature);
-
     public ValueTask<ScenarioMappings> MappingsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         scenarios.MappingsAsync(teamSpaceId, cancellationToken);
 

@@ -21,12 +21,12 @@ public sealed class AiServicesTests : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     [Fact]
-    public void WithoutSettingNoEngineIsEnabledAndTheJournalIsEmpty()
+    public async Task WithoutSettingNoEngineIsEnabledAndTheJournalIsEmpty()
     {
         using var provider = Provider([]);
 
         Assert.Empty(provider.GetRequiredService<IAiEngineGateway>().Enabled());
-        Assert.Empty(provider.GetRequiredService<IAiUsageJournalGateway>().TeamSpaces());
+        Assert.Empty(await provider.GetRequiredService<IAiUsageJournalGateway>().TeamSpacesAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class AiServicesTests : IDisposable
 
         Assert.True(await journal.RecordAsync(payments, new AiCalled(new AiProvider("openai"), "gpt-4o-mini", "gap-filling", "POST /pastry", new AiScore(1, 1)), TestContext.Current.CancellationToken));
         Assert.True(File.Exists(Path.Combine(directory, "decisions", "payments-team", "ai-calls.jsonl")));
-        Assert.Equal([payments], journal.TeamSpaces());
+        Assert.Equal([payments], await journal.TeamSpacesAsync(TestContext.Current.CancellationToken));
         Assert.Equal(new AiProvider("openai"), provider.GetRequiredService<ITeamAiChoicesGateway>().AiProviderOf(payments));
     }
 

@@ -677,9 +677,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     private sealed class EnglishLanguages : IPullRequestLanguagesGateway
     {
         public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Of(teamSpaceId));
-
-        public Language Of(TeamSpaceId teamSpaceId) => Language.English;
+            ValueTask.FromResult(Language.English);
     }
 
     /// <summary>The words of the pull request, as the entry point's message files give them.</summary>

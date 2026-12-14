@@ -37,9 +37,7 @@ internal static class DeliveryGates
     private sealed class SameLanguage(Language language) : IPullRequestLanguagesGateway
     {
         public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Of(teamSpaceId));
-
-        public Language Of(TeamSpaceId teamSpaceId) => language;
+            ValueTask.FromResult(language);
     }
 
     /// <summary>The words of the message files, in French and English.</summary>

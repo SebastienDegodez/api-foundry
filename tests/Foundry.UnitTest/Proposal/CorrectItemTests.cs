@@ -31,9 +31,9 @@ public sealed class CorrectItemTests
         InMemoryProposalRepository proposals = new();
         InMemoryDecisionJournal journal = new();
         RecordingLogger log = new();
-        new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Pastry.Value, Payments, "API Pastry", "2.0", Pastry.Value,
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Pastry.Value, Payments, "API Pastry", "2.0", Pastry.Value,
             [new SubmittedFile("examples/" + Pastry.Value + ".examples.yaml", "")],
-            [new ReviewItemDraft(Price.Operation, Price.ItemName.Value, "boundary-values", null, [new ValueDraft("request.body.price", "0.01", "technique")], [])]));
+            [new ReviewItemDraft(Price.Operation, Price.ItemName.Value, "boundary-values", null, [new ValueDraft("request.body.price", "0.01", "technique")], [])]), TestContext.Current.CancellationToken);
         var services = new ServiceCollection();
         services.AddSingleton<ILogger<InProcessDomainEventPublisher>>(log);
         services.AddFoundryDomainEvents();

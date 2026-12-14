@@ -27,19 +27,13 @@ public sealed class ExamplesArchiveTests
 
     private IDeliverySources Gate() => DeliveryGates.Sources(DeliveryGates.KeepFiles, checks);
 
-    private void Submit() =>
-        new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Pastry.Value, Payments, "API Pastry", "2.0", "api-pastry-2.0",
-            [new SubmittedFile(Examples, "")], [new ReviewItemDraft(List, "nominal", "nominal")]));
+    private async Task Submit() =>
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Pastry.Value, Payments, "API Pastry", "2.0", "api-pastry-2.0",
+            [new SubmittedFile(Examples, "")], [new ReviewItemDraft(List, "nominal", "nominal")]), TestContext.Current.CancellationToken);
 
     /// <summary>The repository of AbsentProposalTest: it holds no proposal and fails if anything is saved.</summary>
     private sealed class NoProposalRepository : IProposalRepository
     {
-        public IReadOnlyList<Foundry.Domain.Proposal.Proposal> AllIn(TeamSpaceId teamSpaceId) => [];
-
-        public Foundry.Domain.Proposal.Proposal? Find(ProposalId id, TeamSpaceId teamSpaceId) => null;
-
-        public void Save(Foundry.Domain.Proposal.Proposal proposal) => throw new InvalidOperationException("nothing is saved for an absent proposal");
-
         public ValueTask<IReadOnlyList<Foundry.Domain.Proposal.Proposal>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult<IReadOnlyList<Foundry.Domain.Proposal.Proposal>>([]);
 
@@ -63,8 +57,6 @@ public sealed class ExamplesArchiveTests
 
     private sealed class NothingPacked : IArchiveWriterGateway
     {
-        public byte[] Pack(ProposedFiles files) => throw new InvalidOperationException("nothing is packed for an absent proposal");
-
         public ValueTask<byte[]> PackAsync(ProposedFiles files, CancellationToken cancellationToken) => ValueTask.FromException<byte[]>(new InvalidOperationException("nothing is packed for an absent proposal"));
     }
 }

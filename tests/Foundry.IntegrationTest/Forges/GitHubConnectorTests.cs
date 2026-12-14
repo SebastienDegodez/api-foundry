@@ -52,17 +52,17 @@ public sealed class GitHubConnectorTests(SharedInfrastructure infrastructure) : 
     }
 
     [Fact]
-    public void Refuses_a_branch_that_already_exists()
+    public async Task Refuses_a_branch_that_already_exists()
     {
-        var refusal = Assert.Throws<PullRequestBranchExistsException>(() => Access().PullRequests.Open(Delivery(Main, "taken", Reviewed)));
+        var refusal = await Assert.ThrowsAsync<PullRequestBranchExistsException>(async () => await Access().PullRequests.OpenAsync(Delivery(Main, "taken", Reviewed), TestContext.Current.CancellationToken));
 
         Assert.Equal(new BranchName("foundry/order-api-1.3-taken"), refusal.Branch);
     }
 
     [Fact]
-    public void Tells_a_branch_the_repository_rules_refuse_apart_from_one_that_exists()
+    public async Task Tells_a_branch_the_repository_rules_refuse_apart_from_one_that_exists()
     {
-        var refusal = Assert.Throws<ForgeRulesRefusedException>(() => Access().PullRequests.Open(Delivery(Main, "guarded", Reviewed)));
+        var refusal = await Assert.ThrowsAsync<ForgeRulesRefusedException>(async () => await Access().PullRequests.OpenAsync(Delivery(Main, "guarded", Reviewed), TestContext.Current.CancellationToken));
 
         Assert.Equal(new BranchName("foundry/order-api-1.3-guarded"), refusal.Branch);
     }
@@ -72,37 +72,37 @@ public sealed class GitHubConnectorTests(SharedInfrastructure infrastructure) : 
     {
         var before = await Simulation.SettledCallsAsync(infrastructure);
 
-        Assert.Throws<ForgeUnavailableException>(() => Access().PullRequests.Open(Delivery(Main, "unopened", Reviewed)));
+        await Assert.ThrowsAsync<ForgeUnavailableException>(async () => await Access().PullRequests.OpenAsync(Delivery(Main, "unopened", Reviewed), TestContext.Current.CancellationToken));
 
         // installation, token, base head, base commit, tree, commit, branch, pull request, then the branch deleted
         Assert.Equal(before + 9, await Simulation.SettledCallsAsync(infrastructure));
     }
 
     [Fact]
-    public void Sends_nothing_the_simulated_GitHub_does_not_expect()
+    public async Task Sends_nothing_the_simulated_GitHub_does_not_expect()
     {
         var otherTitle = new PullRequestText("foundry: other title", "Exemples relus par Karim.");
 
-        Assert.Throws<ForgeUnavailableException>(() => Access().PullRequests.Open(Delivery(Main, "7f3a9c2e", otherTitle)));
+        await Assert.ThrowsAsync<ForgeUnavailableException>(async () => await Access().PullRequests.OpenAsync(Delivery(Main, "7f3a9c2e", otherTitle), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void Refuses_a_base_branch_or_a_repository_it_cannot_reach()
+    public async Task Refuses_a_base_branch_or_a_repository_it_cannot_reach()
     {
         var develop = RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "develop");
         var unknown = RepositoryBranch.Of(Forge.GitHub, "payments/unknown-api", "main");
 
-        Assert.Equal(develop, Assert.Throws<ForgeRepositoryNotFoundException>(() => Access().PullRequests.Open(Delivery(develop, "7f3a9c2e", Reviewed))).Base);
-        Assert.Equal(unknown, Assert.Throws<ForgeRepositoryNotFoundException>(() => Access().PullRequests.Open(Delivery(unknown, "7f3a9c2e", Reviewed))).Base);
+        Assert.Equal(develop, (await Assert.ThrowsAsync<ForgeRepositoryNotFoundException>(async () => await Access().PullRequests.OpenAsync(Delivery(develop, "7f3a9c2e", Reviewed), TestContext.Current.CancellationToken))).Base);
+        Assert.Equal(unknown, (await Assert.ThrowsAsync<ForgeRepositoryNotFoundException>(async () => await Access().PullRequests.OpenAsync(Delivery(unknown, "7f3a9c2e", Reviewed), TestContext.Current.CancellationToken))).Base);
     }
 
     [Fact]
-    public void A_GitHub_that_does_not_answer_is_unavailable()
+    public async Task A_GitHub_that_does_not_answer_is_unavailable()
     {
         var silent = GitHubAccess.Of(new Uri("http://localhost:1"), Timeout, Key());
 
         Assert.Throws<RepositoryUnavailableException>(() => silent.Contracts.ContractAt(ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml")));
-        Assert.Throws<ForgeUnavailableException>(() => silent.PullRequests.Open(Delivery(Main, "7f3a9c2e", Reviewed)));
+        await Assert.ThrowsAsync<ForgeUnavailableException>(async () => await silent.PullRequests.OpenAsync(Delivery(Main, "7f3a9c2e", Reviewed), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -115,81 +115,81 @@ public sealed class GitHubConnectorTests(SharedInfrastructure infrastructure) : 
     }
 
     [Fact]
-    public void Without_a_GitHub_App_nothing_is_reachable()
+    public async Task Without_a_GitHub_App_nothing_is_reachable()
     {
         var none = GitHubAccess.None();
 
         Assert.Throws<RepositoryUnavailableException>(() => none.Contracts.ContractAt(ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml")));
-        Assert.Throws<ForgeUnavailableException>(() => none.PullRequests.Open(Delivery(Main, "7f3a9c2e", Reviewed)));
+        await Assert.ThrowsAsync<ForgeUnavailableException>(async () => await none.PullRequests.OpenAsync(Delivery(Main, "7f3a9c2e", Reviewed), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void Opens_the_pull_request_pinned_by_its_number_and_the_commit_Foundry_pushed()
+    public async Task Opens_the_pull_request_pinned_by_its_number_and_the_commit_Foundry_pushed()
     {
-        var opened = Access().PullRequests.Open(Delivery(Main, "7f3a9c2e", Reviewed));
+        var opened = await Access().PullRequests.OpenAsync(Delivery(Main, "7f3a9c2e", Reviewed), TestContext.Current.CancellationToken);
 
         Assert.Equal(new PullRequestPin("42", new MergeCommit(Pushed)), opened.Pin);
     }
 
     [Fact]
-    public void Reads_a_ready_pull_request_by_its_number_then_merges_it_with_the_commit_Foundry_pushed()
+    public async Task Reads_a_ready_pull_request_by_its_number_then_merges_it_with_the_commit_Foundry_pushed()
     {
         var merges = Access().Merges;
         var pullRequest = Pinned(Main, "42", Pushed);
 
-        Assert.Equal(new ForgePullRequestStatus("42", Pushed, MergeReadiness.Ready, "clean"), merges.StatusOf(pullRequest));
-        Assert.Equal(new ForgeMergeResult(ForgeMergeOutcome.Merged, "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"), merges.Merge(pullRequest));
+        Assert.Equal(new ForgePullRequestStatus("42", Pushed, MergeReadiness.Ready, "clean"), await merges.StatusOfAsync(pullRequest, TestContext.Current.CancellationToken));
+        Assert.Equal(new ForgeMergeResult(ForgeMergeOutcome.Merged, "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"), await merges.MergeAsync(pullRequest, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void Tells_a_pull_request_that_waits_is_in_conflict_closed_or_merged_already()
+    public async Task Tells_a_pull_request_that_waits_is_in_conflict_closed_or_merged_already()
     {
         var merges = Access().Merges;
 
-        Assert.Equal(MergeReadiness.Waiting, merges.StatusOf(Pinned(Main, "51", Pushed)).Readiness);
-        Assert.Equal(new ForgePullRequestStatus("52", Pushed, MergeReadiness.Blocked, "dirty"), merges.StatusOf(Pinned(Main, "52", Pushed)));
-        Assert.Equal(new ForgePullRequestStatus("56", Pushed, MergeReadiness.Closed, "closed"), merges.StatusOf(Pinned(Main, "56", Pushed)));
-        Assert.Equal(new ForgePullRequestStatus("57", Pushed, MergeReadiness.Merged, "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"), merges.StatusOf(Pinned(Main, "57", Pushed)));
+        Assert.Equal(MergeReadiness.Waiting, (await merges.StatusOfAsync(Pinned(Main, "51", Pushed), TestContext.Current.CancellationToken)).Readiness);
+        Assert.Equal(new ForgePullRequestStatus("52", Pushed, MergeReadiness.Blocked, "dirty"), await merges.StatusOfAsync(Pinned(Main, "52", Pushed), TestContext.Current.CancellationToken));
+        Assert.Equal(new ForgePullRequestStatus("56", Pushed, MergeReadiness.Closed, "closed"), await merges.StatusOfAsync(Pinned(Main, "56", Pushed), TestContext.Current.CancellationToken));
+        Assert.Equal(new ForgePullRequestStatus("57", Pushed, MergeReadiness.Merged, "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"), await merges.StatusOfAsync(Pinned(Main, "57", Pushed), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void Tells_a_pull_request_whose_base_is_no_longer_the_branch_Foundry_opened_it_on_retargeted()
+    public async Task Tells_a_pull_request_whose_base_is_no_longer_the_branch_Foundry_opened_it_on_retargeted()
     {
         var merges = Access().Merges;
 
-        Assert.Equal(new ForgePullRequestStatus("58", Pushed, MergeReadiness.Retargeted, "release/1.x"), merges.StatusOf(Pinned(Main, "58", Pushed)));
+        Assert.Equal(new ForgePullRequestStatus("58", Pushed, MergeReadiness.Retargeted, "release/1.x"), await merges.StatusOfAsync(Pinned(Main, "58", Pushed), TestContext.Current.CancellationToken));
         Assert.Equal(new ForgePullRequestStatus("42", Pushed, MergeReadiness.Retargeted, "main"),
-            merges.StatusOf(Pinned(RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "release/1.x"), "42", Pushed)));
+            await merges.StatusOfAsync(Pinned(RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "release/1.x"), "42", Pushed), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void Reads_the_commit_pushed_on_the_branch_after_Foundrys_as_its_head() =>
+    public async Task Reads_the_commit_pushed_on_the_branch_after_Foundrys_as_its_head() =>
         Assert.Equal(new ForgePullRequestStatus("55", "c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2", MergeReadiness.Ready, "clean"),
-            Access().Merges.StatusOf(Pinned(Main, "55", Pushed)));
+            await Access().Merges.StatusOfAsync(Pinned(Main, "55", Pushed), TestContext.Current.CancellationToken));
 
     [Fact]
-    public void A_merge_GitHub_refuses_or_whose_head_moved_is_not_merged()
+    public async Task A_merge_GitHub_refuses_or_whose_head_moved_is_not_merged()
     {
         var merges = Access().Merges;
 
         Assert.Equal(new ForgeMergeResult(ForgeMergeOutcome.Refused, "At least 1 approving review is required by reviewers with write access."),
-            merges.Merge(Pinned(Main, "53", Pushed)));
-        Assert.Equal(ForgeMergeOutcome.Moved, merges.Merge(Pinned(Main, "54", Pushed)).Outcome);
+            await merges.MergeAsync(Pinned(Main, "53", Pushed), TestContext.Current.CancellationToken));
+        Assert.Equal(ForgeMergeOutcome.Moved, (await merges.MergeAsync(Pinned(Main, "54", Pushed), TestContext.Current.CancellationToken)).Outcome);
     }
 
     [Fact]
-    public void A_merge_of_another_head_than_the_commit_Foundry_pushed_is_never_accepted() =>
-        Assert.Equal(ForgeMergeOutcome.Refused, Access().Merges.Merge(Pinned(Main, "42", "0000000000000000000000000000000000000000")).Outcome);
+    public async Task A_merge_of_another_head_than_the_commit_Foundry_pushed_is_never_accepted() =>
+        Assert.Equal(ForgeMergeOutcome.Refused, (await Access().Merges.MergeAsync(Pinned(Main, "42", "0000000000000000000000000000000000000000"), TestContext.Current.CancellationToken)).Outcome);
 
     [Fact]
-    public void Reads_no_pull_request_of_a_repository_the_App_cannot_write_or_does_not_reach()
+    public async Task Reads_no_pull_request_of_a_repository_the_App_cannot_write_or_does_not_reach()
     {
         var readOnly = RepositoryBranch.Of(Forge.GitHub, "payments/order-api-read-only", "main");
         var unknown = RepositoryBranch.Of(Forge.GitHub, "payments/unknown-api", "main");
 
-        Assert.Throws<ForgePermissionMissingException>(() => Access().Merges.StatusOf(Pinned(readOnly, "42", Pushed)));
-        Assert.Throws<ForgeRepositoryNotFoundException>(() => Access().Merges.StatusOf(Pinned(unknown, "42", Pushed)));
-        Assert.Throws<ForgeUnavailableException>(() => GitHubAccess.None().Merges.StatusOf(Pinned(Main, "42", Pushed)));
+        await Assert.ThrowsAsync<ForgePermissionMissingException>(async () => await Access().Merges.StatusOfAsync(Pinned(readOnly, "42", Pushed), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ForgeRepositoryNotFoundException>(async () => await Access().Merges.StatusOfAsync(Pinned(unknown, "42", Pushed), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ForgeUnavailableException>(async () => await GitHubAccess.None().Merges.StatusOfAsync(Pinned(Main, "42", Pushed), TestContext.Current.CancellationToken));
     }
 
     [Fact]

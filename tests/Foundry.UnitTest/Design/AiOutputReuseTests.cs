@@ -106,13 +106,14 @@ public sealed class AiOutputReuseTests
     private async Task Generate(RestContract contract, IAiOutputsGateway store, IAiUsageJournalGateway journal)
     {
         contractReader.Prepare(ClaimsAiContracts.Document(contract).Name, contract);
-        await new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
+        await new GenerateExamplesBuilder(teamFolder, contractReader)
             .WithAi(aiChoices, engine, journal)
             .WithSkills(new Skills(() => skills))
             .WithOutputs(store)
             .LoggingTo(warnings)
             .Build()
-            .HandleAsync(new GenerateExamplesCommand(Proposal, Claims, ClaimsAiContracts.Document(contract)), TestContext.Current.CancellationToken);
+            .HandleAsync(new GenerateExamplesQuery(Proposal, Claims, ClaimsAiContracts.Document(contract)), TestContext.Current.CancellationToken)
+            .SubmittedIn(proposals, TestContext.Current.CancellationToken);
     }
 
     private async Task<ValueProvenance> Value(OperationKey operation, string field)
@@ -184,15 +185,11 @@ public sealed class AiOutputReuseTests
     {
         private bool Record(TeamSpaceId teamSpaceId, AiCalled call) => keeps;
 
-        public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader) => true;
-
-        public IReadOnlyList<TeamSpaceId> TeamSpaces() => [];
-
         public ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, AiCalled call, CancellationToken cancellationToken) => ValueTask.FromResult(Record(teamSpaceId, call));
 
         public ValueTask<bool> ReadAsync(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Read(teamSpaceId, since, reader));
+            ValueTask.FromResult(true);
 
-        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
+        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult<IReadOnlyList<TeamSpaceId>>([]);
     }
 }

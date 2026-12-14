@@ -55,13 +55,6 @@ public sealed class SqliteMicrocksReadings : IMicrocksReadingStoreGateway
         return JsonSerializer.Serialize(StoredReading.Of(reading), StoredReadingJson.Default.StoredReading);
     }
 
-    public MicrocksReading? Read(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        using var connection = database.Open();
-        return Recalled(connection.QuerySingleOrDefault<string>(ReadQuery, new { team = teamSpaceId.Value }));
-    }
-
     public async ValueTask<MicrocksReading?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);

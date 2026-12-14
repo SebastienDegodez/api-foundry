@@ -74,16 +74,14 @@ public sealed partial class ApiOwnershipSteps
                 new ExamplesNamedAfterTheApi(), new SeededDrawSource(), AlgorithmCatalog.Of([])),
             new ExampleOwnershipReads(ownership, repositoryOwners, new UnreadTeamRepositoryReads(), new UnreadRepositoryContracts(), sources),
             new UnreadScenarioLinks());
-        var submissions = new ProposalSubmissions(new SubmitProposalUseCase(proposals));
-        proposeExamples = new ProposeImportedApiExamplesUseCase(generation, new NoExampleGapFilling(), submissions);
+        proposeExamples = new ProposeImportedApiExamplesUseCase(generation, new NoGapAnswers());
         rights = ownership;
-        proposeFileExamples = new ProposeContractExamplesUseCase(generation, new NoExampleGapFilling(), submissions);
+        proposeFileExamples = new ProposeContractExamplesUseCase(generation, new NoGapAnswers());
         proposeScenarioExamples = ScenarioExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new ScenarioLinkSourcesReader(new TeamGherkinMappings(new TeamSpaceMappings(new NoMappings(), new NoTeamTrafficMappings())), new NoScenarioRead()),
             new ExamplesNamedAfterTheApi(),
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             new SeededDrawSource(),
             rights);
         listAudits = new ListContractAuditsUseCase(owned);
@@ -138,7 +136,7 @@ public sealed partial class ApiOwnershipSteps
         ImportApi(ApiIdentity.Of(name + " " + apiName, version), [new RepositoryName(Forge.AzureDevOps, repository)], []);
 
     [When(@"{word} liste les API de Microcks")]
-    public void ATeamListsTheApis(string team) => listed = listImportedApis.List().Apis;
+    public async Task ATeamListsTheApis(string team) => listed = (await listImportedApis.ListAsync(TestContext.Current.CancellationToken)).Apis;
 
     [Then(@"{word} voit ces API :")]
     public void TheTeamSeesTheseApis(string team, DataTable expected)
@@ -154,7 +152,7 @@ public sealed partial class ApiOwnershipSteps
     {
         var api = ApiIdentity.Of(name + " " + apiName, version);
         var caller = new TeamSpaceId(team);
-        await Attempt(() => proposeExamples.HandleAsync(new ProposeImportedApiExamplesCommand(team + "-" + api.Name.Value, caller, api, []), TestContext.Current.CancellationToken));
+        await Attempt(() => proposeExamples.HandleAsync(new ProposeImportedApiExamplesQuery(team + "-" + api.Name.Value, caller, api, []), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken));
     }
 
     [Then(@"la génération est refusée : {word} {word} {word} appartient à {word}")]
@@ -180,13 +178,13 @@ public sealed partial class ApiOwnershipSteps
 
     [When(@"{word} envoie le contrat d'Order API 1.3 en fichier")]
     public async Task ATeamSendsTheOrderContractAsAFile(string team) =>
-        await Attempt(() => proposeFileExamples.HandleAsync(new GenerateExamplesCommand(team + "-file", new TeamSpaceId(team), Contract(Api("Order API 1.3")), []), TestContext.Current.CancellationToken));
+        await Attempt(() => proposeFileExamples.HandleAsync(new GenerateExamplesQuery(team + "-file", new TeamSpaceId(team), Contract(Api("Order API 1.3")), []), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken));
 
     [When(@"{word} envoie le contrat d'Order API 1.3 avec ses scénarios Gherkin")]
     public async Task ATeamSendsTheOrderContractWithItsScenarios(string team) =>
         await Attempt(() => proposeScenarioExamples.HandleAsync(
-            new GenerateExamplesFromScenariosCommand(team + "-scenarios", new TeamSpaceId(team), Contract(Api("Order API 1.3")), new ValueList<FeatureDocument>([])),
-            TestContext.Current.CancellationToken));
+            new GenerateExamplesFromScenariosQuery(team + "-scenarios", new TeamSpaceId(team), Contract(Api("Order API 1.3")), new ValueList<FeatureDocument>([])),
+            TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken));
 
     [When(@"{word} envoie le contrat de Claims API 0.9 en fichier")]
     public async Task ATeamSendsAContractMicrocksDoesNotHold(string team)
@@ -194,7 +192,7 @@ public sealed partial class ApiOwnershipSteps
         var claims = Api("Claims API 0.9");
         contractReader.Prepare(OwnershipSources.Artifact(claims), ContractMother.RestContract(claims.DisplayName(), [new OperationKey("GET /claims")]));
         teamFolder.Configure(new TeamSpaceId(team), "4211");
-        await Attempt(() => proposeFileExamples.HandleAsync(new GenerateExamplesCommand(team + "-file", new TeamSpaceId(team), Contract(claims), []), TestContext.Current.CancellationToken));
+        await Attempt(() => proposeFileExamples.HandleAsync(new GenerateExamplesQuery(team + "-file", new TeamSpaceId(team), Contract(claims), []), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken));
     }
 
     [Then(@"{word} a une proposition de Claims API 0.9")]
@@ -291,7 +289,7 @@ public sealed partial class ApiOwnershipSteps
     public void ATeamSendsAContractAsAFile(string team, string name, string apiName, string version)
     {
         var api = ApiIdentity.Of(name + " " + apiName, version);
-        refused = () => proposeFileExamples.HandleAsync(new GenerateExamplesCommand(team + "-file", new TeamSpaceId(team), Contract(api), []), TestContext.Current.CancellationToken);
+        refused = () => proposeFileExamples.HandleAsync(new GenerateExamplesQuery(team + "-file", new TeamSpaceId(team), Contract(api), []), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
     }
 
     [Then(@"la modification est refusée : le propriétaire de {word} {word} {word} est inconnu")]

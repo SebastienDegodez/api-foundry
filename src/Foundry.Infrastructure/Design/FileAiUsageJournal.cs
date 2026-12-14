@@ -60,36 +60,7 @@ public sealed class FileAiUsageJournal : IAiUsageJournalGateway
         this.skipped = skipped ?? (message => Console.Error.WriteLine("WARNING " + message));
     }
 
-    public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(reader);
-        try
-        {
-            var gate = StoreFiles.InProcess(FileOf(teamSpaceId, FileName));
-            gate.Wait();
-            try
-            {
-                foreach (var file in JournalFiles(teamSpaceId, since))
-                {
-                    Read(teamSpaceId, file, since, reader);
-                }
-            }
-            finally
-            {
-                gate.Release();
-            }
-
-            return true;
-        }
-        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
-        {
-            skipped($"Cannot read the AI usage journal of {teamSpaceId.Value}: {unreadable.GetType().Name}");
-            return false;
-        }
-    }
-
-    public IReadOnlyList<TeamSpaceId> TeamSpaces()
+    private IReadOnlyList<TeamSpaceId> TeamSpaces()
     {
         if (!Directory.Exists(directory))
         {
@@ -335,35 +306,6 @@ public sealed class FileAiUsageJournal : IAiUsageJournalGateway
         var ends = stream.ReadByte() == NewLine;
         stream.Seek(0, SeekOrigin.End);
         return ends;
-    }
-
-    private void Read(TeamSpaceId teamSpaceId, string file, DateTimeOffset since, Action<AiCallEntry> reader)
-    {
-        using var stream = StoreFiles.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read);
-        foreach (var line in Lines(stream, file))
-        {
-            Deliver(teamSpaceId, file, line, since, reader);
-        }
-    }
-
-    /// <summary>The lines of the stream one at a time, none held beyond its bound: a line longer than <see cref="LongestLine"/> bytes is skipped, as one no call of this journal is.</summary>
-    private IEnumerable<string> Lines(Stream stream, string file)
-    {
-        var splitter = new LineSplitter(skipped, file);
-        var buffer = new byte[8192];
-        int count;
-        while ((count = stream.Read(buffer, 0, buffer.Length)) > 0)
-        {
-            foreach (var line in splitter.Feed(buffer, count))
-            {
-                yield return line;
-            }
-        }
-
-        if (splitter.Last() is { } last)
-        {
-            yield return last;
-        }
     }
 
     private async Task ReadAsync(TeamSpaceId teamSpaceId, string file, DateTimeOffset since, Action<AiCallEntry> reader, CancellationToken cancellationToken)

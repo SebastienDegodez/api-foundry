@@ -52,7 +52,7 @@ public sealed class ExampleEditorSteps
     }
 
     [Given(@"^l'éditeur ouvre « ([^»]+) » de « ([^»]+) », en attente, avec « ([^»]+) » à « ([^»]+) », « ([^»]+) » à « ([^»]+) » et « ([^»]+) » à « ([^»]+) »$")]
-    public void TheEditorOpens(string example, string api, string firstPath, string firstValue, string secondPath, string secondValue,
+    public async Task TheEditorOpens(string example, string api, string firstPath, string firstValue, string secondPath, string secondValue,
         string thirdPath, string thirdValue)
     {
         Assert.Equal(PriceAtMinimum.ItemName.Value, example);
@@ -61,9 +61,9 @@ public sealed class ExampleEditorSteps
         var lines = string.Join("\n", values.Select(value => LineExamples.Line(PriceAtMinimum, value.Path, value.Value)));
         var name = api[..api.LastIndexOf(' ')];
         var version = api[(api.LastIndexOf(' ') + 1)..];
-        new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Pastry.Value, Payments, name, version,
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Pastry.Value, Payments, name, version,
             Pastry.Value, [new SubmittedFile("examples/" + Pastry.Value + ".examples.yaml", lines)],
-            [new ReviewItemDraft(PriceAtMinimum.Operation, example, "boundary-values", null, values, [])]));
+            [new ReviewItemDraft(PriceAtMinimum.Operation, example, "boundary-values", null, values, [])]), TestContext.Current.CancellationToken);
     }
 
     [Given(@"^le contrat de l'éditeur exige « ([^»]+) » et limite « ([^»]+) » à « ([^»]+) »$")]

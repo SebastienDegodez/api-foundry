@@ -31,11 +31,11 @@ internal static class DesignAdapterChecks
         }
 
         // The workflow readers of EP-014-S03: Gherkin scenarios, an Arazzo document and what a contract offers a workflow.
-        var scenarios = new GherkinScenarioReader().Read(new FeatureDocument("flow-binding.feature", Repository.Read(root, "tests/Foundry.UnitTest/FlowBindings/flow-binding.feature")));
+        var scenarios = await new GherkinScenarioReader().ReadAsync(new FeatureDocument("flow-binding.feature", Repository.Read(root, "tests/Foundry.UnitTest/FlowBindings/flow-binding.feature")), SpikeToken.Token);
         Assert.That(scenarios.Count > 1, "scenarios not read");
-        var arazzo = new YamlArazzoReader().Read(new ArazzoDocument("payer-une-commande.arazzo.yaml", Repository.Read(root, "tests/Resources/reference/arazzo-order-flow/payer-une-commande.arazzo.yaml")));
+        var arazzo = await new YamlArazzoReader().ReadAsync(new ArazzoDocument("payer-une-commande.arazzo.yaml", Repository.Read(root, "tests/Resources/reference/arazzo-order-flow/payer-une-commande.arazzo.yaml")), SpikeToken.Token);
         Assert.That(arazzo.Workflows.Count == 1 && arazzo.Workflows[0].Steps.Count == 4, "arazzo not read");
-        var workflow = new OpenApiWorkflowContracts().Read(new ContractDocument("order-api-1.3.yaml", Repository.Read(root, "tests/Resources/reference/arazzo-order-flow/order-api-1.3.yaml")));
+        var workflow = await new OpenApiWorkflowContracts().ReadAsync(new ContractDocument("order-api-1.3.yaml", Repository.Read(root, "tests/Resources/reference/arazzo-order-flow/order-api-1.3.yaml")), SpikeToken.Token);
         Assert.That(workflow.Operations.Operations.Count == 4 && workflow.Source.Name == "order-api", "workflow contract not read");
 
         Assert.That(new OpenApiServerHosts().HostsOf(new ContractDocument("s.yaml", "servers: [{url: 'https://Api.Local:8443/v1'}]\npaths: {}\n")).SequenceEqual(["api.local"]), "host not read");
