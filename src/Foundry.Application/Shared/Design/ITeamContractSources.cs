@@ -14,6 +14,9 @@ public interface ITeamContractSources
     /// <summary>The contract of the team's declared repository at that path, on the main branch; none when it is not read or does not answer.</summary>
     RepositoryContract? At(TeamSpaceId teamSpaceId, string path);
 
+    /// <summary>Async twin of <see cref="At"/>: the same contract, read without blocking.</summary>
+    ValueTask<RepositoryContract?> AtAsync(TeamSpaceId teamSpaceId, string path, CancellationToken cancellationToken);
+
     /// <summary>Async twin of <see cref="Of"/>: the same contracts, read without blocking.</summary>
     ValueTask<TeamContracts> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

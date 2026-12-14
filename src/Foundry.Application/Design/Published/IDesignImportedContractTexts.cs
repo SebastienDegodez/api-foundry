@@ -11,4 +11,7 @@ public interface IDesignImportedContractTexts
 {
     /// <summary>Refused with <c>MicrocksUnavailableException</c> when Microcks does not answer.</summary>
     PublishedImportedContractText? TextOf(ApiIdentity api);
+
+    /// <summary>The async twin of <see cref="TextOf"/>: the same text, read without blocking; refused likewise.</summary>
+    ValueTask<PublishedImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken);
 }

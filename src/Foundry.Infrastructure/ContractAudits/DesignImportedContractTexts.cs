@@ -13,4 +13,7 @@ internal sealed class DesignImportedContractTexts(IDesignImportedContractTexts t
 {
     public ContractText? TextOf(ApiIdentity api) =>
         texts.TextOf(api) is { } published ? new ContractText(published.Artifact, published.Content) : null;
+
+    public async ValueTask<ContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        await texts.TextOfAsync(api, cancellationToken) is { } published ? new ContractText(published.Artifact, published.Content) : null;
 }

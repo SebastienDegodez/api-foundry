@@ -71,6 +71,46 @@ public sealed class FileContractAudits : IContractAuditsGateway
         }
     }
 
+    public async ValueTask ReplaceAsync(
+        TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(audited);
+        var file = FileOf(teamSpaceId);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var gate = StoreFiles.InProcess(file);
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var exclusive = await StoreFiles.OpenAsync(
+                Path.Combine(Path.GetDirectoryName(file)!, LockName), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, cancellationToken).ConfigureAwait(false);
+            var next = Replaced(await ReadAsync(file, cancellationToken).ConfigureAwait(false), source, readFrom, audited);
+            await StoreFiles.ReplaceAsync(file, JsonSerializer.SerializeToUtf8Bytes(StoredAudits.Of(next), StoredAuditsJson.Default.StoredAudits), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    public async ValueTask<AuditsKept> KeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = FileOf(teamSpaceId);
+        var gate = StoreFiles.InProcess(file);
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await ReadAsync(file, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
     /// <summary>
     /// The audits of the other sources, then those of this one, by contract (a contract audited again keeps its place, with
     /// its last audit); the repository changes only with the git source.
@@ -104,6 +144,34 @@ public sealed class FileContractAudits : IContractAuditsGateway
             return StoredAudits.None;
         }
 
+        return Recalled(file, content);
+    }
+
+    /// <summary>The asynchronous form of <see cref="Read"/>: the document is read without blocking the thread.</summary>
+    private async ValueTask<AuditsKept> ReadAsync(string file, CancellationToken cancellationToken)
+    {
+        StoreFiles.RefuseLinks(file);
+        if (!File.Exists(file) && !Directory.Exists(file))
+        {
+            return StoredAudits.None;
+        }
+
+        byte[] content;
+        try
+        {
+            content = await File.ReadAllBytesAsync(file, cancellationToken).ConfigureAwait(false);
+        }
+        catch (FileNotFoundException)
+        {
+            return StoredAudits.None;
+        }
+
+        return Recalled(file, content);
+    }
+
+    /// <summary>The audits a document keeps; none when it cannot be read, told to <c>skipped</c>.</summary>
+    private AuditsKept Recalled(string file, byte[] content)
+    {
         try
         {
             return JsonSerializer.Deserialize(content, StoredAuditsJson.Default.StoredAudits)?.Kept() ?? StoredAudits.None;

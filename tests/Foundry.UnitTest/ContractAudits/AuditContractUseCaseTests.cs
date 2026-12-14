@@ -124,6 +124,13 @@ public sealed class AuditContractUseCaseTests
             throw new NotSupportedException();
 
         public AuditsKept Kept(TeamSpaceId teamSpaceId) => new(kept, readFrom);
+
+        public ValueTask ReplaceAsync(
+            TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public ValueTask<AuditsKept> KeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Kept(teamSpaceId));
     }
 
     private sealed class MicrocksWith(params ImportedApi[] apis) : IMicrocksContractsGateway

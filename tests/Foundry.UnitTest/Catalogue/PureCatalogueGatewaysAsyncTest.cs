@@ -70,6 +70,9 @@ public sealed class PureCatalogueGatewaysAsyncTest
     private sealed class NoImportedContractTexts : IDesignImportedContractTexts
     {
         public PublishedImportedContractText? TextOf(ApiIdentity api) => null;
+
+        public ValueTask<PublishedImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<PublishedImportedContractText?>(null);
     }
 
     private sealed class NoContractOperations : IContractOperations

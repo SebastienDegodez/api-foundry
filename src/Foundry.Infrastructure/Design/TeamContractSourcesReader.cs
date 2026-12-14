@@ -21,6 +21,9 @@ internal sealed class TeamContractSourcesReader(
     public RepositoryContract? At(TeamSpaceId teamSpaceId, string path) =>
         TeamContracts.At(teamSpaceId, Reads(), bindings.RepositoriesOf, path);
 
+    public ValueTask<RepositoryContract?> AtAsync(TeamSpaceId teamSpaceId, string path, CancellationToken cancellationToken) =>
+        TeamContracts.AtAsync(teamSpaceId, AsyncReads(), bindings.RepositoriesOf, path, cancellationToken);
+
     public ValueTask<TeamContracts> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         TeamContracts.OfAsync(teamSpaceId, AsyncReads(), bindings.RepositoriesOf, cancellationToken);
 

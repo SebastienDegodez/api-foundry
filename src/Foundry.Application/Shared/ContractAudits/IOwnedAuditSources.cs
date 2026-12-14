@@ -12,12 +12,21 @@ public interface IOwnedAuditSources
 {
     AuditsKept Kept(TeamSpaceId teamSpaceId);
 
+    /// <summary>The async twin of <see cref="Kept"/>.</summary>
+    ValueTask<AuditsKept> KeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
     /// <summary>Every API imported into Microcks, with its owner; refused when Microcks does not answer.</summary>
     IReadOnlyList<OwnedApi> ImportedApis();
+
+    /// <summary>The async twin of <see cref="ImportedApis"/>: refused when Microcks does not answer.</summary>
+    ValueTask<IReadOnlyList<OwnedApi>> ImportedApisAsync(CancellationToken cancellationToken);
 
     RepositoryName? DeclaredRepository(TeamSpaceId teamSpaceId);
 
     ApiOwner OwnerOfRepository(RepositoryName repository);
+
+    /// <summary>The async twin of <see cref="OwnerOfRepository"/>.</summary>
+    ValueTask<ApiOwner> OwnerOfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken);
 
     PrimarySource PrimarySourceOf(TeamSpaceId teamSpaceId);
 }

@@ -13,4 +13,11 @@ public interface IContractAuditsGateway
     void Replace(TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited);
 
     AuditsKept Kept(TeamSpaceId teamSpaceId);
+
+    /// <summary>The async twin of <see cref="Replace"/>: the same replacement, written without blocking.</summary>
+    ValueTask ReplaceAsync(
+        TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Kept"/>: the same audits, read without blocking.</summary>
+    ValueTask<AuditsKept> KeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

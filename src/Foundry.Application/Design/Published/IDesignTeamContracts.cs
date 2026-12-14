@@ -14,4 +14,10 @@ public interface IDesignTeamContracts
 
     /// <summary>The contract at that path of the team's declared repository, none when it is not read or does not answer.</summary>
     PublishedRepositoryContract? ContractAt(TeamSpaceId teamSpaceId, string artifact);
+
+    /// <summary>The async twin of <see cref="TeamContractsOf"/>: the same contracts, read without blocking.</summary>
+    ValueTask<PublishedTeamContracts> TeamContractsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="ContractAt"/>: the same contract, read without blocking.</summary>
+    ValueTask<PublishedRepositoryContract?> ContractAtAsync(TeamSpaceId teamSpaceId, string artifact, CancellationToken cancellationToken);
 }

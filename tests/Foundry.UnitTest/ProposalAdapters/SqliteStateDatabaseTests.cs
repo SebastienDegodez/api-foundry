@@ -98,7 +98,7 @@ public sealed class SqliteStateDatabaseTests : IDisposable
         Assert.Empty(new SqliteDeliveredExamplesJournal(database, skipped.Add).Journal(Payments).Entries());
         Assert.Null(await new SqliteMicrocksReadings(database, skipped.Add).ReadAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Empty(new SqlitePathDecisionJournal(database, skipped.Add).Decisions(Payments));
-        Assert.Equal(new AuditsKept([], null), new SqliteContractAudits(database, skipped.Add).Kept(Payments));
+        Assert.Equal(new AuditsKept([], null), await new SqliteContractAudits(database, skipped.Add).KeptAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Equal(8, skipped.Count);
     }
 

@@ -166,5 +166,15 @@ public sealed class OwnedAuditListsTests
         }
 
         public AuditsKept Kept(TeamSpaceId teamSpaceId) => audits.Kept(teamSpaceId);
+
+        public ValueTask ReplaceAsync(
+            TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited, CancellationToken cancellationToken)
+        {
+            calls.Add((source, readFrom));
+            return audits.ReplaceAsync(teamSpaceId, source, readFrom, audited, cancellationToken);
+        }
+
+        public ValueTask<AuditsKept> KeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            audits.KeptAsync(teamSpaceId, cancellationToken);
     }
 }

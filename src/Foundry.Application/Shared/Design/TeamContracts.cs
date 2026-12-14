@@ -74,6 +74,29 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
         }
     }
 
+    /// <summary>The async twin of <see cref="At"/>: the same decisions over reads that do not block.</summary>
+    public static async ValueTask<RepositoryContract?> AtAsync(
+        TeamSpaceId teamSpaceId, TeamContractAsyncReads reads, Func<TeamSpaceId, BoundRepositories> bound, string path, CancellationToken cancellationToken)
+    {
+        if (await reads.Declared(teamSpaceId, cancellationToken) is not { } declared
+            || !bound(teamSpaceId).Covers(declared.Repository)
+            || !declared.Files.Matches(path))
+        {
+            return null;
+        }
+        var branch = new RepositoryBranch(declared.Repository, new BranchName(Main));
+        try
+        {
+            return await reads.ContractAt(new ContractLocation(branch, new ContractPath(path)), cancellationToken) is { } document
+                ? new RepositoryContract(document.Content, declared.Repository)
+                : null;
+        }
+        catch (RepositoryUnavailableException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>The async twin of <see cref="Of"/>: the same decisions over reads that do not block.</summary>
     public static async ValueTask<TeamContracts> OfAsync(
         TeamSpaceId teamSpaceId, TeamContractAsyncReads reads, Func<TeamSpaceId, BoundRepositories> bound, CancellationToken cancellationToken)

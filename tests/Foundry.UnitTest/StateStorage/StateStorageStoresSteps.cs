@@ -86,7 +86,7 @@ public sealed partial class StateStorageSteps
     }
 
     [Given(Prefix + "l'audit du " + Date + " à " + Time + " du fichier (\\S+) d'([a-z-]+) ([0-9.]+), avec les constats des règles de Foundry$")]
-    public void TheSameAudit(string teamSpace, string fileMode, string sqliteMode, string date, string time, string file, string api, string version)
+    public async Task TheSameAudit(string teamSpace, string fileMode, string sqliteMode, string date, string time, string file, string api, string version)
     {
         var outline = new YamlContractOutlines().Outline(AuditedDocument);
         var audited = new ContractAudited(
@@ -95,7 +95,7 @@ public sealed partial class StateStorageSteps
         Assert.NotEmpty(audited.Audit.Report.Findings.Values);
         foreach (var stores in BothModes(teamSpace, fileMode, sqliteMode))
         {
-            stores.Audits.Replace(team, SourceKind.File, null, [audited]);
+            await stores.Audits.ReplaceAsync(team, SourceKind.File, null, [audited], TestContext.Current.CancellationToken);
         }
     }
 
