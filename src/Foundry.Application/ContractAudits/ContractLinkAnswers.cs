@@ -1,15 +1,17 @@
+using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.Shared.ContractAudits;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
-/// Handles <see cref="ProposeContractLinksQuery"/> (E3.7, E1.15): one link addition per link, applied to the contract's text
+/// The implementation of <see cref="IContractLinks"/> (E3.7, E1.15): one link addition per link, applied to the contract's text
 /// by the <see cref="IContractEditor"/>, every other line kept byte for byte; its description says how many observed
 /// <c>Location</c> headers it is deduced from. A contract the editor cannot read refuses every link. Writes nothing,
 /// records nothing.
 /// </summary>
-public sealed class ProposeContractLinksUseCase(IContractEditor editor)
+public sealed class ContractLinkAnswers(IContractEditor editor) : IContractLinks
 {
     public ContractLinksProposal Propose(ProposeContractLinksQuery query)
     {

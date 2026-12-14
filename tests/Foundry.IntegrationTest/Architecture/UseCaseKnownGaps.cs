@@ -17,7 +17,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
         "Foundry.Application.Proposal.CorrectItemUseCase",
         "Foundry.Application.Proposal.DownloadContractLinksUseCase",
-        "Foundry.Application.Proposal.PreviewScenarioWorkflowsUseCase",
         "Foundry.Application.Shared.Design.RetrieveChangeableImportedContractUseCase",
     ];
 

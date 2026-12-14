@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits.Published;
 
 /// <summary>
 /// Published language: a link to add under the <c>links</c> of the response of that status of the operation
