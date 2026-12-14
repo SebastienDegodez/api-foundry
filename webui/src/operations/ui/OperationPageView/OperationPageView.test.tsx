@@ -64,18 +64,23 @@ describe('OperationPageView', () => {
     expect(container.querySelector('.empty')?.textContent).toBe('[ui.operations.choose]');
   });
 
-  // EP-002-S01 (FR-206, AC-01): the button of the operation chosen copies its context for an agent, then says so.
-  it('offers to copy the context of the operation chosen for an agent, and says once it is copied', () => {
+  // EP-002-S01 (FR-206, AC-01, AC-maquette): in the right column, under the card of the API and the mock, the dark card
+  // « Pour votre agent IA » says what it copies, then its button copies the context of the operation chosen, and says so.
+  it('offers, in the card for an agent under the mock, to copy the context of the operation chosen, and says once it is copied', () => {
     const copyContext = vi.fn();
     const { container, rerender } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds, copyContext })} />);
-    fireEvent.click(container.querySelector('.title .context button') as HTMLButtonElement);
+    expect([...container.querySelectorAll('aside > .card')].map(card => card.className)).toEqual(['card api', 'card mock', 'card agent']);
+    const agent = container.querySelector('aside .card.agent') as Element;
+    expect([agent.querySelector('h4')?.textContent, agent.querySelector('.what')?.textContent])
+      .toEqual(['[ui.operations.agent.title]', '[ui.operations.agent.text]']);
+    fireEvent.click(agent.querySelector('button') as HTMLButtonElement);
     expect(copyContext).toHaveBeenCalled();
-    expect(container.querySelector('.title .context button')?.textContent).toBe('[ui.operations.context.copy]');
-    expect(container.querySelector('.title .context .copied')).toBeNull();
+    expect(agent.querySelector('button')?.textContent).toBe('[ui.operations.context.copy]');
+    expect(agent.querySelector('.copied')).toBeNull();
     rerender(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds, contextCopied: true })} />);
-    expect(container.querySelector('.title .context .copied')?.textContent).toBe('[ui.operations.context.copied]');
+    expect(container.querySelector('aside .card.agent .copied')?.textContent).toBe('[ui.operations.context.copied]');
     rerender(<OperationPageView viewModel={viewModel()} />);
-    expect(container.querySelector('.context')).toBeNull();
+    expect(container.querySelector('.card.agent')).toBeNull();
   });
 
   it('says the copy is done, the page « ancienne », and that Foundry knows no mock address', () => {

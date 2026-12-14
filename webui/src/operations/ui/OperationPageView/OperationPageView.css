@@ -125,14 +125,6 @@
     font-family: var(--mono);
     font-size: 0.9em;
   }
-  /* EP-002-S01: « Copier le contexte pour un agent », under the title of the operation. */
-  .title .context {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4em 0.8em;
-    margin: 0.6em 0 0;
-  }
   .card {
     background: var(--surface);
     border: 1px solid var(--line);
@@ -190,6 +182,26 @@
   }
   .copied {
     font-size: 0.9em;
+  }
+  /* EP-002-S01: « Pour votre agent IA », the dark card of the mock-up in Paper and Deep Ink alike, its button across it. */
+  aside .card.agent {
+    background: #0f1722;
+    border-color: #0f1722;
+    color: #e8edf4;
+  }
+  aside .card.agent h4,
+  aside .card.agent .copied {
+    color: #a9b4c4;
+  }
+  aside .card.agent .what {
+    margin: 0 0 1em;
+    line-height: 1.5;
+  }
+  aside .card.agent button {
+    width: 100%;
+  }
+  aside .card.agent .copied {
+    margin-top: 0.6em;
   }
   .not-found {
     color: var(--rejected);

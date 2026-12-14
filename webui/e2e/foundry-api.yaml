@@ -910,6 +910,8 @@ paths:
                       "ui.note.RequiredValueToComplete": "required, and neither the contract nor a dictionary gives a value: to complete",
                       "ui.notice": "{0}: {1}",
                       "ui.notices": "Notices",
+                      "ui.operations.agent.text": "This operation, its rules, its verified examples and the address of the mock, in a format your agent reads directly",
+                      "ui.operations.agent.title": "For your AI agent",
                       "ui.operations.backToApi": "Back to the page of {0}",
                       "ui.operations.card.line": "{0} · version {1}",
                       "ui.operations.card.title": "API card",
