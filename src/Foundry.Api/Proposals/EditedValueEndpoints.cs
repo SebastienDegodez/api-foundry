@@ -44,15 +44,7 @@ internal sealed record ConformanceView(bool Conforms, IReadOnlyList<ConformanceV
     {
         var messages = MessageBundle.For(language);
         return new ConformanceView(findings.Conforms(), [.. findings.Stream().Select(finding =>
-            new Finding(finding.Reason.Code(), finding.Detail.Allowed.Value, finding.Detail.Location.Value, Message(finding, messages)))]);
-    }
-
-    /// <summary>« outside the enum S, M, L », and where under the value when not at the value itself.</summary>
-    private static string Message(ConformanceFinding finding, MessageBundle messages)
-    {
-        var text = messages.Text("conformance." + finding.Reason.Code(), finding.Detail.Allowed.Value).Trim();
-        var location = finding.Detail.Location.Value;
-        return location.Length == 0 ? text : text + " " + messages.Text("conformance.at", location);
+            new Finding(finding.Reason.Code(), finding.Detail.Allowed.Value, finding.Detail.Location.Value, Refusals.Conformance(finding, messages)))]);
     }
 
     /// <summary>One broken constraint.</summary>
