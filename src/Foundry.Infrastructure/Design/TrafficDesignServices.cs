@@ -155,6 +155,8 @@ public static class TrafficDesignServices
     private static void AddCounts(IServiceCollection services)
     {
         services.TryAddSingleton<CountObservedTrafficUseCase>();
+        services.TryAddSingleton<ITeamSpaceTrafficSettings, TeamSpaceTrafficSettings>();
+        services.TryAddSingleton<ITrafficRetention, TeamTrafficRetention>();
         services.TryAddSingleton<SumTrafficCountsUseCase>();
         services.TryAddSingleton<IKeptSummedTrafficCountsGateway>(provider => provider.GetRequiredService<ISummedTrafficCountsGateway>());
         services.TryAddSingleton<ReadTrafficCountsUseCase>();

@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Proposal;
@@ -10,7 +9,7 @@ namespace Foundry.Application.Proposal;
 /// values read from that traffic. The decision journal keeps what was decided on them (§11 Audit).
 /// </summary>
 public sealed class ForgetExpiredProposalsUseCase(
-    ITeamTrafficSettingsGateway settings,
+    IProposalRetention retentions,
     IKeptProposalsGateway proposals,
     TimeProvider clock,
     IProposalRetentionLog? log = null)
@@ -35,7 +34,7 @@ public sealed class ForgetExpiredProposalsUseCase(
         try
         {
             await proposals.ForgetSubmittedBeforeAsync(teamSpace,
-                (await settings.SettingsOfAsync(teamSpace, cancellationToken)).Retention.OldestKept(now), cancellationToken);
+                (await retentions.RetentionOfAsync(teamSpace, cancellationToken)).OldestKept(now), cancellationToken);
         }
         catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException) && !(failed is OperationCanceledException && cancellationToken.IsCancellationRequested))
         {

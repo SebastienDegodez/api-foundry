@@ -13,7 +13,7 @@ namespace Foundry.UnitTest.TrafficWorkflows;
 /// or trace id: every value the traffic carries is remembered, so that a scenario can check that none reaches a proposed
 /// file. The OTLP readers are proven by the infrastructure tests, the reception by the integration tests.
 /// </summary>
-internal sealed class CorrelatedTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
+internal sealed class CorrelatedTraffic : TimeProvider, IExchangeLog, ITrafficSettings
 {
     public ValueTask AppendAsync(TeamSpaceId teamSpaceId, ReceivedTraffic traffic, CancellationToken cancellationToken)
     {

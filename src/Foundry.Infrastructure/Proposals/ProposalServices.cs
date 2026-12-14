@@ -87,6 +87,8 @@ public static class ProposalServices
         services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();
         services.TryAddSingleton<IDrawSource, DigestDrawSource>();
         services.AddFoundryTeamFolder(configuration);
+        services.TryAddSingleton<ITeamSpaceTrafficSettings, TeamSpaceTrafficSettings>();
+        services.TryAddSingleton<IProposalRetention, TeamProposalRetention>();
 
         services.AddFoundryWorkflowReaders();
 

@@ -23,7 +23,7 @@ Context: Traffic observation. Trigger: Test design, when it measures the coverag
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `IObservedTraffic.Window` (`Foundry.Application.Traffic.Published`) | `TeamSpaceId: TeamSpaceId` |
-| Reads | Gateway | `ITeamTrafficSettingsGateway` | the `RetentionPeriod` of the team space: `traffic.retentionDays` of its `.foundry/config.yaml`, 7 days when it says nothing |
+| Reads | Gateway | `ITrafficRetention` | the `RetentionPeriod` of the team space: `traffic.retentionDays` of its `.foundry/config.yaml`, 7 days when it says nothing |
 | Reads | Gateway | `IExchangeLog` | since when what it keeps of the team space is complete: its first reception since the log started, or the oldest it still keeps once a bound made it forget one |
 | Outcome | Read Model | `ObservationWindow` | `Observed: duration` (whole `days`, whole `hours`) |
 

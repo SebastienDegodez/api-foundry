@@ -210,7 +210,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
         private readonly ReadApiOperationUseCase readOperation;
         private readonly TimeProvider clock;
 
-        public Foundry(Stores stores, CatalogueSources sources, ITeamTrafficSettingsGateway retentions, TimeProvider clock)
+        public Foundry(Stores stores, CatalogueSources sources, ITrafficRetention retentions, TimeProvider clock)
         {
             this.stores = stores;
             this.clock = clock;
