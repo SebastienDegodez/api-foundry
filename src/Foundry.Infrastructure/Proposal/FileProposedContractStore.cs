@@ -189,6 +189,13 @@ public sealed class FileProposedContractStore : IProposedContractRepository, IPr
     /// The team spaces holding a folder of proposed contracts, in ordinal order: a folder that names no team space (the
     /// catalogue's <c>.catalogue</c>, say) or a link is none (EP-001-S15).
     /// </summary>
+    /// <summary>The asynchronous form of <see cref="TeamSpaces"/>: listing folders has no asynchronous form in .NET, so the list is read at once.</summary>
+    public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult(TeamSpaces());
+    }
+
     public IReadOnlyList<TeamSpaceId> TeamSpaces() => !Directory.Exists(directory)
         ? []
         : [.. Directory.EnumerateDirectories(directory)

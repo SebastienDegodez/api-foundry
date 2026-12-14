@@ -156,6 +156,9 @@ public sealed class OpenPullRequestTests
 
     private sealed class AnsweringForge : IPullRequestForgeGateway
     {
+        public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Open(delivery));
+
         public OpenedPullRequest Open(Foundry.Domain.Proposal.PullRequestDelivery delivery) =>
             new(new Uri("https://github.com/" + delivery.Base().Repository.Value + "/pull/42"), delivery.Branch());
     }
@@ -187,6 +190,9 @@ public sealed class OpenPullRequestTests
 
     private sealed class PinningForge : IPullRequestForgeGateway
     {
+        public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Open(delivery));
+
         public OpenedPullRequest Open(Foundry.Domain.Proposal.PullRequestDelivery delivery) =>
             new(new Uri("https://github.com/" + delivery.Base().Repository.Value + "/pull/7"), delivery.Branch(),
                 new PullRequestPin("7", new MergeCommit("abc123")));

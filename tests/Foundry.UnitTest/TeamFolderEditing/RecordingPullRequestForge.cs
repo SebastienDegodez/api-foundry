@@ -13,6 +13,9 @@ internal sealed class RecordingPullRequestForge : IPullRequestForgeGateway
 
     public IReadOnlyList<Domain.Proposal.PullRequestDelivery> Opened() => [.. opened];
 
+    public ValueTask<OpenedPullRequest> OpenAsync(Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Open(delivery));
+
     public OpenedPullRequest Open(Domain.Proposal.PullRequestDelivery delivery)
     {
         opened.Add(delivery);

@@ -130,6 +130,18 @@ public abstract class StateStoresContractTests : IDisposable
     }
 
     [Fact]
+    public async Task The_team_spaces_holding_proposed_contracts_are_named_asynchronously_in_the_same_order()
+    {
+        var stores = Start();
+        Assert.Empty(await stores.Spaces.TeamSpacesAsync(TestContext.Current.CancellationToken));
+        stores.ProposedContracts.Save(ProposedContract("payment-webhooks", Noon));
+        stores.ProposedContracts.Save(ProposedContract("claims-feed", Noon, Claims));
+
+        Assert.Equal([Claims, Payments], await Start().Spaces.TeamSpacesAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(stores.Spaces.TeamSpaces(), await stores.Spaces.TeamSpacesAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public void An_id_that_is_no_digest_names_no_proposed_contract_and_is_never_kept()
     {
         var stores = Start();

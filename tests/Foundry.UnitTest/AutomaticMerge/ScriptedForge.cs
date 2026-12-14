@@ -35,8 +35,14 @@ internal sealed class ScriptedForge : IPullRequestForgeGateway, IPullRequestMerg
     /// <summary>What happens, once, while Foundry reads the status.</summary>
     public void WhileTheStatusIsRead(Action happening) => whileRead = happening;
 
+    public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Open(delivery));
+
     public OpenedPullRequest Open(Foundry.Domain.Proposal.PullRequestDelivery delivery) =>
         new(Address, delivery.Branch(), new PullRequestPin(Number, new MergeCommit(Pushed)));
+
+    public ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(StatusOf(pullRequest));
 
     public ForgePullRequestStatus StatusOf(PullRequestLocation pullRequest)
     {
@@ -46,6 +52,9 @@ internal sealed class ScriptedForge : IPullRequestForgeGateway, IPullRequestMerg
         happening();
         return status;
     }
+
+    public ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Merge(pullRequest));
 
     public ForgeMergeResult Merge(PullRequestLocation pullRequest)
     {

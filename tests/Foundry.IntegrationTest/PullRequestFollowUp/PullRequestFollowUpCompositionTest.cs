@@ -94,7 +94,13 @@ public sealed class PullRequestFollowUpCompositionTest
 
     private sealed class NoForge : IPullRequestMergesGateway
     {
+        public ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
+            ValueTask.FromException<ForgePullRequestStatus>(new NotSupportedException());
+
         public ForgePullRequestStatus StatusOf(PullRequestLocation pullRequest) => throw new NotSupportedException();
+
+        public ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
+            ValueTask.FromException<ForgeMergeResult>(new NotSupportedException());
 
         public ForgeMergeResult Merge(PullRequestLocation pullRequest) => throw new NotSupportedException();
     }

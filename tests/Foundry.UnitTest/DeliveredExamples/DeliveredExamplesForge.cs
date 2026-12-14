@@ -21,14 +21,23 @@ internal sealed class DeliveredExamplesForge : IPullRequestForgeGateway, IPullRe
     /// <summary>What the forge says, from now on, of the pull request of that number.</summary>
     public void Says(string number, MergeReadiness said) => readiness[number] = said;
 
+    public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Open(delivery));
+
     public OpenedPullRequest Open(Foundry.Domain.Proposal.PullRequestDelivery delivery)
     {
         var address = next ?? throw new InvalidOperationException("no address chosen for the next pull request");
         return new OpenedPullRequest(address, delivery.Branch(), new PullRequestPin(address.Segments[^1], Pushed));
     }
 
+    public ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(StatusOf(pullRequest));
+
     public ForgePullRequestStatus StatusOf(PullRequestLocation pullRequest) =>
         new(pullRequest.Pin().Number, Pushed.Value, readiness.GetValueOrDefault(pullRequest.Pin().Number, MergeReadiness.Ready), "");
+
+    public ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Merge(pullRequest));
 
     public ForgeMergeResult Merge(PullRequestLocation pullRequest) => new(ForgeMergeOutcome.Refused, "");
 }

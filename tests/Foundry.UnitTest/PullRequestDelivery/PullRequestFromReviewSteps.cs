@@ -154,6 +154,9 @@ public sealed class PullRequestFromReviewSteps
     {
         public List<Foundry.Domain.Proposal.PullRequestDelivery> Sent { get; } = [];
 
+        public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Open(delivery));
+
         public OpenedPullRequest Open(Foundry.Domain.Proposal.PullRequestDelivery delivery)
         {
             Sent.Add(delivery);

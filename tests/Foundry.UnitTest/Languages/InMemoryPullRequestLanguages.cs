@@ -10,6 +10,9 @@ internal sealed class InMemoryPullRequestLanguages : IPullRequestLanguagesGatewa
 
     public void Set(TeamSpaceId teamSpaceId, Language language) => languages[teamSpaceId] = language;
 
+    public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Of(teamSpaceId));
+
     public Language Of(TeamSpaceId teamSpaceId) =>
         languages.TryGetValue(teamSpaceId, out var language)
             ? language

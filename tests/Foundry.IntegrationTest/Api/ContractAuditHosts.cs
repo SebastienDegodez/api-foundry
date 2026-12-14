@@ -106,6 +106,9 @@ public sealed class ContractAuditHost : TeamSpaceHost
     /// <summary>The forge opens pull request 43 of its base repository on the branch Foundry chose.</summary>
     private sealed class OpeningForge : IPullRequestForgeGateway
     {
+        public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Open(delivery));
+
         public OpenedPullRequest Open(PullRequestDelivery delivery) => new(new Uri(PullRequest), delivery.Branches.Head);
     }
 }

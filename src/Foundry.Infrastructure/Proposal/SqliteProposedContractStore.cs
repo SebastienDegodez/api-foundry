@@ -31,6 +31,8 @@ public sealed class SqliteProposedContractStore : IProposedContractRepository, I
 {
     private const string DocumentQuery = "SELECT document FROM proposed_contracts WHERE team_space = @team AND id = @id";
 
+    private const string TeamSpacesQuery = "SELECT DISTINCT team_space FROM proposed_contracts ORDER BY team_space";
+
     private const string AllInQuery = "SELECT document FROM proposed_contracts WHERE team_space = @team ORDER BY id";
 
     // The digest of the document each contract was found from, by identity: gone with the contract.
@@ -164,8 +166,14 @@ public sealed class SqliteProposedContractStore : IProposedContractRepository, I
     public IReadOnlyList<TeamSpaceId> TeamSpaces()
     {
         using var connection = database.Open();
-        return [.. connection.Query<string>("SELECT DISTINCT team_space FROM proposed_contracts ORDER BY team_space")
-            .Select(name => new TeamSpaceId(name))];
+        return [.. connection.Query<string>(TeamSpacesQuery).Select(name => new TeamSpaceId(name))];
+    }
+
+    public async ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var names = await SqliteStateDatabase.RowsAsync(connection, null, TeamSpacesQuery, reader => reader.GetString(0), cancellationToken).ConfigureAwait(false);
+        return [.. names.Select(name => new TeamSpaceId(name))];
     }
 
     /// <summary>

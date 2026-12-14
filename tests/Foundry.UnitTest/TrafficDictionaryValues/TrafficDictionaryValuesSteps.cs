@@ -206,6 +206,9 @@ public sealed class TrafficDictionaryValuesSteps
 
     private sealed class FrenchPullRequests : IPullRequestLanguagesGateway
     {
+        public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Of(teamSpaceId));
+
         public Language Of(TeamSpaceId teamSpaceId) => Language.French;
     }
 
