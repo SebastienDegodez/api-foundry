@@ -15,14 +15,14 @@ namespace Foundry.Application.Design;
 /// the others counted. An exchange without a service belongs to no flow. Observed names are compared as text, never run as
 /// a pattern. The exchanges a Collector exported without a service are counted apart: no rule binds them. Reads only.
 /// </summary>
-public sealed class BindTrafficFlowsUseCase(TrafficFlows flows, IObservedExchanges observedExchanges)
+public sealed class BindTrafficFlowsUseCase(IFieldDivergenceSources sources)
 {
     public TrafficFlowBindingsViewModel Bind(TeamSpaceId teamSpaceId)
     {
-        var read = flows.Contracts(teamSpaceId);
-        var table = flows.Table(teamSpaceId, read);
+        var read = TrafficFlows.Contracts(sources, teamSpaceId);
+        var table = TrafficFlows.Table(sources, teamSpaceId, read);
         var byKey = new OrderedDictionary<string, Flow>(StringComparer.Ordinal);
-        var observed = observedExchanges.List(teamSpaceId);
+        var observed = sources.Exchanges(teamSpaceId);
         foreach (var exchange in observed.Where(exchange => exchange.Service is not null))
         {
             Grouped(byKey, new FlowName(exchange.Service!), exchange);
@@ -30,7 +30,7 @@ public sealed class BindTrafficFlowsUseCase(TrafficFlows flows, IObservedExchang
         var bound = new OrderedDictionary<ApiIdentity, List<BoundFlowView>>();
         var unmatched = new List<UnmatchedFlowView>();
         // A source that did not answer may hold the API a line names: no line is said to name an unknown API then.
-        var unknownApis = read.Unreached.Count == 0 ? flows.UnknownApis(teamSpaceId, table) : new Dictionary<string, string>();
+        var unknownApis = read.Unreached.Count == 0 ? TrafficFlows.UnknownApis(sources, teamSpaceId, table) : new Dictionary<string, string>();
         foreach (var flow in byKey.Values)
         {
             Place(table.Bind(flow.Name), flow, bound, unmatched, unknownApis);

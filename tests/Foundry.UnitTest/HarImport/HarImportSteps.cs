@@ -46,7 +46,7 @@ public sealed class HarImportSteps
     private readonly InMemoryContractReader contractReader = new();
     private readonly ImportHarFileUseCase importHarFile;
     private readonly ListObservedExchangesUseCase listObservedExchanges;
-    private readonly TrafficCandidates trafficCandidates;
+    private readonly IFieldDivergenceSources trafficSources;
     private readonly ProposeTrafficExamplesUseCase proposeTrafficExamples;
 
     private RecordedSession? session;
@@ -59,9 +59,9 @@ public sealed class HarImportSteps
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), contracts, contracts, contracts);
         importHarFile = new ImportHarFileUseCase(recordings, new ContractServedHosts(new ServedHostsOfDesign(teamContracts, servers)), traffic, traffic, traffic);
         listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
-        trafficCandidates = TrafficProposalWiring.Candidates(contracts, contractReader, traffic);
+        trafficSources = TrafficProposalWiring.Sources(contracts, contractReader, traffic);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
-            trafficCandidates, new WrittenExamples(), new ProposalSubmissions(new SubmitProposalUseCase(new InMemoryProposalRepository())),
+            trafficSources, new WrittenExamples(), new ProposalSubmissions(new SubmitProposalUseCase(new InMemoryProposalRepository())),
             new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource());
     }
 
@@ -199,7 +199,7 @@ public sealed class HarImportSteps
     public void ApiPastryTrafficCandidatesStandFor(string method, string path, int calls)
     {
         Importing()();
-        var pastry = trafficCandidates.Of(PaymentsTeam).Apis.First(api => api.Api.Equals(ApiPastry));
+        var pastry = TrafficCandidates.Of(trafficSources, PaymentsTeam).Apis.First(api => api.Api.Equals(ApiPastry));
         var operation = new OperationKey(method + " " + path.Trim());
         Assert.Equal(calls, pastry.Cases.Stream()
             .Where(found => found.Candidate().Operation().Equals(operation) && found.Candidate().Technique().Text == "traffic")

@@ -15,8 +15,7 @@ namespace Foundry.Application.Design;
 /// <see cref="TrafficFlowNotFoundException"/>, another team's traffic never read (§11 Isolation). Reads only.
 /// </summary>
 public sealed class ConsolidateTrafficContractUseCase(
-    TrafficFlows flows,
-    IObservedExchanges observedExchanges,
+    IFieldDivergenceSources sources,
     IPathPatternSources patterns,
     IPathDecisionJournalGateway journal,
     IGeneratedDocumentWriterGateway writer) : ITrafficContractConsolidation
@@ -27,7 +26,7 @@ public sealed class ConsolidateTrafficContractUseCase(
     {
         var teamSpaceId = query.TeamSpaceId;
         var flow = new FlowName(query.Flow.Trim());
-        var exchanges = observedExchanges.List(teamSpaceId)
+        var exchanges = sources.Exchanges(teamSpaceId)
             .Where(exchange => exchange.Service is { } service && new FlowName(service).Key == flow.Key)
             .ToList();
         if (exchanges.Count == 0)
@@ -35,7 +34,7 @@ public sealed class ConsolidateTrafficContractUseCase(
             throw new TrafficFlowNotFoundException(query.Flow);
         }
 
-        if (flows.BindingOf(teamSpaceId, flow) is { } api)
+        if (TrafficFlows.BindingOf(sources, teamSpaceId, flow) is { } api)
         {
             throw new TrafficFlowBoundException(query.Flow, api);
         }

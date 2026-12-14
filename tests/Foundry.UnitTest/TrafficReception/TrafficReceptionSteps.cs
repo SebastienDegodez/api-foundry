@@ -71,7 +71,7 @@ public sealed class TrafficReceptionSteps
         keepQueuedTraces = new KeepQueuedTracesUseCase(queue, traffic, traffic, traffic);
         listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
         summarizeReception = new SummarizeTrafficReceptionUseCase(traffic, traffic, traffic, traffic);
-        var trafficCandidates = TrafficProposalWiring.Candidates(contracts, contractReader, traffic);
+        var trafficCandidates = TrafficProposalWiring.Sources(contracts, contractReader, traffic);
         listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficCandidates);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             trafficCandidates, written, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource());

@@ -15,13 +15,11 @@ namespace Foundry.Application.Design;
 /// hours that left the team's retention are no longer kept.
 /// </summary>
 public sealed class CountObservedTrafficUseCase(
-    TrafficFlows flows,
+    IFieldDivergenceSources sources,
     IObservedExchanges observedExchanges,
-    IPathDecisionJournalGateway pathDecisions,
     IReplicaTrafficCountsRepository counts,
     TimeProvider clock)
 {
-    private readonly TrafficCalls calls = new(flows, observedExchanges, pathDecisions);
     private readonly CountingSince started = new(clock.GetUtcNow());
 
     public void Handle(CountObservedTrafficCommand command)
@@ -35,7 +33,7 @@ public sealed class CountObservedTrafficUseCase(
 
     private void Count(TeamSpaceId teamSpaceId, ReplicaId replica)
     {
-        var uncounted = new UncountedReceptions(calls, observedExchanges, started, teamSpaceId);
+        var uncounted = new UncountedReceptions(sources, observedExchanges, started, teamSpaceId);
         var kept = counts.Find(teamSpaceId, replica);
         if (kept is null)
         {
@@ -63,7 +61,7 @@ public sealed class CountObservedTrafficUseCase(
     /// hour by hour.
     /// </summary>
     private sealed class UncountedReceptions(
-        TrafficCalls calls, IObservedExchanges observedExchanges, CountingSince started, TeamSpaceId teamSpaceId) : IUncountedReceptions
+        IFieldDivergenceSources sources, IObservedExchanges observedExchanges, CountingSince started, TeamSpaceId teamSpaceId) : IUncountedReceptions
     {
         public CountedReceptions? Every() => Counted(observedExchanges.ReceivedAfter(teamSpaceId, null));
 
@@ -79,7 +77,7 @@ public sealed class CountObservedTrafficUseCase(
             var hours = received.ToDictionary(exchange => exchange.Exchange, exchange => CountedHour.Of(exchange.ReceivedAt));
             return new CountedReceptions(
                 new CountedPeriod(started, received.Max(exchange => exchange.ReceivedAt)),
-                Hours(calls.Of(teamSpaceId, [.. received.Select(exchange => exchange.Exchange)]), exchange => hours[exchange]));
+                Hours(TrafficCalls.Of(sources, teamSpaceId, [.. received.Select(exchange => exchange.Exchange)]), exchange => hours[exchange]));
         }
 
         private HourlyCounts Hours(TrafficCalls.Observed observed, Func<ObservedExchange, CountedHour> hourOf)

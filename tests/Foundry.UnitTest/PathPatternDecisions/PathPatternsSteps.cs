@@ -38,7 +38,7 @@ public sealed partial class PathPatternsSteps
     private readonly ListPathPatternsUseCase listPathPatterns;
     private readonly ConfirmPathPatternUseCase confirmPathPattern;
     private readonly CorrectPathPatternUseCase correctPathPattern;
-    private readonly TrafficCandidates trafficCandidates;
+    private readonly IFieldDivergenceSources trafficSources;
 
     private Exception? refusal;
 
@@ -57,8 +57,11 @@ public sealed partial class PathPatternsSteps
         listPathPatterns = new ListPathPatternsUseCase(sources, decisions);
         confirmPathPattern = new ConfirmPathPatternUseCase(sources, decisions, decisions);
         correctPathPattern = new CorrectPathPatternUseCase(sources, decisions, decisions);
-        trafficCandidates = new TrafficCandidates(
-            new TrafficFlows(teamContracts, contractReader, contracts, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
+        trafficSources = new FieldDivergenceSourceReader(
+            teamContracts,
+            contractReader,
+            contracts,
+            new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
             observedExchanges,
             decisions);
     }
@@ -182,7 +185,7 @@ public sealed partial class PathPatternsSteps
     public void TheCandidatesOfOrderApiComeOnlyFrom(string path)
     {
         var values = new List<string>();
-        foreach (var example in trafficCandidates.Of(PaymentsTeam).Apis.Where(api => api.Api.Equals(OrderApi)).SelectMany(api => api.Examples().Stream()))
+        foreach (var example in TrafficCandidates.Of(trafficSources, PaymentsTeam).Apis.Where(api => api.Api.Equals(OrderApi)).SelectMany(api => api.Examples().Stream()))
         {
             example.Exchange().Request.Parameters.ForEach((_, value) => values.Add(value.Json));
         }

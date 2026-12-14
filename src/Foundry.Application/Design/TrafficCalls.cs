@@ -8,31 +8,30 @@ namespace Foundry.Application.Design;
 
 /// <summary>
 /// Test design's side of the Customer/Supplier relationship with Traffic observation (E2.3, E2.4): the contracts of a team
-/// space (<c>ListTeamContracts</c>), the exchanges it keeps, read through <c>ListObservedExchanges</c>, each with the API
-/// its flow is bound to (<see cref="TrafficFlows"/>), and the path decisions of its people (E2.12). The calls of a flow
+/// space (<c>ListTeamContracts</c>), the exchanges it keeps, read through <see cref="IFieldDivergenceSources"/>, each with the
+/// API its flow is bound to (<see cref="TrafficFlows"/>), and the path decisions of its people (E2.12). The calls of a flow
 /// bound to an API reach that API only; those of a HAR file a person imported, kept to the hosts of the contracts, every
 /// API. The calls of an unmatched flow, and those a Collector exported without a service, reach none: their paths may
 /// match several contracts, so they wait until a person binds them (a mapping line or a Microcks label). Reads only.
 /// </summary>
-internal sealed class TrafficCalls(
-    TrafficFlows flows, IObservedExchanges observedExchanges, IPathDecisionJournalGateway pathDecisions)
+internal static class TrafficCalls
 {
     private const string ContentType = "content-type";
 
     /// <summary>What the team space observed, read once: its contracts, its table, its exchanges, then its path decisions.</summary>
-    internal Observed Of(TeamSpaceId teamSpaceId)
+    internal static Observed Of(IFieldDivergenceSources sources, TeamSpaceId teamSpaceId)
     {
-        var read = flows.Contracts(teamSpaceId);
-        var table = flows.Table(teamSpaceId, read);
-        return Assemble(read, table, observedExchanges.List(teamSpaceId), pathDecisions.Decisions(teamSpaceId));
+        var read = TrafficFlows.Contracts(sources, teamSpaceId);
+        var table = TrafficFlows.Table(sources, teamSpaceId, read);
+        return Assemble(read, table, sources.Exchanges(teamSpaceId), sources.Decisions(teamSpaceId));
     }
 
     /// <summary>What the team space observed of these exchanges: those a count has not counted yet (FR-102).</summary>
-    internal Observed Of(TeamSpaceId teamSpaceId, IReadOnlyList<ObservedExchange> observed)
+    internal static Observed Of(IFieldDivergenceSources sources, TeamSpaceId teamSpaceId, IReadOnlyList<ObservedExchange> observed)
     {
-        var read = flows.Contracts(teamSpaceId);
-        var table = flows.Table(teamSpaceId, read);
-        return Assemble(read, table, observed, pathDecisions.Decisions(teamSpaceId));
+        var read = TrafficFlows.Contracts(sources, teamSpaceId);
+        var table = TrafficFlows.Table(sources, teamSpaceId, read);
+        return Assemble(read, table, observed, sources.Decisions(teamSpaceId));
     }
 
     /// <summary>What the team space observed, from the reads already made: each exchange bound to the API its flow is bound to.</summary>

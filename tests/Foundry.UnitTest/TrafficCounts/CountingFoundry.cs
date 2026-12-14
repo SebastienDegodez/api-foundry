@@ -34,22 +34,34 @@ internal sealed class CountingFoundry
 
     private readonly CorrectionSources sources = new();
     private readonly InMemoryContractReader contractReader = new();
-    private readonly TrafficFlows flows;
+    private readonly ITeamContractSources teamContracts;
     private Replica? replica;
     private int starts;
     private DateTimeOffset nextPass;
 
     public CountingFoundry()
     {
-        var teamContracts = new TeamContractSourcesReader(
+        teamContracts = new TeamContractSourcesReader(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
             sources,
             sources,
             sources);
-        flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())));
     }
+
+    /// <summary>The field divergence sources the counts read, over the exchanges of one replica.</summary>
+    internal IFieldDivergenceSources Divergences(IObservedExchanges observed) =>
+        new FieldDivergenceSourceReader(
+            teamContracts,
+            contractReader,
+            sources,
+            new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
+            observed,
+            new NoPathDecisions());
+
+    private IFieldDivergenceSources ReadSources =>
+        Divergences(new ObservedTrafficExchanges(new TrafficObservations(new ReplicaTraffic(Clock), Settings, Clock)));
 
     public CountingClock Clock { get; } = new(DateTimeOffset.UnixEpoch);
 
@@ -113,7 +125,7 @@ internal sealed class CountingFoundry
 
     /// <summary>The team space opens its traffic counts.</summary>
     public TrafficCountsViewModel Read(TeamSpaceId teamSpaceId) =>
-        new ReadTrafficCountsUseCase(Volume, flows).Handle(new ReadTrafficCountsQuery(teamSpaceId));
+        new ReadTrafficCountsUseCase(Volume, ReadSources).Handle(new ReadTrafficCountsQuery(teamSpaceId));
 
     private void Project() => new SumTrafficCountsUseCase(Volume, Settings, Volume, Clock).Handle(new SumTrafficCountsCommand());
 
@@ -128,10 +140,10 @@ internal sealed class CountingFoundry
         {
             this.name = name;
             Traffic = new ReplicaTraffic(foundry.Clock);
+            var observed = new ObservedTrafficExchanges(new TrafficObservations(Traffic, foundry.Settings, foundry.Clock));
             count = new CountObservedTrafficUseCase(
-                foundry.flows,
-                new ObservedTrafficExchanges(new TrafficObservations(Traffic, foundry.Settings, foundry.Clock)),
-                new NoPathDecisions(),
+                foundry.Divergences(observed),
+                observed,
                 foundry.Volume,
                 foundry.Clock);
             forget = new ForgetExpiredTrafficUseCase(foundry.Settings, Traffic, foundry.Clock);
