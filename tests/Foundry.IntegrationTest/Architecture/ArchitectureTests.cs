@@ -228,7 +228,7 @@ public sealed class ArchitectureTests
     /// dictionaries and its memory files (the team folder), its memory journal, its journals of decisions (the rejection
     /// reasons of its proposals, its divergence and path decisions), the language and wording of its pull requests
     /// (<c>IDeliverySources</c>), the merge sources of a team's automatic merges (<c>IMergeSources</c>), and the journals
-    /// facades of a pull request and of a contract change (<c>IPullRequestJournals</c>, <c>IContractChangeJournal</c>). The
+    /// facades of a pull request and of a contract change (<c>IPullRequestJournals</c>, <c>IContractChangeJournal</c>, <c>IDecisionJournals</c>), and the sources of a contract change and of a team folder pull request (<c>IContractChangeSources</c>, <c>IOpenTeamFolderSources</c>). The
     /// audit at the pass reads the audit rules of the owner team only (<c>ITeamAuditRulesGateway</c>).
     /// </summary>
     [Fact]
@@ -248,7 +248,10 @@ public sealed class ArchitectureTests
             "Foundry.Application.Proposal.IDeliverySources",
             "Foundry.Application.Proposal.IMergeSources",
             "Foundry.Application.Proposal.IPullRequestJournals",
-            "Foundry.Application.Proposal.IContractChangeJournal"));
+            "Foundry.Application.Proposal.IContractChangeJournal",
+            "Foundry.Application.Proposal.IDecisionJournals",
+            "Foundry.Application.Proposal.IContractChangeSources",
+            "Foundry.Application.Proposal.IOpenTeamFolderSources"));
 
     // ----- The core draws and formats nothing itself -----
 
