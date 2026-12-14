@@ -54,7 +54,7 @@ public sealed class NominalExamplesSteps
             new SeededDrawSource());
         inspectContract = new InspectContractUseCase(contractReader);
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
-        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()));
+        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()));
         retrieveProposal = new RetrieveProposalUseCase(proposals);
         downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new FixedArchiveWriter());
     }

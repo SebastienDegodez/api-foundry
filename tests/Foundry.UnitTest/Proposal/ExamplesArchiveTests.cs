@@ -25,7 +25,7 @@ public sealed class ExamplesArchiveTests
 
     private readonly ScriptedDeliveryChecks checks = new();
 
-    private DeliveryGate Gate() => DeliveryGates.Gate(DeliveryGates.KeepFiles, checks);
+    private IDeliverySources Gate() => DeliveryGates.Sources(DeliveryGates.KeepFiles, checks);
 
     private void Submit() =>
         new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Pastry.Value, Payments, "API Pastry", "2.0", "api-pastry-2.0",

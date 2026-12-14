@@ -17,7 +17,7 @@ namespace Foundry.Application.Design;
 /// exchange matches the API, and with <c>ApiOwnedByAnotherTeam</c> for another team's API (API ownership rule).
 /// </summary>
 public sealed class ProposeTrafficExamplesUseCase(
-    TrafficCandidates candidates,
+    ITrafficDesignSources sources,
     IApiExamplesWriterGateway apiExamplesWriter,
     IProposalSubmissions submitProposal,
     IGenerationSettings generationSettings,
@@ -27,7 +27,7 @@ public sealed class ProposeTrafficExamplesUseCase(
 
     public void Handle(ProposeTrafficExamplesCommand command)
     {
-        var api = candidates.Of(command.TeamSpaceId).Apis.FirstOrDefault(found => found.Api.Equals(command.Api))
+        var api = TrafficCandidates.Of(sources, command.TeamSpaceId).Apis.FirstOrDefault(found => found.Api.Equals(command.Api))
             ?? throw new TrafficCandidatesNotFoundException(command.Api);
         api.Owner.RequireChangeBy(command.TeamSpaceId, api.Api);
         var observed = api.Cases;

@@ -6,7 +6,7 @@ namespace Foundry.Application.Design;
 /// The APIs of a team space that received traffic, each with its candidate examples attached to its operations, and the
 /// contract sources that did not answer (E2.3), read through <see cref="TrafficCandidates"/>.
 /// </summary>
-public sealed class ListTrafficCandidatesUseCase(TrafficCandidates candidates)
+public sealed class ListTrafficCandidatesUseCase(ITrafficDesignSources sources)
 {
-    public TrafficCandidateList List(TeamSpaceId teamSpaceId) => candidates.Of(teamSpaceId);
+    public TrafficCandidateList List(TeamSpaceId teamSpaceId) => TrafficCandidates.Of(sources, teamSpaceId);
 }

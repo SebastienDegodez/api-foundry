@@ -12,7 +12,7 @@ namespace Foundry.Application.Proposal;
 /// is escaped, a mention (<c>@team</c>) included, and kept on one line, so it can neither open a link nor a heading.
 /// Foundry's text keeps to GitHub's limits: a title or body too long for them is cut, and the body says so.
 /// </summary>
-internal sealed partial class PullRequestMarkdown
+public sealed partial class PullRequestMarkdown
 {
     private const string Ellipsis = "…";
 
@@ -29,7 +29,7 @@ internal sealed partial class PullRequestMarkdown
     private readonly IPullRequestWording wording;
     private readonly ReviewPage reviewPage;
 
-    internal PullRequestMarkdown(IPullRequestWording wording, ReviewPage reviewPage)
+    public PullRequestMarkdown(IPullRequestWording wording, ReviewPage reviewPage)
     {
         this.wording = wording;
         this.reviewPage = reviewPage;

@@ -7,7 +7,7 @@ namespace Foundry.Application.Proposal;
 /// rejected items, E1.13), why, and the checks of E1.10 run now; or <see cref="ProposalNotFoundException"/>. Nothing is
 /// stored, packed or raised.
 /// </summary>
-public sealed class PreviewDeliveryUseCase(IProposalRepository proposals, DeliveryGate gate)
+public sealed class PreviewDeliveryUseCase(IProposalRepository proposals, IDeliverySources deliveries)
 {
     public DeliveryPreviewViewModel Handle(PreviewDeliveryQuery query)
     {
@@ -15,7 +15,7 @@ public sealed class PreviewDeliveryUseCase(IProposalRepository proposals, Delive
             ?? throw new ProposalNotFoundException(query.ProposalId);
         DeliveryPreviewBuilder preview = new();
         proposal.DescribeTo(preview);
-        DeliveryCandidate candidate = gate.Candidate(proposal, query.TeamSpaceId);
-        return preview.Build(candidate.Files(), DeliveryVerdict.Of(gate.Check(proposal, query.TeamSpaceId)));
+        DeliveryCandidate candidate = DeliveryGate.Candidate(proposal, deliveries.Filter, deliveries.Writer(query.TeamSpaceId));
+        return preview.Build(candidate.Files(), DeliveryVerdict.Of(DeliveryGate.Check(proposal, deliveries.Filter, deliveries.Writer(query.TeamSpaceId), deliveries.Checks)));
     }
 }

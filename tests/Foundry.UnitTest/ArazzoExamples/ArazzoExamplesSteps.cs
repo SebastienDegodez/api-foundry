@@ -118,18 +118,24 @@ public sealed class ArazzoExamplesSteps
         contractReader.Prepare(Contract.Name, restContract.Contract());
         var folder = new InMemoryTeamFolder();
         folder.Configure(PaymentsTeam, "4211");
+        var settings = new TeamGenerationSettings(new TeamSpaceSettings(folder, new NoTeamAiChoices()));
+        var workflowContracts = new PreparedWorkflowContracts(orderApi.Contract);
+        var draws = new SeededDrawSource();
+        var document = new ArazzoDocument(arazzo.File, "arazzo: 1.1.0");
         var generation = new GenerateArazzoExamplesUseCase(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
-            new TeamGenerationSettings(new TeamSpaceSettings(folder, new NoTeamAiChoices())),
+            settings,
             arazzo,
-            new PreparedWorkflowContracts(orderApi.Contract),
+            workflowContracts,
             contractReader,
             new WrittenExamples(this),
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
-            new SeededDrawSource());
+            draws);
+        var reading = new ReadArazzoExamplesUseCase(settings, arazzo, workflowContracts, contractReader, draws);
         try
         {
-            completed = generation.Generate(new GenerateArazzoExamplesCommand(Proposal.Value, PaymentsTeam, Contract, new ArazzoDocument(arazzo.File, "arazzo: 1.1.0")));
+            generation.Generate(new GenerateArazzoExamplesCommand(Proposal, PaymentsTeam, Contract, document));
+            completed = reading.Handle(new ReadArazzoExamplesQuery(PaymentsTeam, Contract, document));
         }
         catch (ApiOwnedByAnotherTeamException refused)
         {

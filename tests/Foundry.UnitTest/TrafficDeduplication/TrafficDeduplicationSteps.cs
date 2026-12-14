@@ -44,7 +44,7 @@ public sealed class TrafficDeduplicationSteps
 
     public TrafficDeduplicationSteps()
     {
-        var trafficCandidates = TrafficProposalWiring.Candidates(contracts, contractReader, traffic);
+        var trafficCandidates = TrafficProposalWiring.Sources(contracts, contractReader, traffic);
         listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficCandidates);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             trafficCandidates,

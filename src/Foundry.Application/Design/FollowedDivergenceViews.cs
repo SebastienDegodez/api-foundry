@@ -19,7 +19,7 @@ internal static class FollowedDivergenceViews
             .. from api in listed.Apis
                from operation in api.Operations
                from divergence in operation.Divergences
-               let reference = new DivergenceReference(
+               let reference = new DivergenceId(
                    api.ApiName,
                    api.ApiVersion,
                    operation.Operation,
@@ -36,7 +36,7 @@ internal static class FollowedDivergenceViews
     }
 
     /// <summary>The divergence this reference names, as the journal keeps it: none when its location or rule is unknown.</summary>
-    private static DivergenceSubject? Subject(DivergenceReference reference)
+    private static DivergenceSubject? Subject(DivergenceId reference)
     {
         var location = Enum.GetValues<DivergenceLocation>()
             .Where(known => known.Identifier() == reference.Location)
@@ -61,7 +61,7 @@ internal static class FollowedDivergenceViews
     internal sealed record Followed(DivergenceHandling Handling, IReadOnlyList<FollowedDivergence> Divergences)
     {
         /// <summary>The divergence this reference names, if the team space sees it now.</summary>
-        internal FollowedDivergence? Find(DivergenceReference reference) =>
+        internal FollowedDivergence? Find(DivergenceId reference) =>
             Divergences.FirstOrDefault(followed => followed.Reference.Equals(reference));
 
         /// <summary>The divergences of this API.</summary>
@@ -75,7 +75,7 @@ internal static class FollowedDivergenceViews
     /// </summary>
     internal sealed record FollowedDivergence(
         ApiDivergences Api,
-        DivergenceReference Reference,
+        DivergenceId Reference,
         DivergenceView Divergence,
         DivergenceSubject Subject,
         DivergenceFollowUp FollowUp,

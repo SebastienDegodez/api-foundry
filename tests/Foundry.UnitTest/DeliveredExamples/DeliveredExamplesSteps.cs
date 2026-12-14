@@ -279,7 +279,7 @@ public sealed class DeliveredExamplesSteps
     private static string Cell(DataTableRow row, string column, string standard) =>
         row[column] is { Length: > 0 } cell ? cell : standard;
 
-    private static DeliveryGate Gate() => DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks());
+    private static IDeliverySources Gate() => DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks());
 
     private static AcceptanceSetting Setting(AutomaticAcceptanceSetting setting) =>
         new(setting.Allowed, new ReviewThreshold(setting.Threshold.Threshold.Value, setting.Threshold.Valid), setting.MergeAllowed);

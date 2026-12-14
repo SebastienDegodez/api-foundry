@@ -11,17 +11,17 @@ namespace Foundry.Application.Design;
 /// same as one that no longer shows). A choice that repeats the one standing changes nothing and is not journaled; once
 /// the journal holds as many decisions as its <see cref="DivergenceDecisionsBound"/>, the next one is refused with
 /// <see cref="DivergenceDecisionsFullException"/>; both are checked on the journal as it holds when the decision is
-/// appended, in one step. Otherwise the decision is journaled with its decider and its time, and the follow-up of the
-/// divergence is answered as it now stands.
+/// appended, in one step. Otherwise the decision is journaled with its decider and its time. Answers nothing: the caller
+/// reads the follow-up of the divergence again with <see cref="ListDivergenceFollowUpsUseCase"/>.
 /// </summary>
 public sealed class DecideDivergenceUseCase(
-    IFieldDivergenceSources sources,
+    ITrafficDesignSources sources,
     ITeamDivergenceSettingsGateway settings,
     IDivergenceDecisionJournalGateway journal,
     TimeProvider clock,
     DivergenceDecisionsBound bound)
 {
-    public FollowUpViewModel Handle(DecideDivergenceCommand command)
+    public void Handle(DecideDivergenceCommand command)
     {
         var choice = DivergenceChoiceExtensions.Named(command.Choice) ?? throw new DivergenceChoiceUnknownException();
         var teamSpaceId = command.TeamSpaceId;
@@ -32,7 +32,6 @@ public sealed class DecideDivergenceUseCase(
             new DivergenceDecided(verdict, new DivergenceStamp(command.Decider, clock.GetUtcNow())),
             bound.Most,
             held => Admits(held, verdict, bound.Most));
-        return Seen(Followed(teamSpaceId), command.Divergence).View();
     }
 
     /// <summary>The divergences the team space sees now, read as the follow-ups read them: listing, settings, journal.</summary>
@@ -58,6 +57,6 @@ public sealed class DecideDivergenceUseCase(
         return held.Count < limit ? true : throw new DivergenceDecisionsFullException(limit);
     }
 
-    private static FollowedDivergenceViews.FollowedDivergence Seen(FollowedDivergenceViews.Followed team, DivergenceReference reference) =>
+    private static FollowedDivergenceViews.FollowedDivergence Seen(FollowedDivergenceViews.Followed team, DivergenceId reference) =>
         team.Find(reference) ?? throw new DivergenceNotFoundException(reference.Operation);
 }

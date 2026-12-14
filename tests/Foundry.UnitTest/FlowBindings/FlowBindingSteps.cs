@@ -59,7 +59,7 @@ public sealed class FlowBindingSteps
     private readonly Dictionary<TeamSpaceId, PrimarySource> designations = [];
 
     private readonly BindTrafficFlowsUseCase bindTrafficFlows;
-    private readonly TrafficCandidates trafficCandidates;
+    private readonly ListTrafficCandidatesUseCase listTrafficCandidates;
     private readonly AuditContractsUseCase auditContracts;
     private readonly ListContractAuditsUseCase listAudits;
     private readonly CorrectContractUseCase correctContract;
@@ -75,11 +75,17 @@ public sealed class FlowBindingSteps
         var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources,
                 sources, sources);
         var primarySource = new TeamPrimarySources(new TeamSpacePrimarySources(new Designations(designations)));
-        var flows = new TrafficFlows(
-            teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new InMemoryTrafficMappings(mappings))));
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
-        bindTrafficFlows = new BindTrafficFlowsUseCase(flows, observedExchanges);
-        trafficCandidates = new TrafficCandidates(flows, observedExchanges, new NoPathDecisions());
+        var trafficMappings = new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new InMemoryTrafficMappings(mappings)));
+        var divergences = new TrafficDesignSourceReader(
+            teamContracts,
+            contractReader,
+            sources,
+            trafficMappings,
+            observedExchanges,
+            new NoPathDecisions());
+        bindTrafficFlows = new BindTrafficFlowsUseCase(teamContracts, contractReader, sources, trafficMappings, observedExchanges);
+        listTrafficCandidates = new ListTrafficCandidatesUseCase(divergences);
         var ownedAudits = new OwnedAuditSourceReader(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primarySource);
         auditContracts = new AuditContractsUseCase(
             new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)),
@@ -308,7 +314,7 @@ public sealed class FlowBindingSteps
     [Then(@"^le trafic de payments-team ne donne aucun candidat$")]
     public void NoCandidate()
     {
-        Assert.Empty(trafficCandidates.Of(PaymentsTeam).Apis);
+        Assert.Empty(listTrafficCandidates.List(PaymentsTeam).Apis);
     }
 
     [Then(@"^le trafic non rattaché de payments-team compte (\d+) échanges sans service\.name$")]
@@ -329,7 +335,7 @@ public sealed class FlowBindingSteps
     {
         Assert.Equal(
             [ApiIdentity.Of(name, version) + " " + candidates],
-            trafficCandidates.Of(PaymentsTeam).Apis.Select(api => api.Api + " " + api.Examples().Stream().LongCount()));
+            listTrafficCandidates.List(PaymentsTeam).Apis.Select(api => api.Api + " " + api.Examples().Stream().LongCount()));
     }
 
     [Then(@"^(.+) (\d+\.\d+) annonce les correspondances « ([^»]+) » et « ([^»]+) »$")]

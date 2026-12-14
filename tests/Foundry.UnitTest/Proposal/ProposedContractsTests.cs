@@ -136,7 +136,7 @@ public sealed class ProposedContractsTests
 
     private void Receive(Call call) => traffic.Export(Payments, Flow, [call]);
 
-    private void Confirm(string path) => design.Confirm.Handle(new ConfirmPathPatternCommand(Payments, path, InesConfirms));
+    private void Confirm(string path) => design.Confirm.Handle(new ConfirmPathPatternCommand(Payments, new PathPatternId(path), InesConfirms));
 
     private TrafficContractPreview Preview() =>
         new PreviewTrafficContractUseCase(design.Consolidate, checks, proposedContracts, clock).Preview(new PreviewTrafficContractQuery(Payments, Flow));
@@ -144,17 +144,24 @@ public sealed class ProposedContractsTests
     /// <summary>Retrieves, accepts or rejects the contract of that id in that team space.</summary>
     private void Act(string action, TeamSpaceId teamSpace, string id)
     {
-        _ = action switch
+        switch (action)
         {
-            "accept" => Accept(teamSpace, id),
-            "reject" => new RejectProposedContractUseCase(proposedContracts, journal, clock)
-                .Handle(new RejectProposedContractCommand(teamSpace, id, Ines, DecisionReason.None())),
-            _ => Retrieve(teamSpace, id),
-        };
+            case "accept":
+                Accept(teamSpace, id);
+                break;
+            case "reject":
+                new RejectProposedContractUseCase(proposedContracts, journal, clock)
+                    .Handle(new RejectProposedContractCommand(teamSpace, new ProposedContractId(id), Ines, DecisionReason.None()));
+                break;
+            default:
+                Retrieve(teamSpace, id);
+                break;
+        }
     }
 
-    private ProposedContractViewModel Accept(TeamSpaceId teamSpace, string id) =>
-        new AcceptProposedContractUseCase(proposedContracts, journal, clock).Handle(new AcceptProposedContractCommand(teamSpace, id, Ines));
+    private void Accept(TeamSpaceId teamSpace, string id) =>
+        new AcceptProposedContractUseCase(proposedContracts, journal, clock)
+            .Handle(new AcceptProposedContractCommand(teamSpace, new ProposedContractId(id), Ines));
 
     private ProposedContractViewModel Retrieve(TeamSpaceId teamSpace, string id) =>
         new RetrieveProposedContractUseCase(proposedContracts).Handle(new RetrieveProposedContractQuery(teamSpace, id));

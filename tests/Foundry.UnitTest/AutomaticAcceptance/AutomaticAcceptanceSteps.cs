@@ -33,12 +33,13 @@ public sealed class AutomaticAcceptanceSteps
     private readonly FixedDecisionClock clock = new();
     private readonly ScriptedDeliveryChecks checks = new();
     private readonly LineRejectionFilter filter = new();
-    private readonly DeliveryGate gate;
+    private readonly IDeliverySources gate;
     private readonly Dictionary<TeamSpaceId, string> configurations = [];
     private readonly ITeamAcceptanceRules rules;
     private readonly Journal failing;
     private readonly SubmitProposalUseCase submitProposal;
     private readonly CancelAutomaticAcceptanceUseCase cancel;
+    private readonly RetrieveWithdrawalUseCase withdrawals;
     private readonly Dictionary<string, Example> proposed = [];
     private readonly List<string> extraLines = [];
 
@@ -51,13 +52,14 @@ public sealed class AutomaticAcceptanceSteps
 
     public AutomaticAcceptanceSteps()
     {
-        gate = DeliveryGates.Gate(filter, checks);
+        gate = DeliveryGates.Sources(filter, checks);
         var retrieveAcceptance = new RetrieveAutomaticAcceptanceUseCase(new ConfigurationTexts(configurations));
         rules = new Rules(teamSpace => Setting(retrieveAcceptance.Handle(new RetrieveAutomaticAcceptanceQuery(teamSpace))));
         failing = new Journal(journal);
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, failing, clock, gate, rules);
         submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.Handle, ISubmissionLog.Silent);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals, journal, clock, filter);
+        withdrawals = new RetrieveWithdrawalUseCase(proposals);
     }
 
     [Given(@"^il est (\d{2}:\d{2})$")]
@@ -130,8 +132,9 @@ public sealed class AutomaticAcceptanceSteps
         try
         {
             cancellations++;
-            withdrawal = cancel.Handle(new CancelAutomaticAcceptanceCommand(proposal!, team!, Key(example), new Reviewer("Karim"),
-                new ProposalId("withdrawal-" + cancellations)));
+            var withdrawalId = new ProposalId("withdrawal-" + cancellations);
+            cancel.Handle(new CancelAutomaticAcceptanceCommand(proposal!, team!, Key(example), new Reviewer("Karim"), withdrawalId));
+            withdrawal = withdrawals.Handle(new RetrieveWithdrawalQuery(team!, withdrawalId));
         }
         catch (AutomaticAcceptanceNotFoundException refused)
         {

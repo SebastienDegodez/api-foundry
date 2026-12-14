@@ -70,7 +70,7 @@ Rules:
 - **Once.** A decided proposed contract refuses any other decision: `ProposedContractAlreadyDecided` (409). No undo.
 - **Journal first.** A decision the journal did not keep is never saved, as for `AcceptItem` and `RejectItem`.
 - **No other effect** (Q1): no pull request, no publication; a rejection writes no binding, so the flow stays without a contract.
-- `ListDecisions` shows the decision unchanged. `POST /api/proposed-contracts/{id}/accept` and `POST /api/proposed-contracts/{id}/reject` (body optional, `{ "reason": "…" }`) serve them and answer the proposed contract.
+- `ListDecisions` shows the decision unchanged. `POST /api/proposed-contracts/{id}/accept` and `POST /api/proposed-contracts/{id}/reject` (body optional, `{ "reason": "…" }`) serve them: each runs its command, then answers the proposed contract read back with `RetrieveProposedContract`.
 
 ## Traceability
 

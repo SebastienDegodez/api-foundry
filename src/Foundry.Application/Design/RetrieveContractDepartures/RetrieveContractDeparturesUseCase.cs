@@ -19,10 +19,9 @@ namespace Foundry.Application.Design;
 /// divergence of is <see cref="DivergenceNotFoundException"/> (§11 Isolation). Reads only.
 /// </summary>
 public sealed class RetrieveContractDeparturesUseCase(
-    IFieldDivergenceSources sources,
+    IContractCoverageSources coverage,
     ITeamDivergenceSettingsGateway settings,
     IDivergenceDecisionJournalGateway journal,
-    ContractCoverage coverage,
     DivergenceDecisionsBound bound) : IContractDepartures
 {
     /// <summary>The operations an update adds at most.</summary>
@@ -31,7 +30,7 @@ public sealed class RetrieveContractDeparturesUseCase(
     public ContractDeparturesViewModel Retrieve(RetrieveContractDeparturesQuery query)
     {
         var api = query.Api;
-        var listed = FieldDivergenceLists.Listed(sources, query.TeamSpaceId);
+        var listed = FieldDivergenceLists.Listed(coverage, query.TeamSpaceId);
         var handling = settings.HandlingOf(query.TeamSpaceId);
         var decisions = new DivergenceDecisions(journal.Decisions(query.TeamSpaceId, bound.Most));
         var team = FollowedDivergenceViews.Of(listed, new DivergenceFollowUps(handling, decisions));
@@ -57,8 +56,14 @@ public sealed class RetrieveContractDeparturesUseCase(
     private ContractDeparturesViewModel.Additions Additions(
         RetrieveContractDeparturesQuery query, FieldDivergenceListViewModel.ApiDivergences read)
     {
-        var undocumented = coverage
-            .Measure(new MeasureContractCoverageQuery(query.TeamSpaceId, ApiIdentity.Of(read.ApiName, read.ApiVersion)))
+        var patterns = new Lazy<Func<ObservedPath, DecidedPattern>>(
+            () => PathPatternCatalogs.Decided(
+                coverage.Contracts, coverage.Read, coverage.Paths, coverage.Dictionaries, coverage.Decisions, query.TeamSpaceId));
+        var undocumented = ContractCoverage
+            .Measure(
+                new MeasureContractCoverageQuery(query.TeamSpaceId, ApiIdentity.Of(read.ApiName, read.ApiVersion)),
+                coverage,
+                path => patterns.Value(path))
             .Apis
             .SelectMany(api => api.Undocumented())
             .ToList();

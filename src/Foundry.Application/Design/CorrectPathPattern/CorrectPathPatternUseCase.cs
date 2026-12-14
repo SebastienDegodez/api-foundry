@@ -6,7 +6,8 @@ namespace Foundry.Application.Design;
 /// The pattern, one of the team space's now (<see cref="PathPatternNotFoundException"/> otherwise), corrected into a valid
 /// pattern (<c>PathPatternInvalid</c>) of the same shape and with no generic name (<c>PathCorrectionInvalid</c>),
 /// journaled with its decider and time; it applies to every call that follows (E2.12). A refused correction journals
-/// nothing; nor does a correction of a pattern into itself, answered as it is.
+/// nothing; nor does a correction of a pattern into itself, which changes nothing. Answers nothing: the caller reads the
+/// patterns again with <see cref="ListPathPatternsUseCase"/>.
 /// </summary>
 public sealed class CorrectPathPatternUseCase
 {
@@ -17,13 +18,14 @@ public sealed class CorrectPathPatternUseCase
         recorder = new PathDecisionRecorder(sources, journal, clock);
     }
 
-    public PathPatternListViewModel Handle(CorrectPathPatternCommand command)
+    public void Handle(CorrectPathPatternCommand command)
     {
         var now = recorder.Now(command.TeamSpaceId);
-        var proposed = PathDecisionRecorder.Listed(now, command.Proposed).Pattern;
+        var proposed = PathDecisionRecorder.Listed(now, command.Proposed.Text).Pattern;
         var correction = PathDecisions.Correction(proposed, PathPattern.Parse(command.Corrected, NamingOrigin.Person()));
-        return correction is null
-            ? now
-            : recorder.Record(command.TeamSpaceId, now, correction, command.Decider);
+        if (correction is not null)
+        {
+            recorder.Record(command.TeamSpaceId, now, correction, command.Decider);
+        }
     }
 }

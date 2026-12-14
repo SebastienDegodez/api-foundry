@@ -1,3 +1,4 @@
+using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Design;
@@ -15,12 +16,17 @@ namespace Foundry.Application.Design;
 /// the others counted. An exchange without a service belongs to no flow. Observed names are compared as text, never run as
 /// a pattern. The exchanges a Collector exported without a service are counted apart: no rule binds them. Reads only.
 /// </summary>
-public sealed class BindTrafficFlowsUseCase(TrafficFlows flows, IObservedExchanges observedExchanges)
+public sealed class BindTrafficFlowsUseCase(
+    ITeamContractSources teamContracts,
+    IContractReaderGateway contractReader,
+    IMicrocksContractsGateway microcks,
+    ITrafficMappings mappings,
+    IObservedExchanges observedExchanges)
 {
     public TrafficFlowBindingsViewModel Bind(TeamSpaceId teamSpaceId)
     {
-        var read = flows.Contracts(teamSpaceId);
-        var table = flows.Table(teamSpaceId, read);
+        var read = TrafficFlows.Contracts(teamContracts.Of, contractReader.Read, teamSpaceId);
+        var table = TrafficFlows.Table(teamSpaceId, read, microcks.ImportedApis, mappings.Of);
         var byKey = new OrderedDictionary<string, Flow>(StringComparer.Ordinal);
         var observed = observedExchanges.List(teamSpaceId);
         foreach (var exchange in observed.Where(exchange => exchange.Service is not null))
@@ -30,7 +36,7 @@ public sealed class BindTrafficFlowsUseCase(TrafficFlows flows, IObservedExchang
         var bound = new OrderedDictionary<ApiIdentity, List<BoundFlowView>>();
         var unmatched = new List<UnmatchedFlowView>();
         // A source that did not answer may hold the API a line names: no line is said to name an unknown API then.
-        var unknownApis = read.Unreached.Count == 0 ? flows.UnknownApis(teamSpaceId, table) : new Dictionary<string, string>();
+        var unknownApis = read.Unreached.Count == 0 ? TrafficFlows.UnknownApis(mappings.Of, teamSpaceId, table) : new Dictionary<string, string>();
         foreach (var flow in byKey.Values)
         {
             Place(table.Bind(flow.Name), flow, bound, unmatched, unknownApis);

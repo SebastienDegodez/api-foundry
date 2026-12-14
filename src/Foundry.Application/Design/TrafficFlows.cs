@@ -10,41 +10,38 @@ namespace Foundry.Application.Design;
 /// ownership rule), read through <c>ListTeamContracts</c>, an API in both sources being one API, with its name, its
 /// Microcks label <see cref="Label"/> and the lines of its <c>.foundry/mappings.yaml</c> that name it by its name and
 /// version. Another team's API is never a correspondence. A label or a mapping value longer than <see cref="Longest"/>
-/// characters names nothing; while Microcks does not answer, no label binds. Reads only.
+/// characters names nothing; while Microcks does not answer, no label binds. Reads only: the reads come through
+/// <see cref="ITrafficDesignSources"/> or the functions passed in, holds no port.
 /// </summary>
-public sealed class TrafficFlows
+internal static class TrafficFlows
 {
     internal const string Label = "foundry-service-name";
     internal const int Longest = 255;
     private const string LabelPrefix = Label + "=";
 
-    private readonly ITeamContractSources teamContracts;
-    private readonly IContractReaderGateway contractReader;
-    private readonly IMicrocksContractsGateway microcks;
-    private readonly ITrafficMappings mappings;
-
-    public TrafficFlows(
-        ITeamContractSources teamContracts,
-        IContractReaderGateway contractReader,
-        IMicrocksContractsGateway microcks,
-        ITrafficMappings mappings)
-    {
-        this.teamContracts = teamContracts;
-        this.contractReader = contractReader;
-        this.microcks = microcks;
-        this.mappings = mappings;
-    }
-
     /// <summary>The contracts of the team space, read, git first.</summary>
-    internal TeamRestContracts.Read Contracts(TeamSpaceId teamSpaceId) =>
-        TeamRestContracts.Of(teamContracts.Of(teamSpaceId), contractReader.Read);
+    internal static TeamRestContracts.Read Contracts(ITrafficDesignSources sources, TeamSpaceId teamSpaceId) =>
+        Contracts(sources.Contracts, sources.Read, teamSpaceId);
+
+    /// <summary>The contracts of the team space, read through these functions, git first.</summary>
+    internal static TeamRestContracts.Read Contracts(
+        Func<TeamSpaceId, TeamContracts> contracts, Func<ContractDocument, RestContract> read, TeamSpaceId teamSpaceId) =>
+        TeamRestContracts.Of(contracts(teamSpaceId), read);
 
     /// <summary>
     /// The table its flows are bound by: the APIs of these contracts its team owns or shares, in their order, each with its
     /// correspondences.
     /// </summary>
-    internal CorrespondenceTable Table(TeamSpaceId teamSpaceId, TeamRestContracts.Read read) =>
-        TableOf(teamSpaceId, read, LabelsOf(microcks.ImportedApis), mappings.Of(teamSpaceId).Flows);
+    internal static CorrespondenceTable Table(ITrafficDesignSources sources, TeamSpaceId teamSpaceId, TeamRestContracts.Read read) =>
+        Table(teamSpaceId, read, sources.ImportedApis, sources.Mappings);
+
+    /// <summary>The table of these contracts, its labels read from the imports, its mapping lines from the mappings, in that order.</summary>
+    internal static CorrespondenceTable Table(
+        TeamSpaceId teamSpaceId,
+        TeamRestContracts.Read read,
+        Func<IReadOnlyList<ImportedApi>> importedApis,
+        Func<TeamSpaceId, MappedFlows> mappings) =>
+        TableOf(teamSpaceId, read, LabelsOf(importedApis), mappings(teamSpaceId).Flows);
 
     /// <summary>The table of these contracts, bound by the Microcks labels and the mapping lines read; pure.</summary>
     internal static CorrespondenceTable TableOf(
@@ -60,19 +57,25 @@ public sealed class TrafficFlows
             .ToList());
 
     /// <summary>The API one of the team's own or common contracts a rule binds that flow to, none when it is unmatched (E2.4).</summary>
-    public ApiIdentity? BindingOf(TeamSpaceId teamSpaceId, FlowName flow) =>
-        Table(teamSpaceId, Contracts(teamSpaceId)).Bind(flow)?.Api;
+    internal static ApiIdentity? BindingOf(ITrafficDesignSources sources, TeamSpaceId teamSpaceId, FlowName flow) =>
+        Table(sources, teamSpaceId, Contracts(sources, teamSpaceId)).Bind(flow)?.Api;
 
     /// <summary>
     /// The lines of the team's <c>.foundry/mappings.yaml</c> that name an API the table does not hold (another team's, or
     /// none Foundry knows), by the key of their service: the API as the line writes it, <c>Shop API 1.0</c>. They bind
     /// nothing; the unmatched flow says so.
     /// </summary>
-    internal IReadOnlyDictionary<string, string> UnknownApis(TeamSpaceId teamSpaceId, CorrespondenceTable table)
+    internal static IReadOnlyDictionary<string, string> UnknownApis(
+        ITrafficDesignSources sources, TeamSpaceId teamSpaceId, CorrespondenceTable table) =>
+        UnknownApis(sources.Mappings, teamSpaceId, table);
+
+    /// <summary>The same lines, read through these mappings, given as a method group.</summary>
+    internal static IReadOnlyDictionary<string, string> UnknownApis(
+        Func<TeamSpaceId, MappedFlows> mappings, TeamSpaceId teamSpaceId, CorrespondenceTable table)
     {
         var known = table.Stream().Select(api => api.Api.Name.Value + " " + api.Api.Version.Value).ToHashSet(StringComparer.Ordinal);
         var unknown = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var flow in mappings.Of(teamSpaceId).Flows
+        foreach (var flow in mappings(teamSpaceId).Flows
             .Where(flow => Names(flow.Service))
             .Where(flow => !known.Contains(Written(flow))))
         {

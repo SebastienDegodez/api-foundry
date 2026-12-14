@@ -45,10 +45,10 @@ Trigger: the person clicks « Confirm » on a proposed pattern.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `ConfirmPathPattern` (`Foundry.Application.Design`) | `TeamSpaceId`, `Pattern: text`, `Decider: Decider` (the OIDC user) |
+| Trigger | Command | `ConfirmPathPattern` (`Foundry.Application.Design`) | `TeamSpaceId`, `Pattern: PathPatternId` (the pattern's text), `Decider: Decider` (the OIDC user) |
 | Reads | Query | `ListPathPatterns` | the pattern must be one of the team space's patterns now |
 | State change | Domain Event | `PathPatternDecided` (appended to the `IPathDecisionJournalGateway`) | `Decision: PathConfirmation (Pattern)`, `Stamp: PathDecisionStamp (Decider, DecidedAt: time)` |
-| Outcome | Read Model | `PathPatternList` | the pattern `Confirmed` |
+| Outcome | Read Model | `PathPatternList`, read again through `ListPathPatterns` | the pattern `Confirmed`; the command answers nothing |
 
 ## Correct a path pattern
 
@@ -56,10 +56,10 @@ Trigger: the person clicks « Correct » on a pattern, writes the pattern it sho
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `CorrectPathPattern` (`Foundry.Application.Design`) | `TeamSpaceId`, `Proposed: text`, `Corrected: text`, `Decider: Decider` |
+| Trigger | Command | `CorrectPathPattern` (`Foundry.Application.Design`) | `TeamSpaceId`, `Proposed: PathPatternId` (the pattern's text), `Corrected: text`, `Decider: Decider` |
 | Reads | Query | `ListPathPatterns` | the proposed pattern must be one of the team space's patterns now |
 | State change | Domain Event | `PathPatternDecided` | `Decision: PathCorrection (Proposed, Corrected)`, `Stamp: PathDecisionStamp` |
-| Outcome | Read Model | `PathPatternList` | the corrected pattern `Corrected`, the journal entry first |
+| Outcome | Read Model | `PathPatternList`, read again through `ListPathPatterns` | the corrected pattern `Corrected`, the journal entry first; the command answers nothing |
 
 Rules:
 

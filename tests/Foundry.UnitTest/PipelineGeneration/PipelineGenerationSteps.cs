@@ -43,7 +43,7 @@ public sealed partial class PipelineGenerationSteps
     private readonly InMemoryProposalRepository proposals = new();
     private readonly InMemoryTeamFolder teamFolder = new();
     private readonly ScriptedDeliveryChecks checks = new();
-    private readonly DeliveryGate gate;
+    private readonly IDeliverySources gate;
     private readonly KnownOutlines outlines = new();
 
     private Func<ApiIdentity, ExampleSet, string> writer = (api, examples) => "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\n";
@@ -56,7 +56,7 @@ public sealed partial class PipelineGenerationSteps
 
     public PipelineGenerationSteps()
     {
-        gate = DeliveryGates.Gate(DeliveryGates.KeepFiles, checks);
+        gate = DeliveryGates.Sources(DeliveryGates.KeepFiles, checks);
         teamFolder.Configure(TeamSpace, "4211");
         contractReader.Prepare(OrderApiContract.Document().Name, OrderApiContract.RestContract());
     }

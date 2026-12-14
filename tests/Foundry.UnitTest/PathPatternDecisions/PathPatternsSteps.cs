@@ -38,7 +38,7 @@ public sealed partial class PathPatternsSteps
     private readonly ListPathPatternsUseCase listPathPatterns;
     private readonly ConfirmPathPatternUseCase confirmPathPattern;
     private readonly CorrectPathPatternUseCase correctPathPattern;
-    private readonly TrafficCandidates trafficCandidates;
+    private readonly ListTrafficCandidatesUseCase listTrafficCandidates;
 
     private Exception? refusal;
 
@@ -57,10 +57,13 @@ public sealed partial class PathPatternsSteps
         listPathPatterns = new ListPathPatternsUseCase(sources, decisions);
         confirmPathPattern = new ConfirmPathPatternUseCase(sources, decisions, decisions);
         correctPathPattern = new CorrectPathPatternUseCase(sources, decisions, decisions);
-        trafficCandidates = new TrafficCandidates(
-            new TrafficFlows(teamContracts, contractReader, contracts, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
+        listTrafficCandidates = new ListTrafficCandidatesUseCase(new TrafficDesignSourceReader(
+            teamContracts,
+            contractReader,
+            contracts,
+            new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
             observedExchanges,
-            decisions);
+            decisions));
     }
 
     [Given(@"^Order API 1\.3, avec « GET /orders/\{orderId\} », importée dans Microcks$")]
@@ -88,11 +91,11 @@ public sealed partial class PathPatternsSteps
 
     [When(@"^Karim confirme le motif « (\S+) »$")]
     public void KarimConfirms(string pattern) =>
-        confirmPathPattern.Handle(new ConfirmPathPatternCommand(PaymentsTeam, pattern, Karim));
+        confirmPathPattern.Handle(new ConfirmPathPatternCommand(PaymentsTeam, new PathPatternId(pattern), Karim));
 
     [When(@"^Karim corrige le motif « (\S+) » en « (\S+) »$")]
     public void KarimCorrects(string pattern, string corrected) =>
-        correctPathPattern.Handle(new CorrectPathPatternCommand(PaymentsTeam, pattern, corrected, Karim));
+        correctPathPattern.Handle(new CorrectPathPatternCommand(PaymentsTeam, new PathPatternId(pattern), corrected, Karim));
 
     [Given(@"^le journal des motifs de payments-team garde déjà (\d+) décisions$")]
     public void TheJournalAlreadyKeeps(int count)
@@ -182,7 +185,7 @@ public sealed partial class PathPatternsSteps
     public void TheCandidatesOfOrderApiComeOnlyFrom(string path)
     {
         var values = new List<string>();
-        foreach (var example in trafficCandidates.Of(PaymentsTeam).Apis.Where(api => api.Api.Equals(OrderApi)).SelectMany(api => api.Examples().Stream()))
+        foreach (var example in listTrafficCandidates.List(PaymentsTeam).Apis.Where(api => api.Api.Equals(OrderApi)).SelectMany(api => api.Examples().Stream()))
         {
             example.Exchange().Request.Parameters.ForEach((_, value) => values.Add(value.Json));
         }
