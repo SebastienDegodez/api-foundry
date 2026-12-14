@@ -11,8 +11,8 @@ namespace Foundry.Application.Catalogue;
 /// divergences counted in the window of traffic that ends at the pass (<see cref="IProposedVersionSources.CountedUntilAsync"/>,
 /// EP-001-S10), and the comparison of the versions the pull requests of their bound repositories propose
 /// (<see cref="ProposedVersionPass"/>, FR-301). An Events or GraphQL API, of which Microcks holds no OpenAPI contract,
-/// is never audited, never compared and keeps no divergence (EP-001-S16, Q1). Holds no port: it reads through the one
-/// sources port its caller gives it.
+/// is never audited, never compared and keeps no divergence (EP-001-S16, Q1). Holds no port field: it reads through the one
+/// sources port its caller gives it as an argument.
 /// </summary>
 internal static class RestApiIndicators
 {
@@ -21,15 +21,13 @@ internal static class RestApiIndicators
     /// divergences counted for it: a REST API none of whose traffic was counted has no traffic observed.
     /// </summary>
     public static async Task<IReadOnlyList<CatalogueEntry>> MeasuredAsync(
-        Func<ApiIdentity, ApiOwner, string?, CancellationToken, ValueTask<CatalogueAuditSummary>> auditOf,
-        Func<DateTimeOffset, CancellationToken, ValueTask<IReadOnlyList<CountedApiDivergences>>> countedUntil,
-        CatalogueEntries entries, InternalCatalogue? last, DateTimeOffset now, CancellationToken cancellationToken)
+        IProposedVersionSources sources, CatalogueEntries entries, InternalCatalogue? last, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var observed = await ObservedUntilAsync(countedUntil, now, cancellationToken);
+        var observed = await ObservedUntilAsync(sources.CountedUntilAsync, now, cancellationToken);
         var measured = new List<CatalogueEntry>();
         foreach (var entry in entries)
         {
-            measured.Add(Observed(await AuditedAsync(auditOf, entry, last?.AuditOf(entry) ?? CatalogueAudit.None, now, cancellationToken), observed));
+            measured.Add(Observed(await AuditedAsync(sources.AuditOfAsync, entry, last?.AuditOf(entry) ?? CatalogueAudit.None, now, cancellationToken), observed));
         }
 
         return measured;

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.RegularExpressions;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -32,11 +31,7 @@ public static partial class PullRequestMarkdown
     {
         string api = content.Subject.Api.DisplayName();
         string files = string.Join("\n", content.FilePaths.Select(path => "- " + Code(path)));
-        StringBuilder groups = new();
-        foreach (var group in content.Groups)
-        {
-            groups.Append(Group(proposal, group, language, wording, reviewPage));
-        }
+        string groups = string.Concat(content.Groups.Select(group => Group(proposal, group, language, wording, reviewPage)));
 
         string body = Escaped(wording.Summary(language, content.ItemCount, api)) + "\n\n## "
             + Escaped(wording.FilesHeading(language)) + "\n\n" + files + "\n" + groups;

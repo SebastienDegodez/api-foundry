@@ -348,12 +348,21 @@ internal static class Rules
                     && type.FullName.StartsWith(root, StringComparison.Ordinal)
                     && !type.Name.EndsWith(UseCase, StringComparison.Ordinal) && !type.Name.EndsWith("Handler", StringComparison.Ordinal)
                     && !type.Interfaces.Any(implemented => implemented.InterfaceType.FullName.Contains(".Published.", StringComparison.Ordinal)))
-                .Where(type => Members(type).SelectMany(HeldTypes).SelectMany(NamesOf).Any(name => IsPort(name, types, root, domainRoot)))
+                .Where(type => HoldingMembers(type).SelectMany(HeldTypes).SelectMany(NamesOf).Any(name => IsPort(name, types, root, domainRoot)))
                 .Select(type => type.FullName)
                 .Where(name => !knownGaps.Contains(name))
                 .Order(StringComparer.Ordinal),
         ];
     }
+
+    /// <summary>
+    /// The type and its nested types, except the compiler-generated ones (async state machines, closures) of a static class:
+    /// an internal static takes ports as arguments (src/AGENTS.md §10), and the compiler copies them into those types.
+    /// </summary>
+    private static IEnumerable<TypeDefinition> HoldingMembers(TypeDefinition type) =>
+        type.IsAbstract && type.IsSealed
+            ? [type, .. type.NestedTypes.Where(nested => !nested.Name.StartsWith('<')).SelectMany(Members)]
+            : Members(type);
 
     private static bool IsPort(string name, IReadOnlyDictionary<string, TypeDefinition> types, string root, string domainRoot) =>
         (name.StartsWith(root, StringComparison.Ordinal) && types.TryGetValue(name, out var definition) && definition.IsInterface)

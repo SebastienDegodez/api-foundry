@@ -429,6 +429,19 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering
         public object? Price() => orders.Find();
     }
 
+    /// <summary>
+    /// An internal static that takes a port as an argument is allowed, even when its async method and its lambda make the
+    /// compiler generate a state machine and a closure that hold the port in fields.
+    /// </summary>
+    internal static class PriceFromPort
+    {
+        public static async Task<int> PriceAsync(IOrderGateway orders, IReadOnlyList<int> lines)
+        {
+            await Task.Yield();
+            return lines.Count(line => orders.Find() is null && line > 0);
+        }
+    }
+
     /// <summary>A use case may hold its ports: allowed.</summary>
     internal sealed class PlaceOrderUseCase(IOrderGateway orders)
     {
