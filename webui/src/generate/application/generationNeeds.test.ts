@@ -47,8 +47,11 @@ describe('zones 2 and 3 of Generate', () => {
       fromContract: { yes: true, text: 'ui.generate.protocols.yes', detail: '' },
       fromTraffic: { yes: true, text: 'ui.generate.protocols.yes', detail: 'ui.generate.protocols.detail.restBodies' },
       workflow: { yes: true, text: 'ui.generate.protocols.yes' } });
-    expect(table.rows[2]).toMatchObject({ contract: 'ui.generate.protocols.graphqlSchema', workflow: { yes: false, text: 'ui.generate.protocols.no' } });
-    expect(table.rows[3]?.fromTraffic).toEqual({ yes: false, text: 'ui.generate.protocols.setAside', detail: '' });
+    const openApiOnly = { yes: false, text: 'ui.generate.protocols.no', detail: 'ui.generate.protocols.detail.openApiOnly' };
+    expect(table.rows[2]).toMatchObject({ contract: 'ui.generate.protocols.graphqlSchema', fromContract: openApiOnly, fromTraffic: openApiOnly,
+      workflow: { yes: false, text: 'ui.generate.protocols.no' } });
+    expect(table.rows[3]).toMatchObject({ fromContract: openApiOnly,
+      fromTraffic: { yes: false, text: 'ui.generate.protocols.setAside', detail: '' } });
   });
 
   it('show no row for a protocol the table does not know', () => {

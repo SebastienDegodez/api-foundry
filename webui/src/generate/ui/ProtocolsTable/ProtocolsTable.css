@@ -69,12 +69,6 @@
   .protocol.event {
     background: var(--event);
   }
-  .protocol.grpc {
-    background: var(--grpc);
-  }
-  .protocol.a2a {
-    background: var(--a2a);
-  }
   .api {
     font-family: var(--mono);
     font-size: 0.85em;

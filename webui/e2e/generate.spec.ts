@@ -58,6 +58,9 @@ test.describe('standalone Generate', () => {
     await expect(page.locator('#protocols tbody .protocol')).toHaveText(['REST', 'REST', 'REST', 'REST', 'GRAPHQL']);
     await expect(page.locator('#protocols tr[data-api="acme-geo 1.3.0"] .workflow')).toHaveText('✓\u00a0Yes');
     await expect(page.locator('#protocols tr[data-api="catalog-graph 3.0.0"] .workflow')).toHaveText('No');
+    // Foundry reads OpenAPI 3.x contracts only: a GraphQL API never claims what it cannot build.
+    await expect(page.locator('#protocols tr[data-api="catalog-graph 3.0.0"] td').nth(3))
+      .toHaveText('No Foundry reads OpenAPI 3.x contracts only');
     await expect(page.locator('#protocols th')).toHaveText(['API', 'Protocol', 'Contract', 'From contract', 'From traffic', 'Workflow']);
     const pager = page.getByRole('group', { name: 'API pages' });
     await expect(pager).toContainText('1–5 of 7');
