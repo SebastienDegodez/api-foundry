@@ -1,4 +1,4 @@
-# The requests Microcks sends to the host in the contract test of the HTTP API (ParityContractTest):
+# The requests Microcks sends to the host in the contract test of the HTTP API (ApiContractTest):
 # foundry-api.yaml carries no example, and Microcks tests an operation through its examples. Imported as a
 # secondary artifact of that contract; the responses only feed Microcks' mocks, the test checks the real answer
 # against the contract's schema. One example per served operation, at least.
