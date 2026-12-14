@@ -53,6 +53,18 @@ public sealed class CounterExampleTests
         Assert.Equal(["missing Foundry.Application"], Rules.ReferenceMismatch(project, "Foundry.Application"));
     }
 
+    [Fact]
+    public void Shared_kernel_events_rule_fails_on_a_reference_from_an_entry_point()
+    {
+        var api = XDocument.Parse("""
+            <Project><ItemGroup>
+              <ProjectReference Include="..\Foundry.SharedKernel.Events\Foundry.SharedKernel.Events.csproj" />
+            </ItemGroup></Project>
+            """);
+
+        Assert.Equal(["Foundry.Api"], Rules.ReferrersOutside([("Foundry.Api", api)], Rules.EventsProject, "Foundry.Infrastructure"));
+    }
+
     // ----- Allow-list -----
 
     [Theory]
@@ -166,6 +178,7 @@ public sealed class CounterExampleTests
     [InlineData("BlockingInsideAnAsyncMethod")]
     [InlineData("ResultReader")]
     [InlineData("WaitingReader")]
+    [InlineData("WaitingEntry")]
     public void Blocking_rule_fails_on_a_class_that_waits_for_a_task(string type) =>
         Assert.Contains(Fixtures + ".Application.Waiting." + type, Rules.TypesBlockingOnATask(Application));
 

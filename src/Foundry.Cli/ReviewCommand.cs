@@ -21,7 +21,7 @@ internal sealed class ReviewCommand(TextWriter output, CliEnvironment environmen
 
     private string ProposalId => scan.Value(model.Proposal)!;
 
-    public int Run()
+    public int Run(CancellationToken cancellation)
     {
         var command = scan.Command;
         return command == model.List ? List()

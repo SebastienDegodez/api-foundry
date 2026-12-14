@@ -14,7 +14,7 @@ internal sealed class WorkflowsCommand(TextWriter output, CliEnvironment environ
 {
     public MessageBundle Messages { get; private set; } = MessageBundle.ForCommandLine(environment.Language(null));
 
-    public int Run()
+    public int Run(CancellationToken cancellation)
     {
         var language = environment.Language(scan.Value(model.Language));
         Messages = MessageBundle.ForCommandLine(language);

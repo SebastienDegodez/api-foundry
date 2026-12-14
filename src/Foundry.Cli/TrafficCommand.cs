@@ -12,7 +12,7 @@ internal sealed class TrafficCommand(TextWriter output, CliEnvironment environme
 {
     public MessageBundle Messages { get; private set; } = MessageBundle.ForCommandLine(environment.Language(null));
 
-    public int Run()
+    public int Run(CancellationToken cancellation)
     {
         var language = environment.Language(scan.Value(model.Language));
         Messages = MessageBundle.ForCommandLine(language);

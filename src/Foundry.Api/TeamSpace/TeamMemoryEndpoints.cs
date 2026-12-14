@@ -1,5 +1,6 @@
 using Foundry.Api.Security;
 using Foundry.Application.Design;
+using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 
 namespace Foundry.Api.TeamSpace;
@@ -25,10 +26,11 @@ internal static class TeamMemoryEndpoints
         });
         api.MapGet("/dictionary-proposals", (HttpContext context, CallerTeamSpace caller, ListDictionaryProposalsUseCase proposals) =>
             proposals.List(caller.Of(context)));
-        api.MapPost("/dictionary-proposals/discard", (FieldValueInput? input, HttpContext context, CallerTeamSpace caller, DiscardObservedValueUseCase discard, ListDictionaryProposalsUseCase proposals) =>
+        api.MapPost("/dictionary-proposals/discard", (FieldValueInput? input, HttpContext context, CallerTeamSpace caller, ListDictionaryProposalsUseCase proposals, DiscardTeamValueUseCase discard) =>
         {
             var teamSpace = caller.Of(context);
-            discard.Handle(new DiscardObservedValueCommand(teamSpace, input?.Field, input?.Value, Author(context)));
+            var proposed = proposals.Proposed(teamSpace, input?.Field, input?.Value);
+            discard.Handle(new DiscardTeamValueCommand(teamSpace, proposed.Field, proposed.Value, Author(context)));
             return proposals.List(teamSpace);
         });
         api.MapGet("/skills", (HttpContext context, CallerTeamSpace caller, ListTeamSkillsUseCase skills) =>

@@ -71,7 +71,9 @@ public sealed class FileAiOutputs : IAiOutputsGateway
         RefuseLinks(file);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         RefuseLinks(file);
-        lock (StoreFiles.InProcess(guard))
+        var gate = StoreFiles.InProcess(guard);
+        gate.Wait();
+        try
         {
             using var exclusive = HoldLock(guard);
             var next = change(Read(file, provider, api));
@@ -84,6 +86,10 @@ public sealed class FileAiOutputs : IAiOutputsGateway
 
             RefuseLinks(file);
             StoreFiles.Replace(file, content);
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 

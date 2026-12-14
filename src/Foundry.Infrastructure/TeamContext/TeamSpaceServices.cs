@@ -90,7 +90,6 @@ public static class TeamSpaceServices
         services.TryAddSingleton<ListTeamSkillsUseCase>();
         services.TryAddSingleton<IObservedExchanges, ObservedTrafficExchanges>();
         services.TryAddSingleton<ListDictionaryProposalsUseCase>();
-        services.TryAddSingleton<DiscardObservedValueUseCase>();
 
         // The example editor's validation (E5.5).
         services.TryAddSingleton<ValidateEditedValueUseCase>();

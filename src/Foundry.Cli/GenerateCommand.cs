@@ -20,7 +20,7 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
     /// <summary>The words of this command, in the person's language: <c>--language</c>, else <c>LANG</c>.</summary>
     public MessageBundle Messages => MessageBundle.ForCommandLine(environment.Language(scan.Value(model.AuditLanguage)));
 
-    public int Run()
+    public int Run(CancellationToken cancellation)
     {
         // The addresses and the team space are checked before the contract is read, then the techniques.
         var reviewPage = new ReviewPage(Address("--review-page-url", environment.Value(scan.Value(model.ReviewPageUrl), "FOUNDRY_REVIEW_PAGE_URL") ?? DefaultReviewPage));

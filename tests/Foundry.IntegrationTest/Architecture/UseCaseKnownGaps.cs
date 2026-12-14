@@ -42,7 +42,6 @@ internal static class UseCaseKnownGaps
     [
         "Foundry.Infrastructure.Catalogue.TestDesignImportedContracts",
         "Foundry.Infrastructure.Design.ProposalSubmissions",
-        "Foundry.Infrastructure.Design.TeamValueDiscards",
     ];
 
     /// <summary>The types of a feature that reach another feature outside its <c>Published</c> namespace (a type name: its nested types included).</summary>
@@ -71,7 +70,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Catalogue.ProjectApiOperationsUseCase",
         "Foundry.Application.Catalogue.ProjectCatalogueUseCase",
         "Foundry.Application.Design.CountObservedTrafficUseCase",
-        "Foundry.Application.Design.DiscardObservedValueUseCase",
         "Foundry.Application.Design.ProposeContractExamplesUseCase",
         "Foundry.Application.Design.ProposeImportedApiExamplesUseCase",
         "Foundry.Application.Design.ProposeRepositoryContractExamplesUseCase",

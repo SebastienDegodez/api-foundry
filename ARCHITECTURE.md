@@ -35,6 +35,7 @@ flowchart LR
 | `Foundry.Api` | HTTP API, OTLP receiver and probes; composition root | `Foundry.Infrastructure` |
 | `Foundry.Cli` | `foundry` command line for pipelines; composition root | `Foundry.Infrastructure` |
 | `Foundry.Analyzers` | Roslyn analyzers run on the domain at build time | nothing (an analyzer, not a dependency) |
+| `Foundry.SharedKernel.Events` | Domain events and their publisher port (`IDomainEvent`, `IDomainEventHandler<TEvent>`, `IDomainEventPublisher`) | nothing; referenced by Domain, Application and Infrastructure only |
 | `webui/` | Web component `<microcks-foundry>` and its standalone shell (React, TypeScript) | the HTTP API only |
 
 The solution is `Foundry.slnx` at the root, with its sources in `src/`, its two test projects in `tests/` (`Foundry.UnitTest`, `Foundry.IntegrationTest`) and their shared data in `tests/Resources/`. Namespaces follow `Foundry.<Layer>.<Context>`: layer first, then bounded context (`Foundry.Domain.Proposal`, `Foundry.Application.Design`). Contexts are namespaces inside the layer projects, never projects of their own.

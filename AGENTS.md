@@ -20,6 +20,7 @@ src/
   Foundry.Api/              ← HTTP host and OTLP receiver: composition root, Native AOT
   Foundry.Cli/              ← `foundry` command line for pipelines: composition root, Native AOT
   Foundry.Analyzers/        ← Roslyn analyzers applied to Foundry.Domain
+  Foundry.SharedKernel.Events/ ← domain events and their publisher port (IDomainEvent, IDomainEventHandler, IDomainEventPublisher): no dependency
 tests/
   Foundry.UnitTest/         ← Gherkin features beside their Reqnroll bindings, unit and analyzer tests
   Foundry.IntegrationTest/  ← host, CLI, Testcontainers (Microcks, Keycloak), architecture rules (NetArchTest)
