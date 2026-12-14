@@ -5,4 +5,7 @@ public sealed record MediaType(string Value)
 {
     /// <summary>The media type of an event stream, a streamed answer.</summary>
     internal static readonly MediaType EventStream = new("text/event-stream");
+
+    /// <summary>The media type of an RFC 9457 Problem Details body.</summary>
+    internal static readonly MediaType ProblemJson = new("application/problem+json");
 }

@@ -48,6 +48,14 @@ public sealed class ExampleParameters
         }
     }
 
+    /// <summary>
+    /// The path template with each parameter it names replaced by its value, escaped as a path segment:
+    /// <c>/customers/{siren}</c> is <c>/customers/552100554</c>.
+    /// </summary>
+    internal string Filled(string template) =>
+        parameters.Aggregate(template, (path, parameter) =>
+            path.Replace("{" + parameter.Key + "}", Uri.EscapeDataString(parameter.Value.Text()), StringComparison.Ordinal));
+
     /// <summary>The same parameters, the request asking for that media type by <c>Accept</c>.</summary>
     internal ExampleParameters Accepting(MediaType mediaType) =>
         new(parameters, new Dictionary<string, string>(headers) { [Accept] = mediaType.Value });

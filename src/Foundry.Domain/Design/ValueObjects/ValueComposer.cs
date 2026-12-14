@@ -43,6 +43,13 @@ internal sealed class ValueComposer(ValueResolution resolution, ValueRecorder re
     internal ExampleValue? Declared(ValuePath path, ExampleValue? declared) =>
         declared is null ? null : recorder.Record(path, new ResolvedValue(declared, ValueOrigin.Contract()));
 
+    /// <summary>A value deduced from the contract alone, recorded with its origin and noted to review (E1.8, #625).</summary>
+    internal void Deduced(ValuePath path, ResolvedValue deduced)
+    {
+        recorder.Record(path, deduced);
+        recorder.Note(path, ValueNote.DeducedValueToReview);
+    }
+
     internal ValueTraces Traces() => recorder.Traces();
 
     private ResolvedValue? Requested(ValueField field)

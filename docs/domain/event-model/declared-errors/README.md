@@ -27,14 +27,17 @@ Trigger: the same `GenerateExamples` as [Generate nominal examples](../nominal-e
 
 Besides the files and review item drafts of the nominal generation, `GenerateExamples` submits one `SubmittedNotice` per `DesignNotice`. No error example is invented: an operation without error response gets only its nominal example and one notice.
 
+The body of an error example follows the schema its response declares. When the response imposes no body of its own (no content, a content without example nor schema, a schema without property of its own, or `application/problem+json` whose schema accepts it), the body is an RFC 9457 Problem Details: `type` `about:blank`, `title` the reason phrase of the status, `status` the status as a number, `instance` the path of the request, `detail` `<title> : <instance>`. Its media type is the one the response declares, `application/problem+json` when it declares none or declares it among several; the request asks for it by `Accept` when several are declared. Each member is traced to the origin `problem details` and noted `DeducedValueToReview`, never a final value. A status without a reason phrase keeps the declared body.
+
 Observed:
 
 - `ProposalReview.Items` by `ItemName`: `declared-error-404` with `Technique` = `declared-error`; `negative-format-customer.email` and `negative-required-customer.email` with `Technique` = `constraint-negative`;
 - the examples of `ProposalReview.Files`: response status, request values;
 - `ProposalReview.Notices`: `NoDeclaredErrorResponse` for the operation without error response, message « aucune réponse d'erreur déclarée ».
+- the `declared-error-404` of a response without content answers `{"type": "about:blank", "title": "Not Found", "status": 404, "detail": "Not Found : /customers/by-siren/unknown-siren-404", "instance": "/customers/by-siren/unknown-siren-404"}` in `application/problem+json`, its five members noted `DeducedValueToReview`.
 
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
-| Generate declared errors and constraint negatives | #10 AC-01, AC-02, AC-03 |
+| Generate declared errors and constraint negatives | #10 AC-01, AC-02, AC-03; #625 AC-01, AC-02, AC-03, AC-04, AC-05 |
