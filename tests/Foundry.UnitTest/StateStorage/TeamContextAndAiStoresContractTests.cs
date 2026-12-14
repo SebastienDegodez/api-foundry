@@ -116,13 +116,9 @@ public abstract class TeamContextAndAiStoresContractTests : IDisposable
         Assert.True(await Start().Usage.RecordAsync(Payments, again, token));
 
         var read = new List<AiCallEntry>();
-        Assert.True(Start().Usage.Read(Payments, Noon, read.Add));
-        var readAsync = new List<AiCallEntry>();
-        Assert.True(await Start().Usage.ReadAsync(Payments, Noon, readAsync.Add, token));
+        Assert.True(await Start().Usage.ReadAsync(Payments, Noon, read.Add, token));
 
         Assert.Equal([new AiCallEntry(Payments, Noon, first), new AiCallEntry(Payments, Noon.AddMinutes(5), again)], read);
-        Assert.Equal(read, readAsync);
-        Assert.Equal([Claims, Payments], Start().Usage.TeamSpaces());
         Assert.Equal([Claims, Payments], await Start().Usage.TeamSpacesAsync(token));
     }
 

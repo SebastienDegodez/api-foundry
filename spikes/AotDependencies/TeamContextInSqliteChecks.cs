@@ -58,12 +58,9 @@ internal static class TeamContextInSqliteChecks
             Assert.That(await journal.RecordAsync(team, call, SpikeToken.Token), "the SQLite journal did not keep the first AI call");
             Assert.That(await journal.RecordAsync(team, call, SpikeToken.Token), "the SQLite journal did not keep the second AI call");
             var read = new List<AiCallEntry>();
-            Assert.That(journal.Read(team, DateTimeOffset.MinValue, read.Add) && read.Count == 2 && read[0].Call == call && journal.TeamSpaces().SequenceEqual([team]),
-                "the SQLite journal did not give the AI calls back");
-            var readAsync = new List<AiCallEntry>();
-            Assert.That(await journal.ReadAsync(team, DateTimeOffset.MinValue, readAsync.Add, SpikeToken.Token) && readAsync.Count == 2
+            Assert.That(await journal.ReadAsync(team, DateTimeOffset.MinValue, read.Add, SpikeToken.Token) && read.Count == 2 && read[0].Call == call
                 && (await journal.TeamSpacesAsync(SpikeToken.Token)).SequenceEqual([team]),
-                "the SQLite journal did not give the AI calls back asynchronously");
+                "the SQLite journal did not give the AI calls back");
 
             var api = ApiIdentity.Of("acme-payments", "2.3.0");
             var operation = new AnsweredOperation(new OperationPrint(new OperationKey("POST /refunds"), new string('a', 64)),

@@ -154,7 +154,7 @@ public sealed partial class StateStorageSteps
     {
         "la mémoire" => JsonSerializer.Serialize(await new RetrieveTeamMemoryUseCase(context.Memory, context.Folder).HandleAsync(new RetrieveTeamMemoryQuery(teamSpace), CancellationToken.None))
             + "\ndiscarded " + string.Join(", ", context.Memory.Memory(teamSpace).Discarded().Select(value => value.Field.Name + " = " + value.Value.Text)),
-        "l'usage de l'IA" => JsonSerializer.Serialize(new ListAiUsageUseCase(context.Usage).List(new ListAiUsageQuery(UsageSince))),
+        "l'usage de l'IA" => JsonSerializer.Serialize(await new ListAiUsageUseCase(context.Usage).ListAsync(new ListAiUsageQuery(UsageSince), CancellationToken.None)),
         _ => string.Join('\n', (await context.Outputs.WrittenAsync(teamSpace, OpenAi, ApiIdentity.Of("acme-payments", "2.3.0"), CancellationToken.None)).Operations.SelectMany(operation =>
             operation.Answers.Select(answer => operation.Print.Operation.Value + " " + operation.Print.Digest + " " + answer.Key.Text + " "
                 + answer.Value.Json + " " + answer.Value.Origin.Source))),

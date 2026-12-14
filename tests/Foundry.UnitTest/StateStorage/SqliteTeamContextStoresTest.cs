@@ -141,7 +141,7 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
         Assert.True(await journal.RecordAsync(Payments, Call("after"), token));
 
         var read = new List<string>();
-        Assert.True(journal.Read(Payments, Noon.AddSeconds(1), entry => read.Add(entry.Call.Input)));
+        Assert.True(await journal.ReadAsync(Payments, Noon.AddSeconds(1), entry => read.Add(entry.Call.Input), token));
 
         Assert.Equal(["at", "after"], read);
     }
@@ -161,7 +161,7 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
 
         Assert.Empty(new SqliteMemoryJournal(database, skipped: skipped.Add).Memory(Payments).Entries);
         var read = new List<AiCallEntry>();
-        Assert.True(new SqliteAiUsageJournal(database, skipped: skipped.Add).Read(Payments, DateTimeOffset.MinValue, read.Add));
+        Assert.True(await new SqliteAiUsageJournal(database, skipped: skipped.Add).ReadAsync(Payments, DateTimeOffset.MinValue, read.Add, token));
         Assert.Empty(read);
         Assert.Empty((await new SqliteAiOutputs(database, skipped.Add).WrittenAsync(Payments, OpenAi, AcmePayments, token)).Operations);
         Assert.Empty((await new SqliteAiOutputs(database, skipped.Add).WrittenAsync(Payments, new AiProvider("copilot-cli"), AcmePayments, token)).Operations);
@@ -249,7 +249,6 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
     {
         var memory = new SqliteMemoryJournal(database);
         var setups = new SqliteSetupJournal(database);
-        var journal = new SqliteAiUsageJournal(database);
 
         Assert.Throws<ArgumentNullException>(() => new SqliteMemoryJournal(null!));
         Assert.Throws<ArgumentNullException>(() => new SqliteSetupJournal(null!));
@@ -261,8 +260,6 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
         Assert.Throws<ArgumentNullException>(() => setups.Record(null!, new SetupAuthor("nadia"), Setup()));
         Assert.Throws<ArgumentNullException>(() => setups.Record(Payments, null!, Setup()));
         Assert.Throws<ArgumentNullException>(() => setups.Record(Payments, new SetupAuthor("nadia"), null!));
-        Assert.Throws<ArgumentNullException>(() => journal.Read(null!, Noon, _ => { }));
-        Assert.Throws<ArgumentNullException>(() => journal.Read(Payments, Noon, null!));
     }
 
     public void Dispose()

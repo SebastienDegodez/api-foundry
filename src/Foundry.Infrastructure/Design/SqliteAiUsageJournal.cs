@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.Json;
-using Dapper;
 using Foundry.Application.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Stores;
@@ -43,42 +42,6 @@ public sealed class SqliteAiUsageJournal : IAiUsageJournalGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(reader);
-        try
-        {
-            using var connection = database.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = CallsSince;
-            command.Parameters.AddWithValue("@team", teamSpaceId.Value);
-            command.Parameters.AddWithValue("@since", since.UtcTicks);
-            using var rows = command.ExecuteReader();
-            while (rows.Read())
-            {
-                if (Entry(teamSpaceId, rows.GetString(0)) is { } entry && entry.At >= since)
-                {
-                    reader(entry);
-                }
-            }
-
-            return true;
-        }
-        catch (SqliteException unreadable)
-        {
-            // Stryker disable once String : log text; the answer false is the tested contract
-            skipped("Cannot read the AI usage journal of " + teamSpaceId.Value + " in the database: " + unreadable.GetType().Name);
-            return false;
-        }
-    }
-
-    public IReadOnlyList<TeamSpaceId> TeamSpaces()
-    {
-        using var connection = database.Open();
-        return SpacesOf(connection.Query<string>(SpacesQuery, new { spaces = FileAiUsageJournal.Spaces }));
-    }
-
     /// <summary>
     /// Keeps the call in its slice, the next one started when it is full, in one transaction, through the ADO.NET
     /// asynchronous API (Dapper.AOT does not take a command definition with a token).
@@ -114,7 +77,7 @@ public sealed class SqliteAiUsageJournal : IAiUsageJournalGateway
         }
     }
 
-    /// <summary>The async twin of <see cref="Read"/>: the same rows, handed over one at a time as they are read.</summary>
+    /// <summary>Gives the reader the rows kept since this time, in position order, one at a time as they are read; false when the database cannot be read.</summary>
     public async ValueTask<bool> ReadAsync(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -145,7 +108,7 @@ public sealed class SqliteAiUsageJournal : IAiUsageJournalGateway
         }
     }
 
-    /// <summary>The async twin of <see cref="TeamSpaces"/>.</summary>
+    /// <summary>The team spaces with a row, at most <see cref="FileAiUsageJournal.Spaces"/>.</summary>
     public async ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
