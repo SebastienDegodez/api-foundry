@@ -1,7 +1,8 @@
+using Foundry.Application.Shared.Design;
 using System.Collections.ObjectModel;
 using Foundry.Domain.Design;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// The hosts the contracts of a team space are served at, as plain text, lower-case, sorted, without

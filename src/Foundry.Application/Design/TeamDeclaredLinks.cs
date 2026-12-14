@@ -2,7 +2,7 @@ using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// The links a team space declares in its dictionary (E3.4), asked of Team context, as links of origin <c>dictionary</c>

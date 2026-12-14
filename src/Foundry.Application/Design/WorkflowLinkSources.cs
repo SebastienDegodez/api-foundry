@@ -3,7 +3,7 @@ using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// The links of a workflow that the traffic shows (E3.4), for the workflows of scenarios and of journeys alike: those the

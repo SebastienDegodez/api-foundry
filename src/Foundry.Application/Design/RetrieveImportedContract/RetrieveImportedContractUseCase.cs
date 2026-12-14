@@ -1,7 +1,7 @@
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// Query: the contract of an API Microcks has imported, read unchanged (E1.1), to inspect, audit and generate from like an

@@ -109,7 +109,7 @@ public static class ProposalServices
         services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
         services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
-        services.TryAddSingleton<Foundry.Application.Shared.Design.IRepositoryOwners, TeamRepositoryOwners>();
+        services.TryAddSingleton<Foundry.Application.Design.IRepositoryOwners, TeamRepositoryOwners>();
         services.TryAddSingleton<Foundry.Application.Proposal.IRepositoryOwners, ProposalRepositoryOwners>();
         services.TryAddSingleton<ListImportedApisUseCase>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
@@ -206,7 +206,7 @@ public static class ProposalServices
             provider.GetRequiredService<IApiExamplesWriterGateway>(), provider.GetRequiredService<IDrawSource>(),
             provider.GetRequiredService<AlgorithmCatalog>()));
         services.TryAddSingleton<IExampleOwnershipReads>(provider => new ExampleOwnershipReads(
-            provider.GetRequiredService<IOwnedApis>(), provider.GetRequiredService<Foundry.Application.Shared.Design.IRepositoryOwners>(),
+            provider.GetRequiredService<IOwnedApis>(), provider.GetRequiredService<Foundry.Application.Design.IRepositoryOwners>(),
             provider.GetRequiredService<ITeamRepositoryReads>(), provider.GetRequiredService<IRepositoryContractsGateway>(),
             provider.GetRequiredService<IMicrocksContractsGateway>()));
         services.TryAddSingleton<IScenarioLinkSources, ScenarioLinkSourcesReader>();

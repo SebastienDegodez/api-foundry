@@ -1,7 +1,8 @@
+using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>Port: the APIs imported into Microcks and their contracts (read only).</summary>
 public interface IMicrocksContractsGateway

@@ -1,6 +1,7 @@
+using Foundry.Application.Shared.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// Port: the contracts of a team space from its declared repository and from Microcks, under the API ownership rule (§11

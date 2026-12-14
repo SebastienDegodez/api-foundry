@@ -1,8 +1,8 @@
+using Foundry.Application.Design;
 using System.Text;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;

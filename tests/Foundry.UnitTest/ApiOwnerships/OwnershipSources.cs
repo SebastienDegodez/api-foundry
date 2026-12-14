@@ -1,3 +1,4 @@
+using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.Design;

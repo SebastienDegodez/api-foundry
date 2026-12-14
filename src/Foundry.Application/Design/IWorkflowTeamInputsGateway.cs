@@ -2,7 +2,7 @@ using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// What a team space brings to the workflows it composes, as published by Team context and Traffic observation: the step

@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// Port: the owner of a repository, the team spaces an administrator bound it to, common when none (§11 Isolation).

@@ -1,7 +1,8 @@
+using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// A composed workflow as the published read model shows it, whether it comes from a scenario or from a journey: its steps,

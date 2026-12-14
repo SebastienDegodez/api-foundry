@@ -199,7 +199,7 @@ public sealed partial class PipelineGenerationSteps
     private static partial Regex CoverageLine();
 
     /// <summary>The generation reads of the pipeline: the settings of the team folder, the contract reader, the writer, the seeded draws and the built-in catalogue.</summary>
-    private ExampleGenerationReads PipelineReads(Foundry.Application.Shared.Design.IContractReaderGateway reader, IApiExamplesWriterGateway writer) =>
+    private ExampleGenerationReads PipelineReads(Foundry.Application.Design.IContractReaderGateway reader, IApiExamplesWriterGateway writer) =>
         new(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), reader, writer, new SeededDrawSource(),
             AlgorithmCatalog.Of(new NoAlgorithms().Declared()));
 }

@@ -1,6 +1,6 @@
 using Foundry.Domain.Design;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// Port: the hosts a contract's servers name (E2.17): those of its <c>servers</c>, at its root, its paths and its

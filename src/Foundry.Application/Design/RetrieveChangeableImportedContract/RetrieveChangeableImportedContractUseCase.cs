@@ -1,7 +1,8 @@
+using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// Query: the contract of an imported API a generation from scenarios names by its name and version, under the API
