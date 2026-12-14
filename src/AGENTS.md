@@ -55,7 +55,7 @@ Vocabulary: Context Map (Evans, Vernon IDDD ch. 3).
   - no outgoing dependency.
 - **Downstream**: defines a port in its own `Application` (the downstream's language). The adapter in `Infrastructure` calls the upstream's published API (never one of its use cases) and **translates** into the downstream's model: this is the Anti-Corruption Layer (Evans; Vernon ch. 13).
 - Forbidden from another context: calling an upstream use case, gateway, repository, table, or `internal` type (Fowler, Integration Database).
-- A context catches only its own exceptions. The adapter that reads another context, Microcks or a repository translates their failures (a refusal, Microcks or the repository unavailable) into an exception of the downstream context. `Shared` holds no exception (being emptied: X1).
+- A context catches only its own exceptions. The adapter that reads another context, Microcks or a repository translates their failures (a refusal, Microcks or the repository unavailable) into an exception of the downstream context. `Shared` still holds the exceptions its own code throws or catches (Design and Contract governance slices not yet moved out of it); a new exception goes in the context that throws it, never in `Shared`.
 
 ## 6. CQS across contexts
 

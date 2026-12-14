@@ -42,7 +42,7 @@ internal static class PathPatternCatalogs
         {
             return Named(await dictionaries(teamSpaceId, cancellationToken));
         }
-        catch (Foundry.Domain.TeamContext.DictionaryNotReadableException)
+        catch (TeamDictionaryNotReadableException)
         {
             return [];
         }

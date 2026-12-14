@@ -31,7 +31,7 @@ public sealed record LocatedContract(string Content, RepositoryBranch? Branch)
         {
             return await text() is { } found && found.Artifact == artifact ? new LocatedContract(found.Content, null) : null;
         }
-        catch (ContractNotSupportedException)
+        catch (ImportedContractNotSupportedException)
         {
             return null;
         }

@@ -16,7 +16,17 @@ internal sealed class OwnedAuditSourceReader(
     public ValueTask<AuditsKept> KeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         audits.KeptAsync(teamSpaceId, cancellationToken);
 
-    public ValueTask<IReadOnlyList<OwnedApi>> ImportedApisAsync(CancellationToken cancellationToken) => ownership.ImportedAsync(cancellationToken);
+    public async ValueTask<IReadOnlyList<OwnedApi>> ImportedApisAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ownership.ImportedAsync(cancellationToken);
+        }
+        catch (MicrocksUnavailableException unavailable)
+        {
+            throw new ImportedContractsUnavailableException(unavailable);
+        }
+    }
 
     public ValueTask<RepositoryName?> DeclaredRepositoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         declared.DeclaredByAsync(teamSpaceId, cancellationToken);

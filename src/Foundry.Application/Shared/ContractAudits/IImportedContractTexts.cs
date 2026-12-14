@@ -9,6 +9,6 @@ namespace Foundry.Application.Shared.ContractAudits;
 /// </summary>
 public interface IImportedContractTexts
 {
-    /// <summary>Refused with <c>MicrocksUnavailableException</c> when Microcks does not answer.</summary>
+    /// <summary>Refused with <see cref="ImportedContractsUnavailableException"/> when Microcks does not answer, with <see cref="ImportedContractNotSupportedException"/> when it holds no OpenAPI contract.</summary>
     ValueTask<ContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken);
 }

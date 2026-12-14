@@ -1,5 +1,4 @@
 using Foundry.Application.Shared;
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -54,7 +53,7 @@ public sealed class ProjectApiOperationsUseCase(
         {
             return await contracts.TextOfAsync(api, cancellationToken);
         }
-        catch (Exception unreadable) when (unreadable is MicrocksUnavailableException or ContractNotReadableException or ContractNotSupportedException)
+        catch (CatalogueContractUnavailableException)
         // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;

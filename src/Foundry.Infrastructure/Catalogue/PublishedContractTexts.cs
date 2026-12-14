@@ -1,6 +1,7 @@
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design.Published;
+using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -15,8 +16,18 @@ namespace Foundry.Infrastructure.Catalogue;
 internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts, IContractOperations descriptions)
     : IApiContractTextsGateway
 {
-    public async ValueTask<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        await texts.TextOfAsync(api, cancellationToken) is { } published ? new ImportedContractText(published.Artifact, published.Content) : null;
+    /// <summary>Microcks not answering, or holding a text that is not a contract the catalogue reads, is the catalogue's <see cref="CatalogueContractUnavailableException"/>.</summary>
+    public async ValueTask<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await texts.TextOfAsync(api, cancellationToken) is { } published ? new ImportedContractText(published.Artifact, published.Content) : null;
+        }
+        catch (Exception unreadable) when (unreadable is MicrocksUnavailableException or ContractNotReadableException or ContractNotSupportedException)
+        {
+            throw new CatalogueContractUnavailableException(unreadable);
+        }
+    }
 
     /// <summary>Pure: the published query is read in memory, nothing is awaited.</summary>
     public ValueTask<CatalogueOperationDescription?> OperationsAsync(string content, CancellationToken cancellationToken) =>

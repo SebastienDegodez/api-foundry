@@ -319,7 +319,7 @@ public sealed class ContractCorrectionSteps
     }
 
     [Then(@"^la correction est refusée : Microcks est indisponible$")]
-    public void TheCorrectionIsRefusedAsMicrocksUnavailable() => Assert.IsType<MicrocksUnavailableException>(refusal);
+    public void TheCorrectionIsRefusedAsMicrocksUnavailable() => Assert.IsType<ImportedContractsUnavailableException>(refusal);
 
     [Then(@"^la correction est refusée : « git:openapi.yaml » n'est plus dans sa source$")]
     public void TheCorrectionOfADeletedContractIsRefused()

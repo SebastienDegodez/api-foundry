@@ -91,14 +91,8 @@ internal static class OwnedAuditLists
 
     private static async ValueTask<ApiOwner> OwnerOfAsync(OwnedAuditReads sources, ContractAudited audited, CancellationToken cancellationToken)
     {
-        try
-        {
-            return OwnedApi.OfImported((IEnumerable<OwnedApi>)await sources.ImportedApisAsync(cancellationToken), audited.Audit.Contract.Api);
-        }
-        catch (ImportedApiNotFoundException)
-        {
-            throw new ContractAuditNotFoundException(audited.Key());
-        }
+        var imported = await sources.ImportedApisAsync(cancellationToken);
+        return imported.FirstOrDefault(owned => owned.Api == audited.Audit.Contract.Api)?.Owner ?? throw new ContractAuditNotFoundException(audited.Key());
     }
 
     private static HashSet<ApiIdentity> Common(Dictionary<ApiIdentity, ApiOwner> owners) =>
@@ -113,7 +107,7 @@ internal static class OwnedAuditLists
             (await sources.ImportedApisAsync(cancellationToken)).ToList().ForEach(owned => owners.TryAdd(owned.Api, owned.Owner));
             return owners;
         }
-        catch (MicrocksUnavailableException)
+        catch (ImportedContractsUnavailableException)
         // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;

@@ -12,7 +12,7 @@ public interface IApiContractTextsGateway
 {
     /// <summary>
     /// The text of the contract Microcks holds for the API; none when it holds none. Refused with
-    /// <see cref="MicrocksUnavailableException"/> when Microcks does not answer.
+    /// <see cref="CatalogueContractUnavailableException"/> when Microcks does not answer or its text cannot be read.
     /// </summary>
     ValueTask<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken);
 

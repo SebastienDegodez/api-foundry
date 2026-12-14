@@ -13,7 +13,7 @@ public interface IOwnedAuditSources
     /// <summary>The audits kept for a team space.</summary>
     ValueTask<AuditsKept> KeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
-    /// <summary>Every API imported into Microcks, with its owner; refused when Microcks does not answer.</summary>
+    /// <summary>Every API imported into Microcks, with its owner; refused with <see cref="ImportedContractsUnavailableException"/> when Microcks does not answer.</summary>
     ValueTask<IReadOnlyList<OwnedApi>> ImportedApisAsync(CancellationToken cancellationToken);
 
     /// <summary>The repository a team space declares for its contracts; none before its setup.</summary>

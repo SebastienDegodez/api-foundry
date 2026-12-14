@@ -7,7 +7,7 @@ namespace Foundry.Application.Design;
 /// <summary>
 /// Lists the values of the exchanges the team space keeps (Traffic observation) proposed to its dictionaries (Team context),
 /// but those discarded for good, by <see cref="DictionaryProposals"/> (E4.7). Only the caller's team space is read (§11
-/// Isolation); nothing is stored: the proposals are computed again on each call. Refused with <c>DictionaryNotReadable</c>
+/// Isolation); nothing is stored: the proposals are computed again on each call. Refused with <see cref="TeamDictionaryNotReadableException"/>
 /// when a dictionary cannot be read.
 /// </summary>
 public sealed class ListDictionaryProposalsUseCase(
