@@ -11,9 +11,9 @@ public interface IContractChangeJournalGateway
 {
 
 
-    /// <summary>The asynchronous form of <see cref="Record"/>.</summary>
+    /// <summary>Appends the delivery to the journal of the team space.</summary>
     ValueTask RecordAsync(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered, CancellationToken cancellationToken);
 
-    /// <summary>The asynchronous form of <see cref="Deliveries"/>.</summary>
+    /// <summary>The deliveries of the team space, in the order they were appended.</summary>
     ValueTask<IReadOnlyList<ContractChangeDelivered>> DeliveriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

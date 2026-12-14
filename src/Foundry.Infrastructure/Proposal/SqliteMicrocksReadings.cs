@@ -33,13 +33,6 @@ public sealed class SqliteMicrocksReadings : IMicrocksReadingStoreGateway
 
     private const string ReadQuery = "SELECT document FROM microcks_readings WHERE team_space = @team";
 
-    public void Write(TeamSpaceId teamSpaceId, MicrocksReading reading)
-    {
-        var document = Document(teamSpaceId, reading);
-        using var connection = database.Open();
-        connection.Execute(WriteQuery, new { team = teamSpaceId.Value, document });
-    }
-
     public async ValueTask WriteAsync(TeamSpaceId teamSpaceId, MicrocksReading reading, CancellationToken cancellationToken)
     {
         var document = Document(teamSpaceId, reading);

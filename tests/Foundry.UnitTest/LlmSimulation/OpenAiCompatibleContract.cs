@@ -68,7 +68,7 @@ internal sealed class OpenAiCompatibleContract(string name)
         var declared = operations.Select(operation => new ContractOperation(operation.Key, operation.Value.Specification())).ToList();
         return new RestContract(
             ApiIdentity.Of(name[..lastSpace], name[(lastSpace + 1)..]),
-            new ContractPaths(new ContractOperations(declared), new UnresolvedReferences([])));
+            new ContractPaths(new ContractOperations(declared), new UnresolvedReferences()));
     }
 
     private static DeclaredContent Content(string body) =>

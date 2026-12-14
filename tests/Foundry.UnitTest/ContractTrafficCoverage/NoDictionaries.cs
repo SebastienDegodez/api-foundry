@@ -24,12 +24,8 @@ internal sealed class NoDictionaries : ITeamFolderGateway
         throw new NotSupportedException("the coverage never reads the team configuration");
 
     public ValueTask<DictionaryNames> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Dictionaries(teamSpaceId));
-
-    public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) => DictionaryNames.None;
+        ValueTask.FromResult<DictionaryNames>(DictionaryNames.None);
 
     public ValueTask<IReadOnlyList<TeamDictionary>> ReadDictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(ReadDictionaries(teamSpaceId));
-
-    public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) => [];
+        ValueTask.FromResult<IReadOnlyList<TeamDictionary>>([]);
 }

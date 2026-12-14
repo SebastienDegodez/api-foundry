@@ -30,8 +30,4 @@ public sealed class NoMicrocks : IMicrocksContractsGateway, IMicrocksServicesGat
 
     public ValueTask<MicrocksExamples> ExamplesOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         ValueTask.FromException<MicrocksExamples>(new MicrocksUnavailableException());
-
-    public IReadOnlyList<ApiVersion> VersionsOf(ApiName api) => throw new MicrocksUnavailableException();
-
-    public MicrocksExamples ExamplesOf(ApiIdentity api) => throw new MicrocksUnavailableException();
 }

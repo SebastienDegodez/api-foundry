@@ -19,8 +19,6 @@ internal sealed class UnreadRepositoryOwners : IRepositoryOwners
 
 internal sealed class UnreadTeamRepositoryReads : ITeamRepositoryReads
 {
-    public AllowedRepositories SettingsOf(TeamSpaceId teamSpaceId) => throw new InvalidOperationException("not read on this path");
-
     public ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new InvalidOperationException("not read on this path");
 
     public BoundRepositories BoundTo(TeamSpaceId teamSpaceId) => throw new InvalidOperationException("not read on this path");

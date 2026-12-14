@@ -48,6 +48,6 @@ public static class AiContracts
                             new RequestSpecification(ParameterSpecifications.None(), pastry),
                             new ResponseSpecifications([ContentResponse.Of("201", null)]))),
                 ]),
-                new UnresolvedReferences([])));
+                new UnresolvedReferences()));
     }
 }

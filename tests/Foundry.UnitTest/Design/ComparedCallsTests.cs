@@ -124,7 +124,7 @@ public sealed class ComparedCallsTests
 
         var contract = new RestContract(ApiIdentity.Of("Shop API", "1.0"), new ContractPaths(
             new ContractOperations([Operation("POST /depths", [], schema, [Response("201", Schemas.Object())], new DeclaredHeaders(new Dictionary<string, IReadOnlyList<string>>()))]),
-            new UnresolvedReferences([])));
+            new UnresolvedReferences()));
         var divergences = new ComparedCalls([Call("POST", "/depths", "", body, 201, "{}")]).Compare(contract, new PathDecisions([]));
 
         var found = Divergences(divergences);
@@ -168,7 +168,7 @@ public sealed class ComparedCallsTests
                     new DeclaredHeaders(new Dictionary<string, IReadOnlyList<string>> { ["201"] = ["X-Order-Version"], ["4XX"] = ["x-refusal"] })),
                 Operation("DELETE /shops/{shopId}", parameters, Schemas.Object(), [ContentResponse.Of("default", null)], none),
             ]),
-            new UnresolvedReferences([])));
+            new UnresolvedReferences()));
         return new ComparedCalls(calls).Compare(contract, new PathDecisions([]));
     }
 

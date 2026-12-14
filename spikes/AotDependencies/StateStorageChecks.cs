@@ -55,7 +55,7 @@ internal static class StateStorageChecks
                 new ProposedContractContent(new ProposedFlow(new TrafficFlowName("payment-webhooks"), new ItemName("payment-webhooks.openapi.yaml")),
                     new ContractStructure(new ProposedOperations([]), new DocumentText(document))), DateTimeOffset.UnixEpoch), SpikeToken.Token);
             var contracts = new SqliteProposedContractStore(database);
-            Assert.That(await contracts.FindAsync(id, team, SpikeToken.Token) is not null && contracts.AllIn(team).Count == 1 && contracts.TeamSpaces().SequenceEqual([team]),
+            Assert.That(await contracts.FindAsync(id, team, SpikeToken.Token) is not null && (await contracts.AllInAsync(team, SpikeToken.Token)).Count == 1 && (await contracts.TeamSpacesAsync(SpikeToken.Token)).SequenceEqual([team]),
                 "the SQLite store did not give the proposed contract back");
             var proposals = new SqliteProposalStore(database);
             Assert.That((await proposals.TeamSpacesAsync(SpikeToken.Token)).SequenceEqual([team]) && (await proposals.AllInAsync(team, SpikeToken.Token)).Count == 1, "the SQLite store did not list the proposal");

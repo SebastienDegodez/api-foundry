@@ -35,7 +35,7 @@ internal sealed class OrdersTraffic : TimeProvider, IExchangeLog, ITeamTrafficSe
         ValueTask.FromResult(SettingsOf(teamSpaceId));
 
     public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(ReceptionOf(teamSpaceId));
+        ValueTask.FromResult<ReceptionSwitch>(ReceptionSwitch.On);
 
     private const string Json = "application/json";
     private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-12-04T09:00:00Z", CultureInfo.InvariantCulture);
@@ -72,8 +72,6 @@ internal sealed class OrdersTraffic : TimeProvider, IExchangeLog, ITeamTrafficSe
     public IReadOnlySet<TeamSpaceId> TeamSpaces() => log.Keys.ToHashSet();
 
     public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => TrafficSettings.Standard();
-
-    public ReceptionSwitch ReceptionOf(TeamSpaceId teamSpaceId) => ReceptionSwitch.On;
 
     public override DateTimeOffset GetUtcNow() => Now;
 

@@ -16,11 +16,11 @@ public sealed class TeamAiChoicesTests : IDisposable
     [InlineData("ai: copilot-cli\n", "copilot-cli")]
     [InlineData("seed: 42\nai: openai\nprLanguage: fr\n", "openai")]
     [InlineData("ai: \"openai\"\n", "openai")]
-    public void TheProviderTheTeamNamedIsItsChoice(string configuration, string provider)
+    public async Task TheProviderTheTeamNamedIsItsChoice(string configuration, string provider)
     {
         Write(configuration);
 
-        Assert.Equal(new AiProvider(provider), Choices().AiProviderOf(Payments));
+        Assert.Equal(new AiProvider(provider), await Choices().AiProviderOfAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -31,32 +31,32 @@ public sealed class TeamAiChoicesTests : IDisposable
     [InlineData("ai: Not A Provider\n")]
     [InlineData("ai: [openai]\n")]
     [InlineData("ai: openai: nested: [broken\n")]
-    public void ATeamThatNamesNoUsableProviderAllowsNoAi(string configuration)
+    public async Task ATeamThatNamesNoUsableProviderAllowsNoAi(string configuration)
     {
         Write(configuration);
 
-        Assert.Null(Choices().AiProviderOf(Payments));
+        Assert.Null(await Choices().AiProviderOfAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void ATeamWithoutFolderOrFileAllowsNoAi()
+    public async Task ATeamWithoutFolderOrFileAllowsNoAi()
     {
-        Assert.Null(Choices().AiProviderOf(new TeamSpaceId("unknown-team")));
+        Assert.Null(await Choices().AiProviderOfAsync(new TeamSpaceId("unknown-team"), TestContext.Current.CancellationToken));
         Directory.CreateDirectory(Path.Combine(directory, Payments.Value, ".foundry"));
-        Assert.Null(Choices().AiProviderOf(Payments));
+        Assert.Null(await Choices().AiProviderOfAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AConfigurationThatIsNotUtf8TextAllowsNoAi()
+    public async Task AConfigurationThatIsNotUtf8TextAllowsNoAi()
     {
         Write("");
         File.WriteAllBytes(Path.Combine(directory, Payments.Value, ".foundry", "config.yaml"), [0x61, 0x69, 0x3A, 0x20, 0xFF, 0xFE, 0x0A]);
 
-        Assert.Null(Choices().AiProviderOf(Payments));
+        Assert.Null(await Choices().AiProviderOfAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AConfigurationLinkedToAnotherTeamsFileIsNotRead()
+    public async Task AConfigurationLinkedToAnotherTeamsFileIsNotRead()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Symbolic links need a privilege on Windows");
         var other = new TeamSpaceId("claims-team");
@@ -68,20 +68,20 @@ public sealed class TeamAiChoicesTests : IDisposable
         File.Delete(own);
         File.CreateSymbolicLink(own, otherFile);
 
-        Assert.Null(Choices().AiProviderOf(Payments));
-        Assert.Equal(new AiProvider("openai"), Choices().AiProviderOf(other));
+        Assert.Null(await Choices().AiProviderOfAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Equal(new AiProvider("openai"), await Choices().AiProviderOfAsync(other, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void ARewrittenFileIsReadAgainAtEachCall()
+    public async Task ARewrittenFileIsReadAgainAtEachCall()
     {
         Write("ai: openai\n");
         var choices = Choices();
-        Assert.Equal(new AiProvider("openai"), choices.AiProviderOf(Payments));
+        Assert.Equal(new AiProvider("openai"), await choices.AiProviderOfAsync(Payments, TestContext.Current.CancellationToken));
 
         Write("ai: copilot-cli\n");
 
-        Assert.Equal(new AiProvider("copilot-cli"), choices.AiProviderOf(Payments));
+        Assert.Equal(new AiProvider("copilot-cli"), await choices.AiProviderOfAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     private FileSystemTeamFolder Choices() => new(directory);

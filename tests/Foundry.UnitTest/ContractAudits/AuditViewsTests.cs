@@ -36,16 +36,16 @@ public sealed class AuditViewsTests
     }
 
     [Fact]
-    public void ARuleHasNoCategoryUnlessItIsASecurityRuleOfAnOwaspCategory()
+    public async Task ARuleHasNoCategoryUnlessItIsASecurityRuleOfAnOwaspCategory()
     {
         var rules = new ListAuditRulesUseCase(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
-        Assert.Equal([string.Empty], rules.List(Payments).Rules.Select(row => row.Category).Distinct());
+        Assert.Equal([string.Empty], (await rules.ListAsync(Payments, TestContext.Current.CancellationToken)).Rules.Select(row => row.Category).Distinct());
 
         sources.EnableSet(Payments, "security", 1);
 
         Assert.Equal(
             Enumerable.Range(1, 10).Select(number => "API" + number + ":2023"),
-            rules.List(Payments).Rules.Select(row => row.Category).Where(category => category.Length > 0));
+            (await rules.ListAsync(Payments, TestContext.Current.CancellationToken)).Rules.Select(row => row.Category).Where(category => category.Length > 0));
     }
 
     [Theory]

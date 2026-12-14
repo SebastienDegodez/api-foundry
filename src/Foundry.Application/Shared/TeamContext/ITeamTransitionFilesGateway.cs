@@ -9,9 +9,7 @@ namespace Foundry.Application.Shared.TeamContext;
 /// </summary>
 public interface ITeamTransitionFilesGateway
 {
-    IReadOnlyList<DeclaredTransition> Transitions(TeamSpaceId teamSpaceId);
-
-    /// <summary>The async twin of <see cref="Transitions"/>: the same entries, read without blocking.</summary>
+    /// <summary>The entries, read without blocking.</summary>
     ValueTask<IReadOnlyList<DeclaredTransition>> TransitionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
     /// <summary>One entry as written: the state field, the state before and after.</summary>

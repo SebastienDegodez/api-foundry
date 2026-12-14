@@ -102,7 +102,7 @@ internal static class DeclaredErrorsContracts
             new ContractPaths(
                 new ContractOperations(
                     [new ContractOperation(key, new OperationSpecification(new RequestSpecification(new ParameterSpecifications(parameters), body), new ResponseSpecifications(responses)))]),
-                new UnresolvedReferences([])));
+                new UnresolvedReferences()));
     }
 
     private static string Nested(string[] names, string leaf)

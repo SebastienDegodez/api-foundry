@@ -30,7 +30,7 @@ internal static class OrderApiContract
                     Operation("DELETE /orders/{id}", "204", "404"),
                     Operation("POST /orders/{id}/cancel", "200"),
                 ]),
-                new UnresolvedReferences([])));
+                new UnresolvedReferences()));
 
     private static ContractOperation Operation(string key, string success, params string[] errors)
     {

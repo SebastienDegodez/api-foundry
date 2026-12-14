@@ -123,7 +123,7 @@ public sealed class AiServicesTests : IDisposable
         Assert.True(await journal.RecordAsync(payments, new AiCalled(new AiProvider("openai"), "gpt-4o-mini", "gap-filling", "POST /pastry", new AiScore(1, 1)), TestContext.Current.CancellationToken));
         Assert.True(File.Exists(Path.Combine(directory, "decisions", "payments-team", "ai-calls.jsonl")));
         Assert.Equal([payments], await journal.TeamSpacesAsync(TestContext.Current.CancellationToken));
-        Assert.Equal(new AiProvider("openai"), provider.GetRequiredService<ITeamAiChoicesGateway>().AiProviderOf(payments));
+        Assert.Equal(new AiProvider("openai"), await provider.GetRequiredService<ITeamAiChoicesGateway>().AiProviderOfAsync(payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]

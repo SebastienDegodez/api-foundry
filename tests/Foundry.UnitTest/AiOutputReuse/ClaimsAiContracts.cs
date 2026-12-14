@@ -38,7 +38,7 @@ public static class ClaimsAiContracts
             ApiIdentity.Of("Claims API", "0.9"),
             new ContractPaths(
                 new ContractOperations([Sending(Declare, "amount", amount), Sending(Estimate, "motif", motive)]),
-                new UnresolvedReferences([])));
+                new UnresolvedReferences()));
     }
 
     private static ContractOperation Sending(OperationKey operation, string field, SchemaSpecification schema)

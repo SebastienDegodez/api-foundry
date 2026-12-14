@@ -123,9 +123,7 @@ public sealed class GenerateScenariosSteps
     private sealed class NoMappings : ITeamMappingsGateway
     {
         public ValueTask<GherkinMappings> GherkinAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Gherkin(teamSpaceId));
-
-        public GherkinMappings Gherkin(TeamSpaceId teamSpaceId) => GherkinMappings.None();
+            ValueTask.FromResult<GherkinMappings>(GherkinMappings.None());
     }
 
     /// <summary>The scenarios of a file, none when the scenario gave none.</summary>

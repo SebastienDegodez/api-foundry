@@ -18,10 +18,12 @@ internal sealed class OwnedAuditSourceReader(
 
     public ValueTask<IReadOnlyList<OwnedApi>> ImportedApisAsync(CancellationToken cancellationToken) => ownership.ImportedAsync(cancellationToken);
 
-    public RepositoryName? DeclaredRepository(TeamSpaceId teamSpaceId) => declared.DeclaredBy(teamSpaceId);
+    public ValueTask<RepositoryName?> DeclaredRepositoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        declared.DeclaredByAsync(teamSpaceId, cancellationToken);
 
     public ValueTask<ApiOwner> OwnerOfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         ownership.OfRepositoryAsync(repository, cancellationToken);
 
-    public PrimarySource PrimarySourceOf(TeamSpaceId teamSpaceId) => primary.Of(teamSpaceId);
+    public ValueTask<PrimarySource> PrimarySourceOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        primary.OfAsync(teamSpaceId, cancellationToken);
 }

@@ -19,9 +19,7 @@ internal sealed partial class InMemorySpaceFolder : ITeamFolderFilesGateway
     public void Configure(TeamSpaceId teamSpaceId, string text) => configurations[teamSpaceId] = text;
 
     public ValueTask<string?> DictionaryTextAsync(TeamSpaceId teamSpaceId, DictionaryName dictionary, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(DictionaryText(teamSpaceId, dictionary));
-
-    public string? DictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary) => null;
+        ValueTask.FromResult<string?>(null);
 
     public ValueTask<string?> ConfigurationTextOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         ValueTask.FromResult(ConfigurationTextOf(teamSpaceId));
@@ -29,14 +27,12 @@ internal sealed partial class InMemorySpaceFolder : ITeamFolderFilesGateway
     public string? ConfigurationTextOf(TeamSpaceId teamSpaceId) => configurations.GetValueOrDefault(teamSpaceId);
 
     public ValueTask<TeamDictionary> ReadDictionaryAsync(DictionaryName dictionary, string text, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(ReadDictionary(dictionary, text));
-
-    public TeamDictionary ReadDictionary(DictionaryName dictionary, string text) => throw new DictionaryNotReadableException(dictionary);
+        throw new DictionaryNotReadableException(dictionary);
 
     public ValueTask<ConfiguredSettings> ReadConfigurationAsync(string text, CancellationToken cancellationToken) =>
         ValueTask.FromResult(ReadConfiguration(text));
 
-    public ConfiguredSettings ReadConfiguration(string text)
+    public static ConfiguredSettings ReadConfiguration(string text)
     {
         var retention = Found(RetentionLines(), text);
         return new ConfiguredSettings(!text.Contains("\n---", StringComparison.Ordinal), Found(LanguageLine(), text), retention,
@@ -51,15 +47,11 @@ internal sealed partial class InMemorySpaceFolder : ITeamFolderFilesGateway
 
     /// <summary>A configuration this double holds is never unreadable.</summary>
     public ValueTask<bool> ConfigurationUnreadableAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(ConfigurationUnreadable(teamSpaceId));
-
-    public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
+        ValueTask.FromResult<bool>(false);
 
     /// <summary>No memory file.</summary>
     public ValueTask<string?> MemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName file, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(MemoryText(teamSpaceId, file));
-
-    public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+        ValueTask.FromResult<string?>(null);
 
     [GeneratedRegex(@"^prLanguage: (\S+)\r?$", RegexOptions.Multiline)]
     private static partial Regex LanguageLine();

@@ -11,9 +11,9 @@ public interface IDecisionJournalGateway
 {
 
 
-    /// <summary>The asynchronous form of <see cref="Record"/>.</summary>
+    /// <summary>Appends the decision to the journal of the team space.</summary>
     ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken);
 
-    /// <summary>The asynchronous form of <see cref="Decisions"/>.</summary>
+    /// <summary>The decisions of the team space, in the order they were appended.</summary>
     ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

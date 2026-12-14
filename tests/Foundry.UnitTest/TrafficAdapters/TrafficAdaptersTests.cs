@@ -21,7 +21,7 @@ public sealed class TrafficAdaptersTests : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     [Fact]
-    public void TheDivergenceSettingsOfATeamAreReadFromItsConfiguration()
+    public async Task TheDivergenceSettingsOfATeamAreReadFromItsConfiguration()
     {
         Configure(Payments, """
             divergences:
@@ -42,7 +42,7 @@ public sealed class TrafficAdaptersTests : IDisposable
                   mode: pr-only
             """);
 
-        var handling = new FileSystemTeamFolder(directory).HandlingOf(Payments);
+        var handling = await new FileSystemTeamFolder(directory).HandlingOfAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.Equal(DivergenceMode.AlertAndPullRequest, handling.Modes.Team);
         Assert.Equal(DivergenceMode.PullRequestOnly, handling.Modes.Of(ApiIdentity.Of("order-api", "1.3")));
@@ -53,12 +53,12 @@ public sealed class TrafficAdaptersTests : IDisposable
     }
 
     [Fact]
-    public void ATeamWithoutDivergenceSettingsFollowsTheDefaults()
+    public async Task ATeamWithoutDivergenceSettingsFollowsTheDefaults()
     {
         Configure(Payments, "seed: \"42\"\ndivergences:\n  mode: [not, a, mode]\n");
 
-        Assert.Equal(DivergenceHandling.Standard(), new FileSystemTeamFolder(directory).HandlingOf(Payments));
-        Assert.Equal(DivergenceHandling.Standard(), new FileSystemTeamFolder(directory).HandlingOf(Claims));
+        Assert.Equal(DivergenceHandling.Standard(), await new FileSystemTeamFolder(directory).HandlingOfAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Equal(DivergenceHandling.Standard(), await new FileSystemTeamFolder(directory).HandlingOfAsync(Claims, TestContext.Current.CancellationToken));
     }
 
     [Fact]

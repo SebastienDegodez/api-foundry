@@ -93,7 +93,7 @@ public abstract class StateStoresContractTests : IDisposable
 
         await stores.ProposedContracts.SaveAsync(ProposedContract("payment-webhooks", Noon.AddDays(1)), TestContext.Current.CancellationToken);
 
-        var kept = Assert.Single(stores.ProposedContracts.AllIn(Payments));
+        var kept = Assert.Single(await stores.ProposedContracts.AllInAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Equal(Noon, (await ViewOf(kept)).ProposedAt);
     }
 
@@ -124,14 +124,14 @@ public abstract class StateStoresContractTests : IDisposable
         await stores.ProposedContracts.SaveAsync(ProposedContract("claims-feed", Noon, Claims), TestContext.Current.CancellationToken);
 
         List<string> listed = [];
-        foreach (var contract in Start().ProposedContracts.AllIn(Payments))
+        foreach (var contract in await Start().ProposedContracts.AllInAsync(Payments, TestContext.Current.CancellationToken))
         {
             listed.Add((await ViewOf(contract)).Id);
         }
 
         Assert.Equal(new[] { IdOf("legacy-batch"), IdOf("payment-webhooks") }.Order(StringComparer.Ordinal), listed);
         Assert.Null(await stores.ProposedContracts.FindAsync(new ProposedContractId(IdOf("claims-feed")), Payments, TestContext.Current.CancellationToken));
-        Assert.Equal([Claims, Payments], stores.Spaces.TeamSpaces());
+        Assert.Equal([Claims, Payments], await stores.Spaces.TeamSpacesAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -143,7 +143,6 @@ public abstract class StateStoresContractTests : IDisposable
         await stores.ProposedContracts.SaveAsync(ProposedContract("claims-feed", Noon, Claims), TestContext.Current.CancellationToken);
 
         Assert.Equal([Claims, Payments], await Start().Spaces.TeamSpacesAsync(TestContext.Current.CancellationToken));
-        Assert.Equal(stores.Spaces.TeamSpaces(), await stores.Spaces.TeamSpacesAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -174,7 +173,7 @@ public abstract class StateStoresContractTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await stores.Proposals.SaveAsync(tooLong, TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await stores.ProposedContracts.SaveAsync(longContract, TestContext.Current.CancellationToken));
         Assert.Empty(await Start().Proposals.AllInAsync(Payments, TestContext.Current.CancellationToken));
-        Assert.Empty(Start().ProposedContracts.AllIn(Payments));
+        Assert.Empty(await Start().ProposedContracts.AllInAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -426,8 +425,6 @@ public abstract class StateStoresContractTests : IDisposable
     /// <summary>A repository holding that proposed contract whatever is asked, to read it through the use case.</summary>
     private sealed class OneProposedContract(ProposedContract contract) : IProposedContractRepository
     {
-        public IReadOnlyList<ProposedContract> AllIn(TeamSpaceId teamSpaceId) => [contract];
-
         public ValueTask<ProposedContract?> FindAsync(ProposedContractId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult<ProposedContract?>(contract);
 

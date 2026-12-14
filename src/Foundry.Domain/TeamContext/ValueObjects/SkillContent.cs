@@ -22,7 +22,7 @@ public sealed record SkillContent
 
     /// <summary>
     /// Whether a line of its description or of its instructions, both sent to the AI provider and the description shown,
-    /// gives a value to a credential name, as <see cref="CredentialName"/> reads it (<see cref="SkillLine"/>): such a
+    /// gives a value to a credential name, as <see cref="Foundry.Domain.SharedKernel.CredentialName"/> reads it (<see cref="SkillLine"/>): such a
     /// skill is never sent (§11 Données).
     /// </summary>
     public bool HoldsSecret() => Said().Split(["\r\n", "\r", "\n"], StringSplitOptions.None).Select(line => new SkillLine(line)).Any(line => line.GivesACredential());

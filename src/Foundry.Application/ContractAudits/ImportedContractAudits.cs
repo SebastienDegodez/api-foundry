@@ -3,6 +3,7 @@ using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Contract;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.ContractAudits;
 
@@ -44,13 +45,21 @@ public sealed class ImportedContractAudits : IImportedContractAudits
 
     private async ValueTask<ImportedContractAudit> ComparedAsync(AuditImportedContractQuery query, CancellationToken cancellationToken) =>
         await texts.TextOfAsync(query.Api, cancellationToken) is { } text
-            ? Compared(ContractPrint.Of(text.Content), text, query)
+            ? await AuditedUnlessUnchangedAsync(ContractPrint.Of(text.Content), text, query, cancellationToken)
             : ImportedContractAudit.Failed(ContractNoLongerFoundException.Reason);
 
-    private ImportedContractAudit Compared(ContractPrint print, ContractText text, AuditImportedContractQuery query) =>
+    private async ValueTask<ImportedContractAudit> AuditedUnlessUnchangedAsync(
+        ContractPrint print, ContractText text, AuditImportedContractQuery query, CancellationToken cancellationToken) =>
         print.IsTheAuditedOne(AuditedPrintOf(query))
             ? ImportedContractAudit.Unchanged
-            : Audited(print, text, TeamAuditChoices.RulesetOfOwner(query.Owner, choices.Of));
+            : Audited(print, text, await RulesetOfAsync(query.Owner, cancellationToken));
+
+    /// <summary>The ruleset of the owner's one team; its choices are read only then, as the domain decides which team's apply.</summary>
+    private async ValueTask<Ruleset> RulesetOfAsync(ApiOwner owner, CancellationToken cancellationToken)
+    {
+        var own = owner.Teams.Count == 1 ? await choices.OfAsync(owner.Teams[0], cancellationToken) : TeamAuditChoices.None();
+        return TeamAuditChoices.RulesetOfOwner(owner, _ => own);
+    }
 
     private static ContractPrint? AuditedPrintOf(AuditImportedContractQuery query) =>
         query.AuditedPrint is { } digest ? new ContractPrint(digest) : null;

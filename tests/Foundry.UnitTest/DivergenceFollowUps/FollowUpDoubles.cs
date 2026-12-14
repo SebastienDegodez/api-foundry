@@ -28,7 +28,10 @@ internal sealed class FollowUpDoubles :
         ValueTask.FromResult(Decisions(teamSpaceId));
 
     public ValueTask<DivergenceHandling> HandlingOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(HandlingOf(teamSpaceId));
+        ValueTask.FromResult(
+            new DivergenceHandling(
+                new DivergenceModes(modes.GetValueOrDefault(teamSpaceId, DivergenceMode.AlertPullRequestOnDemand), apiModes),
+                new DivergencePolicy(new RuleTreatments(treatments), update)));
     public ValueTask<MicrocksService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         ValueTask.FromResult<MicrocksService?>(ServiceOf(api));
 
@@ -53,11 +56,6 @@ internal sealed class FollowUpDoubles :
     public void Service(ApiIdentity api, string identifier) => services[api] = identifier;
 
     public override DateTimeOffset GetUtcNow() => now = now.AddMinutes(1);
-
-    public DivergenceHandling HandlingOf(TeamSpaceId teamSpaceId) =>
-        new(
-            new DivergenceModes(modes.GetValueOrDefault(teamSpaceId, DivergenceMode.AlertPullRequestOnDemand), apiModes),
-            new DivergencePolicy(new RuleTreatments(treatments), update));
 
     public void Record(TeamSpaceId teamSpaceId, PathPatternDecided decided) => Of(paths, teamSpaceId).Add(decided);
 

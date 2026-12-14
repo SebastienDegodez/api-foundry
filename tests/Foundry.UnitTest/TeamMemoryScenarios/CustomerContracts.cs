@@ -26,7 +26,7 @@ internal static class CustomerContracts
                 new ContractOperations([new ContractOperation(CreateCustomer,
                     new OperationSpecification(new RequestSpecification(ParameterSpecifications.None(), Object(body)),
                         new ResponseSpecifications([ContentResponse.Of("201", null)])))]),
-                new UnresolvedReferences([])));
+                new UnresolvedReferences()));
     }
 
     private static SchemaSpecification Object(OrderedDictionary<string, SchemaSpecification> fields) =>

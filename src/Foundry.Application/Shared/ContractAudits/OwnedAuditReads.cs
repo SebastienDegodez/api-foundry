@@ -12,10 +12,10 @@ internal sealed record OwnedAuditReads(
     Func<TeamSpaceId, CancellationToken, ValueTask<AuditsKept>> KeptAsync,
     Func<CancellationToken, ValueTask<IReadOnlyList<OwnedApi>>> ImportedApisAsync,
     Func<RepositoryName, CancellationToken, ValueTask<ApiOwner>> OwnerOfRepositoryAsync,
-    Func<TeamSpaceId, RepositoryName?> DeclaredRepository,
-    Func<TeamSpaceId, PrimarySource> PrimarySourceOf)
+    Func<TeamSpaceId, CancellationToken, ValueTask<RepositoryName?>> DeclaredRepositoryAsync,
+    Func<TeamSpaceId, CancellationToken, ValueTask<PrimarySource>> PrimarySourceOfAsync)
 {
     /// <summary>The reads of these sources, each given as its method.</summary>
     internal static OwnedAuditReads Of(IOwnedAuditSources sources) =>
-        new(sources.KeptAsync, sources.ImportedApisAsync, sources.OwnerOfRepositoryAsync, sources.DeclaredRepository, sources.PrimarySourceOf);
+        new(sources.KeptAsync, sources.ImportedApisAsync, sources.OwnerOfRepositoryAsync, sources.DeclaredRepositoryAsync, sources.PrimarySourceOfAsync);
 }

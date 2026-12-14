@@ -30,7 +30,7 @@ public sealed class Forge
     internal int Segments => segments;
 
     /// <summary>
-    /// The forge of this name (<c>github</c>, <c>azure-devops</c>); refused with <see cref="RepositoryLocationInvalid"/>
+    /// The forge of this name (<c>github</c>, <c>azure-devops</c>); refused with <see cref="RepositoryLocationInvalidException"/>
     /// otherwise.
     /// </summary>
     public static Forge Named(string? text) =>
@@ -45,7 +45,7 @@ public sealed class Forge
     public string Normalized(string? name) => this == GitHub ? (name ?? "null").ToLowerInvariant() : name ?? "null";
 
     /// <summary>
-    /// Refuses, with <see cref="RepositoryLocationInvalid"/>, a text that is not the start of this forge's repository
+    /// Refuses, with <see cref="RepositoryLocationInvalidException"/>, a text that is not the start of this forge's repository
     /// names: at least one segment, fewer than a repository has (<c>owner</c> on GitHub; <c>organization</c> or
     /// <c>organization/project</c> on Azure DevOps).
     /// </summary>

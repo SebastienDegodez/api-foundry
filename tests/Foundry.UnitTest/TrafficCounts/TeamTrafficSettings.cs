@@ -11,7 +11,7 @@ internal sealed class TeamTrafficSettings : ITeamTrafficSettingsGateway
         ValueTask.FromResult(SettingsOf(teamSpaceId));
 
     public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(ReceptionOf(teamSpaceId));
+        ValueTask.FromResult<ReceptionSwitch>(ReceptionSwitch.On);
 
     private readonly Dictionary<TeamSpaceId, RetentionPeriod> retentions = [];
 
@@ -19,6 +19,4 @@ internal sealed class TeamTrafficSettings : ITeamTrafficSettingsGateway
 
     public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) =>
         new(BodyAttributes.Standard(), retentions.GetValueOrDefault(teamSpaceId) ?? RetentionPeriod.DefaultPeriod());
-
-    public ReceptionSwitch ReceptionOf(TeamSpaceId teamSpaceId) => ReceptionSwitch.On;
 }

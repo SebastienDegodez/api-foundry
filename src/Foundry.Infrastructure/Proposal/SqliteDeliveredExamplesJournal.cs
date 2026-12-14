@@ -55,13 +55,6 @@ public sealed class SqliteDeliveredExamplesJournal : IDeliveredExamplesJournalGa
             ("@team", teamSpaceId.Value), ("@address", settled.Address.Value), ("@line", SettledText(settled))) == 1;
     }
 
-    public ExampleDeliveries Journal(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        using var connection = database.Open();
-        return Deliveries(connection.Query<string>(JournalQuery, new { team = teamSpaceId.Value }));
-    }
-
     public async ValueTask<ExampleDeliveries> JournalAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -70,12 +63,6 @@ public sealed class SqliteDeliveredExamplesJournal : IDeliveredExamplesJournalGa
     }
 
     /// <summary>The team spaces that hold a journal, in ordinal order.</summary>
-    public IReadOnlyList<TeamSpaceId> TeamSpaces()
-    {
-        using var connection = database.Open();
-        return [.. connection.Query<string>(TeamSpacesQuery).Select(name => new TeamSpaceId(name))];
-    }
-
     public async ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenAsync(cancellationToken);

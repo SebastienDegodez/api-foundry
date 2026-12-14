@@ -31,7 +31,7 @@ public sealed class FileMicrocksReadingsTests : IDisposable
         ]);
         var store = Store();
 
-        store.Write(Payments, reading);
+        await store.WriteAsync(Payments, reading, TestContext.Current.CancellationToken);
         var read = await Store().ReadAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.NotNull(read);
@@ -44,9 +44,9 @@ public sealed class FileMicrocksReadingsTests : IDisposable
     public async Task The_next_reading_replaces_the_former_whole()
     {
         var store = Store();
-        store.Write(Payments, new MicrocksReading(ReadAt, [new ExampleReading(Subject("2.3.0", "remboursement-nominal"), ExampleInMicrocks.NotImported)]));
+        await store.WriteAsync(Payments, new MicrocksReading(ReadAt, [new ExampleReading(Subject("2.3.0", "remboursement-nominal"), ExampleInMicrocks.NotImported)]), TestContext.Current.CancellationToken);
 
-        store.Write(Payments, new MicrocksReading(ReadAt.AddDays(1), []));
+        await store.WriteAsync(Payments, new MicrocksReading(ReadAt.AddDays(1), []), TestContext.Current.CancellationToken);
 
         var read = await store.ReadAsync(Payments, TestContext.Current.CancellationToken);
         Assert.NotNull(read);
@@ -60,7 +60,7 @@ public sealed class FileMicrocksReadingsTests : IDisposable
         var store = Store();
         Assert.Null(await store.ReadAsync(Payments, TestContext.Current.CancellationToken));
 
-        store.Write(Payments, new MicrocksReading(ReadAt, []));
+        await store.WriteAsync(Payments, new MicrocksReading(ReadAt, []), TestContext.Current.CancellationToken);
 
         Assert.Null(await store.ReadAsync(new TeamSpaceId("claims-team"), TestContext.Current.CancellationToken));
     }

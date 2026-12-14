@@ -9,8 +9,7 @@ using Foundry.UnitTest.TeamMemoryScenarios;
 namespace Foundry.UnitTest.TeamFolderEditing;
 
 /// <summary>
-/// The async twins of the revisions of a team folder and of the reads they await: the same revision as the synchronous
-/// one, from the same texts, the reads awaited with a token.
+/// The revisions of a team folder and the reads they await, awaited with a token.
 /// </summary>
 public sealed class ReviseTeamFolderAsyncTests
 {
@@ -26,7 +25,7 @@ public sealed class ReviseTeamFolderAsyncTests
     }
 
     [Fact]
-    public async Task TheTwinsOfTheSourcesReadWhatTheSynchronousMembersRead()
+    public async Task TheSourcesReadTheTextsOfTheFolderAndTheMemoryOfTheJournal()
     {
         var token = TestContext.Current.CancellationToken;
         var name = new DictionaryName("pastry-names.csv");
@@ -35,13 +34,13 @@ public sealed class ReviseTeamFolderAsyncTests
         var learned = LearnedValue.Named("customer.id", "CUS-20931")!;
         await journal.RecordAsync(Team, MemoryEntry.Confirmed(learned, "p1"), "claire", token);
 
-        Assert.Equal(revise.DictionaryText(Team, name), await revise.DictionaryTextAsync(Team, name, token));
-        Assert.Equal(revise.ConfigurationTextOf(Team), await revise.ConfigurationTextOfAsync(Team, token));
-        Assert.Equal(revise.ReadDictionary(name, "name\nEclair\n"), await revise.ReadDictionaryAsync(name, "name\nEclair\n", token));
-        Assert.Equal(revise.MemoryText(Team, name), await revise.MemoryTextAsync(Team, name, token));
-        Assert.Equal(revise.ReadConfiguration("prLanguage: fr\n"), await revise.ReadConfigurationAsync("prLanguage: fr\n", token));
-        Assert.Equal(revise.ReadMemory(Team), await revise.ReadMemoryAsync(Team, token));
-        Assert.Equal(revise.Memory(Team), await revise.MemoryAsync(Team, token));
+        Assert.Equal("name\nEclair\n", await revise.DictionaryTextAsync(Team, name, token));
+        Assert.Equal("prLanguage: fr\n", await revise.ConfigurationTextOfAsync(Team, token));
+        Assert.Null(await revise.MemoryTextAsync(Team, name, token));
+        Assert.NotNull(await revise.ReadConfigurationAsync("prLanguage: fr\n", token));
+        Assert.Equal(["Eclair"], (await revise.ReadDictionaryAsync(name, "name\nEclair\n", token)).Values);
+        Assert.Empty(await revise.ReadMemoryAsync(Team, token));
+        Assert.NotNull(await revise.MemoryAsync(Team, token));
     }
 
     [Fact]
@@ -89,6 +88,8 @@ public sealed class ReviseTeamFolderAsyncTests
 
         Assert.Equal("null", (await Assert.ThrowsAsync<DictionaryNotFoundException>(
             () => TeamFolderRevisions.DictionaryValueAsync(reads, Team, null, "SHIPPED", token).AsTask())).Name);
+        Assert.Equal(" ", (await Assert.ThrowsAsync<DictionaryNotFoundException>(
+            () => TeamFolderRevisions.DictionaryValueAsync(reads, Team, " ", "SHIPPED", token).AsTask())).Name);
         await Assert.ThrowsAsync<DictionaryNotFoundException>(
             () => TeamFolderRevisions.DictionaryValueAsync(reads, Team, "other.csv", "SHIPPED", token).AsTask());
         await Assert.ThrowsAsync<DictionaryNotReadableException>(

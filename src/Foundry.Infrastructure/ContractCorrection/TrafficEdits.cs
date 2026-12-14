@@ -487,7 +487,7 @@ internal sealed partial class TrafficEdits(MarkedMapping root, TextLines text)
         return node.ValueKind == JsonValueKind.String ? node.GetString()! : JsonText(node);
     }
 
-    /// <summary>The first JSON value of a text, none when it holds none or is not JSON (<see cref="JsonTree"/>).</summary>
+    /// <summary>The first JSON value of a text, none when it holds none or is not JSON (<see cref="Foundry.Infrastructure.JsonTrees.JsonTree"/>).</summary>
     private static JsonElement? Json(string value)
     {
         try

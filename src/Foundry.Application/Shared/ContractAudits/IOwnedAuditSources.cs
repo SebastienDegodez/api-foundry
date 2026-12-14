@@ -16,10 +16,12 @@ public interface IOwnedAuditSources
     /// <summary>Every API imported into Microcks, with its owner; refused when Microcks does not answer.</summary>
     ValueTask<IReadOnlyList<OwnedApi>> ImportedApisAsync(CancellationToken cancellationToken);
 
-    RepositoryName? DeclaredRepository(TeamSpaceId teamSpaceId);
+    /// <summary>The repository a team space declares for its contracts; none before its setup.</summary>
+    ValueTask<RepositoryName?> DeclaredRepositoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
     /// <summary>The owner of a repository.</summary>
     ValueTask<ApiOwner> OwnerOfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken);
 
-    PrimarySource PrimarySourceOf(TeamSpaceId teamSpaceId);
+    /// <summary>The source the team space holds as primary for its contracts.</summary>
+    ValueTask<PrimarySource> PrimarySourceOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

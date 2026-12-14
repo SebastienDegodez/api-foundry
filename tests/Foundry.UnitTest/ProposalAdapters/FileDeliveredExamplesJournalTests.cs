@@ -31,9 +31,9 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
         Assert.True(await Journal().SettleAsync(Payments, Settled(Address, PullRequestState.Merged), TestContext.Current.CancellationToken));
 
         Assert.Equal([new ExampleDelivery(opened, PullRequestState.Merged), new ExampleDelivery(automatic, PullRequestState.Opened)],
-            Journal().Journal(Payments).Entries().OrderBy(entry => entry.Opened.Opening.PullRequest.Pin().Number));
-        Assert.Empty(Journal().Journal(new TeamSpaceId("claims-team")).Entries());
-        Assert.Equal([Payments], Journal().TeamSpaces());
+            (await Journal().JournalAsync(Payments, TestContext.Current.CancellationToken)).Entries().OrderBy(entry => entry.Opened.Opening.PullRequest.Pin().Number));
+        Assert.Empty((await Journal().JournalAsync(new TeamSpaceId("claims-team"), TestContext.Current.CancellationToken)).Entries());
+        Assert.Equal([Payments], await Journal().TeamSpacesAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
             + "\n"
             + "{\"line\":\"settled\",\"address\":\"" + Address + "\",\"state\":\"closed\",\"settledAt\":\"2026-12-12T09:00:00Z\",\"later\":1}\n");
 
-        Assert.Equal([PullRequestState.Closed], Journal().Journal(Payments).Entries().Select(entry => entry.State));
+        Assert.Equal([PullRequestState.Closed], (await Journal().JournalAsync(Payments, TestContext.Current.CancellationToken)).Entries().Select(entry => entry.State));
         Assert.Equal(4, skipped.Count);
         // The operator reads which state no version of the journal writes.
         Assert.Contains(skipped, told => told.Contains("reverted", StringComparison.Ordinal));
@@ -90,7 +90,7 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
         await Journal().RecordAsync(Payments, Opened("482", "Claire", [OriginKind.Traffic]), TestContext.Current.CancellationToken);
         File.WriteAllText(FileOf(Payments), File.ReadAllText(FileOf(Payments)).Replace("\"traffic\"", "\"sensor\"", StringComparison.Ordinal));
 
-        Assert.Equal([OriginKind.Unknown], Journal().Journal(Payments).Entries().Single().Opened.Example.Review.Production.Origins.Kinds);
+        Assert.Equal([OriginKind.Unknown], (await Journal().JournalAsync(Payments, TestContext.Current.CancellationToken)).Entries().Single().Opened.Example.Review.Production.Origins.Kinds);
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
 
         await Journal().RecordAsync(Payments, opened, TestContext.Current.CancellationToken);
 
-        Assert.Equal(opened, Journal().Journal(Payments).Entries().Single().Opened);
+        Assert.Equal(opened, (await Journal().JournalAsync(Payments, TestContext.Current.CancellationToken)).Entries().Single().Opened);
         Assert.Contains("\"reviewedAt\":\"2026-12-08T09:12:00.25Z\"", File.ReadAllText(FileOf(Payments)), StringComparison.Ordinal);
     }
 
@@ -119,7 +119,7 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
         await Journal().RecordAsync(Payments, Opened("482", "Claire", []), TestContext.Current.CancellationToken);
         Assert.DoesNotContain("reviewedAt", File.ReadAllText(FileOf(Payments)), StringComparison.Ordinal);
 
-        var review = Journal().Journal(Payments).Entries().Single().Opened.Example.Review;
+        var review = (await Journal().JournalAsync(Payments, TestContext.Current.CancellationToken)).Entries().Single().Opened.Example.Review;
 
         Assert.Equal((null, null), (review.Acceptance.At, review.Production.Status));
     }
@@ -144,14 +144,14 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
         File.WriteAllText(Path.Combine(directory, "Not A Team", "delivered-examples.jsonl"), "");
         Directory.CreateDirectory(Path.Combine(directory, "claims-team"));
 
-        Assert.Equal([Payments], Journal().TeamSpaces());
+        Assert.Equal([Payments], await Journal().TeamSpacesAsync(TestContext.Current.CancellationToken));
         Assert.Single(skipped);
     }
 
     [Fact]
-    public void NoTeamSpaceWithoutTheFolder()
+    public async Task NoTeamSpaceWithoutTheFolder()
     {
-        Assert.Empty(new FileDeliveredExamplesJournal(Path.Combine(directory, "missing")).TeamSpaces());
+        Assert.Empty(await new FileDeliveredExamplesJournal(Path.Combine(directory, "missing")).TeamSpacesAsync(TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -176,7 +176,7 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
             ("Record", _) => async () => await Journal().RecordAsync(Payments, null!, TestContext.Current.CancellationToken),
             ("Settle", "teamSpaceId") => async () => await Journal().SettleAsync(null!, Settled(Address, PullRequestState.Merged), TestContext.Current.CancellationToken),
             ("Settle", _) => async () => await Journal().SettleAsync(Payments, null!, TestContext.Current.CancellationToken),
-            _ => () => Task.FromResult(Journal().Journal(null!)),
+            _ => async () => await Journal().JournalAsync(null!, TestContext.Current.CancellationToken),
         };
 
         await Assert.ThrowsAsync<ArgumentNullException>(parameter, call);

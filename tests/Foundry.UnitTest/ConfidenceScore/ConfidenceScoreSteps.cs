@@ -42,7 +42,7 @@ public sealed class ConfidenceScoreSteps
         submitProposal = new SubmitProposalUseCase(proposals);
         var retrieveThreshold = new RetrieveConfidenceThresholdUseCase(new ConfigurationTexts(configurations));
         retrieveProposal = new RetrieveProposalUseCase(proposals,
-            new Thresholds(teamSpace => retrieveThreshold.Retrieve(teamSpace)));
+            new Thresholds(async (teamSpace, token) => await retrieveThreshold.RetrieveAsync(teamSpace, token)));
         correctItem = new CorrectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(),
             new CorrectionSourcesDouble(new FixedDecisionClock(), new ExampleEditing(new NoFindings(), new UnchangedFiles())), new CorrectionEvents());
     }
@@ -144,16 +144,13 @@ public sealed class ConfidenceScoreSteps
 
     private static ReviewItemKey Key(string example) => new(Operation, new ItemName(example));
 
-    private sealed class Thresholds(Func<TeamSpaceId, ConfidenceThresholdSetting> setting) : IConfidenceThresholds
+    private sealed class Thresholds(Func<TeamSpaceId, CancellationToken, ValueTask<ConfidenceThresholdSetting>> setting) : IConfidenceThresholds
     {
-        public ReviewThreshold Of(TeamSpaceId teamSpaceId)
+        public async ValueTask<ReviewThreshold> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
         {
-            var read = setting(teamSpaceId);
+            var read = await setting(teamSpaceId, cancellationToken);
             return new ReviewThreshold(read.Threshold.Value, read.Valid);
         }
-
-        public ValueTask<ReviewThreshold> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Of(teamSpaceId));
     }
 
     private sealed class NoFindings : IValueConformance
@@ -170,9 +167,7 @@ public sealed class ConfidenceScoreSteps
     private sealed class ConfigurationTexts(Dictionary<TeamSpaceId, string> texts) : ITeamFolderFilesGateway
     {
         public ValueTask<string?> DictionaryTextAsync(TeamSpaceId teamSpaceId, DictionaryName dictionary, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(DictionaryText(teamSpaceId, dictionary));
-
-        public string? DictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary) => null;
+            ValueTask.FromResult<string?>(null);
 
         public ValueTask<string?> ConfigurationTextOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(ConfigurationTextOf(teamSpaceId));
@@ -192,13 +187,9 @@ public sealed class ConfidenceScoreSteps
             throw new NotSupportedException("no dictionary is read to score a review");
 
         public ValueTask<string?> MemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName file, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(MemoryText(teamSpaceId, file));
-
-        public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+            ValueTask.FromResult<string?>(null);
 
         public ValueTask<ConfiguredSettings> ReadConfigurationAsync(string text, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReadConfiguration(text));
-
-        public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
+            ValueTask.FromResult<ConfiguredSettings>(ConfiguredSettings.Unread());
     }
 }

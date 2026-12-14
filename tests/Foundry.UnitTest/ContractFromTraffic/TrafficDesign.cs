@@ -57,8 +57,6 @@ internal sealed class TrafficDesign
     private sealed class NoTrafficMappings : ITeamTrafficMappingsGateway
     {
         public ValueTask<TrafficMappings> TrafficAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Traffic(teamSpaceId));
-
-        public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => TrafficMappings.None();
+            ValueTask.FromResult<TrafficMappings>(TrafficMappings.None());
     }
 }

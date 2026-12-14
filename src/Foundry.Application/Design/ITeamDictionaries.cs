@@ -11,8 +11,6 @@ namespace Foundry.Application.Design;
 /// </summary>
 public interface ITeamDictionaries
 {
-    IReadOnlyList<DictionaryValues> Of(TeamSpaceId teamSpaceId);
-
-    /// <summary>Async twin of <see cref="Of"/>.</summary>
+    /// <summary>The read, without blocking.</summary>
     ValueTask<IReadOnlyList<DictionaryValues>> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

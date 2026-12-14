@@ -6,7 +6,7 @@ namespace Foundry.Application.Shared.Contract;
 
 /// <summary>
 /// One contract of a team space as its source holds it now (E1.9, E2.4): its text and, when it was read in the team's
-/// repository, the branch it was read on. <see cref="Of"/> decides which source answers the contract of an audit or a
+/// repository, the branch it was read on. <see cref="OfAsync"/> decides which source answers the contract of an audit or a
 /// departure: a Microcks contract is the one of its artifact name; a repository contract is the one of its path on the
 /// main branch, read once. A source that holds none of it answers none. Reads only.
 /// </summary>

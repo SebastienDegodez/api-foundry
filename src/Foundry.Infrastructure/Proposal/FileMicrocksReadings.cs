@@ -32,22 +32,6 @@ public sealed class FileMicrocksReadings : IMicrocksReadingStoreGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Write(TeamSpaceId teamSpaceId, MicrocksReading reading)
-    {
-        var file = Prepared(teamSpaceId, reading);
-        var gate = StoreFiles.InProcess(file);
-        gate.Wait();
-        try
-        {
-            StoreFiles.RefuseLinks(file);
-            StoreFiles.Replace(file, Document(reading));
-        }
-        finally
-        {
-            gate.Release();
-        }
-    }
-
     public async ValueTask WriteAsync(TeamSpaceId teamSpaceId, MicrocksReading reading, CancellationToken cancellationToken)
     {
         var file = Prepared(teamSpaceId, reading);

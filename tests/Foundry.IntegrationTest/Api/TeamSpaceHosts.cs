@@ -132,9 +132,7 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
     private sealed class NamedRepositories : ITeamRepositoriesGateway
     {
         public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Repositories(teamSpaceId));
-
-        public AllowedRepositories Repositories(TeamSpaceId teamSpaceId) => new([new RepositoryName(Forge.GitHub, "payments/order-api")]);
+            ValueTask.FromResult(new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")]));
     }
 
     /// <summary>The forge opens pull request 43 of its base repository on the branch Foundry chose.</summary>
@@ -148,13 +146,11 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
     private sealed class TeamSkillFiles : ITeamSkillFilesGateway
     {
         public ValueTask<IReadOnlyList<SkillReading>> SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(SkillsOf(teamSpaceId));
-
-        public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId) =>
-        [
-            new(new SkillSource(new SkillPlace(SkillScope.Team, ".foundry/skills/claims-tone/SKILL.md"), SkillVersion.AtCommit("0a1b2c3d4e5f60718293a4b5c6d7e8f901234567")),
-                new SkillContent(new SkillHeading("claims-tone", "Tone of the claims"), "Write as a claims handler.")),
-        ];
+            ValueTask.FromResult<IReadOnlyList<SkillReading>>(
+            [
+                new(new SkillSource(new SkillPlace(SkillScope.Team, ".foundry/skills/claims-tone/SKILL.md"), SkillVersion.AtCommit("0a1b2c3d4e5f60718293a4b5c6d7e8f901234567")),
+                    new SkillContent(new SkillHeading("claims-tone", "Tone of the claims"), "Write as a claims handler.")),
+            ]);
     }
 }
 

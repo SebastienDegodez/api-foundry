@@ -113,6 +113,6 @@ public sealed class PathPatternCatalogTests
                             new ResponseSpecifications(
                                 [ContentResponse.Of(
                                     "200", new DeclaredContent(Json, new BodySpecification(body, DeclaredExamples.None())))])))]),
-                new UnresolvedReferences([])));
+                new UnresolvedReferences()));
     }
 }
