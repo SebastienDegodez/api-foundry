@@ -72,8 +72,8 @@ internal static class StoresInSqliteChecks
             var audited = new ContractAudited(new ContractAudit(new AuditedContract(outline.Api, new ContractOrigin(SourceKind.Git, "acme-payments.yaml")),
                 Ruleset.Foundry().Audit(outline)), DateTimeOffset.UnixEpoch);
             var repository = new RepositoryName(Forge.GitHub, "paiements/acme-payments");
-            new SqliteContractAudits(database).Replace(team, SourceKind.Git, repository, [audited]);
-            Assert.That(new SqliteContractAudits(database).Kept(team) is { Audits: [var kept], ReadFrom: var from } && kept == audited && from == repository,
+            await new SqliteContractAudits(database).ReplaceAsync(team, SourceKind.Git, repository, [audited], SpikeToken.Token);
+            Assert.That(await new SqliteContractAudits(database).KeptAsync(team, SpikeToken.Token) is { Audits: [var kept], ReadFrom: var from } && kept == audited && from == repository,
                 "the SQLite store did not give the audit back");
         }
         finally
