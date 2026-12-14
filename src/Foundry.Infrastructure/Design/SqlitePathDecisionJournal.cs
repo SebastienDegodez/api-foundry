@@ -31,14 +31,6 @@ public sealed class SqlitePathDecisionJournal : IPathDecisionJournalGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Record(TeamSpaceId teamSpaceId, PathPatternDecided decided)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(decided);
-        using var connection = database.Open();
-        connection.Execute(InsertQuery, new { team = teamSpaceId.Value, line = LineOf(decided) });
-    }
-
     public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, PathPatternDecided decided, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);

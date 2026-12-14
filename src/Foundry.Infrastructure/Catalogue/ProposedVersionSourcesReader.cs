@@ -20,13 +20,13 @@ internal sealed class ProposedVersionSourcesReader(
     // port, which the adapter never awaits (an adapter never blocks on a task).
 
     public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(pullRequests.OpenOn(repository));
+        pullRequests.OpenOnAsync(repository, cancellationToken);
 
     public ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(pullRequests.ContractsOf(repository, pullRequest));
+        pullRequests.ContractsOfAsync(repository, pullRequest, cancellationToken);
 
     public ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(pullRequests.OutcomeOf(repository, number));
+        pullRequests.OutcomeOfAsync(repository, number, cancellationToken);
 
     public ValueTask<ProposedVersionIdentity?> IdentifyAsync(string content, CancellationToken cancellationToken) =>
         ValueTask.FromResult(versions.Identify(content));

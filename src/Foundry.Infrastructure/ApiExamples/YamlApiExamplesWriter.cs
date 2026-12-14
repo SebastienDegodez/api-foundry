@@ -24,26 +24,6 @@ public sealed class YamlApiExamplesWriter : IApiExamplesWriterGateway
         .WithBestWidth(int.MaxValue)
         .WithIndentedSequences();
 
-    public string Write(ApiIdentity api, ExampleSet examples)
-    {
-        var operations = new YamlMappingNode();
-        foreach (var example in examples.Stream())
-        {
-            Operation(operations, example.Operation().Value).Add(Key(example.Name()), Exchange(example));
-        }
-
-        var file = new YamlMappingNode
-        {
-            { Key("apiVersion"), Text(Version) },
-            { Key("kind"), Text(Kind) },
-            { Key("metadata"), new YamlMappingNode { { Key("name"), Text(api.Name.Value) }, { Key("version"), Text(api.Version.Value) } } },
-            { Key("operations"), operations },
-        };
-        using var writer = new StringWriter();
-        new YamlStream(new YamlDocument(file)).Save(new Emitter(writer, Settings), false);
-        return writer.ToString();
-    }
-
     private static YamlMappingNode Operation(YamlMappingNode operations, string key)
     {
         var name = Key(key);
@@ -107,6 +87,24 @@ public sealed class YamlApiExamplesWriter : IApiExamplesWriterGateway
 
     private static YamlScalarNode Text(string text) => JsonAsYaml.Text(text);
 
-    /// <summary>The async twin of <see cref="Write"/>: the same APIExamples text, serialised in memory.</summary>
-    public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
+    /// <summary>The APIExamples text of these examples, serialised in memory.</summary>
+    public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken)
+    {
+        var operations = new YamlMappingNode();
+        foreach (var example in examples.Stream())
+        {
+            Operation(operations, example.Operation().Value).Add(Key(example.Name()), Exchange(example));
+        }
+
+        var file = new YamlMappingNode
+        {
+            { Key("apiVersion"), Text(Version) },
+            { Key("kind"), Text(Kind) },
+            { Key("metadata"), new YamlMappingNode { { Key("name"), Text(api.Name.Value) }, { Key("version"), Text(api.Version.Value) } } },
+            { Key("operations"), operations },
+        };
+        using var writer = new StringWriter();
+        new YamlStream(new YamlDocument(file)).Save(new Emitter(writer, Settings), false);
+        return ValueTask.FromResult(writer.ToString());
+    }
 }

@@ -21,7 +21,7 @@ public sealed class YamlApiExamplesWriterTests
 
         var written = await writer.WriteAsync(Pastry, examples, TestContext.Current.CancellationToken);
 
-        Assert.Equal(writer.Write(Pastry, examples), written);
+        Assert.Equal(await writer.WriteAsync(Pastry, examples, TestContext.Current.CancellationToken), written);
     }
 
     private static readonly ApiIdentity Pastry = ApiIdentity.Of("API Pastry", "2.0");
@@ -31,12 +31,12 @@ public sealed class YamlApiExamplesWriterTests
     private readonly YamlApiExamplesWriter writer = new();
 
     [Fact]
-    public void TheExamplesOfTheReferenceContractAreTheReferenceFile()
+    public async Task TheExamplesOfTheReferenceContractAreTheReferenceFile()
     {
         var contract = new OpenApiContractReader().Read(Contracts.Document("reference/delivery-checks/api-pastry-2.0.yaml"));
         var resolution = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete, ValueLanguage.French, new DigestDrawSource());
 
-        var written = writer.Write(contract.Api, ExampleDesigner.Standard().Design(contract, resolution).Examples);
+        var written = await writer.WriteAsync(contract.Api, ExampleDesigner.Standard().Design(contract, resolution).Examples, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             YamlJson.Canonical(YamlJson.Read(Contracts.Text("reference/delivery-checks/valid/api-pastry-2.0.examples.yaml"))),
@@ -44,12 +44,12 @@ public sealed class YamlApiExamplesWriterTests
     }
 
     [Fact]
-    public void TheFileIsValidForMicrocksSchemaAndHasItsStructure()
+    public async Task TheFileIsValidForMicrocksSchemaAndHasItsStructure()
     {
-        var written = writer.Write(Pastry, Set(
+        var written = await writer.WriteAsync(Pastry, Set(
             Example("GET /pastry/{name}", "nominal", Request(("name", "\"Millefeuille\"")), Response("200", "{\"name\":\"Millefeuille\",\"price\":4.40}")),
             Example("GET /pastry/{name}", "declared-error-404", Request(("name", "\"unknown\"")), new ExampleResponse("404", null)),
-            Example("GET /pastry", "nominal", Request(), Response("200", "[]"))));
+            Example("GET /pastry", "nominal", Request(), Response("200", "[]"))), TestContext.Current.CancellationToken);
 
         Assert.StartsWith("apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata:\n  name: API Pastry\n  version: \"2.0\"\noperations:\n  GET /pastry/{name}:\n    nominal:\n", written, StringComparison.Ordinal);
         var tree = YamlJson.Read(written)!;
@@ -60,9 +60,9 @@ public sealed class YamlApiExamplesWriterTests
     }
 
     [Fact]
-    public void ANumberKeepsTheDigitsItWasWrittenWith()
+    public async Task ANumberKeepsTheDigitsItWasWrittenWith()
     {
-        var written = writer.Write(Pastry, Set(Example("GET /p", "nominal", Request(), Response("200", "{\"price\":0.00,\"big\":12345678901234567890123,\"exp\":1.5E+3,\"neg\":-0.10}"))));
+        var written = await writer.WriteAsync(Pastry, Set(Example("GET /p", "nominal", Request(), Response("200", "{\"price\":0.00,\"big\":12345678901234567890123,\"exp\":1.5E+3,\"neg\":-0.10}"))), TestContext.Current.CancellationToken);
 
         Assert.Contains("price: 0.00\n", written, StringComparison.Ordinal);
         Assert.Contains("big: 12345678901234567890123\n", written, StringComparison.Ordinal);
@@ -87,10 +87,10 @@ public sealed class YamlApiExamplesWriterTests
     [InlineData("line one\nline two\ttabbed")]
     [InlineData("crème brûlée 🥐 日本")]
     [InlineData("{braces} [brackets], *star &amp !bang %pct @at `tick")]
-    public void AStringStaysAStringWhateverItLooksLike(string text)
+    public async Task AStringStaysAStringWhateverItLooksLike(string text)
     {
         var json = JsonSerializer.Serialize(text, JsonSerializerOptions.Default);
-        var written = writer.Write(Pastry, Set(Example("GET /p", "nominal", Request(("q", json)), Response("200", "{\"v\":" + json + ",\"list\":[" + json + "]}"))));
+        var written = await writer.WriteAsync(Pastry, Set(Example("GET /p", "nominal", Request(("q", json)), Response("200", "{\"v\":" + json + ",\"list\":[" + json + "]}"))), TestContext.Current.CancellationToken);
 
         var example = YamlJson.Read(written)!["operations"]!["GET /p"]!["nominal"]!;
         Assert.Equal(text, (string?)example["request"]!["parameters"]!["q"]);
@@ -99,10 +99,10 @@ public sealed class YamlApiExamplesWriterTests
     }
 
     [Fact]
-    public void BodiesOfEveryJsonKindReadBackAsTheyWereGiven()
+    public async Task BodiesOfEveryJsonKindReadBackAsTheyWereGiven()
     {
         const string body = "{\"s\":\"x\",\"n\":3,\"f\":false,\"z\":null,\"o\":{\"a\":{}},\"e\":[],\"m\":[1,[2,{\"k\":\"v\"}],[]],\"quoted key\":1,\"true\":2}";
-        var written = writer.Write(Pastry, Set(Example("POST /p", "nominal", new ExampleRequest(NoParameters(), new ExampleValue(body)), Response("201", body))));
+        var written = await writer.WriteAsync(Pastry, Set(Example("POST /p", "nominal", new ExampleRequest(NoParameters(), new ExampleValue(body)), Response("201", body))), TestContext.Current.CancellationToken);
 
         var example = YamlJson.Read(written)!["operations"]!["POST /p"]!["nominal"]!;
         Assert.Equal(YamlJson.Canonical(JsonNode.Parse(body)), YamlJson.Canonical(example["request"]!["body"]));
@@ -111,40 +111,40 @@ public sealed class YamlApiExamplesWriterTests
     }
 
     [Fact]
-    public void AnEmptyRequestIsAnEmptyMappingAndTheParametersKeepTheirOrder()
+    public async Task AnEmptyRequestIsAnEmptyMappingAndTheParametersKeepTheirOrder()
     {
-        var written = writer.Write(Pastry, Set(
+        var written = await writer.WriteAsync(Pastry, Set(
             Example("GET /a", "nominal", Request(), new ExampleResponse("204", null)),
-            Example("GET /b", "nominal", Request(("zeta", "1"), ("alpha", "\"x\""), ("mid", "true")), new ExampleResponse("204", null))));
+            Example("GET /b", "nominal", Request(("zeta", "1"), ("alpha", "\"x\""), ("mid", "true")), new ExampleResponse("204", null))), TestContext.Current.CancellationToken);
 
         Assert.Contains("    nominal:\n      request: {}\n      response:\n        status: \"204\"\n", written, StringComparison.Ordinal);
         Assert.Equal(["zeta", "alpha", "mid"], YamlJson.Read(written)!["operations"]!["GET /b"]!["nominal"]!["request"]!["parameters"]!.AsObject().Select(parameter => parameter.Key));
     }
 
     [Fact]
-    public void AnAcceptHeaderIsWrittenAsTextAfterTheParametersAndStaysValidForMicrocksSchema()
+    public async Task AnAcceptHeaderIsWrittenAsTextAfterTheParametersAndStaysValidForMicrocksSchema()
     {
         var request = Request(("name", "\"Eclair Cafe-2\""));
         var asking = new ExampleRequest(request.Parameters.Accepting(new MediaType("application/json")), null);
 
-        var written = writer.Write(Pastry, Set(Example("GET /pastry/{name}", "nominal", asking, Response("200", "{}"))));
+        var written = await writer.WriteAsync(Pastry, Set(Example("GET /pastry/{name}", "nominal", asking, Response("200", "{}"))), TestContext.Current.CancellationToken);
 
         Assert.Contains("      request:\n        parameters:\n          name: Eclair Cafe-2\n        headers:\n          Accept: application/json\n", written, StringComparison.Ordinal);
         Assert.True(Schema.Evaluate(JsonDocument.Parse(YamlJson.Read(written)!.ToJsonString()).RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List }).IsValid);
     }
 
     [Fact]
-    public void ABodyObservedInTrafficThatIsNotJsonIsWrittenAsTheTextItWas()
+    public async Task ABodyObservedInTrafficThatIsNotJsonIsWrittenAsTheTextItWas()
     {
-        var written = writer.Write(Pastry, Set(Example("GET /p", "nominal", Request(), new ExampleResponse("200", new Payload(new MediaType("application/json"), new ExampleValue("not json {"))))));
+        var written = await writer.WriteAsync(Pastry, Set(Example("GET /p", "nominal", Request(), new ExampleResponse("200", new Payload(new MediaType("application/json"), new ExampleValue("not json {"))))), TestContext.Current.CancellationToken);
 
         Assert.Equal("not json {", (string?)YamlJson.Read(written)!["operations"]!["GET /p"]!["nominal"]!["response"]!["body"]);
     }
 
     [Fact]
-    public void ABodyWithALoneSurrogateIsWrittenAsTheTextItWas()
+    public async Task ABodyWithALoneSurrogateIsWrittenAsTheTextItWas()
     {
-        var written = writer.Write(Pastry, Set(Example("GET /p", "nominal", Request(), Response("200", "{\"s\":\"\\ud800x\"}"))));
+        var written = await writer.WriteAsync(Pastry, Set(Example("GET /p", "nominal", Request(), Response("200", "{\"s\":\"\\ud800x\"}"))), TestContext.Current.CancellationToken);
 
         Assert.Equal("{\"s\":\"\\ud800x\"}", (string?)YamlJson.Read(written)!["operations"]!["GET /p"]!["nominal"]!["response"]!["body"]);
     }
@@ -154,25 +154,25 @@ public sealed class YamlApiExamplesWriterTests
     [InlineData("1E400", "1.0E+400")]
     [InlineData("-2.5e-3", "-2.5e-3")]
     [InlineData("1.5E3", "1.5E+3")]
-    public void AnExponentIsWrittenAsYaml11ReadsItAsANumber(string json, string yaml)
+    public async Task AnExponentIsWrittenAsYaml11ReadsItAsANumber(string json, string yaml)
     {
-        var written = writer.Write(Pastry, Set(Example("GET /p", "nominal", Request(), Response("200", "{\"num\":" + json + "}"))));
+        var written = await writer.WriteAsync(Pastry, Set(Example("GET /p", "nominal", Request(), Response("200", "{\"num\":" + json + "}"))), TestContext.Current.CancellationToken);
 
         Assert.Contains("num: " + yaml + "\n", written, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void AKeyRepeatedInABodyKeepsItsLastValue()
+    public async Task AKeyRepeatedInABodyKeepsItsLastValue()
     {
-        var written = writer.Write(Pastry, Set(Example("GET /p", "nominal", Request(), Response("200", "{\"a\":1,\"a\":2}"))));
+        var written = await writer.WriteAsync(Pastry, Set(Example("GET /p", "nominal", Request(), Response("200", "{\"a\":1,\"a\":2}"))), TestContext.Current.CancellationToken);
 
         Assert.Equal(2m, (decimal?)YamlJson.Read(written)!["operations"]!["GET /p"]!["nominal"]!["response"]!["body"]!["a"]);
     }
 
     [Fact]
-    public void AnApiWhoseNameLooksLikeAnotherTypeStaysText()
+    public async Task AnApiWhoseNameLooksLikeAnotherTypeStaysText()
     {
-        var written = writer.Write(ApiIdentity.Of("123", "true"), Set(Example("GET /p", "nominal", Request(), new ExampleResponse("200", null))));
+        var written = await writer.WriteAsync(ApiIdentity.Of("123", "true"), Set(Example("GET /p", "nominal", Request(), new ExampleResponse("200", null))), TestContext.Current.CancellationToken);
 
         var metadata = YamlJson.Read(written)!["metadata"]!;
         Assert.Equal("123", (string?)metadata["name"]);
@@ -180,9 +180,9 @@ public sealed class YamlApiExamplesWriterTests
     }
 
     [Fact]
-    public void NoExampleIsAFileWithNoOperation()
+    public async Task NoExampleIsAFileWithNoOperation()
     {
-        var written = writer.Write(Pastry, new ExampleSet([]));
+        var written = await writer.WriteAsync(Pastry, new ExampleSet([]), TestContext.Current.CancellationToken);
 
         Assert.Empty(YamlJson.Read(written)!["operations"]!.AsObject());
     }

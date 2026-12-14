@@ -29,28 +29,6 @@ public sealed class FileSummedTrafficCounts : ISummedTrafficCountsGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public SummedTrafficCounts? Read(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        var file = FileOf(teamSpaceId);
-        StoreFiles.RefuseLinks(file);
-        if (!File.Exists(file))
-        {
-            return null;
-        }
-
-        try
-        {
-            return Parsed(File.ReadAllBytes(file));
-        }
-        catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
-        {
-            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
-            skipped($"Ignored the unreadable traffic counts {file}: {unreadable.Message}");
-            return null;
-        }
-    }
-
     public async ValueTask<SummedTrafficCounts?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -70,25 +48,6 @@ public sealed class FileSummedTrafficCounts : ISummedTrafficCountsGateway
             // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
             skipped($"Ignored the unreadable traffic counts {file}: {unreadable.Message}");
             return null;
-        }
-    }
-
-    public void Write(TeamSpaceId teamSpaceId, SummedTrafficCounts counts)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(counts);
-        var file = FileOf(teamSpaceId);
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        var gate = StoreFiles.InProcess(file);
-        gate.Wait();
-        try
-        {
-            StoreFiles.RefuseLinks(file);
-            StoreFiles.Replace(file, Document(counts));
-        }
-        finally
-        {
-            gate.Release();
         }
     }
 

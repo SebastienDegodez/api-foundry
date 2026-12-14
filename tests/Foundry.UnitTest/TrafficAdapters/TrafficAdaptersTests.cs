@@ -62,15 +62,15 @@ public sealed class TrafficAdaptersTests : IDisposable
     }
 
     [Fact]
-    public void AMicrocksServiceIsTestedFromTheConsoleFoundryRunsBeside()
+    public async Task AMicrocksServiceIsTestedFromTheConsoleFoundryRunsBeside()
     {
         var service = new MicrocksService("order-api:1.3", new Uri("/tests/create?service=order-api%3A1.3", UriKind.Relative));
 
         Assert.Equal("https://microcks.example.com/tests/create?service=order-api%3A1.3",
-            new MicrocksConsoleServices(new HeldServices(service), "https://microcks.example.com//").ServiceOf(ApiIdentity.Of("order-api", "1.3"))!.TestLauncher.ToString());
+            (await new MicrocksConsoleServices(new HeldServices(service), "https://microcks.example.com//").ServiceOfAsync(ApiIdentity.Of("order-api", "1.3"), TestContext.Current.CancellationToken))!.TestLauncher.ToString());
         Assert.Equal("/tests/create?service=order-api%3A1.3",
-            new MicrocksConsoleServices(new HeldServices(service), null).ServiceOf(ApiIdentity.Of("order-api", "1.3"))!.TestLauncher.ToString());
-        Assert.Null(new MicrocksConsoleServices(new HeldServices(null), "https://microcks.example.com").ServiceOf(ApiIdentity.Of("order-api", "1.3")));
+            (await new MicrocksConsoleServices(new HeldServices(service), null).ServiceOfAsync(ApiIdentity.Of("order-api", "1.3"), TestContext.Current.CancellationToken))!.TestLauncher.ToString());
+        Assert.Null(await new MicrocksConsoleServices(new HeldServices(null), "https://microcks.example.com").ServiceOfAsync(ApiIdentity.Of("order-api", "1.3"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -102,18 +102,17 @@ public sealed class TrafficAdaptersTests : IDisposable
             ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
         public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
         public ValueTask<MicrocksService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
             ValueTask.FromResult<MicrocksService?>(ServiceOf(api));
 
         /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
-        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 
         public IReadOnlyList<ImportedApi> ImportedApis() => [];
 
         public ContractDocument? ContractOf(ApiIdentity api) => null;
 
-        public MicrocksService? ServiceOf(ApiIdentity api) => service;
+        private MicrocksService? ServiceOf(ApiIdentity api) => service;
     }
 }

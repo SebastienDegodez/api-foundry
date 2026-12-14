@@ -403,6 +403,48 @@ public sealed class ProposalTests
     }
 
     [Fact]
+    public void ApprovesTheNamedCandidateWithTheReportMadeForThatVeryInstance()
+    {
+        Aggregate proposal = Submit(Pending(ReadPastry));
+        proposal.Decide(ReadPastry, ByClaire);
+        DeliveryCandidate candidate = proposal.ApprovalCandidate(KeepFiles, PullRequestWriter);
+        proposal.Approve(candidate, AllPassed.Check(candidate));
+        Assert.True(proposal.IsApproved());
+        Assert.Equal(candidate.Content, proposal.ApprovedSnapshot().Content);
+    }
+
+    [Fact]
+    public void RefusesTheReportOfAnotherCandidateInstanceEvenWhenItIsEqual()
+    {
+        Aggregate proposal = Submit(Pending(ReadPastry));
+        proposal.Decide(ReadPastry, ByClaire);
+        DeliveryCandidate candidate = proposal.ApprovalCandidate(KeepFiles, PullRequestWriter);
+        DeliveryCandidate equalOther = proposal.ApprovalCandidate(KeepFiles, PullRequestWriter);
+        Assert.Equal(candidate, equalOther);
+        Assert.Throws<ArgumentException>(() => proposal.Approve(candidate, AllPassed.Check(equalOther)));
+        Assert.False(proposal.IsApproved());
+    }
+
+    [Fact]
+    public void RefusesToNameAnApprovalCandidateWhileAnItemAwaitsADecision()
+    {
+        Aggregate proposal = Submit(Pending(ReadPastry));
+        Assert.Throws<ApprovalRefusedException>(() => proposal.ApprovalCandidate(KeepFiles, PullRequestWriter));
+    }
+
+    [Fact]
+    public void RefusesToApproveWithAReportThatBlocks()
+    {
+        Aggregate proposal = Submit(Pending(ReadPastry));
+        proposal.Decide(ReadPastry, ByClaire);
+        DeliveryCandidate candidate = proposal.ApprovalCandidate(KeepFiles, PullRequestWriter);
+        CheckReport blocked = Failing(DeliveryCheck.ApiExamplesValid,
+            new CheckFinding(FindingReason.UnknownProperty, "examples/x.yaml", "comment")).Check(candidate);
+        Assert.Throws<DeliveryBlockedException>(() => proposal.Approve(candidate, blocked));
+        Assert.False(proposal.IsApproved());
+    }
+
+    [Fact]
     public void TellsTheSeverityOfEachChange()
     {
         Aggregate proposal = Submit(ReviewItem.Pending(ReadPastry, new Provenance("nominal"), Severity.Breaking),

@@ -24,6 +24,12 @@ internal sealed class Approval
         snapshot = new ApprovedSnapshot(candidate.Content);
     }
 
+    internal void Approve(DeliveryCandidate candidate, CheckReport report)
+    {
+        report.RequireDeliverable(candidate);
+        snapshot = new ApprovedSnapshot(candidate.Content);
+    }
+
     internal DeliveryCandidate Candidate(IRejectionFilter filter, IReadOnlyList<ReviewItemKey> rejected,
         Func<PullRequestText> generated)
     {

@@ -9,10 +9,10 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class ReportValueNotesUseCase(IProposalRepository proposals)
 {
-    public ValueNotesReportViewModel Handle(ReportValueNotesQuery query)
+    public async ValueTask<ValueNotesReportViewModel> HandleAsync(ReportValueNotesQuery query, CancellationToken cancellationToken)
     {
         var notes = new NotesOfLeavingItems();
-        (proposals.Find(query.ProposalId, query.TeamSpaceId) ?? throw new ProposalNotFoundException(query.ProposalId)).DescribeTo(notes);
+        (await proposals.FindAsync(query.ProposalId, query.TeamSpaceId, cancellationToken) ?? throw new ProposalNotFoundException(query.ProposalId)).DescribeTo(notes);
         return new ValueNotesReportViewModel(notes.Lines.ToValueList());
     }
 

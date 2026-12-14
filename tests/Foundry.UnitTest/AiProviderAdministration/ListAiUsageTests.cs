@@ -163,7 +163,7 @@ public sealed class ListAiUsageTests
     /// </summary>
     private sealed record Endless(int Calls) : IAiUsageJournalGateway
     {
-        public bool Record(TeamSpaceId teamSpaceId, AiCalled call) => throw new NotSupportedException("read only");
+        private bool Record(TeamSpaceId teamSpaceId, AiCalled call) => throw new NotSupportedException("read only");
 
         public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader)
         {
@@ -210,7 +210,7 @@ public sealed class ListAiUsageTests
             entries.Add(Entry(teamSpaceId, at, provider, input));
         }
 
-        public bool Record(TeamSpaceId teamSpaceId, AiCalled call) => throw new NotSupportedException("read only");
+        private bool Record(TeamSpaceId teamSpaceId, AiCalled call) => throw new NotSupportedException("read only");
 
         public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader)
         {

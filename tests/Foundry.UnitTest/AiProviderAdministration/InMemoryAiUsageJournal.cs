@@ -19,7 +19,7 @@ internal sealed class InMemoryAiUsageJournal : IAiUsageJournalGateway
     /// <summary>From now on, this team space's journal keeps nothing.</summary>
     public void Refuses(TeamSpaceId teamSpaceId) => refusing.Add(teamSpaceId);
 
-    public bool Record(TeamSpaceId teamSpaceId, AiCalled call)
+    private bool Record(TeamSpaceId teamSpaceId, AiCalled call)
     {
         if (refusing.Contains(teamSpaceId))
         {

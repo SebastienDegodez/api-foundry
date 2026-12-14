@@ -14,10 +14,10 @@ public sealed class TeamWorkflowInputsAsyncTests
         var token = TestContext.Current.CancellationToken;
         var team = TeamInputs.Of(Orders, new ClaireLinks(Orders), new InMemoryTeamFolder(), new PaymentsTraffic());
 
-        Assert.Equal(team.DeclaredLinks(Orders), await team.DeclaredLinksAsync(Orders, token));
-        Assert.Equal(team.DeclaredTransitions(Orders), await team.DeclaredTransitionsAsync(Orders, token));
-        Assert.Equal(team.DisabledAlgorithms(Orders).Names, (await team.DisabledAlgorithmsAsync(Orders, token)).Names);
-        Assert.Equal(team.StepPatterns(Orders), await team.StepPatternsAsync(Orders, token));
-        Assert.Equal(team.Exchanges(Orders), await team.ExchangesAsync(Orders, token));
+        Assert.Equal(await team.DeclaredLinksAsync(Orders, TestContext.Current.CancellationToken), await team.DeclaredLinksAsync(Orders, token));
+        Assert.Equal(await team.DeclaredTransitionsAsync(Orders, TestContext.Current.CancellationToken), await team.DeclaredTransitionsAsync(Orders, token));
+        Assert.Equal((await team.DisabledAlgorithmsAsync(Orders, TestContext.Current.CancellationToken)).Names, (await team.DisabledAlgorithmsAsync(Orders, token)).Names);
+        Assert.Equal(await team.StepPatternsAsync(Orders, TestContext.Current.CancellationToken), await team.StepPatternsAsync(Orders, token));
+        Assert.Equal(await team.ExchangesAsync(Orders, TestContext.Current.CancellationToken), await team.ExchangesAsync(Orders, token));
     }
 }

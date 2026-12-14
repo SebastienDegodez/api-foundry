@@ -32,7 +32,7 @@ internal sealed class InMemoryContracts :
         ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
     public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
     private readonly OrderedDictionary<ApiIdentity, ContractDocument> imported = [];
     private readonly OrderedDictionary<ContractLocation, ContractDocument> files = [];
@@ -62,7 +62,6 @@ internal sealed class InMemoryContracts :
     public void ImportFrom(ApiIdentity api, RepositoryName repository) => importers[api] = repository;
 
     /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
-    public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 
     public IReadOnlyList<ImportedApi> ImportedApis() => microcksDown
         ? throw new MicrocksUnavailableException()

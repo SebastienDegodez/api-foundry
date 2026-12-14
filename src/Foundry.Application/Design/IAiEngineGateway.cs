@@ -9,8 +9,6 @@ public interface IAiEngineGateway
 {
     IReadOnlyList<EnabledEngine> Enabled();
 
-    AiAnswer? Fill(AiQuestion question);
-
-    /// <summary>The async twin of <see cref="Fill"/>: the same answer, asked without blocking; cancelled by the caller's token.</summary>
+    /// <summary>The same answer, asked without blocking; cancelled by the caller's token.</summary>
     ValueTask<AiAnswer?> FillAsync(AiQuestion question, CancellationToken cancellationToken);
 }

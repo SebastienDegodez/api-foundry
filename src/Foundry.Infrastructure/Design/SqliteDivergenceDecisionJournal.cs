@@ -39,24 +39,6 @@ public sealed class SqliteDivergenceDecisionJournal : IDivergenceDecisionJournal
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public bool Record(TeamSpaceId teamSpaceId, DivergenceDecided decided, int limit, Func<IReadOnlyList<DivergenceDecided>, bool> admits)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(decided);
-        ArgumentNullException.ThrowIfNull(admits);
-        var line = DivergenceLine.Of(decided);
-        using var connection = database.Open();
-        using var transaction = connection.BeginTransaction();
-        if (!admits(Decided(connection.Query<DivergenceRow>(DecisionsQuery, new { team = teamSpaceId.Value }, transaction), limit)))
-        {
-            return false;
-        }
-
-        SqliteStateDatabase.Write(transaction, InsertQuery, Parameters(teamSpaceId, line));
-        transaction.Commit();
-        return true;
-    }
-
     public async ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, DivergenceDecided decided, int limit, Func<IReadOnlyList<DivergenceDecided>, bool> admits, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);

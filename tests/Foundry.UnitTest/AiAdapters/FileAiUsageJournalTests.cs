@@ -35,11 +35,11 @@ public sealed class FileAiUsageJournalTests : IDisposable
     }
 
     [Fact]
-    public void KeepsEachCallOfATeamSpaceInItsOwnFileStampedWhenKept()
+    public async Task KeepsEachCallOfATeamSpaceInItsOwnFileStampedWhenKept()
     {
         var journal = Journal();
 
-        Assert.True(journal.Record(Payments, Call));
+        Assert.True(await journal.RecordAsync(Payments, Call, TestContext.Current.CancellationToken));
 
         Assert.Equal([new AiCallEntry(Payments, Now, Call)], Calls(journal, Payments));
         Assert.Equal("0.64", Calls(journal, Payments)[0].Call.Score.Text());
@@ -49,11 +49,11 @@ public sealed class FileAiUsageJournalTests : IDisposable
     }
 
     [Fact]
-    public void KeepsTheCallsInTheOrderTheyWereKeptWithTheirTimes()
+    public async Task KeepsTheCallsInTheOrderTheyWereKeptWithTheirTimes()
     {
-        Journal(Now.AddSeconds(-10)).Record(Payments, Call with { Model = "first" });
-        Journal(Now).Record(Payments, Call with { Model = "second" });
-        Journal(Now.AddSeconds(5)).Record(Payments, Call with { Model = "third" });
+        await Journal(Now.AddSeconds(-10)).RecordAsync(Payments, Call with { Model = "first" }, TestContext.Current.CancellationToken);
+        await Journal(Now).RecordAsync(Payments, Call with { Model = "second" }, TestContext.Current.CancellationToken);
+        await Journal(Now.AddSeconds(5)).RecordAsync(Payments, Call with { Model = "third" }, TestContext.Current.CancellationToken);
 
         var read = Calls(Journal(), Payments);
 
@@ -62,30 +62,30 @@ public sealed class FileAiUsageJournalTests : IDisposable
     }
 
     [Fact]
-    public void ATeamSpaceReadsOnlyItsOwnJournal()
+    public async Task ATeamSpaceReadsOnlyItsOwnJournal()
     {
         var journal = Journal();
-        journal.Record(Claims, Call with { Model = "claims" });
+        await journal.RecordAsync(Claims, Call with { Model = "claims" }, TestContext.Current.CancellationToken);
 
         Assert.Empty(Calls(journal, Payments));
         Assert.Equal(["claims"], Calls(journal, Claims).Select(entry => entry.Call.Model));
     }
 
     [Fact]
-    public void ReadsTheCallsAgainAfterARestartAndSkipsAnUnreadableLine()
+    public async Task ReadsTheCallsAgainAfterARestartAndSkipsAnUnreadableLine()
     {
-        Journal().Record(Payments, Call);
+        await Journal().RecordAsync(Payments, Call, TestContext.Current.CancellationToken);
         File.AppendAllText(FileOf(Payments), "{torn", Encoding.UTF8);
-        Journal().Record(Payments, Call);
+        await Journal().RecordAsync(Payments, Call, TestContext.Current.CancellationToken);
 
         Assert.Equal(2, Calls(Journal(), Payments).Count);
         Assert.Contains(skipped, message => message.Contains("unreadable line", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void KeepsWhyACallWasMadeAndReadsALineWithoutReasonAsACallAboutUnwrittenGaps()
+    public async Task KeepsWhyACallWasMadeAndReadsALineWithoutReasonAsACallAboutUnwrittenGaps()
     {
-        Journal().Record(Payments, Call with { Reason = AiCallReason.RequestedRegeneration });
+        await Journal().RecordAsync(Payments, Call with { Reason = AiCallReason.RequestedRegeneration }, TestContext.Current.CancellationToken);
         File.AppendAllText(
             FileOf(Payments),
             "{\"at\":\"2026-12-04T09:00:00Z\",\"provider\":\"openai\",\"model\":\"gpt-4o-mini\",\"skill\":\"gap-filling\",\"input\":\"x\",\"accepted\":1,\"asked\":1}\n",
@@ -102,11 +102,11 @@ public sealed class FileAiUsageJournalTests : IDisposable
                 .Call.Skill);
 
     [Fact]
-    public void CutsTheInputModelAndSkillToTheirBound()
+    public async Task CutsTheInputModelAndSkillToTheirBound()
     {
         var journal = Journal();
 
-        journal.Record(Payments, new AiCalled(new AiProvider("openai"), new string('m', 100), new string('s', 600), new string('i', 3000), new AiScore(0, 1)));
+        await journal.RecordAsync(Payments, new AiCalled(new AiProvider("openai"), new string('m', 100), new string('s', 600), new string('i', 3000), new AiScore(0, 1)), TestContext.Current.CancellationToken);
 
         var kept = Calls(journal, Payments)[0].Call;
         Assert.Equal(FileAiUsageJournal.LongestName, kept.Model.Length);
@@ -115,12 +115,12 @@ public sealed class FileAiUsageJournalTests : IDisposable
     }
 
     [Fact]
-    public void NeverTearsACharacterAtTheBoundNorWritesALoneSurrogate()
+    public async Task NeverTearsACharacterAtTheBoundNorWritesALoneSurrogate()
     {
         var journal = Journal();
         var emoji = "\U0001F370";
 
-        Assert.True(journal.Record(Payments, Call with { Model = new string('m', 63) + emoji, Input = "\uD83C lone" }));
+        Assert.True(await journal.RecordAsync(Payments, Call with { Model = new string('m', 63) + emoji, Input = "\uD83C lone" }, TestContext.Current.CancellationToken));
 
         var kept = Calls(journal, Payments)[0].Call;
         Assert.Equal(new string('m', 63), kept.Model);
@@ -128,18 +128,18 @@ public sealed class FileAiUsageJournalTests : IDisposable
     }
 
     [Fact]
-    public void AFullFileBecomesThePreviousOneAndBothAreRead()
+    public async Task AFullFileBecomesThePreviousOneAndBothAreRead()
     {
         var journal = Journal();
         foreach (var _ in Enumerable.Range(0, 1001))
         {
-            journal.Record(Payments, Call);
+            await journal.RecordAsync(Payments, Call, TestContext.Current.CancellationToken);
         }
 
         Assert.Equal(1001, Calls(journal, Payments).Count);
 
         File.AppendAllText(FileOf(Payments), new string(' ', (int)FileAiUsageJournal.LargestFile) + "\n", Encoding.UTF8);
-        journal.Record(Payments, Call);
+        await journal.RecordAsync(Payments, Call, TestContext.Current.CancellationToken);
 
         Assert.True(new FileInfo(FileOf(Payments)).Length < 1024, "the full file was not set aside: " + new FileInfo(FileOf(Payments)).Length);
         Assert.True(new FileInfo(FileOf(Payments, "ai-calls.previous.jsonl")).Length > FileAiUsageJournal.LargestFile);
@@ -148,10 +148,10 @@ public sealed class FileAiUsageJournalTests : IDisposable
     }
 
     [Fact]
-    public void GivesOnlyTheCallsKeptSinceTheTimeAskedWithoutParsingTheOthers()
+    public async Task GivesOnlyTheCallsKeptSinceTheTimeAskedWithoutParsingTheOthers()
     {
-        Journal(Now.AddSeconds(-60)).Record(Payments, Call);
-        Journal().Record(Payments, Call);
+        await Journal(Now.AddSeconds(-60)).RecordAsync(Payments, Call, TestContext.Current.CancellationToken);
+        await Journal().RecordAsync(Payments, Call, TestContext.Current.CancellationToken);
 
         Assert.Equal([new AiCallEntry(Payments, Now, Call)], Calls(Journal(), Payments, Now));
         Assert.True(FileAiUsageJournal.KeptBefore("{\"at\":\"2026-12-04T08:59:00Z\",\"provider\":\"openai\"}", Now));
@@ -162,9 +162,9 @@ public sealed class FileAiUsageJournalTests : IDisposable
     }
 
     [Fact]
-    public void DoesNotOpenAPreviousFileLastWrittenBeforeTheTimeAsked()
+    public async Task DoesNotOpenAPreviousFileLastWrittenBeforeTheTimeAsked()
     {
-        Journal().Record(Payments, Call);
+        await Journal().RecordAsync(Payments, Call, TestContext.Current.CancellationToken);
         var previous = FileOf(Payments, "ai-calls.previous.jsonl");
         File.Copy(FileOf(Payments), previous);
         File.SetLastWriteTimeUtc(previous, Now.UtcDateTime.AddSeconds(-1));
@@ -177,20 +177,20 @@ public sealed class FileAiUsageJournalTests : IDisposable
     }
 
     [Fact]
-    public void ALineBeyondItsBoundIsNoCallAndTheNextOnesAreRead()
+    public async Task ALineBeyondItsBoundIsNoCallAndTheNextOnesAreRead()
     {
-        Journal().Record(Payments, Call);
+        await Journal().RecordAsync(Payments, Call, TestContext.Current.CancellationToken);
         File.AppendAllText(FileOf(Payments), "{\"at\":\"2026-12-04T09:00:00Z\",\"input\":\"" + new string('x', FileAiUsageJournal.LongestLine) + "\"}\n", Encoding.UTF8);
-        Journal().Record(Payments, Call);
+        await Journal().RecordAsync(Payments, Call, TestContext.Current.CancellationToken);
 
         Assert.Equal(2, Calls(Journal(), Payments).Count);
         Assert.Contains(skipped, message => message.Contains("beyond", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void AFinalLineBeyondItsBoundWithoutEndOfLineIsReportedToo()
+    public async Task AFinalLineBeyondItsBoundWithoutEndOfLineIsReportedToo()
     {
-        Journal().Record(Payments, Call);
+        await Journal().RecordAsync(Payments, Call, TestContext.Current.CancellationToken);
         File.AppendAllText(FileOf(Payments), "{\"at\":\"2026-12-04T09:00:00Z\",\"input\":\"" + new string('x', FileAiUsageJournal.LongestLine), Encoding.UTF8);
 
         Assert.Single(Calls(Journal(), Payments));
@@ -198,13 +198,13 @@ public sealed class FileAiUsageJournalTests : IDisposable
     }
 
     [Fact]
-    public void ACallThatCannotBeAppendedIsAnsweredFalseNeverAnError()
+    public async Task ACallThatCannotBeAppendedIsAnsweredFalseNeverAnError()
     {
         var notADirectory = Path.Combine(directory, "file");
         File.WriteAllText(notADirectory, "");
 
-        Assert.False(new FileAiUsageJournal(notADirectory).Record(Payments, Call));
-        Assert.True(Journal().Record(Payments, Call));
+        Assert.False(await new FileAiUsageJournal(notADirectory).RecordAsync(Payments, Call, TestContext.Current.CancellationToken));
+        Assert.True(await Journal().RecordAsync(Payments, Call, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -216,7 +216,7 @@ public sealed class FileAiUsageJournalTests : IDisposable
     }
 
     [Fact]
-    public void AJournalLinkedElsewhereIsNeitherWrittenNorRead()
+    public async Task AJournalLinkedElsewhereIsNeitherWrittenNorRead()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Symbolic links need a privilege on Windows");
         var elsewhere = Directory.CreateTempSubdirectory("foundry-ai-usage-elsewhere-").FullName;
@@ -225,7 +225,7 @@ public sealed class FileAiUsageJournalTests : IDisposable
             File.WriteAllText(Path.Combine(elsewhere, "ai-calls.jsonl"), "{\"at\":\"2026-12-04T09:00:00Z\",\"provider\":\"openai\"}\n");
             Directory.CreateSymbolicLink(Path.Combine(directory, Payments.Value), elsewhere);
 
-            Assert.False(Journal().Record(Payments, Call));
+            Assert.False(await Journal().RecordAsync(Payments, Call, TestContext.Current.CancellationToken));
             Assert.False(Journal().Read(Payments, DateTimeOffset.MinValue, _ => { }));
             Assert.Equal("{\"at\":\"2026-12-04T09:00:00Z\",\"provider\":\"openai\"}\n", File.ReadAllText(Path.Combine(elsewhere, "ai-calls.jsonl")));
         }
@@ -243,7 +243,7 @@ public sealed class FileAiUsageJournalTests : IDisposable
         for (var call = 0; call < 200; call++)
         {
             var space = call % 2 == 0 ? Payments : Claims;
-            done.Add(Task.Run(() => journal.Record(space, Call), TestContext.Current.CancellationToken));
+            done.Add(Task.Run(async () => await journal.RecordAsync(space, Call, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken));
             done.Add(Task.Run(() => journal.Read(space, DateTimeOffset.MinValue, _ => { }), TestContext.Current.CancellationToken));
         }
 
@@ -253,12 +253,12 @@ public sealed class FileAiUsageJournalTests : IDisposable
     }
 
     [Fact]
-    public void ListsOnlyTheFoldersOfTeamSpacesHoldingAJournal()
+    public async Task ListsOnlyTheFoldersOfTeamSpacesHoldingAJournal()
     {
         Directory.CreateDirectory(Path.Combine(directory, "Not A Space"));
         Directory.CreateDirectory(Path.Combine(directory, "orders-team"));
         File.WriteAllText(Path.Combine(directory, "orders-team", "decisions.jsonl"), "{}\n");
-        Journal().Record(Claims, Call);
+        await Journal().RecordAsync(Claims, Call, TestContext.Current.CancellationToken);
 
         Assert.Equal([Claims], Journal().TeamSpaces());
         Assert.Empty(new FileAiUsageJournal(Path.Combine(directory, "absent")).TeamSpaces());

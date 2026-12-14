@@ -73,15 +73,15 @@ public sealed partial class StateStorageSteps
     }
 
     [Given(Prefix + "le chemin (\\S+) confirmé par (\\S+) le " + Date + " à " + Time + " et (\\S+) corrigé en (\\S+) par (\\S+) le " + Date + " à " + Time + "$")]
-    public void TheSamePathDecisions(string teamSpace, string fileMode, string sqliteMode, string confirmed, string confirmer, string confirmedDate,
+    public async Task TheSamePathDecisions(string teamSpace, string fileMode, string sqliteMode, string confirmed, string confirmer, string confirmedDate,
         string confirmedTime, string proposed, string corrected, string corrector, string correctedDate, string correctedTime)
     {
         foreach (var stores in BothModes(teamSpace, fileMode, sqliteMode))
         {
-            stores.PathDecisions.Record(team, new PathPatternDecided(new PathConfirmation(Pattern(confirmed)),
-                new PathDecisionStamp(new Decider(confirmer), At(confirmedDate, confirmedTime))));
-            stores.PathDecisions.Record(team, new PathPatternDecided(new PathCorrection(Pattern(proposed), Pattern(corrected)),
-                new PathDecisionStamp(new Decider(corrector), At(correctedDate, correctedTime))));
+            await stores.PathDecisions.RecordAsync(team, new PathPatternDecided(new PathConfirmation(Pattern(confirmed)),
+                new PathDecisionStamp(new Decider(confirmer), At(confirmedDate, confirmedTime))), TestContext.Current.CancellationToken);
+            await stores.PathDecisions.RecordAsync(team, new PathPatternDecided(new PathCorrection(Pattern(proposed), Pattern(corrected)),
+                new PathDecisionStamp(new Decider(corrector), At(correctedDate, correctedTime))), TestContext.Current.CancellationToken);
         }
     }
 

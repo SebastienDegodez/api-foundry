@@ -36,7 +36,7 @@ internal sealed class OwnershipSources :
         ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
     public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
     private readonly Dictionary<ApiIdentity, ImportedApi> imported = [];
     private readonly List<TeamBinding> bindings = [];
@@ -56,7 +56,6 @@ internal sealed class OwnershipSources :
         string.IsNullOrWhiteSpace(named) ? null : new RepositoryName(Forge.GitHub, named);
 
     /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
-    public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 
     public IReadOnlyList<ImportedApi> ImportedApis() => [.. imported.Values];
 

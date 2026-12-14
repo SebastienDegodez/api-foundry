@@ -50,7 +50,7 @@ internal sealed class SimulatedAiEngine : IAiEngineGateway
 
     public ValueTask<AiAnswer?> FillAsync(AiQuestion question, CancellationToken cancellationToken) => ValueTask.FromResult(Fill(question));
 
-    public AiAnswer? Fill(AiQuestion question)
+    private AiAnswer? Fill(AiQuestion question)
     {
         asked.Add(question);
         var engine = engines.FirstOrDefault(candidate => candidate.Provider.Equals(question.Provider) && !silent.Contains(candidate.Provider));

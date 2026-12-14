@@ -155,12 +155,12 @@ public sealed class DeliveryPreviewSteps
     }
 
     [Then(@"^le contrôle en échec « ([^»]+) » est nommé avec la propriété fautive « ([^»]+) »$")]
-    public void TheFailedCheckIsNamedWithTheProperty(string check, string property)
+    public async Task TheFailedCheckIsNamedWithTheProperty(string check, string property)
     {
         Assert.NotNull(refusal);
         Assert.Equal([Checks[check]], refusal.Failed().Select(result => result.Check));
         Assert.Equal([property], refusal.Failed()[0].Findings.Select(finding => finding.Detail()));
-        var verdict = checkDelivery.Handle(new CheckDeliveryQuery(Proposal.Value, Payments));
+        var verdict = await checkDelivery.HandleAsync(new CheckDeliveryQuery(Proposal.Value, Payments), TestContext.Current.CancellationToken);
         var failed = verdict.Checks.Where(result => result.Outcome == "failed").ToList();
         Assert.Equal([Checks[check].Code()], failed.Select(result => result.Check));
         Assert.Equal([new CheckIssue("UnknownProperty", ExamplesFile, property)], failed[0].Findings);
@@ -169,7 +169,7 @@ public sealed class DeliveryPreviewSteps
     [Then("la livraison est bloquée")]
     public async Task TheDeliveryIsBlocked()
     {
-        Assert.False(checkDelivery.Handle(new CheckDeliveryQuery(Proposal.Value, Payments)).Deliverable);
+        Assert.False((await checkDelivery.HandleAsync(new CheckDeliveryQuery(Proposal.Value, Payments), TestContext.Current.CancellationToken)).Deliverable);
         Assert.False((await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken)).Approved);
         await Assert.ThrowsAsync<ArchiveUnavailableException>(() => downloadArchive.HandleAsync(new DownloadExamplesArchiveQuery(Proposal, Payments), TestContext.Current.CancellationToken).AsTask());
         Assert.Empty(packed);

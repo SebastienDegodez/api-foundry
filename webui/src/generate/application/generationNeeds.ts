@@ -29,76 +29,26 @@ export function needRows(label: Label) {
   }));
 }
 
-// Protocol chip (named as Microcks types its services), contract, from
-// contract, from traffic, workflows, phase. « yes » cells may carry a detail.
+// What Foundry builds for each protocol the catalogue lists (E1.11, FR-101), named as Microcks types its services: chip
+// colour, contract, from contract, from traffic, whether it chains the operations into a workflow. Foundry reads
+// OpenAPI 3.x contracts only, so only REST says yes; the others say why not.
 type Capacity = [string, string?];
-type Protocol = {
-  protocol: string; tone: string; contract: string; fromContract: Capacity; fromTraffic: Capacity;
-  workflows: string; phase: string;
+type Protocol = { tone: string; contract: string; fromContract: Capacity; fromTraffic: Capacity; workflow: boolean };
+
+const PROTOCOLS: Record<string, Protocol> = {
+  REST: { tone: 'rest', contract: 'OpenAPI 3.x', fromContract: ['yes'], fromTraffic: ['yes', 'restBodies'], workflow: true },
+  GRAPHQL: { tone: 'graphql', contract: 'graphqlSchema', fromContract: ['no', 'openApiOnly'], fromTraffic: ['no', 'openApiOnly'], workflow: false },
+  EVENT: { tone: 'event', contract: 'AsyncAPI 2 / 3', fromContract: ['no', 'openApiOnly'], fromTraffic: ['setAside'], workflow: false }
 };
 
-export const PROTOCOLS: Protocol[] = [
-  { protocol: 'REST', tone: 'rest', contract: 'OpenAPI 3.x', fromContract: ['yes'],
-    fromTraffic: ['yes', 'restBodies'], workflows: 'Arazzo', phase: 'T1' },
-  { protocol: 'GRAPHQL', tone: 'graphql', contract: 'graphqlSchema', fromContract: ['yes'],
-    fromTraffic: ['yes', 'graphqlBodies'], workflows: '', phase: 'T2' },
-  { protocol: 'EVENT', tone: 'event', contract: 'AsyncAPI 2 / 3',
-    fromContract: ['yes', 'eventMessage'], fromTraffic: ['setAside'], workflows: '', phase: 'T2' },
-  { protocol: 'GRPC', tone: 'grpc', contract: 'Protobuf', fromContract: ['yes'],
-    fromTraffic: ['setAside'], workflows: '', phase: 'T2' },
-  { protocol: 'A2A', tone: 'a2a', contract: 'Agent Card', fromContract: ['toDesign'],
-    fromTraffic: ['toDesign'], workflows: '', phase: 'later' }
-];
+const ORDER = Object.keys(PROTOCOLS);
 
-// The APIs of each protocol come from the catalogue of the portal (FR-101), which reads every page of Microcks's
-// services; the table shows them a page at a time, so a Microcks of hundreds of APIs keeps the row readable.
+// The table holds one row per API the catalogue of the portal lists (FR-101), which reads every page of Microcks's
+// services; it shows them five at a time, so a Microcks of hundreds of APIs keeps the table readable.
 export const PROTOCOL_PAGE_SIZE = 5;
-
-// The protocols the catalogue lists (FR-101): Foundry does not read the gRPC nor the A2A APIs of Microcks yet.
-const LISTED = new Set(['REST', 'GRAPHQL', 'EVENT']);
 
 // The catalogue as the Generate screen asked it: still asked, refused, or answered.
 export type CatalogueReading = { state: 'reading' } | { state: 'unread' } | { state: 'read'; catalogue: Catalogue };
-
-// The page of each protocol the person turned to, by protocol; the first page when none.
-export type ProtocolPages = Record<string, number>;
-
-const NO_PAGE = { paged: false, page: 0, pages: 1, previous: false, next: false, range: '' };
-
-function apisOf(label: Label, protocol: string, reading: CatalogueReading, pages: ProtocolPages) {
-  const status = (key: string) => ({ names: [] as string[], status: label(`ui.generate.protocols.apis.${key}`), ...NO_PAGE });
-  if (!LISTED.has(protocol)) {
-    return status('notListed');
-  }
-  if (reading.state !== 'read') {
-    return status(reading.state);
-  }
-  if (!reading.catalogue.verifiedAt) {
-    return status('notYet');
-  }
-  // An API seen only in the traffic has no contract in Microcks: it is not one of its APIs.
-  const names = reading.catalogue.apis
-    .filter(api => api.protocol === protocol && !api.proposedContract)
-    .map(api => `${api.name} ${api.version}`)
-    .sort((one, other) => one.localeCompare(other));
-  if (names.length === 0) {
-    return status('none');
-  }
-  const count = Math.ceil(names.length / PROTOCOL_PAGE_SIZE);
-  const page = Math.min(Math.max(pages[protocol] ?? 0, 0), count - 1);
-  const first = page * PROTOCOL_PAGE_SIZE;
-  const shown = names.slice(first, first + PROTOCOL_PAGE_SIZE);
-  return {
-    names: shown,
-    status: '',
-    paged: count > 1,
-    page,
-    pages: count,
-    previous: page > 0,
-    next: page < count - 1,
-    range: label('ui.generate.protocols.apis.range', first + 1, first + shown.length, names.length)
-  };
-}
 
 const TRANSLATED = new Set(['graphqlSchema']);
 
@@ -110,15 +60,50 @@ function capacity(label: Label, [verdict, detail]: Capacity) {
   };
 }
 
-export function protocolRows(label: Label, reading: CatalogueReading, pages: ProtocolPages) {
-  return PROTOCOLS.map(row => ({
-    ...row,
-    apis: apisOf(label, row.protocol, reading, pages),
-    contract: TRANSLATED.has(row.contract) ? label(`ui.generate.protocols.${row.contract}`) : row.contract,
-    fromContract: capacity(label, row.fromContract),
-    fromTraffic: capacity(label, row.fromTraffic),
-    workflows: row.workflows || '—',
-    phase: row.phase === 'later' ? label('ui.generate.protocols.later') : row.phase,
-    later: row.phase === 'later'
-  }));
+const EMPTY = { rows: [], paged: false, page: 0, pages: 1, previous: false, next: false, range: '' };
+
+// Each API of Microcks on its own row with its protocol and what Foundry builds for it, REST first, then by name; a
+// protocol no API uses shows no row. An API seen only in the traffic has no contract in Microcks: it is left out.
+export function protocolTable(label: Label, reading: CatalogueReading, requested: number) {
+  const status = (key: string) => ({ ...EMPTY, status: label(`ui.generate.protocols.apis.${key}`) });
+  if (reading.state !== 'read') {
+    return status(reading.state);
+  }
+  if (!reading.catalogue.verifiedAt) {
+    return status('notYet');
+  }
+  const apis = reading.catalogue.apis
+    .filter(api => api.protocol in PROTOCOLS && !api.proposedContract)
+    .sort((one, other) => ORDER.indexOf(one.protocol) - ORDER.indexOf(other.protocol)
+      || `${one.name} ${one.version}`.localeCompare(`${other.name} ${other.version}`));
+  if (apis.length === 0) {
+    return status('none');
+  }
+  const pages = Math.ceil(apis.length / PROTOCOL_PAGE_SIZE);
+  const page = Math.min(Math.max(requested, 0), pages - 1);
+  const first = page * PROTOCOL_PAGE_SIZE;
+  const shown = apis.slice(first, first + PROTOCOL_PAGE_SIZE);
+  return {
+    rows: shown.map(api => {
+      const protocol = PROTOCOLS[api.protocol] as Protocol;
+      const name = `${api.name} ${api.version}`;
+      return {
+        key: name,
+        api: name,
+        protocol: api.protocol,
+        tone: protocol.tone,
+        contract: TRANSLATED.has(protocol.contract) ? label(`ui.generate.protocols.${protocol.contract}`) : protocol.contract,
+        fromContract: capacity(label, protocol.fromContract),
+        fromTraffic: capacity(label, protocol.fromTraffic),
+        workflow: { yes: protocol.workflow, text: label(`ui.generate.protocols.${protocol.workflow ? 'yes' : 'no'}`) }
+      };
+    }),
+    status: '',
+    paged: pages > 1,
+    page,
+    pages,
+    previous: page > 0,
+    next: page < pages - 1,
+    range: label('ui.generate.protocols.apis.range', first + 1, first + shown.length, apis.length)
+  };
 }

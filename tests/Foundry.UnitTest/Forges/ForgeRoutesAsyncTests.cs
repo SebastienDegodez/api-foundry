@@ -61,20 +61,16 @@ public sealed class ForgeRoutesAsyncTests
         public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
             ValueTask.FromResult(FilesOn(branch));
 
-        public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) => [Open];
 
         public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(OpenOn(repository));
+            ValueTask.FromResult<IReadOnlyList<OpenPullRequest>>([Open]);
 
-        public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) =>
-            [new PullRequestContract("openapi.yaml", "answered")];
 
         public ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ContractsOf(repository, pullRequest));
+            ValueTask.FromResult<IReadOnlyList<PullRequestContract>>([new PullRequestContract("openapi.yaml", "answered")]);
 
-        public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => new(PullRequestState.Open, null);
 
         public ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(OutcomeOf(repository, number));
+            ValueTask.FromResult<PullRequestOutcome?>(new PullRequestOutcome(PullRequestState.Open, null));
     }
 }

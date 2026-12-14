@@ -54,11 +54,11 @@ public sealed class FileAiOutputsTests : IDisposable
             : [];
 
     [Fact]
-    public void AnotherReplicaReadsTheOutputsWrittenAfterARestart()
+    public async Task AnotherReplicaReadsTheOutputsWrittenAfterARestart()
     {
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
 
-        var read = Outputs().Written(Claims, Copilot, ClaimsApi).Operations;
+        var read = (await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations;
 
         var operation = Assert.Single(read);
         Assert.Equal(Declare.Operations[0].Print, operation.Print);
@@ -67,62 +67,62 @@ public sealed class FileAiOutputsTests : IDisposable
     }
 
     [Fact]
-    public void NothingIsWrittenForAnApiNobodyAskedAbout()
+    public async Task NothingIsWrittenForAnApiNobodyAskedAbout()
     {
-        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Empty((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
         Assert.Empty(skipped);
     }
 
     [Fact]
-    public void AChangeStartsFromWhatAnotherReplicaWroteMeanwhile()
+    public async Task AChangeStartsFromWhatAnotherReplicaWroteMeanwhile()
     {
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
         var seen = new List<WrittenAiOutputs>();
 
-        Outputs().Update(Claims, Copilot, ClaimsApi, current =>
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, current =>
         {
             seen.Add(current);
             return current;
-        });
+        }, TestContext.Current.CancellationToken);
 
         Assert.Equal([Declare.Operations[0].Print], seen.Single().Operations.Select(operation => operation.Print));
     }
 
     [Fact]
-    public void EachTeamSpaceProviderApiAndVersionKeepsItsOwnOutputs()
+    public async Task EachTeamSpaceProviderApiAndVersionKeepsItsOwnOutputs()
     {
         var outputs = Outputs();
-        outputs.Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await outputs.UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
 
-        Assert.Empty(outputs.Written(Payments, Copilot, ClaimsApi).Operations);
-        Assert.Empty(outputs.Written(Claims, OpenAi, ClaimsApi).Operations);
-        Assert.Empty(outputs.Written(Claims, Copilot, ApiIdentity.Of("Order API", "1.0")).Operations);
-        Assert.Empty(outputs.Written(Claims, Copilot, ApiIdentity.Of("Claims API", "2.0")).Operations);
-        Assert.Single(outputs.Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Empty((await outputs.WrittenAsync(Payments, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
+        Assert.Empty((await outputs.WrittenAsync(Claims, OpenAi, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
+        Assert.Empty((await outputs.WrittenAsync(Claims, Copilot, ApiIdentity.Of("Order API", "1.0"), TestContext.Current.CancellationToken)).Operations);
+        Assert.Empty((await outputs.WrittenAsync(Claims, Copilot, ApiIdentity.Of("Claims API", "2.0"), TestContext.Current.CancellationToken)).Operations);
+        Assert.Single((await outputs.WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
     }
 
     [Fact]
-    public void AnApiNamedWithSeparatorsOrDotsStaysInsideItsTeamSpace()
+    public async Task AnApiNamedWithSeparatorsOrDotsStaysInsideItsTeamSpace()
     {
         var unsafeName = ApiIdentity.Of("../../etc/passwd \\ \0 ? *", "1/0");
 
-        Outputs().Update(Claims, Copilot, unsafeName, _ => Declare);
+        await Outputs().UpdateAsync(Claims, Copilot, unsafeName, _ => Declare, TestContext.Current.CancellationToken);
 
-        Assert.Single(Outputs().Written(Claims, Copilot, unsafeName).Operations);
+        Assert.Single((await Outputs().WrittenAsync(Claims, Copilot, unsafeName, TestContext.Current.CancellationToken)).Operations);
         var document = Assert.Single(Documents(Claims));
         Assert.Matches(@"\A[0-9a-f]{64}\.json\z", Path.GetFileName(document));
         Assert.Equal(["claims-team"], Directory.GetDirectories(directory).Select(Path.GetFileName));
     }
 
     [Fact]
-    public void TheNextOutputsReplaceTheFormerAndLeaveNoTemporaryFile()
+    public async Task TheNextOutputsReplaceTheFormerAndLeaveNoTemporaryFile()
     {
         var outputs = Outputs();
-        outputs.Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await outputs.UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
 
-        outputs.Update(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None());
+        await outputs.UpdateAsync(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None(), TestContext.Current.CancellationToken);
 
-        Assert.Empty(outputs.Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Empty((await outputs.WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
         Assert.All(Documents(Claims), file => Assert.EndsWith(".json", file, StringComparison.Ordinal));
     }
 
@@ -134,18 +134,18 @@ public sealed class FileAiOutputsTests : IDisposable
         using var barrier = new Barrier(2);
 
         await Task.WhenAll(
-            Task.Run(() => outputs.Update(Claims, Copilot, ClaimsApi, current =>
+            Task.Run(async () => await outputs.UpdateAsync(Claims, Copilot, ClaimsApi, current =>
             {
                 barrier.SignalAndWait(TimeSpan.FromMilliseconds(200));
                 return new WrittenAiOutputs([.. current.Operations, Operation("POST /claims", "declare")]);
-            }), TestContext.Current.CancellationToken),
-            Task.Run(() => other.Update(Claims, Copilot, ClaimsApi, current =>
+            }, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken),
+            Task.Run(async () => await other.UpdateAsync(Claims, Copilot, ClaimsApi, current =>
             {
                 barrier.SignalAndWait(TimeSpan.FromMilliseconds(200));
                 return new WrittenAiOutputs([.. current.Operations, Operation("GET /claims/{id}", "read")]);
-            }), TestContext.Current.CancellationToken));
+            }, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken));
 
-        Assert.Equal(["GET /claims/{id}", "POST /claims"], Outputs().Written(Claims, Copilot, ClaimsApi).Operations.Select(operation => operation.Print.Operation.Value).Order(StringComparer.Ordinal));
+        Assert.Equal(["GET /claims/{id}", "POST /claims"], (await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations.Select(operation => operation.Print.Operation.Value).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -153,234 +153,234 @@ public sealed class FileAiOutputsTests : IDisposable
     {
         const int count = 24;
 
-        await Task.WhenAll(Enumerable.Range(0, count).Select(index => Task.Run(() =>
-            Outputs().Update(Claims, Copilot, ClaimsApi, current =>
-                new WrittenAiOutputs([.. current.Operations, Operation("GET /claims/" + index, "read" + index)])), TestContext.Current.CancellationToken)));
+        await Task.WhenAll(Enumerable.Range(0, count).Select(index => Task.Run(async () =>
+            await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, current =>
+                new WrittenAiOutputs([.. current.Operations, Operation("GET /claims/" + index, "read" + index)]), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken)));
 
-        Assert.Equal(count, Outputs().Written(Claims, Copilot, ClaimsApi).Operations.Count);
+        Assert.Equal(count, (await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations.Count);
     }
 
     [Fact]
-    public void AnUnreadableDocumentCountsAsNoOutputAndTheNextOutputsReplaceIt()
+    public async Task AnUnreadableDocumentCountsAsNoOutputAndTheNextOutputsReplaceIt()
     {
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
         File.WriteAllText(Documents(Claims).Single(), "{ not json");
 
-        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Empty((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
         Assert.Contains(skipped, message => message.Contains("unreadable", StringComparison.Ordinal));
 
-        Outputs().Update(Claims, Copilot, ClaimsApi, current =>
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, current =>
         {
             Assert.Empty(current.Operations);
             return Declare;
-        });
-        Assert.Single(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        }, TestContext.Current.CancellationToken);
+        Assert.Single((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
     }
 
     [Theory]
     [InlineData("""{"provider":"openai","api":"Claims API","version":"1.0","operations":[]}""")]
     [InlineData("""{"provider":"copilot-cli","api":"Order API","version":"1.0","operations":[]}""")]
     [InlineData("""{"provider":"copilot-cli","api":"Claims API","version":"2.0","operations":[]}""")]
-    public void ADocumentWrittenForAnotherProviderApiOrVersionCountsAsNoOutput(string other)
+    public async Task ADocumentWrittenForAnotherProviderApiOrVersionCountsAsNoOutput(string other)
     {
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
         File.WriteAllText(Documents(Claims).Single(), other);
 
-        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Empty((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
         Assert.Contains(skipped, message => message.Contains("another provider", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void ADocumentWithAnInvalidPrintCountsAsNoOutput()
+    public async Task ADocumentWithAnInvalidPrintCountsAsNoOutput()
     {
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
         File.WriteAllText(Documents(Claims).Single(),
             """{"provider":"copilot-cli","api":"Claims API","version":"1.0","operations":[{"operation":"POST /claims","digest":"nope","answers":[]}]}""");
 
-        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Empty((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
     }
 
     [Fact]
-    public void ADocumentWithUnknownFieldsIsStillRead()
+    public async Task ADocumentWithUnknownFieldsIsStillRead()
     {
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
         var document = Documents(Claims).Single();
         File.WriteAllText(document, File.ReadAllText(document).Replace("{\"provider\"", "{\"added\":1,\"provider\"", StringComparison.Ordinal));
 
-        Assert.Single(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Single((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
     }
 
     [Fact]
-    public void AnOversizedDocumentCountsAsNoOutputWithoutBeingRead()
+    public async Task AnOversizedDocumentCountsAsNoOutputWithoutBeingRead()
     {
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
         using (var stream = new FileStream(Documents(Claims).Single(), FileMode.Open, FileAccess.Write))
         {
             stream.SetLength(FileAiOutputs.LargestDocument + 1);
         }
 
-        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Empty((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
         Assert.Contains(skipped, message => message.Contains("larger than", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void OutputsBeyondTheLargestDocumentAreNotKept()
+    public async Task OutputsBeyondTheLargestDocumentAreNotKept()
     {
         var huge = new string('x', FileAiOutputs.LargestDocument);
         var outputs = Outputs();
-        outputs.Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await outputs.UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
 
-        outputs.Update(Claims, Copilot, ClaimsApi, _ => new WrittenAiOutputs([Operation("POST /claims", "declare", huge)]));
+        await outputs.UpdateAsync(Claims, Copilot, ClaimsApi, _ => new WrittenAiOutputs([Operation("POST /claims", "declare", huge)]), TestContext.Current.CancellationToken);
 
         Assert.Equal(Declare.Operations[0].Answers.Values.Select(answer => answer.Json).Order(StringComparer.Ordinal),
-            outputs.Written(Claims, Copilot, ClaimsApi).Operations.Single().Answers.Values.Select(answer => answer.Json).Order(StringComparer.Ordinal));
+            (await outputs.WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations.Single().Answers.Values.Select(answer => answer.Json).Order(StringComparer.Ordinal));
         Assert.Contains(skipped, message => message.Contains("Did not keep", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void ADocumentThatIsALinkIsNeverReadNorReplaced()
+    public async Task ADocumentThatIsALinkIsNeverReadNorReplaced()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Symbolic links need a privilege on Windows");
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
         var document = Documents(Claims).Single();
         var elsewhere = Path.Combine(directory, "elsewhere.json");
         File.Move(document, elsewhere);
         File.CreateSymbolicLink(document, elsewhere);
 
-        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
-        Assert.Throws<IOException>(() => Outputs().Update(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None()));
+        Assert.Empty((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
+        await Assert.ThrowsAsync<IOException>(async () => await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None(), TestContext.Current.CancellationToken));
         Assert.Contains("claims", File.ReadAllText(elsewhere), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("POST /claims", File.ReadAllText(elsewhere), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ATeamFolderThatIsALinkIsNeverUsed()
+    public async Task ATeamFolderThatIsALinkIsNeverUsed()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Symbolic links need a privilege on Windows");
         var elsewhere = Directory.CreateDirectory(Path.Combine(directory, "elsewhere")).FullName;
         Directory.CreateSymbolicLink(Path.Combine(directory, Claims.Value), elsewhere);
 
-        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
-        Assert.Throws<IOException>(() => Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare));
+        Assert.Empty((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
+        await Assert.ThrowsAsync<IOException>(async () => await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken));
         Assert.Empty(Directory.GetFileSystemEntries(elsewhere));
     }
 
     [Fact]
-    public void AFolderWhereTheDocumentShouldBeIsNoOutput()
+    public async Task AFolderWhereTheDocumentShouldBeIsNoOutput()
     {
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
         var document = Documents(Claims).Single();
         File.Delete(document);
         Directory.CreateDirectory(document);
 
-        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Empty((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
     }
 
     [Theory]
     [InlineData("""{"provider":"copilot-cli","api":"Claims API","version":"1.0","operations":[null]}""")]
     [InlineData("""{"provider":"copilot-cli","api":"Claims API","version":"1.0","operations":[{"operation":"POST /claims","digest":"0000000000000000000000000000000000000000000000000000000000000000","answers":[null]}]}""")]
-    public void ADocumentWithANullItemIsUnreadableAndTheNextOutputsReplaceIt(string document)
+    public async Task ADocumentWithANullItemIsUnreadableAndTheNextOutputsReplaceIt(string document)
     {
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
         File.WriteAllText(Documents(Claims).Single(), document);
 
-        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Empty((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
         Assert.Contains(skipped, message => message.Contains("unreadable", StringComparison.Ordinal));
-        Outputs().Update(Claims, Copilot, ClaimsApi, current =>
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, current =>
         {
             Assert.Empty(current.Operations);
             return Declare;
-        });
-        Assert.Single(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        }, TestContext.Current.CancellationToken);
+        Assert.Single((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
     }
 
     [Fact]
     public async Task APipeAsTheDocumentIsNoOutputAndTheNextOutputsReplaceIt()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "A named pipe is a Unix file");
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
         var document = Documents(Claims).Single();
         File.Delete(document);
         Mkfifo(document);
 
-        var read = Task.Run(() => Outputs().Written(Claims, Copilot, ClaimsApi), TestContext.Current.CancellationToken);
+        var read = Task.Run(async () => await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
 
         Assert.True(await Ended(read), "reading waits for a writer of the pipe");
         Assert.Empty((await read).Operations);
-        var written = Task.Run(() => Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare), TestContext.Current.CancellationToken);
+        var written = Task.Run(async () => await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         Assert.True(await Ended(written), "the update waits for a writer of the pipe");
         await written;
-        Assert.Single(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Single((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
     }
 
     [Fact]
     public async Task APipeAsTheLockFileIsReplacedWithoutBeingOpened()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "A named pipe is a Unix file");
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
         var guard = Path.Combine(directory, Claims.Value, "ai-outputs.dotnet.lock");
         File.Delete(guard);
         Mkfifo(guard);
 
-        var updated = Task.Run(() => Outputs().Update(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None()), TestContext.Current.CancellationToken);
+        var updated = Task.Run(async () => await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None(), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
 
         Assert.True(await Ended(updated), "the update waits for a writer of the pipe");
         await updated;
-        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Empty((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
         Assert.True(new FileInfo(guard).Length > 0, "the lock was not published again");
     }
 
     [Fact]
-    public void AnEmptyLockFileLeftByACrashDoesNotStopTheChanges()
+    public async Task AnEmptyLockFileLeftByACrashDoesNotStopTheChanges()
     {
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
         var guard = Path.Combine(directory, Claims.Value, "ai-outputs.dotnet.lock");
         File.WriteAllBytes(guard, []);
 
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None());
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None(), TestContext.Current.CancellationToken);
 
-        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Empty((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
         Assert.Empty(Directory.GetFiles(Path.Combine(directory, Claims.Value), "*.tmp"));
     }
 
     [Fact]
     public async Task ManyFirstChangesOfATeamSpaceNeverSeeAnUnfinishedLockFile()
     {
-        await Task.WhenAll(Enumerable.Range(0, 16).Select(index => Task.Run(() =>
-            Outputs().Update(Claims, Copilot, ClaimsApi, current => new WrittenAiOutputs([.. current.Operations, Operation("GET /claims/" + index, "read" + index)])), TestContext.Current.CancellationToken)));
+        await Task.WhenAll(Enumerable.Range(0, 16).Select(index => Task.Run(async () =>
+            await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, current => new WrittenAiOutputs([.. current.Operations, Operation("GET /claims/" + index, "read" + index)]), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken)));
 
-        Assert.Equal(16, Outputs().Written(Claims, Copilot, ClaimsApi).Operations.Count);
+        Assert.Equal(16, (await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations.Count);
         Assert.Empty(Directory.GetFiles(Path.Combine(directory, Claims.Value), "*.tmp"));
     }
 
     [Fact]
-    public void ALinkPlantedAtAFormerTemporaryNameIsNeverWrittenThrough()
+    public async Task ALinkPlantedAtAFormerTemporaryNameIsNeverWrittenThrough()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Symbolic links need a privilege on Windows");
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
         var victim = Path.Combine(directory, "victim.txt");
         File.WriteAllText(victim, "another team's file");
         File.CreateSymbolicLink(Documents(Claims).Single() + ".tmp", victim);
 
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None());
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None(), TestContext.Current.CancellationToken);
 
         Assert.Equal("another team's file", File.ReadAllText(victim));
-        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Empty((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
     }
 
     [Fact]
     public async Task AChangeWaitsForTheLockAnotherReplicaHoldsAndThenGoesOn()
     {
-        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
         var guard = Path.Combine(directory, Claims.Value, "ai-outputs.dotnet.lock");
         var held = new FileStream(guard, FileMode.Open, FileAccess.Write, FileShare.None);
         Task updated;
         try
         {
-            updated = Task.Run(() => Outputs().Update(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None()), TestContext.Current.CancellationToken);
+            updated = Task.Run(async () => await Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None(), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
             await Task.Delay(500, TestContext.Current.CancellationToken);
             Assert.False(updated.IsCompleted, "the change went on while another replica held the lock");
-            Assert.Single(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+            Assert.Single((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
         }
         finally
         {
@@ -389,7 +389,7 @@ public sealed class FileAiOutputsTests : IDisposable
 
         Assert.True(await Ended(updated), "the change did not go on once the lock was free");
         await updated;
-        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Empty((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations);
     }
 
     private static async Task<bool> Ended(Task task) => await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken)) == task;

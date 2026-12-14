@@ -51,15 +51,24 @@ test.describe('standalone Generate', () => {
     await open(page);
     await expect(page.locator('#generation-needs tbody tr')).toHaveCount(8);
     await expect(page.locator('#generation-needs tr[data-result="contractExamples"]')).toContainText('Examples from a contract');
+    // One row per API of the catalogue, every team's, with its protocol, REST first: never a name written in the page.
     await expect(page.locator('#protocols tbody tr')).toHaveCount(5);
-    await expect(page.locator('#protocols tr[data-protocol="rest"] .protocol')).toHaveText('REST');
-    // The APIs of each protocol come from the catalogue, every team's: never a name written in the page.
-    await expect(page.locator('#protocols tr[data-protocol="rest"] .api'))
-      .toHaveText(['acme-geo 1.3.0', 'acme-legacy 1.0.0', 'acme-orders 1.2.0', 'acme-payments 2.3.0']);
-    await expect(page.locator('#protocols tr[data-protocol="graphql"] .api')).toHaveText(['catalog-graph 3.0.0']);
-    await expect(page.locator('#protocols tr[data-protocol="event"] .api')).toHaveText(['orders-events 1.2.0', 'stock-events 0.9.0']);
-    await expect(page.locator('#protocols tr[data-protocol="grpc"] .no-api')).toHaveText('Foundry does not read these APIs in Microcks yet');
-    await expect(page.locator('#protocols .pager')).toHaveCount(0);
+    await expect(page.locator('#protocols tbody .api'))
+      .toHaveText(['acme-geo 1.3.0', 'acme-legacy 1.0.0', 'acme-orders 1.2.0', 'acme-payments 2.3.0', 'catalog-graph 3.0.0']);
+    await expect(page.locator('#protocols tbody .protocol')).toHaveText(['REST', 'REST', 'REST', 'REST', 'GRAPHQL']);
+    await expect(page.locator('#protocols tr[data-api="acme-geo 1.3.0"] .workflow')).toHaveText('✓\u00a0Yes');
+    await expect(page.locator('#protocols tr[data-api="catalog-graph 3.0.0"] .workflow')).toHaveText('No');
+    // Foundry reads OpenAPI 3.x contracts only: a GraphQL API never claims what it cannot build.
+    await expect(page.locator('#protocols tr[data-api="catalog-graph 3.0.0"] td').nth(3))
+      .toHaveText('No Foundry reads OpenAPI 3.x contracts only');
+    await expect(page.locator('#protocols th')).toHaveText(['API', 'Protocol', 'Contract', 'From contract', 'From traffic', 'Workflow']);
+    const pager = page.getByRole('group', { name: 'API pages' });
+    await expect(pager).toContainText('1–5 of 7');
+    await pager.getByRole('button', { name: 'More APIs' }).click();
+    await expect(page.locator('#protocols tbody .api')).toHaveText(['orders-events 1.2.0', 'stock-events 0.9.0']);
+    await expect(page.locator('#protocols tbody .protocol')).toHaveText(['EVENT', 'EVENT']);
+    await expect(pager).toContainText('6–7 of 7');
+    await expect(pager.getByRole('button', { name: 'More APIs' })).toBeDisabled();
     await expect(page.locator('#techniques input[type="checkbox"]')).toHaveCount(5);
     await expect(page.locator('#techniques input[type="checkbox"]:checked')).toHaveCount(2);
     await expect(page.locator('.seed')).toHaveText('acme-seed-2026');

@@ -22,9 +22,9 @@ internal static class AiAdapterChecks
     public static async Task Run()
     {
         await OpenAiEngine();
-        CopilotEngine();
-        Journal();
-        Outputs();
+        await CopilotEngine();
+        await Journal();
+        await Outputs();
     }
 
     private static async Task OpenAiEngine()
@@ -46,12 +46,12 @@ internal static class AiAdapterChecks
         });
 
         using var engine = new OpenAiCompatibleEngine(new Uri($"http://127.0.0.1:{port}/v1"), "gpt-4o-mini", null, EnabledSpaces.Every(), TimeSpan.FromSeconds(10), 1);
-        var answer = engine.Fill(new AiQuestion(OpenAi, Price));
+        var answer = await engine.FillAsync(new AiQuestion(OpenAi, Price), SpikeToken.Token);
         await served;
         Assert.That(answer is { Model: "gpt-4o-mini" } && answer.Replies.Single() == new AiReply("12.50", null), "the OpenAI-compatible answer was not read");
     }
 
-    private static void CopilotEngine()
+    private static async Task CopilotEngine()
     {
         if (OperatingSystem.IsWindows())
         {
@@ -67,7 +67,7 @@ internal static class AiAdapterChecks
             File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 #pragma warning restore CA1416
             using var engine = new CopilotCliEngine(script, "gpt-4.1", TimeSpan.FromSeconds(10));
-            var answer = engine.Fill(new AiQuestion(new AiProvider("copilot-cli"), Price));
+            var answer = await engine.FillAsync(new AiQuestion(new AiProvider("copilot-cli"), Price), SpikeToken.Token);
             Assert.That(answer is { Model: "gpt-4.1" } && answer.Replies.Single() == new AiReply("12.50", null), "the Copilot CLI answer was not read");
         }
         finally
@@ -76,7 +76,7 @@ internal static class AiAdapterChecks
         }
     }
 
-    private static void Journal()
+    private static async Task Journal()
     {
         var directory = Directory.CreateTempSubdirectory("foundry-ai-journal-aot-").FullName;
         try
@@ -84,7 +84,7 @@ internal static class AiAdapterChecks
             var journal = new FileAiUsageJournal(directory);
             var team = new TeamSpaceId("payments-team");
             var call = new AiCalled(OpenAi, "gpt-4o-mini", "gap-filling", "POST /pastry request.body.price (price)", new AiScore(1, 1));
-            Assert.That(journal.Record(team, call), "the call was not kept");
+            Assert.That(await journal.RecordAsync(team, call, SpikeToken.Token), "the call was not kept");
             var read = new List<AiCallEntry>();
             Assert.That(journal.Read(team, DateTimeOffset.MinValue, read.Add) && read.Single().Call == call && journal.TeamSpaces().Single() == team, "the call was not read back");
         }
@@ -94,7 +94,7 @@ internal static class AiAdapterChecks
         }
     }
 
-    private static void Outputs()
+    private static async Task Outputs()
     {
         var directory = Directory.CreateTempSubdirectory("foundry-ai-outputs-aot-").FullName;
         try
@@ -105,8 +105,8 @@ internal static class AiAdapterChecks
             var operation = new AnsweredOperation(
                 new OperationPrint(new OperationKey("POST /pastry"), new string('a', 64)),
                 new Dictionary<ValuePath, GapAnswer> { [new ValuePath("request.body.price")] = new("12.50", ValueOrigin.SuggestedBy(OpenAi, "gpt-4o-mini")) });
-            outputs.Update(team, OpenAi, api, _ => new WrittenAiOutputs([operation]));
-            var read = new FileAiOutputs(directory).Written(team, OpenAi, api).Operations.Single();
+            await outputs.UpdateAsync(team, OpenAi, api, _ => new WrittenAiOutputs([operation]), SpikeToken.Token);
+            var read = (await outputs.WrittenAsync(team, OpenAi, api, SpikeToken.Token)).Operations.Single();
             Assert.That(read.Print == operation.Print && read.Answers.Single().Value.Json == "12.50", "the AI outputs were not read back");
         }
         finally

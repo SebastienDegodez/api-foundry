@@ -61,25 +61,6 @@ public sealed class OtlpReceiverStopTest
     private sealed class HeldWrites : IReplicaTrafficCountsRepository, IDisposable
     {
 
-        public ValueTask<ReplicaTrafficCounts?> FindAsync(TeamSpaceId teamSpaceId, ReplicaId replica, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Find(teamSpaceId, replica));
-
-        public ValueTask<IReadOnlyList<ReplicaTrafficCounts>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(AllIn(teamSpaceId));
-
-        public ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
-
-        public ValueTask SaveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken)
-        {
-            Save(counts);
-            return ValueTask.CompletedTask;
-        }
-
-        public ValueTask RemoveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken)
-        {
-            Remove(counts);
-            return ValueTask.CompletedTask;
-        }
         private readonly TaskCompletionSource writing = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly ManualResetEventSlim released = new();
         private IReplicaTrafficCountsRepository files = null!;
@@ -99,24 +80,30 @@ public sealed class OtlpReceiverStopTest
         /// <summary>How many times counts were written.</summary>
         public int Count() => Volatile.Read(ref written);
 
-        public ReplicaTrafficCounts? Find(TeamSpaceId teamSpaceId, ReplicaId replica) => files.Find(teamSpaceId, replica);
-
         public IReadOnlyList<ReplicaTrafficCounts> AllIn(TeamSpaceId teamSpaceId) => files.AllIn(teamSpaceId);
 
         public IReadOnlySet<TeamSpaceId> TeamSpaces() => files.TeamSpaces();
 
-        public void Save(ReplicaTrafficCounts counts)
+        public ValueTask<ReplicaTrafficCounts?> FindAsync(TeamSpaceId teamSpaceId, ReplicaId replica, CancellationToken cancellationToken) =>
+            files.FindAsync(teamSpaceId, replica, cancellationToken);
+
+        public ValueTask<IReadOnlyList<ReplicaTrafficCounts>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(AllIn(teamSpaceId));
+
+        public ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
+
+        public ValueTask SaveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken)
         {
             if (Interlocked.Increment(ref written) == 1)
             {
                 writing.TrySetResult();
-                released.Wait(WaitAtMost);
+                released.WaitHandle.WaitOne(WaitAtMost);
             }
 
-            files.Save(counts);
+            return files.SaveAsync(counts, cancellationToken);
         }
 
-        public void Remove(ReplicaTrafficCounts counts) => files.Remove(counts);
+        public ValueTask RemoveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken) => files.RemoveAsync(counts, cancellationToken);
 
         public void Dispose() => released.Dispose();
     }

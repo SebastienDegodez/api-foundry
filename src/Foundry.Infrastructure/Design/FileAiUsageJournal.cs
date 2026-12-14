@@ -60,34 +60,6 @@ public sealed class FileAiUsageJournal : IAiUsageJournalGateway
         this.skipped = skipped ?? (message => Console.Error.WriteLine("WARNING " + message));
     }
 
-    public bool Record(TeamSpaceId teamSpaceId, AiCalled call)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(call);
-        var file = FileOf(teamSpaceId, FileName);
-        try
-        {
-            var line = Line(call);
-            var gate = StoreFiles.InProcess(file);
-            gate.Wait();
-            try
-            {
-                Append(teamSpaceId, file, line);
-            }
-            finally
-            {
-                gate.Release();
-            }
-
-            return true;
-        }
-        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
-        {
-            skipped($"Cannot append to the AI usage journal {file}: {failed.GetType().Name}");
-            return false;
-        }
-    }
-
     public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);

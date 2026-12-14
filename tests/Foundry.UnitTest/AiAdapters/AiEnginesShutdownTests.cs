@@ -34,7 +34,7 @@ public sealed class AiEnginesShutdownTests : IDisposable
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The scripts of Copilot CLI are shell scripts");
         var engines = new InstanceAiEngines([Copilot()]);
-        var called = Task.Run(() => engines.Fill(Question("copilot-cli")), TestContext.Current.CancellationToken);
+        var called = Task.Run(async () => await engines.FillAsync(Question("copilot-cli"), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         await Marked(Path.Combine(scripts.Folder, "started"));
 
         engines.Dispose();
@@ -49,7 +49,7 @@ public sealed class AiEnginesShutdownTests : IDisposable
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The scripts of Copilot CLI are shell scripts");
         var engines = new InstanceAiEngines([Copilot()]);
-        var called = Task.Run(() => engines.Fill(Question("copilot-cli")), TestContext.Current.CancellationToken);
+        var called = Task.Run(async () => await engines.FillAsync(Question("copilot-cli"), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         await Marked(Path.Combine(scripts.Folder, "started"));
 
         engines.Dispose();
@@ -64,7 +64,7 @@ public sealed class AiEnginesShutdownTests : IDisposable
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The scripts of Copilot CLI are shell scripts");
         var environment = new Dictionary<string, string> { ["PATH"] = Environment.GetEnvironmentVariable("PATH")!, ["COPILOT_HOME"] = scripts.Folder };
         var engine = new CopilotCliEngine(scripts.Path("holdsWithPid"), "gpt-4.1", Timeout, 1, environment, EnabledSpaces.Every(), warnings.Add);
-        var called = Task.Run(() => engine.Fill(Question("copilot-cli")), TestContext.Current.CancellationToken);
+        var called = Task.Run(async () => await engine.FillAsync(Question("copilot-cli"), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         await Marked(Path.Combine(scripts.Folder, "started"));
         var pid = int.Parse((await File.ReadAllTextAsync(Path.Combine(scripts.Folder, "pid"), TestContext.Current.CancellationToken)).Trim(), System.Globalization.CultureInfo.InvariantCulture);
 
@@ -91,13 +91,13 @@ public sealed class AiEnginesShutdownTests : IDisposable
     }
 
     [Fact]
-    public void ACopilotQuestionAfterTheShutdownAnswersNoneWithoutRunningAnything()
+    public async Task ACopilotQuestionAfterTheShutdownAnswersNoneWithoutRunningAnything()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The scripts of Copilot CLI are shell scripts");
         var engines = new InstanceAiEngines([Copilot()]);
         engines.Dispose();
 
-        Assert.Null(engines.Fill(Question("copilot-cli")));
+        Assert.Null(await engines.FillAsync(Question("copilot-cli"), TestContext.Current.CancellationToken));
         Assert.False(File.Exists(Path.Combine(scripts.Folder, "started")), "an executable was run after the shutdown");
     }
 
@@ -106,7 +106,7 @@ public sealed class AiEnginesShutdownTests : IDisposable
     {
         using var endpoint = new HoldingEndpoint();
         var engines = new InstanceAiEngines([OpenAi(endpoint)]);
-        var called = Task.Run(() => engines.Fill(Question("openai")), TestContext.Current.CancellationToken);
+        var called = Task.Run(async () => await engines.FillAsync(Question("openai"), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         await endpoint.Received;
 
         engines.Dispose();
@@ -121,7 +121,7 @@ public sealed class AiEnginesShutdownTests : IDisposable
     {
         using var endpoint = new HoldingEndpoint();
         var engines = new InstanceAiEngines([OpenAi(endpoint)]);
-        var called = Task.Run(() => engines.Fill(Question("openai")), TestContext.Current.CancellationToken);
+        var called = Task.Run(async () => await engines.FillAsync(Question("openai"), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         await endpoint.Received;
 
         engines.Dispose();
@@ -137,7 +137,7 @@ public sealed class AiEnginesShutdownTests : IDisposable
         var engines = new InstanceAiEngines([OpenAi(endpoint)]);
         engines.Dispose();
 
-        Assert.Null(engines.Fill(Question("openai")));
+        Assert.Null(await engines.FillAsync(Question("openai"), TestContext.Current.CancellationToken));
         Assert.False(await Task.WhenAny(endpoint.Received, Task.Delay(300, TestContext.Current.CancellationToken)) == endpoint.Received, "the endpoint was called after the shutdown");
     }
 

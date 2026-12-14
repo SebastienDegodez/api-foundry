@@ -9,7 +9,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// The implementation of <see cref="IDesignTrafficWorkflows"/> (E3.1, E3.2, E3.4, §14 H9). <see cref="Compose"/> handles the
+/// The implementation of <see cref="IDesignTrafficWorkflows"/> (E3.1, E3.2, E3.4, §14 H9). <see cref="ComposeAsync"/> handles the
 /// composition: the API ownership rule first, then the correlation the person chose (<see cref="CorrelationHeaderInvalidException"/>),
 /// what the contract offers a workflow and the <c>2xx</c> exchanges the team space keeps, each read as a call and what
 /// correlates it: the value of the correlation header in its request, else in its response, and its trace id. The domain
@@ -26,12 +26,6 @@ public sealed class TrafficWorkflowsOfDesign(
 {
     private const string Traffic = "traffic";
 
-    public PublishedTrafficWorkflows TrafficWorkflowsOf(TeamSpaceId teamSpaceId, PublishedContractDocument contract, PublishedCorrelation correlation) =>
-        Published(Compose(
-            teamSpaceId,
-            new ContractDocument(contract.Name, contract.Content),
-            new CorrelationView(correlation.Header, correlation.TraceFallback)));
-
     public async ValueTask<PublishedTrafficWorkflows> TrafficWorkflowsOfAsync(
         TeamSpaceId teamSpaceId, PublishedContractDocument contract, PublishedCorrelation correlation, CancellationToken cancellationToken) =>
         Published(await ComposeAsync(
@@ -39,17 +33,6 @@ public sealed class TrafficWorkflowsOfDesign(
             new ContractDocument(contract.Name, contract.Content),
             new CorrelationView(correlation.Header, correlation.TraceFallback),
             cancellationToken));
-
-    private TrafficWorkflows Compose(TeamSpaceId teamSpaceId, ContractDocument contract, CorrelationView correlation)
-    {
-        rights.RequireChangeOf(teamSpaceId, contract);
-        var rule = new CorrelationRule(CorrelationHeader.Of(correlation.Header), TraceFallbackExtensions.Of(correlation.TraceFallback));
-        var contractModel = contracts.Read(contract);
-        var exchanges = team.Exchanges(teamSpaceId);
-        var declaredLinks = team.DeclaredLinks(teamSpaceId);
-        var composition = Composition.Of(rule, contractModel, exchanges, declaredLinks);
-        return View(composition, journey => writer.Write(WorkflowDocument.Of(journey.Workflow, contractModel.Source, WorkflowMark.Journey(journey.Journey, rule)).Mapping));
-    }
 
     private async ValueTask<TrafficWorkflows> ComposeAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CorrelationView correlation, CancellationToken cancellationToken)
     {

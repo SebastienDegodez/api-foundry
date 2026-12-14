@@ -20,7 +20,7 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
     /// <summary>The words of this command, in the person's language: <c>--language</c>, else <c>LANG</c>.</summary>
     public MessageBundle Messages => MessageBundle.ForCommandLine(environment.Language(scan.Value(model.AuditLanguage)));
 
-    /// <summary>The Ctrl+C token reaches the read of the contract in Microcks; the pipeline is synchronous until its own leaf (YPg).</summary>
+    /// <summary>The Ctrl+C token reaches the read of the contract in Microcks and the pipeline.</summary>
     public async Task<int> RunAsync(CancellationToken cancellation)
     {
         // The addresses and the team space are checked before the contract is read, then the techniques.
@@ -33,7 +33,7 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
         var document = await ContractSources.Of(scan.Value(model.Contract)!, new ContractFiles(workingDirectory), () => new RetrieveImportedContractUseCase(connection.Contracts())).ReadAsync(cancellation);
 
         var pipeline = new GenerationPipeline(folder, reviewPage);
-        var result = pipeline.Run(document, techniques);
+        var result = await pipeline.RunAsync(document, techniques, cancellation);
         var report = new PipelineReport(Messages, output, errors);
         report.Print(result);
         return result.Export is { } export

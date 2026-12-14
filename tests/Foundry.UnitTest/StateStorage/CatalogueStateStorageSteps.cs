@@ -107,17 +107,17 @@ public sealed class CatalogueStateStorageSteps : IDisposable
             settings = SettingsOf(mode);
             var writing = Start();
             var hour = At(countedDate, countedTime);
-            writing.Counts.Save(ReplicaTrafficCounts.Recall(new TeamSpaceId(team), new ReplicaId("replica-1"), new CountedReceptions(
+            await writing.Counts.SaveAsync(ReplicaTrafficCounts.Recall(new TeamSpaceId(team), new ReplicaId("replica-1"), new CountedReceptions(
                 new CountedPeriod(new CountingSince(hour), hour + TimeSpan.FromMinutes(10)),
                 HourlyCounts.Of([KeyValuePair.Create(new ApiHour(api!, CountedHour.Of(hour)), ApiTrafficCounts.Of(
                 [
                     KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedOperation(new OperationKey(operation)), new CallCount(calls)),
                     KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedDivergence(new OperationKey(operation), NotDeclared), new CallCount(divergences)),
-                ]))]))));
-            writing.Divergences.Record(new TeamSpaceId(team), new DivergenceDecided(
+                ]))]))), TestContext.Current.CancellationToken);
+            await writing.Divergences.RecordAsync(new TeamSpaceId(team), new DivergenceDecided(
                     new DivergenceVerdict(new DivergenceSubject(api!, new DivergencePoint(new OperationKey(operation), NotDeclared)), DivergenceChoice.RuleIgnored),
                     new DivergenceStamp(new Decider(decider), At(decidedDate, decidedTime))),
-                DivergenceDecisionsBound.Standard, _ => true);
+                DivergenceDecisionsBound.Standard, _ => true, TestContext.Current.CancellationToken);
             clock.Now = At(passDate, passTime);
             await writing.Pass();
         }
@@ -267,7 +267,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
                     .FirstOrDefault(summary => summary.Key == operation)?.Operation), TestContext.Current.CancellationToken)
                 : null;
             var counted = divergences.CountSince(clock.GetUtcNow() - TimeSpan.FromDays(7));
-            var summed = stores.Sums.Read(team);
+            var summed = await stores.Sums.ReadAsync(team, TestContext.Current.CancellationToken);
             return new Reading(catalogue, page, summed, string.Join('\n',
                 JsonSerializer.Serialize(catalogue), JsonSerializer.Serialize(page), JsonSerializer.Serialize(counted), JsonSerializer.Serialize(summed)));
         }

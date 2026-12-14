@@ -94,7 +94,7 @@ public sealed class AiGenerationApiTest(AiGenerationApiTest.AiGenerationHost hos
         public IReadOnlyList<EnabledEngine> Enabled() =>
             [new(new AiProvider("openai"), "test-model", EnabledSpaces.Only([new TeamSpaceId("openai-team")]), new EngineConnection("openai", string.Empty))];
 
-        public AiAnswer? Fill(AiQuestion question)
+        private AiAnswer? Fill(AiQuestion question)
         {
             asked.AddRange(question.Fields.Select(field => field.Name));
             return new AiAnswer("test-model", [.. question.Fields.Select(_ => new AiReply("2.5", null))]);

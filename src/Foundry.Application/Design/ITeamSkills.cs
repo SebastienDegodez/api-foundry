@@ -9,9 +9,7 @@ namespace Foundry.Application.Design;
 /// </summary>
 public interface ITeamSkills
 {
-    AiSkills Of(TeamSpaceId teamSpaceId);
-
-    /// <summary>The async twin of <see cref="Of"/>: the same skills, read without blocking.</summary>
+    /// <summary>The same skills, read without blocking.</summary>
     ValueTask<AiSkills> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }
 

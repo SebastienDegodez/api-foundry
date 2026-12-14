@@ -99,11 +99,11 @@ public sealed class FileTrafficCountsTest : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     [Fact]
-    public void The_counts_of_a_replica_are_read_back_whole_from_their_own_file()
+    public async Task The_counts_of_a_replica_are_read_back_whole_from_their_own_file()
     {
-        Replicas().Save(Counts("replica-1"));
+        await Replicas().SaveAsync(Counts("replica-1"), TestContext.Current.CancellationToken);
 
-        var found = Replicas().Find(PaymentsTeam, new ReplicaId("replica-1"));
+        var found = await Replicas().FindAsync(PaymentsTeam, new ReplicaId("replica-1"), TestContext.Current.CancellationToken);
 
         Assert.Equal(Recorded(Counts("replica-1")), Recorded(found!));
         Assert.Equal(Recorded(Counts("replica-1")), Recorded(Assert.Single(Replicas().AllIn(PaymentsTeam))));
@@ -112,9 +112,9 @@ public sealed class FileTrafficCountsTest : IDisposable
     }
 
     [Fact]
-    public void The_calls_of_each_caller_are_kept_as_its_name_its_operation_and_its_calls_only()
+    public async Task The_calls_of_each_caller_are_kept_as_its_name_its_operation_and_its_calls_only()
     {
-        Replicas().Save(Counts("replica-1"));
+        await Replicas().SaveAsync(Counts("replica-1"), TestContext.Current.CancellationToken);
 
         var document = File.ReadAllText(Path.Combine(directory, "payments-team", "traffic-counts", "replica-1.json"));
 
@@ -126,24 +126,24 @@ public sealed class FileTrafficCountsTest : IDisposable
     }
 
     [Fact]
-    public void The_counts_of_a_replica_removed_are_no_longer_read()
+    public async Task The_counts_of_a_replica_removed_are_no_longer_read()
     {
-        Replicas().Save(Counts("replica-1"));
-        Replicas().Save(Counts("replica-2"));
+        await Replicas().SaveAsync(Counts("replica-1"), TestContext.Current.CancellationToken);
+        await Replicas().SaveAsync(Counts("replica-2"), TestContext.Current.CancellationToken);
 
-        Replicas().Remove(Counts("replica-1"));
+        await Replicas().RemoveAsync(Counts("replica-1"), TestContext.Current.CancellationToken);
 
         Assert.Equal("replica-2", Recorded(Assert.Single(Replicas().AllIn(PaymentsTeam))).Replica);
-        Assert.Null(Replicas().Find(PaymentsTeam, new ReplicaId("replica-1")));
+        Assert.Null(await Replicas().FindAsync(PaymentsTeam, new ReplicaId("replica-1"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void Before_the_first_counts_there_is_none()
+    public async Task Before_the_first_counts_there_is_none()
     {
-        Assert.Null(Replicas().Find(PaymentsTeam, new ReplicaId("replica-1")));
+        Assert.Null(await Replicas().FindAsync(PaymentsTeam, new ReplicaId("replica-1"), TestContext.Current.CancellationToken));
         Assert.Empty(Replicas().AllIn(PaymentsTeam));
         Assert.Empty(Replicas().TeamSpaces());
-        Assert.Null(Sums().Read(PaymentsTeam));
+        Assert.Null(await Sums().ReadAsync(PaymentsTeam, TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -153,35 +153,35 @@ public sealed class FileTrafficCountsTest : IDisposable
     [InlineData("{\"replica\":\"replica-1\",\"since\":\"2026-12-02T09:58:00Z\",\"last\":\"2026-12-09T10:00:00Z\",\"hours\":[{\"api\":\"acme-payments\",\"version\":\"2.3.0\",\"hour\":\"2026-12-09T10:00:00Z\",\"counts\":[{\"kind\":\"CALLER\",\"operation\":\"POST /refunds\",\"calls\":3}]}]}")]
     [InlineData("{\"replica\":\"replica-1\",\"since\":\"2026-12-02T09:58:00Z\",\"last\":\"2026-12-09T10:00:00Z\",\"hours\":[{\"api\":\"acme-payments\",\"version\":\"2.3.0\",\"hour\":\"2026-12-09T10:00:00Z\",\"counts\":[{\"kind\":\"CALLER\",\"operation\":\"POST /refunds\",\"calls\":3,\"caller\":\" \"}]}]}")]
     [InlineData("{\"replica\":\"../replica-2\",\"since\":\"2026-12-02T09:58:00Z\",\"last\":\"2026-12-09T10:00:00Z\",\"hours\":[]}")]
-    public void A_document_of_counts_that_cannot_be_read_counts_as_none_and_is_told(string content)
+    public async Task A_document_of_counts_that_cannot_be_read_counts_as_none_and_is_told(string content)
     {
         Directory.CreateDirectory(Path.Combine(directory, "payments-team", "traffic-counts"));
         File.WriteAllText(Path.Combine(directory, "payments-team", "traffic-counts", "replica-1.json"), content);
 
-        Assert.Null(Replicas().Find(PaymentsTeam, new ReplicaId("replica-1")));
+        Assert.Null(await Replicas().FindAsync(PaymentsTeam, new ReplicaId("replica-1"), TestContext.Current.CancellationToken));
         Assert.Empty(Replicas().AllIn(PaymentsTeam));
         Assert.NotEmpty(skipped);
     }
 
     [Fact]
-    public void The_sum_written_by_a_pass_is_read_back_whole()
+    public async Task The_sum_written_by_a_pass_is_read_back_whole()
     {
         var sum = SummedTrafficCounts.Of(
             Last.AddMinutes(30), RetentionPeriod.OfDays(7), Counts("replica-1").AddTo(TrafficSum.None(), Last.AddDays(-7)));
 
-        Sums().Write(PaymentsTeam, sum);
+        await Sums().WriteAsync(PaymentsTeam, sum, TestContext.Current.CancellationToken);
 
-        Assert.Equal(sum, Sums().Read(PaymentsTeam));
+        Assert.Equal(sum, await Sums().ReadAsync(PaymentsTeam, TestContext.Current.CancellationToken));
         Assert.True(File.Exists(Path.Combine(directory, "payments-team", "traffic-counts.json")));
     }
 
     [Fact]
-    public void A_sum_that_cannot_be_read_counts_as_none_and_is_told()
+    public async Task A_sum_that_cannot_be_read_counts_as_none_and_is_told()
     {
         Directory.CreateDirectory(Path.Combine(directory, "payments-team"));
         File.WriteAllText(Path.Combine(directory, "payments-team", "traffic-counts.json"), "{ not json");
 
-        Assert.Null(Sums().Read(PaymentsTeam));
+        Assert.Null(await Sums().ReadAsync(PaymentsTeam, TestContext.Current.CancellationToken));
         Assert.Single(skipped);
     }
 

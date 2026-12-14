@@ -26,6 +26,7 @@ var checks = new (string Name, Func<Task> Run)[]
     ("Foundry team context and AI in SQLite", () => TeamContextInSqliteChecks.Run(root)),
 };
 
+using var timeout = SpikeToken.Start();
 var failed = 0;
 foreach (var (name, run) in checks)
 {

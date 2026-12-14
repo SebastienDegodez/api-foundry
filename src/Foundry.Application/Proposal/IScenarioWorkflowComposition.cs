@@ -12,8 +12,6 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public interface IScenarioWorkflowComposition
 {
-    ScenarioWorkflows Scenario(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> features);
-
-    /// <summary>The async twin of <see cref="Scenario"/>: the same workflows, composed without blocking.</summary>
+    /// <summary>The same workflows, composed without blocking.</summary>
     ValueTask<ScenarioWorkflows> ScenarioAsync(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> features, CancellationToken cancellationToken);
 }

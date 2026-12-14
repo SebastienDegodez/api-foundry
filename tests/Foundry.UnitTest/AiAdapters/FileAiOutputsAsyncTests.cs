@@ -53,12 +53,12 @@ public sealed class FileAiOutputsAsyncTests : IDisposable
     public async Task ReadsWhatTheSynchronousMemberWroteAndTheOtherWayRound()
     {
         var outputs = Outputs();
-        outputs.Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        await outputs.UpdateAsync(Claims, Copilot, ClaimsApi, _ => Declare, TestContext.Current.CancellationToken);
         Assert.Single((await outputs.WrittenAsync(Claims, Copilot, ClaimsApi, Token)).Operations);
 
         await outputs.UpdateAsync(Claims, Copilot, ClaimsApi, current => new WrittenAiOutputs([.. current.Operations, Operation("POST /claims/{id}")]), Token);
 
-        Assert.Equal(2, outputs.Written(Claims, Copilot, ClaimsApi).Operations.Count);
+        Assert.Equal(2, (await outputs.WrittenAsync(Claims, Copilot, ClaimsApi, TestContext.Current.CancellationToken)).Operations.Count);
     }
 
     [Fact]

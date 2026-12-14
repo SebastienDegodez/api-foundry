@@ -22,12 +22,6 @@ internal sealed class NoAzureDevOps : IRepositoryContractsGateway, IRepositoryCo
 
     public ForgeMergeResult Merge(PullRequestLocation pullRequest) => throw new ForgeUnavailableException(Forge.AzureDevOps);
 
-    public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) => throw new RepositoryUnavailableException(Forge.AzureDevOps);
-
-    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) => throw new RepositoryUnavailableException(Forge.AzureDevOps);
-
-    public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => throw new RepositoryUnavailableException(Forge.AzureDevOps);
-
     public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
         ValueTask.FromException<ContractDocument?>(new RepositoryUnavailableException(Forge.AzureDevOps));
 

@@ -19,7 +19,7 @@ namespace AotDependencies;
 /// </summary>
 internal static class StoresInSqliteChecks
 {
-    public static Task Run(string root)
+    public static async Task<Task> Run(string root)
     {
         var folder = Directory.CreateTempSubdirectory("foundry-sqlite-stores-").FullName;
         try
@@ -63,7 +63,7 @@ internal static class StoresInSqliteChecks
 
             var decided = new PathPatternDecided(new PathConfirmation(PathPattern.Parse("/payments/{paymentId}", NamingOrigin.Person())),
                 new PathDecisionStamp(new Decider("Inès"), DateTimeOffset.UnixEpoch));
-            new SqlitePathDecisionJournal(database).Record(team, decided);
+            await new SqlitePathDecisionJournal(database).RecordAsync(team, decided, SpikeToken.Token);
             Assert.That(new SqlitePathDecisionJournal(database).Decisions(team) is [{ Decision: PathConfirmation confirmed }] && confirmed.Pattern.Text() == "/payments/{paymentId}",
                 "the SQLite journal did not give the path decision back");
 

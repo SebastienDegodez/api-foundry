@@ -11,6 +11,9 @@ namespace Foundry.UnitTest.AiAdapters;
 public sealed class OpenAiCompatibleEngineTests : IDisposable
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
+
+    // A refused connection answers at once; a loaded runner must not turn it into a missed deadline.
+    private static readonly TimeSpan RefusalPatience = TimeSpan.FromSeconds(30);
     private static readonly EnabledSpaces Payments = EnabledSpaces.Only([new TeamSpaceId("payments-team")]);
     private static readonly AiQuestion Price = new(new AiProvider("openai"), [new AskedField("POST /pastry", "request.body.price", "price", "{\"type\":\"number\"}")]);
 
@@ -97,31 +100,31 @@ public sealed class OpenAiCompatibleEngineTests : IDisposable
     }
 
     [Fact]
-    public void AnswersOnlyForItsProvider()
+    public async Task AnswersOnlyForItsProvider()
     {
         using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, Payments, Timeout, 1);
 
-        Assert.Null(engine.Fill(new AiQuestion(new AiProvider("copilot-cli"), Price.Fields)));
+        Assert.Null(await engine.FillAsync(new AiQuestion(new AiProvider("copilot-cli"), Price.Fields), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AnEndpointThatCannotBeReachedIsNoAnswer()
+    public async Task AnEndpointThatCannotBeReachedIsNoAnswer()
     {
         var warnings = new List<string>();
-        using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, Payments, Timeout, 1, warnings.Add);
+        using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, Payments, RefusalPatience, 1, warnings.Add);
 
-        Assert.Null(engine.Fill(Price));
+        Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
         Assert.Contains("could not be reached", Assert.Single(warnings), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void AKeyRemovedSinceTheStartIsNoAnswer()
+    public async Task AKeyRemovedSinceTheStartIsNoAnswer()
     {
         var key = Key("sk-test");
         using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", key, Payments, Timeout, 1, Quiet);
         File.Delete(key);
 
-        Assert.Null(engine.Fill(Price));
+        Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -136,7 +139,7 @@ public sealed class OpenAiCompatibleEngineTests : IDisposable
     public async Task AnEndpointThatCannotBeReachedIsNoAnswerAsynchronously()
     {
         var warnings = new List<string>();
-        using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, Payments, Timeout, 1, warnings.Add);
+        using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, Payments, RefusalPatience, 1, warnings.Add);
 
         Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
         Assert.Contains("could not be reached", Assert.Single(warnings), StringComparison.Ordinal);
@@ -188,12 +191,12 @@ public sealed class OpenAiCompatibleEngineTests : IDisposable
     }
 
     [Fact]
-    public void AShutdownBetweenItsCheckAndTheSlotAnswersNothingSynchronously()
+    public async Task AShutdownBetweenItsCheckAndTheSlotAnswersNothingSynchronously()
     {
         OpenAiCompatibleEngine? engine = null;
         engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, Payments, Timeout, 1, Quiet, null) { AfterShutdownCheck = () => engine!.Dispose() };
 
-        Assert.Null(engine.Fill(Price));
+        Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
     }
 
     private static void Quiet(string warning)

@@ -55,13 +55,12 @@ public sealed class ContractAuditHost : TeamSpaceHost
             ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
         public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
         private static readonly ApiIdentity Order = ApiIdentity.Of("Order API", "1.3");
         private static readonly ApiIdentity Payment = ApiIdentity.Of("Payment API", "2.1");
 
         /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
-        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 
         public IReadOnlyList<ImportedApi> ImportedApis() => host.MicrocksDown
             ? throw new MicrocksUnavailableException()

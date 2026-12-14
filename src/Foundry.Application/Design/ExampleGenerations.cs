@@ -19,17 +19,6 @@ namespace Foundry.Application.Design;
 /// </summary>
 internal static class ExampleGenerations
 {
-    internal static void Generate(GenerateExamplesCommand command, IExampleGenerationReads reads, IExampleGapFilling gaps, IProposalSubmissions submissions)
-    {
-        var settings = reads.Settings(command.TeamSpaceId);
-        var contract = reads.Read(command.Contract);
-        var draws = reads.Draws();
-        var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
-        var design = gaps.Design(command.TeamSpaceId, DesignerOf(command, reads.Catalog(), settings), contract, ResolutionOf(settings, dictionaries, draws), command.AiRegeneration);
-        var slug = ApiSlug.Of(contract.Api);
-        submissions.Submit(Submission(command, contract, slug, design, dictionaries, Files(reads.Writer(), contract.Api, slug, design.Examples)));
-    }
-
     internal static ExampleDesigner DesignerOf(GenerateExamplesCommand command, AlgorithmCatalog catalog, GenerationSettings settings) =>
         catalog.DesignerFor(command.Techniques, settings.Disabled);
 
@@ -58,25 +47,9 @@ internal static class ExampleGenerations
 
     private static SubmittedNotice Notice(DesignNotice notice) => new(notice.Operation, notice.Reason.Text());
 
-    /// <summary>The examples file and the AI examples file headed by its mention, as the design separates them (E4.4).</summary>
-    private static ValueList<SubmittedFile> Files(IApiExamplesWriterGateway writer, ApiIdentity api, ApiSlug slug, ExampleSet examples)
-    {
-        var separated = SeparatedExamples.Of(examples);
-        var files = new List<SubmittedFile>();
-        if (separated.WritesExamplesFile())
-        {
-            files.Add(new SubmittedFile(new ExamplesFileName(slug).Path(), writer.Write(api, separated.Plain)));
-        }
-        if (separated.WritesAiFile())
-        {
-            files.Add(new SubmittedFile(new AiExamplesFile(slug).Path(), AiExamplesFile.Flagged(writer.Write(api, separated.SuggestedByAi))));
-        }
-        return [.. files];
-    }
-
     /// <summary>
-    /// The asynchronous form of <see cref="Files"/>: the use case hands over how it writes an example set, so that the static
-    /// holds no port.
+    /// The examples file and the AI examples file headed by its mention, as the design separates them (E4.4): the use case
+    /// hands over how it writes an example set, so that the static holds no port.
     /// </summary>
     internal static async ValueTask<ValueList<SubmittedFile>> FilesAsync(
         Func<ExampleSet, CancellationToken, ValueTask<string>> write, ApiSlug slug, ExampleSet examples, CancellationToken cancellationToken)

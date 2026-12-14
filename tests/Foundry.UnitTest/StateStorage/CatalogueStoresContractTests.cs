@@ -58,10 +58,10 @@ public abstract class CatalogueStoresContractTests : IDisposable
 
         Assert.Null(await stores.Catalogue.ReadAsync(TestContext.Current.CancellationToken));
         Assert.Null(await stores.Operations.ReadAsync(AcmePayments, TestContext.Current.CancellationToken));
-        Assert.Null(stores.Counts.Find(Payments, new ReplicaId("replica-1")));
+        Assert.Null(await stores.Counts.FindAsync(Payments, new ReplicaId("replica-1"), TestContext.Current.CancellationToken));
         Assert.Empty(stores.Counts.AllIn(Payments));
         Assert.Empty(stores.Counts.TeamSpaces());
-        Assert.Null(stores.Sums.Read(Payments));
+        Assert.Null(await stores.Sums.ReadAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Empty(stores.Divergences.Decisions(Payments, 10));
     }
 
@@ -129,70 +129,70 @@ public abstract class CatalogueStoresContractTests : IDisposable
     }
 
     [Fact]
-    public void The_counts_of_each_replica_are_read_by_their_team_space_only_in_the_order_of_their_replicas()
+    public async Task The_counts_of_each_replica_are_read_by_their_team_space_only_in_the_order_of_their_replicas()
     {
         var stores = Start();
-        stores.Counts.Save(Counts(Payments, "replica-b", 3));
-        stores.Counts.Save(Counts(Payments, "replica-a-2", 5));
-        stores.Counts.Save(Counts(Payments, "replica-a", 4));
-        stores.Counts.Save(Counts(Claims, "replica-a", 7));
+        await stores.Counts.SaveAsync(Counts(Payments, "replica-b", 3), TestContext.Current.CancellationToken);
+        await stores.Counts.SaveAsync(Counts(Payments, "replica-a-2", 5), TestContext.Current.CancellationToken);
+        await stores.Counts.SaveAsync(Counts(Payments, "replica-a", 4), TestContext.Current.CancellationToken);
+        await stores.Counts.SaveAsync(Counts(Claims, "replica-a", 7), TestContext.Current.CancellationToken);
 
         var again = Start();
 
         Assert.Equal(["replica-a-2", "replica-a", "replica-b"], again.Counts.AllIn(Payments).Select(ReplicaOf));
-        Assert.Equal(Recorded(Counts(Payments, "replica-a", 4)), Recorded(again.Counts.Find(Payments, new ReplicaId("replica-a"))!));
-        Assert.Equal(Recorded(Counts(Claims, "replica-a", 7)), Recorded(again.Counts.Find(Claims, new ReplicaId("replica-a"))!));
+        Assert.Equal(Recorded(Counts(Payments, "replica-a", 4)), Recorded((await again.Counts.FindAsync(Payments, new ReplicaId("replica-a"), TestContext.Current.CancellationToken))!));
+        Assert.Equal(Recorded(Counts(Claims, "replica-a", 7)), Recorded((await again.Counts.FindAsync(Claims, new ReplicaId("replica-a"), TestContext.Current.CancellationToken))!));
         Assert.Equal(new HashSet<TeamSpaceId> { Payments, Claims }, again.Counts.TeamSpaces());
     }
 
     [Fact]
-    public void The_counts_of_a_replica_saved_again_replace_its_former_ones_and_once_removed_are_no_longer_read()
+    public async Task The_counts_of_a_replica_saved_again_replace_its_former_ones_and_once_removed_are_no_longer_read()
     {
         var stores = Start();
-        stores.Counts.Save(Counts(Payments, "replica-1", 3));
-        stores.Counts.Save(Counts(Payments, "replica-2", 3));
+        await stores.Counts.SaveAsync(Counts(Payments, "replica-1", 3), TestContext.Current.CancellationToken);
+        await stores.Counts.SaveAsync(Counts(Payments, "replica-2", 3), TestContext.Current.CancellationToken);
 
-        Start().Counts.Save(Counts(Payments, "replica-1", 9));
-        Start().Counts.Remove(Counts(Payments, "replica-2", 3));
+        await Start().Counts.SaveAsync(Counts(Payments, "replica-1", 9), TestContext.Current.CancellationToken);
+        await Start().Counts.RemoveAsync(Counts(Payments, "replica-2", 3), TestContext.Current.CancellationToken);
 
         Assert.Equal(Recorded(Counts(Payments, "replica-1", 9)), Recorded(Assert.Single(Start().Counts.AllIn(Payments))));
-        Assert.Null(stores.Counts.Find(Payments, new ReplicaId("replica-2")));
+        Assert.Null(await stores.Counts.FindAsync(Payments, new ReplicaId("replica-2"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void A_team_space_whose_counts_all_expired_is_still_summed_so_that_its_sum_empties()
+    public async Task A_team_space_whose_counts_all_expired_is_still_summed_so_that_its_sum_empties()
     {
         var stores = Start();
-        stores.Counts.Save(Counts(Payments, "replica-1", 3));
-        stores.Sums.Write(Payments, Sum(3));
+        await stores.Counts.SaveAsync(Counts(Payments, "replica-1", 3), TestContext.Current.CancellationToken);
+        await stores.Sums.WriteAsync(Payments, Sum(3), TestContext.Current.CancellationToken);
 
-        stores.Counts.Remove(Counts(Payments, "replica-1", 3));
+        await stores.Counts.RemoveAsync(Counts(Payments, "replica-1", 3), TestContext.Current.CancellationToken);
 
         Assert.Equal(new HashSet<TeamSpaceId> { Payments }, Start().Counts.TeamSpaces());
         Assert.Empty(Start().Counts.AllIn(Payments));
     }
 
     [Fact]
-    public void The_sum_a_pass_wrote_is_read_whole_by_its_team_space_only_and_replaced_by_the_next()
+    public async Task The_sum_a_pass_wrote_is_read_whole_by_its_team_space_only_and_replaced_by_the_next()
     {
         var first = Sum(3);
-        Start().Sums.Write(Payments, first);
-        Assert.Equal(first, Start().Sums.Read(Payments));
-        Assert.Null(Start().Sums.Read(Claims));
+        await Start().Sums.WriteAsync(Payments, first, TestContext.Current.CancellationToken);
+        Assert.Equal(first, await Start().Sums.ReadAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Null(await Start().Sums.ReadAsync(Claims, TestContext.Current.CancellationToken));
 
         var next = Sum(9);
-        Start().Sums.Write(Payments, next);
+        await Start().Sums.WriteAsync(Payments, next, TestContext.Current.CancellationToken);
 
-        Assert.Equal(next, Start().Sums.Read(Payments));
+        Assert.Equal(next, await Start().Sums.ReadAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void Divergence_decisions_are_read_in_the_order_kept_by_their_team_space_only_at_most_the_limit()
+    public async Task Divergence_decisions_are_read_in_the_order_kept_by_their_team_space_only_at_most_the_limit()
     {
         var stores = Start();
-        Assert.True(stores.Divergences.Record(Payments, Decided("status", DivergenceChoice.ContractOutdated, PassedAt, "Inès"), 10, _ => true));
-        Assert.True(stores.Divergences.Record(Claims, Decided("total", DivergenceChoice.RuleIgnored, PassedAt, "Malik"), 10, _ => true));
-        Assert.True(stores.Divergences.Record(Payments, Decided("total", DivergenceChoice.RuleIgnored, PassedAt.AddMilliseconds(250), "Zoé"), 10, _ => true));
+        Assert.True(await stores.Divergences.RecordAsync(Payments, Decided("status", DivergenceChoice.ContractOutdated, PassedAt, "Inès"), 10, _ => true, TestContext.Current.CancellationToken));
+        Assert.True(await stores.Divergences.RecordAsync(Claims, Decided("total", DivergenceChoice.RuleIgnored, PassedAt, "Malik"), 10, _ => true, TestContext.Current.CancellationToken));
+        Assert.True(await stores.Divergences.RecordAsync(Payments, Decided("total", DivergenceChoice.RuleIgnored, PassedAt.AddMilliseconds(250), "Zoé"), 10, _ => true, TestContext.Current.CancellationToken));
 
         var again = Start();
 
@@ -203,18 +203,18 @@ public abstract class CatalogueStoresContractTests : IDisposable
     }
 
     [Fact]
-    public void A_divergence_decision_the_journal_does_not_admit_is_not_kept_and_the_check_reads_at_most_the_limit()
+    public async Task A_divergence_decision_the_journal_does_not_admit_is_not_kept_and_the_check_reads_at_most_the_limit()
     {
         var stores = Start();
-        stores.Divergences.Record(Payments, Decided("status", DivergenceChoice.ContractOutdated, PassedAt), 10, _ => true);
-        stores.Divergences.Record(Payments, Decided("total", DivergenceChoice.RuleIgnored, PassedAt), 10, _ => true);
+        await stores.Divergences.RecordAsync(Payments, Decided("status", DivergenceChoice.ContractOutdated, PassedAt), 10, _ => true, TestContext.Current.CancellationToken);
+        await stores.Divergences.RecordAsync(Payments, Decided("total", DivergenceChoice.RuleIgnored, PassedAt), 10, _ => true, TestContext.Current.CancellationToken);
         var seen = -1;
 
-        var kept = Start().Divergences.Record(Payments, Decided("note", DivergenceChoice.RuleIgnored, PassedAt), 1, held =>
+        var kept = await Start().Divergences.RecordAsync(Payments, Decided("note", DivergenceChoice.RuleIgnored, PassedAt), 1, held =>
         {
             seen = held.Count;
             return false;
-        });
+        }, TestContext.Current.CancellationToken);
 
         Assert.False(kept);
         Assert.Equal(1, seen);
@@ -222,7 +222,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
     }
 
     [Fact]
-    public void Two_starts_deciding_the_same_divergence_at_once_keep_it_once()
+    public async Task Two_starts_deciding_the_same_divergence_at_once_keep_it_once()
     {
         var first = Start();
         var second = Start();
@@ -235,8 +235,8 @@ public abstract class CatalogueStoresContractTests : IDisposable
             return !held.Contains(decided);
         }
 
-        var kept = new[] { first, second }.AsParallel().WithDegreeOfParallelism(2)
-            .Select(stores => stores.Divergences.Record(Payments, decided, 10, Unrepeated)).ToList();
+        var kept = await Task.WhenAll(new[] { first, second }.Select(stores =>
+            Task.Run(async () => await stores.Divergences.RecordAsync(Payments, decided, 10, Unrepeated, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken)));
 
         Assert.Equal(1, kept.Count(record => record));
         Assert.Equal([decided], Start().Divergences.Decisions(Payments, 10));
@@ -423,7 +423,7 @@ public sealed class SqliteCatalogueStoresTests : CatalogueStoresContractTests
 
         await stores.Projection.AloneAsync(ct => stores.Catalogue.WriteAsync(InternalCatalogue.Of([], DateTimeOffset.UnixEpoch), ct), TestContext.Current.CancellationToken);
         await stores.Operations.WriteAsync(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription([]), NoCount, TestContext.Current.CancellationToken);
-        stores.Sums.Write(new TeamSpaceId("payments-team"), SummedTrafficCounts.Of(DateTimeOffset.UnixEpoch, RetentionPeriod.OfDays(7), TrafficSum.None()));
+        await stores.Sums.WriteAsync(new TeamSpaceId("payments-team"), SummedTrafficCounts.Of(DateTimeOffset.UnixEpoch, RetentionPeriod.OfDays(7), TrafficSum.None()), TestContext.Current.CancellationToken);
 
         Assert.False(Directory.Exists(DecisionsDirectory));
     }

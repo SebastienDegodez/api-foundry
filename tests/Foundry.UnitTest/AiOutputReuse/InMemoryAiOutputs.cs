@@ -12,10 +12,10 @@ internal sealed class InMemoryAiOutputs : IAiOutputsGateway
 {
     private readonly Dictionary<string, WrittenAiOutputs> outputs = [];
 
-    public WrittenAiOutputs Written(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api) =>
+    private WrittenAiOutputs Written(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api) =>
         outputs.GetValueOrDefault(Key(teamSpaceId, provider, api)) ?? WrittenAiOutputs.None();
 
-    public void Update(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change) =>
+    private void Update(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change) =>
         outputs[Key(teamSpaceId, provider, api)] = change(Written(teamSpaceId, provider, api));
 
     public ValueTask<WrittenAiOutputs> WrittenAsync(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, CancellationToken cancellationToken) =>

@@ -32,13 +32,6 @@ public sealed class FilePathDecisionJournal : IPathDecisionJournalGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Record(TeamSpaceId teamSpaceId, PathPatternDecided decided)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(decided);
-        journal.Append(teamSpaceId, LineOf(decided));
-    }
-
     public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, PathPatternDecided decided, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);

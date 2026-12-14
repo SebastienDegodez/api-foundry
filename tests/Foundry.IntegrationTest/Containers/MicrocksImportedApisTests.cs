@@ -27,9 +27,9 @@ public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructur
         var reader = new MicrocksRestContracts(infrastructure.Microcks.GetHttpEndpoint(), Timeout, MicrocksServiceAccount.Anonymous());
 
         Assert.Equal(reader.ImportedApis().Select(imported => imported.Api), (await reader.ImportedApisAsync(token)).Select(imported => imported.Api));
-        Assert.Equal(reader.ServedApis().Select(imported => imported.Api), (await reader.ServedApisAsync(token)).Select(imported => imported.Api));
+        Assert.Equal((await reader.ServedApisAsync(TestContext.Current.CancellationToken)).Select(imported => imported.Api), (await reader.ServedApisAsync(token)).Select(imported => imported.Api));
         Assert.Equal(reader.ContractOf(api), await reader.ContractOfAsync(api, token));
-        Assert.Equal(reader.ServiceOf(api), await reader.ServiceOfAsync(api, token));
+        Assert.Equal(await reader.ServiceOfAsync(api, TestContext.Current.CancellationToken), await reader.ServiceOfAsync(api, token));
     }
 
     [Fact]

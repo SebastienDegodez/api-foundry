@@ -38,7 +38,7 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
         ValueTask.FromResult<PullRequestOutcome?>(OutcomeOf(repository, number));
 
     public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
     private readonly List<ImportedApi> imported = [];
     private readonly Dictionary<ApiIdentity, string> contracts = [];
@@ -117,7 +117,6 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
         pullRequests.RemoveAll(pullRequest => pullRequest.Repository == repository && pullRequest.Outcome.State == PullRequestState.Open);
 
     /// <summary>The APIs imported, each with the protocol it was imported with.</summary>
-    public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 
     public IReadOnlyList<ImportedApi> ImportedApis() => [.. imported];
 

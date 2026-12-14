@@ -13,14 +13,14 @@ public sealed class NoAiUsageTests
     private static readonly TeamSpaceId Payments = new("payments-team");
 
     [Fact]
-    public void NeverRefusesACallAndHoldsNone()
+    public async Task NeverRefusesACallAndHoldsNone()
     {
         var journal = new NoAiUsage();
         var read = new List<AiCallEntry>();
 
-        Assert.True(journal.Record(
+        Assert.True(await journal.RecordAsync(
             Payments,
-            new AiCalled(new AiProvider("openai"), "gpt-4o-mini", "gap-filling", "POST /pastry request.body.price (price)", new AiScore(1, 1))));
+            new AiCalled(new AiProvider("openai"), "gpt-4o-mini", "gap-filling", "POST /pastry request.body.price (price)", new AiScore(1, 1)), TestContext.Current.CancellationToken));
         Assert.True(journal.Read(Payments, DateTimeOffset.MinValue, read.Add));
         Assert.Empty(read);
         Assert.Empty(journal.TeamSpaces());
