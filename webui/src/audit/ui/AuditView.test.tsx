@@ -37,7 +37,7 @@ const viewModel = (overrides: Partial<AuditViewModel> = {}): AuditViewModel => (
 afterEach(cleanup);
 
 describe('AuditView', () => {
-  it('writes the zones of the Svelte screen with their ids and classes', () => {
+  it('writes the zones of the screen with their ids and classes', () => {
     const { container } = render(<AuditView viewModel={viewModel()} />);
     expect(container.querySelector('section#audit.audit')?.getAttribute('aria-label')).toBe('[ui.tab.audit]');
     expect(container.querySelector('section#audit')?.getAttribute('aria-busy')).toBeNull();

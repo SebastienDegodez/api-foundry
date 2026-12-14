@@ -44,7 +44,7 @@ const viewModel = (overrides: Partial<ReviewViewModel> = {}): ReviewViewModel =>
 afterEach(cleanup);
 
 describe('ReviewView', () => {
-  it('writes the zones of the Svelte screen with their ids and classes', () => {
+  it('writes the zones of the screen with their ids and classes', () => {
     const { container } = render(<ReviewView viewModel={viewModel()} />);
     expect(container.querySelector('section.review')?.getAttribute('aria-labelledby')).toBe('review-heading');
     expect(container.querySelector('h2#review-heading')?.textContent).toBe('[ui.review.heading]');

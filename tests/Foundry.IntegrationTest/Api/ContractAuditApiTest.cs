@@ -88,7 +88,7 @@ public sealed class ContractAuditApiTest
             .AssertRefusedAsync(HttpStatusCode.NotFound, "ContractAuditNotFound");
     }
 
-    // A request that names no contract asks for the audit of the contract « null », as the HTTP API of the Java host reads it.
+    // A request that names no contract asks for the audit of the contract « null »: the missing parameter is read as that name.
     [Theory]
     [InlineData("GET", "/api/audits/findings")]
     [InlineData("GET", "/api/audits/sarif")]

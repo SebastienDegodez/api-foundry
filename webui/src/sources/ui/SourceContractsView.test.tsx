@@ -22,7 +22,7 @@ const viewModel = (overrides: Partial<SourceContractsViewModel> = {}): SourceCon
 afterEach(cleanup);
 
 describe('SourceContractsView', () => {
-  it('writes each contract with the ids and classes of the Svelte zone', () => {
+  it('writes each contract with their ids and classes', () => {
     const { container } = render(<SourceContractsView viewModel={viewModel()} />);
     expect(container.querySelector('section#source-contracts.zone.card')?.getAttribute('aria-labelledby')).toBe('source-contracts-title');
     expect(container.querySelector('h3#source-contracts-title')?.textContent).toBe('[ui.flows.contracts]');

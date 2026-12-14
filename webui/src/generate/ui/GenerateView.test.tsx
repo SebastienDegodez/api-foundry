@@ -73,7 +73,7 @@ describe('GenerateView', () => {
     expect(screen.queryByRole('group', { name: '[ui.generate.protocols.apis.pages]' })).toBeNull();
   });
 
-  it('writes the zones of the Svelte screen with their ids', () => {
+  it('writes the zones of the screen with their ids', () => {
     const { container } = render(<GenerateView viewModel={viewModel} />);
     expect(screen.getByRole('heading', { level: 2, name: '[ui.generate.heading]' })).toBeTruthy();
     expect(container.querySelector('#generation-needs tr[data-result="contractExamples"]')?.textContent)

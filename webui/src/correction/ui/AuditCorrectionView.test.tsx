@@ -39,7 +39,7 @@ const viewModel = (overrides: Partial<AuditCorrectionViewModel> = {}): AuditCorr
 afterEach(cleanup);
 
 describe('AuditCorrectionView', () => {
-  it('writes the zones of the Svelte screen with their ids and classes', () => {
+  it('writes the zones of the screen with their ids and classes', () => {
     const { container } = render(<AuditCorrectionView viewModel={viewModel()} />);
     expect(container.querySelector('section#correction.correction')?.getAttribute('aria-labelledby')).toBe('correction-heading');
     expect(container.querySelector('nav.crumbs')?.textContent).toBe('Audit / [ui.preview.proposed]');

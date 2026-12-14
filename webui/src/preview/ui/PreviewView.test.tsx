@@ -33,7 +33,7 @@ const viewModel = (overrides: Partial<PreviewViewModel> = {}): PreviewViewModel 
 afterEach(cleanup);
 
 describe('PreviewView', () => {
-  it('writes the zones of the Svelte screen with their ids and classes', () => {
+  it('writes the zones of the screen with their ids and classes', () => {
     const { container } = render(<PreviewView viewModel={viewModel()} />);
     expect(container.querySelector('section#preview.preview')?.getAttribute('aria-labelledby')).toBe('preview-heading');
     expect(container.querySelector('h2#preview-heading')?.textContent).toBe('[ui.preview]');

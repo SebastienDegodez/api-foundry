@@ -44,7 +44,7 @@ function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
 }
 
 describe('DivergencesScreen', () => {
-  it('writes the zones of the Svelte screen with their ids and classes', async () => {
+  it('writes the zones of the screen with their ids and classes', async () => {
     const { container } = setup();
     await waitFor(() => expect(container.querySelectorAll('#divergence-list tbody tr')).toHaveLength(3));
     expect(container.querySelector('section#divergences.divergences')?.getAttribute('aria-label')).toBe('Contract vs traffic');
