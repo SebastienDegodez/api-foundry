@@ -128,8 +128,7 @@ public sealed class TeamDictionariesTests
                                 new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification> { ["filter"] = Object(filter) }),
                                 Object(body)),
                             new ResponseSpecifications([]))),
-                ]),
-                new UnresolvedReferences()));
+                ])));
         var dictionaries = Dictionaries(
             new DictionaryFile("regions.csv", "region", ["Nord"]),
             new DictionaryFile("quantities.csv", "quantity", ["3"]),
@@ -173,8 +172,7 @@ public sealed class TeamDictionariesTests
                                 ContentResponse.Of("404",
                                     new DeclaredContent(json, new BodySpecification(Object(error), DeclaredExamples.None()))),
                             ]))),
-                ]),
-                new UnresolvedReferences()));
+                ])));
     }
 
     private static TeamDictionaries Dictionaries(params DictionaryFile[] dictionaries) =>

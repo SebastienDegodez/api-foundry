@@ -49,7 +49,7 @@ internal static class AcmePayments
                     new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification> { ["paymentId"] = Text() }),
                     (SchemaSpecification?)null),
                 new ResponseSpecifications([ContentResponse.Of(captured, null)])));
-        return new RestContract(api, new ContractPaths(new ContractOperations([create, capture]), new UnresolvedReferences()));
+        return new RestContract(api, new ContractPaths(new ContractOperations([create, capture])));
     }
 
     /// <summary>A contract whose only operation is keyed without method nor path, so that comparing any call with it fails.</summary>
@@ -59,8 +59,7 @@ internal static class AcmePayments
                 new OperationKey(key),
                 new OperationSpecification(
                     new RequestSpecification(ParameterSpecifications.None(), (SchemaSpecification?)null),
-                    new ResponseSpecifications([ContentResponse.Of("200", null)])))]),
-            new UnresolvedReferences()));
+                    new ResponseSpecifications([ContentResponse.Of("200", null)])))])));
 
     private static SchemaSpecification Text() =>
         new(DeclaredValues.None(), new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None()));

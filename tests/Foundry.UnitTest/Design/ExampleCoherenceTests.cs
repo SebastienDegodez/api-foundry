@@ -235,7 +235,7 @@ public sealed class ExampleCoherenceTests
     }
 
     private static RestContract Contract(params ContractOperation[] operations) =>
-        new(ApiIdentity.Of("API Pastry", "2.0"), new ContractPaths(new ContractOperations(operations), new UnresolvedReferences()));
+        new(ApiIdentity.Of("API Pastry", "2.0"), new ContractPaths(new ContractOperations(operations)));
 
     private static ExampleDesign Run<T>(T technique, ContractOperation operation, ValueResolution resolution)
         where T : IExampleTechnique =>
