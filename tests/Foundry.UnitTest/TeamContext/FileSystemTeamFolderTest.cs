@@ -36,6 +36,18 @@ public sealed class FileSystemTeamFolderTest : IDisposable
     }
 
     [Fact]
+    public async Task The_async_reads_give_the_settings_and_the_reception_of_the_sync_ones_and_the_standard_ones_without_a_file()
+    {
+        Write(Payments, "config.yaml", "traffic:\n  enabled: false\n  retentionDays: 3\n");
+        var cancellation = TestContext.Current.CancellationToken;
+
+        Assert.Equal(3, (await Folder().SettingsOfAsync(Payments, cancellation)).Retention.Days);
+        Assert.Equal(ReceptionSwitch.Off, await Folder().ReceptionOfAsync(Payments, cancellation));
+        Assert.Equal(TrafficSettings.Standard(), await Folder().SettingsOfAsync(Claims, cancellation));
+        Assert.Equal(ReceptionSwitch.On, await Folder().ReceptionOfAsync(Claims, cancellation));
+    }
+
+    [Fact]
     public void A_retention_under_one_day_reads_as_seven_days_and_one_day_is_kept()
     {
         Write(Payments, "config.yaml", "traffic:\n  retentionDays: 0\n");

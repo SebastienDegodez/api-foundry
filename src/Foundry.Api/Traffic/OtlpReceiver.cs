@@ -64,8 +64,9 @@ internal sealed partial class OtlpReceiver(
     private readonly Lock stopLock = new();
     private Task? stopped;
     private readonly SemaphoreSlim passGate = new(1, 1);
-    // Not disposed on purpose: a late tick or keep reads its token, and a disposed source would throw on that read.
-    private readonly CancellationTokenSource lifetime = new();
+    // Disposed last, once nothing reads it (DisposeOnceAsync); its token is captured, so a late reader never touches the source.
+    private readonly Lifetime lifetime = new();
+    private Task? disposed;
     private bool countedLast;
 
     /// <summary>The port the HTTP receiver listens on, the one it was given unless it was 0.</summary>
@@ -149,15 +150,54 @@ internal sealed partial class OtlpReceiver(
         }
     }
 
-    public async ValueTask DisposeAsync()
+    /// <summary>Disposes once: a second call, or one at the same time, returns with the first.</summary>
+    public ValueTask DisposeAsync()
     {
-        housekeeping?.Dispose();
-        lifetime.Cancel();
+        lock (stopLock)
+        {
+            return new ValueTask(disposed ??= DisposeOnceAsync());
+        }
+    }
+
+    private async Task DisposeOnceAsync()
+    {
+        await lifetime.CancelAsync();
+        if (housekeeping is not null)
+        {
+            await housekeeping.DisposeAsync();
+        }
+
         server?.Dispose();
         if (services is not null)
         {
             await services.DisposeAsync();
         }
+
+        // What reads the token or the gate is over before they go: the keeps (they end on the cancelled token) and the
+        // pass under way (it holds the gate). If one is still running after the delay, they are left to the collector.
+        if (await IdleAsync())
+        {
+            passGate.Dispose();
+            lifetime.Dispose();
+        }
+    }
+
+    private async Task<bool> IdleAsync()
+    {
+        try
+        {
+            await Task.WhenAll(keeping.Values).WaitAsync(DrainAtMost);
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
+        catch (OperationCanceledException)
+        {
+            // A keep cancelled before it started: it is over.
+        }
+
+        return await passGate.WaitAsync(DrainAtMost);
     }
 
     private ListenOptions Listen(KestrelServerOptions kestrel, int port, HttpProtocols protocols)
@@ -331,9 +371,21 @@ internal sealed partial class OtlpReceiver(
     private void Keep(Export export)
     {
         var id = Interlocked.Increment(ref kept);
-        var keepingOne = Task.Run(() => KeepOneAsync(export));
+        var keepingOne = Task.Run(() => KeepOneAsync(export), lifetime.Token);
         keeping[id] = keepingOne;
-        _ = keepingOne.ContinueWith(_ => keeping.TryRemove(id, out var _), TaskScheduler.Default);
+        _ = keepingOne.ContinueWith(ended => Kept(id, export, ended), TaskScheduler.Default);
+    }
+
+    /// <summary>A keep cancelled by the stop before it started never ran: its reservation is freed here.</summary>
+    private void Kept(long id, Export export, Task ended)
+    {
+        if (ended.IsCanceled)
+        {
+            slots.Release(export.TeamSpace, export.Reservation);
+            LogNotKept(logger, new OperationCanceledException(lifetime.Token));
+        }
+
+        keeping.TryRemove(id, out _);
     }
 
     private async Task KeepOneAsync(Export export)
@@ -417,7 +469,7 @@ internal sealed partial class OtlpReceiver(
         {
             await forgetExpiredTraffic.ForgetAsync(lifetime.Token);
         }
-        catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
+        catch (OperationCanceledException) when (lifetime.Token.IsCancellationRequested)
         {
             // The receiver stops or is disposed under the pass: nothing expired is reported as not forgotten.
         }
@@ -473,6 +525,20 @@ internal sealed partial class OtlpReceiver(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "OTLP export not received")]
     private static partial void LogNotReceived(ILogger logger, Exception failure);
+
+    /// <summary>The stop signal: its token read once at construction, so that it stays readable after the source is disposed.</summary>
+    private sealed class Lifetime : IDisposable
+    {
+        private readonly CancellationTokenSource source = new();
+
+        public Lifetime() => Token = source.Token;
+
+        public CancellationToken Token { get; }
+
+        public Task CancelAsync() => source.CancelAsync();
+
+        public void Dispose() => source.Dispose();
+    }
 }
 
 /// <summary>The receiver's requests, each answered by its handler, with no middleware.</summary>

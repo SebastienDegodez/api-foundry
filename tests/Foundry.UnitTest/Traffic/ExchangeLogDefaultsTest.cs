@@ -1,0 +1,17 @@
+using Foundry.Application.Traffic;
+using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.TrafficCounts;
+
+namespace Foundry.UnitTest.Traffic;
+
+/// <summary>The default members of <see cref="IExchangeLog"/>, for an adapter that keeps only the sync ones.</summary>
+public sealed class ExchangeLogDefaultsTest
+{
+    [Fact]
+    public async Task The_async_complete_since_defaults_to_the_sync_answer()
+    {
+        IExchangeLog log = new ReplicaTraffic(TimeProvider.System);
+
+        Assert.Null(await log.CompleteSinceAsync(new TeamSpaceId("payments-team"), TestContext.Current.CancellationToken));
+    }
+}
