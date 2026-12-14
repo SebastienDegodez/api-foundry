@@ -61,8 +61,8 @@ public sealed class ApiContractTest(SharedInfrastructure infrastructure) : IClas
         Assert.Contains(AuditedContract, audited.Contracts.Select(contract => contract.Key));
         // EP-001-S04: a pass of the catalogue once the HTTP API contract is imported, so that the page of that API and of
         // its operations answer 200 on the names the examples give.
-        await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
-        await host.Services.GetRequiredService<ProjectApiOperationsUseCase>().HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
+        await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
+        await host.Services.GetRequiredService<ProjectApiOperationsUseCase>().HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
 
         var result = await infrastructure.Microcks.TestEndpointAsync(new TestRequest
         {

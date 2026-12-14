@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -38,7 +39,11 @@ public sealed class ProjectCatalogueUseCase(
         var measured = CatalogueEntries.Of(await RestApiIndicators.MeasuredAsync(sources, entries, last, now, cancellationToken), FirstVersionsOf(entries));
         var comparisons = await RestApiIndicators.ComparedAsync(sources, entries, owned, last, now, cancellationToken);
         var proposed = await proposedApis.ProposedAsync(cancellationToken);
-        await store.WriteAsync(InternalCatalogue.Of(measured.With(proposed.Select(WithoutContract)), new CataloguePass(now, comparisons)), cancellationToken);
+        var next = InternalCatalogue.Of(measured.With(proposed.Select(WithoutContract)), new CataloguePass(now, comparisons));
+
+        // The write of the internal view is the one write of the pass: the stop token is checked before it, then it finishes under a budget.
+        using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
+        await store.WriteAsync(next, budget.Token);
     }
 
     /// <summary>The protocol of the catalogue under which Microcks serves an API.</summary>

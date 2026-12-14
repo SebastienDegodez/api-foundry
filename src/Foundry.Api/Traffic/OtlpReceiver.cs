@@ -463,7 +463,7 @@ internal sealed partial class OtlpReceiver(
     {
         try
         {
-            await countObservedTraffic.HandleAsync(new CountObservedTrafficCommand(replica), cancellationToken);
+            await countObservedTraffic.HandleAsync(new CountObservedTrafficCommand(replica, PassId.New()), cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

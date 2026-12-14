@@ -79,7 +79,7 @@ public sealed class CatalogueSteps
         sources.ImportOtherService(ApiIdentity.Of(name, version), At(day, time));
 
     [Given(@"^une passe du catalogue faite après (?:cet import|ces imports)$")]
-    public Task APassOfTheCatalogue() => project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+    public Task APassOfTheCatalogue() => project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
 
     [When(@"^Karim ouvre le catalogue$")]
     public async Task KarimOpensTheCatalogue()

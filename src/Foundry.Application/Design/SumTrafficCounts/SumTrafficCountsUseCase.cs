@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -45,6 +46,8 @@ public sealed class SumTrafficCountsUseCase(
             return;
         }
 
-        await summed.WriteAsync(teamSpaceId, next, cancellationToken);
+        // The write of the sum is the one write of the team space for the round: the stop token is checked before it, then it finishes under a budget.
+        using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
+        await summed.WriteAsync(teamSpaceId, next, budget.Token);
     }
 }

@@ -94,7 +94,7 @@ public sealed class DeliveredExamplesSteps
     {
         retentions.Set(new TeamSpaceId(teamSpace), days);
         SetClocks(date);
-        await new ForgetExpiredProposalsUseCase(retentions, proposals, time).HandleAsync(new ForgetExpiredProposalsCommand(), TestContext.Current.CancellationToken);
+        await new ForgetExpiredProposalsUseCase(retentions, proposals, time).HandleAsync(new ForgetExpiredProposalsCommand(PassId.New()), TestContext.Current.CancellationToken);
         await Assert.ThrowsAsync<ProposalNotFoundException>(() => new RetrieveProposalUseCase(proposals)
             .HandleAsync(new RetrieveProposalQuery(proposalOf[example], team), TestContext.Current.CancellationToken));
     }
@@ -125,7 +125,7 @@ public sealed class DeliveredExamplesSteps
     public async Task FoundryFollowsThePullRequests(string date)
     {
         SetClocks(date);
-        await new FollowOpenedPullRequestsUseCase(deliveries, forge, clock).HandleAsync(new FollowOpenedPullRequestsCommand(), TestContext.Current.CancellationToken);
+        await new FollowOpenedPullRequestsUseCase(deliveries, forge, clock).HandleAsync(new FollowOpenedPullRequestsCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     [When(@"^Inès ouvre l'espace de ([a-z-]+) le (\d{4}-\d{2}-\d{2})$")]

@@ -80,7 +80,7 @@ public sealed class DeliveredExamplesInMicrocksSteps
         time.Set(At(date, hour));
         try
         {
-            await new ReadMicrocksExamplesUseCase(journal, microcks, readings, time).HandleAsync(new ReadMicrocksExamplesCommand(), TestContext.Current.CancellationToken);
+            await new ReadMicrocksExamplesUseCase(journal, microcks, readings, time).HandleAsync(new ReadMicrocksExamplesCommand(PassId.New()), TestContext.Current.CancellationToken);
         }
         catch (MicrocksUnavailableException)
         {

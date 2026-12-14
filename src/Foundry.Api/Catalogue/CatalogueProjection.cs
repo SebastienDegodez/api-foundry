@@ -1,4 +1,5 @@
 using Foundry.Application.Proposal;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Api.Catalogue;
 
@@ -9,8 +10,10 @@ namespace Foundry.Api.Catalogue;
 /// is logged, each of its failures when it gathers several (<see cref="AggregateException"/>), and the next one comes; the shutdown ends the wait. The pages never trigger a pass: they read what the last
 /// one kept.
 /// </summary>
-internal sealed partial class CatalogueProjection(Func<CancellationToken, Task> pass, TimeSpan interval, TimeProvider clock, ILogger<CatalogueProjection> logger) : BackgroundService
+internal sealed partial class CatalogueProjection(Func<PassId, CancellationToken, Task> pass, TimeSpan interval, TimeProvider clock, ILogger<CatalogueProjection> logger) : BackgroundService
 {
+    private static readonly Func<ILogger, Guid, IDisposable?> PassScope = LoggerMessage.DefineScope<Guid>("Pass {PassId}");
+
     protected override async Task ExecuteAsync(CancellationToken stopping)
     {
         if (interval <= TimeSpan.Zero)
@@ -38,9 +41,11 @@ internal sealed partial class CatalogueProjection(Func<CancellationToken, Task> 
     /// <summary>One pass of the projection, as the timer runs it: each failure is logged, never thrown.</summary>
     internal async Task ProjectAsync(CancellationToken stopping)
     {
+        var id = PassId.New();
+        using var scope = PassScope(logger, id.Value);
         try
         {
-            await pass(stopping);
+            await pass(id, stopping);
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)
         {

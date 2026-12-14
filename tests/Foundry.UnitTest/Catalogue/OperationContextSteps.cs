@@ -335,8 +335,8 @@ public sealed partial class OperationContextSteps
 
     private async Task Pass()
     {
-        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
-        await projectOperations.HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
+        await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
+        await projectOperations.HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     /// <summary>The address of the context, as the entry point serves it: the page of the operation, then its Markdown.</summary>

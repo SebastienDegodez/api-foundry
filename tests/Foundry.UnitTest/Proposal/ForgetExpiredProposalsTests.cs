@@ -138,7 +138,7 @@ public sealed class ForgetExpiredProposalsTests
     {
         clock.Set(Now);
         await new ForgetExpiredProposalsUseCase(retentions, store, clock, new CollectedLog(logged))
-            .HandleAsync(new ForgetExpiredProposalsCommand(), TestContext.Current.CancellationToken);
+            .HandleAsync(new ForgetExpiredProposalsCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     private async Task SubmitAt(string id, TeamSpaceId teamSpace, DateTimeOffset submittedAt)

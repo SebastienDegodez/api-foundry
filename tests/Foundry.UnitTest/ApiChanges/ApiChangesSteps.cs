@@ -131,7 +131,7 @@ public sealed class ApiChangesSteps
         pageBeforeLastPass = passed ? (await PageOf(PaymentsApi)) : null;
         catalogueBeforeLastPass = passed ? (await Catalogue()) : null;
         clock.Now = At(day, time);
-        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
         passed = true;
         pagesAfterPass[day + " à " + time] = (await PageOf(PaymentsApi));
     }

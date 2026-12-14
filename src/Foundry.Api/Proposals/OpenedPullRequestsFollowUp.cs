@@ -1,4 +1,5 @@
 using Foundry.Application.Proposal;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Api.Proposals;
 
@@ -8,9 +9,11 @@ namespace Foundry.Api.Proposals;
 /// and keeps it merged or closed without a merge (FR-104): a hosted service. A round that fails is logged and the next one
 /// comes; the shutdown ends the wait. Every replica runs it; a pull request settles once whatever the replica.
 /// </summary>
-internal sealed partial class OpenedPullRequestsFollowUp(Func<CancellationToken, Task> round, TimeSpan interval, TimeProvider clock, ILogger<OpenedPullRequestsFollowUp> logger)
+internal sealed partial class OpenedPullRequestsFollowUp(Func<PassId, CancellationToken, Task> round, TimeSpan interval, TimeProvider clock, ILogger<OpenedPullRequestsFollowUp> logger)
     : BackgroundService
 {
+    private static readonly Func<ILogger, Guid, IDisposable?> PassScope = LoggerMessage.DefineScope<Guid>("Pass {PassId}");
+
     protected override async Task ExecuteAsync(CancellationToken stopping)
     {
         if (interval <= TimeSpan.Zero)
@@ -35,9 +38,11 @@ internal sealed partial class OpenedPullRequestsFollowUp(Func<CancellationToken,
     /// <summary>One round of the follow-up, as the timer runs it: a failure is logged, never thrown.</summary>
     internal async Task Follow(CancellationToken stopping)
     {
+        var pass = PassId.New();
+        using var scope = PassScope(logger, pass.Value);
         try
         {
-            await round(stopping);
+            await round(pass, stopping);
         }
         catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException) && !(failed is OperationCanceledException && stopping.IsCancellationRequested))
         {

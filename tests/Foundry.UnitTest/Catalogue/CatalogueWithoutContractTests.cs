@@ -118,7 +118,7 @@ public sealed class CatalogueWithoutContractTests
                 sources),
             sources,
             new PassClock(),
-            new ProposedApis(proposed)).HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+            new ProposedApis(proposed)).HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     private static ProposedApiRecord Proposal(string api, string team, DateTimeOffset proposedAt, ProposalReviewState state, DateTimeOffset? decidedAt) =>

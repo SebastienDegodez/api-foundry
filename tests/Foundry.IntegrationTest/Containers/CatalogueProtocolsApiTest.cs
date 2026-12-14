@@ -128,7 +128,7 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
                     new ContractGovernanceAudits(audits),
                     new NoTrafficCounted()),
                 store, clock, new NoProposedApis())
-                .HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+                .HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
             return (await new ReadCatalogueUseCase(store, new StalenessThreshold(TimeSpan.FromDays(7)), clock)
                 .HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken));
         }

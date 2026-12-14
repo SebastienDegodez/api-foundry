@@ -1,4 +1,5 @@
 using Foundry.Application.Proposal;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Api.Proposals;
 
@@ -8,8 +9,10 @@ namespace Foundry.Api.Proposals;
 /// Données, H3): a hosted service. A round that fails is logged and the next one comes; the shutdown ends the wait. Every
 /// replica runs it; forgetting a forgotten proposal does nothing.
 /// </summary>
-internal sealed partial class ExpiredProposalsPurge(Func<CancellationToken, Task> round, TimeSpan interval, TimeProvider clock, ILogger<ExpiredProposalsPurge> logger) : BackgroundService
+internal sealed partial class ExpiredProposalsPurge(Func<PassId, CancellationToken, Task> round, TimeSpan interval, TimeProvider clock, ILogger<ExpiredProposalsPurge> logger) : BackgroundService
 {
+    private static readonly Func<ILogger, Guid, IDisposable?> PassScope = LoggerMessage.DefineScope<Guid>("Pass {PassId}");
+
     protected override async Task ExecuteAsync(CancellationToken stopping)
     {
         if (interval <= TimeSpan.Zero)
@@ -34,9 +37,11 @@ internal sealed partial class ExpiredProposalsPurge(Func<CancellationToken, Task
     /// <summary>One round of the purge, as the timer runs it: a failure is logged, never thrown.</summary>
     internal async Task Purge(CancellationToken stopping)
     {
+        var pass = PassId.New();
+        using var scope = PassScope(logger, pass.Value);
         try
         {
-            await round(stopping);
+            await round(pass, stopping);
         }
         catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException) && !(failed is OperationCanceledException && stopping.IsCancellationRequested))
         {

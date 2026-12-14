@@ -190,7 +190,7 @@ public sealed class CatalogueAuditSummarySteps
     {
         lastPass = At(day, time);
         passClock.Now = At(day, time);
-        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     [Given(@"^Inès, de \S+, fusionne le " + Day + " à " + Time + @" une modification du contrat d'(\S+), importée dans Microcks$")]

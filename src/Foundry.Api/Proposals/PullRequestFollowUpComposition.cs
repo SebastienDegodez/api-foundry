@@ -1,3 +1,4 @@
+using Foundry.Domain.SharedKernel;
 using Foundry.Application.Proposal;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -26,15 +27,15 @@ internal static class PullRequestFollowUpComposition
         services.AddHostedService(provider =>
         {
             // Resolved once, here, when the follow-up is on: a missing gateway stops the start, not the first round.
-            Func<CancellationToken, Task> round = interval > TimeSpan.Zero
+            Func<PassId, CancellationToken, Task> round = interval > TimeSpan.Zero
                 ? RoundOf(provider.GetRequiredService<FollowOpenedPullRequestsUseCase>())
-                : _ => Task.CompletedTask;
+                : (_, _) => Task.CompletedTask;
             return new OpenedPullRequestsFollowUp(round, interval, provider.GetRequiredService<TimeProvider>(),
                 provider.GetRequiredService<ILogger<OpenedPullRequestsFollowUp>>());
         });
         return services;
     }
 
-    private static Func<CancellationToken, Task> RoundOf(FollowOpenedPullRequestsUseCase follow) =>
-        stopping => follow.HandleAsync(new FollowOpenedPullRequestsCommand(), stopping);
+    private static Func<PassId, CancellationToken, Task> RoundOf(FollowOpenedPullRequestsUseCase follow) =>
+        (pass, stopping) => follow.HandleAsync(new FollowOpenedPullRequestsCommand(pass), stopping);
 }

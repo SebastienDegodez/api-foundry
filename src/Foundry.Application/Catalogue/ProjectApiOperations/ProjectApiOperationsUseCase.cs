@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
@@ -40,7 +41,9 @@ public sealed class ProjectApiOperationsUseCase(
     {
         if (await TextOfAsync(api, cancellationToken) is { } text && await contracts.OperationsAsync(text.Content, cancellationToken) is { } described)
         {
-            await operations.WriteAsync(api, described, OperationsTraffic.Of(pass, described, observed), cancellationToken);
+            // The write of the operations of an API is its one write: the stop token is checked before it, then it finishes under a budget.
+            using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
+            await operations.WriteAsync(api, described, OperationsTraffic.Of(pass, described, observed), budget.Token);
         }
     }
 

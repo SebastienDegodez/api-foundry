@@ -52,18 +52,10 @@ internal static class UseCaseKnownGaps
     /// <summary>The command handlers that break CQS today (a use case name: its command carries no identifier, or it returns a value), measured.</summary>
     public static readonly string[] CommandHandlersBreakingCqs =
     [
-        "Foundry.Application.Catalogue.ProjectApiExamplesUseCase",
-        "Foundry.Application.Catalogue.ProjectApiOperationsUseCase",
-        "Foundry.Application.Catalogue.ProjectCatalogueUseCase",
-        "Foundry.Application.Design.CountObservedTrafficUseCase",
-        "Foundry.Application.Design.SumTrafficCountsUseCase",
-        "Foundry.Application.Proposal.FollowOpenedPullRequestsUseCase",
-        "Foundry.Application.Proposal.ForgetExpiredProposalsUseCase",
         "Foundry.Application.Proposal.OpenContractCorrectionPullRequestUseCase",
         "Foundry.Application.Proposal.OpenContractUpdatePullRequestUseCase",
         "Foundry.Application.Proposal.OpenPullRequestUseCase",
         "Foundry.Application.Proposal.OpenTeamFolderPullRequestUseCase",
-        "Foundry.Application.Proposal.ReadMicrocksExamplesUseCase",
         "Foundry.Application.Shared.Proposal.SubmitProposalUseCase",
     ];
 

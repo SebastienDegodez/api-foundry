@@ -56,7 +56,7 @@ public sealed class ReadMicrocksExamplesTests
 
     private async Task Pass() =>
         await new ReadMicrocksExamplesUseCase(journal, microcks, readings, TimeProvider.System)
-            .HandleAsync(new ReadMicrocksExamplesCommand(), TestContext.Current.CancellationToken);
+            .HandleAsync(new ReadMicrocksExamplesCommand(PassId.New()), TestContext.Current.CancellationToken);
 
     private void Deliver(string api, string version)
     {
