@@ -9,7 +9,7 @@ namespace Foundry.IntegrationTest.Api;
 /// <summary>
 /// The caller of a host test while OIDC is off: the groups of the <c>Test-Groups</c> header, comma separated, else the
 /// host's own (<see cref="TestIdentityOptions.Groups"/>); neither, the request is anonymous. The caller is <c>nadia</c>, or
-/// the person the <c>Test-Subject</c> header names.
+/// the person the <c>Test-Subject</c> header names; <see cref="NoName"/>, an identity that carries no name.
 /// </summary>
 public sealed class TestIdentity(IOptionsMonitor<TestIdentityOptions> options, ILoggerFactory logger, UrlEncoder encoder)
     : AuthenticationHandler<TestIdentityOptions>(options, logger, encoder)
@@ -20,6 +20,9 @@ public sealed class TestIdentity(IOptionsMonitor<TestIdentityOptions> options, I
 
     public const string SubjectHeader = "Test-Subject";
 
+    /// <summary>The <c>Test-Subject</c> of an identity that carries no name, such as a service account's token.</summary>
+    public const string NoName = "-";
+
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var groups = Request.Headers.TryGetValue(Header, out var named) ? named.ToString() : Options.Groups;
@@ -28,9 +31,10 @@ public sealed class TestIdentity(IOptionsMonitor<TestIdentityOptions> options, I
             return Task.FromResult(AuthenticateResult.NoResult());
         }
 
+        var subject = Request.Headers.TryGetValue(SubjectHeader, out var given) ? given.ToString() : "nadia";
         var claims = groups.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .Select(group => new Claim("groups", group))
-            .Prepend(new Claim("sub", Request.Headers.TryGetValue(SubjectHeader, out var subject) ? subject.ToString() : "nadia"));
+            .Concat(subject == NoName ? [] : [new Claim("sub", subject)]);
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Name, "sub", "groups"));
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, Name)));
     }

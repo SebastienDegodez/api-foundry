@@ -1,7 +1,7 @@
 // Bindings of first-launch.feature: the scenarios enter through the use cases of first launch (SetUpTeamSpaceUseCase,
 // RetrieveTeamSetupUseCase, FindRepositoryContractsUseCase), with in-memory team folders, administrator bindings, setup
 // journal and repository.
-using Foundry.Application.FirstLaunch;
+using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Reqnroll;

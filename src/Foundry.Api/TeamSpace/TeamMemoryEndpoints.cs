@@ -1,6 +1,5 @@
 using Foundry.Api.Security;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 
 namespace Foundry.Api.TeamSpace;
@@ -38,5 +37,5 @@ internal static class TeamMemoryEndpoints
         return api;
     }
 
-    private static string Author(HttpContext context) => context.User.Identity?.Name ?? string.Empty;
+    private static string Author(HttpContext context) => CallerName.Of(context).Name;
 }

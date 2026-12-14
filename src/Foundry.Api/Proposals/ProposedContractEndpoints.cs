@@ -33,7 +33,7 @@ internal static class ProposedContractEndpoints
         {
             var asking = ProposalCaller.Of(context, caller);
             await reject.HandleAsync(new RejectProposedContractCommand(asking.TeamSpace, new ProposedContractId(id), asking.Reviewer,
-                new DecisionReason(rejection?.Reason?.Trim() ?? string.Empty)), lifetime.ApplicationStopping);
+                rejection?.Reason?.Trim() is { } reason ? new DecisionReason(reason) : DecisionReason.None()), lifetime.ApplicationStopping);
             return ProposedContractView.Of(await retrieve.HandleAsync(new RetrieveProposedContractQuery(asking.TeamSpace, id), context.RequestAborted));
         });
         return api;

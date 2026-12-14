@@ -6,7 +6,6 @@ using Foundry.Infrastructure.Proposals;
 // number (S1_, S2_).
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;

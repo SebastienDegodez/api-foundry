@@ -51,7 +51,7 @@ public sealed class TeamFolderEditingSteps
         retrieveTeamFolder = new RetrieveTeamFolderUseCase(folder, folder, new TeamRepositoryReads(
             AdminBindings.Settings(_ => AllowedRepositories.None()), AdminBindings.Bindings(_ => new BoundRepositories([]))));
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new French(), new Wording());
-        openPullRequest = new OpenTeamFolderPullRequestUseCase(access, owners, revise, new French(), new Wording(), forge);
+        openPullRequest = new OpenTeamFolderPullRequestUseCase(new OpenTeamFolderSources(access, owners, new French()), revise, new Wording(), forge);
     }
 
     [Given(@"^le dictionnaire « (.+) » de l'équipe de Claire, champ « (.+) », avec (\D.*)$")]

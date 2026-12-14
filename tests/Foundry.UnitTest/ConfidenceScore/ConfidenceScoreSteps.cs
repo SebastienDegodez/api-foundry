@@ -2,8 +2,7 @@ using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposal;
 // Bindings of confidence-score.feature: every scenario enters through RetrieveProposalUseCase, the query the Review screen
 // and "foundry review list" both call (E5.4), with an in-memory proposal store and the team folders' config.yaml texts in
-// memory, read by Team context's published TeamSpaceAutomaticRules through the adapter TeamContextAcceptanceRules, as in
-// production. Every example is an example of GET
+// memory, read by the production adapter TeamContextAcceptanceRules (over Team context's published TeamSpaceAutomaticRules) as Team context reads it. Every example is an example of GET
 // /pastries/{name}.
 using System.Globalization;
 using Foundry.Application.Proposal;
@@ -12,6 +11,7 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.TeamContext;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.Proposal;
@@ -42,8 +42,7 @@ public sealed class ConfidenceScoreSteps
     public ConfidenceScoreSteps()
     {
         submitProposal = new SubmitProposalUseCase(proposals);
-        retrieveProposal = new RetrieveProposalUseCase(proposals,
-            new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations))));
+        retrieveProposal = new RetrieveProposalUseCase(proposals, new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations))));
         correctItem = new CorrectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(),
             new CorrectionSourcesDouble(new FixedDecisionClock(), new ExampleEditing(new NoFindings(), new UnchangedFiles())), new CorrectionEvents());
     }

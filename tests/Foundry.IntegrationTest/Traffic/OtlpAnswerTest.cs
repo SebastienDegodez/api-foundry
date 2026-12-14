@@ -35,6 +35,14 @@ public sealed class OtlpAnswerTest
     }
 
     [Fact]
+    public void An_export_Foundry_could_not_keep_is_retried_after_a_second_and_says_so()
+    {
+        var unavailable = OtlpAnswer.Unavailable();
+
+        Assert.Equal((503, "Foundry could not keep the export: retry", 1L), (unavailable.Status, unavailable.Text, unavailable.RetryAfterSeconds));
+    }
+
+    [Fact]
     public void A_grpc_message_is_percent_encoded() =>
         Assert.Equal("50%25 r%C3%A9ception ~%7F", OtlpAnswer.PercentEncoded("50% réception ~\u007f"));
 }

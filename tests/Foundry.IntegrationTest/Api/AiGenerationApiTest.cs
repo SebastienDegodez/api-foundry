@@ -72,6 +72,39 @@ public sealed class AiGenerationApiTest(AiGenerationApiTest.AiGenerationHost hos
         Assert.Equal([new TeamSpaceId("openai-team")], await journal.TeamSpacesAsync(TestContext.Current.CancellationToken));
     }
 
+    // E4.5: an AI value once written is not asked again, unless the person asks the AI to regenerate it
+    [Fact]
+    public async Task A_generation_asks_the_engine_again_for_the_values_it_wrote_only_when_the_form_asks_to_regenerate_them()
+    {
+        using var fresh = new AiGenerationHost();
+        using var client = fresh.CreateClient();
+
+        await Generate(client);
+        await Generate(client);
+        var askedOnce = fresh.Engine.AskedFields.Count(field => field == "price");
+        await Generate(client, new StringContent("true"));
+
+        Assert.Equal(1, askedOnce);
+        Assert.Equal(2, fresh.Engine.AskedFields.Count(field => field == "price"));
+    }
+
+    private static async Task Generate(HttpClient client, HttpContent? regenerateAi = null)
+    {
+        var request = Proposals.Request(HttpMethod.Post, "/api/proposals", "openai-team");
+        var form = new MultipartFormDataContent
+        {
+            { new ByteArrayContent(Encoding.UTF8.GetBytes(Contract)), "contract", "pastry-ai-gap.yaml" },
+            { new StringContent("nominal"), "technique" },
+        };
+        if (regenerateAi is not null)
+        {
+            form.Add(regenerateAi, "regenerateAi");
+        }
+
+        request.Content = form;
+        Assert.Equal(HttpStatusCode.Created, (await Proposals.SendAsync(client, request)).Status);
+    }
+
     /// <summary>A host enabling an engine for openai-team only, answering a price, recording what it is asked.</summary>
     public sealed class AiGenerationHost : FoundryHost
     {

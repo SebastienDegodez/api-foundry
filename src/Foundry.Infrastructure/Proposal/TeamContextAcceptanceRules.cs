@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// </summary>
 internal sealed class TeamContextAcceptanceRules(ITeamSpaceAutomaticRules rules) : ITeamAcceptanceRules, IConfidenceThresholds
 {
-    async ValueTask<AcceptanceSetting> ITeamAcceptanceRules.OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    public async ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         var read = await rules.OfAsync(teamSpaceId, cancellationToken);
         return new AcceptanceSetting(read.AcceptanceAllowed, Threshold(read), read.MergeAllowed);

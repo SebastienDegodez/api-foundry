@@ -12,5 +12,6 @@ internal static class RequestLanguage
     public static Language Of(HttpRequest request) =>
         Language.PreferredAmong([.. request.GetTypedHeaders().AcceptLanguage
             .OrderByDescending(language => language.Quality ?? 1)
+            // Stryker disable once String : a language parsed from the header always has its text; the default is never read
             .Select(language => language.Value.Value ?? string.Empty)]);
 }

@@ -95,7 +95,7 @@ public sealed class ScenarioWorkflowApiTest(FoundryHost host) : IClassFixture<Fo
     [InlineData("/file", "workflow")]
     [InlineData("/file", "previewed")]
     [InlineData("/contract", "previewed")]
-    public async Task A_download_without_its_workflow_or_digest_is_a_bad_request(string route, string missing)
+    public async Task A_download_without_its_workflow_or_digest_is_a_bad_request_naming_it(string route, string missing)
     {
         var form = Uploads();
         foreach (var field in DownloadFields.Where(field => field != missing))
@@ -103,9 +103,10 @@ public sealed class ScenarioWorkflowApiTest(FoundryHost host) : IClassFixture<Fo
             form.Add(new StringContent("payer-une-commande"), field);
         }
 
-        var (status, _) = await Post(route, form);
+        var (status, refusal) = await Post(route, form);
 
-        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal((HttpStatusCode.BadRequest, "MalformedRequest"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal([missing], refusal.GetProperty("parameters").Strings());
     }
 
     [Fact]

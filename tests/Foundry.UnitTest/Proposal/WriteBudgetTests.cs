@@ -3,6 +3,7 @@ using Foundry.Application.Shared;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Proposals;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
@@ -204,11 +205,11 @@ public sealed class WriteBudgetTests
         }
 
         public AcceptAutomaticallyUseCase Accept(TimeSpan? journalBudget = null) =>
-            new(Proposals, Commits, Journal, clock, DeliveryGates.Sources(filter, new ScriptedDeliveryChecks()), rules)
+            new(Proposals, Commits, new DecisionJournals(Journal, clock, new NoAutomaticMergeLog()), DeliveryGates.Sources(filter, new ScriptedDeliveryChecks()), rules)
             { JournalBudget = journalBudget ?? WriteBudget.Default };
 
         public CancelAutomaticAcceptanceUseCase Cancel() =>
-            new(Proposals, Commits, Journal, clock, filter);
+            new(Proposals, Commits, new DecisionJournals(Journal, clock, new NoAutomaticMergeLog()), filter, new ProposalLocks());
     }
 
     private sealed class Allowing : ITeamAcceptanceRules

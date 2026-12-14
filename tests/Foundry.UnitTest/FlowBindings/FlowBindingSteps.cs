@@ -16,7 +16,6 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -86,14 +85,7 @@ public sealed class FlowBindingSteps
         bindTrafficFlows = new BindTrafficFlowsUseCase(teamContracts, contractReader, sources, trafficMappings, observedExchanges);
         listTrafficCandidates = new ListTrafficCandidatesUseCase(divergences);
         var ownedAudits = new OwnedAuditSourceReader(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primarySource);
-        auditContracts = new AuditContractsUseCase(
-            new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)),
-            sources,
-            new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices())),
-            new StoppedClock(),
-            sources,
-            ownedAudits,
-            sources);
+        auditContracts = new AuditContractsUseCase(new AuditContractSourceReader(ownedAudits, new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))), new StoppedClock(), sources, sources);
         listAudits = new ListContractAuditsUseCase(ownedAudits);
         correctContract = new ContractCorrectionAnswers(
             ownedAudits,

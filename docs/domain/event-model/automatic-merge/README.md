@@ -42,11 +42,13 @@ Trigger: Foundry opened the pull request of a proposal ([Pull request delivery](
 | --- | --- | --- | --- |
 | Prior state | Read Model | `OpenedPullRequest` | the address and the branch the forge answered, its number and the commit Foundry pushed |
 | Trigger | Command | `ScheduleAutomaticMerge` | `ProposalId`, `TeamSpaceId`, `PullRequestLocation` (base, head branch, address, `PullRequestPin`: number and pushed commit) |
-| Reads | Query (published by Team context) | `ITeamSpaceAutomaticRules` | `AutomaticRules (…, MergeAllowed: yes/no)` |
+| Reads | Port (Proposal and decision) | `ITeamAcceptanceRules.OfAsync` | `AcceptanceSetting (…, MergeAllowed: yes/no)` |
 | Reads | Query (published by Team context) | `ITeamRepositoryReads`, `ITeamSpaceRepositoryOwners` | the team's own repository |
 | Reads | Gateway | `IDeliverySources` | the checks on what leaves, through the static `DeliveryGate` |
 | State change | Aggregate | `AutomaticMerge` | `Awaiting`, for that proposal and pull request |
 | Outcome | Command | `MergeAutomatically` | at once |
+
+Production answers `ITeamAcceptanceRules` with the adapter `TeamContextAcceptanceRules` over Team context's published `ITeamSpaceAutomaticRules` (`Foundry.Infrastructure`, `ProposalServices`): `autoMerge: true` is read again from the team's `config.yaml` on every question, deny by default.
 
 A proposal that does not qualify then has no automatic merge at all: nothing is stored nor journaled, the pull request waits for a person as any other. A pull request the forge did not pin (no number or no commit named) is never taken. A proposal that already has a merge keeps it: a merged or stopped merge is never replaced. Whatever the scheduling cannot do is logged; the opening of the pull request stands.
 

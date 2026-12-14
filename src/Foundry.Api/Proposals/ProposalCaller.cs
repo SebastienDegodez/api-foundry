@@ -12,5 +12,5 @@ namespace Foundry.Api.Proposals;
 internal sealed record ProposalCaller(TeamSpaceId TeamSpace, Reviewer Reviewer, Language Language)
 {
     public static ProposalCaller Of(HttpContext context, CallerTeamSpace caller) =>
-        new(caller.Of(context), new Reviewer(context.User.Identity?.Name ?? string.Empty), RequestLanguage.Of(context.Request));
+        new(caller.Of(context), CallerName.Of(context), RequestLanguage.Of(context.Request));
 }

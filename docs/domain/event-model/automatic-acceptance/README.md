@@ -43,10 +43,12 @@ Trigger: a generation ends with a submitted proposal.
 | --- | --- | --- | --- |
 | Prior state | Domain Event | `ProposalSubmitted` | see [Submit a proposal](../proposal-review/README.md#submit-a-proposal) |
 | Trigger | Command | `AcceptAutomatically` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
-| Reads | Query (published by Team context) | `ITeamSpaceAutomaticRules` | `TeamSpaceId` → `AutomaticRules (Threshold: decimal, ThresholdValid: yes/no, AcceptanceAllowed: yes/no, MergeAllowed: yes/no)` |
+| Reads | Port (Proposal and decision) | `ITeamAcceptanceRules.OfAsync` | `TeamSpaceId` → `AcceptanceSetting (Allowed: yes/no, Threshold: ReviewThreshold, MergeAllowed: yes/no)` |
 | Reads | Gateway | `IDeliverySources` | the `CheckReport` of what would leave now, through the static `DeliveryGate` |
 | State change | Domain Event | `ProposalItemDecided` | one per accepted item: `Decision` = `AutomaticallyAccepted`, `Reviewer` = `team rule`, `Reason` = its score and the threshold (`0.95 ≥ 0.90`), `DecidedAt` from `IDecisionClock` |
 | Outcome | Read Model | `ProposalReview` | `AutomaticAcceptance: yes/no`, `Items[].Decision` = `AutomaticallyAccepted` |
+
+Production answers `ITeamAcceptanceRules` with the adapter `TeamContextAcceptanceRules` over Team context's published `ITeamSpaceAutomaticRules` (`Foundry.Infrastructure`, `ProposalServices`): the team's `config.yaml` is read again on every question, deny by default.
 
 Each acceptance is appended to the journal before its item changes, then the proposal is committed (E1.13): an acceptance the journal could not keep leaves its item, and the ones after it, pending. An automatically accepted item counts as decided for the approval (P-I1); a person may still reject, correct or accept it until the approval.
 

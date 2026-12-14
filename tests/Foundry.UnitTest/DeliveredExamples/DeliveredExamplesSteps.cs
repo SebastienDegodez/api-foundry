@@ -61,8 +61,10 @@ public sealed class DeliveredExamplesSteps
     public DeliveredExamplesSteps()
     {
         proposals = new InMemoryProposalStore(time);
-        var rules = new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations)));
-        var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, decisions, clock, Gate(), rules);
+        var configured = new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations)));
+        var rules = new Rules(configured.OfAsync);
+        var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals,
+            new DecisionJournals(decisions, clock, new NoAutomaticMergeLog()), Gate(), rules);
         submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
     }
 
@@ -325,6 +327,12 @@ public sealed class DeliveredExamplesSteps
         private TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => days.TryGetValue(teamSpaceId, out var kept)
             ? new TrafficSettings(BodyAttributes.Standard(), RetentionPeriod.OfDays(kept))
             : TrafficSettings.Standard();
+    }
+
+    private sealed class Rules(Func<TeamSpaceId, CancellationToken, ValueTask<AcceptanceSetting>> of) : ITeamAcceptanceRules
+    {
+        public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            of(teamSpaceId, cancellationToken);
     }
 
     private sealed class Declared(RepositoryName repository) : IInMemoryRepositories

@@ -23,7 +23,7 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public sealed class ProjectCatalogueUseCase(
     IOwnedApis ownership,
-    RestApiIndicators indicators,
+    IProposedVersionSources sources,
     ICatalogueStoreGateway store,
     TimeProvider clock,
     IProposedApisGateway proposedApis)
@@ -35,8 +35,8 @@ public sealed class ProjectCatalogueUseCase(
         var entries = CatalogueEntries.MostRecentOf(owned.Select(api =>
             new CatalogueEntry(new ServedApi(api.Api, ProtocolOf(api.Protocol)), new ApiImport(api.Owner, new ImportDate(api.ImportedAt)))));
         var now = clock.GetUtcNow();
-        var measured = CatalogueEntries.Of(await indicators.MeasuredAsync(entries, last, now, cancellationToken), FirstVersionsOf(entries));
-        var comparisons = await indicators.ComparedAsync(entries, owned, last, now, cancellationToken);
+        var measured = CatalogueEntries.Of(await RestApiIndicators.MeasuredAsync(sources, entries, last, now, cancellationToken), FirstVersionsOf(entries));
+        var comparisons = await RestApiIndicators.ComparedAsync(sources, entries, owned, last, now, cancellationToken);
         var proposed = await proposedApis.ProposedAsync(cancellationToken);
         await store.WriteAsync(InternalCatalogue.Of(measured.With(proposed.Select(WithoutContract)), new CataloguePass(now, comparisons)), cancellationToken);
     }

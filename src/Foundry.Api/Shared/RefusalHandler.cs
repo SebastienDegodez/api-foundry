@@ -6,8 +6,8 @@ namespace Foundry.Api.Shared;
 
 /// <summary>
 /// Answers a refusal of the core or of the entry point with its status and its <see cref="Refusal"/> problem
-/// (<c>application/problem+json</c>), in the request's language (<see cref="Refusals"/>), a request the entry point cannot read with a bare 400, a request the host
-/// cannot read (<see cref="BadHttpRequestException"/>, such as a body past its limit) with its own status and no body; any
+/// (<c>application/problem+json</c>), in the request's language (<see cref="Refusals"/>), a request the entry point cannot read
+/// (<see cref="MalformedRequestException"/>) among them; a request the host cannot read (<see cref="BadHttpRequestException"/>, such as a body past its limit) with its own status and no body; any
 /// other exception is left to the host.
 /// </summary>
 internal sealed class RefusalHandler(IOptions<JsonOptions> json) : IExceptionHandler
@@ -17,12 +17,6 @@ internal sealed class RefusalHandler(IOptions<JsonOptions> json) : IExceptionHan
         if (exception is BadHttpRequestException unreadable)
         {
             httpContext.Response.StatusCode = unreadable.StatusCode;
-            return true;
-        }
-
-        if (exception is MalformedRequestException)
-        {
-            httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
             return true;
         }
 

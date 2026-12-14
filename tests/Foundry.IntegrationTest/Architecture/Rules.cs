@@ -240,7 +240,8 @@ internal static class Rules
     /// <summary>
     /// The use cases of the layer that handle a command (a public method that takes a type named <c>*Command</c>) and
     /// break CQS: the command carries no identifier of what it changes (a property typed <c>*Id</c> other than the team space
-    /// that scopes it, or <c>Guid</c>), or the handler returns a value. A command returns nothing; a query changes nothing.
+    /// that scopes it, or <c>Guid</c>; a command of the <c>TeamSpace</c> context, whose aggregate is the team space, may carry
+    /// <c>TeamSpaceId</c> as its identifier), or the handler returns a value. A command returns nothing; a query changes nothing.
     /// </summary>
     public static string[] CommandHandlersBreakingCqs(Layer layer, params string[] knownGaps) =>
     [
@@ -331,7 +332,12 @@ internal static class Rules
     private static bool CarriesAnIdentifier(Type command) => command
         .GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
         .Select(property => Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType)
-        .Any(type => type == typeof(Guid) || (type.Name.EndsWith("Id", StringComparison.Ordinal) && type.Name != "TeamSpaceId"));
+        .Any(type => type == typeof(Guid) || (type.Name.EndsWith("Id", StringComparison.Ordinal)
+            && (type.Name != "TeamSpaceId" || IsOfTheTeamSpaceContext(command))));
+
+    /// <summary>A command of the TeamSpace context (its namespace ends with <c>.Application.TeamSpace</c> or goes below it): the team space is its aggregate.</summary>
+    private static bool IsOfTheTeamSpaceContext(Type command) =>
+        ((command.Namespace ?? string.Empty) + ".").Contains(".Application.TeamSpace.", StringComparison.Ordinal);
 
     /// <summary>
     /// The classes of the layer (<paramref name="root"/>) that hold a port in a field or a constructor parameter, except the
@@ -348,12 +354,21 @@ internal static class Rules
                     && type.FullName.StartsWith(root, StringComparison.Ordinal)
                     && !type.Name.EndsWith(UseCase, StringComparison.Ordinal) && !type.Name.EndsWith("Handler", StringComparison.Ordinal)
                     && !type.Interfaces.Any(implemented => implemented.InterfaceType.FullName.Contains(".Published.", StringComparison.Ordinal)))
-                .Where(type => Members(type).SelectMany(HeldTypes).SelectMany(NamesOf).Any(name => IsPort(name, types, root, domainRoot)))
+                .Where(type => HoldingMembers(type).SelectMany(HeldTypes).SelectMany(NamesOf).Any(name => IsPort(name, types, root, domainRoot)))
                 .Select(type => type.FullName)
                 .Where(name => !knownGaps.Contains(name))
                 .Order(StringComparer.Ordinal),
         ];
     }
+
+    /// <summary>
+    /// The type and its nested types, except the compiler-generated ones (async state machines, closures) of a static class:
+    /// an internal static takes ports as arguments (src/AGENTS.md §10), and the compiler copies them into those types.
+    /// </summary>
+    private static IEnumerable<TypeDefinition> HoldingMembers(TypeDefinition type) =>
+        type.IsAbstract && type.IsSealed
+            ? [type, .. type.NestedTypes.Where(nested => !nested.Name.StartsWith('<')).SelectMany(Members)]
+            : Members(type);
 
     private static bool IsPort(string name, IReadOnlyDictionary<string, TypeDefinition> types, string root, string domainRoot) =>
         (name.StartsWith(root, StringComparison.Ordinal) && types.TryGetValue(name, out var definition) && definition.IsInterface)
@@ -569,6 +584,52 @@ internal static class Rules
             .Select(useCase => useCase.FullName!)
             .Where(name => !knownGaps.Contains(name)),
     ];
+
+    /// <summary>
+    /// The services of the layer, written by hand (classes, abstract ones and structs; a <c>file</c> type included), with a
+    /// public or internal constructor of more than <paramref name="most"/> parameters: one that needs more does several
+    /// things. Services only: records and record structs (detected by the compiler's <c>EqualityContract</c>,
+    /// <c>&lt;Clone&gt;$</c> or <c>PrintMembers</c>) and data types with no dependency (no parameter is an interface of the
+    /// solution or of Microsoft.Extensions, a delegate, <c>TimeProvider</c> or a class that is not a record) are not counted.
+    /// The types the compiler generates (the <c>CompilerGenerated</c> attribute), the tools' namespaces and the protected copy
+    /// constructor of a record are out of the scan.
+    /// </summary>
+    public static string[] ClassesOverTheConstructorBound(Layer layer, int most, params string[] knownGaps) =>
+    [
+        .. layer.Assembly.GetTypes()
+            .Where(type => !type.IsInterface && !IsRecord(type)
+                && !type.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), inherit: false)
+                && type.Namespace is { } name && name.StartsWith(layer.Namespace, StringComparison.Ordinal)
+                && !layer.Tools().Any(tool => name.StartsWith(tool, StringComparison.Ordinal)))
+            .Where(type => type.GetConstructors(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
+                .Where(constructor => constructor.IsPublic || constructor.IsAssembly)
+                .Any(constructor => constructor.GetParameters().Length > most && constructor.GetParameters().Any(parameter => IsDependency(parameter.ParameterType))))
+            .Select(type => type.FullName!)
+            .Where(name => !knownGaps.Contains(name)),
+    ];
+
+    private static bool IsRecord(Type type) =>
+        type.GetProperty("EqualityContract", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public) is not null
+        || type.GetMethod("<Clone>$") is not null
+        || type.GetMethod("PrintMembers", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public) is not null;
+
+    /// <summary>A constructor parameter that is a service the class works with: an interface of the solution or of Microsoft.Extensions, a delegate, <c>TimeProvider</c>, or a class of the solution that is not a record.</summary>
+    private static bool IsDependency(Type type)
+    {
+        var element = type.IsArray || type.IsByRef ? type.GetElementType()! : type;
+        var arguments = element.IsGenericType ? element.GetGenericArguments() : [];
+        if (arguments.Any(IsDependency))
+        {
+            return true;
+        }
+
+        var space = element.Namespace ?? string.Empty;
+        var ours = space.StartsWith("Foundry.", StringComparison.Ordinal) || space.StartsWith("Microsoft.Extensions", StringComparison.Ordinal);
+        return element.IsInterface && ours
+            || typeof(Delegate).IsAssignableFrom(element)
+            || element == typeof(TimeProvider)
+            || element.IsClass && ours && !IsRecord(element);
+    }
 
     private const string UseCase = "UseCase";
 

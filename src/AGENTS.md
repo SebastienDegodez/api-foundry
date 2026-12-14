@@ -55,6 +55,7 @@ Vocabulary: Context Map (Evans, Vernon IDDD ch. 3).
   - no outgoing dependency.
 - **Downstream**: defines a port in its own `Application` (the downstream's language). The adapter in `Infrastructure` calls the upstream's published API (never one of its use cases) and **translates** into the downstream's model: this is the Anti-Corruption Layer (Evans; Vernon ch. 13).
 - Forbidden from another context: calling an upstream use case, gateway, repository, table, or `internal` type (Fowler, Integration Database).
+- A context catches only its own exceptions. The adapter that reads another context, Microcks or a repository translates their failures (a refusal, Microcks or the repository unavailable) into an exception of the downstream context. `Shared` holds no exception (being emptied: X1).
 
 ## 6. CQS across contexts
 
@@ -62,6 +63,7 @@ Vocabulary: Context Map (Evans, Vernon IDDD ch. 3).
 - **Write**: a command changes **its own** context only, and one aggregate per transaction (Vernon ch. 10). Other aggregates are referenced by identity.
 - Another context reacting: **domain event** (Vernon ch. 8, 13). The target context reacts with its own handler, eventually consistent. No direct call.
 - A command receives its identifier (the client or the API service provides the `Guid`) and returns nothing; the API service calls the command use case, then the query use case to answer. A query changes nothing.
+- No command is exempt. A scheduled pass run by a hosted worker receives a `PassId` (`Guid`) its worker creates for each pass. In the TeamSpace context the team space is the aggregate, so `TeamSpaceId` is the identifier of its own commands.
 
 ## 7. Namespaces and visibility (modular monolith, same solution)
 
@@ -93,8 +95,9 @@ Rules to maintain:
 - an Application feature uses another feature only through its `Published` namespace, or `Shared`; `Shared` may use a `Published` namespace;
 - no Infrastructure adapter depends on a `*UseCase`, except composition roots (e.g. `ProposalServices`);
 - `Published` depends only on the domain and itself, and contains no `*UseCase` and no domain entity; a published event implements `IDomainEvent` of `Foundry.SharedKernel.Events` (that interface alone: never the publisher), the one kernel besides the domain's it may reference;
-- a command handler (any public method of a use case taking one `*Command`) returns nothing (`void` or `Task`), and its command carries an identifier (`Guid` or a `*Id`, the team space alone does not count);
-- only use cases, handlers and `Published` hold a port.
+- a command handler (any public method of a use case taking one `*Command`) returns nothing (`void` or `Task`), and its command carries an identifier (`Guid` or a `*Id`; in the TeamSpace context `TeamSpaceId` is that identifier, §6). The architecture test counts `TeamSpaceId` only for a command whose namespace is `Foundry.Application.TeamSpace` or below; in every other context the team space alone does not count;
+- only use cases, handlers and `Published` hold a port;
+- a constructor of `Domain`, `Application` and `Infrastructure` takes at most six parameters (public and internal constructors of hand-written classes); services only: records and dependency-free data types are not counted.
 
 ATDD approach: write the use case's acceptance test first, then the code that makes it pass.
 
@@ -140,7 +143,7 @@ The orchestration plumbing duplicated between use cases is thin; that cost is ac
 - A decision journal is not an aggregate by default: its adapter checks the bound under the journal's lock; a short overrun under concurrency is tolerated, the next entry is refused.
 - An effect that may fail without refusing the command is a domain event: the aggregate returns it, the use case publishes it after the save through the in-process dispatcher of `Foundry.SharedKernel.Events`; a failing handler is logged and the command is not undone.
 - Never add MediatR, a command bus or a query bus. Register every domain event handler explicitly, without reflection.
-- Give every constructor at most six parameters, and a use case at most five (architecture test).
+- Give every constructor at most six parameters, and a use case at most five (architecture test); services only: records and dependency-free data types are not counted.
 - Apply Object Calisthenics strictly in `Foundry.Domain`: at most two instance fields, no `else`, one level of indentation, first-class collections, wrapped primitives, no abbreviation.
 - Move a type to its folder with `git mv` only.
 - Go async end to end for every I/O: an async method returns `Task` or `ValueTask` and its caller awaits it; never `.Result`, `.Wait()`, `.GetAwaiter().GetResult()` or `async void`. The one exemption: the compiler's entry wrapper of an async `Main` (`<Main>`) waits for the task `Main` returns, as the process must; the architecture rule `Source_blocks_on_no_task` spares that generated method only, every wait written in the source still fails.
@@ -148,7 +151,7 @@ The orchestration plumbing duplicated between use cases is thin; that cost is ac
 - An Api endpoint that runs a command (anything that writes: journal, store, forge, commit, AI call) binds `IHostApplicationLifetime lifetime` and passes `lifetime.ApplicationStopping` to the use case; a query endpoint keeps the request token, as a `CancellationToken` parameter or `RequestAborted`. A command writes several things in sequence, and a client that leaves halfway would cancel the second write, leaving a decision journaled on a proposal still pending or an AI call billed without its audit entry, which a retry then duplicates. The Cli is unchanged: its Ctrl+C token is the user's own shutdown.
 - A command finishes its writes once its first write is done: it calls `cancellationToken.ThrowIfCancellationRequested()` before its first write (journal entry, forge merge, save), then writes everything that follows (the other journal entries, the commit, the save) with the token of a `WriteBudget` of `Foundry.Application.Shared`, a token cancelled only after a few seconds (5 s by default), never with the stop token, whose cancellation at shutdown would cut the command between two writes and leave the journal and the store in disagreement. `using WriteBudget budget = WriteBudget.After(cancellationToken);` checks and starts it in one call; `new WriteBudget()` starts it where the first write is already decided (a forge merge that returned). Never use `CancellationToken.None` for this. A write skipped when nothing was kept (no commit without an entry) is not a write.
 - Keep the domain synchronous and pure: entities, value objects and domain services take no `CancellationToken` and return no `Task`; only the `I…Repository` interfaces of `Foundry.Domain` may.
-- A use case may take one synchronous read-only sources port (`I…Sources`, served by an internal forwarding adapter that decides nothing) only when its ports would otherwise exceed the five-parameter bound; the shared rules it feeds stay in the domain or in an internal static that takes ports as arguments or method groups.
+- A use case may take one read-only sources port (`I…Sources`, async) and, when the command needs one, a journal or forge facade over its writes (precedents: `IPullRequestJournals`, `IDecisionJournals`, `IMergesOnForge`), only when its ports would otherwise exceed the five-parameter bound. Each is served by an internal Infrastructure forwarding adapter that decides nothing; the shared rules it feeds stay in the domain or in an internal static that takes ports as arguments or method groups.
 
 ## References
 

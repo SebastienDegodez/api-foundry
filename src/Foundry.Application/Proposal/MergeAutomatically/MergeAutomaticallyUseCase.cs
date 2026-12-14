@@ -49,43 +49,24 @@ public sealed class MergeAutomaticallyUseCase
     };
 
     private readonly IProposalRepository proposals;
-    private readonly IAutomaticMerges merges;
+    private readonly IMergesOnForge merges;
     private readonly IMergeSources sources;
-    private readonly IPullRequestMergesGateway forge;
-    private readonly IDecisionJournalGateway journal;
-    private readonly IDecisionClock clock;
+    private readonly IDecisionJournals journal;
     private readonly ProposalLocks locks;
-    private readonly IAutomaticMergeLog log;
-
-    public MergeAutomaticallyUseCase(IProposalRepository proposals, IAutomaticMerges merges, IMergeSources sources,
-        IPullRequestMergesGateway forge, IDecisionJournalGateway journal, IDecisionClock clock)
-        : this(proposals, merges, sources, forge, journal, clock, new ProposalLocks())
-    {
-    }
 
     /// <summary>
     /// Merges under these locks, shared with the cancellation of automatic acceptances, giving up a merge that awaited the
-    /// forge longer than <see cref="DefaultMaximumAge"/>.
+    /// forge longer than <see cref="DefaultMaximumAge"/>; <paramref name="journal"/> also tells what it leaves to the next
+    /// retry.
     /// </summary>
-    public MergeAutomaticallyUseCase(IProposalRepository proposals, IAutomaticMerges merges, IMergeSources sources,
-        IPullRequestMergesGateway forge, IDecisionJournalGateway journal, IDecisionClock clock, ProposalLocks locks)
-        : this(proposals, merges, sources, forge, journal, clock, locks, new NoAutomaticMergeLog())
-    {
-    }
-
-    /// <summary>The same use case, which tells <paramref name="log"/> what it leaves to the next retry.</summary>
-    public MergeAutomaticallyUseCase(IProposalRepository proposals, IAutomaticMerges merges, IMergeSources sources,
-        IPullRequestMergesGateway forge, IDecisionJournalGateway journal, IDecisionClock clock, ProposalLocks locks,
-        IAutomaticMergeLog log)
+    public MergeAutomaticallyUseCase(IProposalRepository proposals, IMergesOnForge merges, IMergeSources sources,
+        IDecisionJournals journal, ProposalLocks locks)
     {
         this.proposals = proposals;
         this.merges = merges;
         this.sources = sources;
-        this.forge = forge;
         this.journal = journal;
-        this.clock = clock;
         this.locks = locks;
-        this.log = log;
     }
 
     /// <summary>Takes the pull request when its proposal qualifies and has no merge yet, then tries it at once.</summary>
@@ -106,7 +87,7 @@ public sealed class MergeAutomaticallyUseCase
             }
 
             AutomaticMerge merge = AutomaticMerge.Awaiting(command.ProposalId, command.TeamSpaceId, command.PullRequest,
-                clock.Now());
+                journal.Now());
             cancellationToken.ThrowIfCancellationRequested();
             using (WriteBudget budget = new())
             {
@@ -117,7 +98,7 @@ public sealed class MergeAutomaticallyUseCase
         }, cancellationToken);
     }
 
-    /// <summary>Tries the merge of that proposal again, while it awaits the forge.</summary>
+    /// <summary>Tries the merge of that proposal again, while its merge awaits the forge.</summary>
     public Task HandleAsync(MergeAutomaticallyCommand command, CancellationToken cancellationToken)
     {
         return locks.RunAsync(command.ProposalId, command.TeamSpaceId, async () =>
@@ -159,13 +140,13 @@ public sealed class MergeAutomaticallyUseCase
 #pragma warning restore CA1031
         // Stryker disable once all : operator log text, not mutated (Sebastien, 2026-12-06)
         {
-            log.AwaitsNextRetry(merge.ProposalId().Value, unexpected.Message);
+            journal.NotKept(merge.ProposalId().Value, unexpected.Message);
         }
     }
 
     private async Task TryMergeAsync(AutomaticMerge merge, DomainProposal proposal, CancellationToken cancellationToken)
     {
-        if (merge.AwaitedLongerThan(DefaultMaximumAge, clock.Now()))
+        if (merge.AwaitedLongerThan(DefaultMaximumAge, journal.Now()))
         {
             await StopAsync(merge, proposal, MergeStopCause.Expired, DurationText(DefaultMaximumAge), cancellationToken);
             return;
@@ -179,7 +160,7 @@ public sealed class MergeAutomaticallyUseCase
         }
 
         PullRequestLocation pullRequest = merge.PullRequest();
-        ForgePullRequestStatus status = await forge.StatusOfAsync(pullRequest, cancellationToken);
+        ForgePullRequestStatus status = await merges.StatusOfAsync(pullRequest, cancellationToken);
         if (!pullRequest.Pin().Pins(status.Number, status.Head))
         {
             await StopAsync(merge, proposal, MergeStopCause.HeadChanged, "#" + status.Number + " · " + status.Head, cancellationToken);
@@ -226,7 +207,7 @@ public sealed class MergeAutomaticallyUseCase
             await merges.SaveAsync(merge, budget.Token);
         }
 
-        await AnsweredAsync(merge, proposal, await forge.MergeAsync(merge.PullRequest(), cancellationToken), cancellationToken);
+        await AnsweredAsync(merge, proposal, await merges.MergeAsync(merge.PullRequest(), cancellationToken), cancellationToken);
     }
 
     private ValueTask<MergeStopCause?> HoldOfAsync(AutomaticMerge merge, DomainProposal proposal, CancellationToken cancellationToken)
@@ -328,7 +309,7 @@ public sealed class MergeAutomaticallyUseCase
     private async Task JournalOnceAsync(AutomaticMerge merge, DomainProposal proposal, Verdict verdict, CancellationToken cancellationToken)
     {
         IReadOnlyList<ProposalItemDecided> kept = await journal.DecisionsAsync(merge.TeamSpaceId(), cancellationToken);
-        foreach (ProposalItemDecided decided in proposal.AutomaticMergeDecisions(verdict, clock.Now()))
+        foreach (ProposalItemDecided decided in proposal.AutomaticMergeDecisions(verdict, journal.Now()))
         {
             if (!kept.Any(earlier => earlier.Item.Equals(decided.Item) && earlier.Ruling.Verdict.Equals(decided.Ruling.Verdict)))
             {

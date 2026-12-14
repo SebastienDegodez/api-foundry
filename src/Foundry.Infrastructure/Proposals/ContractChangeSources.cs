@@ -1,0 +1,29 @@
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+
+namespace Foundry.Infrastructure.Proposals;
+
+/// <summary>
+/// Proposal's <see cref="IContractChangeSources"/>: forwards each read to the compatibility classification, the pull request
+/// languages, the team's repositories and the delivery checks. It decides nothing.
+/// </summary>
+internal sealed class ContractChangeSources(IProposedCompatibility compatibility, ITeamRepositoryReads repositories,
+    IPullRequestLanguagesGateway languages, IAsyncDeliveryChecks checks) : IContractChangeSources
+{
+    public ValueTask<ProposedCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken) =>
+        compatibility.ClassifyAsync(current, proposed, cancellationToken);
+
+    public ValueTask<Language> LanguageOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        languages.OfAsync(teamSpaceId, cancellationToken);
+
+    public ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        repositories.SettingsOfAsync(teamSpaceId, cancellationToken);
+
+    public BoundRepositories BoundTo(TeamSpaceId teamSpaceId) => repositories.BoundTo(teamSpaceId);
+
+    public ValueTask<CheckReport> CheckAsync(DeliveryCandidate candidate, CancellationToken cancellationToken) =>
+        checks.CheckAsync(candidate, cancellationToken);
+}

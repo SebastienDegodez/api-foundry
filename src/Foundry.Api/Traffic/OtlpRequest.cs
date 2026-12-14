@@ -37,7 +37,7 @@ internal static class OtlpRequest
             return OtlpAnswer.Unsupported();
         }
 
-        if (Header(request, "Transfer-Encoding") is not null || Header(request, "Content-Length") is null)
+        if (Chunked(request) || Header(request, "Content-Length") is null)
         {
             return OtlpAnswer.LengthRequired();
         }
@@ -160,6 +160,10 @@ internal static class OtlpRequest
             || string.Equals(Gzip, encoding, StringComparison.OrdinalIgnoreCase)
             || string.Equals(Identity, encoding, StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>A request that declares its body chunked, of no length known before it is read.</summary>
+    // Stryker disable once String : Kestrel drops the Content-Length of a chunked request, whose missing length answers 411 alike
+    private static bool Chunked(HttpRequest request) => Header(request, "Transfer-Encoding") is not null;
 
     private static string ContentEncoding(HttpRequest request) => Header(request, "Content-Encoding")?.Trim() ?? string.Empty;
 

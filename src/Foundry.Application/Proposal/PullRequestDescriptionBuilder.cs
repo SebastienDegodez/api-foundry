@@ -60,14 +60,14 @@ internal sealed class PullRequestDescriptionBuilder : IProposalDescription
     }
 
     /// <summary>The text Foundry writes from the content, whatever a person edited.</summary>
-    internal PullRequestText Generated(Language language, PullRequestMarkdown markdown)
+    internal PullRequestText Generated(Language language, IPullRequestWording wording, ReviewPage reviewPage)
     {
-        return markdown.Write(proposalId!, Described(), language);
+        return PullRequestMarkdown.Write(proposalId!, Described(), language, wording, reviewPage);
     }
 
-    internal PullRequestDescription Build(Language language, PullRequestMarkdown markdown)
+    internal PullRequestDescription Build(Language language, IPullRequestWording wording, ReviewPage reviewPage)
     {
-        return new PullRequestDescription(language, Described(), fixedText ?? Generated(language, markdown),
+        return new PullRequestDescription(language, Described(), fixedText ?? Generated(language, wording, reviewPage),
             fixedText is not null);
     }
 

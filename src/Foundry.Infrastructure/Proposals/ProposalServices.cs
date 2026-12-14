@@ -132,10 +132,13 @@ public static class ProposalServices
         services.TryAddSingleton<IDeliverySources, DeliverySources>();
         services.TryAddSingleton<ProposalLocks>();
         services.TryAddSingleton<IMergeSources, MergeSourcesReader>();
+        services.TryAddSingleton<IDecisionJournals>(provider => new DecisionJournals(provider.GetRequiredService<IDecisionJournalGateway>(),
+            provider.GetRequiredService<IDecisionClock>(), new NoAutomaticMergeLog()));
+        services.TryAddSingleton<IMergesOnForge>(provider => new MergesOnForge(provider.GetRequiredService<IAutomaticMerges>(),
+            provider.GetRequiredService<IPullRequestMergesGateway>()));
         services.TryAddSingleton(provider => new MergeAutomaticallyUseCase(
-            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IAutomaticMerges>(), provider.GetRequiredService<IMergeSources>(),
-            provider.GetRequiredService<IPullRequestMergesGateway>(), provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDecisionClock>(),
-            provider.GetRequiredService<ProposalLocks>()));
+            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IMergesOnForge>(), provider.GetRequiredService<IMergeSources>(),
+            provider.GetRequiredService<IDecisionJournals>(), provider.GetRequiredService<ProposalLocks>()));
         services.TryAddSingleton(provider => new OpenPullRequestUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(),
             provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
@@ -169,8 +172,8 @@ public static class ProposalServices
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<ICorrectionSources>(), provider.GetRequiredService<IDomainEventPublisher>()));
         services.TryAddSingleton(provider => new CancelAutomaticAcceptanceUseCase(
-            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournalGateway>(),
-            provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<IRejectionFilter>(), provider.GetRequiredService<ProposalLocks>()));
+            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournals>(),
+            provider.GetRequiredService<IRejectionFilter>(), provider.GetRequiredService<ProposalLocks>()));
         services.TryAddSingleton<ListDecisionsUseCase>();
         services.TryAddSingleton<ListContractChangesUseCase>();
         // EP-001-S12: each entry with the last reading of Microcks, stale beyond the threshold of the catalogue (one setting).
@@ -192,8 +195,8 @@ public static class ProposalServices
     private static void AddGeneration(IServiceCollection services)
     {
         services.TryAddSingleton(provider => new AcceptAutomaticallyUseCase(
-            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournalGateway>(),
-            provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<ITeamAcceptanceRules>()));
+            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournals>(),
+            provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<ITeamAcceptanceRules>()));
         services.TryAddSingleton(provider => new SubmitProposalUseCase(
             provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().HandleAsync, ISubmissionLog.Silent));
         services.TryAddSingleton(_ => AlgorithmCatalog.Of([]));

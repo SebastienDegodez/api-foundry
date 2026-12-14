@@ -3,7 +3,6 @@
 // ListAlgorithmsUseCase. Scenario names start with their number (S1_…S5_).
 using System.Globalization;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Design;

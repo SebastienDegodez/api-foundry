@@ -17,7 +17,6 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -63,15 +62,7 @@ public sealed class ContractCompatibilitySteps
             ownership,
             new TeamDeclaredRepositories(declaredFiles),
             new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
-        auditContracts = new AuditContractsUseCase(
-            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
-                    new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
-            sources,
-            new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices())),
-            new StoppedClock(),
-            sources,
-            owned,
-            sources);
+        auditContracts = new AuditContractsUseCase(new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))), sources, new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))), new StoppedClock(), sources, sources);
         var correctContract = new ContractCorrectionAnswers(
             owned,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
@@ -81,19 +72,13 @@ public sealed class ContractCompatibilitySteps
             sources);
         preview = new PreviewContractCorrectionUseCase(
             new GovernedCorrections(correctContract),
-            new GovernedCompatibility(new ContractCompatibilities(sources)),
-            AdminBindings.DeclaredAndBound(sources),
-            new EnglishLanguages(),
-            new CompatibilityWording(),
-            new ScriptedDeliveryChecks());
+            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks()),
+            new CompatibilityWording());
         openPullRequest = new OpenContractCorrectionPullRequestUseCase(
             new GovernedCorrections(correctContract),
-            new GovernedCompatibility(new ContractCompatibilities(sources)),
-            AdminBindings.DeclaredAndBound(sources),
-            new EnglishLanguages(),
+            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks()),
             new CompatibilityWording(),
             sources,
-            new ScriptedDeliveryChecks(),
             new ContractChangeJournal(new InMemoryContractChangeJournal(), new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
     }
 

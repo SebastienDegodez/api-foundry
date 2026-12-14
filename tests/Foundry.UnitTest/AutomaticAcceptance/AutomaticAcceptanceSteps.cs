@@ -1,9 +1,8 @@
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposal;
 // Bindings of automatic-acceptance.feature: a proposal enters through SubmitProposalUseCase, followed by the team's rule
-// as the composition root wires it (AcceptAutomaticallyUseCase, the rule read by Team context's
-// published TeamSpaceAutomaticRules, through the adapter TeamContextAcceptanceRules, from the team folder's config.yaml held in
-// memory); the cancellation through
+// as the composition root wires it (AcceptAutomaticallyUseCase, the rule read by the
+// production adapter TeamContextAcceptanceRules (over Team context's published TeamSpaceAutomaticRules) from the team folder's config.yaml held in memory); the cancellation through
 // CancelAutomaticAcceptanceUseCase, the command the Review screen calls. Every example is an example of POST /orders,
 // one line each in the proposal's file, which LineRejectionFilter edits as the YAML filter edits APIExamples.
 using System.Globalization;
@@ -13,11 +12,13 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.TeamContext;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
 using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.Proposals;
 
 namespace Foundry.UnitTest.AutomaticAcceptance;
 
@@ -55,11 +56,14 @@ public sealed class AutomaticAcceptanceSteps
     public AutomaticAcceptanceSteps()
     {
         gate = DeliveryGates.Sources(filter, checks);
-        rules = new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations)));
+        var configured = new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations)));
+        rules = new Rules(configured.OfAsync);
         failing = new Journal(journal);
-        var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, failing, clock, gate, rules);
+        var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals,
+            new DecisionJournals(failing, clock, new NoAutomaticMergeLog()), gate, rules);
         submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
-        cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals, journal, clock, filter);
+        cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals,
+            new DecisionJournals(journal, clock, new NoAutomaticMergeLog()), filter, new ProposalLocks());
         withdrawals = new RetrieveWithdrawalUseCase(proposals);
     }
 
@@ -287,6 +291,13 @@ public sealed class AutomaticAcceptanceSteps
 
     private static IEnumerable<ValueDraft> Values(int count, string origin, int from) =>
         Enumerable.Range(from, count).Select(index => new ValueDraft("response.body.v" + index, "\"v" + index + "\"", origin));
+
+    /// <summary>The team's rule, read again on every question.</summary>
+    private sealed class Rules(Func<TeamSpaceId, CancellationToken, ValueTask<AcceptanceSetting>> of) : ITeamAcceptanceRules
+    {
+        public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            of(teamSpaceId, cancellationToken);
+    }
 
     /// <summary>The journal, refusing the write it is told to refuse, as a full disk would.</summary>
     private sealed class Journal(InMemoryDecisionJournal kept) : IDecisionJournalGateway

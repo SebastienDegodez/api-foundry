@@ -6,6 +6,9 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed class PathDecisions
 {
+    /// <summary>The path decisions a team space keeps at most (E2.12).</summary>
+    public const int Limit = 10_000;
+
     private readonly IReadOnlyList<IPathDecision> decisions;
 
     public PathDecisions(IEnumerable<IPathDecision> decisions)
@@ -24,6 +27,13 @@ public sealed class PathDecisions
 
     /// <summary>Whether a person kept this path fixed: it then matches only an operation of that exact path (E2.12).</summary>
     public bool KeepsFixed(ObservedPath path) => decisions.Any(decision => decision.KeepsFixed(path));
+
+    /// <summary>
+    /// The decision to keep in the journal, with its decider and time; refused with <see cref="PathDecisionsFullException"/>
+    /// when the team space already keeps <see cref="Limit"/> decisions (E2.12).
+    /// </summary>
+    public static PathPatternDecided Kept(int alreadyKept, IPathDecision decision, PathDecisionStamp stamp) =>
+        alreadyKept >= Limit ? throw new PathDecisionsFullException(Limit) : new PathPatternDecided(decision, stamp);
 
     /// <summary>The confirmation of a proposed pattern; none when the pattern is already decided (E2.12).</summary>
     public static PathConfirmation? Confirmation(PathPattern pattern, PatternStatus status) =>
