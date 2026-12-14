@@ -9,9 +9,6 @@ namespace Foundry.Application.TeamSpace.Published;
 /// </summary>
 public interface ITeamSpacePrimarySources
 {
-    /// <summary>The source the team space holds as primary for its contracts.</summary>
-    PrimarySource PrimarySourceOf(TeamSpaceId teamSpaceId);
-
-    /// <summary>Async twin of <see cref="PrimarySourceOf"/>.</summary>
+    /// <summary>Read without blocking.</summary>
     ValueTask<PrimarySource> PrimarySourceOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

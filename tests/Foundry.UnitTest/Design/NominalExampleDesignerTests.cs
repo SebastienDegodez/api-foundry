@@ -297,7 +297,7 @@ public sealed class NominalExampleDesignerTests
     private static Example OnlyExample(ContractOperation operation) => Design(Contract(operation)).Examples.Stream().First();
 
     private static RestContract Contract(params ContractOperation[] operations) =>
-        new(ApiIdentity.Of("API Pastry", "2.0"), new ContractPaths(new ContractOperations(operations), new UnresolvedReferences([])));
+        new(ApiIdentity.Of("API Pastry", "2.0"), new ContractPaths(new ContractOperations(operations)));
 
     private static ContractOperation Operation(OperationKey key, RequestSpecification request, params ResponseSpecification[] responses) =>
         new(key, new OperationSpecification(request, new ResponseSpecifications(responses)));

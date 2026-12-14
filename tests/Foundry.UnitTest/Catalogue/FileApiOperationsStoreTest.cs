@@ -1,5 +1,5 @@
 using Foundry.Application.Catalogue;
-using Foundry.Application.Shared.Contract;
+using Foundry.Application.ContractAudits;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using System.Security.Cryptography;

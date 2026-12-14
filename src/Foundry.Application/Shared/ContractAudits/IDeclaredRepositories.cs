@@ -9,5 +9,5 @@ namespace Foundry.Application.Shared.ContractAudits;
 /// </summary>
 public interface IDeclaredRepositories
 {
-    RepositoryName? DeclaredBy(TeamSpaceId teamSpaceId);
+    ValueTask<RepositoryName?> DeclaredByAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

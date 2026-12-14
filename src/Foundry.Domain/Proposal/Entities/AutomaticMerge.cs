@@ -78,20 +78,6 @@ public sealed class AutomaticMerge
         status = MergeStatus.Merging;
     }
 
-    [MethodImpl(MethodImplOptions.Synchronized)]
-    public void Merge(MergeCommit commit, Action<Verdict> journal)
-    {
-        journal(MergeVerdict(commit));
-        Merged(commit);
-    }
-
-    [MethodImpl(MethodImplOptions.Synchronized)]
-    public void Stop(MergeStopCause cause, string words, Action<Verdict> journal)
-    {
-        journal(StopVerdict(cause, words));
-        Stopped(cause, words);
-    }
-
     /// <summary>The verdict to journal before the merge changes: it merged that commit. Nothing changes; <see cref="Merged"/> keeps it.</summary>
     [MethodImpl(MethodImplOptions.Synchronized)]
     public Verdict MergeVerdict(MergeCommit commit)

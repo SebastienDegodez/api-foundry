@@ -25,7 +25,7 @@ public sealed class TrafficContractDownloadTests
     [Fact]
     public async Task ASecretInTheDocumentBlocksTheDownload()
     {
-        Propose("orders-svc", Document + "# aws: AKIAIOSFODNN7EXAMPLE\n");
+        await Propose("orders-svc", Document + "# aws: AKIAIOSFODNN7EXAMPLE\n");
 
         var blocked = await Assert.ThrowsAsync<DeliveryBlockedException>(() => Download().AsTask());
 
@@ -36,7 +36,7 @@ public sealed class TrafficContractDownloadTests
     [Fact]
     public async Task ADocumentTheChecksPassLeavesUnderTheNameOfItsFlowAndThePullRequestTextNamesIt()
     {
-        Propose("orders-svc", Document);
+        await Propose("orders-svc", Document);
 
         var file = await Download();
 
@@ -54,7 +54,7 @@ public sealed class TrafficContractDownloadTests
     [InlineData("", "traffic.openapi.yaml")]
     public async Task TheFileNameKeepsOnlyLowerCaseAsciiLettersDigitsAndDashesOfTheFlow(string flow, string name)
     {
-        Propose(flow, Document);
+        await Propose(flow, Document);
 
         Assert.Equal(name, (await Download(flow)).Name);
     }
@@ -66,12 +66,12 @@ public sealed class TrafficContractDownloadTests
             .DownloadAsync(new DownloadTrafficContractQuery(OrdersTeam, flow, Digest), TestContext.Current.CancellationToken);
 
     /// <summary>The contract a preview of that flow proposed, its document as it is, whatever the checks would have said.</summary>
-    private void Propose(string flow, string document) => proposedContracts.Save(ProposedContract.Propose(new ProposedContractId(Digest), OrdersTeam,
+    private async Task Propose(string flow, string document) => await proposedContracts.SaveAsync(ProposedContract.Propose(new ProposedContractId(Digest), OrdersTeam,
         new ProposedContractContent(new ProposedFlow(new TrafficFlowName(flow), new ItemName(flow + ".openapi.yaml")),
             new ContractStructure(new ProposedOperations([new ProposedOperation(
                 new OperationRoute(new RouteMethod("POST"), new RoutePath("/orders")),
                 new OperationEvidence(new CallsSeen(1), new ProposedFields([])))]), new DocumentText(document))),
-        DateTimeOffset.UnixEpoch));
+        DateTimeOffset.UnixEpoch), TestContext.Current.CancellationToken);
 
     /// <summary>The checks of the acceptance tests, which keep every candidate they read.</summary>
     private sealed class RecordedChecks : IAsyncDeliveryChecks

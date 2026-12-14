@@ -35,25 +35,11 @@ public sealed class FileDeliveredExamplesJournal : IDeliveredExamplesJournalGate
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Record(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(opened);
-        journal.Append(teamSpaceId, OpenedBytes(opened));
-    }
-
     public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(opened);
         await journal.AppendAsync(teamSpaceId, OpenedBytes(opened), cancellationToken);
-    }
-
-    public bool Settle(TeamSpaceId teamSpaceId, PullRequestSettled settled)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(settled);
-        return journal.Append(teamSpaceId, SettledBytes(settled), lines => HoldsNone(teamSpaceId, lines, settled));
     }
 
     public async ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken)
@@ -63,31 +49,23 @@ public sealed class FileDeliveredExamplesJournal : IDeliveredExamplesJournalGate
         return await journal.AppendAsync(teamSpaceId, SettledBytes(settled), lines => HoldsNone(teamSpaceId, lines, settled), cancellationToken);
     }
 
-    public ExampleDeliveries Journal(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        return Deliveries(teamSpaceId, journal.Lines(teamSpaceId));
-    }
-
     public async ValueTask<ExampleDeliveries> JournalAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         return await journal.ReadAsync(teamSpaceId, lines => Deliveries(teamSpaceId, lines), cancellationToken);
     }
 
-    public IReadOnlyList<TeamSpaceId> TeamSpaces()
+    public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
     {
         if (!Directory.Exists(directory) || StoreFiles.IsLink(directory))
         {
-            return [];
+            return ValueTask.FromResult<IReadOnlyList<TeamSpaceId>>([]);
         }
 
-        return [.. Directory.EnumerateDirectories(directory).Order(StringComparer.Ordinal)
+        return ValueTask.FromResult<IReadOnlyList<TeamSpaceId>>([.. Directory.EnumerateDirectories(directory).Order(StringComparer.Ordinal)
             .Where(team => !StoreFiles.IsLink(team) && File.Exists(Path.Combine(team, FileName)))
-            .Select(TeamSpaceOf).OfType<TeamSpaceId>()];
+            .Select(TeamSpaceOf).OfType<TeamSpaceId>()]);
     }
-
-    public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
 
     private static byte[] OpenedBytes(ExamplePullRequestOpened opened) =>
         JsonSerializer.SerializeToUtf8Bytes(OpenedLine.Of(opened), DeliveredExampleLineJson.Default.DeliveredExampleLine);

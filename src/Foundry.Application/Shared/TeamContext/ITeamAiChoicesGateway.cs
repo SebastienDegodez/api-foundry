@@ -8,9 +8,7 @@ namespace Foundry.Application.Shared.TeamContext;
 /// </summary>
 public interface ITeamAiChoicesGateway
 {
-    AiProvider? AiProviderOf(TeamSpaceId teamSpaceId);
-
-    /// <summary>The async twin of <see cref="AiProviderOf"/>: the same provider, read without blocking.</summary>
+    /// <summary>The provider, read without blocking.</summary>
     ValueTask<AiProvider?> AiProviderOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
     /// <summary>No AI choice anywhere: an instance that allows no AI.</summary>
@@ -18,8 +16,6 @@ public interface ITeamAiChoicesGateway
 
     private sealed class NoAiChoice : ITeamAiChoicesGateway
     {
-        public AiProvider? AiProviderOf(TeamSpaceId teamSpaceId) => null;
-
         public ValueTask<AiProvider?> AiProviderOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult<AiProvider?>(null);
     }
 }

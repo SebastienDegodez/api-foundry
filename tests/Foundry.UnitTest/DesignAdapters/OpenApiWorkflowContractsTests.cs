@@ -14,17 +14,9 @@ public sealed class OpenApiWorkflowContractsTests
     private readonly OpenApiWorkflowContracts contracts = new();
 
     [Fact]
-    public async Task The_asynchronous_reading_is_the_synchronous_one()
+    public async Task ReadsTheOperationsTheirSuccessTheirEnumerationsTheirLinksAndTheirNamedExamples()
     {
-        var document = Contracts.Document("reference/arazzo-order-flow/order-api-1.3.yaml");
-
-        Assert.Equal(contracts.Read(document), await contracts.ReadAsync(document, TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public void ReadsTheOperationsTheirSuccessTheirEnumerationsTheirLinksAndTheirNamedExamples()
-    {
-        var contract = contracts.Read(Contracts.Document("reference/arazzo-order-flow/order-api-1.3.yaml"));
+        var contract = await contracts.ReadAsync(Contracts.Document("reference/arazzo-order-flow/order-api-1.3.yaml"), TestContext.Current.CancellationToken);
 
         Assert.Equal(new WorkflowSource("order-api", "../order-api-1.3.yaml"), contract.Source);
         Assert.Equal(
@@ -49,9 +41,9 @@ public sealed class OpenApiWorkflowContractsTests
     }
 
     [Fact]
-    public void ALocalOperationRefNamesItsOperationAndAPathParameterOfThePathIsDeclared()
+    public async Task ALocalOperationRefNamesItsOperationAndAPathParameterOfThePathIsDeclared()
     {
-        var contract = contracts.Read(Contracts.Inline("""
+        var contract = await contracts.ReadAsync(Contracts.Inline("""
             openapi: 3.0.3
             info: {title: "Shop / API !", version: "1.0"}
             paths:
@@ -70,7 +62,7 @@ public sealed class OpenApiWorkflowContractsTests
                 get:
                   responses:
                     default: {description: any}
-            """));
+            """), TestContext.Current.CancellationToken);
 
         Assert.Equal("shop-api", contract.Source.Name);
         Assert.Equal(
@@ -82,18 +74,18 @@ public sealed class OpenApiWorkflowContractsTests
     }
 
     [Fact]
-    public void ADocumentThatIsNoOpenApi3IsNotSupported()
+    public async Task ADocumentThatIsNoOpenApi3IsNotSupported()
     {
-        Assert.Throws<ContractNotSupportedException>(() => contracts.Read(Contracts.Inline("asyncapi: 2.6.0\ninfo: {title: A, version: '1'}\n")));
-        Assert.Throws<ContractNotSupportedException>(() => contracts.Read(Contracts.Inline("[: not yaml")));
+        await Assert.ThrowsAsync<ContractNotSupportedException>(async () => await contracts.ReadAsync(Contracts.Inline("asyncapi: 2.6.0\ninfo: {title: A, version: '1'}\n"), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ContractNotSupportedException>(async () => await contracts.ReadAsync(Contracts.Inline("[: not yaml"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AHostileContractIsReadWithinItsBounds()
+    public async Task AHostileContractIsReadWithinItsBounds()
     {
         var examples = string.Join("\n", Enumerable.Range(0, 60).Select(index => $"                e{index}:\n                  value: {{id: X{index}}}"));
         var paths = string.Join("\n", Enumerable.Range(0, 600).Select(index => $"  /p{index}:\n    get:\n      responses:\n        \"200\": {{description: ok}}"));
-        var contract = contracts.Read(Contracts.Inline($"""
+        var contract = await contracts.ReadAsync(Contracts.Inline($"""
             openapi: 3.0.3
             info: {"{"}title: Wide, version: "1.0"{"}"}
             paths:
@@ -106,7 +98,7 @@ public sealed class OpenApiWorkflowContractsTests
                         application/json:
                           examples:
 
-            """ + examples + "\n" + paths + "\n"));
+            """ + examples + "\n" + paths + "\n"), TestContext.Current.CancellationToken);
 
         Assert.Equal(OpenApiWorkflowContracts.MostOperations, contract.Operations.Operations.Count);
         var read = Operation(contract, "GET /items").Facts.Behaviour.Examples.Examples;
@@ -115,11 +107,11 @@ public sealed class OpenApiWorkflowContractsTests
     }
 
     [Fact]
-    public void ADeepOrWideExampleKeepsItsFirstScalarsOnly()
+    public async Task ADeepOrWideExampleKeepsItsFirstScalarsOnly()
     {
         var deep = string.Concat(Enumerable.Repeat("{a: ", 30)) + "1" + new string('}', 30);
         var wide = "{" + string.Join(", ", Enumerable.Range(0, 300).Select(index => $"f{index}: {index}")) + "}";
-        var contract = contracts.Read(Contracts.Inline($$"""
+        var contract = await contracts.ReadAsync(Contracts.Inline($$"""
             openapi: 3.0.3
             info: {title: Wide, version: "1.0"}
             paths:
@@ -135,7 +127,7 @@ public sealed class OpenApiWorkflowContractsTests
                               value: {{deep}}
                             wide:
                               value: {{wide}}
-            """));
+            """), TestContext.Current.CancellationToken);
 
         var read = Operation(contract, "GET /items").Facts.Behaviour.Examples.Examples;
         Assert.Empty(read[0].Scalars.Body);
@@ -144,9 +136,9 @@ public sealed class OpenApiWorkflowContractsTests
     }
 
     [Fact]
-    public void AnIncompleteContractIsReadWithADefaultSourceAndWithoutFailing()
+    public async Task AnIncompleteContractIsReadWithADefaultSourceAndWithoutFailing()
     {
-        var contract = contracts.Read(new ContractDocument("specs/!!!", """
+        var contract = await contracts.ReadAsync(new ContractDocument("specs/!!!", """
             openapi: 3.0.3
             info: {version: "1.0"}
             paths:
@@ -156,7 +148,7 @@ public sealed class OpenApiWorkflowContractsTests
               /carts:
                 get:
                   operationId: listCarts
-            """));
+            """), TestContext.Current.CancellationToken);
 
         Assert.Equal(new WorkflowSource("contract", "../contract.yaml"), contract.Source);
         var carts = Assert.Single(contract.Operations.Operations);
@@ -165,9 +157,9 @@ public sealed class OpenApiWorkflowContractsTests
     }
 
     [Fact]
-    public void TheFirstSuccessByStatusItsJsonBodyAndItsLinksAreRead()
+    public async Task TheFirstSuccessByStatusItsJsonBodyAndItsLinksAreRead()
     {
-        var contract = contracts.Read(Contracts.Inline("""
+        var contract = await contracts.ReadAsync(Contracts.Inline("""
             openapi: 3.0.3
             info: {title: Shop, version: "1.0"}
             paths:
@@ -200,7 +192,7 @@ public sealed class OpenApiWorkflowContractsTests
                       content:
                         application/xml:
                           schema: {type: object, properties: {kind: {type: string, enum: [XML]}}}
-            """));
+            """), TestContext.Current.CancellationToken);
 
         var answer = Operation(contract, "POST /carts").Facts.Behaviour.Answer;
         Assert.Equal(new SuccessStatus(200), answer.Success);
@@ -218,11 +210,11 @@ public sealed class OpenApiWorkflowContractsTests
     }
 
     [Fact]
-    public void AnExampleIsReadByJsonPointerThroughItsArraysAndEscapedKeysToItsDepthBound()
+    public async Task AnExampleIsReadByJsonPointerThroughItsArraysAndEscapedKeysToItsDepthBound()
     {
         var nested = (string open, int levels) => string.Concat(Enumerable.Repeat(open, levels)) + "1"
             + new string(open == "[" ? ']' : '}', levels);
-        var contract = contracts.Read(Contracts.Inline($$"""
+        var contract = await contracts.ReadAsync(Contracts.Inline($$"""
             openapi: 3.0.3
             info: {title: Items, version: "1.0"}
             paths:
@@ -244,7 +236,7 @@ public sealed class OpenApiWorkflowContractsTests
                               value: {{nested("{a: ", OpenApiWorkflowContracts.Deepest + 1)}}
                             arrays:
                               value: {{nested("[", 30)}}
-            """));
+            """), TestContext.Current.CancellationToken);
 
         var read = Operation(contract, "GET /items").Facts.Behaviour.Examples.Examples;
         Assert.Equal([KeyValuePair.Create("/items/0/id", "1"), KeyValuePair.Create("/items/1/id", "2")], read[0].Scalars.Body);
@@ -255,7 +247,7 @@ public sealed class OpenApiWorkflowContractsTests
     }
 
     [Fact]
-    public void AContractIsRequired() => Assert.Throws<ArgumentNullException>("contract", () => contracts.Read(null!));
+    public async Task AContractIsRequired() => await Assert.ThrowsAsync<ArgumentNullException>("contract", async () => await contracts.ReadAsync(null!, TestContext.Current.CancellationToken));
 
     private static WorkflowOperation Operation(WorkflowContract contract, string key) =>
         contract.Operations.Operations.First(operation => operation.Key.Value == key);

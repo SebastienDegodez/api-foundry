@@ -16,12 +16,12 @@ public sealed class MicrocksReadsTests
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
     [Fact]
-    public void A_redirect_is_not_followed_it_is_Microcks_unavailable()
+    public async Task A_redirect_is_not_followed_it_is_Microcks_unavailable()
     {
         using var elsewhere = new Answers((_, _) => Json("[{\"name\":\"Order API\",\"version\":\"1.0\",\"type\":\"REST\",\"id\":\"1\"}]"));
         using var microcks = new Answers((_, _) => new Answer(302, [("Location", elsewhere.Url + "api/services")], []));
 
-        Assert.Throws<MicrocksUnavailableException>(() => Reader(microcks).ImportedApis());
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(() => Reader(microcks).ImportedApisAsync(TestContext.Current.CancellationToken).AsTask());
         Assert.Empty(elsewhere.Requests);
     }
 
@@ -29,113 +29,113 @@ public sealed class MicrocksReadsTests
     [InlineData(404)]
     [InlineData(500)]
     [InlineData(301)]
-    public void An_answer_that_is_not_2xx_is_Microcks_unavailable(int status)
+    public async Task An_answer_that_is_not_2xx_is_Microcks_unavailable(int status)
     {
         using var microcks = new Answers((_, _) => new Answer(status, [], Encoding.UTF8.GetBytes("[]")));
 
-        Assert.Throws<MicrocksUnavailableException>(() => Reader(microcks).ImportedApis());
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(() => Reader(microcks).ImportedApisAsync(TestContext.Current.CancellationToken).AsTask());
     }
 
     [Fact]
-    public void An_empty_answer_names_no_API()
+    public async Task An_empty_answer_names_no_API()
     {
         using var microcks = new Answers((_, _) => Json(string.Empty));
 
-        Assert.Empty(Reader(microcks).ImportedApis());
+        Assert.Empty(await Reader(microcks).ImportedApisAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void What_follows_the_first_JSON_value_is_ignored()
+    public async Task What_follows_the_first_JSON_value_is_ignored()
     {
         using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal) ? "[{\"name\":\"Order API\",\"version\":\"1.0\",\"type\":\"REST\"}] <html>not json" : "[] }{"));
 
-        Assert.Equal([ApiIdentity.Of("Order API", "1.0")], Reader(microcks).ImportedApis().Select(api => api.Api));
+        Assert.Equal([ApiIdentity.Of("Order API", "1.0")], (await Reader(microcks).ImportedApisAsync(TestContext.Current.CancellationToken)).Select(api => api.Api));
     }
 
     [Fact]
-    public void A_document_nested_beyond_64_levels_is_read_as_Jackson_reads_it()
+    public async Task A_document_nested_beyond_64_levels_is_read_as_Jackson_reads_it()
     {
         var deep = new string('[', 100) + new string(']', 100);
         using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal) ? "[{\"name\":\"Order API\",\"version\":\"1.0\",\"type\":\"REST\",\"extra\":" + deep + "}]" : "[]"));
 
-        Assert.Single(Reader(microcks).ImportedApis());
+        Assert.Single(await Reader(microcks).ImportedApisAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void A_document_nested_beyond_1000_levels_is_Microcks_unavailable()
+    public async Task A_document_nested_beyond_1000_levels_is_Microcks_unavailable()
     {
         var deep = "[" + new string('[', 1000) + new string(']', 1000) + "]";
         using var microcks = new Answers((_, _) => Json(deep));
 
-        DeepStack.Run(() => Assert.Throws<MicrocksUnavailableException>(() => Reader(microcks).ImportedApis()));
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(() => Reader(microcks).ImportedApisAsync(TestContext.Current.CancellationToken).AsTask());
     }
 
     [Fact]
-    public void A_text_that_is_not_JSON_is_Microcks_unavailable()
+    public async Task A_text_that_is_not_JSON_is_Microcks_unavailable()
     {
         using var microcks = new Answers((_, _) => Json("<html>"));
 
-        Assert.Throws<MicrocksUnavailableException>(() => Reader(microcks).ImportedApis());
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(() => Reader(microcks).ImportedApisAsync(TestContext.Current.CancellationToken).AsTask());
     }
 
     [Fact]
-    public void A_name_with_a_lone_surrogate_is_listed_not_a_crash()
+    public async Task A_name_with_a_lone_surrogate_is_listed_not_a_crash()
     {
         using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal) ? "[{\"name\":\"\\uD800\",\"version\":\"1.0\",\"type\":\"REST\",\"id\":\"\\uD800\"}]" : "[]"));
 
-        var imported = Reader(microcks).ImportedApis();
+        var imported = await Reader(microcks).ImportedApisAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(ApiIdentity.Of("\uD800", "1.0"), Assert.Single(imported).Api);
     }
 
     [Fact]
-    public void A_body_with_a_malformed_byte_is_decoded_with_a_replacement_character()
+    public async Task A_body_with_a_malformed_byte_is_decoded_with_a_replacement_character()
     {
         byte[] body = [.. "[{\"name\":\"Caf"u8.ToArray(), 0xE9, .. "\",\"version\":\"1.0\",\"type\":\"REST\"}]"u8.ToArray()];
         using var microcks = new Answers((path, _) => path.StartsWith("/api/services", StringComparison.Ordinal) ? new Answer(200, [("Content-Type", "application/json")], body) : Json("[]"));
 
-        Assert.Equal(ApiIdentity.Of("Caf\uFFFD", "1.0"), Assert.Single(Reader(microcks).ImportedApis()).Api);
+        Assert.Equal(ApiIdentity.Of("Caf\uFFFD", "1.0"), Assert.Single(await Reader(microcks).ImportedApisAsync(TestContext.Current.CancellationToken)).Api);
     }
 
     [Fact]
-    public void A_body_is_decoded_in_the_charset_of_its_content_type()
+    public async Task A_body_is_decoded_in_the_charset_of_its_content_type()
     {
         var body = Encoding.Latin1.GetBytes("[{\"name\":\"Caf\u00e9\",\"version\":\"1.0\",\"type\":\"REST\"}]");
         using var microcks = new Answers((path, _) => path.StartsWith("/api/services", StringComparison.Ordinal) ? new Answer(200, [("Content-Type", "application/json; charset=ISO-8859-1")], body) : Json("[]"));
 
-        Assert.Equal(ApiIdentity.Of("Caf\u00e9", "1.0"), Assert.Single(Reader(microcks).ImportedApis()).Api);
+        Assert.Equal(ApiIdentity.Of("Caf\u00e9", "1.0"), Assert.Single(await Reader(microcks).ImportedApisAsync(TestContext.Current.CancellationToken)).Api);
     }
 
     [Fact]
-    public void A_charset_Java_does_not_know_is_read_as_UTF_8()
+    public async Task A_charset_Java_does_not_know_is_read_as_UTF_8()
     {
         var body = Encoding.UTF8.GetBytes("[{\"name\":\"Caf\u00e9\",\"version\":\"1.0\",\"type\":\"REST\"}]");
         using var microcks = new Answers((path, _) => path.StartsWith("/api/services", StringComparison.Ordinal) ? new Answer(200, [("Content-Type", "application/json; charset=nonsense-9")], body) : Json("[]"));
 
-        Assert.Equal(ApiIdentity.Of("Caf\u00e9", "1.0"), Assert.Single(Reader(microcks).ImportedApis()).Api);
+        Assert.Equal(ApiIdentity.Of("Caf\u00e9", "1.0"), Assert.Single(await Reader(microcks).ImportedApisAsync(TestContext.Current.CancellationToken)).Api);
     }
 
     [Fact]
-    public void An_object_where_an_array_is_expected_is_read_by_its_values()
+    public async Task An_object_where_an_array_is_expected_is_read_by_its_values()
     {
         using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal)
             ? "{\"first\":{\"name\":\"Order API\",\"version\":\"1.0\",\"type\":\"REST\",\"id\":\"1\"}}"
             : "{\"j\":{\"name\":\"Order importer\",\"repositoryUrl\":\"https://github.com/payments/order-api/raw/main/o.yaml\",\"active\":true,\"serviceRefs\":{\"r\":{\"name\":\"Order API\",\"version\":\"1.0\"}}}}"));
 
-        var imported = Assert.Single(Reader(microcks).ImportedApis());
+        var imported = Assert.Single(await Reader(microcks).ImportedApisAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal([new RepositoryName(Forge.GitHub, "payments/order-api")], imported.Repositories);
     }
 
     [Fact]
-    public void A_job_flag_written_as_text_or_number_is_read_as_a_boolean()
+    public async Task A_job_flag_written_as_text_or_number_is_read_as_a_boolean()
     {
         using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal)
             ? "[{\"name\":\"Order API\",\"version\":\"1.0\",\"type\":\"REST\"}]"
             : "[{\"name\":\"i\",\"repositoryUrl\":\"https://github.com/payments/order-api/raw/main/o.yaml\",\"active\":1,\"mainArtifact\":\"true\",\"serviceRefs\":[{\"name\":\"Order API\",\"version\":\"1.0\"}]},"
               + "{\"name\":\"j\",\"repositoryUrl\":\"https://github.com/other/order-api/raw/main/o.yaml\",\"active\":\"TRUE\",\"serviceRefs\":[{\"name\":\"Order API\",\"version\":\"1.0\"}]}]"));
 
-        var imported = Assert.Single(Reader(microcks).ImportedApis());
+        var imported = Assert.Single(await Reader(microcks).ImportedApisAsync(TestContext.Current.CancellationToken));
 
         // "TRUE" is not true: the importer j is switched off, so only the active i names the API.
         Assert.Equal([new RepositoryName(Forge.GitHub, "payments/order-api")], imported.Repositories);
@@ -147,7 +147,7 @@ public sealed class MicrocksReadsTests
     [InlineData("1e30")]
     [InlineData("\"99999999999999999999\"")]
     [InlineData("-9223372036854775808")]
-    public void A_token_lifetime_never_overflows(string lifetime)
+    public async Task A_token_lifetime_never_overflows(string lifetime)
     {
         var tokens = 0;
         using var microcks = new Answers((path, _) =>
@@ -161,20 +161,20 @@ public sealed class MicrocksReadsTests
         });
         var reader = new MicrocksRestContracts(microcks.Uri, Timeout, new MicrocksServiceAccount(new Uri(microcks.Url + "token"), "reader", "secret"));
 
-        reader.ImportedApis();
-        reader.ImportedApis();
+        await reader.ImportedApisAsync(TestContext.Current.CancellationToken);
+        await reader.ImportedApisAsync(TestContext.Current.CancellationToken);
 
         // A lifetime beyond the clock never expires; a negative one is expired as soon as it is taken (four reads, a token each).
         Assert.Equal(lifetime.StartsWith('-') ? 4 : 1, tokens);
     }
 
     [Fact]
-    public void The_token_is_requested_with_the_client_credentials_grant_and_sent_as_a_bearer()
+    public async Task The_token_is_requested_with_the_client_credentials_grant_and_sent_as_a_bearer()
     {
         using var microcks = new Answers((path, request) => path == "/token" ? Json("{\"access_token\":\"abc\",\"expires_in\":3600.0}") : Json("[]"));
         var reader = new MicrocksRestContracts(microcks.Uri, Timeout, new MicrocksServiceAccount(new Uri(microcks.Url + "token"), "reader", "secret"));
 
-        reader.ImportedApis();
+        await reader.ImportedApisAsync(TestContext.Current.CancellationToken);
 
         var token = microcks.Requests.First(request => request.Path == "/token");
         Assert.Equal("POST", token.Method);
@@ -186,13 +186,13 @@ public sealed class MicrocksReadsTests
     }
 
     [Fact]
-    public void The_id_of_a_service_is_percent_encoded_as_one_path_segment()
+    public async Task The_id_of_a_service_is_percent_encoded_as_one_path_segment()
     {
         using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal)
             ? "[{\"name\":\"Order API\",\"version\":\"1.0\",\"type\":\"REST\",\"id\":\"a b~*c/\u00e9\"}]"
             : "[]"));
 
-        Assert.Throws<ContractNotSupportedException>(() => Reader(microcks).ContractOf(ApiIdentity.Of("Order API", "1.0")));
+        await Assert.ThrowsAsync<ContractNotSupportedException>(() => Reader(microcks).ContractOfAsync(ApiIdentity.Of("Order API", "1.0"), TestContext.Current.CancellationToken).AsTask());
 
         Assert.Contains(microcks.Requests, request => request.RawUrl == "/api/resources/service/a%20b~%2Ac%2F%C3%A9");
     }
@@ -205,13 +205,13 @@ public sealed class MicrocksReadsTests
     [InlineData("{\"createdOn\":1796811120000,\"lastUpdate\":\"not a date\"}", "2026-12-09T10:12:00Z")]
     [InlineData("{\"lastUpdate\":-99999999999999999}", null)]
     [InlineData("{}", null)]
-    public void The_import_date_is_the_last_update_of_the_service_else_its_creation(string metadata, string? importedAt)
+    public async Task The_import_date_is_the_last_update_of_the_service_else_its_creation(string metadata, string? importedAt)
     {
         using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal)
             ? "[{\"name\":\"Order API\",\"version\":\"1.0\",\"type\":\"REST\",\"metadata\":" + metadata + "}]"
             : "[]"));
 
-        Assert.Equal(importedAt is null ? null : DateTimeOffset.Parse(importedAt, System.Globalization.CultureInfo.InvariantCulture), Assert.Single(Reader(microcks).ImportedApis()).ImportedAt);
+        Assert.Equal(importedAt is null ? null : DateTimeOffset.Parse(importedAt, System.Globalization.CultureInfo.InvariantCulture), Assert.Single(await Reader(microcks).ImportedApisAsync(TestContext.Current.CancellationToken)).ImportedAt);
     }
 
     [Fact]

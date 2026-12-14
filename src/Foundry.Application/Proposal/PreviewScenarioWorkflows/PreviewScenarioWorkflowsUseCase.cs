@@ -21,7 +21,7 @@ public sealed class PreviewScenarioWorkflowsUseCase(
 {
     public async ValueTask<ScenarioWorkflowsPreview> PreviewAsync(PreviewScenarioWorkflowsQuery query, CancellationToken cancellationToken)
     {
-        var workflows = await WorkflowsAsync(query.TeamSpaceId, query.Contract, query.Features, cancellationToken);
+        var workflows = await composition.ScenarioAsync(query.TeamSpaceId, query.Contract, query.Features, cancellationToken);
         var built = workflows.Workflows.Where(workflow => workflow.Built).ToList();
         var reports = await checks.CheckEachAsync([.. built.Select(workflow => new WorkflowDelivery(workflow, query.Contract).Candidate())], cancellationToken);
         return new ScenarioWorkflowsPreview(
@@ -30,46 +30,12 @@ public sealed class PreviewScenarioWorkflowsUseCase(
             (await PatchAsync(query.Contract, workflows.DeducedLinks, cancellationToken)).Preview);
     }
 
-    internal ValueTask<ScenarioWorkflows> WorkflowsAsync(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> features, CancellationToken cancellationToken) =>
-        composition.ScenarioAsync(teamSpaceId, contract, features, cancellationToken);
-
-    /// <summary>The links added to the contract; none when no link is deduced.</summary>
-    internal async ValueTask<ContractLinksPatch> PatchAsync(
-        ContractDocument contract, IReadOnlyList<ScenarioWorkflows.DeducedLinkView> deduced, CancellationToken cancellationToken)
-    {
-        if (deduced.Count == 0)
-        {
-            return new ContractLinksPatch(ContractLinksPreview.None(), contract.Content);
-        }
-
-        var named = deduced.Where(link => link.TargetId.Length != 0).ToList();
-        var proposal = await links.ProposeAsync(contract.Content, named.Select(Proposed).ToValueList(), cancellationToken);
-        bool Refused(ScenarioWorkflows.DeducedLinkView link) => link.TargetId.Length == 0 || proposal.Refused.Contains(Proposed(link));
-        var added = deduced.Where(link => !Refused(link)).ToList();
-        var revised = added.Count == 0 ? contract.Content : proposal.Revised;
-        var differences = new FileRevision(contract.Content, revised).Differences();
-        return new ContractLinksPatch(
-            new ContractLinksPreview(
-                contract.Name,
-                added.ToValueList(),
-                deduced.Where(Refused).ToValueList(),
-                differences.Added(),
-                differences.Removed(),
-                added.Count == 0
-                    ? []
-                    : differences.Stream().Select(line => new DeliveryPreviewViewModel.DiffLine(Enum.Parse<DeliveryPreviewViewModel.LineKind>(line.Change.ToString()), line.Text)).ToValueList(),
-                added.Count == 0 ? string.Empty : ContentDigest.Of(revised).Value),
-            revised);
-    }
-
-    private static ProposedContractLink Proposed(ScenarioWorkflows.DeducedLinkView link) =>
-        new(
-            link.Operation,
-            link.Status,
-            link.TargetId,
-            link.TargetId,
-            link.Parameters.Select(parameter => new ProposedContractLink.Parameter(parameter.Name, parameter.Expression)).ToValueList(),
-            link.Calls);
+    private async ValueTask<ContractLinksPatch> PatchAsync(
+        ContractDocument contract, ValueList<ScenarioWorkflows.DeducedLinkView> deduced, CancellationToken cancellationToken) =>
+        ContractLinksPatches.Of(
+            contract,
+            deduced,
+            deduced.Count == 0 ? ProposedContractLinks.Unasked(contract.Content) : await links.ProposeAsync(contract.Content, ContractLinksPatches.Proposable(deduced), cancellationToken));
 
     private static ScenarioWorkflowsPreview.WorkflowDeliveryView Delivery(ScenarioWorkflows.ScenarioWorkflowView workflow, CheckReport report) =>
         new(workflow.Scenario, workflow.WorkflowId, workflow.File, ContentDigest.Of(workflow.Document).Value, DeliveryVerdict.Of(report));

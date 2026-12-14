@@ -10,7 +10,7 @@ namespace AotDependencies;
 /// <summary>The production proposal adapters, natively: the delivery checks (JSON schemas, OpenAPI), the rejection filter, the archive, the file proposal store (source-generated JSON).</summary>
 internal static class ProposalAdapterChecks
 {
-    public static Task Run(string root)
+    public static async Task Run(string root)
     {
         var dataset = "tests/Resources/reference/delivery-checks/";
         var examples = new ProposedFile("examples/api-pastry-2.0.examples.yaml", Repository.Read(root, dataset + "valid/api-pastry-2.0.examples.yaml"));
@@ -32,7 +32,7 @@ internal static class ProposalAdapterChecks
         var filtered = new YamlRejectionFilter().WithoutRejected(files, [new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal"))]);
         Assert.That(!filtered.Single().Content.Contains("GET /pastry:", StringComparison.Ordinal) && checks.Check(Candidate(filtered)).Deliverable(), "the rejected example was not removed");
 
-        var archive = new ZipArchiveWriter().Pack(files);
+        var archive = await new ZipArchiveWriter().PackAsync(files, SpikeToken.Token);
         using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(archive));
         Assert.That(zip.Entries.Single().FullName == examples.Path, "the archive does not hold the file");
 
@@ -43,15 +43,13 @@ internal static class ProposalAdapterChecks
             var proposal = Foundry.Domain.Proposal.Proposal.Submit(new ProposalId("proposal-1"), team,
                 new ProposedContent(new ProposalSubject(ApiIdentity.Of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")), files, new CoverageReport([])),
                 [ReviewItem.Pending(new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal")), new Provenance("nominal"))]);
-            new FileProposalStore(directory).Save(proposal);
-            var kept = new FileProposalStore(directory).Find(new ProposalId("proposal-1"), team);
+            await new FileProposalStore(directory).SaveAsync(proposal, SpikeToken.Token);
+            var kept = await new FileProposalStore(directory).FindAsync(new ProposalId("proposal-1"), team, SpikeToken.Token);
             Assert.That(kept is not null && kept.PendingCount() == 1, "the file store did not give the proposal back");
         }
         finally
         {
             Directory.Delete(directory, recursive: true);
         }
-
-        return Task.CompletedTask;
     }
 }

@@ -72,7 +72,7 @@ public sealed class ReviewDecisionsSteps
     [When(@"^Claire accepte « ([^»]+) » dans la revue$")]
     public async Task ClaireAccepts(string example)
     {
-        Submitted();
+        await Submitted();
         await acceptItem.HandleAsync(new AcceptItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire")), TestContext.Current.CancellationToken);
     }
 
@@ -97,7 +97,7 @@ public sealed class ReviewDecisionsSteps
     [When(@"^Claire corrige « ([^»]+) » de « ([^»]+) » à « ([^»]+) » dans la revue$")]
     public async Task ClaireCorrects(string path, string example, string value)
     {
-        Submitted();
+        await Submitted();
         try
         {
             await Correct(path, example, value);
@@ -128,14 +128,14 @@ public sealed class ReviewDecisionsSteps
     [Given(@"^Claire a corrigé « ([^»]+) » de « ([^»]+) » à « ([^»]+) »$")]
     public async Task ClaireCorrected(string path, string example, string value)
     {
-        Submitted();
+        await Submitted();
         await Correct(path, example, value);
     }
 
     [When(@"^Claire rejette « ([^»]+) » dans la revue avec le motif « ([^»]+) »$")]
     public async Task ClaireRejects(string example, string reason)
     {
-        Submitted();
+        await Submitted();
         await rejectItem.HandleAsync(new RejectItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire"), new DecisionReason(reason)), TestContext.Current.CancellationToken);
     }
 
@@ -181,7 +181,7 @@ public sealed class ReviewDecisionsSteps
         correctItem.HandleAsync(new CorrectItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire"), new Correction(path, value)),
             TestContext.Current.CancellationToken);
 
-    private void Submitted()
+    private async Task Submitted()
     {
         if (submitted)
         {
@@ -193,10 +193,10 @@ public sealed class ReviewDecisionsSteps
         var name = api[..api.LastIndexOf(' ')];
         var lines = string.Join("\n", proposed.SelectMany(example =>
             example.Values.Select(value => LineExamples.Line(Key(example.Example), value.Path, value.Value))));
-        submitProposal.Handle(new SubmitProposalCommand(Pastry.Value, Payments, name, version, Pastry.Value,
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Pastry.Value, Payments, name, version, Pastry.Value,
             [new SubmittedFile("examples/" + Pastry.Value + ".examples.yaml", lines)],
             [.. proposed.Select(example => new ReviewItemDraft(Key(example.Example).Operation, example.Example,
-                "boundary-values", null, [.. example.Values], []))]));
+                "boundary-values", null, [.. example.Values], []))]), TestContext.Current.CancellationToken);
     }
 
     private async Task<ProposalReviewViewModel> Retrieve() => await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Pastry, Payments), TestContext.Current.CancellationToken);

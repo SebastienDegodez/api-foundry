@@ -35,8 +35,8 @@ public sealed class MicrocksExamplesTests(SharedInfrastructure infrastructure) :
         var launchedBefore = await tests.CountAsync(service, cancellation);
 
         var reader = new MicrocksRestExamples(microcks, TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous());
-        var versions = reader.VersionsOf(new ApiName(Api));
-        var examples = reader.ExamplesOf(ApiIdentity.Of(Api, Version));
+        var versions = await reader.VersionsOfAsync(new ApiName(Api), cancellation);
+        var examples = await reader.ExamplesOfAsync(ApiIdentity.Of(Api, Version), cancellation);
 
         Assert.Contains(new ApiVersion(Version), versions);
         Assert.All([Nominal, UnknownCurrency, Duplicate], example => Assert.True(examples.Holds(example), example + " is not read as imported"));
@@ -47,38 +47,7 @@ public sealed class MicrocksExamplesTests(SharedInfrastructure infrastructure) :
     }
 
     [Fact]
-    public void An_API_or_a_version_Microcks_does_not_hold_has_no_version_and_no_example()
-    {
-        ImportAcmeRefunds(infrastructure);
-        var reader = new MicrocksRestExamples(infrastructure.Microcks.GetHttpEndpoint(), TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous());
-
-        Assert.Empty(reader.VersionsOf(new ApiName("acme-unheard-of")));
-        Assert.Equal(MicrocksExamples.None, reader.ExamplesOf(ApiIdentity.Of(Api, "9.9.9")));
-        Assert.True(reader.ExamplesOf(ApiIdentity.Of(Api, Version)).Holds(Nominal));
-    }
-
-    [Fact]
-    public async Task The_examples_and_the_versions_are_read_asynchronously_as_the_synchronous_reads_give_them()
-    {
-        var cancellation = TestContext.Current.CancellationToken;
-        var microcks = infrastructure.Microcks.GetHttpEndpoint();
-        ImportAcmeRefunds(infrastructure);
-        var tests = new MicrocksLaunchedTests(microcks);
-        var passed = await tests.LaunchAsync(Api + ":" + Version, MicrocksLaunchedTests.ItsOwnMocks + Api + "/" + Version,
-            [Nominal.Operation.Value, UnknownCurrency.Operation.Value], cancellation);
-
-        var reader = new MicrocksRestExamples(microcks, TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous());
-        var examples = await reader.ExamplesOfAsync(ApiIdentity.Of(Api, Version), cancellation);
-
-        Assert.Contains(new ApiVersion(Version), await reader.VersionsOfAsync(new ApiName(Api), cancellation));
-        Assert.Equal(reader.VersionsOf(new ApiName(Api)), await reader.VersionsOfAsync(new ApiName(Api), cancellation));
-        Assert.All([Nominal, UnknownCurrency, Duplicate], example => Assert.True(examples.Holds(example), example + " is not read as imported"));
-        Assert.Equal(passed, examples.LastTestOf(Nominal)?.At);
-        Assert.Equal(reader.ExamplesOf(ApiIdentity.Of(Api, Version)), examples);
-    }
-
-    [Fact]
-    public async Task An_API_or_a_version_Microcks_does_not_hold_has_no_version_and_no_example_asynchronously()
+    public async Task An_API_or_a_version_Microcks_does_not_hold_has_no_version_and_no_example()
     {
         var cancellation = TestContext.Current.CancellationToken;
         ImportAcmeRefunds(infrastructure);

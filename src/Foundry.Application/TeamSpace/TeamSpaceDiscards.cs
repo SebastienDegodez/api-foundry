@@ -12,8 +12,6 @@ namespace Foundry.Application.TeamSpace;
 /// </summary>
 public sealed class TeamSpaceDiscards(IMemoryJournalGateway journal) : ITeamSpaceDiscards
 {
-    public IReadOnlyList<DiscardedValue> DiscardedOf(TeamSpaceId teamSpaceId) => Discarded(journal.Memory(teamSpaceId));
-
     public async ValueTask<IReadOnlyList<DiscardedValue>> DiscardedOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         Discarded(await journal.MemoryAsync(teamSpaceId, cancellationToken));
 

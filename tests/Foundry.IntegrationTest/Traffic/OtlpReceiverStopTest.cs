@@ -36,7 +36,7 @@ public sealed class OtlpReceiverStopTest
 
         Assert.False(returnedWhileWriting);
         Assert.Equal(1, writes.Count());
-        Assert.Single(host.Services.GetRequiredService<IReplicaTrafficCountsRepository>().AllIn(OrdersTeam));
+        Assert.Single(await host.Services.GetRequiredService<IReplicaTrafficCountsRepository>().AllInAsync(OrdersTeam, TestContext.Current.CancellationToken));
     }
 
     /// <summary>The traffic host whose counts are written through <see cref="HeldWrites"/>.</summary>
@@ -80,17 +80,13 @@ public sealed class OtlpReceiverStopTest
         /// <summary>How many times counts were written.</summary>
         public int Count() => Volatile.Read(ref written);
 
-        public IReadOnlyList<ReplicaTrafficCounts> AllIn(TeamSpaceId teamSpaceId) => files.AllIn(teamSpaceId);
-
-        public IReadOnlySet<TeamSpaceId> TeamSpaces() => files.TeamSpaces();
-
         public ValueTask<ReplicaTrafficCounts?> FindAsync(TeamSpaceId teamSpaceId, ReplicaId replica, CancellationToken cancellationToken) =>
             files.FindAsync(teamSpaceId, replica, cancellationToken);
 
         public ValueTask<IReadOnlyList<ReplicaTrafficCounts>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(AllIn(teamSpaceId));
+            files.AllInAsync(teamSpaceId, cancellationToken);
 
-        public ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
+        public ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => files.TeamSpacesAsync(cancellationToken);
 
         public ValueTask SaveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken)
         {

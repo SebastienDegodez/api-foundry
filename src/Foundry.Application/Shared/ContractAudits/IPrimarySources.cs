@@ -9,5 +9,5 @@ namespace Foundry.Application.Shared.ContractAudits;
 /// </summary>
 public interface IPrimarySources
 {
-    PrimarySource Of(TeamSpaceId teamSpaceId);
+    ValueTask<PrimarySource> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

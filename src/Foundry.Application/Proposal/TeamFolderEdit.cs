@@ -15,9 +15,7 @@ public abstract record TeamFolderEdit
     {
     }
 
-    public abstract TeamFolderRevision RevisedBy(ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId);
-
-    /// <summary>The async twin of <see cref="RevisedBy"/>: the same revision, its reads awaited.</summary>
+    /// <summary>The revision of the team space's folder this edit makes, its reads awaited.</summary>
     public abstract ValueTask<TeamFolderRevision> RevisedByAsync(
         ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 

@@ -10,14 +10,10 @@ namespace Foundry.Application.Shared.TeamContext;
 /// </summary>
 public interface IMemoryJournalGateway
 {
-    void Record(TeamSpaceId teamSpaceId, MemoryEntry entry, string author);
-
-    TeamMemory Memory(TeamSpaceId teamSpaceId);
-
-    /// <summary>The async twin of <see cref="Record"/>: the same entry, written without blocking.</summary>
+    /// <summary>The entry, written without blocking.</summary>
     ValueTask RecordAsync(TeamSpaceId teamSpaceId, MemoryEntry entry, string author, CancellationToken cancellationToken);
 
-    /// <summary>The async twin of <see cref="Memory"/>: the same memory, read without blocking.</summary>
+    /// <summary>The memory, read without blocking.</summary>
     ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
     /// <summary>The journal of an instance that keeps no memory: it remembers nothing.</summary>
@@ -25,13 +21,6 @@ public interface IMemoryJournalGateway
 
     private sealed class NoMemory : IMemoryJournalGateway
     {
-        public void Record(TeamSpaceId teamSpaceId, MemoryEntry entry, string author)
-        {
-            // nothing is remembered
-        }
-
-        public TeamMemory Memory(TeamSpaceId teamSpaceId) => new([]);
-
         public ValueTask RecordAsync(TeamSpaceId teamSpaceId, MemoryEntry entry, string author, CancellationToken cancellationToken) => ValueTask.CompletedTask;
 
         public ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(new TeamMemory([]));

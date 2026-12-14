@@ -51,16 +51,11 @@ public sealed class ForgeRoutesAsyncTests
     /// <summary>A gateway of the three reads that answers each one from its own name.</summary>
     private sealed class Answering : IRepositoryContractsGateway, IRepositoryContractFilesGateway, IRepositoryPullRequestsGateway
     {
-        public ContractDocument? ContractAt(ContractLocation location) => new(location.Path.Value, "answered");
-
         public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ContractAt(location));
-
-        public RepositoryFiles? FilesOn(RepositoryBranch branch) => new(["openapi.yaml"], false);
+            ValueTask.FromResult<ContractDocument?>(new ContractDocument(location.Path.Value, "answered"));
 
         public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(FilesOn(branch));
-
+            ValueTask.FromResult<RepositoryFiles?>(new RepositoryFiles(["openapi.yaml"], false));
 
         public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
             ValueTask.FromResult<IReadOnlyList<OpenPullRequest>>([Open]);

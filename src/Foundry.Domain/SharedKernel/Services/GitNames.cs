@@ -8,14 +8,14 @@ namespace Foundry.Domain.SharedKernel;
 /// </summary>
 public static class GitNames
 {
-    /// <summary>Refuses, with <see cref="RepositoryLocationInvalid"/>, a text that is not at least that many segments of git names.</summary>
+    /// <summary>Refuses, with <see cref="RepositoryLocationInvalidException"/>, a text that is not at least that many segments of git names.</summary>
     public static void Segments(string? text, int least) => Named(text, count => count >= least);
 
-    /// <summary>Refuses, with <see cref="RepositoryLocationInvalid"/>, a text that is not exactly that many segments of git names.</summary>
+    /// <summary>Refuses, with <see cref="RepositoryLocationInvalidException"/>, a text that is not exactly that many segments of git names.</summary>
     public static void Exactly(string? text, int count) => Named(text, segments => segments == count);
 
     /// <summary>
-    /// Refuses, with <see cref="RepositoryLocationInvalid"/>, a text that is not between that least and that most
+    /// Refuses, with <see cref="RepositoryLocationInvalidException"/>, a text that is not between that least and that most
     /// segments of git names.
     /// </summary>
     public static void Between(string? text, int least, int most) => Named(text, count => count >= least && count <= most);

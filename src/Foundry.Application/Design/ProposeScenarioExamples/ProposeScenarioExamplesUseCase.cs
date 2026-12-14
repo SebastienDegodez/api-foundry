@@ -6,25 +6,25 @@ using Foundry.Domain.Design;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// Handles <see cref="GenerateExamplesFromScenariosCommand"/> (E1.3) under the bounds of the feature files
+/// Handles <see cref="GenerateExamplesFromScenariosQuery"/> (E1.3), answering the draft of the proposal, under the bounds of the feature files
 /// (<see cref="ScenarioFileBounds"/>, checked first) and the API ownership rule: refused with
 /// <c>ApiOwnedByAnotherTeam</c> when Microcks holds the API of the contract and another team owns it
 /// (<see cref="IOwnedApis"/>, read through <see cref="IScenarioExampleSources"/>); generated otherwise.
 /// </summary>
-public sealed class ProposeScenarioExamplesUseCase(IScenarioExampleSources sources, IProposalSubmissions submissions)
+public sealed class ProposeScenarioExamplesUseCase(IScenarioExampleSources sources)
 {
-    public async Task HandleAsync(GenerateExamplesFromScenariosCommand command, CancellationToken cancellationToken)
+    public async ValueTask<ProposedExamples> HandleAsync(GenerateExamplesFromScenariosQuery query, CancellationToken cancellationToken)
     {
-        ScenarioFileBounds.Bounded(command.Features);
-        await sources.Owned().RequireChangeOfAsync(command.TeamSpaceId, command.Contract, cancellationToken);
-        var settings = await sources.SettingsAsync(command.TeamSpaceId, cancellationToken);
-        var contract = await sources.ReadAsync(command.Contract, cancellationToken);
+        ScenarioFileBounds.Bounded(query.Features);
+        await sources.Owned().RequireChangeOfAsync(query.TeamSpaceId, query.Contract, cancellationToken);
+        var settings = await sources.SettingsAsync(query.TeamSpaceId, cancellationToken);
+        var contract = await sources.ReadAsync(query.Contract, cancellationToken);
         var api = contract.Api;
         var draws = sources.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
-        var mappings = await sources.MappingsAsync(command.TeamSpaceId, cancellationToken);
+        var mappings = await sources.MappingsAsync(query.TeamSpaceId, cancellationToken);
         var scenarios = new List<Scenario>();
-        foreach (var feature in command.Features)
+        foreach (var feature in query.Features)
         {
             scenarios.AddRange(await sources.ReadAsync(feature, cancellationToken));
         }
@@ -37,10 +37,10 @@ public sealed class ProposeScenarioExamplesUseCase(IScenarioExampleSources sourc
                 .With(TeamDictionaryDrafts.Memory(settings, draws)));
         var slug = ApiSlug.Of(api);
         var file = new SubmittedFile(new ExamplesFileName(slug).Path(), await sources.Writer().WriteAsync(api, examples.Valid(), cancellationToken));
-        await submissions.SubmitAsync(
+        return new ProposedExamples(
             new SubmitProposalCommand(
-                command.ProposalId,
-                command.TeamSpaceId,
+                query.ProposalId,
+                query.TeamSpaceId,
                 api.Name.Value,
                 api.Version.Value,
                 slug.Value,
@@ -49,7 +49,6 @@ public sealed class ProposeScenarioExamplesUseCase(IScenarioExampleSources sourc
                 [],
                 [],
                 [.. TeamDictionaryDrafts.UnusedIn(dictionaries, contract).Concat(ScenarioExampleGenerations.Untraced(coverage, examples))],
-                new SubmittedFile(command.Contract.Name, command.Contract.Content)),
-            cancellationToken);
+                new SubmittedFile(query.Contract.Name, query.Contract.Content)));
     }
 }

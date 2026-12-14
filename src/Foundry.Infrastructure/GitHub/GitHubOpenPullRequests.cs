@@ -51,23 +51,7 @@ internal sealed class GitHubOpenPullRequests(GitHubApp app) : IRepositoryPullReq
         await ReadAsync<PullRequestOutcome?>(repository, null, async (path, token) =>
             Outcome(await app.Api.GetAsync(path + "/pulls/" + Number(number), token, cancellationToken).ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
 
-    private T Read<T>(RepositoryName repository, T none, Func<string, string, T> read)
-    {
-        try
-        {
-            if (repository.Forge != Forge.GitHub || app.InstallationOn(repository) is not { } installation)
-            {
-                return none;
-            }
-            return read("/repos/" + repository.Value, app.TokenFor(installation, repository, GitHubApp.ReadPullRequests).Value);
-        }
-        catch (GitHubUnreachableException unreachable)
-        {
-            throw new RepositoryUnavailableException(Forge.GitHub, unreachable);
-        }
-    }
-
-    /// <summary>The asynchronous form of <see cref="Read{T}"/>: the same installation and token, read without blocking.</summary>
+    /// <summary>The read of a repository the App is installed on, with a token that may only read contents and pull requests.</summary>
     private async Task<T> ReadAsync<T>(RepositoryName repository, T none, Func<string, string, Task<T>> read, CancellationToken cancellation)
     {
         try

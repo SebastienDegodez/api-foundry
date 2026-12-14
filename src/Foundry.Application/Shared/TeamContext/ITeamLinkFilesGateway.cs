@@ -9,9 +9,7 @@ namespace Foundry.Application.Shared.TeamContext;
 /// </summary>
 public interface ITeamLinkFilesGateway
 {
-    IReadOnlyList<DeclaredLink> Links(TeamSpaceId teamSpaceId);
-
-    /// <summary>The async twin of <see cref="Links"/>: the same entries, read without blocking.</summary>
+    /// <summary>The entries, read without blocking.</summary>
     ValueTask<IReadOnlyList<DeclaredLink>> LinksAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
     /// <summary>One entry as written: the operation, the target and each parameter's runtime expression, in file order.</summary>

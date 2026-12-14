@@ -13,15 +13,11 @@ public interface ITeamAcceptanceRules
     /// <summary>Every team space allows nothing: for a reader that holds no rule.</summary>
     static readonly ITeamAcceptanceRules Denied = new DeniedTeamAcceptanceRules();
 
-    AcceptanceSetting Of(TeamSpaceId teamSpaceId);
-
     ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }
 
 internal sealed class DeniedTeamAcceptanceRules : ITeamAcceptanceRules
 {
-    public AcceptanceSetting Of(TeamSpaceId teamSpaceId) => AcceptanceSetting.Denied;
-
     public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         ValueTask.FromResult(AcceptanceSetting.Denied);
 }

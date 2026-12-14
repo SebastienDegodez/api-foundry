@@ -29,7 +29,7 @@ public sealed class OpenContractCorrectionPullRequestTests
         sources.Allow(PaymentsTeam, OrderRepository);
         sources.Commit(ContractLocation.Of(Forge.GitHub, OrderRepository.Value, "main", File), WithBothDefects(), Outline(0, Adress, false));
         sources.Revise(WithBothDefects(), Corrected());
-        var wiring = new CorrectionWiring(sources);
+        var wiring = await CorrectionWiring.AuditedAsync(sources);
         var previewed = await wiring.Preview("git:" + File);
         FullJournal journal = new();
         var openPullRequest = wiring.OpenPullRequest(new ContractChangeJournal(journal, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
@@ -42,6 +42,28 @@ public sealed class OpenContractCorrectionPullRequestTests
     }
 
     [Fact]
+    public async Task AStopAfterTheForgeOpenedThePullRequestStillJournalsIt()
+    {
+        var sources = new CorrectionSources();
+        sources.SetUp(PaymentsTeam, new TeamSetup(new ContractSource(OrderRepository, new ContractFilePattern(File)), new DeliveryPlan(DeliveryChannel.Zip, null)));
+        sources.Bind(PaymentsTeam, new RepositoryScope(Forge.GitHub, "payments/*"));
+        sources.Allow(PaymentsTeam, OrderRepository);
+        sources.Commit(ContractLocation.Of(Forge.GitHub, OrderRepository.Value, "main", File), WithBothDefects(), Outline(0, Adress, false));
+        sources.Revise(WithBothDefects(), Corrected());
+        var wiring = await CorrectionWiring.AuditedAsync(sources);
+        var previewed = await wiring.Preview("git:" + File);
+        using CancellationTokenSource stop = new();
+        StoppingJournal journal = new();
+        var openPullRequest = wiring.OpenPullRequest(new ContractChangeJournal(journal, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()),
+            new StoppingForge(sources, stop));
+
+        await openPullRequest.HandleAsync(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, previewed.Contract, previewed.Digest, new Reviewer("ines")), stop.Token);
+
+        Assert.True(stop.IsCancellationRequested);
+        Assert.Equal(1, journal.Kept);
+    }
+
+    [Fact]
     public async Task ACorrectionThatChangesNoLineOpensNoPullRequest()
     {
         var sources = new CorrectionSources();
@@ -49,13 +71,38 @@ public sealed class OpenContractCorrectionPullRequestTests
         sources.Bind(PaymentsTeam, new RepositoryScope(Forge.GitHub, "payments/*"));
         sources.Allow(PaymentsTeam, OrderRepository);
         sources.Commit(ContractLocation.Of(Forge.GitHub, OrderRepository.Value, "main", File), Corrected(), Outline(0, Address, true));
-        var wiring = new CorrectionWiring(sources);
+        var wiring = await CorrectionWiring.AuditedAsync(sources);
         var previewed = await wiring.Preview("git:" + File);
         var openPullRequest = wiring.OpenPullRequest(new ContractChangeJournal(new InMemoryContractChangeJournal(), new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
 
         Assert.Equal("git:" + File, (await Assert.ThrowsAsync<ContractCorrectionEmptyException>(() => openPullRequest.HandleAsync(
             new OpenContractCorrectionPullRequestCommand(PaymentsTeam, previewed.Contract, previewed.Digest, new Reviewer("ines")),
             TestContext.Current.CancellationToken).AsTask())).Contract);
+    }
+
+    private sealed class StoppingForge(IPullRequestForgeGateway forge, CancellationTokenSource stop) : IPullRequestForgeGateway
+    {
+        public async ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken)
+        {
+            var opened = await forge.OpenAsync(delivery, cancellationToken);
+            await stop.CancelAsync();
+            return opened;
+        }
+    }
+
+    private sealed class StoppingJournal : IContractChangeJournalGateway
+    {
+        public int Kept { get; private set; }
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Kept++;
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<IReadOnlyList<ContractChangeDelivered>> DeliveriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ContractChangeDelivered>>([]);
     }
 
     private sealed class FullJournal : IContractChangeJournalGateway
@@ -67,8 +114,6 @@ public sealed class OpenContractCorrectionPullRequestTests
             Asked++;
             throw new InvalidOperationException("journal full");
         }
-
-        public IReadOnlyList<ContractChangeDelivered> Deliveries(TeamSpaceId teamSpaceId) => [];
 
         public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered, CancellationToken cancellationToken)
         {

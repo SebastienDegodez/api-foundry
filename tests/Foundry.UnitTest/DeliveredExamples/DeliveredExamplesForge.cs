@@ -37,7 +37,6 @@ internal sealed class DeliveredExamplesForge : IPullRequestForgeGateway, IPullRe
         new(pullRequest.Pin().Number, Pushed.Value, readiness.GetValueOrDefault(pullRequest.Pin().Number, MergeReadiness.Ready), "");
 
     public ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Merge(pullRequest));
+        ValueTask.FromResult(new ForgeMergeResult(ForgeMergeOutcome.Refused, ""));
 
-    public ForgeMergeResult Merge(PullRequestLocation pullRequest) => new(ForgeMergeOutcome.Refused, "");
 }

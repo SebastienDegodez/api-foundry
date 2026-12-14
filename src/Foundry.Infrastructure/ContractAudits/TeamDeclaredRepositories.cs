@@ -10,5 +10,6 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// </summary>
 public sealed class TeamDeclaredRepositories(ITeamSpaceContracts contracts) : IDeclaredRepositories
 {
-    public RepositoryName? DeclaredBy(TeamSpaceId teamSpaceId) => contracts.DeclaredFilesOf(teamSpaceId)?.Repository;
+    public async ValueTask<RepositoryName?> DeclaredByAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        (await contracts.DeclaredFilesOfAsync(teamSpaceId, cancellationToken))?.Repository;
 }

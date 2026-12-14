@@ -69,7 +69,7 @@ public sealed class ScenarioWorkflowsSteps
             new FlatWorkflowDocuments()));
         preview = new PreviewScenarioWorkflowsUseCase(composition, checks, new GovernedContractLinks(new ContractLinkAnswers(sources)));
         download = new DownloadScenarioWorkflowUseCase(composition, checks);
-        contractDownload = new DownloadContractLinksUseCase(preview);
+        contractDownload = new DownloadContractLinksUseCase(composition, new GovernedContractLinks(new ContractLinkAnswers(sources)));
         contractReader.Prepare(
             ContractFile,
             ContractMother.RestContract(OrderApiIdentity.DisplayName(), [new OperationKey("POST /orders"), new OperationKey("GET /orders/{orderId}")]));

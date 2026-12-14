@@ -11,5 +11,5 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public interface IImportedContracts
 {
-    ContractDocument InForce(ApiIdentity api);
+    ValueTask<ContractDocument> InForceAsync(ApiIdentity api, CancellationToken cancellationToken);
 }

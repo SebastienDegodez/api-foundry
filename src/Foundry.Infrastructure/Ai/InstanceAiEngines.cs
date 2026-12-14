@@ -24,6 +24,15 @@ public sealed class InstanceAiEngines : IAiEngineGateway, IDisposable
         }
     }
 
+    /// <summary>The start checks of the engines that have one (the key file of an OpenAI-compatible endpoint), one after the other.</summary>
+    public async Task CheckStartAsync(CancellationToken cancellationToken)
+    {
+        foreach (var engine in engines.OfType<OpenAiCompatibleEngine>())
+        {
+            await engine.CheckKeyAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     public IReadOnlyList<EnabledEngine> Enabled() => [.. engines.SelectMany(engine => engine.Enabled())];
 
     public ValueTask<AiAnswer?> FillAsync(AiQuestion question, CancellationToken cancellationToken)

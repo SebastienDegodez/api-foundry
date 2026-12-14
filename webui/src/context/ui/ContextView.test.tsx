@@ -80,7 +80,7 @@ const viewModel = (overrides: Partial<ContextViewModel> = {}): ContextViewModel 
 afterEach(cleanup);
 
 describe('ContextView', () => {
-  it('writes the header, the algorithms and the rules with the ids and classes of the Svelte screen', () => {
+  it('writes the header, the algorithms and the rules with their ids and classes', () => {
     const { container } = render(<ContextView viewModel={viewModel({ zones: null })} />);
     expect(container.querySelector('section#context.context')?.getAttribute('aria-labelledby')).toBe('context-heading');
     expect(container.querySelector('h2#context-heading')?.textContent).toBe('[ui.context]');

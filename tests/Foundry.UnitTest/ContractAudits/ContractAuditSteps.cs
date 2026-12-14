@@ -135,37 +135,37 @@ public sealed class ContractAuditSteps
 
     [When(@"Inès lance l'audit des contrats de payments-team")]
     [Given(@"Inès lance l'audit des contrats de payments-team")]
-    public void InesAuditsHerTeamContracts()
+    public async Task InesAuditsHerTeamContracts()
     {
-        lastRun = auditContracts.Audit(PaymentsTeam);
+        lastRun = await auditContracts.AuditAsync(PaymentsTeam, TestContext.Current.CancellationToken);
         runs[PaymentsTeam] = lastRun;
-        firstFindings = OrderApiInMicrocks()?.Audit.Report.Findings;
+        firstFindings = (await OrderApiInMicrocks())?.Audit.Report.Findings;
     }
 
     [When(@"Inès relance l'audit des contrats de payments-team")]
-    public void InesAuditsAgain()
+    public async Task InesAuditsAgain()
     {
-        lastRun = auditContracts.Audit(PaymentsTeam);
+        lastRun = await auditContracts.AuditAsync(PaymentsTeam, TestContext.Current.CancellationToken);
     }
 
     [When(@"Karim lance l'audit des contrats de claims-team")]
-    public void KarimAuditsHisTeamContracts()
+    public async Task KarimAuditsHisTeamContracts()
     {
         repositoriesReadBeforeClaims = sources.RepositoriesRead();
-        lastRun = auditContracts.Audit(ClaimsTeam);
+        lastRun = await auditContracts.AuditAsync(ClaimsTeam, TestContext.Current.CancellationToken);
         runs[ClaimsTeam] = lastRun;
     }
 
     [When(@"Inès exporte le rapport d'audit de « {}»")]
-    public void InesExportsTheReportOf(string contract)
+    public async Task InesExportsTheReportOf(string contract)
     {
-        exported = retrieveContractAudit.Retrieve(PaymentsTeam, contract.Trim());
+        exported = await retrieveContractAudit.RetrieveAsync(PaymentsTeam, contract.Trim(), TestContext.Current.CancellationToken);
     }
 
     [Then(@"une erreur de la règle « audit.references v1 » de la famille validité nomme « #\/components\/schemas\/Adress » à l'opération « POST \/orders »")]
-    public void AnErrorNamesTheReferenceAndTheOperation()
+    public async Task AnErrorNamesTheReferenceAndTheOperation()
     {
-        var finding = FindingsOf("microcks:Order API-1.3.yaml").Values[0];
+        var finding = (await FindingsOf("microcks:Order API-1.3.yaml")).Values[0];
         Assert.Equal("audit.references v1", finding.Citation.Rule.Identity.Text());
         Assert.Equal(RuleFamily.Validity, finding.Citation.Rule.Family);
         Assert.Equal(RuleLevel.Error, finding.Level);
@@ -174,12 +174,12 @@ public sealed class ContractAuditSteps
     }
 
     [Then(@"l'audit d'Order API 1.3 donne ces constats, dans cet ordre :")]
-    public void TheAuditGivesTheseFindings(Reqnroll.DataTable table)
+    public async Task TheAuditGivesTheseFindings(Reqnroll.DataTable table)
     {
         var expected = table.Rows
             .Select(row => new List<string> { Families[row["famille"]].Identifier, row["règle"], Levels[row["niveau"]].Identifier, row["nomme"], row["où"] })
             .ToList();
-        var actual = FindingsOf("microcks:Order API-1.3.yaml").Values
+        var actual = (await FindingsOf("microcks:Order API-1.3.yaml")).Values
             .Select(finding => new List<string>
             {
                 finding.Citation.Rule.Family.Identifier,
@@ -193,17 +193,17 @@ public sealed class ContractAuditSteps
     }
 
     [Then(@"la liste des contrats audités montre {word} API {word} de {word} avec {int} erreur(s) et {int} avertissement(s)")]
-    public void TheListShows(string api, string version, string source, int errors, int warnings)
+    public async Task TheListShows(string api, string version, string source, int errors, int warnings)
     {
-        var listed = listContractAudits.List(PaymentsTeam);
+        var listed = await listContractAudits.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken);
         var summary = listed.Contracts.First(contract => contract.ApiName == api + " API" && contract.ApiVersion == version && string.Equals(contract.Source, source, StringComparison.OrdinalIgnoreCase));
         Assert.Equal((errors, warnings, InMemorySources.Now), (summary.Errors, summary.Warnings, summary.AuditedAt));
     }
 
     [Then(@"la liste des contrats audités donne à chaque source sa part :")]
-    public void EachSourcePlaysItsPart(Reqnroll.DataTable table)
+    public async Task EachSourcePlaysItsPart(Reqnroll.DataTable table)
     {
-        var roles = listContractAudits.List(PaymentsTeam).Contracts.ToDictionary(summary => summary.Key, summary => summary.Role);
+        var roles = (await listContractAudits.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Contracts.ToDictionary(summary => summary.Key, summary => summary.Role);
         Assert.Equal(table.Rows.ToDictionary(row => row["contrat"], row => row["part"]), roles);
     }
 
@@ -221,9 +221,9 @@ public sealed class ContractAuditSteps
     }
 
     [Then(@"le rapport de Payment API 2.1 ne contient aucun constat")]
-    public void TheReportOfACleanContractIsEmpty()
+    public async Task TheReportOfACleanContractIsEmpty()
     {
-        Assert.Empty(FindingsOf("microcks:Payment API-2.1.yaml").Values);
+        Assert.Empty((await FindingsOf("microcks:Payment API-2.1.yaml")).Values);
     }
 
     [Then(@"claims-team n'a aucun contrat audité et son audit n'a jamais lu le dépôt payments\/order-api")]
@@ -234,22 +234,22 @@ public sealed class ContractAuditSteps
     }
 
     [Then(@"l'audit de « git:contracts\/order-api.yaml » est introuvable pour claims-team")]
-    public void TheAuditOfAnotherTeamIsNotFound()
+    public async Task TheAuditOfAnotherTeamIsNotFound()
     {
-        var refusal = Assert.Throws<ContractAuditNotFoundException>(() => retrieveContractAudit.Retrieve(ClaimsTeam, "git:" + OrderFile));
+        var refusal = await Assert.ThrowsAsync<ContractAuditNotFoundException>(async () => await retrieveContractAudit.RetrieveAsync(ClaimsTeam, "git:" + OrderFile, TestContext.Current.CancellationToken));
         Assert.Equal("git:" + OrderFile, refusal.Contract);
     }
 
     [Then(@"l'audit de « {}» est introuvable pour payments-team")]
-    public void TheAuditIsNotFoundForPaymentsTeam(string contract)
+    public async Task TheAuditIsNotFoundForPaymentsTeam(string contract)
     {
-        Assert.Throws<ContractAuditNotFoundException>(() => retrieveContractAudit.Retrieve(PaymentsTeam, contract.Trim()));
+        await Assert.ThrowsAsync<ContractAuditNotFoundException>(async () => await retrieveContractAudit.RetrieveAsync(PaymentsTeam, contract.Trim(), TestContext.Current.CancellationToken));
     }
 
     [Then(@"la liste des contrats audités de payments-team compte {int} contrat(s)")]
-    public void TheListCounts(int count)
+    public async Task TheListCounts(int count)
     {
-        Assert.Equal(count, listContractAudits.List(PaymentsTeam).Contracts.Count);
+        Assert.Equal(count, (await listContractAudits.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Contracts.Count);
     }
 
     [Then(@"l'audit signale Microcks injoignable")]
@@ -259,10 +259,10 @@ public sealed class ContractAuditSteps
     }
 
     [Then(@"l'audit d'Order API 1.3 donne les mêmes constats qu'au premier passage")]
-    public void TheSameContractGivesTheSameFindings()
+    public async Task TheSameContractGivesTheSameFindings()
     {
         Assert.Equal(4, firstFindings!.Values.Count);
-        Assert.Equal(firstFindings, FindingsOf("microcks:Order API-1.3.yaml"));
+        Assert.Equal(firstFindings, await FindingsOf("microcks:Order API-1.3.yaml"));
     }
 
     [Then(@"l'audit signale « {}» écarté de l'audit")]
@@ -301,17 +301,17 @@ public sealed class ContractAuditSteps
     }
 
     [When(@"Inès tente l'audit des contrats de payments-team")]
-    public void InesTriesToAudit()
+    public async Task InesTriesToAudit()
     {
-        refusal = Assert.ThrowsAny<Exception>(() => auditContracts.Audit(PaymentsTeam));
+        refusal = await Assert.ThrowsAnyAsync<Exception>(async () => await auditContracts.AuditAsync(PaymentsTeam, TestContext.Current.CancellationToken));
     }
 
     [Then(@"^([a-z-]+) voit la règle « ([a-z.-]+ v\d+) » en (erreur|avertissement), avec le jeu de règles « ([a-z0-9 -]+) »$")]
-    public void TheTeamSeesTheRuleAtItsLevel(string teamSpace, string rule, string level, string ruleset)
+    public async Task TheTeamSeesTheRuleAtItsLevel(string teamSpace, string rule, string level, string ruleset)
     {
         var team = new TeamSpaceId(teamSpace);
         Assert.Equal(ruleset, runs[team].Ruleset);
-        var levelsSeen = retrieveContractAudit.Retrieve(team, "git:" + OrderFile).Audit.Report.Findings.Values
+        var levelsSeen = (await retrieveContractAudit.RetrieveAsync(team, "git:" + OrderFile, TestContext.Current.CancellationToken)).Audit.Report.Findings.Values
             .Where(finding => finding.Citation.Rule.Identity.Text() == rule)
             .Select(finding => finding.Level.Identifier)
             .Distinct()
@@ -320,9 +320,9 @@ public sealed class ContractAuditSteps
     }
 
     [Then(@"une erreur de la règle « security.authentication v1 » cite « API2:2023 » à l'opération « GET \/claims\/\{claimId} »")]
-    public void ASecurityFindingCitesItsCategory()
+    public async Task ASecurityFindingCitesItsCategory()
     {
-        var authentication = FindingsOf("microcks:Claims API-0.9.yaml").Values
+        var authentication = (await FindingsOf("microcks:Claims API-0.9.yaml")).Values
             .Where(finding => finding.Citation.Rule.Identity.Text() == "security.authentication v1")
             .ToList();
         var finding = Assert.Single(authentication);
@@ -333,29 +333,29 @@ public sealed class ContractAuditSteps
     }
 
     [Then(@"le jeu de règles de payments-team couvre les 10 catégories de l'OWASP API Top 10, de API1:2023 à API10:2023")]
-    public void TheSecuritySetCoversTheTenCategories()
+    public async Task TheSecuritySetCoversTheTenCategories()
     {
-        var security = listAuditRules.List(PaymentsTeam).Rules.Where(rule => rule.Family == "security").Select(rule => rule.Category);
+        var security = (await listAuditRules.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Rules.Where(rule => rule.Family == "security").Select(rule => rule.Category);
         Assert.Equal(Enumerable.Range(1, 10).Select(number => "API" + number + ":2023"), security);
     }
 
     [Then(@"l'audit d'Order API 1.3 ne donne aucun constat de la règle « {}»")]
-    public void NoFindingOfTheDisabledRule(string rule)
+    public async Task NoFindingOfTheDisabledRule(string rule)
     {
-        Assert.DoesNotContain(FindingsOf("microcks:Order API-1.3.yaml").Values, finding => finding.Citation.Rule.Identity.Id == rule.Trim());
+        Assert.DoesNotContain((await FindingsOf("microcks:Order API-1.3.yaml")).Values, finding => finding.Citation.Rule.Identity.Id == rule.Trim());
     }
 
     [Then(@"l'audit indique {int} règle(s) désactivée(s)")]
-    public void TheAuditCountsTheDisabledRules(int count)
+    public async Task TheAuditCountsTheDisabledRules(int count)
     {
         Assert.Equal(count, lastRun!.DisabledRules.Count);
-        Assert.Equal(count, listContractAudits.List(PaymentsTeam).DisabledRules.Count);
+        Assert.Equal(count, (await listContractAudits.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).DisabledRules.Count);
     }
 
     [Then(@"la liste des contrats audités de payments-team nomme le jeu de règles « {}» avec {int} règle(s) désactivée(s)")]
-    public void TheListNamesTheRulesetOfItsAudits(string ruleset, int disabled)
+    public async Task TheListNamesTheRulesetOfItsAudits(string ruleset, int disabled)
     {
-        var listed = listContractAudits.List(PaymentsTeam);
+        var listed = await listContractAudits.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken);
         Assert.Equal(ruleset.Trim(), listed.Ruleset);
         Assert.Equal(disabled, listed.DisabledRules.Count);
         Assert.Equal([ruleset.Trim()], listed.Contracts.Select(summary => summary.Ruleset).Distinct());
@@ -384,12 +384,12 @@ public sealed class ContractAuditSteps
     public void ClaimsDeclaringTheirExpectedErrors() => Import(AuditedContracts.DeclaredClaims, AuditedContracts.DeclaredClaimsOutline());
 
     [Then(@"l'audit de claims-team donne ces constats d'erreur attendue :")]
-    public void TheAuditGivesTheseExpectedErrors(Reqnroll.DataTable table)
+    public async Task TheAuditGivesTheseExpectedErrors(Reqnroll.DataTable table)
     {
         var expected = table.Rows
             .Select(row => new List<string> { Families[row["famille"]].Identifier, row["règle"], Levels[row["niveau"]].Identifier, Expected(row["cite"]), row["où"] })
             .ToList();
-        var actual = ExpectedErrorFindings(ClaimsTeam)
+        var actual = (await ExpectedErrorFindings(ClaimsTeam))
             .Select(finding => new List<string>
             {
                 finding.Citation.Rule.Family.Identifier,
@@ -403,30 +403,33 @@ public sealed class ContractAuditSteps
     }
 
     [Then(@"l'audit de claims-team ne donne aucun constat d'erreur attendue, ni à « {}» ni à « {}»")]
-    public void TheAuditGivesNoExpectedErrorAt(string first, string second)
+    public async Task TheAuditGivesNoExpectedErrorAt(string first, string second)
     {
-        Assert.Single(listContractAudits.List(ClaimsTeam).Contracts);
-        var sites = ExpectedErrorFindings(ClaimsTeam).SelectMany(Sites).ToList();
+        Assert.Single((await listContractAudits.ListAsync(ClaimsTeam, TestContext.Current.CancellationToken)).Contracts);
+        var sites = (await ExpectedErrorFindings(ClaimsTeam)).SelectMany(Sites).ToList();
         Assert.DoesNotContain(first.Trim(), sites);
         Assert.DoesNotContain(second.Trim(), sites);
     }
 
     [Then(@"la liste des contrats audités de claims-team nomme le jeu de règles « {}»")]
-    public void TheClaimsListNamesItsRuleset(string ruleset)
+    public async Task TheClaimsListNamesItsRuleset(string ruleset)
     {
-        Assert.Equal(ruleset.Trim(), listContractAudits.List(ClaimsTeam).Ruleset);
+        Assert.Equal(ruleset.Trim(), (await listContractAudits.ListAsync(ClaimsTeam, TestContext.Current.CancellationToken)).Ruleset);
     }
 
     private void Import(string content, ContractOutline outline) =>
         sources.ImportApi(outline.Api, outline.Api.Name.Value + "-" + outline.Api.Version.Value + ".yaml", content, outline);
 
     /// <summary>The findings of <c>audit.expected-errors</c> of every contract the team space audited.</summary>
-    private List<Finding> ExpectedErrorFindings(TeamSpaceId team) =>
-    [
-        .. listContractAudits.List(team).Contracts
-            .SelectMany(contract => retrieveContractAudit.Retrieve(team, contract.Key).Audit.Report.Findings.Values)
-            .Where(finding => finding.Citation.Rule.Identity.Id == "audit.expected-errors"),
-    ];
+    private async Task<List<Finding>> ExpectedErrorFindings(TeamSpaceId team)
+    {
+        var findings = new List<Finding>();
+        foreach (var contract in (await listContractAudits.ListAsync(team, TestContext.Current.CancellationToken)).Contracts)
+        {
+            findings.AddRange((await retrieveContractAudit.RetrieveAsync(team, contract.Key, TestContext.Current.CancellationToken)).Audit.Report.Findings.Values);
+        }
+        return [.. findings.Where(finding => finding.Citation.Rule.Identity.Id == "audit.expected-errors")];
+    }
 
     /// <summary>« 404 attendue »: the status the finding names.</summary>
     private static string Expected(string cited) => cited[..cited.IndexOf(' ', StringComparison.Ordinal)];
@@ -434,12 +437,12 @@ public sealed class ContractAuditSteps
     private void ImportOrderApi() =>
         sources.ImportApi(ApiIdentity.Of("Order API", "1.3"), "Order API-1.3.yaml", AuditedContracts.OrderApi, AuditedContracts.OrderApiOutline());
 
-    private ContractAudited? OrderApiInMicrocks() =>
-        listContractAudits.List(PaymentsTeam).Contracts.Any(contract => contract.Key == "microcks:Order API-1.3.yaml")
-            ? retrieveContractAudit.Retrieve(PaymentsTeam, "microcks:Order API-1.3.yaml")
+    private async Task<ContractAudited?> OrderApiInMicrocks() =>
+        (await listContractAudits.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Contracts.Any(contract => contract.Key == "microcks:Order API-1.3.yaml")
+            ? await retrieveContractAudit.RetrieveAsync(PaymentsTeam, "microcks:Order API-1.3.yaml", TestContext.Current.CancellationToken)
             : null;
 
-    private Findings FindingsOf(string contract) => retrieveContractAudit.Retrieve(PaymentsTeam, contract).Audit.Report.Findings;
+    private async Task<Findings> FindingsOf(string contract) => (await retrieveContractAudit.RetrieveAsync(PaymentsTeam, contract, TestContext.Current.CancellationToken)).Audit.Report.Findings;
 
     private static List<string> Sites(Finding finding) => [.. finding.Observation.Locations.Values.Select(location => location.Site.Name)];
 

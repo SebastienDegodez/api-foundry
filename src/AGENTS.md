@@ -103,11 +103,11 @@ ATDD approach: write the use case's acceptance test first, then the code that ma
 Before (forbidden):
 
 ```csharp
-public sealed class RunPipelineGenerationUseCase
+public sealed class GenerationPipeline   // were it in Application: an orchestrator of use cases
 {
     private readonly InspectContractUseCase inspect;
     private readonly CheckDeliveryUseCase check;
-    public RunPipelineGenerationUseCase(IContractReaderGateway reader, IProposalRepository proposals, DeliveryGate gate)
+    public GenerationPipeline(IContractReaderGateway reader, IProposalRepository proposals, DeliveryGate gate)
     {
         inspect = new InspectContractUseCase(reader);        // use case → use case
         check   = new CheckDeliveryUseCase(proposals, gate);
@@ -125,12 +125,11 @@ public sealed class DeliveryGate { public DeliveryVerdict Decide(Proposal propos
 public sealed class CheckDeliveryUseCase(IProposalRepository proposals, DeliveryGate gate)
 { public DeliveryVerdict Handle(CheckDeliveryQuery q) => gate.Decide(proposals.Find(q.ProposalId, q.TeamSpaceId) ?? throw new ProposalNotFoundException(q.ProposalId)); }
 
-public sealed class RunPipelineGenerationUseCase(
-    IContractReaderGateway reader, IProposalRepository proposals, DeliveryGate gate /* … ports and domain */)
-{ /* reads through ports, decides through the domain: never a *UseCase */ }
+public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads reads)
+{ /* reads through its port, decides through the domain: never a *UseCase */ }
 ```
 
-The orchestration plumbing duplicated between use cases is thin; that cost is acceptable compared with coupling use cases together. If it becomes heavy, the orchestrator belongs in the entry adapter (Cli, Api).
+The orchestration plumbing duplicated between use cases is thin; that cost is acceptable compared with coupling use cases together. If it becomes heavy, the orchestrator belongs in the entry adapter (Cli, Api): `Foundry.Cli.GenerationPipeline` sequences `GeneratePipelineExamplesUseCase`, `SubmitProposalUseCase`, `CheckDeliveryUseCase` and the others, each of which reads its own ports.
 
 ## 10. Project rules
 

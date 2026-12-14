@@ -66,11 +66,10 @@ public sealed class BoundariesPartitionsSteps
             new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), new NoTeamAiChoices())),
             contractReader,
             writer,
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             catalog,
             new SeededDrawSource());
         Assert.True(Techniques.TryGetValue(technique, out var selected), "technique connue des scénarios : " + technique);
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal.Value, TeamSpace, ShopContractMother.Document, [selected!]), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(Proposal.Value, TeamSpace, ShopContractMother.Document, [selected!]), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
     }
 
     [Then(@"^quatre exemples sont produits pour « ([^»]+) » :$")]

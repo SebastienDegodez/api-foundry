@@ -49,7 +49,7 @@ public sealed class CoverageSteps
     [Given(@"^Claire rejette l'exemple « ([^»]+) » de l'opération (\d+)$")]
     public async Task ClaireRejectsTheExampleOf(string technique, int rank)
     {
-        Submit();
+        await Submit();
         await new RejectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock()).HandleAsync(
             new RejectItemCommand(Proposal, Payments, new ReviewItemKey(operations[rank - 1], new ItemName(technique)),
                 new Reviewer("Claire"), new DecisionReason("doublon")), TestContext.Current.CancellationToken);
@@ -88,11 +88,11 @@ public sealed class CoverageSteps
     [When("Claire ouvre la couverture")]
     public async Task ClaireOpensTheCoverage()
     {
-        Submit();
+        await Submit();
         contract = await new RetrieveSourceContractUseCase(proposals).HandleAsync(new RetrieveSourceContractQuery(Proposal, Payments), TestContext.Current.CancellationToken);
         coverage = await new ReportOperationCoverageUseCase(proposals)
             .HandleAsync(new ReportOperationCoverageQuery(Proposal, Payments, [.. operations]), TestContext.Current.CancellationToken);
-        scenarios = new ReportScenarioTracesUseCase(proposals).Handle(new ReportScenarioTracesQuery(Proposal, Payments));
+        scenarios = await new ReportScenarioTracesUseCase(proposals).HandleAsync(new ReportScenarioTracesQuery(Proposal, Payments), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^la couverture de « ([^»]+) » affiche (\d+) opérations sur (\d+)$")]
@@ -122,7 +122,7 @@ public sealed class CoverageSteps
     private void ExamplesOf(string technique, int count) =>
         items.AddRange(operations.Take(count).Select(operation => new ReviewItemDraft(operation, technique, technique)));
 
-    private void Submit()
+    private async Task Submit()
     {
         if (submitted)
         {
@@ -130,8 +130,8 @@ public sealed class CoverageSteps
         }
 
         submitted = true;
-        new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Proposal.Value, Payments, "Payment API", "2.1",
-            "payment-api-2.1", [], [.. items], [], [], [.. notes], Contract));
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Proposal.Value, Payments, "Payment API", "2.1",
+            "payment-api-2.1", [], [.. items], [], [], [.. notes], Contract), TestContext.Current.CancellationToken);
     }
 
     private OperationCoverage CoverageOf(string operation)
