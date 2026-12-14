@@ -189,27 +189,27 @@ public sealed partial class OperationConsumersSteps
         await foundry.AdvanceTo(at);
         passClock.Now = at;
         readClock.Now = at;
-        project.Handle(new ProjectCatalogueCommand());
-        new ProjectApiOperationsUseCase(
+        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await new ProjectApiOperationsUseCase(
             sources,
             new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())),
             sources,
-            new TestDesignOperationTraffic(new OperationTrafficOfDesign(foundry.Volume), threshold)).Handle(new ProjectApiOperationsCommand());
+            new TestDesignOperationTraffic(new OperationTrafficOfDesign(foundry.Volume), threshold)).HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
     }
 
     [When(@"^Inès, de (\S+), ouvre la page de (\S+) le " + Day + " à " + Time + "$")]
-    public void InesOfHerTeamOpensThePage(string owner, string operation, string day, string time)
+    public async Task InesOfHerTeamOpensThePage(string owner, string operation, string day, string time)
     {
         Assert.Equal(Team().Value, owner);
-        InesOpensThePage(operation, day, time);
+        await InesOpensThePage(operation, day, time);
     }
 
     [When(@"^Inès ouvre la page de (\S+) le " + Day + " à " + Time + "$")]
-    public void InesOpensThePage(string operation, string day, string time)
+    public async Task InesOpensThePage(string operation, string day, string time)
     {
         readClock.Now = At(day, time);
-        page = new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), readClock)
-            .Handle(new ReadApiOperationQuery(Api().Name, operation));
+        page = await new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), readClock)
+            .HandleAsync(new ReadApiOperationQuery(Api().Name, operation), TestContext.Current.CancellationToken);
     }
 
     /// <summary>« checkout-service · 1 284 appels », in the order of the page; « appelant non identifié » is the calls no service was named the caller of.</summary>
