@@ -143,7 +143,7 @@ internal static class OtlpRequest
     public static bool IsTracesExport(HttpRequest request) =>
         string.Equals(Traces, request.Path.Value, StringComparison.Ordinal) && HttpMethods.IsPost(request.Method);
 
-    /// <summary>The first value of a header, as vert.x's <c>getHeader</c> gives it; none when absent.</summary>
+    /// <summary>The first value of a header; none when absent.</summary>
     public static string? Header(HttpRequest request, string name)
     {
         var values = request.Headers[name];
