@@ -112,6 +112,33 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
         Assert.False(File.Exists(Path.Combine(folder, "decisions", TeamSpace, "path-decisions.jsonl")));
     }
 
+    // Walking skeleton of S10_Inès retrouve après un redémarrage en mode sqlite la valeur qu'elle a écartée pour de bon de la mémoire de son équipe
+    [Fact]
+    public async Task A_value_Ines_discarded_for_good_is_still_discarded_after_a_restart_and_nothing_is_written_in_the_decisions_directory()
+    {
+        var database = await AppliedByAtlasAsync();
+        var session = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Simulations", "reference", "payment-webhooks.otlp.json"),
+            TestContext.Current.CancellationToken);
+        List<(string? Field, string? Value)> proposed;
+        await using (var host = Host(database))
+        {
+            await ReceiveAsync(host, session);
+            proposed = await DictionaryProposalsAsync(host);
+            Assert.NotEmpty(proposed);
+            using var discarded = await SendAsAsync(host, HttpMethod.Post, "/api/dictionary-proposals/discard", "Inès",
+                new { field = proposed[0].Field, value = proposed[0].Value });
+            Assert.Equal(HttpStatusCode.OK, discarded.StatusCode);
+        }
+
+        await using var restarted = Host(database);
+        await ReceiveAsync(restarted, session);
+
+        Assert.Equal(proposed.Skip(1), await DictionaryProposalsAsync(restarted));
+        Assert.Empty(Directory.Exists(Path.Combine(folder, "decisions"))
+            ? Directory.EnumerateFileSystemEntries(Path.Combine(folder, "decisions"), "*", SearchOption.AllDirectories)
+            : []);
+    }
+
     [Fact]
     public void Foundry_does_not_start_on_a_SQLite_database_without_the_schema_and_creates_no_table()
     {
@@ -127,7 +154,7 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
         using var host = Host(database);
 
         var refused = Assert.Throws<InvalidOperationException>(() => host.CreateClient());
-        Assert.Contains("schema version none, Foundry expects version 3", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("schema version none, Foundry expects version 4", refused.Message, StringComparison.Ordinal);
         using var check = new SqliteConnection("Data Source=" + database + ";Pooling=False;Mode=ReadOnly");
         check.Open();
         using var tables = check.CreateCommand();
@@ -139,6 +166,15 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
     {
         SqliteConnection.ClearAllPools();
         Directory.Delete(folder, recursive: true);
+    }
+
+    /// <summary>The values of payments-team's traffic proposed to its dictionaries, in the order listed.</summary>
+    private static async Task<List<(string? Field, string? Value)>> DictionaryProposalsAsync(SqliteHost host)
+    {
+        using var listed = await SendAsAsync(host, HttpMethod.Get, "/api/dictionary-proposals", "Inès");
+        Assert.Equal(HttpStatusCode.OK, listed.StatusCode);
+        return [.. (await listed.JsonAsync()).GetProperty("proposed").EnumerateArray()
+            .Select(proposal => (proposal.GetProperty("field").GetString(), proposal.GetProperty("value").GetString()))];
     }
 
     /// <summary>A database file holding the schema of the chart's schema project, as Atlas applied it in its container.</summary>
