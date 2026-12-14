@@ -46,6 +46,36 @@ public sealed class SetUpTeamSpaceUseCaseTests
     }
 
     [Fact]
+    public async Task AStopAfterTheRunIsJournaledStillRecordsTheSetup()
+    {
+        using var stop = new CancellationTokenSource();
+        var setups = new TokenCheckingSetups();
+        var journal = new StoppingJournal(stop);
+
+        await new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal)
+            .SetUpAsync(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, null)), stop.Token);
+
+        Assert.True(stop.IsCancellationRequested);
+        Assert.Equal([Setup(OrderApi, null)], setups.Recorded);
+    }
+
+    [Fact]
+    public async Task AStopBeforeTheRunIsJournaledWritesNothing()
+    {
+        using var stop = new CancellationTokenSource();
+        await stop.CancelAsync();
+        var setups = new Setups(SetupState.FirstLaunch);
+        var journal = new Journal();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal)
+                .SetUpAsync(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, null)), stop.Token));
+
+        Assert.Empty(setups.Recorded);
+        Assert.Empty(journal.Entries);
+    }
+
+    [Fact]
     public async Task ARepositoryOutsideTheBindingIsRefusedAtTheFirstLaunchAndNothingIsRecordedNorJournaled()
     {
         var setups = new Setups(SetupState.FirstLaunch);
@@ -128,6 +158,23 @@ public sealed class SetUpTeamSpaceUseCaseTests
         }
     }
 
+    /// <summary>A journal whose entry is the first write: the stop comes just after it.</summary>
+    private sealed class StoppingJournal(CancellationTokenSource stop) : ISetupJournalGateway
+    {
+        public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken) =>
+            await stop.CancelAsync();
+    }
+
+    /// <summary>A team folder that refuses a write its token has already cancelled, as a store does.</summary>
+    private sealed class TokenCheckingSetups() : Setups(SetupState.FirstLaunch)
+    {
+        public override ValueTask RecordAsync(TeamSpaceId teamSpaceId, TeamSetup setup, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return base.RecordAsync(teamSpaceId, setup, cancellationToken);
+        }
+    }
+
     private sealed class UnwritableJournal : ISetupJournalGateway
     {
         public ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken) =>
@@ -148,7 +195,7 @@ public sealed class SetUpTeamSpaceUseCaseTests
 
         public ValueTask<TeamSetup?> SetupAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Setup(teamSpaceId));
 
-        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, TeamSetup setup, CancellationToken cancellationToken)
+        public virtual ValueTask RecordAsync(TeamSpaceId teamSpaceId, TeamSetup setup, CancellationToken cancellationToken)
         {
             Record(teamSpaceId, setup);
             return ValueTask.CompletedTask;

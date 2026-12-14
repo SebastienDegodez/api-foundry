@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.TeamContext;
 
 namespace Foundry.Application.TeamSpace;
@@ -16,7 +17,8 @@ public sealed class SetUpTeamSpaceUseCase(ITeamSetupsGateway setups, ITeamBindin
         var setup = command.Setup;
         (await setups.StateAsync(command.TeamSpaceId, cancellationToken)).RequireSetupAllowed();
         bindings.RepositoriesOf(command.TeamSpaceId).RequireCovers(setup.Contracts.Repository);
+        using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
         await journal.RecordAsync(command.TeamSpaceId, command.Author, setup, cancellationToken);
-        await setups.RecordAsync(command.TeamSpaceId, setup, cancellationToken);
+        await setups.RecordAsync(command.TeamSpaceId, setup, budget.Token);
     }
 }
