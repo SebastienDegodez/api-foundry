@@ -1,6 +1,7 @@
 namespace Foundry.Application.ContractAudits;
 
 /// <summary>
+/// Stands in, in Contract governance, for Test design's ContractNotSupportedException.
 /// Refusal: the contract Microcks holds is no OpenAPI contract the audits read. The adapter that reads Microcks through Test
 /// design translates its refusal into this one, so that Contract governance catches only its own.
 /// </summary>

@@ -1,6 +1,7 @@
 namespace Foundry.Application.ContractAudits;
 
 /// <summary>
+/// Stands in, in Contract governance, for Team context's AuditRulesNotReadableException.
 /// Refusal: the audit rules of the team cannot be read (E1.18). The adapter that reads them through Team context translates
 /// its refusal into this one, so that Contract governance catches only its own.
 /// </summary>
