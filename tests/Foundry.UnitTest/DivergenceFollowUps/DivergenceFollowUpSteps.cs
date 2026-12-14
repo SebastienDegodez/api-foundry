@@ -3,8 +3,9 @@ using Foundry.UnitTest.TeamSpace;
 // Bindings of divergence-follow-up.feature: the scenarios enter through Test design's DecideDivergenceUseCase,
 // ListDivergenceFollowUpsUseCase and ProposeMicrocksTestUseCase, and through Proposal and decision's
 // PreviewContractUpdateUseCase and OpenContractUpdatePullRequestUseCase, wired as the composition root wires them to the
-// field divergences (ListFieldDivergencesUseCase), Contract governance's UpdateContractToTrafficUseCase (through Test
-// design's RetrieveContractDeparturesUseCase) and the published queries of Traffic observation and Team context. The traffic
+// field divergences (FieldDivergenceSourceReader, the listing of FieldDivergenceLists), Contract governance's
+// UpdateContractToTrafficUseCase (through Test design's RetrieveContractDeparturesUseCase) and the published queries of
+// Traffic observation and Team context. The traffic
 // is the in-memory DivergenceTraffic of the field divergences; the repository, the administrator's bindings, the YAML editor
 // and the forge are the in-memory CorrectionSources of the contract correction, the editor answering the revised text a
 // scenario registers and recording the edits it is given; the divergence decisions are kept by the real
@@ -103,9 +104,10 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var declaredFiles = new TeamSpaceContracts(sources);
         var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources,
                 sources, sources);
-        var flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new OrdersMapping())));
+        var mappings = new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new OrdersMapping()));
+        var flows = new TrafficFlows(teamContracts, contractReader, sources, mappings);
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
-        var divergences = new ListFieldDivergencesUseCase(flows, observedExchanges, doubles);
+        var divergences = new FieldDivergenceSourceReader(teamContracts, contractReader, sources, mappings, observedExchanges, doubles);
         decide = new DecideDivergenceUseCase(divergences, doubles, journal, doubles, bound);
         followUps = new ListDivergenceFollowUpsUseCase(divergences, doubles, journal, bound);
         proposeTest = new ProposeMicrocksTestUseCase(divergences, doubles);

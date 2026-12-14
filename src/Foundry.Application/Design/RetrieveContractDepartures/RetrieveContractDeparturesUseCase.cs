@@ -19,7 +19,7 @@ namespace Foundry.Application.Design;
 /// divergence of is <see cref="DivergenceNotFoundException"/> (§11 Isolation). Reads only.
 /// </summary>
 public sealed class RetrieveContractDeparturesUseCase(
-    ListFieldDivergencesUseCase divergences,
+    IFieldDivergenceSources sources,
     ITeamDivergenceSettingsGateway settings,
     IDivergenceDecisionJournalGateway journal,
     ContractCoverage coverage,
@@ -28,7 +28,7 @@ public sealed class RetrieveContractDeparturesUseCase(
     /// <summary>The operations an update adds at most.</summary>
     public const int MostAdditions = 100;
 
-    private readonly FollowedDivergences followed = new(divergences, settings, journal, bound);
+    private readonly FollowedDivergences followed = new(sources, settings, journal, bound);
 
     public ContractDeparturesViewModel Retrieve(RetrieveContractDeparturesQuery query)
     {
