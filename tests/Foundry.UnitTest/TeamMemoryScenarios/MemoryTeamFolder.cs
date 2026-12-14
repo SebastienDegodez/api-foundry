@@ -40,11 +40,23 @@ internal sealed class MemoryTeamFolder : ITeamFolderGateway, ITeamFolderFilesGat
     public IReadOnlyList<TeamDictionary> ReadMemory(TeamSpaceId teamSpaceId) =>
         [.. Files(teamSpaceId).Select(file => ReadDictionary(new DictionaryName(file.Key), file.Value))];
 
+    public ValueTask<string?> DictionaryTextAsync(TeamSpaceId teamSpaceId, DictionaryName dictionary, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(DictionaryText(teamSpaceId, dictionary));
+
     public string? DictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary) => null;
+
+    public ValueTask<string?> ConfigurationTextOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(ConfigurationTextOf(teamSpaceId));
 
     public string? ConfigurationTextOf(TeamSpaceId teamSpaceId) => null;
 
+    public ValueTask<string?> MemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName file, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(MemoryText(teamSpaceId, file));
+
     public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => Files(teamSpaceId).GetValueOrDefault(file.Value);
+
+    public ValueTask<TeamDictionary> ReadDictionaryAsync(DictionaryName dictionary, string text, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(ReadDictionary(dictionary, text));
 
     public TeamDictionary ReadDictionary(DictionaryName dictionary, string text)
     {
@@ -63,8 +75,14 @@ internal sealed class MemoryTeamFolder : ITeamFolderGateway, ITeamFolderFilesGat
         memory.TryGetValue(teamSpaceId, out var files) ? files : new Dictionary<string, string>();
 
     /// <summary>A configuration this double holds is never unreadable.</summary>
+    public ValueTask<bool> ConfigurationUnreadableAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(ConfigurationUnreadable(teamSpaceId));
+
     public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
 
     /// <summary>The settings are not read.</summary>
+    public ValueTask<ConfiguredSettings> ReadConfigurationAsync(string text, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(ReadConfiguration(text));
+
     public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
 }

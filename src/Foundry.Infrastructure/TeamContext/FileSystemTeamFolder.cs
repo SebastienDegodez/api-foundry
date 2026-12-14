@@ -186,6 +186,17 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
         return Names(folder, IsDictionary).Contains(dictionary) ? ReadText(teamSpaceId, dictionary, Path.Combine(folder, dictionary.Value)) : null;
     }
 
+    /// <summary>The async twin of <see cref="DictionaryText"/>: the same text, read without blocking.</summary>
+    public async ValueTask<string?> DictionaryTextAsync(TeamSpaceId teamSpaceId, DictionaryName dictionary, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(dictionary);
+        var folder = Path.Combine(FoundryFolder(teamSpaceId), DictionariesFolder);
+        return Names(folder, IsDictionary).Contains(dictionary)
+            ? await ReadTextAsync(teamSpaceId, dictionary, Path.Combine(folder, dictionary.Value), cancellationToken)
+            : null;
+    }
+
     /// <summary>The UTF-8 text of one of the team space's memory files; none for any other name (§11 Isolation).</summary>
     public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file)
     {
@@ -193,6 +204,17 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
         ArgumentNullException.ThrowIfNull(file);
         var folder = Path.Combine(FoundryFolder(teamSpaceId), MemoryFolder);
         return Names(folder, IsMemory).Contains(file) ? ReadMemoryText(teamSpaceId, file, Path.Combine(folder, file.Value)) : null;
+    }
+
+    /// <summary>The async twin of <see cref="MemoryText"/>: the same text, read without blocking.</summary>
+    public async ValueTask<string?> MemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName file, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(file);
+        var folder = Path.Combine(FoundryFolder(teamSpaceId), MemoryFolder);
+        return Names(folder, IsMemory).Contains(file)
+            ? await ReadMemoryTextAsync(teamSpaceId, file, Path.Combine(folder, file.Value), cancellationToken)
+            : null;
     }
 
     /// <summary>
@@ -206,6 +228,16 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
         return OwnConfiguration(teamSpaceId, file) is { } own ? Utf8Text(own) : EmptyConfiguration(teamSpaceId, file) ? string.Empty : null;
     }
 
+    /// <summary>The async twin of <see cref="ConfigurationTextOf"/>: the same text, read without blocking.</summary>
+    public async ValueTask<string?> ConfigurationTextOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        return OwnConfiguration(teamSpaceId, file) is { } own
+            ? await Utf8TextAsync(own, cancellationToken)
+            : EmptyConfiguration(teamSpaceId, file) ? string.Empty : null;
+    }
+
     /// <summary>
     /// Whether a <c>config.yaml</c> exists that <see cref="ConfigurationTextOf"/> does not read: linked out of the team
     /// space's folder, not a regular file, not UTF-8 text or too large (E4.3, E5.3).
@@ -214,8 +246,22 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        return ConfigurationPresent(file) && ConfigurationTextOf(teamSpaceId) is null;
+    }
+
+    /// <summary>The async twin of <see cref="ConfigurationUnreadable"/>: the same answer, the text read without blocking.</summary>
+    public async ValueTask<bool> ConfigurationUnreadableAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        return ConfigurationPresent(file) && await ConfigurationTextOfAsync(teamSpaceId, cancellationToken) is null;
+    }
+
+    /// <summary>Whether a <c>config.yaml</c> exists at this path: a file, a link (whatever it points to) or a folder.</summary>
+    private static bool ConfigurationPresent(string file)
+    {
         var info = new FileInfo(file);
-        return (info.LinkTarget is not null || info.Exists || Directory.Exists(file)) && ConfigurationTextOf(teamSpaceId) is null;
+        return info.LinkTarget is not null || info.Exists || Directory.Exists(file);
     }
 
     /// <summary>This dictionary text read with the rules of <see cref="ReadDictionaries"/>.</summary>
@@ -227,6 +273,10 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
             ? DictionaryFiles.Csv(dictionary, text)
             : DictionaryFiles.Yaml(dictionary, text);
     }
+
+    /// <summary>The async twin of <see cref="ReadDictionary"/>: the same dictionary, a pure reading that needs no I/O.</summary>
+    public ValueTask<TeamDictionary> ReadDictionaryAsync(DictionaryName dictionary, string text, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(ReadDictionary(dictionary, text));
 
     /// <summary>
     /// The settings of the Settings screen read from this <c>config.yaml</c> text as <see cref="Configuration"/> and
@@ -253,6 +303,10 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
             return ConfiguredSettings.Unread();
         }
     }
+
+    /// <summary>The async twin of <see cref="ReadConfiguration"/>: the same settings, a pure reading that needs no I/O.</summary>
+    public ValueTask<ConfiguredSettings> ReadConfigurationAsync(string text, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(ReadConfiguration(text));
 
     private static int CountDocuments(string text)
     {
@@ -324,6 +378,30 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
             ? Utf8Text(real) ?? throw new DictionaryNotReadableException(name)
             : throw new DictionaryNotReadableException(name);
 
+    /// <summary>The async twin of <see cref="ReadText"/>: the same text, read without blocking.</summary>
+    private async Task<string> ReadTextAsync(TeamSpaceId teamSpaceId, DictionaryName name, string file, CancellationToken cancellationToken)
+    {
+        if (teamSpaces.OwnFile(teamSpaceId, file) is not { } real)
+        {
+            throw new DictionaryNotReadableException(name);
+        }
+
+        return await Utf8TextAsync(real, cancellationToken) ?? throw new DictionaryNotReadableException(name);
+    }
+
+    /// <summary>The async twin of <see cref="ReadMemoryText"/>: the same text, read without blocking.</summary>
+    private async Task<string> ReadMemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName name, string file, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ReadTextAsync(teamSpaceId, name, file, cancellationToken);
+        }
+        catch (DictionaryNotReadableException)
+        {
+            throw new MemoryFileNotReadableException(name);
+        }
+    }
+
     /// <summary>The text of a file, UTF-8 only (a byte order mark is kept), at most <see cref="MaxTextBytes"/>; none for any other file.</summary>
     private static string? Utf8Text(string file)
     {
@@ -332,6 +410,26 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
             using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, bufferSize: 0);
             var bytes = new byte[(int)Math.Min(MaxTextBytes + 1L, stream.Length)];
             var read = stream.ReadAtLeast(bytes, bytes.Length, throwOnEndOfStream: false);
+            return read > MaxTextBytes ? null : StrictUtf8.GetString(bytes, 0, read);
+        }
+        catch (DecoderFallbackException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException denied)
+        {
+            throw new IOException(denied.Message, denied);
+        }
+    }
+
+    /// <summary>The async twin of <see cref="Utf8Text"/>: the same text under the same bound, the bytes read without blocking.</summary>
+    private static async Task<string?> Utf8TextAsync(string file, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, bufferSize: 4096, useAsync: true);
+            var bytes = new byte[(int)Math.Min(MaxTextBytes + 1L, stream.Length)];
+            var read = await stream.ReadAtLeastAsync(bytes, bytes.Length, throwOnEndOfStream: false, cancellationToken);
             return read > MaxTextBytes ? null : StrictUtf8.GetString(bytes, 0, read);
         }
         catch (DecoderFallbackException)

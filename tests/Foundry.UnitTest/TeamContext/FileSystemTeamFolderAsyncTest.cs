@@ -1,5 +1,6 @@
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Domain.TeamSpace;
 using Foundry.Infrastructure.TeamContext;
 
 namespace Foundry.UnitTest.TeamContext;
@@ -75,6 +76,55 @@ public sealed class FileSystemTeamFolderAsyncTest : IDisposable
         var ai = await Assert.ThrowsAsync<ArgumentNullException>(() => folder.AiProviderOfAsync(null!, TestContext.Current.CancellationToken).AsTask());
 
         Assert.Equal(["teamSpaceId", "teamSpaceId", "teamSpaceId"], new[] { primary.ParamName, repositories.ParamName, ai.ParamName });
+    }
+
+    [Fact]
+    public async Task The_asynchronous_texts_and_dictionaries_are_the_synchronous_ones()
+    {
+        var foundry = Directory.CreateDirectory(Path.Combine(directory, Payments.Value, ".foundry")).FullName;
+        Directory.CreateDirectory(Path.Combine(foundry, "dictionaries"));
+        File.WriteAllText(Path.Combine(foundry, "dictionaries", "customer.csv"), "Ana\nBob\n");
+        Directory.CreateDirectory(Path.Combine(foundry, "memory"));
+        File.WriteAllText(Path.Combine(foundry, "memory", "memory.yaml"), "field: customer.id\n");
+        var folder = new FileSystemTeamFolder(directory);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var customer = new DictionaryName("customer.csv");
+        var absent = new DictionaryName("absent.csv");
+        var memory = new DictionaryName("memory.yaml");
+
+        Assert.Equal(folder.DictionaryText(Payments, customer), await folder.DictionaryTextAsync(Payments, customer, cancellationToken));
+        Assert.Null(await folder.DictionaryTextAsync(Payments, absent, cancellationToken));
+        Assert.Equal(folder.MemoryText(Payments, memory), await folder.MemoryTextAsync(Payments, memory, cancellationToken));
+        Assert.Null(await folder.MemoryTextAsync(Payments, absent, cancellationToken));
+        Assert.Equal(folder.ConfigurationTextOf(Payments), await folder.ConfigurationTextOfAsync(Payments, cancellationToken));
+        Assert.Equal(folder.ConfigurationUnreadable(Payments), await folder.ConfigurationUnreadableAsync(Payments, cancellationToken));
+        Assert.Equal(folder.ReadDictionary(customer, "Ana\nBob\n").Values, (await folder.ReadDictionaryAsync(customer, "Ana\nBob\n", cancellationToken)).Values);
+        Assert.Equal(folder.ReadConfiguration("prLanguage: fr\n"), await folder.ReadConfigurationAsync("prLanguage: fr\n", cancellationToken));
+    }
+
+    [Fact]
+    public async Task A_configuration_that_is_not_utf8_text_is_unreadable_for_the_asynchronous_member_too()
+    {
+        var foundry = Directory.CreateDirectory(Path.Combine(directory, Payments.Value, ".foundry")).FullName;
+        File.WriteAllBytes(Path.Combine(foundry, "config.yaml"), [0xFF, 0xFE, 0x00]);
+        var folder = new FileSystemTeamFolder(directory);
+
+        Assert.True(folder.ConfigurationUnreadable(Payments));
+        Assert.True(await folder.ConfigurationUnreadableAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Null(await folder.ConfigurationTextOfAsync(Payments, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_dictionary_or_memory_file_that_is_not_utf8_text_is_refused_asynchronously()
+    {
+        var foundry = Directory.CreateDirectory(Path.Combine(directory, Payments.Value, ".foundry")).FullName;
+        Directory.CreateDirectory(Path.Combine(foundry, "dictionaries"));
+        File.WriteAllBytes(Path.Combine(foundry, "dictionaries", "broken.csv"), [0xFF, 0xFE, 0x00]);
+        var folder = new FileSystemTeamFolder(directory);
+        var broken = new DictionaryName("broken.csv");
+
+        Assert.Throws<DictionaryNotReadableException>(() => folder.DictionaryText(Payments, broken));
+        await Assert.ThrowsAsync<DictionaryNotReadableException>(() => folder.DictionaryTextAsync(Payments, broken, TestContext.Current.CancellationToken).AsTask());
     }
 
     private void Write(string configuration)
