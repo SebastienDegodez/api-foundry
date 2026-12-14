@@ -54,17 +54,20 @@ public sealed class PureCatalogueGatewaysAsyncTest
 
     private sealed class NoMergedExamples : IMergedExamples
     {
-        public IReadOnlyList<MergedExampleFact> Merged() => [];
+        public ValueTask<IReadOnlyList<MergedExampleFact>> MergedAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<MergedExampleFact>>([]);
     }
 
     private sealed class NoProposedApiList : IProposedApis
     {
-        public IReadOnlyList<ProposedApi> Proposed() => [];
+        public ValueTask<IReadOnlyList<ProposedApi>> ProposedAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ProposedApi>>([]);
     }
 
     private sealed class NoDivergenceCounts : IDesignApiDivergenceCounts
     {
-        public IReadOnlyList<PublishedApiDivergenceCount> CountSince(DateTimeOffset oldestKept) => [];
+        public ValueTask<IReadOnlyList<PublishedApiDivergenceCount>> CountSinceAsync(DateTimeOffset oldestKept, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<PublishedApiDivergenceCount>>([]);
     }
 
     private sealed class NoImportedContractTexts : IDesignImportedContractTexts

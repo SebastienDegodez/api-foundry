@@ -19,8 +19,7 @@ internal static class CoverageContracts
                 new OperationKey(operation.Key),
                 new OperationSpecification(
                     new RequestSpecification(Parameters(operation.Value), (SchemaSpecification?)null),
-                    new ResponseSpecifications([ContentResponse.Of("200", null)]))))]),
-            new UnresolvedReferences([])));
+                    new ResponseSpecifications([ContentResponse.Of("200", null)]))))])));
 
     private static ParameterSpecifications Parameters(IEnumerable<string> names)
     {

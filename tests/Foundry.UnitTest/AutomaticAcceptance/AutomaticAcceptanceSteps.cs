@@ -54,7 +54,7 @@ public sealed class AutomaticAcceptanceSteps
     {
         gate = DeliveryGates.Sources(filter, checks);
         var retrieveAcceptance = new RetrieveAutomaticAcceptanceUseCase(new ConfigurationTexts(configurations));
-        rules = new Rules(teamSpace => Setting(retrieveAcceptance.Handle(new RetrieveAutomaticAcceptanceQuery(teamSpace))));
+        rules = new Rules(async (teamSpace, token) => Setting(await retrieveAcceptance.HandleAsync(new RetrieveAutomaticAcceptanceQuery(teamSpace), token)));
         failing = new Journal(journal);
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, failing, clock, gate, rules);
         submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
@@ -291,12 +291,10 @@ public sealed class AutomaticAcceptanceSteps
         new(setting.Allowed, new ReviewThreshold(setting.Threshold.Threshold.Value, setting.Threshold.Valid));
 
     /// <summary>The team's rule, read again on every question.</summary>
-    private sealed class Rules(Func<TeamSpaceId, AcceptanceSetting> of) : ITeamAcceptanceRules
+    private sealed class Rules(Func<TeamSpaceId, CancellationToken, ValueTask<AcceptanceSetting>> of) : ITeamAcceptanceRules
     {
-        public AcceptanceSetting Of(TeamSpaceId teamSpaceId) => of(teamSpaceId);
-
         public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(of(teamSpaceId));
+            of(teamSpaceId, cancellationToken);
     }
 
     /// <summary>The journal, refusing the write it is told to refuse, as a full disk would.</summary>
@@ -337,9 +335,7 @@ public sealed class AutomaticAcceptanceSteps
     private sealed class ConfigurationTexts(Dictionary<TeamSpaceId, string> texts) : ITeamFolderFilesGateway
     {
         public ValueTask<string?> DictionaryTextAsync(TeamSpaceId teamSpaceId, DictionaryName dictionary, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(DictionaryText(teamSpaceId, dictionary));
-
-        public string? DictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary) => null;
+            ValueTask.FromResult<string?>(null);
 
         public ValueTask<string?> ConfigurationTextOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(ConfigurationTextOf(teamSpaceId));
@@ -350,9 +346,7 @@ public sealed class AutomaticAcceptanceSteps
                 : texts.GetValueOrDefault(teamSpaceId);
 
         public ValueTask<bool> ConfigurationUnreadableAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ConfigurationUnreadable(teamSpaceId));
-
-        public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
+            ValueTask.FromResult<bool>(false);
 
         public ValueTask<TeamDictionary> ReadDictionaryAsync(DictionaryName dictionary, string text, CancellationToken cancellationToken) =>
             ValueTask.FromResult(ReadDictionary(dictionary, text));
@@ -361,13 +355,9 @@ public sealed class AutomaticAcceptanceSteps
             throw new NotSupportedException("no dictionary is read to accept automatically");
 
         public ValueTask<string?> MemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName file, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(MemoryText(teamSpaceId, file));
-
-        public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+            ValueTask.FromResult<string?>(null);
 
         public ValueTask<ConfiguredSettings> ReadConfigurationAsync(string text, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReadConfiguration(text));
-
-        public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
+            ValueTask.FromResult<ConfiguredSettings>(ConfiguredSettings.Unread());
     }
 }

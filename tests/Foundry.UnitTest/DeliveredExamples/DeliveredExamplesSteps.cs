@@ -63,7 +63,7 @@ public sealed class DeliveredExamplesSteps
     {
         proposals = new InMemoryProposalStore(time);
         var retrieveAcceptance = new RetrieveAutomaticAcceptanceUseCase(new ConfigurationTexts(configurations));
-        var rules = new Rules(teamSpace => Setting(retrieveAcceptance.Handle(new RetrieveAutomaticAcceptanceQuery(teamSpace))));
+        var rules = new Rules(async (teamSpace, token) => Setting(await retrieveAcceptance.HandleAsync(new RetrieveAutomaticAcceptanceQuery(teamSpace), token)));
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, decisions, clock, Gate(), rules);
         submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
     }
@@ -321,28 +321,24 @@ public sealed class DeliveredExamplesSteps
             ValueTask.FromResult(SettingsOf(teamSpaceId));
 
         public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReceptionOf(teamSpaceId));
+            ValueTask.FromResult<ReceptionSwitch>(ReceptionSwitch.On);
 
         private readonly Dictionary<TeamSpaceId, int> days = [];
 
         public void Set(TeamSpaceId teamSpace, int retentionDays) => days[teamSpace] = retentionDays;
 
-        public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => days.TryGetValue(teamSpaceId, out var kept)
+        private TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => days.TryGetValue(teamSpaceId, out var kept)
             ? new TrafficSettings(BodyAttributes.Standard(), RetentionPeriod.OfDays(kept))
             : TrafficSettings.Standard();
-
-        public ReceptionSwitch ReceptionOf(TeamSpaceId teamSpaceId) => ReceptionSwitch.On;
     }
 
-    private sealed class Rules(Func<TeamSpaceId, AcceptanceSetting> of) : ITeamAcceptanceRules
+    private sealed class Rules(Func<TeamSpaceId, CancellationToken, ValueTask<AcceptanceSetting>> of) : ITeamAcceptanceRules
     {
-        public AcceptanceSetting Of(TeamSpaceId teamSpaceId) => of(teamSpaceId);
-
         public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(of(teamSpaceId));
+            of(teamSpaceId, cancellationToken);
     }
 
-    private sealed class Declared(RepositoryName repository) : ITeamRepositoriesGateway
+    private sealed class Declared(RepositoryName repository) : IInMemoryRepositories
     {
         public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(Repositories(teamSpaceId));
@@ -374,9 +370,7 @@ public sealed class DeliveredExamplesSteps
     private sealed class ConfigurationTexts(Dictionary<TeamSpaceId, string> texts) : ITeamFolderFilesGateway
     {
         public ValueTask<string?> DictionaryTextAsync(TeamSpaceId teamSpaceId, DictionaryName dictionary, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(DictionaryText(teamSpaceId, dictionary));
-
-        public string? DictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary) => null;
+            ValueTask.FromResult<string?>(null);
 
         public ValueTask<string?> ConfigurationTextOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(ConfigurationTextOf(teamSpaceId));
@@ -384,9 +378,7 @@ public sealed class DeliveredExamplesSteps
         public string? ConfigurationTextOf(TeamSpaceId teamSpaceId) => texts.GetValueOrDefault(teamSpaceId);
 
         public ValueTask<bool> ConfigurationUnreadableAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ConfigurationUnreadable(teamSpaceId));
-
-        public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
+            ValueTask.FromResult<bool>(false);
 
         public ValueTask<TeamDictionary> ReadDictionaryAsync(DictionaryName dictionary, string text, CancellationToken cancellationToken) =>
             ValueTask.FromResult(ReadDictionary(dictionary, text));
@@ -395,13 +387,9 @@ public sealed class DeliveredExamplesSteps
             throw new NotSupportedException("no dictionary is read to accept automatically");
 
         public ValueTask<string?> MemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName file, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(MemoryText(teamSpaceId, file));
-
-        public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+            ValueTask.FromResult<string?>(null);
 
         public ValueTask<ConfiguredSettings> ReadConfigurationAsync(string text, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReadConfiguration(text));
-
-        public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
+            ValueTask.FromResult<ConfiguredSettings>(ConfiguredSettings.Unread());
     }
 }

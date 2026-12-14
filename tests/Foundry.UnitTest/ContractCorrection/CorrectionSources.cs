@@ -7,6 +7,7 @@ using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.ContractAudits;
+using Foundry.UnitTest.TeamContext;
 
 namespace Foundry.UnitTest.ContractCorrection;
 
@@ -18,7 +19,7 @@ namespace Foundry.UnitTest.ContractCorrection;
 /// proven line by line by the infrastructure tests; the forges and Microcks by the integration tests (§11 Tests). The forge keeps each pull request it is asked to
 /// open and answers one numbered in opening order.
 /// </summary>
-internal sealed class CorrectionSources : InMemorySources, ITeamRepositoriesGateway, IContractEditor, IContractShapes, IPullRequestForgeGateway
+internal sealed class CorrectionSources : InMemorySources, IInMemoryRepositories, IContractEditor, IContractShapes, IPullRequestForgeGateway
 {
     private readonly Dictionary<TeamSpaceId, List<RepositoryName>> allowed = [];
     private readonly Dictionary<string, string> revisions = [];

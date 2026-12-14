@@ -30,20 +30,7 @@ public sealed class FileSystemTeamAuditRules : ITeamAuditRulesGateway
         teamSpaces = new TeamSpaceFolders(directory);
     }
 
-    public AuditRuleChoices? Read(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        var file = Path.Combine(teamSpaces.FoundryFolder(teamSpaceId), "rules", "audit.yaml");
-        if (!TeamSpaceFolders.Exists(file))
-        {
-            return null;
-        }
-
-        var rules = Rules(teamSpaceId, file) as YamlMappingNode ?? throw new AuditRulesNotReadableException();
-        return new AuditRuleChoices(Version(rules.Field("version")), Sets(rules.Field("sets")), Levels(rules.Field("levels")));
-    }
-
-    /// <summary>The async twin of <see cref="Read"/>: the same rules, the file read without blocking.</summary>
+    /// <summary>The rules, the file read without blocking.</summary>
     public async ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -56,20 +43,6 @@ public sealed class FileSystemTeamAuditRules : ITeamAuditRulesGateway
         var document = await RulesAsync(teamSpaceId, file, cancellationToken);
         var rules = document as YamlMappingNode ?? throw new AuditRulesNotReadableException();
         return new AuditRuleChoices(Version(rules.Field("version")), Sets(rules.Field("sets")), Levels(rules.Field("levels")));
-    }
-
-    private YamlNode? Rules(TeamSpaceId teamSpaceId, string file)
-    {
-        try
-        {
-            return teamSpaces.OwnFile(teamSpaceId, file) is { } own
-                ? TeamYaml.ReadFirstDocument(own, uniqueKeys: true)
-                : throw new AuditRulesNotReadableException();
-        }
-        catch (IOException unreadable)
-        {
-            throw new AuditRulesNotReadableException(unreadable);
-        }
     }
 
     private async Task<YamlNode?> RulesAsync(TeamSpaceId teamSpaceId, string file, CancellationToken cancellationToken)

@@ -39,7 +39,7 @@ const viewModel = (overrides: Partial<PathPatternsViewModel> = {}): PathPatterns
 afterEach(cleanup);
 
 describe('PathPatternsView', () => {
-  it('writes the patterns with the ids and classes of the Svelte zone', () => {
+  it('writes the patterns with their ids and classes', () => {
     const { container } = render(<PathPatternsView viewModel={viewModel()} />);
     expect(container.querySelector('section#path-patterns.zone.card')?.getAttribute('aria-labelledby')).toBe('path-patterns-title');
     expect(container.querySelector('.title-row h3#path-patterns-title')?.getAttribute('tabindex')).toBe('-1');

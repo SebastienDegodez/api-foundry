@@ -131,9 +131,6 @@ public sealed class SetUpTeamSpaceUseCaseTests
 
     private sealed class UnwritableJournal : ISetupJournalGateway
     {
-        public void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup) =>
-            throw new InvalidOperationException("journal unwritable");
-
         public ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("journal unwritable");
     }

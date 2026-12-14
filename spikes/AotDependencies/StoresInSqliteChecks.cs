@@ -52,7 +52,7 @@ internal static class StoresInSqliteChecks
                     new Uri(address), new PullRequestPin("482", new MergeCommit("4f2a9c1"))), DateTimeOffset.UnixEpoch)), SpikeToken.Token);
             var settled = new PullRequestSettled(new PullRequestAddress(address), new PullRequestSettlement(PullRequestState.Merged, DateTimeOffset.UnixEpoch));
             Assert.That(await examples.SettleAsync(team, settled, SpikeToken.Token) && !await examples.SettleAsync(team, settled, SpikeToken.Token), "the SQLite journal did not keep one settlement of the pull request");
-            Assert.That(examples.Journal(team).Entries() is [{ State: PullRequestState.Merged }] && examples.TeamSpaces().SequenceEqual([team]),
+            Assert.That((await examples.JournalAsync(team, SpikeToken.Token)).Entries() is [{ State: PullRequestState.Merged }] && (await examples.TeamSpacesAsync(SpikeToken.Token)).SequenceEqual([team]),
                 "the SQLite journal did not give the delivered example back");
 
             var readings = new SqliteMicrocksReadings(database);
@@ -64,7 +64,7 @@ internal static class StoresInSqliteChecks
             var decided = new PathPatternDecided(new PathConfirmation(PathPattern.Parse("/payments/{paymentId}", NamingOrigin.Person())),
                 new PathDecisionStamp(new Decider("Inès"), DateTimeOffset.UnixEpoch));
             await new SqlitePathDecisionJournal(database).RecordAsync(team, decided, SpikeToken.Token);
-            Assert.That(new SqlitePathDecisionJournal(database).Decisions(team) is [{ Decision: PathConfirmation confirmed }] && confirmed.Pattern.Text() == "/payments/{paymentId}",
+            Assert.That(await new SqlitePathDecisionJournal(database).DecisionsAsync(team, SpikeToken.Token) is [{ Decision: PathConfirmation confirmed }] && confirmed.Pattern.Text() == "/payments/{paymentId}",
                 "the SQLite journal did not give the path decision back");
 
             var outline = new YamlContractOutlines().Outline("openapi: 3.0.3\ninfo:\n  title: acme-payments\n  version: '2.3.0'\npaths:\n  /payments:\n"
@@ -72,8 +72,8 @@ internal static class StoresInSqliteChecks
             var audited = new ContractAudited(new ContractAudit(new AuditedContract(outline.Api, new ContractOrigin(SourceKind.Git, "acme-payments.yaml")),
                 Ruleset.Foundry().Audit(outline)), DateTimeOffset.UnixEpoch);
             var repository = new RepositoryName(Forge.GitHub, "paiements/acme-payments");
-            new SqliteContractAudits(database).Replace(team, SourceKind.Git, repository, [audited]);
-            Assert.That(new SqliteContractAudits(database).Kept(team) is { Audits: [var kept], ReadFrom: var from } && kept == audited && from == repository,
+            await new SqliteContractAudits(database).ReplaceAsync(team, SourceKind.Git, repository, [audited], SpikeToken.Token);
+            Assert.That(await new SqliteContractAudits(database).KeptAsync(team, SpikeToken.Token) is { Audits: [var kept], ReadFrom: var from } && kept == audited && from == repository,
                 "the SQLite store did not give the audit back");
         }
         finally

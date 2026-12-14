@@ -37,8 +37,7 @@ public static class ClaimsAiContracts
         return new RestContract(
             ApiIdentity.Of("Claims API", "0.9"),
             new ContractPaths(
-                new ContractOperations([Sending(Declare, "amount", amount), Sending(Estimate, "motif", motive)]),
-                new UnresolvedReferences([])));
+                new ContractOperations([Sending(Declare, "amount", amount), Sending(Estimate, "motif", motive)])));
     }
 
     private static ContractOperation Sending(OperationKey operation, string field, SchemaSpecification schema)

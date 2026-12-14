@@ -112,15 +112,8 @@ internal static class UseCaseKnownGaps
     ];
 
     /// <summary>The types of the source that wait for a task (<c>Task.Wait</c>, <c>Result</c>, a <c>GetResult</c> outside an await), measured.</summary>
-    public static readonly string[] BlockingOnATask =
-    [
-        "Foundry.Infrastructure.Ai.OpenAiCompatibleEngine",
-        "Foundry.Infrastructure.TeamContext.DeclarationFiles",
-    ];
+    public static readonly string[] BlockingOnATask = [];
 
     /// <summary>The source files that default a cancellation token (<c>CancellationToken.None</c>, a parameter <c>= default</c>), measured.</summary>
-    public static readonly string[] DefaultingACancellationToken =
-    [
-        "Foundry.Infrastructure/Ai/OpenAiCompatibleEngine.cs",
-    ];
+    public static readonly string[] DefaultingACancellationToken = [];
 }

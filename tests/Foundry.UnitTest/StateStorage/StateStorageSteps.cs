@@ -467,7 +467,7 @@ public sealed partial class StateStorageSteps : IDisposable
         public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(ReceptionOf(teamSpaceId));
 
-        public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => TrafficSettings.Standard();
+        private static TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => TrafficSettings.Standard();
 
         public ReceptionSwitch ReceptionOf(TeamSpaceId teamSpaceId) => ReceptionSwitch.On;
     }

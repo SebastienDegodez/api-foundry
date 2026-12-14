@@ -15,14 +15,6 @@ public sealed class InMemoryProposedContractStore : IProposedContractRepository
     private readonly Lock gate = new();
     private readonly List<StoredProposedContract> kept = [];
 
-    public IReadOnlyList<ProposedContract> AllIn(TeamSpaceId teamSpaceId)
-    {
-        lock (gate)
-        {
-            return [.. Recalled().Where(contract => contract.BelongsTo(teamSpaceId))];
-        }
-    }
-
     public ValueTask<ProposedContract?> FindAsync(ProposedContractId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -45,8 +37,13 @@ public sealed class InMemoryProposedContractStore : IProposedContractRepository
         return ValueTask.CompletedTask;
     }
 
-    public ValueTask<IReadOnlyList<ProposedContract>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(AllIn(teamSpaceId));
+    public ValueTask<IReadOnlyList<ProposedContract>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        lock (gate)
+        {
+            return ValueTask.FromResult<IReadOnlyList<ProposedContract>>([.. Recalled().Where(contract => contract.BelongsTo(teamSpaceId))]);
+        }
+    }
 
     private IEnumerable<ProposedContract> Recalled() => kept.Select(stored => stored.Contract());
 }

@@ -7,9 +7,8 @@ using Foundry.Infrastructure.TeamContext;
 namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
-/// The asynchronous twins of Team context's published queries answer as the synchronous members do (E1.1, E1.3, E1.7, E1.12,
-/// E1.18, E1.19, E2.4, E3.4, E3.5, E4.1, E4.5, §11 Isolation), from the same team spaces directory: real temporary files,
-/// no double.
+/// Team context's published queries answer from the team spaces directory (E1.1, E1.3, E1.7, E1.12, E1.18, E1.19, E2.4,
+/// E3.4, E3.5, E4.1, E4.5, §11 Isolation), without blocking: real temporary files, no double.
 /// </summary>
 public sealed class TeamSpacePublishedAsyncTest : IDisposable
 {
@@ -32,18 +31,17 @@ public sealed class TeamSpacePublishedAsyncTest : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     [Fact]
-    public async Task The_settings_read_asynchronously_are_the_ones_read_synchronously()
+    public async Task The_settings_are_read_asynchronously()
     {
         var folder = new FileSystemTeamFolder(directory);
         var settings = new TeamSpaceSettings(folder, folder);
 
-        AssertSame(settings.Generation(Payments), await settings.GenerationAsync(Payments, Token));
-        AssertSame(settings.GenerationIfSeeded(Payments)!, (await settings.GenerationIfSeededAsync(Payments, Token))!);
-        Assert.Equal(settings.Dictionaries(Payments), await settings.DictionariesAsync(Payments, Token));
-        Assert.Equal(settings.AiChoiceOf(Payments), await settings.AiChoiceOfAsync(Payments, Token));
-        Assert.Equal(settings.DisabledAlgorithmsOf(Payments).Names, (await settings.DisabledAlgorithmsOfAsync(Payments, Token)).Names);
-        Assert.Single((await settings.DisabledAlgorithmsOfAsync(Payments, Token)).Names);
-        Assert.NotNull(await settings.GenerationIfSeededAsync(Payments, Token));
+        var generation = await settings.GenerationAsync(Payments, Token);
+        Assert.Equal(new Seed("4211"), generation.Seed);
+        Assert.Equal(generation.Seed, (await settings.GenerationIfSeededAsync(Payments, Token))!.Seed);
+        Assert.Equal(["countries.yaml"], (await settings.DictionariesAsync(Payments, Token)).Select(dictionary => dictionary.Name));
+        Assert.Equal(new AiProvider("openai"), (await settings.AiChoiceOfAsync(Payments, Token)).Provider);
+        Assert.Equal([new AlgorithmName("pairwise")], (await settings.DisabledAlgorithmsOfAsync(Payments, Token)).Names);
     }
 
     [Fact]
@@ -56,65 +54,60 @@ public sealed class TeamSpacePublishedAsyncTest : IDisposable
     }
 
     [Fact]
-    public async Task The_mappings_read_asynchronously_are_the_ones_read_synchronously()
+    public async Task The_mappings_are_read_asynchronously()
     {
         var files = new FileSystemTeamMappings(directory);
         var mappings = new TeamSpaceMappings(files, files);
 
-        Assert.Equal(mappings.GherkinOf(Payments), await mappings.GherkinOfAsync(Payments, Token));
-        Assert.Equal(mappings.TrafficOf(Payments), await mappings.TrafficOfAsync(Payments, Token));
+        Assert.Equal(["Claire paie"], (await mappings.GherkinOfAsync(Payments, Token)).Patterns.Select(step => step.Source));
         Assert.Single((await mappings.TrafficOfAsync(Payments, Token)).Flows);
     }
 
     [Fact]
-    public async Task The_links_and_transitions_read_asynchronously_are_the_ones_read_synchronously()
+    public async Task The_links_and_transitions_are_read_asynchronously()
     {
         var links = new TeamSpaceLinks(new FileSystemTeamLinks(directory));
         var transitions = new TeamSpaceTransitions(new FileSystemTeamTransitions(directory));
 
-        Assert.Equal(links.Links(Payments), await links.LinksAsync(Payments, Token));
         Assert.Single((await links.LinksAsync(Payments, Token)).Links);
-        Assert.Equal(transitions.Transitions(Payments), await transitions.TransitionsAsync(Payments, Token));
         Assert.Single((await transitions.TransitionsAsync(Payments, Token)).Transitions);
     }
 
     [Fact]
-    public async Task The_skills_read_asynchronously_are_the_ones_read_synchronously()
+    public async Task The_skills_are_read_asynchronously()
     {
         var skills = new TeamSpaceSkills(new FileSystemTeamSkills(directory));
 
         var read = await skills.SkillsOfAsync(Payments, Token);
 
-        Assert.Equal(skills.SkillsOf(Payments).Skills, read.Skills);
-        Assert.Equal(skills.SkillsOf(Payments).Refusals, read.Refusals);
+        Assert.Empty(read.Skills);
+        Assert.Empty(read.Refusals);
     }
 
     [Fact]
-    public async Task The_discards_read_asynchronously_are_the_ones_read_synchronously()
+    public async Task The_discards_are_read_asynchronously()
     {
         var discards = new TeamSpaceDiscards(new FileMemoryJournal(directory));
 
-        Assert.Equal(discards.DiscardedOf(Payments), await discards.DiscardedOfAsync(Payments, Token));
+        Assert.Empty(await discards.DiscardedOfAsync(Payments, Token));
     }
 
     [Fact]
-    public async Task The_contract_setup_read_asynchronously_is_the_one_read_synchronously()
+    public async Task The_contract_setup_is_read_asynchronously()
     {
         var contracts = new TeamSpaceContracts(new FileSystemTeamSetups(directory));
 
         Assert.Null(await contracts.DeclaredFilesOfAsync(Payments, Token));
-        Assert.Equal(contracts.DeclaredFilesOf(Payments), await contracts.DeclaredFilesOfAsync(Payments, Token));
     }
 
     [Fact]
-    public async Task The_audit_rules_and_the_primary_source_read_asynchronously_are_the_ones_read_synchronously()
+    public async Task The_audit_rules_and_the_primary_source_are_read_asynchronously()
     {
         var rules = new TeamSpaceAuditRules(new FileSystemTeamAuditRules(directory));
         var sources = new TeamSpacePrimarySources(new FileSystemTeamFolder(directory));
 
         var choices = await rules.AuditRuleChoicesOfAsync(Payments, Token);
-        Assert.Equal(rules.AuditRuleChoicesOf(Payments)!.Version, choices!.Version);
-        Assert.Equal(sources.PrimarySourceOf(Payments).Identifier, (await sources.PrimarySourceOfAsync(Payments, Token)).Identifier);
+        Assert.Equal(3, choices!.Version);
         Assert.Equal(PrimarySource.Microcks.Identifier, (await sources.PrimarySourceOfAsync(Payments, Token)).Identifier);
     }
 
@@ -125,13 +118,7 @@ public sealed class TeamSpacePublishedAsyncTest : IDisposable
 
         Assert.Equal(ApiOwner.Common(), await owners.OwnerOfAsync(null, Token));
         var repository = new RepositoryName(Forge.GitHub, "payments/order-api");
-        Assert.Equal(owners.OwnerOf(repository), await owners.OwnerOfAsync(repository, Token));
-    }
-
-    private static void AssertSame(GenerationSettings expected, GenerationSettings actual)
-    {
-        Assert.Equal(expected with { Disabled = actual.Disabled }, actual);
-        Assert.Equal(expected.Disabled.Names, actual.Disabled.Names);
+        Assert.Equal(ApiOwner.Common(), await owners.OwnerOfAsync(repository, Token));
     }
 
     private void Write(string name, string content)

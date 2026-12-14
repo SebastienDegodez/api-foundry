@@ -37,9 +37,9 @@ internal static class TeamContextInSqliteChecks
 
             var memory = new SqliteMemoryJournal(database);
             var eur = LearnedValue.Named("currency", "EUR")!;
-            memory.Record(team, MemoryEntry.Confirmed(eur, "p-1"), "Inès");
-            memory.Record(team, MemoryEntry.Discarded(LearnedValue.Named("currency", "GBP")!), "Inès");
-            Assert.That(memory.Memory(team).Entries is [{ Verdict: MemoryVerdict.Discarded }, { Verdict: MemoryVerdict.Confirmed } confirmed] && confirmed.Value == eur,
+            await memory.RecordAsync(team, MemoryEntry.Confirmed(eur, "p-1"), "Inès", SpikeToken.Token);
+            await memory.RecordAsync(team, MemoryEntry.Discarded(LearnedValue.Named("currency", "GBP")!), "Inès", SpikeToken.Token);
+            Assert.That((await memory.MemoryAsync(team, SpikeToken.Token)).Entries is [{ Verdict: MemoryVerdict.Discarded }, { Verdict: MemoryVerdict.Confirmed } confirmed] && confirmed.Value == eur,
                 "the SQLite journal did not give the team memory back");
             await memory.RecordAsync(team, MemoryEntry.Discarded(LearnedValue.Named("currency", "USD")!), "Inès", SpikeToken.Token);
             Assert.That((await memory.MemoryAsync(team, SpikeToken.Token)).Entries.Count == 3,
@@ -49,7 +49,7 @@ internal static class TeamContextInSqliteChecks
                 new ContractSource(new RepositoryName(Forge.GitHub, "payments/order-api"), new ContractFilePattern("**/openapi.yaml")),
                 new DeliveryPlan(DeliveryChannel.Zip, null));
             var setups = new SqliteSetupJournal(database);
-            setups.Record(team, new SetupAuthor("nadia"), setup);
+            await setups.RecordAsync(team, new SetupAuthor("nadia"), setup, SpikeToken.Token);
             await setups.RecordAsync(team, new SetupAuthor("omar"), setup, SpikeToken.Token);
 
             var openAi = new AiProvider("openai");

@@ -167,8 +167,6 @@ internal sealed class CountingFoundry
     private sealed class NoTrafficMappings : ITeamTrafficMappingsGateway
     {
         public ValueTask<TrafficMappings> TrafficAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Traffic(teamSpaceId));
-
-        public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => new([]);
+            ValueTask.FromResult<TrafficMappings>(new([]));
     }
 }

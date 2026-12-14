@@ -9,12 +9,9 @@ namespace Foundry.Application.Design;
 /// </summary>
 public interface IPathDecisionJournalGateway
 {
-    /// <summary>The decisions the team space's journal holds, in the order they were kept.</summary>
-    IReadOnlyList<PathPatternDecided> Decisions(TeamSpaceId teamSpaceId);
-
     /// <summary>Keeps this decision in the team space's journal.</summary>
     ValueTask RecordAsync(TeamSpaceId teamSpaceId, PathPatternDecided decided, CancellationToken cancellationToken);
 
-    /// <summary>The async twin of <see cref="Decisions"/>: the same decisions, read without blocking.</summary>
+    /// <summary>The decisions the team space's journal holds, in the order they were kept.</summary>
     ValueTask<IReadOnlyList<PathPatternDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

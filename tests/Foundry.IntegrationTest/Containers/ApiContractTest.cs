@@ -20,7 +20,7 @@ namespace Foundry.IntegrationTest.Containers;
 /// then tests the .NET host, started on a real port, with its OpenAPI schema runner, on the operations the host serves.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
-public sealed class ParityContractTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
+public sealed class ApiContractTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
     private const string Service = "Foundry HTTP API:reference";
     private const string ParityOrder = """{"id":"42","status":"PAID"}""";
@@ -37,7 +37,7 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure) : IC
     public async Task Microcks_finds_the_host_true_to_the_HTTP_API_contract_on_every_served_operation()
     {
         var operations = PortedOperations();
-        using var host = new ParityHost(infrastructure.Microcks.GetHttpEndpoint().ToString());
+        using var host = new ApiContractHost(infrastructure.Microcks.GetHttpEndpoint().ToString());
         host.UseKestrel(infrastructure.HostPort);
         host.StartServer();
         foreach (var proposal in SeededProposals)
@@ -108,7 +108,7 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure) : IC
     /// adapter yet, pass, so that a reviewed proposal is approved; GitHub holds the HTTP API contract in the one repository
     /// payments-team reaches.
     /// </summary>
-    private sealed class ParityHost(string microcks) : FoundryHost
+    private sealed class ApiContractHost(string microcks) : FoundryHost
     {
         protected override string? Groups => "payments-team";
 
@@ -124,20 +124,20 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure) : IC
             base.ConfigureWebHost(builder);
             builder.ConfigureTestServices(services => services
                 .AddSingleton<IAsyncDeliveryChecks, Proposals.PassingFormatChecks>()
-                .AddSingleton<IRepositoryContractsGateway, JavaContractOnGitHub>());
+                .AddSingleton<IRepositoryContractsGateway, ApiContractOnGitHub>());
         }
     }
 
     /// <summary>GitHub as the contract test's host reads it: <c>payments/order-api</c> holds the HTTP API contract at <c>openapi.yaml</c> on
     /// <c>main</c>.</summary>
-    private sealed class JavaContractOnGitHub : IRepositoryContractsGateway
+    private sealed class ApiContractOnGitHub : IRepositoryContractsGateway
     {
         public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
             ValueTask.FromResult<ContractDocument?>(ContractAt(location));
 
-        private static readonly ContractLocation JavaContract = ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml");
+        private static readonly ContractLocation ApiContractLocation = ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml");
 
         public static ContractDocument? ContractAt(ContractLocation location) =>
-            location == JavaContract ? new ContractDocument("openapi.yaml", File.ReadAllText(ApiContract("foundry-api.yaml"))) : null;
+            location == ApiContractLocation ? new ContractDocument("openapi.yaml", File.ReadAllText(ApiContract("foundry-api.yaml"))) : null;
     }
 }

@@ -48,8 +48,7 @@ public sealed class AiOutputReuseTests
             ApiIdentity.Of("Claims API", "0.9"),
             new ContractPaths(
                 new ContractOperations(
-                    [new ContractOperation(new OperationKey("GET /claims"), new OperationSpecification(new RequestSpecification(ParameterSpecifications.None(), null), new ResponseSpecifications([ContentResponse.Of("204", null)])))]),
-                new UnresolvedReferences([])));
+                    [new ContractOperation(new OperationKey("GET /claims"), new OperationSpecification(new RequestSpecification(ParameterSpecifications.None(), null), new ResponseSpecifications([ContentResponse.Of("204", null)])))])));
 
         await Generate(noGap, store, new Journal(true));
 
@@ -128,9 +127,7 @@ public sealed class AiOutputReuseTests
     private sealed class Skills(Func<List<SkillReading>> read) : ITeamSkillFilesGateway
     {
         public ValueTask<IReadOnlyList<SkillReading>> SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(SkillsOf(teamSpaceId));
-
-        public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId) => read();
+            ValueTask.FromResult<IReadOnlyList<SkillReading>>(read());
     }
 
     /// <summary>The warnings of the gap filling: which one was logged, and the file of a skill left out.</summary>

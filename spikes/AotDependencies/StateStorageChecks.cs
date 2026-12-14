@@ -55,7 +55,7 @@ internal static class StateStorageChecks
                 new ProposedContractContent(new ProposedFlow(new TrafficFlowName("payment-webhooks"), new ItemName("payment-webhooks.openapi.yaml")),
                     new ContractStructure(new ProposedOperations([]), new DocumentText(document))), DateTimeOffset.UnixEpoch), SpikeToken.Token);
             var contracts = new SqliteProposedContractStore(database);
-            Assert.That(await contracts.FindAsync(id, team, SpikeToken.Token) is not null && contracts.AllIn(team).Count == 1 && contracts.TeamSpaces().SequenceEqual([team]),
+            Assert.That(await contracts.FindAsync(id, team, SpikeToken.Token) is not null && (await contracts.AllInAsync(team, SpikeToken.Token)).Count == 1 && (await contracts.TeamSpacesAsync(SpikeToken.Token)).SequenceEqual([team]),
                 "the SQLite store did not give the proposed contract back");
             var proposals = new SqliteProposalStore(database);
             Assert.That((await proposals.TeamSpacesAsync(SpikeToken.Token)).SequenceEqual([team]) && (await proposals.AllInAsync(team, SpikeToken.Token)).Count == 1, "the SQLite store did not list the proposal");
@@ -94,14 +94,14 @@ internal static class StateStorageChecks
                 ApiTrafficCounts.Of([KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedOperation(refunds), new CallCount(3))]))])));
         var counts = new SqliteReplicaTrafficCounts(database);
         await counts.SaveAsync(counted, SpikeToken.Token);
-        Assert.That(await counts.FindAsync(team, new ReplicaId("replica-1"), SpikeToken.Token) is not null && counts.AllIn(team).Count == 1 && counts.TeamSpaces().Count == 1,
+        Assert.That(await counts.FindAsync(team, new ReplicaId("replica-1"), SpikeToken.Token) is not null && (await counts.AllInAsync(team, SpikeToken.Token)).Count == 1 && (await counts.TeamSpacesAsync(SpikeToken.Token)).Count == 1,
             "the SQLite store did not give the counts back");
         var sum = SummedTrafficCounts.Of(hour, RetentionPeriod.OfDays(7), counted.AddTo(TrafficSum.None(), hour.AddDays(-7)));
         var sums = new SqliteSummedTrafficCounts(database);
         await sums.WriteAsync(team, sum, SpikeToken.Token);
         Assert.That(await sums.ReadAsync(team, SpikeToken.Token) == sum, "the SQLite store did not give the sum back");
         await counts.RemoveAsync(counted, SpikeToken.Token);
-        Assert.That(counts.AllIn(team).Count == 0, "the SQLite store did not remove the counts");
+        Assert.That((await counts.AllInAsync(team, SpikeToken.Token)).Count == 0, "the SQLite store did not remove the counts");
         var decided = new DivergenceDecided(
             new DivergenceVerdict(new DivergenceSubject(api, new DivergencePoint(refunds, new DivergenceKey(
                 new DivergencePlace("request", new DivergenceField(DivergenceLocation.Body, new FieldPath(["note"]))), DivergenceRule.FieldNotDeclared))),
@@ -109,6 +109,6 @@ internal static class StateStorageChecks
             new DivergenceStamp(new Decider("Inès"), hour));
         var journal = new SqliteDivergenceDecisionJournal(database);
         Assert.That(await journal.RecordAsync(team, decided, 10, held => held.Count == 0, SpikeToken.Token) && !await journal.RecordAsync(team, decided, 10, held => held.Count == 0, SpikeToken.Token)
-            && journal.Decisions(team, 10).SequenceEqual([decided]), "the SQLite journal did not keep the divergence decision once");
+            && (await journal.DecisionsAsync(team, 10, SpikeToken.Token)).SequenceEqual([decided]), "the SQLite journal did not keep the divergence decision once");
     }
 }

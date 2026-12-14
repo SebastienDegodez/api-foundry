@@ -183,10 +183,6 @@ public sealed class OpenPullRequestTests
 
     private sealed class FullDeliveries : IDeliveredExamplesJournalGateway
     {
-        public ExampleDeliveries Journal(TeamSpaceId teamSpaceId) => new([], []);
-
-        public IReadOnlyList<TeamSpaceId> TeamSpaces() => [];
-
         public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken) =>
             ValueTask.FromException(new InvalidOperationException("delivered examples journal full"));
 
@@ -208,7 +204,7 @@ public sealed class OpenPullRequestTests
 
     }
 
-    private sealed class Declared : ITeamRepositoriesGateway
+    private sealed class Declared : IInMemoryRepositories
     {
         public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(Repositories(teamSpaceId));

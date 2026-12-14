@@ -10,8 +10,6 @@ namespace Foundry.Infrastructure.Design;
 /// </summary>
 public sealed class ObservedTrafficExchanges(IObservedTraffic traffic) : IObservedExchanges
 {
-    public IReadOnlyList<ObservedExchange> List(TeamSpaceId teamSpaceId) => traffic.List(teamSpaceId);
-
     public ValueTask<IReadOnlyList<ObservedExchange>> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         traffic.ListAsync(teamSpaceId, cancellationToken);
 

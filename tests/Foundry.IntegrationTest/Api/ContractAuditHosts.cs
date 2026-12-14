@@ -97,9 +97,7 @@ public sealed class ContractAuditHost : TeamSpaceHost
     private sealed class NamedRepositories : ITeamRepositoriesGateway
     {
         public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Repositories(teamSpaceId));
-
-        public AllowedRepositories Repositories(TeamSpaceId teamSpaceId) => new([new RepositoryName(Forge.GitHub, "payments/order-api")]);
+            ValueTask.FromResult(new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")]));
     }
 
     /// <summary>The forge opens pull request 43 of its base repository on the branch Foundry chose.</summary>

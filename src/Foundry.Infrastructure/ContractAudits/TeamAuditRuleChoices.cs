@@ -11,8 +11,8 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// </summary>
 public sealed class TeamAuditRuleChoices(ITeamSpaceAuditRules rules) : IAuditRuleChoices
 {
-    public TeamAuditChoices Of(TeamSpaceId teamSpaceId) =>
-        rules.AuditRuleChoicesOf(teamSpaceId) is { } written
+    public async ValueTask<TeamAuditChoices> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        await rules.AuditRuleChoicesOfAsync(teamSpaceId, cancellationToken) is { } written
             ? TeamAuditChoices.Written(written.Version, written.Sets, written.Levels)
             : TeamAuditChoices.None();
 }

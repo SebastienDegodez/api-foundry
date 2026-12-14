@@ -40,20 +40,21 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
     }
 
     [Fact]
-    public void Only_the_confirmations_of_the_last_bytes_are_read_and_the_discards_whatever_they_follow()
+    public async Task Only_the_confirmations_of_the_last_bytes_are_read_and_the_discards_whatever_they_follow()
     {
+        var token = TestContext.Current.CancellationToken;
         var memory = new SqliteMemoryJournal(database, new Fixed(Noon), skipped.Add);
-        memory.Record(Payments, MemoryEntry.Confirmed(Eur, "p-1"), "Inès");
-        memory.Record(Payments, MemoryEntry.Discarded(Gbp), "Inès");
+        await memory.RecordAsync(Payments, MemoryEntry.Confirmed(Eur, "p-1"), "Inès", token);
+        await memory.RecordAsync(Payments, MemoryEntry.Discarded(Gbp), "Inès", token);
         Filler(discarded: 0, FileMemoryJournal.Tail - 200);
-        memory.Record(Payments, MemoryEntry.Confirmed(Gbp, "p-2"), "Inès");
+        await memory.RecordAsync(Payments, MemoryEntry.Confirmed(Gbp, "p-2"), "Inès", token);
 
-        Assert.Equal([MemoryEntry.Discarded(Gbp), MemoryEntry.Confirmed(Gbp, "p-2")], memory.Memory(Payments).Entries);
+        Assert.Equal([MemoryEntry.Discarded(Gbp), MemoryEntry.Confirmed(Gbp, "p-2")], (await memory.MemoryAsync(Payments, token)).Entries);
         Assert.Single(skipped);
     }
 
     [Fact]
-    public async Task An_async_discard_fills_the_room_of_the_discards_to_its_last_byte_and_one_beyond_is_refused()
+    public async Task A_discard_fills_the_room_of_the_discards_to_its_last_byte_and_one_beyond_is_refused()
     {
         var token = TestContext.Current.CancellationToken;
         var memory = new SqliteMemoryJournal(database, new Fixed(Noon), skipped.Add);
@@ -67,34 +68,6 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
         Assert.Equal(Payments, refused.TeamSpaceId);
         Assert.Equal((long)FileMemoryJournal.MostDiscards, Count("SELECT sum(length(CAST(line AS BLOB)) + 1) FROM team_memory"));
         Assert.Equal([MemoryEntry.Discarded(Gbp), MemoryEntry.Discarded(Eur)], (await memory.MemoryAsync(Payments, token)).Entries);
-    }
-
-    [Fact]
-    public async Task Only_the_confirmations_of_the_last_bytes_are_read_asynchronously()
-    {
-        var token = TestContext.Current.CancellationToken;
-        var memory = new SqliteMemoryJournal(database, new Fixed(Noon), skipped.Add);
-        await memory.RecordAsync(Payments, MemoryEntry.Confirmed(Eur, "p-1"), "Inès", token);
-        Filler(discarded: 0, FileMemoryJournal.Tail - 200);
-        await memory.RecordAsync(Payments, MemoryEntry.Confirmed(Gbp, "p-2"), "Inès", token);
-
-        Assert.Equal([MemoryEntry.Confirmed(Gbp, "p-2")], (await memory.MemoryAsync(Payments, token)).Entries);
-    }
-
-    [Fact]
-    public void A_discard_fills_the_room_of_the_discards_to_its_last_byte_and_one_beyond_is_refused()
-    {
-        var memory = new SqliteMemoryJournal(database, new Fixed(Noon), skipped.Add);
-        memory.Record(Payments, MemoryEntry.Discarded(Gbp), "Inès");
-        var line = Count("SELECT sum(length(CAST(line AS BLOB)) + 1) FROM team_memory");
-        Filler(discarded: 1, FileMemoryJournal.MostDiscards - 2 * line);
-
-        memory.Record(Payments, MemoryEntry.Discarded(Eur), "Inès");
-        var refused = Assert.Throws<TeamMemoryFullException>(() => memory.Record(Payments, MemoryEntry.Discarded(LearnedValue.Named("currency", "USD")!), "Inès"));
-
-        Assert.Equal(Payments, refused.TeamSpaceId);
-        Assert.Equal((long)FileMemoryJournal.MostDiscards, Count("SELECT sum(length(CAST(line AS BLOB)) + 1) FROM team_memory"));
-        Assert.Equal([MemoryEntry.Discarded(Gbp), MemoryEntry.Discarded(Eur)], memory.Memory(Payments).Entries);
     }
 
     [Fact]
@@ -159,7 +132,7 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
             + "('payments-team', 'copilot-cli', 'acme-payments', '2.3.0', '{\"provider\":\"openai\",\"api\":\"acme-payments\",\"version\":\"2.3.0\",\"operations\":[]}'),"
             + "('payments-team', 'other', 'acme-payments', '2.3.0', 'null');");
 
-        Assert.Empty(new SqliteMemoryJournal(database, skipped: skipped.Add).Memory(Payments).Entries);
+        Assert.Empty((await new SqliteMemoryJournal(database, skipped: skipped.Add).MemoryAsync(Payments, token)).Entries);
         var read = new List<AiCallEntry>();
         Assert.True(await new SqliteAiUsageJournal(database, skipped: skipped.Add).ReadAsync(Payments, DateTimeOffset.MinValue, read.Add, token));
         Assert.Empty(read);
@@ -217,7 +190,7 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
     }
 
     [Fact]
-    public async Task Every_argument_of_the_async_twins_is_required()
+    public async Task Every_argument_of_the_adapters_is_required()
     {
         var token = TestContext.Current.CancellationToken;
         var memory = new SqliteMemoryJournal(database);
@@ -247,19 +220,10 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
     [Fact]
     public void Every_argument_is_required()
     {
-        var memory = new SqliteMemoryJournal(database);
-        var setups = new SqliteSetupJournal(database);
-
         Assert.Throws<ArgumentNullException>(() => new SqliteMemoryJournal(null!));
         Assert.Throws<ArgumentNullException>(() => new SqliteSetupJournal(null!));
         Assert.Throws<ArgumentNullException>(() => new SqliteAiUsageJournal(null!));
         Assert.Throws<ArgumentNullException>(() => new SqliteAiOutputs(null!));
-        Assert.Throws<ArgumentNullException>(() => memory.Record(null!, MemoryEntry.Discarded(Gbp), "Inès"));
-        Assert.Throws<ArgumentNullException>(() => memory.Record(Payments, null!, "Inès"));
-        Assert.Throws<ArgumentNullException>(() => memory.Memory(null!));
-        Assert.Throws<ArgumentNullException>(() => setups.Record(null!, new SetupAuthor("nadia"), Setup()));
-        Assert.Throws<ArgumentNullException>(() => setups.Record(Payments, null!, Setup()));
-        Assert.Throws<ArgumentNullException>(() => setups.Record(Payments, new SetupAuthor("nadia"), null!));
     }
 
     public void Dispose()

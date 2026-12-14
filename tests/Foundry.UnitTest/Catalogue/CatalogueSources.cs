@@ -15,8 +15,8 @@ namespace Foundry.UnitTest.Catalogue;
 /// In-memory doubles of what the catalogue reads and keeps: Microcks' imported APIs, with the repository of their
 /// importer and their import date, and the contract it holds for each of them (none until a scenario gives one), the
 /// administrator's bindings, the audit rules each team chose (none until a scenario gives them), and the store of the
-/// catalogue. Microcks offers its REST services to every reader (<see cref="IMicrocksContractsGateway.ImportedApis"/>), and
-/// its REST, Events and GraphQL services to the catalogue (<see cref="IMicrocksContractsGateway.ServedApis"/>), each with
+/// catalogue. Microcks offers its REST services to every reader (<see cref="IMicrocksContractsGateway.ImportedApisAsync"/>), and
+/// its REST, Events and GraphQL services to the catalogue (<see cref="IMicrocksContractsGateway.ServedApisAsync"/>), each with
 /// its protocol: a service of another type a scenario imports (gRPC, SOAP) is kept here and never offered. The real
 /// Microcks, with its Events and GraphQL services, is read in a container by the integration tests (§11 Tests); the suite
 /// of the scenarios runs no container (AGENTS.md). No pull request is open on any repository: no version is proposed. It

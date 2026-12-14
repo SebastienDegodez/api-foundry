@@ -113,10 +113,8 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
     private sealed class PaymentsRepositories : ITeamRepositoriesGateway
     {
         public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Repositories(teamSpaceId));
-
-        public AllowedRepositories Repositories(TeamSpaceId teamSpaceId) =>
-            teamSpaceId.Value == Proposals.TeamSpace ? new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")]) : AllowedRepositories.None();
+            ValueTask.FromResult(
+                teamSpaceId.Value == Proposals.TeamSpace ? new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")]) : AllowedRepositories.None());
     }
 
     private sealed class OpeningForge : IPullRequestForgeGateway

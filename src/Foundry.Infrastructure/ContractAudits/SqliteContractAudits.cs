@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Dapper;
 using Microsoft.Data.Sqlite;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Domain.Contract;
@@ -34,27 +33,6 @@ public sealed class SqliteContractAudits : IContractAuditsGateway
     {
         this.database = database ?? throw new ArgumentNullException(nameof(database));
         this.skipped = skipped ?? StoreFiles.Warn;
-    }
-
-    public void Replace(TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(audited);
-        using var connection = database.Open();
-        using var transaction = connection.BeginTransaction();
-        var current = connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = teamSpaceId.Value }, transaction);
-        var next = FileContractAudits.Replaced(Read(current), source, readFrom, audited);
-        SqliteStateDatabase.Write(transaction, ReplaceQuery,
-            ("@team", teamSpaceId.Value), ("@document", JsonSerializer.Serialize(StoredAudits.Of(next), StoredAuditsJson.Default.StoredAudits)));
-        transaction.Commit();
-    }
-
-    public AuditsKept Kept(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        using var connection = database.Open();
-        return Read(connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = teamSpaceId.Value }));
     }
 
     public async ValueTask ReplaceAsync(

@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using Dapper;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -52,38 +51,9 @@ public sealed class SqliteMemoryJournal : IMemoryJournalGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Record(TeamSpaceId teamSpaceId, MemoryEntry entry, string author)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(entry);
-        string line = LineOf(entry, author);
-        using var connection = database.Open();
-        if (entry.Verdict != MemoryVerdict.Discarded)
-        {
-            connection.Execute(Insert, new { team = teamSpaceId.Value, discarded = 0, line });
-            return;
-        }
-
-        using var transaction = connection.BeginTransaction();
-        var held = connection.QuerySingle<long>(HeldDiscards, new { team = teamSpaceId.Value }, transaction);
-        RefuseBeyondTheRoom(teamSpaceId, held, line);
-
-        SqliteStateDatabase.Write(transaction, Insert, ("@team", teamSpaceId.Value), ("@discarded", 1), ("@line", line));
-        transaction.Commit();
-    }
-
-    public TeamMemory Memory(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        using var connection = database.Open();
-        var discarded = connection.Query<string>(FirstDiscards, new { team = teamSpaceId.Value, most = FileMemoryJournal.MostDiscards });
-        var confirmed = connection.Query<string>(LastConfirmations, new { team = teamSpaceId.Value, most = FileMemoryJournal.Tail });
-        return MemoryOf(discarded.Concat(confirmed));
-    }
-
     /// <summary>
-    /// The async twin of <see cref="Record"/>: the same row, through the ADO.NET asynchronous API (Dapper.AOT does not take
-    /// a command definition with a token); a discard measures its room and is added in one transaction.
+    /// Adds the row through the ADO.NET asynchronous API (Dapper.AOT does not take a command definition with a token); a
+    /// discard measures its room and is added in one transaction.
     /// </summary>
     public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, MemoryEntry entry, string author, CancellationToken cancellationToken)
     {
@@ -107,7 +77,7 @@ public sealed class SqliteMemoryJournal : IMemoryJournalGateway
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>The async twin of <see cref="Memory"/>: the same rows, read through the ADO.NET asynchronous API.</summary>
+    /// <summary>The discards that fit in their room, then the confirmations of the tail, read through the ADO.NET asynchronous API.</summary>
     public async ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -141,7 +111,6 @@ public sealed class SqliteMemoryJournal : IMemoryJournalGateway
         }
     }
 
-    // Typed: Dapper.AOT does not see the JSON source generator's types, and would leave an untyped value to reflection.
     private string LineOf(MemoryEntry entry, string author) =>
         JsonSerializer.Serialize(MemoryLine.Of(entry, author, time.GetUtcNow()), MemoryLineJson.Default.MemoryLine);
 

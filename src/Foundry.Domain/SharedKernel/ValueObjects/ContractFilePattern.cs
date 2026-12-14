@@ -3,7 +3,7 @@ namespace Foundry.Domain.SharedKernel;
 /// <summary>
 /// The files of a repository that hold its contracts, as a glob (<c>**</c><c>/openapi.{yaml,json}</c>) (E5.6). Shared
 /// kernel: Team context records it at the first launch, Test design finds the contract files with it. Refused with
-/// <see cref="ContractFilePatternInvalid"/> when blank, longer than <see cref="MaximumLength"/> characters, holding more
+/// <see cref="ContractFilePatternInvalidException"/> when blank, longer than <see cref="MaximumLength"/> characters, holding more
 /// than <see cref="MaximumWildcards"/> wildcards (<c>* ? [ {</c>), standing for more than
 /// <see cref="MaximumAlternatives"/> globs once its groups are expanded, or not a glob. Compiled once, into globs
 /// matched without backtracking, so a pattern costs at most the length of a path times its own length (§11 Innocuité).

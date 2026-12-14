@@ -95,10 +95,6 @@ public sealed class OtlpCancelledLastCountTest
             return this;
         }
 
-        public IReadOnlyList<ReplicaTrafficCounts> AllIn(TeamSpaceId teamSpaceId) => files.AllIn(teamSpaceId);
-
-        public IReadOnlySet<TeamSpaceId> TeamSpaces() => files.TeamSpaces();
-
         public ValueTask<ReplicaTrafficCounts?> FindAsync(TeamSpaceId teamSpaceId, ReplicaId replica, CancellationToken cancellationToken) =>
             files.FindAsync(teamSpaceId, replica, cancellationToken);
 

@@ -46,6 +46,7 @@ internal static class HttpApi
         services.AddFoundryTrafficDesign(configuration);
         // EP-014-S03: the AI engines (a setting that cannot be used stops the start) and the workflows from scenarios.
         services.AddFoundryAi(configuration);
+        services.AddHostedService<AiStartCheckService>();
         services.AddFoundryAiUseCases();
         services.AddFoundryScenarioWorkflows();
         services.AddSingleton<HarImports>();

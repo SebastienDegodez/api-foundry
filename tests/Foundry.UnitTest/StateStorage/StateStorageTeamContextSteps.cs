@@ -39,12 +39,12 @@ public sealed partial class StateStorageSteps
     private readonly Dictionary<string, Dictionary<string, string?>> contextModes = [];
 
     [Given("^la mémoire de ([a-z-]+) qui propose " + Learned + " et " + Learned + ", chacune confirmée dans ([0-9]+) propositions$")]
-    public void TheMemoryProposes(string teamSpace, string field, string value, string otherField, string otherValue, int proposals)
+    public async Task TheMemoryProposes(string teamSpace, string field, string value, string otherField, string otherValue, int proposals)
     {
         team = new TeamSpaceId(teamSpace);
         var memory = StartTeamContext(settings).Memory;
-        Confirm(memory, field, value, "Inès", proposals);
-        Confirm(memory, otherField, otherValue, "Inès", proposals);
+        await ConfirmAsync(memory, field, value, "Inès", proposals);
+        await ConfirmAsync(memory, otherField, otherValue, "Inès", proposals);
     }
 
     [Given("^Inès qui écarte pour de bon " + Learned + " le " + Date + " à " + Time + "$")]
@@ -78,8 +78,8 @@ public sealed partial class StateStorageSteps
         foreach (var context in BothModesOfTheContext(teamSpace, fileMode, sqliteMode))
         {
             clock.Set(At(confirmedDate, confirmedTime));
-            Confirm(context.Memory, field, value, confirmer, proposals);
-            Confirm(context.Memory, discardedField, discardedValue, confirmer, discardedProposals);
+            await ConfirmAsync(context.Memory, field, value, confirmer, proposals);
+            await ConfirmAsync(context.Memory, discardedField, discardedValue, confirmer, discardedProposals);
             clock.Set(At(discardedDate, discardedTime));
             await new DiscardLearnedValueUseCase(context.Memory, context.Folder)
                 .HandleAsync(new DiscardLearnedValueCommand(team, discardedField, discardedValue, discarder), CancellationToken.None);
@@ -153,7 +153,7 @@ public sealed partial class StateStorageSteps
     private static async Task<string> ContextReadingOfAsync(string state, TeamContextAndAi context, TeamSpaceId teamSpace) => state switch
     {
         "la mémoire" => JsonSerializer.Serialize(await new RetrieveTeamMemoryUseCase(context.Memory, context.Folder).HandleAsync(new RetrieveTeamMemoryQuery(teamSpace), CancellationToken.None))
-            + "\ndiscarded " + string.Join(", ", context.Memory.Memory(teamSpace).Discarded().Select(value => value.Field.Name + " = " + value.Value.Text)),
+            + "\ndiscarded " + string.Join(", ", (await context.Memory.MemoryAsync(teamSpace, CancellationToken.None)).Discarded().Select(value => value.Field.Name + " = " + value.Value.Text)),
         "l'usage de l'IA" => JsonSerializer.Serialize(await new ListAiUsageUseCase(context.Usage).ListAsync(new ListAiUsageQuery(UsageSince), CancellationToken.None)),
         _ => string.Join('\n', (await context.Outputs.WrittenAsync(teamSpace, OpenAi, ApiIdentity.Of("acme-payments", "2.3.0"), CancellationToken.None)).Operations.SelectMany(operation =>
             operation.Answers.Select(answer => operation.Print.Operation.Value + " " + operation.Print.Digest + " " + answer.Key.Text + " "
@@ -161,11 +161,11 @@ public sealed partial class StateStorageSteps
     };
 
     /// <summary>The value confirmed by a correction in each of these proposals, numbered p-1, p-2…</summary>
-    private void Confirm(IMemoryJournalGateway memory, string field, string value, string author, int proposals)
+    private async Task ConfirmAsync(IMemoryJournalGateway memory, string field, string value, string author, int proposals)
     {
         for (var proposal = 1; proposal <= proposals; proposal++)
         {
-            memory.Record(team, MemoryEntry.Confirmed(LearnedValue.Named(field, value)!, "p-" + proposal.ToString(CultureInfo.InvariantCulture)), author);
+            await memory.RecordAsync(team, MemoryEntry.Confirmed(LearnedValue.Named(field, value)!, "p-" + proposal.ToString(CultureInfo.InvariantCulture)), author, CancellationToken.None);
         }
     }
 

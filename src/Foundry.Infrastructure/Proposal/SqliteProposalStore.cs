@@ -17,14 +17,14 @@ namespace Foundry.Infrastructure.Proposal;
 /// <c>proposals</c> each, holding the very JSON document the file mode writes (<see cref="FileProposalStore"/>) with the
 /// time it was first saved, so that both modes read the same.
 /// <para>
-/// As in the file mode, every <see cref="Find"/> rebuilds a proposal of its own and remembers the digest of the document it
-/// read; a <see cref="Save"/>, in one transaction that holds the database's write lock, refuses with
+/// As in the file mode, every <see cref="FindAsync"/> rebuilds a proposal of its own and remembers the digest of the document it
+/// read; a <see cref="SaveAsync"/>, in one transaction that holds the database's write lock, refuses with
 /// <see cref="ProposalChangedMeanwhileException"/> a proposal whose row changed or disappeared since it was loaded, and
 /// keeps the first submission time of a proposal saved again; a document longer than
 /// <see cref="FileProposalStore.MaximumDocumentBytes"/> once written is refused, as in the file mode. A document that is not JSON or invalid reads as absent and
 /// is reported to <c>skipped</c>. A team space reads only its own proposals (P-I4, §11 Isolation).
 /// </para>
-/// <see cref="ForgetSubmittedBefore"/> deletes the rows of the proposals first submitted before a time (the same retention
+/// <see cref="ForgetSubmittedBeforeAsync"/> deletes the rows of the proposals first submitted before a time (the same retention
 /// as the file mode, PRD §11 Données, H3, decision Q2 of #617).
 /// </summary>
 public sealed class SqliteProposalStore : IProposalRepository, IKeptProposalsGateway

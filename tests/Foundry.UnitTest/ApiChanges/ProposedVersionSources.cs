@@ -129,9 +129,7 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
     public RepositoryOwners Owners() => new(bindings);
 
     public ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Read(teamSpaceId));
-
-    public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => null;
+        ValueTask.FromResult<AuditRuleChoices?>(null);
 
     public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository)
     {

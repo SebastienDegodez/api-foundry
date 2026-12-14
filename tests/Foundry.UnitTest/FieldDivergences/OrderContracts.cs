@@ -78,7 +78,7 @@ internal static class OrderContracts
                 new ResponseSpecifications([Json("201", Object([], []))])))]);
 
     private static RestContract Contract(ApiIdentity api, ContractOperation[] operations) =>
-        new(api, new ContractPaths(new ContractOperations(operations), new UnresolvedReferences([])));
+        new(api, new ContractPaths(new ContractOperations(operations)));
 
     private static ResponseSpecification Json(string status, SchemaSpecification schema) =>
         ContentResponse.Of(status, new DeclaredContent(new MediaType("application/json"), new BodySpecification(schema, DeclaredExamples.None())));

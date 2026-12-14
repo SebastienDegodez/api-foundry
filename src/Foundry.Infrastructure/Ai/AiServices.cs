@@ -32,6 +32,7 @@ public static class AiServices
     public static IServiceCollection AddFoundryAi(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton<IAiEngineGateway>(_ => Engines(configuration));
+        services.TryAddSingleton<AiStartCheck>();
         if (services.TryAddStateDatabase(configuration))
         {
             // foundry.storage.mode sqlite: the journal and the outputs in the database of the instance (PRD of the portal §12).

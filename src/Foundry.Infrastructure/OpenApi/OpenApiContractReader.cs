@@ -33,7 +33,7 @@ public sealed class OpenApiContractReader : IContractReaderGateway
         {
             return new RestContract(
                 ApiIdentity.Of(info.Title, info.Version),
-                new ContractPaths(new ContractOperations(Operations(api, new OpenApiSchemas())), new UnresolvedReferences([])));
+                new ContractPaths(new ContractOperations(Operations(api, new OpenApiSchemas()))));
         }
         catch (Exception unreadable) when (unreadable is OpenApiSchemas.TooLargeException or InvalidOperationException)
         {

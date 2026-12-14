@@ -213,10 +213,8 @@ public sealed class WriteBudgetTests
 
     private sealed class Allowing : ITeamAcceptanceRules
     {
-        public AcceptanceSetting Of(TeamSpaceId teamSpaceId) => new(true, new ReviewThreshold(0.9m, true));
-
         public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Of(teamSpaceId));
+            ValueTask.FromResult<AcceptanceSetting>(new(true, new ReviewThreshold(0.9m, true)));
     }
 
     /// <summary>The journal, which refuses a write once the token is cancelled and cancels a stop after its first write.</summary>

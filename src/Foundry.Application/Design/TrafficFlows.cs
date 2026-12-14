@@ -75,7 +75,7 @@ internal static class TrafficFlows
     /// <summary>Whether that value names a flow: not blank, at most <see cref="Longest"/> characters.</summary>
     private static bool Names(string value) => !string.IsNullOrWhiteSpace(value) && value.Length <= Longest;
 
-    /// <summary>The async twin of <see cref="LabelsOf"/>.</summary>
+    /// <summary>The labels of the imported APIs, the list read without blocking.</summary>
     internal static async ValueTask<Dictionary<ApiIdentity, IReadOnlyList<string>>> LabelsOfAsync(
         Func<CancellationToken, ValueTask<IReadOnlyList<ImportedApi>>> importedApis, CancellationToken cancellationToken)
     {

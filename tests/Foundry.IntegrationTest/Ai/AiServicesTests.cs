@@ -105,6 +105,41 @@ public sealed class AiServicesTests : IDisposable
         Assert.Contains(name, refused.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("  \n")]
+    [InlineData("sk-one\nsk-two")]
+    [InlineData("")]
+    public async Task AKeyFileThatHoldsNoKeyStopsTheStartCheckNamingTheSetting(string content)
+    {
+        var keyFile = Path.Combine(directory, "key");
+        await File.WriteAllTextAsync(keyFile, content, TestContext.Current.CancellationToken);
+        using var provider = Provider(new Dictionary<string, string?>
+        {
+            ["foundry:ai:openai:url"] = "https://api.openai.com/v1",
+            ["foundry:ai:openai:model"] = "gpt-4o-mini",
+            ["foundry:ai:openai:key-path"] = keyFile,
+        });
+
+        var refused = await Assert.ThrowsAsync<ArgumentException>(() => provider.GetRequiredService<AiStartCheck>().RunAsync(TestContext.Current.CancellationToken));
+
+        Assert.Contains("foundry.ai.openai.key-path", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AKeyFileWithAKeyPassesTheStartCheck()
+    {
+        var keyFile = Path.Combine(directory, "key");
+        await File.WriteAllTextAsync(keyFile, "sk-test", TestContext.Current.CancellationToken);
+        using var provider = Provider(new Dictionary<string, string?>
+        {
+            ["foundry:ai:openai:url"] = "https://api.openai.com/v1",
+            ["foundry:ai:openai:model"] = "gpt-4o-mini",
+            ["foundry:ai:openai:key-path"] = keyFile,
+        });
+
+        await provider.GetRequiredService<AiStartCheck>().RunAsync(TestContext.Current.CancellationToken);
+    }
+
     [Fact]
     public async Task TheJournalIsKeptUnderTheDecisionsDirectoryAndTheTeamsChoiceIsReadFromItsFolder()
     {
@@ -123,7 +158,7 @@ public sealed class AiServicesTests : IDisposable
         Assert.True(await journal.RecordAsync(payments, new AiCalled(new AiProvider("openai"), "gpt-4o-mini", "gap-filling", "POST /pastry", new AiScore(1, 1)), TestContext.Current.CancellationToken));
         Assert.True(File.Exists(Path.Combine(directory, "decisions", "payments-team", "ai-calls.jsonl")));
         Assert.Equal([payments], await journal.TeamSpacesAsync(TestContext.Current.CancellationToken));
-        Assert.Equal(new AiProvider("openai"), provider.GetRequiredService<ITeamAiChoicesGateway>().AiProviderOf(payments));
+        Assert.Equal(new AiProvider("openai"), await provider.GetRequiredService<ITeamAiChoicesGateway>().AiProviderOfAsync(payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]

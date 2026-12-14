@@ -67,8 +67,8 @@ public sealed partial class StateStorageSteps
             await stores.DeliveredExamples.SettleAsync(team, new PullRequestSettled(new PullRequestAddress(PullRequestOf(number)),
                 new PullRequestSettlement(PullRequestState.Merged, At(mergedDate, mergedTime))), TestContext.Current.CancellationToken);
             var readAt = At(readDate, readTime);
-            stores.MicrocksReadings.Write(team, new MicrocksReading(readAt,
-                [new ExampleReading(subject, new ExampleInMicrocks(new ImportState(MicrocksImport.Imported, null), new LastTest(TestOutcome.Passed, readAt)))]));
+            await stores.MicrocksReadings.WriteAsync(team, new MicrocksReading(readAt,
+                [new ExampleReading(subject, new ExampleInMicrocks(new ImportState(MicrocksImport.Imported, null), new LastTest(TestOutcome.Passed, readAt)))]), TestContext.Current.CancellationToken);
         }
     }
 

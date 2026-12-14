@@ -14,8 +14,8 @@ namespace Foundry.Infrastructure.Proposal;
 /// serves the same ones (EP-008-S06, PRD §11 Scalability): one JSON document per proposal in
 /// <c>&lt;directory&gt;/&lt;team space&gt;/proposals/&lt;SHA-256 of its id&gt;.json</c>, with the time it was first saved.
 /// <para>
-/// Every <see cref="Find"/> reads the document and rebuilds a proposal of its own (never a shared live aggregate) and
-/// remembers the digest of what it read. A <see cref="Save"/>, under a lock of that proposal (the gate of <see cref="StoreFiles.InProcess"/> in this
+/// Every <see cref="FindAsync"/> reads the document and rebuilds a proposal of its own (never a shared live aggregate) and
+/// remembers the digest of what it read. A <see cref="SaveAsync"/>, under a lock of that proposal (the gate of <see cref="StoreFiles.InProcess"/> in this
 /// process, an exclusive <see cref="FileShare.None"/> lock file for the other replicas), refuses with
 /// <see cref="ProposalChangedMeanwhileException"/> a proposal whose document changed or disappeared since it was loaded:
 /// two requests on one proposal serialise and the later one is told, never silently overwriting the first. A proposal
@@ -24,7 +24,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// oversized, not JSON, or invalid, or a link, reads as absent and is reported to <c>skipped</c>. A team space reads
 /// only its own proposals (P-I4, §11 Isolation).
 /// </para>
-/// <see cref="ForgetSubmittedBefore"/> forgets, one proposal at a time under that same lock, the proposals first
+/// <see cref="ForgetSubmittedBeforeAsync"/> forgets, one proposal at a time under that same lock, the proposals first
 /// submitted before a time (the retention, PRD §11 Données, H3): the document goes and its <c>.lock</c> file stays (a lock
 /// file removed while held would let two replicas hold two files of one name), a failure on one document is reported to
 /// <c>skipped</c> and the next is tried, a link is never followed nor removed, and nothing outside <c>&lt;directory&gt;/&lt;team space&gt;/proposals</c> is touched.
@@ -232,7 +232,7 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         }
     }
 
-    /// <summary>The asynchronous form of <see cref="SubmittedAt"/>.</summary>
+    /// <summary>The time the document was first submitted; none when it is unreadable.</summary>
     private async Task<DateTimeOffset?> SubmittedAtAsync(string document, CancellationToken cancellationToken)
     {
         if (!File.Exists(document) || IsLinked(document))
@@ -318,7 +318,7 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         }
     }
 
-    /// <summary>The asynchronous form of <see cref="Read"/>: the document is read without blocking the thread.</summary>
+    /// <summary>The bytes of the document, read without blocking the thread; none when it is absent or unreadable.</summary>
     private async Task<byte[]?> ReadAsync(string document, CancellationToken cancellationToken)
     {
         if (!IsReadable(document))

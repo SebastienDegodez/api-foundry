@@ -67,15 +67,11 @@ internal sealed class OwnershipSources :
 
     public RepositoryOwners Owners() => new(bindings);
 
-    public SetupState State(TeamSpaceId teamSpaceId) => SetupState.FirstLaunch;
-
-    public TeamSetup? Setup(TeamSpaceId teamSpaceId) => null;
-
     public void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => throw new NotSupportedException("no team space is set up in these scenarios");
 
-    public ValueTask<SetupState> StateAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(State(teamSpaceId));
+    public ValueTask<SetupState> StateAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult<SetupState>(SetupState.FirstLaunch);
 
-    public ValueTask<TeamSetup?> SetupAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Setup(teamSpaceId));
+    public ValueTask<TeamSetup?> SetupAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult<TeamSetup?>(null);
 
     public ValueTask RecordAsync(TeamSpaceId teamSpaceId, TeamSetup setup, CancellationToken cancellationToken) =>
         throw new NotSupportedException("no team space is set up in these scenarios");

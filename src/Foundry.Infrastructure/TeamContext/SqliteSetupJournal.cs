@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Dapper;
 using Foundry.Application.FirstLaunch;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -28,15 +27,7 @@ public sealed class SqliteSetupJournal : ISetupJournalGateway
         this.time = time ?? TimeProvider.System;
     }
 
-    public void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        string line = LineOf(author, setup);
-        using var connection = database.Open();
-        connection.Execute(Insert, new { team = teamSpaceId.Value, line });
-    }
-
-    /// <summary>The async twin of <see cref="Record"/>: the same row, through the ADO.NET asynchronous API (Dapper.AOT does not take a command definition with a token).</summary>
+    /// <summary>Adds the row through the ADO.NET asynchronous API (Dapper.AOT does not take a command definition with a token).</summary>
     public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -49,7 +40,6 @@ public sealed class SqliteSetupJournal : ISetupJournalGateway
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    // Typed: Dapper.AOT does not see the JSON source generator's types, and would leave an untyped value to reflection.
     private string LineOf(SetupAuthor author, TeamSetup setup)
     {
         ArgumentNullException.ThrowIfNull(author);

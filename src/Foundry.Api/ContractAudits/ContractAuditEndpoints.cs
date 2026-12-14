@@ -28,7 +28,7 @@ internal static partial class ContractAuditEndpoints
         audits.MapPost("", async (HttpContext context, CallerTeamSpace caller, AuditContractsUseCase audit, IHostApplicationLifetime lifetime) =>
             AuditOverviewView.Of(await audit.AuditAsync(caller.Of(context), lifetime.ApplicationStopping)));
         audits.MapGet("/rules", (HttpContext context, CallerTeamSpace caller, ListAuditRulesUseCase rules) =>
-            rules.List(caller.Of(context)));
+            rules.ListAsync(caller.Of(context), context.RequestAborted));
         audits.MapGet("/findings", async (string? contract, HttpContext context, CallerTeamSpace caller, RetrieveContractAuditUseCase retrieve) =>
             ContractAuditView.Of(await retrieve.RetrieveAsync(caller.Of(context), contract ?? "null", context.RequestAborted)));
         audits.MapGet("/sarif", async (string? contract, HttpContext context, CallerTeamSpace caller, RetrieveContractAuditUseCase retrieve) =>

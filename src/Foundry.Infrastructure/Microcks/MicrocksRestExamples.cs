@@ -33,25 +33,11 @@ public sealed class MicrocksRestExamples : IMicrocksExamplesGateway
         reads = new MicrocksReads(microcks, timeout, serviceAccount);
     }
 
-    public IReadOnlyList<ApiVersion> VersionsOf(ApiName api) => VersionsIn(RestServices(), api);
-
     public async ValueTask<IReadOnlyList<ApiVersion>> VersionsOfAsync(ApiName api, CancellationToken cancellationToken) =>
         VersionsIn(await RestServicesAsync(cancellationToken).ConfigureAwait(false), api);
 
     private static IReadOnlyList<ApiVersion> VersionsIn(List<JsonTree> services, ApiName api) =>
         [.. services.Where(service => service.Path("name").AsText() == api.Value).Select(service => new ApiVersion(service.Path("version").AsText())).Distinct()];
-
-    public MicrocksExamples ExamplesOf(ApiIdentity api)
-    {
-        var held = reads.GetOrNone(ServicePath(api));
-        if (ServiceIdentifier(held) is not { } identifier)
-        {
-            return MicrocksExamples.None;
-        }
-
-        List<ReviewItemKey> imported = [.. Imported(held!)];
-        return new MicrocksExamples([.. imported], [.. TestsOf(identifier, imported)]);
-    }
 
     public async ValueTask<MicrocksExamples> ExamplesOfAsync(ApiIdentity api, CancellationToken cancellationToken)
     {
@@ -86,21 +72,6 @@ public sealed class MicrocksRestExamples : IMicrocksExamplesGateway
         pair.Path("name").AsText(string.Empty) is { Length: > 0 } name ? name : pair.Path("request").Path("name").AsText(string.Empty);
 
     /// <summary>The finished tests of a service, the most recent first, until each imported example has one or the pages end.</summary>
-    private List<MicrocksTestRun> TestsOf(string id, List<ReviewItemKey> imported)
-    {
-        var runs = new List<MicrocksTestRun>();
-        var waiting = imported.ToHashSet();
-        for (var number = 0; number < MostTestPages; number++)
-        {
-            if (Last(runs, waiting, reads.Get(TestsPath(id, number)).Elements().ToList()))
-            {
-                break;
-            }
-        }
-
-        return runs;
-    }
-
     private async Task<List<MicrocksTestRun>> TestsOfAsync(string id, List<ReviewItemKey> imported, CancellationToken cancellationToken)
     {
         var runs = new List<MicrocksTestRun>();
@@ -143,20 +114,6 @@ public sealed class MicrocksRestExamples : IMicrocksExamplesGateway
                 .Select(step => new ExampleReplay(Key(operation.Path("operationName").AsText(), step.Path("requestName").AsText()),
                     TestOutcomes.Of(step.Path("success").AsBoolean(false))))),
         ]);
-    }
-
-    private List<JsonTree> RestServices()
-    {
-        var all = new List<JsonTree>();
-        var page = reads.Get(ServicesPath(0)).Elements().ToList();
-        for (var number = 1; page.Count == PageSize; number++)
-        {
-            all.AddRange(page);
-            page = [.. reads.Get(ServicesPath(number)).Elements()];
-        }
-
-        all.AddRange(page);
-        return [.. all.Where(service => service.Path("type").AsText() == Rest)];
     }
 
     private async Task<List<JsonTree>> RestServicesAsync(CancellationToken cancellationToken)
