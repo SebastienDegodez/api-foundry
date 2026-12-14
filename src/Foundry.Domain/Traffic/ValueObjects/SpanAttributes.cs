@@ -29,6 +29,7 @@ public sealed class SpanAttributes : IEquatable<SpanAttributes>
     private const string RequestHeader = "http.request.header.";
     private const string ResponseHeader = "http.response.header.";
     private const string Host = "server.address";
+    private const string CallerHeader = "foundry-caller";
 
     private readonly Dictionary<string, string> attributes;
 
@@ -47,9 +48,26 @@ public sealed class SpanAttributes : IEquatable<SpanAttributes>
     internal StatusCode? Status() =>
         Value(StatusAttribute) is { } status && IsStatusCode(status) ? new StatusCode(int.Parse(status, CultureInfo.InvariantCulture)) : null;
 
-    /// <summary>Where its exchange comes from: the flow its <c>service.name</c> and <c>server.address</c> name, and its trace (E2.4, E2.9).</summary>
-    internal ExchangeOrigin Origin() =>
-        ExchangeOrigin.Spanned(Flow.Observed(Value(Service), Value(Host)), Value(Trace) is { } trace ? TraceId.Read(trace) : null);
+    /// <summary>
+    /// Where its exchange comes from: the flow its <c>service.name</c> and <c>server.address</c> name, its trace and the
+    /// service that called it (E2.4, E2.9, FR-303).
+    /// </summary>
+    internal ExchangeOrigin Origin(ServiceName? caller) =>
+        ExchangeOrigin.Spanned(
+            Flow.Observed(Value(Service), Value(Host)), new SpanTrail(Value(Trace) is { } trace ? TraceId.Read(trace) : null, caller));
+
+    /// <summary>Its <c>service.name</c>, none when blank or too long.</summary>
+    internal ServiceName? ServiceName() => Value(Service) is { } service ? Traffic.ServiceName.Read(service) : null;
+
+    /// <summary>The span itself, as a child span of its trace points to it (FR-303).</summary>
+    internal SpanLink? Link() => SpanLink.Of(Value(Trace), Value(SpanId));
+
+    /// <summary>The parent span of its trace, the client span that sent its call when there is one (FR-303).</summary>
+    internal SpanLink? ParentLink() => SpanLink.Of(Value(Trace), Value(ParentSpanId));
+
+    /// <summary>The service its request header <c>Foundry-Caller</c> declares, any case of the name, none when blank or too long (FR-303).</summary>
+    internal ServiceName? DeclaredCaller() =>
+        Headers(RequestHeader).Values.GetValueOrDefault(CallerHeader) is { } caller ? Traffic.ServiceName.Read(caller) : null;
 
     internal HttpMessage Request(AttributeNames body) => Message(RequestHeader, body);
 

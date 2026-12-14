@@ -124,6 +124,30 @@ export function operationTrafficText(label: Label, traffic: OperationTraffic | n
   return datedText(label, calls, traffic);
 }
 
+// The services seen calling the operation (EP-003-S01, FR-303, NFR-02), as Foundry counted them: one line per service in
+// Foundry's order, « checkout-service · 1 284 appels », then the calls of no named caller, « appelant non identifié · 40
+// appels », or « aucun consommateur vu dans le trafic »; dated « vu le 2026-12-09 à 10:20 », followed by « · ancienne »
+// strictly beyond the threshold. Names and numbers only, never an alert; none before Foundry counted the traffic.
+export type ConsumerLines = { lines: string[]; seen: string; stale: boolean };
+
+function callsLine(label: Label, name: string, calls: number): string {
+  return label(calls === 1 ? 'ui.operations.consumers.calls.one' : 'ui.operations.consumers.calls.many', name, numberText(label, String(calls)));
+}
+
+export function consumerLines(label: Label, traffic: OperationTraffic | null | undefined): ConsumerLines | null {
+  if (!traffic) {
+    return null;
+  }
+  const named = traffic.consumers.map(consumer => callsLine(label, consumer.service, consumer.calls));
+  const lines = traffic.unidentified > 0 ? [...named, callsLine(label, label('ui.operations.consumers.unidentified'), traffic.unidentified)] : named;
+  const seen = label('ui.operations.consumers.seen', ...(dayAndTime(traffic.countedAt) ?? ['', '']));
+  return {
+    lines: lines.length > 0 ? lines : [label('ui.operations.consumers.none')],
+    seen: traffic.stale ? label('ui.operations.stale', seen) : seen,
+    stale: traffic.stale
+  };
+}
+
 // The form of a count of operations: « 0 opération », « 1 opération », « 2 opérations ».
 const PLURAL = ['zero', 'one', 'many'];
 

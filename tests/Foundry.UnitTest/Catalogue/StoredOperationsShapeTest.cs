@@ -38,10 +38,15 @@ public sealed class StoredOperationsShapeTest : IDisposable
     ]);
 
     private static readonly OperationsTraffic Counted = new(new DateTimeOffset(2026, 12, 9, 8, 30, 0, TimeSpan.Zero),
-        [new OperationTraffic("POST /refunds", 1284, [new FieldTraffic("amount", 1102)])]);
+        [new OperationTraffic("POST /refunds", 1284, [new FieldTraffic("amount", 1102)]) { Consumers = [new ConsumerTraffic("checkout-service", 1244)] }]);
 
     /// <summary>The fixture, then the traffic counted of its operations, the last member of the document.</summary>
     private static readonly string WithTraffic = File.ReadAllText(Fixture, Encoding.UTF8)[..^1]
+        + ",\"traffic\":{\"countedAt\":\"2026-12-09T08:30:00+00:00\",\"operations\":[{\"key\":\"POST /refunds\",\"calls\":1284,\"fields\":[{\"name\":\"amount\",\"calls\":1102}],"
+        + "\"consumers\":[{\"service\":\"checkout-service\",\"calls\":1244}]}]}}";
+
+    /// <summary>The same document as a pass wrote it before the callers were counted (FR-303): no consumers.</summary>
+    private static readonly string WithTrafficBeforeConsumers = File.ReadAllText(Fixture, Encoding.UTF8)[..^1]
         + ",\"traffic\":{\"countedAt\":\"2026-12-09T08:30:00+00:00\",\"operations\":[{\"key\":\"POST /refunds\",\"calls\":1284,\"fields\":[{\"name\":\"amount\",\"calls\":1102}]}]}}";
 
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-stored-operations-").FullName;
@@ -88,6 +93,21 @@ public sealed class StoredOperationsShapeTest : IDisposable
 
         var written = File.ReadAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), Encoding.UTF8);
         Assert.Equal(WithTraffic, written);
+    }
+
+    [Fact]
+    public void A_document_written_before_the_callers_were_counted_reads_every_call_as_of_no_named_caller()
+    {
+        var folder = Path.Combine(directory, ".catalogue", "operations");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, FileName("acme-payments")), WithTrafficBeforeConsumers);
+
+        var refunds = new FileApiOperationsStore(directory, skipped.Add).TrafficOf(Payments)?.Of("POST /refunds");
+
+        Assert.Equal([], skipped);
+        Assert.NotNull(refunds);
+        Assert.Equal((0, 1284), (refunds.Consumers.Count, refunds.Unidentified()));
+        Assert.Equal(40, Counted.Operations[0].Unidentified());
     }
 
     [Fact]

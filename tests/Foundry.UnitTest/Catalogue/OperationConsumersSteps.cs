@@ -252,7 +252,7 @@ public sealed partial class OperationConsumersSteps
     [Then(@"^ni (\S+), ni (\S+), ni « ([^»]+) » n'apparaissent dans ce que le portail envoie à Inès, ni dans les comptes gardés$")]
     public void NoValueNorPrivateContextIsShownOrKept(string amount, string iban, string dictionary)
     {
-        Assert.Equal(([amount, iban], [dictionary]), (carried.ToArray(), privateTexts.ToArray()));
+        Assert.Equal([amount, iban, dictionary], [.. carried, .. privateTexts]);
         // The counts as the team space reads them, and as Test design gives them to the catalogue.
         var published = new OperationTrafficOfDesign(foundry.Volume).CountSince(At("2026-12-01", "08:00"));
         Assert.NotEmpty(published);

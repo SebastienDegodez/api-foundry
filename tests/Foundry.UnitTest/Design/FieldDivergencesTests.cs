@@ -127,12 +127,12 @@ public sealed class FieldDivergencesTests
             new ObservedCall(
                 new ObservedRequest(new CallTarget("POST", "/baskets"), new ObservedInput(string.Empty, null)),
                 new ObservedResponse(status, null)),
-            new CallTrail(null, []));
+            new CallTrail(new CallOrigin(null, null), []));
 
     private static ComparedCall Post(string body) =>
         new(
             new ObservedCall(
                 new ObservedRequest(new CallTarget("POST", "/orders"), new ObservedInput(string.Empty, new ObservedBody(body, Json))),
                 new ObservedResponse("201", new ObservedBody(Answer, Json))),
-            new CallTrail(null, []));
+            new CallTrail(new CallOrigin(null, null), []));
 }

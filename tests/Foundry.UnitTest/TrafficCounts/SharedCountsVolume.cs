@@ -96,6 +96,9 @@ internal sealed class SharedCountsVolume : IReplicaTrafficCountsRepository, ISum
         public void Divergence(OperationKey operation, DivergenceKey divergence, CallCount calls) =>
             counts.Add(KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedDivergence(operation, divergence), calls));
 
+        public void Caller(OperationKey operation, CallerName caller, CallCount calls) =>
+            counts.Add(KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedCaller(operation, caller), calls));
+
         public KeyValuePair<ApiHour, ApiTrafficCounts> Entry() => KeyValuePair.Create(hour, ApiTrafficCounts.Of(counts));
     }
 }

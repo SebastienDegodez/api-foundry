@@ -35,7 +35,11 @@ public sealed record OperationTrafficViewModel(
     {
         var counted = CatalogueVerification.Of(countedAt, now);
         return new(traffic.IsObserved(), traffic.Calls, countedAt, counted.Age.GetValueOrDefault(), counted.IsStaleUnder(threshold),
-            [.. traffic.Fields.Select(field => new FieldTrafficViewModel(field.Name, field.Calls))]);
+            [.. traffic.Fields.Select(field => new FieldTrafficViewModel(field.Name, field.Calls))])
+        {
+            Consumers = [.. traffic.Consumers.Select(consumer => new ConsumerTrafficViewModel(consumer.Service, consumer.Calls))],
+            Unidentified = traffic.Unidentified(),
+        };
     }
 
     /// <summary>

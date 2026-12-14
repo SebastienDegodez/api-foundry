@@ -2,7 +2,8 @@
 // (docs/portal/maquettes/portal-api.png): on the left, the name of the API and its operations by group, each by its verb in
 // a chip and its path; in the middle, the way back to the catalogue (« Catalogue › api › group »), the operation chosen
 // titled by its verb and path, its traffic counted, dated, and one table of the fields of its request (« Champ », « Type »,
-// « Règle », and « Vu dans le trafic » once the operation was observed, EP-001-S11, never an alert), then its examples
+// « Règle », and « Vu dans le trafic » once the operation was observed, EP-001-S11, never an alert), the services seen
+// calling it in that traffic, dated (EP-003-S01), then its examples
 // reviewed and delivered, each « relu et livré », and apart those the team's rule accepted, « accepté par la règle
 // automatique, non relu » (EP-001-S07), never « vérifié »; on the right, the card of the API with the date of the last pass
 // (« ancienne » once stale) and its operations observed in the traffic counted, then the address of its mock with
@@ -107,6 +108,15 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
                   </table>
                 )}
               </section>
+              {vm.operation.consumers ? (
+                <section className="consumers card" aria-labelledby="consumers-title">
+                  <h4 id="consumers-title">{label('ui.operations.consumers.title')}</h4>
+                  <ul>
+                    {vm.operation.consumers.lines.map(line => <li key={line}>{line}</li>)}
+                  </ul>
+                  <p className={vm.operation.consumers.stale ? 'seen stale' : 'seen'}>{vm.operation.consumers.seen}</p>
+                </section>
+              ) : null}
               <section className="examples card" aria-labelledby="examples-title">
                 <h4 id="examples-title">{label('ui.operations.examples')}</h4>
                 {vm.operation.examples.reviewed.length === 0 ? <p className="no-example">{label('ui.operations.examples.none')}</p> : (

@@ -30,6 +30,9 @@ const labels = {
   'ui.operations.traffic.calls.many': '{0} sur {1} appels',
   'ui.operations.traffic.observed.many': '{0} appels observés',
   'ui.operations.traffic.card.many': '{0} opérations observées sur {1}',
+  'ui.operations.consumers.calls.many': '{0} · {1} appels',
+  'ui.operations.consumers.unidentified': 'appelant non identifié',
+  'ui.operations.consumers.seen': 'vu le {0} à {1}',
   'ui.operations.traffic.dated': '{0} · comptes du {1} · vu il y a {2}',
   'ui.catalogue.age.hours': '{0} h'
 };
@@ -113,7 +116,7 @@ describe('useOperationPageViewModel', () => {
           provenance: 'provenance : dictionnaire', standing: 'relu et livré', by: 'relu par Inès Garnier' }],
         automatic: [{ key: 'remboursement-partiel', name: 'remboursement-partiel', kind: 'nominal', technique: 'technique : Nominal',
           provenance: 'provenance : dictionnaire', standing: 'accepté par la règle automatique, non relu', by: 'livré le ' }] },
-      traffic: null, trafficStale: false, seenColumn: false });
+      traffic: null, trafficStale: false, seenColumn: false, consumers: null });
     act(() => hook.result.current.backToApi());
     await waitFor(() => expect(hook.result.current.chosen).toBeNull());
     expect(hook.result.current.operation).toBeNull();
@@ -126,7 +129,8 @@ describe('useOperationPageViewModel', () => {
     const counted: ApiPage = {
       ...refundsPage,
       traffic: { observed: 12, operations: 14, countedAt, ageMinutes: 120, stale: false },
-      operation: { ...refundsPage.operation!, traffic: { observed: true, calls: 1284, countedAt, ageMinutes: 120, stale: true, fields: [{ name: 'amount', calls: 1102 }] } }
+      operation: { ...refundsPage.operation!, traffic: { observed: true, calls: 1284, countedAt, ageMinutes: 120, stale: true, fields: [{ name: 'amount', calls: 1102 }],
+        consumers: [{ service: 'checkout-service', calls: 1244 }], unidentified: 40 } }
     };
     const hook = setup({ operationPage: async () => counted }, { operation: 'refunds.create' });
     await waitFor(() => expect(hook.result.current.operation).not.toBeNull());
@@ -135,6 +139,9 @@ describe('useOperationPageViewModel', () => {
     const operation = hook.result.current.operation!;
     expect([operation.traffic, operation.trafficStale, operation.seenColumn, operation.rows.map(row => row.seen)])
       .toEqual(['1 284 appels observés · comptes du 2026-12-09 08:30 · vu il y a 2 h · ancienne', true, true, ['1 102 sur 1 284 appels']]);
+    // EP-003-S01: the services seen calling it, then the calls of no named caller, dated.
+    expect(operation.consumers).toEqual({
+      lines: ['checkout-service · 1 244 appels', 'appelant non identifié · 40 appels'], seen: 'vu le 2026-12-09 à 08:30 · ancienne', stale: true });
     hook.unmount();
   });
 

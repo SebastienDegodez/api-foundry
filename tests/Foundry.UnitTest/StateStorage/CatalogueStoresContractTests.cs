@@ -275,6 +275,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
                 KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedField(Refunds, new BodyFieldPlace("request", new FieldPath(["amount"]))), new CallCount(calls)),
                 KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedDivergence(Refunds, new DivergenceKey(
                     new DivergencePlace("request", new DivergenceField(DivergenceLocation.Body, new FieldPath(["note"]))), DivergenceRule.FieldNotDeclared)), new CallCount(1)),
+                KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedCaller(Refunds, new CallerName("checkout-service")), new CallCount(calls)),
             ]))])));
     }
 
@@ -334,6 +335,8 @@ public abstract class CatalogueStoresContractTests : IDisposable
         public void Field(OperationKey operation, BodyFieldPlace field, CallCount calls) => Add(operation + " " + field, calls);
 
         public void Divergence(OperationKey operation, DivergenceKey divergence, CallCount calls) => Add(operation + " " + divergence, calls);
+
+        public void Caller(OperationKey operation, CallerName caller, CallCount calls) => Add(operation + " called by " + caller.Value, calls);
 
         private void Add(string counted, CallCount calls) => lines.Add(hour + " " + counted + " " + calls.Value.ToString(CultureInfo.InvariantCulture));
     }

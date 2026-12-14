@@ -23,6 +23,9 @@ public sealed record Exchange(ExchangeOrigin Origin, HttpCall Call)
     /// <summary>The trace of the span it was read from, none for a HAR call (E2.9).</summary>
     public TraceId? Trace => Origin.Trace;
 
+    /// <summary>The service that called it, none when no span nor header names one (FR-303).</summary>
+    public ServiceName? Caller => Origin.Caller;
+
     /// <summary>Whether a person imported it from a HAR file (E2.17).</summary>
     public bool Recorded => Origin.Recorded;
 
