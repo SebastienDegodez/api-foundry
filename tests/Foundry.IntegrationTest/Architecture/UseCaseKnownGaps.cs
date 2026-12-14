@@ -19,7 +19,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.OpenContractCorrectionPullRequestUseCase",
         "Foundry.Application.Proposal.OpenContractUpdatePullRequestUseCase",
         "Foundry.Application.Proposal.OpenPullRequestUseCase",
-        "Foundry.Application.Proposal.OpenTeamFolderPullRequestUseCase",
         "Foundry.Application.Proposal.PreviewContractCorrectionUseCase",
         "Foundry.Application.Proposal.PreviewContractUpdateUseCase",
     ];
