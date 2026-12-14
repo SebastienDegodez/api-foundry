@@ -1,8 +1,9 @@
 # The operations of foundry-api.yaml the host serves, as Microcks names them (VERB /path).
 # ApiContractTest (Foundry.IntegrationTest) tests exactly these: one line more with each new route.
-# Microcks validates an answer only on a status the contract declares (200 here, no refusal): a route whose test host
-# can only refuse, or that answers 201 where the contract says 200, is left out (the four generations, pull-request,
-# items/cancel-acceptance and items/correct).
+# Microcks validates an answer only on a status the contract declares: a route whose test host can only refuse with a
+# status the contract does not declare, or that answers 201 where the contract says 200, is left out (the four generations,
+# pull-request, items/cancel-acceptance and items/correct). A refusal the contract declares (Problem, application/problem+json)
+# is tested through an example of its own.
 GET /api/messages
 GET /api/traffic
 GET /api/traffic/exchanges
@@ -90,3 +91,5 @@ GET /api/admin/ai-usage
 POST /api/proposals/scenarios/check
 POST /api/workflows/scenarios
 POST /api/workflows/arazzo-examples
+# E2.17, §11 Innocuité: the HAR import, through its refusals (a field repeated, more entries than the host reads).
+POST /api/traffic/har
