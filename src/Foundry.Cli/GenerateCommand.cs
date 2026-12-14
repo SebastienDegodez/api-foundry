@@ -17,7 +17,7 @@ namespace Foundry.Cli;
 /// a machine, <c>--report-schema</c> prints its schema (#624). It translates options into use case inputs and holds no
 /// business rule.
 /// </summary>
-internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliEnvironment environment, string workingDirectory, CommandModel model, ArgumentScan scan, string version) : ICommandRun
+internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliEnvironment environment, string workingDirectory, CommandModel model, ArgumentScan scan) : ICommandRun
 {
     private const string DefaultReviewPage = "http://localhost:8080/";
 
@@ -58,7 +58,7 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
         var (exitCode, written) = Deliver(run, report, format, mergeInto, merge);
         if (reportJson is not null)
         {
-            DeliveryFiles.Save(reportJson, JsonReport.Text(JsonReport.Of(run, FoundryBuild.Of(version, techniques), mergeInto, written, merge)));
+            DeliveryFiles.Save(reportJson, JsonReport.Text(JsonReport.Of(run, FoundryBuild.Of(environment.Version, techniques), mergeInto, written, merge)));
         }
         return exitCode;
     }

@@ -16,9 +16,8 @@ internal enum OptionKind
 /// </summary>
 internal sealed class OptionModel
 {
-    public OptionModel(string[] names, string? parameter, string descriptionKey, OptionKind kind, bool required, string[]? choices = null, bool repeatable = false, bool alone = false)
+    public OptionModel(string[] names, string? parameter, string descriptionKey, OptionKind kind, bool required, string[]? choices = null, bool repeatable = false)
     {
-        Alone = alone;
         Choices = choices;
         Repeatable = repeatable;
         Names = names;
@@ -48,7 +47,7 @@ internal sealed class OptionModel
     public string[]? Choices { get; }
 
     /// <summary>Whether the flag answers on its own, as the help does: the command's required options are then not asked for.</summary>
-    public bool Alone { get; }
+    public bool Alone { get; init; }
 
     /// <summary>Whether the option may be given several times, each time one more value.</summary>
     public bool Repeatable { get; }
@@ -116,6 +115,7 @@ internal sealed class CommandNode
 internal sealed class CommandModel
 {
     private const string Instance = "<url>";
+    private const string FileParameter = "<file>";
 
     public CommandModel()
     {
@@ -126,10 +126,10 @@ internal sealed class CommandModel
         Root = new CommandNode("foundry", null, "usage.description", root, []);
 
         Contract = Text(["--contract"], "<source>", "option.contract", required: true);
-        Sarif = Text(["--sarif"], "<file>", "option.sarif");
+        Sarif = Text(["--sarif"], FileParameter, "option.sarif");
         MicrocksUrl = Text(["--microcks-url"], Instance, "option.microcks-url");
         MicrocksClientId = Text(["--microcks-client-id"], "<id>", "option.microcks-client-id");
-        MicrocksClientSecretFile = Text(["--microcks-client-secret-file"], "<file>", "option.microcks-client-secret-file");
+        MicrocksClientSecretFile = Text(["--microcks-client-secret-file"], FileParameter, "option.microcks-client-secret-file");
         MicrocksTokenUrl = Text(["--microcks-token-url"], Instance, "option.microcks-token-url");
         AuditLanguage = Text(["--language", "--lang"], "fr|en", "option.language");
 
@@ -144,16 +144,16 @@ internal sealed class CommandModel
         Path = Text(["--path"], "<path>", "option.path", required: true);
         Value = Text(["--value"], "<json>", "option.value", required: true);
         Reason = Text(["--reason"], "<text>", "option.reason", required: true);
-        Output = Text(["--output"], "<file>", "option.output");
+        Output = Text(["--output"], FileParameter, "option.output");
         Title = Text(["--title"], "<text>", "option.title");
-        BodyFile = Text(["--body-file"], "<file>", "option.body-file");
+        BodyFile = Text(["--body-file"], FileParameter, "option.body-file");
         OutputDirectory = Text(["--output-directory"], "<directory>", "option.output-directory");
         Out = new OptionModel(["--out"], "files|zip", "option.out", OptionKind.Text, false, choices: ["files", "zip"]);
         TeamSpace = Text(["--team-space"], "<folder>", "option.team-space");
         Technique = new OptionModel(["--technique"], "<code>", "option.technique", OptionKind.Text, false, repeatable: true);
-        MergeInto = Text(["--merge-into"], "<file>", "option.merge-into");
-        ReportJson = Text(["--report-json"], "<file>", "option.report-json");
-        ReportSchema = new OptionModel(["--report-schema"], null, "option.report-schema", OptionKind.Flag, false, alone: true);
+        MergeInto = Text(["--merge-into"], FileParameter, "option.merge-into");
+        ReportJson = Text(["--report-json"], FileParameter, "option.report-json");
+        ReportSchema = new OptionModel(["--report-schema"], null, "option.report-schema", OptionKind.Flag, false) { Alone = true };
         ReviewPageUrl = Text(["--review-page-url"], Instance, "option.review-page-url");
         Generate = Add("generate", Root, "usage.description", [Contract, Out, OutputDirectory, MergeInto, ReportJson, ReportSchema, TeamSpace, Technique, AuditLanguage, ReviewPageUrl, MicrocksClientId, MicrocksClientSecretFile, MicrocksTokenUrl, MicrocksUrl]);
         Review = Add("review", Root, "foundry.review.usage.description", []);
@@ -167,13 +167,13 @@ internal sealed class CommandModel
         Preview = Add("preview", Review, "foundry.review.preview.usage.description", review);
         Audit = Add("audit", Root, "usage.description", [Contract, AuditLanguage, MicrocksClientId, MicrocksClientSecretFile, MicrocksTokenUrl, MicrocksUrl, Sarif]);
 
-        Har = Text(["--har"], "<file>", "option.har", required: true);
+        Har = Text(["--har"], FileParameter, "option.har", required: true);
         Traffic = Add("traffic", Root, "foundry.traffic.usage.description", [Har, .. instance]);
         Api = Text(["--api"], "<name>:<version>", "option.api");
         Divergences = Add("divergences", Root, "foundry.divergences.usage.description", [Api, .. instance]);
-        WorkflowContract = Text(["--contract"], "<file>", "option.workflow-contract", required: true);
+        WorkflowContract = Text(["--contract"], FileParameter, "option.workflow-contract", required: true);
         FromTraffic = new OptionModel(["--from-traffic"], null, "option.from-traffic", OptionKind.Flag, false);
-        Arazzo = Text(["--arazzo"], "<file>", "option.arazzo");
+        Arazzo = Text(["--arazzo"], FileParameter, "option.arazzo");
         Header = Text(["--header"], "<name>", "option.header");
         Workflows = Add("workflows", Root, "foundry.workflows.usage.description", [WorkflowContract, FromTraffic, Arazzo, Header, OutputDirectory, .. instance]);
         CorrectionContract = Text(["--contract"], "<key>", "option.audited-contract", required: true);
