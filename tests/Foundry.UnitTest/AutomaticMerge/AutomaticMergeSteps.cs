@@ -367,6 +367,9 @@ public sealed class AutomaticMergeSteps
 
     private sealed class TeamRepositories(Func<TeamSpaceId, AllowedRepositories> of) : ITeamRepositoriesGateway
     {
+        public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Repositories(teamSpaceId));
+
         public AllowedRepositories Repositories(TeamSpaceId teamSpaceId) => of(teamSpaceId);
     }
 

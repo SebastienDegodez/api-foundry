@@ -158,6 +158,9 @@ public sealed class AuditContractUseCaseTests
 
     private sealed class GitSource : ITeamContractSourcesGateway
     {
+        public ValueTask<global::Foundry.Domain.SharedKernel.PrimarySource> PrimarySourceAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(PrimarySource(teamSpaceId));
+
         public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.PrimarySource.Git;
     }
 }

@@ -464,6 +464,9 @@ public sealed class ContractCorrectionSteps
     /// <summary>Every team holds its repository as the primary source.</summary>
     private sealed class GitIsPrimary : ITeamContractSourcesGateway
     {
+        public ValueTask<global::Foundry.Domain.SharedKernel.PrimarySource> PrimarySourceAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(PrimarySource(teamSpaceId));
+
         public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.PrimarySource.Git;
     }
 

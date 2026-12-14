@@ -53,6 +53,9 @@ public sealed class TeamContextReadingTests
 
     private sealed class Choices(AiProvider? provider) : ITeamAiChoicesGateway
     {
+        public ValueTask<AiProvider?> AiProviderOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(AiProviderOf(teamSpaceId));
+
         public AiProvider? AiProviderOf(TeamSpaceId teamSpaceId) => provider;
     }
 

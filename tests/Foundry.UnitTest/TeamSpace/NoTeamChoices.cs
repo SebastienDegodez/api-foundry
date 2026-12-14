@@ -25,5 +25,8 @@ public sealed class NoTeamTrafficMappings : ITeamTrafficMappingsGateway
 /// <summary>No AI choice anywhere: a team space that allows no AI.</summary>
 public sealed class NoTeamAiChoices : ITeamAiChoicesGateway
 {
+    public ValueTask<AiProvider?> AiProviderOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(AiProviderOf(teamSpaceId));
+
     public AiProvider? AiProviderOf(TeamSpaceId teamSpaceId) => null;
 }

@@ -130,6 +130,26 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
         }
     }
 
+    /// <summary>The async twin of <see cref="AiProviderOf"/>: the same provider, the configuration read without blocking.</summary>
+    public async ValueTask<AiProvider?> AiProviderOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        if (OwnConfiguration(teamSpaceId, file) is not { } own)
+        {
+            return null;
+        }
+
+        try
+        {
+            return AiProvider.Named(Text(await TeamYaml.ReadFirstDocumentAsync(own, cancellationToken), "ai"));
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>The names of its dictionaries, in file-name order; none without a <c>dictionaries</c> folder.</summary>
     public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId)
     {
@@ -415,7 +435,25 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
             return AllowedRepositories.None();
         }
 
-        var byForge = TeamYaml.ReadFirstDocument(own).Field("repositories");
+        return RepositoriesOf(TeamYaml.ReadFirstDocument(own));
+    }
+
+    /// <summary>The async twin of <see cref="Repositories"/>: the same repositories, the configuration read without blocking.</summary>
+    public async ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        if (OwnConfiguration(teamSpaceId, file) is not { } own)
+        {
+            return AllowedRepositories.None();
+        }
+
+        return RepositoriesOf(await TeamYaml.ReadFirstDocumentAsync(own, cancellationToken));
+    }
+
+    private static AllowedRepositories RepositoriesOf(YamlNode? document)
+    {
+        var byForge = document.Field("repositories");
         return new AllowedRepositories(
             new[] { Forge.GitHub, Forge.AzureDevOps }.SelectMany(forge => Texts(byForge.Field(forge.Identifier))
                 .Select(name => RepositoryOf(forge, name)).OfType<RepositoryName>()));
@@ -462,7 +500,25 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
             return Foundry.Domain.SharedKernel.PrimarySource.Git;
         }
 
-        var primary = TeamYaml.ReadFirstDocument(own).Field("sources").Field("primary");
+        return PrimarySourceOf(TeamYaml.ReadFirstDocument(own));
+    }
+
+    /// <summary>The async twin of <see cref="PrimarySource"/>: the same source, the configuration read without blocking.</summary>
+    public async ValueTask<Foundry.Domain.SharedKernel.PrimarySource> PrimarySourceAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        if (OwnConfiguration(teamSpaceId, file) is not { } own)
+        {
+            return Foundry.Domain.SharedKernel.PrimarySource.Git;
+        }
+
+        return PrimarySourceOf(await TeamYaml.ReadFirstDocumentAsync(own, cancellationToken));
+    }
+
+    private static PrimarySource PrimarySourceOf(YamlNode? document)
+    {
+        var primary = document.Field("sources").Field("primary");
         return primary.IsText()
             ? Foundry.Domain.SharedKernel.PrimarySource.Designated(((YamlScalarNode)primary!).Value!)
             : Foundry.Domain.SharedKernel.PrimarySource.Git;

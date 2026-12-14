@@ -489,6 +489,9 @@ public sealed class FlowBindingSteps
     /// <summary>The source each team designates primary in its <c>config.yaml</c>: its repository unless designated.</summary>
     private sealed class Designations(Dictionary<TeamSpaceId, PrimarySource> designations) : ITeamContractSourcesGateway
     {
+        public ValueTask<global::Foundry.Domain.SharedKernel.PrimarySource> PrimarySourceAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(PrimarySource(teamSpaceId));
+
         public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) =>
             designations.GetValueOrDefault(teamSpaceId) ?? Foundry.Domain.SharedKernel.PrimarySource.Git;
     }
