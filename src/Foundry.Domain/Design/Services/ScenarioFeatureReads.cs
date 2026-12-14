@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Design;
 
 /// <summary>
@@ -38,5 +40,5 @@ public static class ScenarioFeatureReads
     }
 
     /// <summary>The scenarios read, in file order, and the number of files that were not.</summary>
-    public sealed record FeatureScenarios(IReadOnlyList<Scenario> Scenarios, int Unread);
+    public sealed record FeatureScenarios(ValueList<Scenario> Scenarios, int Unread);
 }

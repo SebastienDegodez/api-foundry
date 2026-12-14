@@ -16,7 +16,7 @@ public sealed class CheckScenarioFileUseCase(IContractReaderGateway contractRead
         var feature = ScenarioFileBounds.Bounded(query.Feature);
         var contract = contractReader.Read(query.Contract);
         var mappings = scenarioSources.Mappings(query.TeamSpaceId);
-        var coverage = ScenarioLinker.Link([.. new[] { feature }.SelectMany(scenarioSources.Read)], mappings, contract.OperationKeys());
+        var coverage = ScenarioLinker.Link([.. scenarioSources.Read(feature)], mappings, contract.OperationKeys());
         var scenarios = coverage.Scenarios().Count;
         return scenarios == 0
             ? throw new ScenarioFileWithoutScenarioException(feature.Path)
