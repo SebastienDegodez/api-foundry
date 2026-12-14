@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposals;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
@@ -61,8 +62,8 @@ internal sealed class CorrectionWiring
 
     public ContractCorrectionPreviewViewModel Preview(string contract) =>
         new PreviewContractCorrectionUseCase(
-            correct,
-            new ContractCompatibilities(sources),
+            new GovernedCorrections(correct),
+            new GovernedCompatibility(new ContractCompatibilities(sources)),
             AdminBindings.DeclaredAndBound(sources),
             new EnglishLanguages(),
             new PlainWording(),
@@ -70,8 +71,8 @@ internal sealed class CorrectionWiring
 
     public OpenContractCorrectionPullRequestUseCase OpenPullRequest(IContractChangeJournal journal) =>
         new(
-            correct,
-            new ContractCompatibilities(sources),
+            new GovernedCorrections(correct),
+            new GovernedCompatibility(new ContractCompatibilities(sources)),
             AdminBindings.DeclaredAndBound(sources),
             new EnglishLanguages(),
             new PlainWording(),
@@ -98,7 +99,7 @@ internal sealed class CorrectionWiring
     {
         public string Title(Language language, string path) => "foundry: correct " + path;
 
-        public string Body(Language language, string author, ContractCorrectionViewModel correction, ContractCompatibilityViewModel compatibility) =>
+        public string Body(Language language, string author, ContractCorrectionDraft correction, ProposedCompatibility compatibility) =>
             correction.Corrected() + " findings corrected for " + author;
     }
 }

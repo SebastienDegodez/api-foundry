@@ -108,15 +108,15 @@ public sealed class ContractCorrectionSteps
             sources,
             sources);
         preview = new PreviewContractCorrectionUseCase(
-            correctContract,
-            new ContractCompatibilities(sources),
+            new GovernedCorrections(correctContract),
+            new GovernedCompatibility(new ContractCompatibilities(sources)),
             AdminBindings.DeclaredAndBound(sources),
             new EnglishLanguages(),
             new PlainWording(),
             new RecordingChecks(this));
         openPullRequest = new OpenContractCorrectionPullRequestUseCase(
-            correctContract,
-            new ContractCompatibilities(sources),
+            new GovernedCorrections(correctContract),
+            new GovernedCompatibility(new ContractCompatibilities(sources)),
             AdminBindings.DeclaredAndBound(sources),
             new EnglishLanguages(),
             new PlainWording(),
@@ -450,7 +450,7 @@ public sealed class ContractCorrectionSteps
         sources.Revise(content, Corrected());
     }
 
-    private FindingCorrectionViewModel CorrectionOf(string citation) =>
+    private CorrectionFinding CorrectionOf(string citation) =>
         Previewed.Corrections.First(correction => correction.Citation == citation);
 
     private List<string> Unchanged() =>
@@ -482,7 +482,7 @@ public sealed class ContractCorrectionSteps
     {
         public string Title(Language language, string path) => "foundry: correct " + path;
 
-        public string Body(Language language, string author, ContractCorrectionViewModel correction, ContractCompatibilityViewModel compatibility) =>
+        public string Body(Language language, string author, ContractCorrectionDraft correction, ProposedCompatibility compatibility) =>
             correction.Corrected() + " findings corrected for " + author;
     }
 

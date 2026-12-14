@@ -128,10 +128,10 @@ public sealed class DivergenceFollowUpSteps : IDisposable
                     new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             sources);
         preview = new PreviewContractUpdateUseCase(
-            update, new ContractCompatibilities(sources), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new PlainWording(), new ScriptedDeliveryChecks());
+            new GovernedUpdates(update), new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new PlainWording(), new ScriptedDeliveryChecks());
         openPullRequest = new OpenContractUpdatePullRequestUseCase(
-            update,
-            new ContractCompatibilities(sources),
+            new GovernedUpdates(update),
+            new GovernedCompatibility(new ContractCompatibilities(sources)),
             AdminBindings.DeclaredAndBound(sources),
             new EnglishLanguages(),
             new PlainWording(),
@@ -329,7 +329,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     {
         Assert.Contains(new EnumExtension(Departed(operation, place), [value.Trim()]), Edits());
         var correction = CorrectionAt(operation, "value-outside-enum");
-        Assert.Equal(FindingCorrectionViewModel.Corrected, correction.Outcome);
+        Assert.Equal(CorrectionFinding.Corrected, correction.Outcome);
         Assert.Equal("diff.classifier v1", correction.Citation);
         Assert.Contains(Previewed.Diff, line => line.Text == "with what its traffic shows");
     }
@@ -615,7 +615,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         Assert.False(string.IsNullOrWhiteSpace(Assert.IsType<DivergenceNotFoundException>(refusal).Divergence));
     }
 
-    private FindingCorrectionViewModel CorrectionAt(string operation, string rule) =>
+    private CorrectionFinding CorrectionAt(string operation, string rule) =>
         Previewed.Corrections.FirstOrDefault(correction => correction.Site == operation.Trim() && correction.Rule == rule)
             ?? throw new Xunit.Sdk.XunitException("no " + rule + " at " + operation + " in " + string.Join(", ", Previewed.Corrections));
 
@@ -652,7 +652,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     {
         public string Title(Language language, string path) => "foundry: update " + path + " to its observed traffic";
 
-        public string Body(Language language, string author, ContractCorrectionViewModel correction, ContractCompatibilityViewModel compatibility) =>
+        public string Body(Language language, string author, ContractCorrectionDraft correction, ProposedCompatibility compatibility) =>
             "Asked for by " + author + ": " + correction.Corrected() + " changes.";
     }
 }

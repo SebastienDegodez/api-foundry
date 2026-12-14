@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 
@@ -13,8 +12,8 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class OpenContractUpdatePullRequestUseCase
 {
-    private readonly IContractUpdates update;
-    private readonly IContractCompatibilities compatibility;
+    private readonly IContractTrafficUpdates update;
+    private readonly IProposedCompatibility compatibility;
     private readonly ITeamRepositoryReads reads;
     private readonly IPullRequestLanguagesGateway languages;
     private readonly IContractUpdateWording wording;
@@ -23,8 +22,8 @@ public sealed class OpenContractUpdatePullRequestUseCase
     private readonly IContractChangeJournal journal;
 
     public OpenContractUpdatePullRequestUseCase(
-        IContractUpdates update,
-        IContractCompatibilities compatibility,
+        IContractTrafficUpdates update,
+        IProposedCompatibility compatibility,
         ITeamRepositoryReads reads,
         IPullRequestLanguagesGateway languages,
         IContractUpdateWording wording,
@@ -47,7 +46,7 @@ public sealed class OpenContractUpdatePullRequestUseCase
             command.TeamSpaceId,
             ContractCorrections.Prepared(
                 command.TeamSpaceId,
-                update.Update(new UpdateContractToTrafficQuery(command.TeamSpaceId, command.Api)),
+                update.Update(command.TeamSpaceId, command.Api),
                 compatibility.Classify,
                 languages.Of,
                 (language, correction, compatibility) => new PullRequestText(

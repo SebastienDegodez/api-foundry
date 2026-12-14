@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 
@@ -14,15 +13,15 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class PreviewContractCorrectionUseCase
 {
-    private readonly IContractCorrections correct;
-    private readonly IContractCompatibilities compatibility;
+    private readonly IContractCorrectionAnswers correct;
+    private readonly IProposedCompatibility compatibility;
     private readonly IPullRequestLanguagesGateway languages;
     private readonly IContractCorrectionWording wording;
     private readonly CorrectionPreviews previews;
 
     public PreviewContractCorrectionUseCase(
-        IContractCorrections correct,
-        IContractCompatibilities compatibility,
+        IContractCorrectionAnswers correct,
+        IProposedCompatibility compatibility,
         ITeamRepositoryReads reads,
         IPullRequestLanguagesGateway languages,
         IContractCorrectionWording wording,
@@ -40,7 +39,7 @@ public sealed class PreviewContractCorrectionUseCase
             query.TeamSpaceId,
             ContractCorrections.Prepared(
                 query.TeamSpaceId,
-                correct.Correct(new CorrectContractQuery(query.TeamSpaceId, query.Contract)),
+                correct.Correct(query.TeamSpaceId, query.Contract),
                 compatibility.Classify,
                 languages.Of,
                 (language, correction, compatibility) => new PullRequestText(

@@ -176,8 +176,10 @@ public static class TrafficDesignServices
         services.TryAddSingleton<IDesignImportedContractTexts, ImportedContractTextsOfDesign>();
         services.TryAddSingleton<PreviewContractUpdateUseCase>();
         services.TryAddSingleton<IContractUpdates, ContractUpdateAnswers>();
+        services.TryAddSingleton<IContractTrafficUpdates, GovernedUpdates>();
+        services.TryAddSingleton<IProposedCompatibility, GovernedCompatibility>();
         services.TryAddSingleton(provider => new OpenContractUpdatePullRequestUseCase(
-            provider.GetRequiredService<IContractUpdates>(), provider.GetRequiredService<IContractCompatibilities>(),
+            provider.GetRequiredService<IContractTrafficUpdates>(), provider.GetRequiredService<IProposedCompatibility>(),
             provider.GetRequiredService<ITeamRepositoryReads>(), provider.GetRequiredService<IPullRequestLanguagesGateway>(),
             provider.GetRequiredService<IContractUpdateWording>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
             provider.GetRequiredService<IDeliveryChecks>(),

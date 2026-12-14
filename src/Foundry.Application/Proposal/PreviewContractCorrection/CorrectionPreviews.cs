@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -48,7 +47,7 @@ internal sealed class CorrectionPreviews(ITeamRepositoryReads reads, IDeliveryCh
             DeliveryVerdict.Of(checks.Check(prepared.Candidate())));
     }
 
-    private bool Deliverable(TeamSpaceId teamSpaceId, ContractCorrectionViewModel correction) =>
+    private bool Deliverable(TeamSpaceId teamSpaceId, ContractCorrectionDraft correction) =>
         correction.Corrected() > 0 && correction.Branch is { } @base
             && reads.SettingsOf(teamSpaceId).Reaches(@base.Repository, () => reads.BoundTo(teamSpaceId));
 
