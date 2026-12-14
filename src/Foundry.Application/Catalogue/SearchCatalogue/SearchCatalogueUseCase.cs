@@ -18,43 +18,53 @@ public sealed class SearchCatalogueUseCase(ICatalogueStoreGateway catalogue, IAp
 {
     private KeptIndex? kept;
 
-    public CatalogueSearchViewModel Handle(SearchCatalogueQuery query)
+    public async Task<CatalogueSearchViewModel> HandleAsync(SearchCatalogueQuery query, CancellationToken cancellationToken)
     {
         var typed = SearchWords.Of(query.Text);
-        var last = catalogue.Read();
+        var last = await catalogue.ReadAsync(cancellationToken);
         if (typed.IsBlank() || last is null)
         {
             return CatalogueSearchViewModel.None;
         }
 
-        var found = IndexOf(last).Find(typed);
+        var found = (await IndexOfAsync(last, cancellationToken)).Find(typed);
         return new([.. found.Shown.Select(ResultOf)], found.Total);
     }
 
     /// <summary>The index kept, while it is that of this pass and still complete; built again otherwise.</summary>
-    private CatalogueIndex IndexOf(InternalCatalogue last)
+    private async Task<CatalogueIndex> IndexOfAsync(InternalCatalogue last, CancellationToken cancellationToken)
     {
         var known = Volatile.Read(ref kept);
-        if (known is not null && known.Pass == last.ProjectedAt && !known.Undescribed.Any(IsDescribed))
+        if (known is not null && known.Pass == last.ProjectedAt && !await AnyDescribedAsync(known.Undescribed, cancellationToken))
         {
             return known.Index;
         }
 
-        var built = Built(last);
+        var built = await BuiltAsync(last, cancellationToken);
         Volatile.Write(ref kept, built);
         return built.Index;
     }
 
-    private KeptIndex Built(InternalCatalogue last)
+    private async Task<KeptIndex> BuiltAsync(InternalCatalogue last, CancellationToken cancellationToken)
     {
-        var apis = last.Entries.Select(entry => (Entry: entry, Described: entry.Proposal is null ? operations.Read(entry.Api.Identity) : null)).ToList();
+        var apis = new List<(CatalogueEntry Entry, CatalogueOperationDescription? Described)>();
+        foreach (var entry in last.Entries)
+        {
+            apis.Add((entry, entry.Proposal is null ? await operations.ReadAsync(entry.Api.Identity, cancellationToken) : null));
+        }
+
         return new KeptIndex(
             last.ProjectedAt,
             CatalogueIndex.Of(apis.Select(api => new SearchableApi(api.Entry, [.. (api.Described?.Operations ?? []).Select(SearchableOf)]))),
             [.. apis.Where(api => api.Entry.Proposal is null && api.Described is null).Select(api => api.Entry.Api.Identity)]);
     }
 
-    private bool IsDescribed(ApiIdentity api) => operations.Read(api) is not null;
+    /// <summary>Whether one of these APIs has its operations described by now, that is, a pass described them after the index was built.</summary>
+    private async Task<bool> AnyDescribedAsync(IReadOnlyList<ApiIdentity> undescribed, CancellationToken cancellationToken)
+    {
+        return await undescribed.ToAsyncEnumerable().AnyAsync(
+            async (api, token) => await operations.ReadAsync(api, token) is not null, cancellationToken);
+    }
 
     private static SearchableOperation SearchableOf(CatalogueOperation operation) =>
         new(operation.Name, [.. operation.Fields.Select(field => field.Name)]);

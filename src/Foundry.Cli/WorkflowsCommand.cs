@@ -14,7 +14,7 @@ internal sealed class WorkflowsCommand(TextWriter output, CliEnvironment environ
 {
     public MessageBundle Messages { get; private set; } = MessageBundle.ForCommandLine(environment.Language(null));
 
-    public int Run(CancellationToken cancellation)
+    public async Task<int> RunAsync(CancellationToken cancellation)
     {
         var language = environment.Language(scan.Value(model.Language));
         Messages = MessageBundle.ForCommandLine(language);
@@ -25,14 +25,14 @@ internal sealed class WorkflowsCommand(TextWriter output, CliEnvironment environ
             throw new UsageRefusedException("usage.workflows");
         }
         using var foundry = FoundryConnection.Of(environment, model, scan, language, files);
-        return fromTraffic ? FromTraffic(foundry) : Examples(foundry, arazzo!);
+        return fromTraffic ? await FromTrafficAsync(foundry, cancellation) : await ExamplesAsync(foundry, arazzo!, cancellation);
     }
 
-    private int FromTraffic(FoundryInstance foundry)
+    private async Task<int> FromTrafficAsync(FoundryInstance foundry, CancellationToken cancellation)
     {
         var contract = scan.Value(model.WorkflowContract)!;
         var header = scan.Value(model.Header);
-        var preview = foundry.TrafficWorkflows(contract, header);
+        var preview = await foundry.TrafficWorkflowsAsync(contract, header, cancellation);
         preview.Path("workflows").Path("workflows").Elements().ToList().ForEach(found => Line(Messages.Text(
             "workflows.workflow",
             found.Path("workflow").Path("workflowId").AsText(),
@@ -51,7 +51,7 @@ internal sealed class WorkflowsCommand(TextWriter output, CliEnvironment environ
             new CheckLines(Messages, output).Print(delivery.Path("checks"));
             if (delivery.Path("checks").Path("deliverable").AsBoolean(false))
             {
-                Write(delivery.Path("file").AsText(), foundry.TrafficWorkflowFile(contract, header, delivery.Path("workflowId").AsText(), delivery.Path("digest").AsText()));
+                Write(delivery.Path("file").AsText(), await foundry.TrafficWorkflowFileAsync(contract, header, delivery.Path("workflowId").AsText(), delivery.Path("digest").AsText(), cancellation));
             }
             else
             {
@@ -62,9 +62,9 @@ internal sealed class WorkflowsCommand(TextWriter output, CliEnvironment environ
         return exitCode;
     }
 
-    private int Examples(FoundryInstance foundry, string arazzo)
+    private async Task<int> ExamplesAsync(FoundryInstance foundry, string arazzo, CancellationToken cancellation)
     {
-        var answer = foundry.ArazzoExamples(scan.Value(model.WorkflowContract)!, arazzo);
+        var answer = await foundry.ArazzoExamplesAsync(scan.Value(model.WorkflowContract)!, arazzo, cancellation);
         answer.Path("examples").Path("workflows").Elements().ToList().ForEach(workflow =>
         {
             Line(Messages.Text("arazzo.workflow", workflow.Path("workflowId").AsText()));

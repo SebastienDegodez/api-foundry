@@ -8,4 +8,6 @@ internal sealed class NoProposedApis : IProposedApisGateway
     public static readonly NoProposedApis Instance = new();
 
     public IReadOnlyList<ProposedApiRecord> Proposed() => [];
+
+    public ValueTask<IReadOnlyList<ProposedApiRecord>> ProposedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Proposed());
 }

@@ -13,13 +13,13 @@ internal sealed class CorrectionCommand(TextWriter output, CliEnvironment enviro
 {
     public MessageBundle Messages { get; private set; } = MessageBundle.ForCommandLine(environment.Language(null));
 
-    public int Run(CancellationToken cancellation)
+    public async Task<int> RunAsync(CancellationToken cancellation)
     {
         var contract = scan.Value(model.CorrectionContract)!;
         var language = environment.Language(scan.Value(model.Language));
         Messages = MessageBundle.ForCommandLine(language);
         using var foundry = FoundryConnection.Of(environment, model, scan, language, files);
-        var preview = foundry.Correction(contract);
+        var preview = await foundry.CorrectionAsync(contract, cancellation);
         Line(Messages.Text("correction.heading", preview.Path("contract").AsText(), preview.Path("apiName").AsText(), preview.Path("apiVersion").AsText(), preview.Path("corrected").AsLong(0), preview.Path("addedLines").AsInt(0), preview.Path("removedLines").AsInt(0)));
         preview.Path("corrections").Elements().ToList().ForEach(correction =>
             Line(Messages.Text("correction.finding", correction.Path("outcome").AsText(), correction.Path("rule").AsText(), correction.Path("site").AsText(), correction.Path("line").AsInt(0))));
@@ -37,7 +37,7 @@ internal sealed class CorrectionCommand(TextWriter output, CliEnvironment enviro
             Line(Messages.Text("correction.next", contract));
             return ExitCode.Valid;
         }
-        var opened = foundry.OpenCorrection(contract, preview.Path("digest").AsText());
+        var opened = await foundry.OpenCorrectionAsync(contract, preview.Path("digest").AsText(), cancellation);
         Line(Messages.Text("pr.opened", opened.Path("address").AsText(), opened.Path("branch").AsText()));
         return ExitCode.Valid;
     }

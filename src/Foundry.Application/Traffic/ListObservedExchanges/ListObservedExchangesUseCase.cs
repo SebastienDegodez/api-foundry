@@ -10,5 +10,6 @@ namespace Foundry.Application.Traffic;
 /// </summary>
 public sealed class ListObservedExchangesUseCase(IObservedTraffic traffic)
 {
-    public IReadOnlyList<ObservedExchange> List(TeamSpaceId teamSpaceId) => traffic.List(teamSpaceId);
+    public async Task<IReadOnlyList<ObservedExchange>> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        await traffic.ListAsync(teamSpaceId, cancellationToken);
 }

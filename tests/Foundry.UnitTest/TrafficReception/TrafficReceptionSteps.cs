@@ -140,9 +140,9 @@ public sealed class TrafficReceptionSteps
             ResponseBody, row.TryGetValue("corps de réponse", out var body) && body.Length > 0 ? body : null))]);
 
     [Then(@"^payments-team voit (-?\d+) échange « (\S+) (\S+) », statut (-?\d+), en-tête de réponse « (\S+): (\S+) », corps de réponse « (.*) »$")]
-    public void PaymentsTeamSeesTheExchange(int count, string method, string path, int status, string header, string value, string body)
+    public async Task PaymentsTeamSeesTheExchange(int count, string method, string path, int status, string header, string value, string body)
     {
-        var exchanges = ExchangesOf(PaymentsTeam);
+        var exchanges = await ExchangesOf(PaymentsTeam);
         Assert.Equal(count, exchanges.Count);
         var exchange = exchanges[0];
         Assert.Equal((method, path, status, value, body),
@@ -150,21 +150,32 @@ public sealed class TrafficReceptionSteps
     }
 
     [Then(@"claims-team ne voit aucun échange")]
-    public void ClaimsTeamSeesNoExchange() => Assert.Empty(ExchangesOf(ClaimsTeam));
+    public async Task ClaimsTeamSeesNoExchange()
+    {
+        Assert.Empty(await ExchangesOf(ClaimsTeam));
+    }
 
     [Then(@"payments-team ne voit aucun échange")]
-    public void PaymentsTeamSeesNoExchange() => Assert.Empty(ExchangesOf(PaymentsTeam));
+    public async Task PaymentsTeamSeesNoExchange()
+    {
+        Assert.Empty(await ExchangesOf(PaymentsTeam));
+    }
 
     [Then(@"^le rapport de réception compte (-?\d+) échanges et (-?\d+) spans ignorés$")]
     public void TheReceptionReportCounts(int exchanges, int ignored) =>
         Assert.Equal((exchanges, ignored), (Report.Exchanges, Report.IgnoredSpans));
 
     [Then(@"^payments-team voit (-?\d+) échanges$")]
-    public void PaymentsTeamSeesExchanges(int count) => Assert.Equal(count, ExchangesOf(PaymentsTeam).Count);
+    public async Task PaymentsTeamSeesExchanges(int count)
+    {
+        Assert.Equal(count, (await ExchangesOf(PaymentsTeam)).Count);
+    }
 
     [Then(@"^(-?\d+) échanges de payments-team ont pour corps de réponse « (.*) »$")]
-    public void ExchangesCarryTheBody(int count, string body) =>
-        Assert.Equal(count, ExchangesOf(PaymentsTeam).Count(exchange => exchange.ResponseBody == body));
+    public async Task ExchangesCarryTheBody(int count, string body)
+    {
+        Assert.Equal(count, (await ExchangesOf(PaymentsTeam)).Count(exchange => exchange.ResponseBody == body));
+    }
 
     [Then(@"^le rapport de réception compte (-?\d+) échange incomplet$")]
     public async Task TheReceptionReportCountsIncomplete(int incomplete)
@@ -336,7 +347,8 @@ public sealed class TrafficReceptionSteps
     private async Task<KeptTraces> KeepAsync() =>
         await keepQueuedTraces.KeepAsync(TestContext.Current.CancellationToken) ?? throw new InvalidOperationException("Nothing queued");
 
-    private IReadOnlyList<ObservedExchange> ExchangesOf(TeamSpaceId teamSpaceId) => listObservedExchanges.List(teamSpaceId);
+    private Task<IReadOnlyList<ObservedExchange>> ExchangesOf(TeamSpaceId teamSpaceId) =>
+        listObservedExchanges.ListAsync(teamSpaceId, TestContext.Current.CancellationToken);
 
     private Task<TrafficReceptionSummaryViewModel> Summary() => summarizeReception.SummarizeAsync(PaymentsTeam, TestContext.Current.CancellationToken).AsTask();
 }

@@ -58,6 +58,38 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
 
     public OperationsTraffic? TrafficOf(ApiIdentity api) => Stored(api)?.Traffic;
 
+    /// <summary>
+    /// The async twin of <see cref="Write"/>: the same document under the same gate of the process, which is awaited rather
+    /// than blocked on, and written with the asynchronous streams.
+    /// </summary>
+    public async Task WriteAsync(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        ArgumentNullException.ThrowIfNull(operations);
+        var file = FileOf(api.Name);
+        Directory.CreateDirectory(folder);
+        var gate = StoreFiles.InProcess(file);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            StoreFiles.RefuseLinks(file);
+            await StoreFiles.ReplaceAsync(file, JsonSerializer.SerializeToUtf8Bytes(
+                new StoredOperations(api.Name.Value, api.Version.Value, operations, traffic), StoredOperationsJson.Default.StoredOperations), cancellationToken);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>The async twin of <see cref="Read"/>: the same document, read without blocking.</summary>
+    public async Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await StoredAsync(api, cancellationToken))?.Operations;
+
+    /// <summary>The async twin of <see cref="TrafficOf"/>: the same counts, read without blocking.</summary>
+    public async Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await StoredAsync(api, cancellationToken))?.Traffic;
+
     /// <summary>The document kept for this version of the API; none when none was kept for this version.</summary>
     private StoredOperations? Stored(ApiIdentity api)
     {
@@ -65,6 +97,17 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
         var file = FileOf(api.Name);
         StoreFiles.RefuseLinks(file);
         return File.Exists(file) && Parsed(file) is { } stored && stored.Name == api.Name.Value && stored.Version == api.Version.Value
+            ? stored
+            : null;
+    }
+
+    /// <summary>The async twin of <see cref="Stored"/>: the same document for this version, read without blocking.</summary>
+    private async Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        var file = FileOf(api.Name);
+        StoreFiles.RefuseLinks(file);
+        return File.Exists(file) && await ParsedAsync(file, cancellationToken) is { } stored && stored.Name == api.Name.Value && stored.Version == api.Version.Value
             ? stored
             : null;
     }
@@ -79,6 +122,24 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
             return JsonSerializer.Deserialize(File.ReadAllBytes(document), StoredOperationsJson.Default.StoredOperations);
         }
         catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
+        {
+            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
+            skipped($"Ignored the unreadable operations {document}: {unreadable.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The async twin of <see cref="Parsed"/>: the same document, read without blocking. A cancellation is not an unreadable
+    /// document: it goes up to the caller.
+    /// </summary>
+    private async Task<StoredOperations?> ParsedAsync(string document, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize(await File.ReadAllBytesAsync(document, cancellationToken), StoredOperationsJson.Default.StoredOperations);
+        }
+        catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable) && unreadable is not OperationCanceledException)
         {
             // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
             skipped($"Ignored the unreadable operations {document}: {unreadable.Message}");

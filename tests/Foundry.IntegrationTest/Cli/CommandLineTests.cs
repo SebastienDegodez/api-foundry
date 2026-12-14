@@ -80,9 +80,9 @@ public sealed class CommandLineTests
 
     [Theory]
     [MemberData(nameof(SourceErrors))]
-    public void A_contract_source_the_CLI_does_not_accept_ends_with_the_usage_code_and_its_reason_only(string usage, string[] arguments, string message)
+    public async Task A_contract_source_the_CLI_does_not_accept_ends_with_the_usage_code_and_its_reason_only(string usage, string[] arguments, string message)
     {
-        var run = CliRun.Of(arguments);
+        var run = await CliRun.Of(arguments);
 
         Assert.True(run.ExitCode == 64, usage + ": " + run.Described);
         Assert.Contains(message, run.Errors, StringComparison.Ordinal);
@@ -92,9 +92,9 @@ public sealed class CommandLineTests
 
     [Theory]
     [MemberData(nameof(UsageErrors))]
-    public void A_command_line_the_CLI_does_not_accept_ends_with_the_usage_code(string usage, string[] arguments, string message)
+    public async Task A_command_line_the_CLI_does_not_accept_ends_with_the_usage_code(string usage, string[] arguments, string message)
     {
-        var run = CliRun.Of(arguments);
+        var run = await CliRun.Of(arguments);
 
         Assert.True(run.ExitCode == 64, usage + ": " + run.Described);
         Assert.Contains(message, run.Errors, StringComparison.Ordinal);
@@ -108,10 +108,10 @@ public sealed class CommandLineTests
     [InlineData("--microcks-url", "not a url")]
     [InlineData("--microcks-url", "HTTP://microcks")]
     [InlineData("--microcks-token-url", "ftp://keycloak/token")]
-    public void An_invalid_address_is_a_usage_error_checked_first(string option, string address)
+    public async Task An_invalid_address_is_a_usage_error_checked_first(string option, string address)
     {
         // Checked before the contract is read and before Microcks is called: no Microcks runs.
-        var run = CliRun.Of("audit", "--contract", "microcks:Order API:1.0", option, address);
+        var run = await CliRun.Of("audit", "--contract", "microcks:Order API:1.0", option, address);
 
         Assert.True(run.ExitCode == 64, run.Described);
         Assert.Equal(option + " needs an absolute http or https address, not: " + address + "\n", run.Errors);
@@ -120,9 +120,9 @@ public sealed class CommandLineTests
     [Theory]
     [InlineData("--contract=--x", "--x")]
     [InlineData("--contract=a=b", "a=b")]
-    public void An_equals_value_that_is_no_option_is_taken_as_it_is(string argument, string path)
+    public async Task An_equals_value_that_is_no_option_is_taken_as_it_is(string argument, string path)
     {
-        var run = CliRun.Of("audit", argument);
+        var run = await CliRun.Of("audit", argument);
 
         Assert.Equal((1, "file not readable or not writable: " + path + "\n"), (run.ExitCode, run.Errors));
     }
@@ -137,9 +137,9 @@ public sealed class CommandLineTests
     [InlineData("--help=false")]
     [InlineData("--help=")]
     [InlineData("-h=true")]
-    public void A_cluster_or_a_flag_with_its_value_asks_for_the_help_and_what_follows_the_flags_is_ignored(string flags)
+    public async Task A_cluster_or_a_flag_with_its_value_asks_for_the_help_and_what_follows_the_flags_is_ignored(string flags)
     {
-        var run = CliRun.Of("audit", flags);
+        var run = await CliRun.Of("audit", flags);
 
         Assert.Equal(0, run.ExitCode);
         Assert.StartsWith("Usage: foundry audit [-hV] --contract=<source>", run.Output, StringComparison.Ordinal);
@@ -149,26 +149,26 @@ public sealed class CommandLineTests
     [InlineData("-Vx")]
     [InlineData("-V=true")]
     [InlineData("--version=")]
-    public void A_cluster_that_asks_only_for_the_version_prints_nothing_for_audit(string flags)
+    public async Task A_cluster_that_asks_only_for_the_version_prints_nothing_for_audit(string flags)
     {
-        var run = CliRun.Of("audit", flags);
+        var run = await CliRun.Of("audit", flags);
 
         Assert.Equal((0, string.Empty), (run.ExitCode, run.Output));
     }
 
     [Fact]
-    public void A_cluster_of_the_root_asks_for_the_root_help()
+    public async Task A_cluster_of_the_root_asks_for_the_root_help()
     {
-        var run = CliRun.Of("-hx");
+        var run = await CliRun.Of("-hx");
 
         Assert.Equal(0, run.ExitCode);
         Assert.StartsWith("Usage: foundry [-hV] [COMMAND]\n", run.Output, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_cluster_that_does_not_start_with_a_flag_is_an_argument_nothing_takes()
+    public async Task A_cluster_that_does_not_start_with_a_flag_is_an_argument_nothing_takes()
     {
-        var run = CliRun.Of("audit", "-xh");
+        var run = await CliRun.Of("audit", "-xh");
 
         Assert.Equal(64, run.ExitCode);
         Assert.StartsWith("Missing required option: '--contract=<source>'\n", run.Errors, StringComparison.Ordinal);
@@ -178,21 +178,21 @@ public sealed class CommandLineTests
     [InlineData("foo", "Unmatched argument at index 0: 'foo'")]
     [InlineData("[diagram]", "Unmatched argument at index 0: '[diagram]'")]
     [InlineData("--colour", "Unknown option: '--colour'")]
-    public void What_nothing_takes_before_the_command_is_told_with_the_usage_of_the_root(string before, string message)
+    public async Task What_nothing_takes_before_the_command_is_told_with_the_usage_of_the_root(string before, string message)
     {
-        var run = CliRun.Of(before, "audit", "--contract", "x");
+        var run = await CliRun.Of(before, "audit", "--contract", "x");
 
         Assert.Equal(64, run.ExitCode);
         Assert.StartsWith(message + "\nUsage: foundry [-hV] [COMMAND]\n", run.Errors, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void An_empty_value_after_an_equals_sign_is_the_empty_string()
+    public async Task An_empty_value_after_an_equals_sign_is_the_empty_string()
     {
-        var empty = CliRun.Of("audit", "--contract=");
-        var language = CliRun.In(CliRun.French, "audit", "--contract=missing.yaml", "--lang=");
-        var report = CliRun.Of("audit", "--contract=missing.yaml", "--sarif=");
-        var address = CliRun.Of("audit", "--contract=microcks:A:1", "--microcks-url=");
+        var empty = await CliRun.Of("audit", "--contract=");
+        var language = await CliRun.In(CliRun.French, "audit", "--contract=missing.yaml", "--lang=");
+        var report = await CliRun.Of("audit", "--contract=missing.yaml", "--sarif=");
+        var address = await CliRun.Of("audit", "--contract=microcks:A:1", "--microcks-url=");
 
         Assert.Equal((1, "file not readable or not writable: \n"), (empty.ExitCode, empty.Errors));
         // --lang= is the empty language, which is English whatever LANG says.
@@ -202,27 +202,27 @@ public sealed class CommandLineTests
     }
 
     [Fact]
-    public void A_path_is_written_with_the_separator_of_the_system()
+    public async Task A_path_is_written_with_the_separator_of_the_system()
     {
         var sarif = Path.Combine(Directory.CreateTempSubdirectory("foundry-path-").FullName, "x.sarif");
         var doubled = sarif.Replace("/x.sarif", "//x.sarif", StringComparison.Ordinal);
 
-        var run = CliRun.Of("audit", "--contract", "reference/payment-api-2.1-audit//payment-api.yaml", "--sarif", doubled);
+        var run = await CliRun.Of("audit", "--contract", "reference/payment-api-2.1-audit//payment-api.yaml", "--sarif", doubled);
 
         Assert.Equal(0, run.ExitCode);
         Assert.EndsWith("Written: " + sarif + "\n", run.Output, StringComparison.Ordinal);
-        Assert.Equal("file not readable or not writable: a/b.yaml\n", CliRun.Of("audit", "--contract", "a//b.yaml").Errors);
-        Assert.Equal("file not readable or not writable: a/b\n", CliRun.Of("audit", "--contract", "a/b/").Errors);
+        Assert.Equal("file not readable or not writable: a/b.yaml\n", (await CliRun.Of("audit", "--contract", "a//b.yaml")).Errors);
+        Assert.Equal("file not readable or not writable: a/b\n", (await CliRun.Of("audit", "--contract", "a/b/")).Errors);
         Directory.Delete(Path.GetDirectoryName(sarif)!, recursive: true);
     }
 
     [Fact]
-    public void A_secret_file_that_is_a_folder_or_cannot_be_opened_is_a_file_error()
+    public async Task A_secret_file_that_is_a_folder_or_cannot_be_opened_is_a_file_error()
     {
         var folder = Directory.CreateTempSubdirectory("foundry-secret-").FullName;
         try
         {
-            var run = CliRun.Of("audit", "--contract", "microcks:A:1", "--microcks-url", "http://localhost:1", "--microcks-client-secret-file", folder + "//");
+            var run = await CliRun.Of("audit", "--contract", "microcks:A:1", "--microcks-url", "http://localhost:1", "--microcks-client-secret-file", folder + "//");
 
             Assert.Equal(1, run.ExitCode);
             Assert.Equal("file not readable or not writable: Cannot read the Microcks client secret file " + folder + "\n", run.Errors);
@@ -234,19 +234,19 @@ public sealed class CommandLineTests
     }
 
     [Fact]
-    public void The_message_of_an_unexpected_argument_exception_has_no_parameter_suffix()
+    public async Task The_message_of_an_unexpected_argument_exception_has_no_parameter_suffix()
     {
-        var run = CliRun.Of("audit", "--contract", "microcks:A:1", "--microcks-url", "http://localhost:1", "--microcks-token-url", "http://keycloak/token", "--microcks-client-secret-file", Path.Combine(CliRun.Workspace, "reference/order-api-1.3-audit/order-api.yaml"));
+        var run = await CliRun.Of("audit", "--contract", "microcks:A:1", "--microcks-url", "http://localhost:1", "--microcks-token-url", "http://keycloak/token", "--microcks-client-secret-file", Path.Combine(CliRun.Workspace, "reference/order-api-1.3-audit/order-api.yaml"));
 
         Assert.StartsWith("generation impossible: System.ArgumentException: The Microcks token endpoint must use https to receive the client secret: http://keycloak/token\n", run.Errors, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void The_help_language_is_the_one_of_LC_ALL_before_LANG_and_an_empty_variable_is_unset()
+    public async Task The_help_language_is_the_one_of_LC_ALL_before_LANG_and_an_empty_variable_is_unset()
     {
-        var all = CliRun.In(new Dictionary<string, string> { ["LC_ALL"] = "fr_FR.UTF-8", ["LANG"] = "en_US.UTF-8" }, "--help");
-        var posix = CliRun.In(new Dictionary<string, string> { ["LC_ALL"] = "C", ["LANG"] = "fr_FR.UTF-8" }, "--help");
-        var empty = CliRun.In(new Dictionary<string, string> { ["LC_ALL"] = string.Empty, ["LANG"] = "fr_FR.UTF-8" }, "--help");
+        var all = await CliRun.In(new Dictionary<string, string> { ["LC_ALL"] = "fr_FR.UTF-8", ["LANG"] = "en_US.UTF-8" }, "--help");
+        var posix = await CliRun.In(new Dictionary<string, string> { ["LC_ALL"] = "C", ["LANG"] = "fr_FR.UTF-8" }, "--help");
+        var empty = await CliRun.In(new Dictionary<string, string> { ["LC_ALL"] = string.Empty, ["LANG"] = "fr_FR.UTF-8" }, "--help");
 
         Assert.Contains("exemples et contrats à jour", all.Output, StringComparison.Ordinal);
         Assert.Contains("examples and contracts kept up to date", posix.Output, StringComparison.Ordinal);
@@ -254,36 +254,36 @@ public sealed class CommandLineTests
     }
 
     [Fact]
-    public void The_address_of_the_environment_is_checked_as_the_option_is()
+    public async Task The_address_of_the_environment_is_checked_as_the_option_is()
     {
-        var run = CliRun.In(new Dictionary<string, string> { ["FOUNDRY_MICROCKS_URL"] = "ftp://microcks" }, "audit", "--contract", "microcks:Order API:1.0");
+        var run = await CliRun.In(new Dictionary<string, string> { ["FOUNDRY_MICROCKS_URL"] = "ftp://microcks" }, "audit", "--contract", "microcks:Order API:1.0");
 
         Assert.True(run.ExitCode == 64, run.Described);
         Assert.Equal("--microcks-url needs an absolute http or https address, not: ftp://microcks\n", run.Errors);
     }
 
     [Fact]
-    public void The_token_address_is_checked_before_the_Microcks_address()
+    public async Task The_token_address_is_checked_before_the_Microcks_address()
     {
-        var run = CliRun.Of("audit", "--contract", "microcks:Order API:1.0", "--microcks-url", "ftp://a", "--microcks-token-url", "ftp://b");
+        var run = await CliRun.Of("audit", "--contract", "microcks:Order API:1.0", "--microcks-url", "ftp://a", "--microcks-token-url", "ftp://b");
 
         Assert.True(run.ExitCode == 64, run.Described);
         Assert.StartsWith("--microcks-token-url", run.Errors, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void The_address_of_Microcks_is_checked_before_the_source_is_read()
+    public async Task The_address_of_Microcks_is_checked_before_the_source_is_read()
     {
-        var run = CliRun.Of("audit", "--contract", "git:a", "--microcks-url", "ftp://a");
+        var run = await CliRun.Of("audit", "--contract", "git:a", "--microcks-url", "ftp://a");
 
         Assert.Equal("--microcks-url needs an absolute http or https address, not: ftp://a\n", run.Errors);
     }
 
     [Fact]
-    public void A_refusal_is_in_French_with_LANG_fr_and_with_the_language_option()
+    public async Task A_refusal_is_in_French_with_LANG_fr_and_with_the_language_option()
     {
-        var byLang = CliRun.In(CliRun.French, "audit", "--contract", "git:a");
-        var byOption = CliRun.Of("audit", "--contract", "git:a", "--lang", "fr");
+        var byLang = await CliRun.In(CliRun.French, "audit", "--contract", "git:a");
+        var byOption = await CliRun.Of("audit", "--contract", "git:a", "--lang", "fr");
 
         Assert.Equal(64, byLang.ExitCode);
         Assert.Contains("source de contrat non prise en charge : git:", byLang.Errors, StringComparison.Ordinal);
@@ -295,9 +295,9 @@ public sealed class CommandLineTests
     [InlineData("Microcks not configured", "microcks:Order API:1.0", "Microcks unavailable")]
     [InlineData("a one-letter drive is a path", "a:x", "file not readable or not writable: a:x")]
     [InlineData("an option-like value is a path", "-x", "file not readable or not writable: -x")]
-    public void A_run_that_cannot_happen_ends_with_code_one(string why, string contract, string message)
+    public async Task A_run_that_cannot_happen_ends_with_code_one(string why, string contract, string message)
     {
-        var run = CliRun.Of("audit", "--contract=" + contract);
+        var run = await CliRun.Of("audit", "--contract=" + contract);
 
         Assert.True(run.ExitCode == 1, why + ": " + run.Described);
         Assert.Equal(message + "\n", run.Errors);
@@ -305,19 +305,19 @@ public sealed class CommandLineTests
     }
 
     [Fact]
-    public void A_Microcks_that_does_not_answer_ends_with_code_one()
+    public async Task A_Microcks_that_does_not_answer_ends_with_code_one()
     {
-        var run = CliRun.Of("audit", "--contract", "microcks:Order API:1.0", "--microcks-url", "http://localhost:1");
+        var run = await CliRun.Of("audit", "--contract", "microcks:Order API:1.0", "--microcks-url", "http://localhost:1");
 
         Assert.Equal(1, run.ExitCode);
         Assert.Equal("Microcks unavailable\n", run.Errors);
     }
 
     [Fact]
-    public void A_secret_file_that_cannot_be_read_is_a_file_error_and_a_secret_over_http_is_refused()
+    public async Task A_secret_file_that_cannot_be_read_is_a_file_error_and_a_secret_over_http_is_refused()
     {
-        var unreadable = CliRun.Of("audit", "--contract", "microcks:Order API:1.0", "--microcks-url", "http://localhost:1", "--microcks-client-secret-file", "no-such-secret");
-        var insecure = CliRun.Of("audit", "--contract", "microcks:Order API:1.0", "--microcks-url", "http://localhost:1", "--microcks-token-url", "http://keycloak/token", "--microcks-client-secret-file", Path.Combine(CliRun.Workspace, "reference/order-api-1.3-audit/order-api.yaml"));
+        var unreadable = await CliRun.Of("audit", "--contract", "microcks:Order API:1.0", "--microcks-url", "http://localhost:1", "--microcks-client-secret-file", "no-such-secret");
+        var insecure = await CliRun.Of("audit", "--contract", "microcks:Order API:1.0", "--microcks-url", "http://localhost:1", "--microcks-token-url", "http://keycloak/token", "--microcks-client-secret-file", Path.Combine(CliRun.Workspace, "reference/order-api-1.3-audit/order-api.yaml"));
 
         Assert.Equal(1, unreadable.ExitCode);
         Assert.Equal("file not readable or not writable: Cannot read the Microcks client secret file no-such-secret\n", unreadable.Errors);
@@ -326,9 +326,9 @@ public sealed class CommandLineTests
     }
 
     [Fact]
-    public void Help_ends_with_zero_and_names_the_options()
+    public async Task Help_ends_with_zero_and_names_the_options()
     {
-        var run = CliRun.Of("audit", "--help");
+        var run = await CliRun.Of("audit", "--help");
 
         Assert.True(run.ExitCode == 0, run.Errors);
         Assert.Contains("--contract", run.Output, StringComparison.Ordinal);
@@ -339,27 +339,27 @@ public sealed class CommandLineTests
     [InlineData("-h")]
     [InlineData("-hV")]
     [InlineData("-Vh")]
-    public void Help_wins_over_the_version_and_over_what_is_missing(string flags)
+    public async Task Help_wins_over_the_version_and_over_what_is_missing(string flags)
     {
-        var run = CliRun.Of("audit", flags);
+        var run = await CliRun.Of("audit", flags);
 
         Assert.Equal(0, run.ExitCode);
         Assert.StartsWith("Usage: foundry audit [-hV] --contract=<source>", run.Output, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void The_help_of_an_option_without_its_value_is_the_error_not_the_help()
+    public async Task The_help_of_an_option_without_its_value_is_the_error_not_the_help()
     {
-        var run = CliRun.Of("audit", "-h", "--contract");
+        var run = await CliRun.Of("audit", "-h", "--contract");
 
         Assert.Equal(64, run.ExitCode);
         Assert.StartsWith("Missing required parameter for option '--contract' (<source>)\n", run.Errors, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void The_root_help_lists_the_commands_there_are()
+    public async Task The_root_help_lists_the_commands_there_are()
     {
-        var run = CliRun.Of("--help");
+        var run = await CliRun.Of("--help");
 
         Assert.True(run.ExitCode == 0, run.Errors);
         Assert.Contains("  audit  ", run.Output, StringComparison.Ordinal);
@@ -369,9 +369,9 @@ public sealed class CommandLineTests
     [Theory]
     [InlineData("--version")]
     [InlineData("-V")]
-    public void The_version_of_the_root_command_is_the_build_s(string flag)
+    public async Task The_version_of_the_root_command_is_the_build_s(string flag)
     {
-        var run = CliRun.Of(flag);
+        var run = await CliRun.Of(flag);
 
         Assert.True(run.ExitCode == 0, run.Errors);
         Assert.False(string.IsNullOrWhiteSpace(run.Output));
@@ -379,22 +379,22 @@ public sealed class CommandLineTests
     }
 
     [Fact]
-    public void A_version_flag_before_the_command_is_the_root_s_and_the_audit_command_has_no_version_text()
+    public async Task A_version_flag_before_the_command_is_the_root_s_and_the_audit_command_has_no_version_text()
     {
-        var root = CliRun.Of("--version", "audit");
-        var audit = CliRun.Of("audit", "--version");
+        var root = await CliRun.Of("--version", "audit");
+        var audit = await CliRun.Of("audit", "--version");
 
-        Assert.Equal(CliRun.Of("--version").Output, root.Output);
+        Assert.Equal((await CliRun.Of("--version")).Output, root.Output);
         Assert.Equal(0, audit.ExitCode);
         Assert.Equal(string.Empty, audit.Output);
     }
 
     [Fact]
-    public void The_language_of_the_usage_help_is_the_one_of_LANG()
+    public async Task The_language_of_the_usage_help_is_the_one_of_LANG()
     {
-        var french = CliRun.In(CliRun.French, "--help");
-        var other = CliRun.In(new Dictionary<string, string> { ["LANG"] = "de_DE.UTF-8" }, "--help");
-        var none = CliRun.In(new Dictionary<string, string>(), "--help");
+        var french = await CliRun.In(CliRun.French, "--help");
+        var other = await CliRun.In(new Dictionary<string, string> { ["LANG"] = "de_DE.UTF-8" }, "--help");
+        var none = await CliRun.In(new Dictionary<string, string>(), "--help");
 
         Assert.Contains("exemples et contrats à jour", french.Output, StringComparison.Ordinal);
         Assert.Contains("examples and contracts kept up to date", other.Output, StringComparison.Ordinal);

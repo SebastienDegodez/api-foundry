@@ -27,9 +27,9 @@ public sealed class ReadCatalogueUseCase
         this.clock = clock;
     }
 
-    public CatalogueViewModel Handle(ReadCatalogueQuery query)
+    public async Task<CatalogueViewModel> HandleAsync(ReadCatalogueQuery query, CancellationToken cancellationToken)
     {
-        var catalogue = store.Read();
+        var catalogue = await store.ReadAsync(cancellationToken);
         var now = clock.GetUtcNow();
         var verification = catalogue?.VerificationAt(now) ?? CatalogueVerification.None;
         return new((catalogue?.Entries ?? CatalogueEntries.None).KeptBy(query.Filter).KeptBy(query.State ?? ContractState.Any).Select(entry => new CatalogueApiViewModel(

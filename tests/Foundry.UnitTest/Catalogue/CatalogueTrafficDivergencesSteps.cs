@@ -134,26 +134,32 @@ public sealed partial class CatalogueTrafficDivergencesSteps
     public void TheCatalogueHolds(string apis) => Catalogue(apis);
 
     [Given(@"^le catalogue (?:d'|de )(.+), et le filtre « avec écarts » choisi sous « Toutes »$")]
-    public void TheCatalogueHoldsUnderTheStateFilter(string apis)
+    public async Task TheCatalogueHoldsUnderTheStateFilter(string apis)
     {
         Catalogue(apis);
         state = ContractState.WithDivergences;
-        opened = Read(CatalogueScope.All);
+        opened = (await Read(CatalogueScope.All));
     }
 
     [When(@"^Karim ouvre le catalogue$")]
     [When(@"^Karim, de \S+, ouvre le catalogue$")]
-    public void KarimOpensTheCatalogue() => opened = Read(CatalogueScope.All);
+    public async Task KarimOpensTheCatalogue()
+    {
+        opened = (await Read(CatalogueScope.All));
+    }
 
     [When(@"^Karim choisit le filtre d'état « avec écarts »(?: sous « Toutes »)?$")]
-    public void KarimChoosesTheStateFilter()
+    public async Task KarimChoosesTheStateFilter()
     {
         state = ContractState.WithDivergences;
-        opened = Read(CatalogueScope.All);
+        opened = (await Read(CatalogueScope.All));
     }
 
     [When(@"^Karim passe sous « Communes »$")]
-    public void KarimMovesToCommon() => opened = Read(CatalogueScope.Common);
+    public async Task KarimMovesToCommon()
+    {
+        opened = (await Read(CatalogueScope.Common));
+    }
 
     /// <summary>
     /// What the card writes, read back as the counts and the age it is written from: « pas de trafic observé », none of
@@ -269,11 +275,11 @@ public sealed partial class CatalogueTrafficDivergencesSteps
     }
 
     /// <summary>A pass of the projection at the moment the Givens set, then the reading at that same moment.</summary>
-    private CatalogueViewModel Read(CatalogueScope scope)
+    private async Task<CatalogueViewModel> Read(CatalogueScope scope)
     {
         clock.Now = moment;
-        project.Handle(new ProjectCatalogueCommand());
-        return read.Handle(new ReadCatalogueQuery(new CatalogueFilter(scope, null), state));
+        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        return (await read.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(scope, null), state), TestContext.Current.CancellationToken));
     }
 
     private CatalogueViewModel Opened() => opened ?? throw new InvalidOperationException("the catalogue has not been opened");

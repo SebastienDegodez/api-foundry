@@ -29,7 +29,7 @@ internal static class CatalogueComposition
         {
             var interval = ProposalPurgeComposition.IntervalOf(configuration, Setting);
             // Resolved once, here, when the projection is on: a missing service stops the start, not the first pass.
-            Action pass = interval > TimeSpan.Zero
+            Func<CancellationToken, Task> pass = interval > TimeSpan.Zero
                 ? PassOf(
                     provider.GetRequiredService<CatalogueProjectionLock>(),
                     provider.GetRequiredService<ProjectCatalogueUseCase>(),
@@ -37,41 +37,55 @@ internal static class CatalogueComposition
                     provider.GetRequiredService<ProjectApiOperationsUseCase>(),
                     provider.GetRequiredService<SumTrafficCountsUseCase>(),
                     provider.GetRequiredService<ReadMicrocksExamplesUseCase>())
-                : () => { };
+                : _ => Task.CompletedTask;
             return new CatalogueProjection(pass, interval, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<CatalogueProjection>>());
         });
         return services;
     }
 
-    private static Action PassOf(CatalogueProjectionLock projection, ProjectCatalogueUseCase project, ProjectApiExamplesUseCase delivered,
+    private static Func<CancellationToken, Task> PassOf(CatalogueProjectionLock projection, ProjectCatalogueUseCase project, ProjectApiExamplesUseCase delivered,
         ProjectApiOperationsUseCase operations, SumTrafficCountsUseCase sum, ReadMicrocksExamplesUseCase examples)
     {
         // A failure of the catalogue (Microcks out of reach) does not keep the counts from being summed, nor the examples read;
         // the operations are kept only after a catalogue pass that succeeded.
         var steps = StepsOf(
-            () =>
+            async stopping =>
             {
-                project.Handle(new ProjectCatalogueCommand());
-                delivered.Handle(new ProjectApiExamplesCommand());
-                operations.Handle(new ProjectApiOperationsCommand());
+                await project.HandleAsync(new ProjectCatalogueCommand(), stopping);
+                await delivered.HandleAsync(new ProjectApiExamplesCommand(), stopping);
+                await operations.HandleAsync(new ProjectApiOperationsCommand(), stopping);
             },
-            () => sum.Handle(new SumTrafficCountsCommand()),
-            () => examples.Handle(new ReadMicrocksExamplesCommand()));
-        return () => projection.Alone(steps);
+            _ =>
+            {
+                // Synchronous while its own leaf is: it holds no await.
+                sum.Handle(new SumTrafficCountsCommand());
+                return Task.CompletedTask;
+            },
+            _ =>
+            {
+                examples.Handle(new ReadMicrocksExamplesCommand());
+                return Task.CompletedTask;
+            });
+        return stopping => projection.AloneAsync(steps, stopping);
     }
 
     /// <summary>
     /// These steps, run one after the other, each whatever the ones before it did; their failures, if any, are thrown at the
-    /// end, together, in their order, as an <see cref="AggregateException"/>, so that none hides another.
+    /// end, together, in their order, as an <see cref="AggregateException"/>, so that none hides another. A stop of the host
+    /// ends the pass at once.
     /// </summary>
-    internal static Action StepsOf(params Action[] steps) => () =>
+    internal static Func<CancellationToken, Task> StepsOf(params Func<CancellationToken, Task>[] steps) => async stopping =>
     {
         var failures = new List<Exception>();
         foreach (var step in steps)
         {
             try
             {
-                step();
+                await step(stopping);
+            }
+            catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException))
             {

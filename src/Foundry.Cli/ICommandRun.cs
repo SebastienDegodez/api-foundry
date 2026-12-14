@@ -9,5 +9,5 @@ internal interface ICommandRun
     MessageBundle Messages { get; }
 
     /// <summary>Runs the command; the token is the Ctrl+C of the person, passed down to every async call of the command.</summary>
-    int Run(CancellationToken cancellation);
+    Task<int> RunAsync(CancellationToken cancellation);
 }

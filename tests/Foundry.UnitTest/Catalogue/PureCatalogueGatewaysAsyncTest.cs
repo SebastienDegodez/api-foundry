@@ -1,0 +1,79 @@
+using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.Design.Published;
+using Foundry.Application.Proposal.Published;
+using Foundry.Application.Shared.Design;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
+
+namespace Foundry.UnitTest.Catalogue;
+
+/// <summary>
+/// The async twins of the adapters that translate a published query read in memory: each answers what its sync member answers,
+/// with nothing awaited.
+/// </summary>
+public sealed class PureCatalogueGatewaysAsyncTest
+{
+    private static readonly ApiIdentity Api = ApiIdentity.Of("acme-payments", "2.3.0");
+
+    [Fact]
+    public async Task Merged_examples_answer_what_the_published_query_answers()
+    {
+        var gateway = new ProposalMergedExamples(new NoMergedExamples());
+
+        Assert.Equal(gateway.Merged(), await gateway.MergedAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Proposed_apis_answer_what_the_published_query_answers()
+    {
+        var gateway = new ProposedApisOfTeamSpaces(new NoProposedApiList());
+
+        Assert.Equal(gateway.Proposed(), await gateway.ProposedAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Counted_divergences_answer_what_the_published_query_answers()
+    {
+        var gateway = new TestDesignTrafficDivergences(new NoDivergenceCounts(), new StalenessThreshold(TimeSpan.FromDays(7)));
+        var pass = new DateTimeOffset(2026, 12, 9, 10, 20, 0, TimeSpan.Zero);
+
+        Assert.Equal(gateway.CountedUntil(pass), await gateway.CountedUntilAsync(pass, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Contract_texts_and_operations_answer_what_the_published_queries_answer()
+    {
+        var gateway = new PublishedContractTexts(new NoImportedContractTexts(), new NoContractOperations());
+        var token = TestContext.Current.CancellationToken;
+
+        Assert.Null(await gateway.TextOfAsync(Api, token));
+        Assert.Null(await gateway.OperationsAsync("openapi: 3.0.3", token));
+    }
+
+    private sealed class NoMergedExamples : IMergedExamples
+    {
+        public IReadOnlyList<MergedExampleFact> Merged() => [];
+    }
+
+    private sealed class NoProposedApiList : IProposedApis
+    {
+        public IReadOnlyList<ProposedApi> Proposed() => [];
+    }
+
+    private sealed class NoDivergenceCounts : IDesignApiDivergenceCounts
+    {
+        public IReadOnlyList<PublishedApiDivergenceCount> CountSince(DateTimeOffset oldestKept) => [];
+    }
+
+    private sealed class NoImportedContractTexts : IDesignImportedContractTexts
+    {
+        public PublishedImportedContractText? TextOf(ApiIdentity api) => null;
+    }
+
+    private sealed class NoContractOperations : IContractOperations
+    {
+        public ContractDescription? Operations(string content) => null;
+    }
+}

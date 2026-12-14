@@ -22,7 +22,7 @@ public sealed class InstanceGoldenTests(SharedInfrastructure infrastructure) : I
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public void The_command_prints_writes_and_exits_as_the_golden_output_says(string name)
+    public async Task The_command_prints_writes_and_exits_as_the_golden_output_says(string name)
     {
         var line = File.ReadAllLines(Path.Combine(FoundryInstanceSimulation.Directory, "cases.txt")).First(candidate => candidate.StartsWith(name + "|", StringComparison.Ordinal)).Split('|', 3);
         var run = Path.Combine(work, name);
@@ -31,7 +31,7 @@ public sealed class InstanceGoldenTests(SharedInfrastructure infrastructure) : I
         var arguments = ShellWords.Split(line[2].Replace("{url}", FoundryInstanceSimulation.Address(infrastructure), StringComparison.Ordinal));
         var variables = line[1] == "fr" ? CliRun.French : CliRun.English;
 
-        var result = CliRun.In(run, variables, arguments);
+        var result = await CliRun.In(run, variables, arguments);
 
         Assert.Equal(File.ReadAllBytes(Path.Combine(FoundryInstanceSimulation.Directory, name + ".txt")), Encoding.UTF8.GetBytes(Described(result, run)));
     }

@@ -16,12 +16,12 @@ public sealed class MicrocksAuditTests(SharedInfrastructure infrastructure) : ID
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-audit-microcks-").FullName;
 
     [Fact]
-    public void The_contract_of_an_imported_API_is_audited_like_a_file_and_the_SARIF_names_its_Microcks_file()
+    public async Task The_contract_of_an_imported_API_is_audited_like_a_file_and_the_SARIF_names_its_Microcks_file()
     {
         Import();
         var sarif = Path.Combine(directory, "microcks.sarif");
 
-        var run = CliRun.Of("audit", "--contract", "microcks:Audit Command API:1.0", "--microcks-url", infrastructure.Microcks.GetHttpEndpoint().ToString(), "--sarif", sarif);
+        var run = await CliRun.Of("audit", "--contract", "microcks:Audit Command API:1.0", "--microcks-url", infrastructure.Microcks.GetHttpEndpoint().ToString(), "--sarif", sarif);
 
         // A contract that declares no 4xx response has an error finding: exit code 2.
         Assert.True(run.ExitCode == 2, run.Described);
@@ -34,24 +34,24 @@ public sealed class MicrocksAuditTests(SharedInfrastructure infrastructure) : ID
     }
 
     [Fact]
-    public void The_address_of_Microcks_comes_from_the_environment_when_the_option_is_not_given()
+    public async Task The_address_of_Microcks_comes_from_the_environment_when_the_option_is_not_given()
     {
         Import();
         var variables = new Dictionary<string, string> { ["LANG"] = "en_US.UTF-8", ["FOUNDRY_MICROCKS_URL"] = infrastructure.Microcks.GetHttpEndpoint().ToString() };
 
-        var run = CliRun.In(variables, "audit", "--contract", "microcks:Audit Command API:1.0");
+        var run = await CliRun.In(variables, "audit", "--contract", "microcks:Audit Command API:1.0");
 
         Assert.True(run.ExitCode == 2, run.Described);
         Assert.StartsWith("Audit Command API 1.0, ruleset foundry v1\n", run.Output, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void An_API_Microcks_does_not_hold_ends_with_exit_code_one_in_the_language_asked()
+    public async Task An_API_Microcks_does_not_hold_ends_with_exit_code_one_in_the_language_asked()
     {
         var url = infrastructure.Microcks.GetHttpEndpoint().ToString();
 
-        var english = CliRun.Of("audit", "--contract", "microcks:No Such API:9.9", "--microcks-url", url);
-        var french = CliRun.In(CliRun.French, "audit", "--contract", "microcks:No Such API:9.9", "--microcks-url", url);
+        var english = await CliRun.Of("audit", "--contract", "microcks:No Such API:9.9", "--microcks-url", url);
+        var french = await CliRun.In(CliRun.French, "audit", "--contract", "microcks:No Such API:9.9", "--microcks-url", url);
 
         Assert.Equal(1, english.ExitCode);
         Assert.Equal("no API No Such API 9.9 imported in Microcks\n", english.Errors);
@@ -71,9 +71,9 @@ public sealed class MicrocksAuditTests(SharedInfrastructure infrastructure) : ID
         var wrong = Path.Combine(directory, "wrong");
         await File.WriteAllTextAsync(wrong, "not-the-secret\n", token);
 
-        var anonymous = CliRun.Of("audit", "--contract", "microcks:Order API:1.3", "--microcks-url", url);
-        var authorised = CliRun.Of("audit", "--contract", "microcks:Order API:1.3", "--microcks-url", url, "--microcks-token-url", tokenUrl, "--microcks-client-secret-file", secret);
-        var mistaken = CliRun.Of("audit", "--contract", "microcks:Order API:1.3", "--microcks-url", url, "--microcks-token-url", tokenUrl, "--microcks-client-secret-file", wrong);
+        var anonymous = await CliRun.Of("audit", "--contract", "microcks:Order API:1.3", "--microcks-url", url);
+        var authorised = await CliRun.Of("audit", "--contract", "microcks:Order API:1.3", "--microcks-url", url, "--microcks-token-url", tokenUrl, "--microcks-client-secret-file", secret);
+        var mistaken = await CliRun.Of("audit", "--contract", "microcks:Order API:1.3", "--microcks-url", url, "--microcks-token-url", tokenUrl, "--microcks-client-secret-file", wrong);
 
         // Microcks refuses a read without a token; with the account it answers, and holds no such API.
         Assert.Equal("Microcks unavailable\n", anonymous.Errors);

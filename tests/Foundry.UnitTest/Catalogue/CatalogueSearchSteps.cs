@@ -86,30 +86,30 @@ public sealed class CatalogueSearchSteps
     }
 
     [Given(@"^le catalogue liste (\S+), de (\S+), en version (\S+)$")]
-    public void TheCatalogueListsAnApiOfATeam(string name, string team, string version)
+    public async Task TheCatalogueListsAnApiOfATeam(string name, string team, string version)
     {
         ImportWithContract(name, version, team);
-        Pass();
+        await Pass();
     }
 
     [Given(@"^(\S+) (\S+) déclare les opérations refunds\.create, refunds\.get et refunds\.cancel, ces deux dernières portant le champ refundId$")]
-    public void AnApiDeclaresTheRefundOperations(string name, string version)
+    public async Task AnApiDeclaresTheRefundOperations(string name, string version)
     {
         ImportWithContract(name, version);
-        Pass();
+        await Pass();
     }
 
     [Given(@"^le catalogue liste (\S+) (\S+), avec ses opérations refunds\.create, refunds\.get et refunds\.cancel, (\S+) (\S+) et (\S+) (\S+)$")]
-    public void TheCatalogueListsThreeApis(string name, string version, string second, string secondVersion, string third, string thirdVersion)
+    public async Task TheCatalogueListsThreeApis(string name, string version, string second, string secondVersion, string third, string thirdVersion)
     {
         ImportWithContract(name, version);
         ImportWithoutContract(second, secondVersion);
         ImportWithoutContract(third, thirdVersion);
-        Pass();
+        await Pass();
     }
 
     [Given(@"^le catalogue liste (\d+) API nommées (\S+)-01 à \S+-(\d+), en version (\S+)$")]
-    public void TheCatalogueListsNumberedApis(int count, string prefix, int last, string version)
+    public async Task TheCatalogueListsNumberedApis(int count, string prefix, int last, string version)
     {
         Assert.Equal(count, last);
         foreach (var number in Enumerable.Range(1, count))
@@ -117,7 +117,7 @@ public sealed class CatalogueSearchSteps
             ImportWithoutContract(prefix + "-" + number.ToString("00", CultureInfo.InvariantCulture), version);
         }
 
-        Pass();
+        await Pass();
     }
 
     /// <summary>The term is in the dictionary of the team alone, in no contract of the catalogue.</summary>
@@ -129,12 +129,12 @@ public sealed class CatalogueSearchSteps
     }
 
     [Given(@"^une passe du catalogue le " + Day + " à " + Time + @" a vu (\S+) (\S+) et Karim a cherché « (.+) »$")]
-    public void APassSawTheApiAndKarimSearched(string day, string time, string name, string version, string text)
+    public async Task APassSawTheApiAndKarimSearched(string day, string time, string name, string version, string text)
     {
         passClock.Now = At(day, time);
         ImportWithContract(name, version);
-        Pass();
-        Search(text);
+        await Pass();
+        await Search(text);
     }
 
     [Given(@"^(\S+) importe dans Microcks le " + Day + " à " + Time + @" (\S+) (\S+), qui ajoute \S+ et retire \S+$")]
@@ -145,22 +145,25 @@ public sealed class CatalogueSearchSteps
     }
 
     [When(@"^la passe suivante du projecteur, le " + Day + " à " + Time + @", voit l'import, sans redémarrage du portail$")]
-    public void TheNextPassSeesTheImport(string day, string time)
+    public async Task TheNextPassSeesTheImport(string day, string time)
     {
         passClock.Now = At(day, time);
-        Pass();
+        await Pass();
     }
 
     [When(@"^Karim cherche « (.+) »$")]
     [When(@"^Karim, de \S+, cherche « (.+) »$")]
-    public void KarimSearches(string text) => Search(text);
+    public async Task KarimSearches(string text)
+    {
+        await Search(text);
+    }
 
     /// <summary>Karim searches again, within the 15 minutes after the import that the search allows (Q3).</summary>
     [When(@"^Karim cherche de nouveau « (.+) » le " + Day + " à " + Time + "$")]
-    public void KarimSearchesAgainAt(string text, string day, string time)
+    public async Task KarimSearchesAgainAt(string text, string day, string time)
     {
         Assert.InRange(At(day, time) - (importedAt ?? throw new InvalidOperationException("no new version was imported")), TimeSpan.Zero, TimeSpan.FromMinutes(15));
-        Search(text);
+        await Search(text);
     }
 
     [Then(@"^le résultat « (\S+) » est marqué comme API, avec son équipe (\S+) et sa version (\S+)$")]
@@ -249,10 +252,10 @@ public sealed class CatalogueSearchSteps
     /// and the term the dictionary of payments-team holds is not in the answer.
     /// </summary>
     [Then(@"^la réponse est la même que pour le terme inexistant « (\S+) », sans rien qui trahisse l'existence du terme$")]
-    public void TheAnswerIsTheSameAsForAnUnknownTerm(string nowhere)
+    public async Task TheAnswerIsTheSameAsForAnUnknownTerm(string nowhere)
     {
         var answered = found;
-        Search(nowhere);
+        await Search(nowhere);
         unknown = found;
         var term = Assert.Single(dictionaries.Values.SelectMany(terms => terms));
         Assert.Equal(JsonSerializer.Serialize(unknown), JsonSerializer.Serialize(answered));
@@ -292,13 +295,16 @@ public sealed class CatalogueSearchSteps
     /// <summary>An API Microcks imported without a contract the projection can describe: a common API, its name alone.</summary>
     private void ImportWithoutContract(string name, string version) => sources.ImportApi(new ImportedApi(ApiIdentity.Of(name, version), [], []));
 
-    private void Pass()
+    private async Task Pass()
     {
-        project.Handle(new ProjectCatalogueCommand());
-        projectOperations.Handle(new ProjectApiOperationsCommand());
+        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await projectOperations.HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
     }
 
-    private void Search(string text) => found = search.Handle(new SearchCatalogueQuery(text));
+    private async Task Search(string text)
+    {
+        found = (await search.HandleAsync(new SearchCatalogueQuery(text), TestContext.Current.CancellationToken));
+    }
 
     /// <summary>The entry of this name in the catalogue the last pass kept.</summary>
     private CatalogueEntry Kept(string name) =>

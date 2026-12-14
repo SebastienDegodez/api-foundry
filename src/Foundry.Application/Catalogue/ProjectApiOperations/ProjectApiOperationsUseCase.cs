@@ -22,34 +22,34 @@ public sealed class ProjectApiOperationsUseCase(
     IApiOperationsStoreGateway operations,
     IOperationTrafficGateway traffic)
 {
-    public void Handle(ProjectApiOperationsCommand command)
+    public async Task HandleAsync(ProjectApiOperationsCommand command, CancellationToken cancellationToken)
     {
-        if (catalogue.Read() is not { } kept)
+        if (await catalogue.ReadAsync(cancellationToken) is not { } kept)
         {
             return;
         }
 
-        var counted = traffic.CountedUntil(kept.ProjectedAt).ToDictionary(observed => observed.Api);
+        var counted = (await traffic.CountedUntilAsync(kept.ProjectedAt, cancellationToken)).ToDictionary(observed => observed.Api);
         foreach (var entry in kept.Entries.Where(entry => entry.Api.HasOpenApiContract()))
         {
-            Describe(entry.Api.Identity, kept.ProjectedAt, counted.GetValueOrDefault(entry.Api.Identity));
+            await DescribeAsync(entry.Api.Identity, kept.ProjectedAt, counted.GetValueOrDefault(entry.Api.Identity), cancellationToken);
         }
     }
 
-    private void Describe(ApiIdentity api, DateTimeOffset pass, ObservedApiTraffic? observed)
+    private async Task DescribeAsync(ApiIdentity api, DateTimeOffset pass, ObservedApiTraffic? observed, CancellationToken cancellationToken)
     {
-        if (TextOf(api) is { } text && contracts.Operations(text.Content) is { } described)
+        if (await TextOfAsync(api, cancellationToken) is { } text && await contracts.OperationsAsync(text.Content, cancellationToken) is { } described)
         {
-            operations.Write(api, described, OperationsTraffic.Of(pass, described, observed));
+            await operations.WriteAsync(api, described, OperationsTraffic.Of(pass, described, observed), cancellationToken);
         }
     }
 
     /// <summary>The text of the contract of the API; none when it cannot be read now.</summary>
-    private ImportedContractText? TextOf(ApiIdentity api)
+    private async Task<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken)
     {
         try
         {
-            return contracts.TextOf(api);
+            return await contracts.TextOfAsync(api, cancellationToken);
         }
         catch (Exception unreadable) when (unreadable is MicrocksUnavailableException or ContractNotReadableException or ContractNotSupportedException)
         // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns

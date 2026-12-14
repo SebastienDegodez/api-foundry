@@ -19,4 +19,8 @@ public sealed class TestDesignOperationTraffic(IDesignOperationTraffic count, St
                 operation.Operation, operation.Calls, [.. operation.Fields.Select(field => new ObservedFieldTraffic(field.Field, field.Calls))])),
         ])),
     ];
+
+    /// <summary>Pure translation of the published query, which answers in the thread of the caller: nothing is awaited here.</summary>
+    public ValueTask<IReadOnlyList<ObservedApiTraffic>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(CountedUntil(pass));
 }

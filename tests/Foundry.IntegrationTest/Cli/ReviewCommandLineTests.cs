@@ -10,9 +10,9 @@ public sealed class ReviewCommandLineTests
     private const string Nowhere = "http://127.0.0.1:9/";
 
     [Fact]
-    public void Every_action_of_the_Review_screen_is_a_command()
+    public async Task Every_action_of_the_Review_screen_is_a_command()
     {
-        var run = CliRun.Of("review", "--help");
+        var run = await CliRun.Of("review", "--help");
 
         Assert.True(run.ExitCode == 0, run.Errors);
         foreach (var command in new[] { "list", "accept", "correct", "reject", "approve", "download", "describe", "preview" })
@@ -22,9 +22,9 @@ public sealed class ReviewCommandLineTests
     }
 
     [Fact]
-    public void A_refusal_is_in_the_persons_language()
+    public async Task A_refusal_is_in_the_persons_language()
     {
-        var run = CliRun.In(CliRun.French, "review", "list", "--proposal", "p-1");
+        var run = await CliRun.In(CliRun.French, "review", "list", "--proposal", "p-1");
 
         Assert.True(run.ExitCode == 64, run.Errors);
         Assert.Contains("l'adresse de Foundry manque", run.Errors, StringComparison.Ordinal);
@@ -44,18 +44,18 @@ public sealed class ReviewCommandLineTests
 
     [Theory]
     [MemberData(nameof(UsageErrors))]
-    public void A_command_line_the_review_does_not_accept_ends_with_the_usage_code(string usage, string[] arguments, string message)
+    public async Task A_command_line_the_review_does_not_accept_ends_with_the_usage_code(string usage, string[] arguments, string message)
     {
-        var run = CliRun.Of(arguments);
+        var run = await CliRun.Of(arguments);
 
         Assert.True(run.ExitCode == 64, usage + ": " + run.Errors);
         Assert.Contains(message, run.Errors, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void The_token_never_travels_over_plain_http_outside_the_loopback()
+    public async Task The_token_never_travels_over_plain_http_outside_the_loopback()
     {
-        var run = CliRun.In(new Dictionary<string, string> { ["FOUNDRY_TOKEN"] = "secret-token", ["FOUNDRY_URL"] = "http://foundry.example.com/" }, "review", "list", "--proposal", "p-1");
+        var run = await CliRun.In(new Dictionary<string, string> { ["FOUNDRY_TOKEN"] = "secret-token", ["FOUNDRY_URL"] = "http://foundry.example.com/" }, "review", "list", "--proposal", "p-1");
 
         Assert.True(run.ExitCode == 64, run.Errors);
         Assert.Contains("--foundry-url needs https to send your token", run.Errors, StringComparison.Ordinal);
@@ -63,9 +63,9 @@ public sealed class ReviewCommandLineTests
     }
 
     [Fact]
-    public void A_Foundry_instance_that_does_not_answer_ends_with_one()
+    public async Task A_Foundry_instance_that_does_not_answer_ends_with_one()
     {
-        var run = CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = Nowhere }, "review", "accept", "--proposal", "p-1", "--item", "1");
+        var run = await CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = Nowhere }, "review", "accept", "--proposal", "p-1", "--item", "1");
 
         Assert.True(run.ExitCode == 1, run.Errors);
         Assert.Contains("Foundry unreachable at http://127.0.0.1:9", run.Errors, StringComparison.Ordinal);
@@ -74,9 +74,9 @@ public sealed class ReviewCommandLineTests
     [Theory]
     [InlineData("FOUNDRY_TOKEN", "a\r\nX-Evil: 1")]
     [InlineData("FOUNDRY_TEAM_SPACE", "t\r\nX-Evil: 2")]
-    public void A_header_value_with_a_control_character_is_refused_without_showing_it(string variable, string value)
+    public async Task A_header_value_with_a_control_character_is_refused_without_showing_it(string variable, string value)
     {
-        var run = CliRun.In(new Dictionary<string, string> { [variable] = value, ["FOUNDRY_URL"] = Nowhere }, "review", "list", "--proposal", "p-1");
+        var run = await CliRun.In(new Dictionary<string, string> { [variable] = value, ["FOUNDRY_URL"] = Nowhere }, "review", "list", "--proposal", "p-1");
 
         Assert.True(run.ExitCode == 1, run.Errors);
         Assert.DoesNotContain("X-Evil", run.Output + run.Errors, StringComparison.Ordinal);
@@ -85,18 +85,18 @@ public sealed class ReviewCommandLineTests
     }
 
     [Fact]
-    public void An_item_number_is_read_with_any_unicode_decimal_digit()
+    public async Task An_item_number_is_read_with_any_unicode_decimal_digit()
     {
-        var run = CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = Nowhere }, "review", "accept", "--proposal", "p-1", "--item", "\uFF12");
+        var run = await CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = Nowhere }, "review", "accept", "--proposal", "p-1", "--item", "\uFF12");
 
         Assert.True(run.ExitCode == 1, run.Errors);
     }
 
     [Fact]
-    public void A_check_the_messages_do_not_know_is_a_generation_impossible_refusal()
+    public async Task A_check_the_messages_do_not_know_is_a_generation_impossible_refusal()
     {
         using var server = new OneAnswer("{\"files\":[],\"changes\":[],\"checks\":[{\"check\":\"unknown\",\"outcome\":\"PASSED\"}]}");
-        var run = CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = server.Address }, "review", "preview", "--proposal", "p-1");
+        var run = await CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = server.Address }, "review", "preview", "--proposal", "p-1");
 
         Assert.True(run.ExitCode == 1, run.Errors);
         Assert.Contains("no message has the key check.unknown", run.Errors, StringComparison.Ordinal);
@@ -120,13 +120,13 @@ public sealed class ReviewCommandLineTests
     public void A_text_that_is_not_an_int_is_refused(string text) => Assert.Null(Foundry.Cli.ArgumentScan.ParseInt(text));
 
     [Fact]
-    public void An_outcome_the_messages_do_not_know_stops_the_workflow_checks()
+    public async Task An_outcome_the_messages_do_not_know_stops_the_workflow_checks()
     {
         var directory = Directory.CreateTempSubdirectory("foundry-workflows-").FullName;
         File.WriteAllText(Path.Combine(directory, "openapi.yaml"), "openapi: 3.0.0");
         using var server = new OneAnswer("{\"workflows\":{\"workflows\":[]},\"deliveries\":[{\"file\":\"w.yaml\",\"checks\":{\"checks\":[{\"check\":\"brand-new\",\"outcome\":\"SKIPPED\"}],\"deliverable\":false}}]}");
 
-        var run = CliRun.In(directory, new Dictionary<string, string> { ["FOUNDRY_URL"] = server.Address }, "workflows", "--contract", "openapi.yaml", "--from-traffic");
+        var run = await CliRun.In(directory, new Dictionary<string, string> { ["FOUNDRY_URL"] = server.Address }, "workflows", "--contract", "openapi.yaml", "--from-traffic");
 
         Assert.Equal(1, run.ExitCode);
         Assert.Equal("Checks before delivery · w.yaml\n", run.Output);
@@ -135,11 +135,11 @@ public sealed class ReviewCommandLineTests
     }
 
     [Fact]
-    public void An_outcome_the_messages_do_not_know_stops_the_correction_checks()
+    public async Task An_outcome_the_messages_do_not_know_stops_the_correction_checks()
     {
         using var server = new OneAnswer("{\"checks\":{\"checks\":[{\"check\":\"brand-new\",\"outcome\":\"SKIPPED\"}],\"deliverable\":false},\"deliverable\":false}");
 
-        var run = CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = server.Address }, "correction", "--contract", "git:a");
+        var run = await CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = server.Address }, "correction", "--contract", "git:a");
 
         Assert.Equal(1, run.ExitCode);
         Assert.EndsWith("Checks before delivery\n", run.Output, StringComparison.Ordinal);

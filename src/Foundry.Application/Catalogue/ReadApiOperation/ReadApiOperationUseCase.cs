@@ -22,12 +22,12 @@ public sealed class ReadApiOperationUseCase(
     Uri? mocks,
     TimeProvider clock)
 {
-    public ApiOperationViewModel Handle(ReadApiOperationQuery query)
+    public async Task<ApiOperationViewModel> HandleAsync(ReadApiOperationQuery query, CancellationToken cancellationToken)
     {
-        var last = catalogue.Read();
+        var last = await catalogue.ReadAsync(cancellationToken);
         var entry = last?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
-        var described = operations.Read(entry.Api.Identity)?.Operations ?? [];
-        var traffic = operations.TrafficOf(entry.Api.Identity);
+        var described = (await operations.ReadAsync(entry.Api.Identity, cancellationToken))?.Operations ?? [];
+        var traffic = await operations.TrafficOfAsync(entry.Api.Identity, cancellationToken);
         var now = clock.GetUtcNow();
         var asked = query.Operation is { } name ? Asked(described, query, name, entry.Examples) : null;
         var verification = last.VerificationAt(now);
