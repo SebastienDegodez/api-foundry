@@ -98,7 +98,7 @@ public sealed class MergeAutomaticallyUseCase
         }, cancellationToken);
     }
 
-    /// <summary>Tries the merge of that proposal again, while it awaits the merges.</summary>
+    /// <summary>Tries the merge of that proposal again, while its merge awaits the forge.</summary>
     public Task HandleAsync(MergeAutomaticallyCommand command, CancellationToken cancellationToken)
     {
         return locks.RunAsync(command.ProposalId, command.TeamSpaceId, async () =>
