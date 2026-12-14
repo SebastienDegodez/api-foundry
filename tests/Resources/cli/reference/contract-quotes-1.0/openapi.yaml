@@ -1,0 +1,57 @@
+openapi: 3.0.3
+info:
+  title: Contract Quotes
+  version: "1.0"
+paths:
+  /contracts/{contractId}:
+    get:
+      parameters:
+        - {name: contractId, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: object, properties: {id: {type: string}}}}}}
+        "404": {description: unknown, content: {application/problem+json: {schema: {type: object, properties: {title: {type: string}}}}}}
+  /ranks/{rank}:
+    get:
+      parameters:
+        - {name: rank, in: path, required: true, schema: {type: integer, minimum: 1, maximum: 99}}
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: object, properties: {rank: {type: integer}}}}}}
+  /holders/{holderId}:
+    get:
+      security: [{bearer: []}]
+      parameters:
+        - {name: holderId, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: object, properties: {name: {type: string}}}}}}
+        "401": {description: no token, content: {application/problem+json: {schema: {type: object, properties: {title: {type: string}}}}}}
+        "404": {description: unknown, content: {application/problem+json: {schema: {type: object, properties: {title: {type: string}}}}}}
+  /contracts/quotes:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contractId, amount]
+              properties:
+                contractId: {type: string, enum: [C-001, C-002, C-003, C-004]}
+                amount: {type: number, minimum: 0, maximum: 10000}
+      responses:
+        "200": {description: quote, content: {application/json: {schema: {type: object, properties: {premium: {type: number}}}}}}
+  /contracts/renewals:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contractId: {type: string}
+      responses:
+        "200": {description: renewed, content: {application/json: {schema: {type: object, properties: {renewed: {type: boolean}}}}}}
+        "404": {description: unknown, content: {application/problem+json: {schema: {type: object, properties: {title: {type: string}}}}}}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer}

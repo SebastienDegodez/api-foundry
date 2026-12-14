@@ -10,10 +10,11 @@ namespace Foundry.Application.Design;
 /// the Cli <c>GenerationPipeline</c> reports on the proposal, with the contract this use case read. The thin plumbing is duplicated from the
 /// <c>Propose*</c> use cases, the decisions stay in <see cref="ExampleGenerations"/>.
 /// </summary>
-public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads reads)
+public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads reads, IApiMetadataWriterGateway metadataWriter, IApiMetadataFolderGateway metadataFolder)
 {
     public async ValueTask<PipelineExamples> GenerateAsync(GenerateExamplesQuery query, CancellationToken cancellationToken)
     {
+        _ = (metadataWriter, metadataFolder);
         var contract = await reads.ReadAsync(query.Contract, cancellationToken);
         var settings = await reads.SettingsAsync(query.TeamSpaceId, cancellationToken);
         var draws = reads.Draws();

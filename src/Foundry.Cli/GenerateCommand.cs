@@ -32,12 +32,13 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
         var format = Enum.Parse<OutputFormat>(scan.Value(model.Out) ?? "files", ignoreCase: true);
         var document = await ContractSources.Of(scan.Value(model.Contract)!, new ContractFiles(workingDirectory), () => new RetrieveImportedContractUseCase(connection.Contracts())).ReadAsync(cancellation);
 
-        var pipeline = new GenerationPipeline(folder, reviewPage);
+        var outputDirectory = Path.GetFullPath(scan.Value(model.OutputDirectory) ?? ".", workingDirectory);
+        var pipeline = new GenerationPipeline(folder, reviewPage, Path.Combine(outputDirectory, ExamplesFileName.Folder));
         var result = await pipeline.RunAsync(document, techniques, cancellation);
         var report = new PipelineReport(Messages, output, errors);
         report.Print(result);
         return result.Export is { } export
-            ? report.Written(new DeliveryFiles(Path.GetFullPath(scan.Value(model.OutputDirectory) ?? ".", workingDirectory)).Write(format, export))
+            ? report.Written(new DeliveryFiles(outputDirectory).Write(format, export))
             : report.NotWritten(result.Verdict);
     }
 

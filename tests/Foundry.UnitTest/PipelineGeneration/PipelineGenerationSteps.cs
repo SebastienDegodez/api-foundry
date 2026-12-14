@@ -14,6 +14,7 @@ using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ApiMetadata;
 using Foundry.Infrastructure.Design;
 using Foundry.UnitTest.ContractAudits;
 using Foundry.UnitTest.DeliveryPreview;
@@ -71,7 +72,7 @@ public sealed partial class PipelineGenerationSteps
             return writer(api, examples);
         });
         var reads = PipelineReads(contractReader, recording);
-        var read = await new GeneratePipelineExamplesUseCase(reads)
+        var read = await new GeneratePipelineExamplesUseCase(reads, new YamlApiMetadataWriter(), new EmptyMetadataFolder())
             .GenerateAsync(new GenerateExamplesQuery(Proposal.Value, TeamSpace, document), TestContext.Current.CancellationToken)
             .SubmittedIn(proposals, TestContext.Current.CancellationToken);
         var result = await PipelineRun.ReportAsync(proposals, gate, new FixedArchiveWriter(), outlines, Proposal.Value, TeamSpace, document, read, TestContext.Current.CancellationToken);

@@ -6,6 +6,7 @@
 // given: bodies that follow their schema, the media type asked by Accept, a dispatch key of its own per example. Scenario
 // names start with their number (S1_…S9_).
 using Foundry.Application.TeamSpace;
+using Foundry.Infrastructure.ApiMetadata;
 using Foundry.Infrastructure.ContractAudits;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
@@ -283,7 +284,7 @@ public sealed class ProposalAcceptedByMicrocksSteps
         var reads = new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             new OpenApiContractReader(), new Writer(writtenInstead), new DigestDrawSource(), AlgorithmCatalog.Of(new NoAlgorithms().Declared()));
         var proposalName = "proposal-" + runs.Count;
-        var read = await new GeneratePipelineExamplesUseCase(reads)
+        var read = await new GeneratePipelineExamplesUseCase(reads, new YamlApiMetadataWriter(), new EmptyMetadataFolder())
             .GenerateAsync(new GenerateExamplesQuery(proposalName, TeamSpace, Contract()), TestContext.Current.CancellationToken)
             .SubmittedIn(proposals, TestContext.Current.CancellationToken);
         return await PipelineRun.ReportAsync(
