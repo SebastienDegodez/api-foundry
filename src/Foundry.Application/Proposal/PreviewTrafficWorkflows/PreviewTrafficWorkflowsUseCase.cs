@@ -13,9 +13,9 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class PreviewTrafficWorkflowsUseCase(ITrafficWorkflowComposition composition, IDeliveryChecks checks)
 {
-    public TrafficWorkflowsPreview Preview(PreviewTrafficWorkflowsQuery query)
+    public async ValueTask<TrafficWorkflowsPreview> PreviewAsync(PreviewTrafficWorkflowsQuery query, CancellationToken cancellationToken)
     {
-        var workflows = composition.Traffic(query.TeamSpaceId, query.Contract, query.Correlation);
+        var workflows = await composition.TrafficAsync(query.TeamSpaceId, query.Contract, query.Correlation, cancellationToken);
         var built = workflows.Workflows.Select(view => view.Workflow).Where(workflow => workflow.Built).ToList();
         var reports = checks.CheckEach([.. built.Select(workflow => new WorkflowDelivery(workflow, query.Contract).Candidate())]);
         return new TrafficWorkflowsPreview(workflows, built.Zip(reports, Delivery).ToValueList());
