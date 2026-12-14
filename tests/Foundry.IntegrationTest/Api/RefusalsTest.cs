@@ -3,7 +3,7 @@ using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Proposal;
 using Foundry.Application.Traffic;

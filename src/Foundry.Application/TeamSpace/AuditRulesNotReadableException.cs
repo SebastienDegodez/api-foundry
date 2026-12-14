@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.TeamSpace;
 
 /// <summary>
 /// Refusal: the team's <c>.foundry/rules/audit.yaml</c> is not the mapping Foundry reads (E1.18): <c>version</c>, a whole
