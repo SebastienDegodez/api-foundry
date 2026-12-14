@@ -1,0 +1,263 @@
+using Foundry.Application.Catalogue;
+using Foundry.Application.Shared.Contract;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.UnitTest.Catalogue;
+
+/// <summary>
+/// The writing of the context of an operation (EP-002-S01) on what the scenarios of operation-context.feature leave open:
+/// the page without date, mock, field or example, each type and rule the page writes, each kind of example, and a text of
+/// the contract that holds runs of backticks or line breaks of any kind. The words are those of <see cref="KeyWording"/>:
+/// each label written as its key and its parameters, so that the test reads which label the page would show, and with what.
+/// </summary>
+public sealed class WriteOperationContextTest
+{
+    private static readonly DescribedRules NoRule = new([], null, null, null, null, null, null, null);
+    private static readonly DescribedType Text = new("string", null, null, null);
+
+    private static readonly ApiOperationViewModel Bare = new(
+        ApiIdentity.Of("ledger-export", "1.0.0"), ApiOwner.Common(), null, null, false, [], new OperationPageViewModel("GET /entries", "GET /entries", null, []));
+
+    [Fact]
+    public void A_page_without_date_mock_field_nor_example_says_so_with_the_words_of_the_page()
+    {
+        Assert.Equal(
+            """
+            # operation.context.title
+
+            operation.context.preamble
+
+            ## operation.context.api
+
+            operation.context.contract
+
+            ```text
+            ledger-export
+            ui.operations.card.line(ui.catalogue.owner.common; 1.0.0)
+            ```
+
+            ## ui.operations.mock
+
+            ui.operations.noMock
+
+            ## operation.context.operation
+
+            operation.context.contract
+
+            ```text
+            GET /entries
+            ```
+
+            ## operation.context.fields
+
+            ui.operations.noField
+
+            ## ui.operations.examples
+
+            ui.operations.examples.none
+
+            """.ReplaceLineEndings("\n"),
+            Write(Bare));
+    }
+
+    [Fact]
+    public void The_page_of_an_API_alone_has_its_card_its_date_stale_and_its_mock_but_no_operation()
+    {
+        var page = Bare with
+        {
+            Owner = ApiOwner.Unknown(),
+            MockAddress = "https://microcks.acme.internal/rest/ledger-export/1.0.0",
+            VerifiedAt = new DateTimeOffset(2026, 11, 2, 10, 0, 0, TimeSpan.FromHours(1)),
+            Stale = true,
+            Operation = null,
+        };
+
+        var context = Write(page);
+
+        Assert.Contains("ui.operations.card.line(ui.catalogue.owner.unknown; 1.0.0)\n", context, StringComparison.Ordinal);
+        Assert.Contains("\nui.operations.stale(ui.operations.verified(operation.context.utc(2026-11-02 09:00)))\n", context, StringComparison.Ordinal);
+        Assert.Contains("```text\nhttps://microcks.acme.internal/rest/ledger-export/1.0.0\n```", context, StringComparison.Ordinal);
+        Assert.DoesNotContain("operation.context.operation", context, StringComparison.Ordinal);
+        Assert.EndsWith("```\n", context, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_operation_names_its_key_when_it_differs_and_its_group_and_the_card_its_teams()
+    {
+        var page = Bare with
+        {
+            Owner = ApiOwner.Of([new TeamSpaceId("payments-team"), new TeamSpaceId("claims-team")]),
+            Operation = new OperationPageViewModel("refunds.create", "POST /refunds", "remboursements", []),
+        };
+
+        var context = Write(page);
+
+        Assert.Contains("ui.operations.card.line(claims-team, payments-team; 1.0.0)", context, StringComparison.Ordinal);
+        Assert.Contains("```text\nrefunds.create\nPOST /refunds\nremboursements\n```", context, StringComparison.Ordinal);
+    }
+
+    public static TheoryData<string, DescribedType, string> Types => new()
+    {
+        { "a kind the page names", new("boolean", null, null, null), "ui.operations.type.boolean" },
+        { "a text", new("string", null, null, null), "ui.operations.type.string" },
+        { "a whole number", new("integer", null, null, null), "ui.operations.type.integer" },
+        { "a number", new("number", null, null, null), "ui.operations.type.number" },
+        { "an object", new("object", null, null, null), "ui.operations.type.object" },
+        { "no kind", new(null, null, null, null), "ui.operations.type.unknown" },
+        { "a kind the page does not name", new("file", null, null, null), "ui.operations.type.unknown" },
+        { "an array of a kind the page names", new("array", "integer", null, null), "ui.operations.type.array.integer" },
+        { "an array of another kind", new("array", "file", null, null), "ui.operations.type.array" },
+        { "an array of no kind", new("array", null, null, null), "ui.operations.type.array" },
+        { "a unit, then a format", new("integer", null, "int64", "centimes"), "ui.operations.type.format(ui.operations.type.unit(ui.operations.type.integer; centimes); int64)" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Types))]
+    public void Each_type_is_written_as_the_page_writes_it(string kind, DescribedType type, string written)
+    {
+        Assert.NotEmpty(kind);
+        Assert.Equal(Line("ui.operations.type", written), Field(new DescribedField("x", "body", type, true, NoRule))[1]);
+    }
+
+    public static TheoryData<string, DescribedRules, string> Rules => new()
+    {
+        { "two bounds included", NoRule with { Minimum = new("1", false), Maximum = new("99999999", false) }, "ui.operations.rule.between(1; 99,999,999)" },
+        { "a lower bound excluded", NoRule with { Minimum = new("0", true), Maximum = new("10", false) }, "ui.operations.rule.above(0) · ui.operations.rule.atMost(10)" },
+        { "an upper bound excluded", NoRule with { Minimum = new("-1234.50", false), Maximum = new("1e3", true) }, "ui.operations.rule.atLeast(-1,234.50) · ui.operations.rule.below(1e3)" },
+        { "values", NoRule with { Values = ["EUR", "USD"] }, "ui.operations.rule.values(EUR, USD)" },
+        { "lengths", NoRule with { MinLength = 2, MaxLength = 1000 }, "ui.operations.rule.length.between(2; 1000)" },
+        { "a least length", NoRule with { MinLength = 3 }, "ui.operations.rule.length.atLeast(3)" },
+        { "a most length", NoRule with { MaxLength = 140 }, "ui.operations.rule.length.atMost(140)" },
+        { "a pattern", NoRule with { Pattern = "^[A-Z]{3}$" }, "ui.operations.rule.pattern(^[A-Z]{3}$)" },
+        { "numbers of items", NoRule with { MinItems = 1, MaxItems = 5 }, "ui.operations.rule.items.between(1; 5)" },
+        { "a least number of items", NoRule with { MinItems = 1 }, "ui.operations.rule.items.atLeast(1)" },
+        { "a most number of items", NoRule with { MaxItems = 5 }, "ui.operations.rule.items.atMost(5)" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Rules))]
+    public void Each_rule_follows_the_requirement_as_the_page_writes_it(string kind, DescribedRules rules, string written)
+    {
+        Assert.NotEmpty(kind);
+        Assert.Equal(Line("ui.operations.rule", "ui.operations.optional · " + written), Field(new DescribedField("x", "body", Text, false, rules))[2]);
+    }
+
+    [Fact]
+    public void A_field_sent_elsewhere_than_in_the_body_says_where()
+    {
+        Assert.Equal(
+            [Line("ui.operations.field", "paymentId · ui.operations.place.path"), Line("ui.operations.type", "ui.operations.type.string"), Line("ui.operations.rule", "ui.operations.required")],
+            Field(new DescribedField("paymentId", "path", Text, true, NoRule)));
+    }
+
+    [Fact]
+    public void A_place_Foundry_has_no_word_for_is_written_as_the_contract_writes_it()
+    {
+        Assert.Equal(
+            Line("ui.operations.field", "filter · querystring-unheard-of"),
+            Field(new DescribedField("filter", "querystring-unheard-of", Text, false, NoRule))[0]);
+    }
+
+    [Fact]
+    public void Each_example_is_written_as_the_page_writes_it_those_of_the_team_rule_apart()
+    {
+        var delivered = new DateTimeOffset(2026, 12, 8, 23, 30, 0, TimeSpan.FromHours(-2));
+        var page = Bare with
+        {
+            Operation = Bare.Operation! with
+            {
+                Examples = new OperationExamplesViewModel(
+                    [
+                        new("trop-grand", "error", "422", "declared-error", ["technique", "dictionary"], "Inès Garnier", new DateTimeOffset(2026, 12, 8, 9, 0, 0, TimeSpan.Zero), delivered),
+                        new("sans-statut", "error", null, "unheard-of", [], "Inès Garnier", null, delivered),
+                    ],
+                    [new("partiel", "nominal", "201", "nominal", ["dictionary"], null, null, delivered)]),
+            },
+        };
+
+        var context = Write(page);
+
+        Assert.Contains(
+            "```text\ntrop-grand\nui.operations.examples.error(422)\nui.operations.examples.technique(ui.technique.declared-error)\n"
+            + "ui.operations.examples.provenance(ui.origin.kind.technique, ui.origin.kind.dictionary)\nui.operations.examples.reviewed\n"
+            + "ui.operations.examples.reviewedBy(Inès Garnier; 2026-12-08)\n```", context, StringComparison.Ordinal);
+        Assert.Contains(
+            "```text\nsans-statut\nui.operations.examples.errorUnknown\nui.operations.examples.technique(unheard-of)\nui.operations.examples.noProvenance\n"
+            + "ui.operations.examples.reviewed\nui.operations.examples.reviewedByUndated(Inès Garnier)\n```", context, StringComparison.Ordinal);
+        Assert.Contains(
+            "### ui.operations.examples.automaticTitle\n\noperation.context.contract\n\n```text\npartiel\nui.operations.examples.nominal\n"
+            + "ui.operations.examples.technique(ui.technique.nominal)\nui.operations.examples.provenance(ui.origin.kind.dictionary)\n"
+            + "ui.operations.examples.automatic\nui.operations.examples.delivered(2026-12-09)\n```\n", context, StringComparison.Ordinal);
+        Assert.DoesNotContain("ui.operations.examples.none", context, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_reviewed_example_whose_reviewer_Foundry_does_not_know_names_none()
+    {
+        var delivered = new DateTimeOffset(2026, 12, 8, 10, 0, 0, TimeSpan.Zero);
+        var page = Bare with
+        {
+            Operation = Bare.Operation! with
+            {
+                Examples = new OperationExamplesViewModel(
+                    [
+                        new("relu-date", "nominal", "201", "nominal", [], null, delivered, delivered),
+                        new("relu-sans-date", "nominal", "201", "nominal", [], null, null, delivered),
+                    ],
+                    []),
+            },
+        };
+
+        var context = Write(page);
+
+        Assert.Contains("ui.operations.examples.reviewedBy(; 2026-12-08)\n```", context, StringComparison.Ordinal);
+        Assert.Contains("ui.operations.examples.reviewedByUndated()\n```", context, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_fence_is_longer_than_the_longest_run_of_backticks_not_the_shortest()
+    {
+        var page = Bare with { Operation = new OperationPageViewModel("notes.create", "POST /notes", "``a`````b", []) };
+
+        Assert.Contains("``````text\nnotes.create\nPOST /notes\n``a`````b\n``````\n", Write(page), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_text_of_the_contract_keeps_every_line_break_and_run_of_backticks_inside_a_longer_fence()
+    {
+        var page = Bare with { Operation = new OperationPageViewModel("notes.create", "POST /notes", "a\r\n`````\rb\nc", []) };
+
+        Assert.Contains("``````text\nnotes.create\nPOST /notes\na\n`````\nb\nc\n``````\n", Write(page), StringComparison.Ordinal);
+    }
+
+    private static string Write(ApiOperationViewModel page) =>
+        new WriteOperationContextUseCase(new KeyWording()).Handle(new WriteOperationContextQuery(page, Language.English));
+
+    private static string Line(string label, string text) => $"operation.context.line({label}; {text})";
+
+    /// <summary>The three lines of the block of the one field of an operation.</summary>
+    private static string[] Field(DescribedField field)
+    {
+        var context = Write(Bare with { Operation = Bare.Operation! with { Fields = [field] } });
+        var start = context.IndexOf("```text\noperation.context.line(ui.operations.field", StringComparison.Ordinal) + "```text\n".Length;
+        return context[start..context.IndexOf("\n```", start, StringComparison.Ordinal)].Split('\n');
+    }
+
+    /// <summary>
+    /// Each label as its key, its parameters between parentheses; the grouping of thousands a comma, the decimal mark a dot;
+    /// a technique has a label but those the test names <c>unheard-of</c>.
+    /// </summary>
+    private sealed class KeyWording : IOperationContextWording
+    {
+        public string Label(Language language, string key, params string[] parameters) => key switch
+        {
+            "ui.operations.number.group" => ",",
+            "ui.operations.number.decimal" => ".",
+            "ui.operations.separator" => " · ",
+            _ when parameters.Length == 0 => key,
+            _ => key + "(" + string.Join("; ", parameters) + ")",
+        };
+
+        public string LabelOr(Language language, string key, string fallback) => key.EndsWith("unheard-of", StringComparison.Ordinal) ? fallback : key;
+    }
+}

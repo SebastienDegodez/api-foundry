@@ -6,4 +6,6 @@ export interface OperationsGateway {
   apiPage(name: string): Promise<ApiPage>;
   // The page of one of its operations, by its name (its operationId, else « VERB /path »); the page never reads Microcks.
   operationPage(name: string, operation: string): Promise<ApiPage>;
+  // The context of one of its operations for an agent: the same page, written in Markdown (FR-201, FR-206).
+  operationContext(name: string, operation: string): Promise<string>;
 }
