@@ -46,53 +46,70 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
 
     /// <summary>
     /// The asynchronous form of <see cref="Append(TeamSpaceId, byte[])"/>: the line is appended and forced to the disk under
-    /// the exclusive lock of the file, which the asynchronous wait honours. The in-process lock of <see cref="StoreFiles.InProcess"/>
-    /// is a thread-bound <see cref="Lock"/> that cannot be held across an await: the file lock alone excludes the other
-    /// appends and reads, in the process and in other replicas.
+    /// the in-process gate of the file (<see cref="StoreFiles.InProcess"/>, the one the synchronous paths hold) and the
+    /// exclusive lock of the file, both waited for asynchronously.
     /// </summary>
     internal async Task AppendAsync(TeamSpaceId teamSpaceId, byte[] line, CancellationToken token)
     {
         var file = FileOf(teamSpaceId);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        await using var stream = await StoreFiles.OpenAsync(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, token, patience);
-        if (!await EndsALineAsync(stream, token))
+        var gate = StoreFiles.InProcess(file);
+        await gate.WaitAsync(token);
+        try
         {
-            await stream.WriteAsync(new[] { NewLine }, token);
-        }
+            await using var stream = await StoreFiles.OpenAsync(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, token, patience);
+            if (!await EndsALineAsync(stream, token))
+            {
+                await stream.WriteAsync(new[] { NewLine }, token);
+            }
 
-        await stream.WriteAsync(line, token);
-        await stream.WriteAsync(new[] { NewLine }, token);
-        await stream.FlushAsync(token);
-        stream.Flush(flushToDisk: true);
+            await stream.WriteAsync(line, token);
+            await stream.WriteAsync(new[] { NewLine }, token);
+            await stream.FlushAsync(token);
+            stream.Flush(flushToDisk: true);
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
     /// <summary>
-    /// The asynchronous form of <see cref="Read{T}(TeamSpaceId, Func{IEnumerable{string}, T})"/>: the lines that are not blank
-    /// are read asynchronously under the shared lock of the file, then given to <paramref name="read"/>. Unlike the
-    /// synchronous read, which streams them, the asynchronous one reads them all before <paramref name="read"/> runs.
+    /// The asynchronous form of <see cref="Read{T}(TeamSpaceId, Func{IEnumerable{string}, T})"/>: under the in-process gate and
+    /// the shared lock of the file, the lines that are not blank are read asynchronously, then given to <paramref name="read"/>.
+    /// Unlike the synchronous read, which streams them, the asynchronous one reads them all before <paramref name="read"/> runs.
     /// </summary>
     internal async Task<T> ReadAsync<T>(TeamSpaceId teamSpaceId, Func<IEnumerable<string>, T> read, CancellationToken token)
     {
         var file = FileOf(teamSpaceId);
-        if (!File.Exists(file) && !Directory.Exists(file))
-        {
-            return read([]);
-        }
-
-        FileStream stream;
+        var gate = StoreFiles.InProcess(file);
+        await gate.WaitAsync(token);
         try
         {
-            stream = await StoreFiles.OpenAsync(file, FileMode.Open, FileAccess.Read, FileShare.Read, token, patience);
-        }
-        catch (FileNotFoundException)
-        {
-            return read([]);
-        }
+            if (!File.Exists(file) && !Directory.Exists(file))
+            {
+                return read([]);
+            }
 
-        await using (stream)
+            FileStream stream;
+            try
+            {
+                stream = await StoreFiles.OpenAsync(file, FileMode.Open, FileAccess.Read, FileShare.Read, token, patience);
+            }
+            catch (FileNotFoundException)
+            {
+                return read([]);
+            }
+
+            await using (stream)
+            {
+                var lines = await AllLinesFromAsync(stream, token);
+                return read(lines.Where(line => !string.IsNullOrWhiteSpace(line)));
+            }
+        }
+        finally
         {
-            var lines = await AllLinesFromAsync(stream, token);
-            return read(lines.Where(line => !string.IsNullOrWhiteSpace(line)));
+            gate.Release();
         }
     }
 
@@ -100,7 +117,9 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
     {
         var file = FileOf(teamSpaceId);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        lock (StoreFiles.InProcess(file))
+        var gate = StoreFiles.InProcess(file);
+        gate.Wait();
+        try
         {
             using var stream = StoreFiles.Open(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, patience);
             if (!admits(stream))
@@ -117,6 +136,10 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
             stream.WriteByte(NewLine);
             stream.Flush(flushToDisk: true);
             return true;
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 
@@ -149,7 +172,9 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
     private T Read<T>(TeamSpaceId teamSpaceId, Func<FileStream, IEnumerable<string>> lines, Func<IEnumerable<string>, T> read)
     {
         var file = FileOf(teamSpaceId);
-        lock (StoreFiles.InProcess(file))
+        var gate = StoreFiles.InProcess(file);
+        gate.Wait();
+        try
         {
             if (!File.Exists(file) && !Directory.Exists(file))
             {
@@ -170,6 +195,10 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
             {
                 return read(lines(stream));
             }
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 

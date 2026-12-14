@@ -5,7 +5,8 @@ namespace Foundry.Infrastructure.Stores;
 
 /// <summary>
 /// What the stores of <c>foundry.decisions.directory</c> share: the file of a team space (never through a link), one
-/// <see cref="Lock"/> per file in the process, the file locks other replicas honour, and instants written in
+/// <see cref="InProcess"/> gate per file in the process (shared by the synchronous and the asynchronous paths, which exclude each other),
+/// the file locks other replicas honour, and instants written in
 /// ISO-8601, UTC, the fraction only when there is one (<c>2026-12-04T10:00:00Z</c>,
 /// <c>2026-12-05T09:30:00.123Z</c>).
 /// </summary>
@@ -16,11 +17,13 @@ internal static class StoreFiles
 
     private const string InstantFormat = "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'";
 
-    // One lock per file for the whole process, so that two stores on one directory serialise too.
-    private static readonly ConcurrentDictionary<string, Lock> InProcessLocks = new(StringComparer.Ordinal);
+    // One gate per file for the whole process, so that two stores on one directory serialise too. A semaphore, not a Lock:
+    // the asynchronous paths hold it across an await, which a thread-bound lock forbids. It is not reentrant: a path that
+    // holds the gate of a file never asks for it again.
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> InProcessGates = new(StringComparer.Ordinal);
 
-    /// <summary>The lock of this file in the process.</summary>
-    internal static Lock InProcess(string file) => InProcessLocks.GetOrAdd(file, _ => new Lock());
+    /// <summary>The gate of this file in the process: one holder at a time, synchronous or asynchronous.</summary>
+    internal static SemaphoreSlim InProcess(string file) => InProcessGates.GetOrAdd(file, _ => new SemaphoreSlim(1, 1));
 
     /// <summary>
     /// Opens the file with this share, waiting while another replica holds a lock that excludes it (<see cref="FileShare.None"/>

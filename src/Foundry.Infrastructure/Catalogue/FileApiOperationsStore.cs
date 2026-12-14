@@ -40,11 +40,17 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
         ArgumentNullException.ThrowIfNull(operations);
         var file = FileOf(api.Name);
         Directory.CreateDirectory(folder);
-        lock (StoreFiles.InProcess(file))
+        var gate = StoreFiles.InProcess(file);
+        gate.Wait();
+        try
         {
             StoreFiles.RefuseLinks(file);
             StoreFiles.Replace(file, JsonSerializer.SerializeToUtf8Bytes(
                 new StoredOperations(api.Name.Value, api.Version.Value, operations), StoredOperationsJson.Default.StoredOperations));
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 

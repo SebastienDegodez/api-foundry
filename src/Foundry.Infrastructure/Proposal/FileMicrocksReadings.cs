@@ -38,10 +38,16 @@ public sealed class FileMicrocksReadings : IMicrocksReadingStoreGateway
         ArgumentNullException.ThrowIfNull(reading);
         var file = FileOf(teamSpaceId);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        lock (StoreFiles.InProcess(file))
+        var gate = StoreFiles.InProcess(file);
+        gate.Wait();
+        try
         {
             StoreFiles.RefuseLinks(file);
             StoreFiles.Replace(file, JsonSerializer.SerializeToUtf8Bytes(StoredReading.Of(reading), StoredReadingJson.Default.StoredReading));
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 
@@ -49,7 +55,9 @@ public sealed class FileMicrocksReadings : IMicrocksReadingStoreGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         var file = FileOf(teamSpaceId);
-        lock (StoreFiles.InProcess(file))
+        var gate = StoreFiles.InProcess(file);
+        gate.Wait();
+        try
         {
             StoreFiles.RefuseLinks(file);
             if (!File.Exists(file))
@@ -67,6 +75,10 @@ public sealed class FileMicrocksReadings : IMicrocksReadingStoreGateway
                 skipped(Printable.Of($"Ignored the unreadable reading of Microcks {file}: {unreadable.Message}"));
                 return null;
             }
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 

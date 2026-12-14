@@ -68,9 +68,15 @@ public sealed class FileAiUsageJournal : IAiUsageJournalGateway
         try
         {
             var line = JsonSerializer.SerializeToUtf8Bytes(AiCallLine.Of(time.GetUtcNow(), call), AiCallLineJson.Default.AiCallLine);
-            lock (StoreFiles.InProcess(file))
+            var gate = StoreFiles.InProcess(file);
+            gate.Wait();
+            try
             {
                 Append(teamSpaceId, file, line);
+            }
+            finally
+            {
+                gate.Release();
             }
 
             return true;
@@ -88,7 +94,9 @@ public sealed class FileAiUsageJournal : IAiUsageJournalGateway
         ArgumentNullException.ThrowIfNull(reader);
         try
         {
-            lock (StoreFiles.InProcess(FileOf(teamSpaceId, FileName)))
+            var gate = StoreFiles.InProcess(FileOf(teamSpaceId, FileName));
+            gate.Wait();
+            try
             {
                 foreach (var file in new[] { FileOf(teamSpaceId, PreviousName), FileOf(teamSpaceId, FileName) })
                 {
@@ -97,6 +105,10 @@ public sealed class FileAiUsageJournal : IAiUsageJournalGateway
                         Read(teamSpaceId, file, since, reader);
                     }
                 }
+            }
+            finally
+            {
+                gate.Release();
             }
 
             return true;

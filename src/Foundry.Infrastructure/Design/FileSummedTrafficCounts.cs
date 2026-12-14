@@ -57,10 +57,16 @@ public sealed class FileSummedTrafficCounts : ISummedTrafficCountsGateway
         ArgumentNullException.ThrowIfNull(counts);
         var file = FileOf(teamSpaceId);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        lock (StoreFiles.InProcess(file))
+        var gate = StoreFiles.InProcess(file);
+        gate.Wait();
+        try
         {
             StoreFiles.RefuseLinks(file);
             StoreFiles.Replace(file, JsonSerializer.SerializeToUtf8Bytes(StoredTrafficSum.Of(counts), StoredTrafficSumJson.Default.StoredTrafficSum));
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 

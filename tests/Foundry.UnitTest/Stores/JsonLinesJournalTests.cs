@@ -43,6 +43,24 @@ public sealed class JsonLinesJournalTests : IDisposable
     }
 
     [Fact]
+    public async Task AnAppendWaitsForTheGateOfTheFileHeldInProcess()
+    {
+        var gate = StoreFiles.InProcess(journal.FileOf(team));
+        gate.Wait(TestContext.Current.CancellationToken);
+
+        var append = journal.AppendAsync(team, "{\"n\":1}"u8.ToArray(), TestContext.Current.CancellationToken);
+
+        Assert.False(append.IsCompleted);
+        Assert.False(File.Exists(journal.FileOf(team)));
+
+        gate.Release();
+        await append;
+        string[] lines = await journal.ReadAsync(team, read => read.ToArray(), TestContext.Current.CancellationToken);
+        string[] expected = ["{\"n\":1}"];
+        Assert.Equal(expected, lines);
+    }
+
+    [Fact]
     public async Task AJournalThatDoesNotExistReadsNoLine()
     {
         string[] lines = await journal.ReadAsync(team, read => read.ToArray(), TestContext.Current.CancellationToken);
