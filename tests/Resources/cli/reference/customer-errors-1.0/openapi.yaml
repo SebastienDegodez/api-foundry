@@ -1,0 +1,98 @@
+openapi: 3.0.3
+info:
+  title: Customer Errors
+  version: "1.0"
+  description: >-
+    Error responses that impose no schema of their own (none declared, no schema, a free object, two media types) beside
+    one that declares its own schema, for the Problem Details bodies of foundry generate (issue #625).
+paths:
+  /customers/by-siren/{siren}:
+    get:
+      operationId: getCustomerBySiren
+      parameters:
+        - name: siren
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The customer account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "404":
+          description: No customer account for this SIREN
+        "500":
+          description: The account service failed
+          content:
+            application/json: {}
+  /customers/{customerId}:
+    get:
+      operationId: getCustomer
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The customer account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "404":
+          description: No customer account with this identifier
+          content:
+            application/json:
+              schema:
+                type: object
+            application/problem+json:
+              schema:
+                type: object
+        "503":
+          description: The account service is unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+  /customers/{customerId}/contracts:
+    post:
+      operationId: openContract
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: The contract opened
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "409":
+          description: The customer already holds this contract
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  schemas:
+    Customer:
+      type: object
+      required: [siren]
+      properties:
+        siren:
+          type: string
+          example: "552100554"
+    Error:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string

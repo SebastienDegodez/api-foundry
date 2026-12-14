@@ -126,6 +126,19 @@ public sealed class GenerateCommandTests : IDisposable
         Assert.DoesNotContain("Values to complete or review", complete.Output, StringComparison.Ordinal);
     }
 
+    // Walking skeleton of S1_Karim obtient un corps Problem Details pour une erreur déclarée sans schéma (#625)
+    [Fact]
+    public async Task An_error_the_contract_declares_without_schema_answers_a_problem_details_body()
+    {
+        var run = await CliRun.Of("generate", "--contract", TeamSpaces.Contract("customer-errors-1.0"), "--team-space", TeamSpace, "--output-directory", Output, "--language", "fr");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var examples = File.ReadAllText(Path.Combine(Output, "examples", "customer-errors-1.0.examples.yaml"));
+        var notFound = examples[examples.IndexOf("declared-error-404:", StringComparison.Ordinal)..];
+        Assert.Contains("mediaType: application/problem+json", notFound, StringComparison.Ordinal);
+        Assert.Contains("instance: /customers/by-siren/unknown-siren-404", notFound, StringComparison.Ordinal);
+    }
+
     // S2, on real data: the generated file copies the secret the contract holds
     [Fact]
     public async Task A_secret_copied_from_the_contract_fails_the_pipeline_naming_its_check_and_writes_nothing()
