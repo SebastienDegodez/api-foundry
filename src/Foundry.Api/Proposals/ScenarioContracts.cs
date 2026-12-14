@@ -14,11 +14,11 @@ internal static class ScenarioContracts
 {
     /// <summary>The contract a team space reads: the check of a feature file.</summary>
     public static async Task<ContractDocument> ToReadAsync(IFormCollection form, RetrieveImportedContractUseCase imported, CancellationToken cancellation) =>
-        Imported(form) is { } api ? imported.Retrieve(api) : await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), cancellation);
+        Imported(form) is { } api ? await imported.RetrieveAsync(api, cancellation) : await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), cancellation);
 
     /// <summary>The contract a team space proposes to change: a generation, once the API's owner admits the team.</summary>
     public static async Task<ContractDocument> ToChangeAsync(IFormCollection form, TeamSpaceId team, RetrieveChangeableImportedContractUseCase imported, CancellationToken cancellation) =>
-        Imported(form) is { } api ? imported.Retrieve(team, api) : await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), cancellation);
+        Imported(form) is { } api ? await imported.RetrieveAsync(team, api, cancellation) : await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), cancellation);
 
     /// <summary>The imported API the request names, when it uploads no contract and names both <c>name</c> and <c>version</c>.</summary>
     private static ApiIdentity? Imported(IFormCollection form) =>

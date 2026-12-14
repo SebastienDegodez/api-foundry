@@ -10,9 +10,9 @@ namespace Foundry.Application.Shared.Design;
 /// </summary>
 public sealed class RetrieveChangeableImportedContractUseCase(IOwnedApis ownership, IMicrocksContractsGateway microcks)
 {
-    public ContractDocument Retrieve(TeamSpaceId teamSpaceId, ApiIdentity api)
+    public async ValueTask<ContractDocument> RetrieveAsync(TeamSpaceId teamSpaceId, ApiIdentity api, CancellationToken cancellationToken)
     {
-        ownership.OfImported(api).RequireChangeBy(teamSpaceId, api);
-        return ContractDocument.OfImported(api, microcks.ContractOf(api));
+        (await ownership.OfImportedAsync(api, cancellationToken)).RequireChangeBy(teamSpaceId, api);
+        return ContractDocument.OfImported(api, await microcks.ContractOfAsync(api, cancellationToken));
     }
 }

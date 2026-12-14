@@ -23,23 +23,23 @@ public sealed class ReportTransitionCoverageUseCase
         this.team = team;
     }
 
-    public TransitionCoverage Report(ReportTransitionCoverageQuery query)
+    public async ValueTask<TransitionCoverage> ReportAsync(ReportTransitionCoverageQuery query, CancellationToken cancellationToken)
     {
-        if (team.DisabledAlgorithms(query.TeamSpaceId).Disables(StateTransitionsV1.Algorithm))
+        if ((await team.DisabledAlgorithmsAsync(query.TeamSpaceId, cancellationToken)).Disables(StateTransitionsV1.Algorithm))
         {
             return TransitionCoverage.None();
         }
 
-        return Read(query) is { } contract
-            ? View(StateTransitionsV1.Lifecycles(new LinkedContract(contract, TeamDeclaredLinks.Of(team.DeclaredLinks(query.TeamSpaceId), contract))).Coverage(Declared(query)))
+        return await ReadAsync(query, cancellationToken) is { } contract
+            ? View(StateTransitionsV1.Lifecycles(new LinkedContract(contract, TeamDeclaredLinks.Of(await team.DeclaredLinksAsync(query.TeamSpaceId, cancellationToken), contract))).Coverage(await DeclaredAsync(query, cancellationToken)))
             : TransitionCoverage.None();
     }
 
-    private WorkflowContract? Read(ReportTransitionCoverageQuery query)
+    private async ValueTask<WorkflowContract?> ReadAsync(ReportTransitionCoverageQuery query, CancellationToken cancellationToken)
     {
         try
         {
-            return contracts.Read(query.Contract);
+            return await contracts.ReadAsync(query.Contract, cancellationToken);
         }
         catch (ContractNotSupportedException)
         // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
@@ -48,8 +48,8 @@ public sealed class ReportTransitionCoverageUseCase
         }
     }
 
-    private DeclaredTransitions Declared(ReportTransitionCoverageQuery query) =>
-        new(team.DeclaredTransitions(query.TeamSpaceId).Transitions
+    private async ValueTask<DeclaredTransitions> DeclaredAsync(ReportTransitionCoverageQuery query, CancellationToken cancellationToken) =>
+        new((await team.DeclaredTransitionsAsync(query.TeamSpaceId, cancellationToken)).Transitions
             .Select(declared => new DeclaredTransition(declared.Field, new StateTransition(declared.From, declared.To)))
             .ToValueList());
 
