@@ -6,7 +6,7 @@
 // another team's API is read only. « Contract from traffic » (zone 1, E2.4) consolidates an OpenAPI from the traffic
 // of a flow without contract: previewed with its checks, then downloaded as previewed. An API the search of the top
 // bar found (picked) is chosen as soon as Microcks listed it, among all its APIs.
-// Zone 3 lists the APIs Microcks serves under each protocol, from the catalogue of the portal, a page at a time.
+// Zone 3 lists each API Microcks serves with its protocol, from the catalogue of the portal, five rows a page.
 // « Regenerate AI » sends the same generation asking the AI again about every gap instead of taking again what it
 // already wrote (E1.7, 2nd sentence); the proposal created carries how to send it again, for the Review screen.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -22,7 +22,7 @@ import type {
 import type { GenerateGateway } from '../application/GenerateGateway';
 import { regeneration, type Regeneration } from '../../shared/application/aiRegeneration';
 import { contractSummary } from '../application/contractSummary';
-import { needRows, protocolRows, type CatalogueReading, type ProtocolPages } from '../application/generationNeeds';
+import { needRows, protocolTable, type CatalogueReading } from '../application/generationNeeds';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { ALL, MINE, filtered, filters, ownership } from '../../shared/application/ownership';
 import {
@@ -81,9 +81,9 @@ export type GenerateViewModel = {
   kind: string;
   chooseKind: (kind: string) => void;
   needs: ReturnType<typeof needRows>;
-  protocols: ReturnType<typeof protocolRows>;
-  // Turns the APIs of a protocol by step pages from the page shown.
-  turnProtocolPage: (protocol: string, step: number) => void;
+  protocols: ReturnType<typeof protocolTable>;
+  // Turns the table of the APIs by step pages from the page shown.
+  turnProtocolPage: (step: number) => void;
   traffic: {
     flow: string;
     flows: string[];
@@ -150,7 +150,7 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
   const [microcksApis, setMicrocksApis] = useState<ImportedApi[]>([]);
   const [microcksRefusal, setMicrocksRefusal] = useState<Refusal | null>(null);
   const [catalogue, setCatalogue] = useState<CatalogueReading>({ state: 'reading' });
-  const [protocolPages, setProtocolPages] = useState<ProtocolPages>({});
+  const [protocolPage, setProtocolPage] = useState(0);
   const [chosenApi, setChosenApi] = useState<ImportedApi | null>(null);
   const [chosenIndex, setChosenIndex] = useState('');
   const [filter, setFilter] = useState(MINE);
@@ -402,11 +402,8 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
 
   const preview = trafficPreview;
   const needs = useMemo(() => needRows(label), [label]);
-  const protocols = useMemo(() => protocolRows(label, catalogue, protocolPages), [label, catalogue, protocolPages]);
-  const turnProtocolPage = (protocol: string, step: number) => {
-    const shown = protocols.find(row => row.protocol === protocol)?.apis.page ?? 0;
-    setProtocolPages(pages => ({ ...pages, [protocol]: shown + step }));
-  };
+  const protocols = useMemo(() => protocolTable(label, catalogue, protocolPage), [label, catalogue, protocolPage]);
+  const turnProtocolPage = (step: number) => setProtocolPage(protocols.page + step);
   const ownershipTitle = chosenOwnership?.title ?? '';
 
   return {
