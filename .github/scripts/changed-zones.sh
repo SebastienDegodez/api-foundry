@@ -3,8 +3,9 @@
 # checks changed. Writes one `<zone>=true|false` line per zone to $GITHUB_OUTPUT (or stdout without it):
 #   dotnet  - the .NET solution, its tests and the files they read, the chart's SQLite schema among them (build, tests,
 #             Native AOT, CodeQL C#)
-#   webui   - the React web UI and its scripts, and the back-end dictionaries i18n-sync.test.mjs compares (type-check,
-#             unit tests, build, Playwright, CodeQL JS/TS)
+#   webui   - the React web UI and its scripts, the back-end dictionaries i18n-sync.test.mjs compares, and the page and
+#             context of reference the parity test of an operation reads (type-check, unit tests, build, Playwright,
+#             CodeQL JS/TS)
 #   deploy  - what the "Install on kind" job deploys: the .NET host, its image and chart, the kind and compose samples
 #   actions - the workflows and their scripts (CodeQL Actions)
 # A change of the CI itself (workflows, scripts) turns every zone on. Any doubt (no base, unknown event) => every zone on.
@@ -14,7 +15,7 @@ set -euo pipefail
 
 declare -A patterns=(
   [dotnet]='^(src/|tests/|spikes/|deploy/helm/foundry/schema/|Foundry[^/]*\.slnx$|Directory\.(Build|Packages)\.props$|global\.json$|\.editorconfig$|\.config/|stryker-config(\.[a-z]+)?\.json$|scripts/[^/]*\.sh$|scripts/mutation/)'
-  [webui]='^(webui/|scripts/[^/]*\.mjs$|src/.*/(Resources/[^/]*\.resx|i18n/[^/]+\.(properties|json))$)'
+  [webui]='^(webui/|scripts/[^/]*\.mjs$|src/.*/(Resources/[^/]*\.resx|i18n/[^/]+\.(properties|json))$|tests/Resources/reference/operation-context/)'
   [deploy]='^(src/|deploy/|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/))'
   [actions]='^\.github/'
 )

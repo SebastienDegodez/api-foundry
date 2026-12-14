@@ -1,0 +1,115 @@
+// NFR-05, the web UI half of the test of coherence between the page of an operation and its context for an agent
+// (EP-002-S01, AC-05). The page of refunds.create is rendered from the document of reference Foundry answers
+// (tests/Resources/reference/operation-context/refunds-create.json), with the French labels of Foundry's message file; what
+// it shows (the card, the date, the mock, the operation, each field with its type and rule, each example) is compared with
+// the Markdown Foundry writes from the same document (refunds-create.fr.md), which Foundry.IntegrationTest's
+// OperationContextParityTest pins to the writing of Foundry. A page that says other than the Markdown fails here.
+import { cleanup, render, waitFor } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { ApiPage } from '../../../shared/kernel/foundry';
+import { labelOf } from '../../../shared/kernel/labels';
+import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
+import { messageFile } from '../../../testing/messageFile';
+import { OperationPageScreen } from '../OperationPageScreen/OperationPageScreen';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// The repository, above webui/ where the tests run.
+const at = (path: string) => resolve(process.cwd(), '..', path);
+const reference = (file: string) => readFileSync(at(`tests/Resources/reference/operation-context/${file}`), 'utf8');
+const labels = messageFile(at('src/Foundry.Infrastructure/Resources/i18n/messages_fr.properties'));
+const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
+const line = (key: string, text: string) => label('operation.context.line', label(key), text);
+
+type Context = { blocks: string[][]; outside: string[] };
+
+// The Markdown as CommonMark reads its fenced code blocks: a run of three backticks or more opens one, only a run at least as
+// long closes it.
+function contextOf(markdown: string): Context {
+  const blocks: string[][] = [];
+  const outside: string[] = [];
+  let open: { fence: number; lines: string[] } | null = null;
+  for (const text of markdown.split('\n')) {
+    const fence = /^(`{3,})[^`]*$/.exec(text)?.[1]?.length ?? 0;
+    if (!open && fence > 0) {
+      open = { fence, lines: [] };
+    } else if (open && /^`+ *$/.test(text) && text.trim().length >= open.fence) {
+      blocks.push(open.lines);
+      open = null;
+    } else if (open) {
+      open.lines.push(text);
+    } else if (text.trim()) {
+      outside.push(text);
+    }
+  }
+  return { blocks, outside };
+}
+
+const texts = (root: Element, selector: string) => [...root.querySelectorAll(selector)].map(node => node.textContent ?? '');
+
+// What the page shows, as the Markdown writes it: the blocks of the texts of the contract, in their order, and the date.
+function shown(root: Element): Context {
+  const page = root.querySelector('#operations') as Element;
+  const operation = page.querySelector('.operation') as Element;
+  const crumbs = texts(page, 'nav.crumbs')[0]?.split(' › ') ?? [];
+  const fields = [...operation.querySelectorAll('tbody tr')].map(row => {
+    const place = row.querySelector('.place')?.textContent;
+    const name = row.querySelector('code')?.textContent ?? '';
+    return [line('ui.operations.field', place ? name + label('ui.operations.separator') + place : name),
+      line('ui.operations.type', row.querySelector('.type')?.textContent ?? ''), line('ui.operations.rule', row.querySelector('.rule')?.textContent ?? '')];
+  });
+  const examples = [...operation.querySelectorAll('.examples li')].map(item => [...item.children].map(span => span.textContent ?? ''));
+  return {
+    blocks: [
+      [texts(page, '#operations-title')[0] ?? '', texts(page, '.card .line')[0] ?? ''],
+      [texts(page, '.mock code')[0] ?? ''],
+      [...texts(page, '.title .name'), texts(page, '.title h3')[0] ?? '', ...crumbs.slice(2)],
+      ...fields,
+      ...examples
+    ],
+    outside: [label('ui.operations.verified', `${texts(page, '.card .verified')[0]?.replace(label('ui.operations.verified', ''), '')} UTC`)]
+  };
+}
+
+function differences(page: Context, context: Context): string[] {
+  const blocks = page.blocks.filter(block => !context.blocks.some(written => JSON.stringify(written) === JSON.stringify(block)))
+    .map(block => `on the page only: ${block.join(' | ')}`);
+  const extra = context.blocks.filter(written => !page.blocks.some(block => JSON.stringify(written) === JSON.stringify(block)))
+    .map(block => `in the Markdown only: ${block.join(' | ')}`);
+  const dates = page.outside.filter(text => !context.outside.includes(text)).map(text => `date on the page only: ${text}`);
+  return [...blocks, ...extra, ...dates];
+}
+
+async function renderedPage() {
+  const document = JSON.parse(reference('refunds-create.json')) as ApiPage;
+  const api = fakeFoundryApi({ apiPage: async () => ({ ...document, operation: null }), operationPage: async () => document });
+  const { container } = render(<OperationPageScreen api={api} name="acme-payments" operation="refunds.create" labels={labels}
+    onRefusal={vi.fn()} onBack={vi.fn()} copyText={async () => {}} />);
+  await waitFor(() => expect(container.querySelectorAll('.operation tbody tr')).toHaveLength(4));
+  return shown(container);
+}
+
+describe('the page of refunds.create and its context for an agent', () => {
+  const zone = process.env.TZ;
+  beforeAll(() => { process.env.TZ = 'UTC'; });
+  afterAll(() => { process.env.TZ = zone; });
+  afterEach(cleanup);
+
+  it('show the same card, date, mock, operation, fields, types, rules and examples', async () => {
+    const page = await renderedPage();
+    expect(page.blocks).toHaveLength(10);
+    expect(differences(page, contextOf(reference('refunds-create.fr.md')))).toEqual([]);
+  });
+
+  it('differ as soon as the Markdown says another type than the page', async () => {
+    const page = await renderedPage();
+    const diverging = reference('refunds-create.fr.md').replace('entier en centimes', 'entier');
+    const rule = line('ui.operations.rule', `requis · de 1 à 99${label('ui.operations.number.group')}999${label('ui.operations.number.group')}999`);
+    expect(differences(page, contextOf(diverging))).toEqual([
+      `on the page only: ${line('ui.operations.field', 'amount')} | ${line('ui.operations.type', 'entier en centimes')} | ${rule}`,
+      `in the Markdown only: ${line('ui.operations.field', 'amount')} | ${line('ui.operations.type', 'entier')} | ${rule}`
+    ]);
+  });
+});

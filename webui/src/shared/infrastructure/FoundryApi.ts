@@ -159,6 +159,8 @@ export interface FoundryApi {
   // The page of an API, and of one of its operations, as the last pass of the projection kept them (FR-103, FR-105, NFR-03).
   apiPage(name: string): Promise<ApiPage>;
   operationPage(name: string, operation: string): Promise<ApiPage>;
+  // The context of one of its operations for an agent, its page written in Markdown in the person's language (FR-201, FR-206).
+  operationContext(name: string, operation: string): Promise<string>;
   // The proposed contract of an API without contract, by its name, as the last pass of the projection kept it (FR-107).
   proposedApiContract(name: string): Promise<ProposedApiContract>;
   // The APIs, operations and fields of the catalogue whose name each word typed starts (FR-106).

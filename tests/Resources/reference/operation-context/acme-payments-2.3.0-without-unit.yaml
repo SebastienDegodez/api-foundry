@@ -1,0 +1,81 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.3.0"
+  description: >-
+    acme-payments before Inès published the unit of amount (EP-002-S01, AC-05): amount, an integer from 1 to 99 999 999,
+    has no unit yet; every other field is the one of the page of the operation of reference (api-operations).
+paths:
+  /refunds:
+    post:
+      operationId: refunds.create
+      tags: [remboursements]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+            example:
+              paymentId: pay_31Fz9c
+              amount: 2500
+              currency: EUR
+      responses:
+        '201':
+          description: The refund
+  /payments/{paymentId}/capture:
+    post:
+      operationId: payments.capture
+      tags: [paiements]
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rate:
+                  type: number
+                notify:
+                  type: boolean
+                tags:
+                  type: array
+                  items:
+                    type: string
+                billing:
+                  type: object
+                  properties:
+                    city:
+                      type: string
+                capturedOn:
+                  type: string
+                  format: date
+                fee:
+                  type: integer
+                  x-unit: centimes
+      responses:
+        '200':
+          description: The captured payment
+components:
+  schemas:
+    RefundRequest:
+      type: object
+      required: [paymentId, amount, currency]
+      properties:
+        paymentId:
+          type: string
+        amount:
+          type: integer
+          minimum: 1
+          maximum: 99999999
+        currency:
+          type: string
+          enum: [EUR, USD, GBP]
+        reason:
+          type: string
+          maxLength: 140
