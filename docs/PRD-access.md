@@ -65,7 +65,8 @@ Les principes de la phase 1 et de la phase 2 restent vrais. Celui-ci en ajoute :
 - Règle de propriété des API (`docs/domain/event-model/api-ownership/`) : une API sans dépôt rattaché n'est plus « commune, modifiable par toutes les équipes ». Elle est sans propriétaire jusqu'à son affectation.
 - Phase 2, P1.1 : le filtre « Communes » devient « Sans propriétaire ».
 - Phase 2, principe 5 et P1.2 : une API privée n'est vue que de son espace.
-- Phase 2, P2.5 : les droits d'un agent sont ceux de son jeton, limités par ceux de la personne (A6).
+- Phase 2, P2.5 : les droits d'un agent sont ceux de son jeton (un espace et des permissions consentis), limités par ceux de la personne (A6) ; il lit le contexte de cet espace seul.
+- Phase 2, P2.6 : la page « Pour les agents » explique la connexion par flux d'autorisation, sans jeton à copier, et renvoie vers « Agents connectés ».
 
 ## 5. Glossaire
 
