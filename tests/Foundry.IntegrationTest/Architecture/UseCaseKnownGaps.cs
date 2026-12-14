@@ -99,7 +99,6 @@ internal static class UseCaseKnownGaps
     [
         "Foundry.Application.Catalogue.RestApiIndicators",
         "Foundry.Application.Design.AiGapFilling",
-        "Foundry.Application.Design.PathDecisionRecorder",
         "Foundry.Application.Proposal.CorrectionPreviews",
         "Foundry.Application.Proposal.PullRequestMarkdown",
     ];
