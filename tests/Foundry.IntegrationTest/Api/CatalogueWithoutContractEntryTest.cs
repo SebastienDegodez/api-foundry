@@ -97,6 +97,7 @@ public sealed class CatalogueWithoutContractEntryTest
     public async Task The_pages_of_an_API_are_read_from_the_last_pass_and_what_it_did_not_keep_is_refused_404_naming_it()
     {
         using var host = new CatalogueHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
 
         using var changes = await Get(client, "/api/portal/apis/acme-payments/changes");
