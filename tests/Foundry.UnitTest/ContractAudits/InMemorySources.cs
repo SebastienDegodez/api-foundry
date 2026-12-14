@@ -95,6 +95,9 @@ internal class InMemorySources :
         rules[teamSpaceId] = new AuditRuleChoices(version, [.. chosen.Sets, set], chosen.Levels);
     }
 
+    public ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Read(teamSpaceId));
+
     public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => rules.GetValueOrDefault(teamSpaceId);
 
     public void Unbind(TeamSpaceId teamSpaceId) => bindings.Remove(teamSpaceId);

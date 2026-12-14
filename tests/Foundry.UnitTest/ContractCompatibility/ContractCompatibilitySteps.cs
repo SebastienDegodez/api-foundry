@@ -227,6 +227,9 @@ public sealed class ContractCompatibilitySteps
 
     private sealed class NoAuditRuleChoices : ITeamAuditRulesGateway
     {
+        public ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Read(teamSpaceId));
+
         public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => null;
     }
 
