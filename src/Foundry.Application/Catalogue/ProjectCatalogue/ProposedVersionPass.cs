@@ -140,19 +140,26 @@ internal static class ProposedVersionPass
             }
         }
 
-        /// <summary>What became of the pull requests of this repository no longer listed open, as their forge tells it, each one asked once, when the domain asks for it.</summary>
+        /// <summary>
+        /// What became of the pull requests of this repository no longer listed open, as their forge tells it: the domain asks
+        /// for the end of each comparison, and the forge is asked once per question, so that each comparison has its own answer,
+        /// as the n-th question about a pull request is given the n-th answer read for it.
+        /// </summary>
         private async Task<IReadOnlyList<VersionComparison>> NoLongerOpenOnAsync(
             RepositoryName repository, VersionComparisons previous, IReadOnlyCollection<PullRequestKey> open, CancellationToken cancellationToken)
         {
-            var ends = new Dictionary<PullRequestKey, PullRequestEnd>();
+            var ends = new Dictionary<PullRequestKey, List<PullRequestEnd>>();
             while (true)
             {
                 var unread = new List<PullRequestKey>();
+                var asked = new Dictionary<PullRequestKey, int>();
                 var ended = previous.NoLongerOpenOn(repository, open, pullRequest =>
                 {
-                    if (ends.TryGetValue(pullRequest, out var end))
+                    var rank = asked.GetValueOrDefault(pullRequest);
+                    asked[pullRequest] = rank + 1;
+                    if (ends.TryGetValue(pullRequest, out var answers) && rank < answers.Count)
                     {
-                        return end;
+                        return answers[rank];
                     }
 
                     unread.Add(pullRequest);
@@ -165,7 +172,11 @@ internal static class ProposedVersionPass
 
                 foreach (var pullRequest in unread)
                 {
-                    ends[pullRequest] = await EndOfAsync(pullRequest, cancellationToken);
+                    var end = await EndOfAsync(pullRequest, cancellationToken);
+                    if (!ends.TryAdd(pullRequest, [end]))
+                    {
+                        ends[pullRequest].Add(end);
+                    }
                 }
             }
         }
@@ -197,7 +208,7 @@ internal static class ProposedVersionPass
             return proposals;
         }
 
-        /// <summary>The comparison of a proposed version, as <see cref="VersionComparisons.KeptOrComparedAgain"/> decides it among those of the previous pass.</summary>
+        /// <summary>The comparison of a proposed version, as <see cref="VersionComparisons.KeptOrComparedAgain"/> decides it among those of the previous pass: none when it proposes nothing, the one kept, else a new one, classified only then.</summary>
         private async Task<VersionComparison?> ComparisonOfAsync(
             BoundApi api, ProposingPullRequest pullRequest, ProposedContract proposal, VersionComparisons previousOfPullRequest, DateTimeOffset now, CancellationToken cancellationToken)
         {
@@ -207,24 +218,18 @@ internal static class ProposedVersionPass
             }
 
             var print = new ComparisonPrint(current.Print(), new OperationsPrint(proposal.Identified.Print));
-            var compare = false;
-            // The first question only tells whether the domain has to compare; the classification is read, once, only then.
-            var kept = previousOfPullRequest.KeptOrComparedAgain(api.InForce.Name, print, pullRequest.Head, () =>
+            var decision = previousOfPullRequest.Decide(api.InForce.Name, print, pullRequest.Head);
+            if (!decision.ToCompare)
             {
-                compare = true;
-                return null!;
-            });
-            if (!compare)
-            {
-                return kept;
+                return decision.Kept;
             }
 
             var changes = await ChangesAsync(current, proposal, cancellationToken);
-            return previousOfPullRequest.KeptOrComparedAgain(api.InForce.Name, print, pullRequest.Head, () => new VersionComparison(
+            return new VersionComparison(
                 new ComparisonSubject(api.InForce.Name, pullRequest),
                 new ComparisonOutcome(
                     new ComparisonBasis(new ComparedVersions(api.InForce.Version, new ApiVersion(proposal.Identified.Version)), print),
-                    new ComparisonFindings(ComparisonState.ProposedAt(now), changes))));
+                    new ComparisonFindings(ComparisonState.ProposedAt(now), changes)));
         }
 
         /// <summary>The changes <c>diff.classifier v1</c> gives, grouped by operation, each operation named by its <c>operationId</c> in the proposed contract, else in the contract in force.</summary>

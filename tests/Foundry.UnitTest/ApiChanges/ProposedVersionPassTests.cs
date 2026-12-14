@@ -55,7 +55,7 @@ public sealed class ProposedVersionPassTests
                     sources,
                     new ContractGovernanceVersions(new ContractIdentities(shapes)),
                     new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
-                    new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
+                    new CountedCompatibility(new ContractGovernanceCompatibility(new ContractCompatibilities(shapes)), sources)),
                 sources),
             sources,
             clock,
@@ -74,7 +74,28 @@ public sealed class ProposedVersionPassTests
         await Pass(NextPass);
 
         Assert.Equal(1, sources.ContractReads);
+        Assert.Equal(0, sources.OutcomeReads);
+        Assert.Equal(1, sources.Classifications);
+        Assert.Equal(4, sources.ContractTextReads);
         Assert.Equal(FirstPass, Assert.Single((await PageOf(PaymentsApi)).Comparisons).ComparedAt);
+    }
+
+    [Fact]
+    public async Task A_pull_request_no_longer_open_is_asked_to_its_forge_once_for_each_of_its_comparisons()
+    {
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+        Import(GeoApi, "1.3.0", Reference(GeoApi, "1.3.0"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
+        sources.AlsoChange(42, "geo-referential.yaml", Reference(GeoApi, "1.4.0"));
+        await Pass(FirstPass);
+        Assert.Equal(0, sources.OutcomeReads);
+        sources.End(42, new PullRequestOutcome(PullRequestState.Merged, NextPass));
+
+        await Pass(NextPass);
+
+        Assert.Equal(2, sources.OutcomeReads);
+        Assert.Equal(NextPass, Assert.Single((await PageOf(PaymentsApi)).Comparisons).MergedAt);
+        Assert.Equal(NextPass, Assert.Single((await PageOf(GeoApi)).Comparisons).MergedAt);
     }
 
     [Fact]
@@ -140,6 +161,8 @@ public sealed class ProposedVersionPassTests
 
         await Pass(FirstPass);
 
+        Assert.Equal(0, sources.Classifications);
+        Assert.Equal(2, sources.ContractTextReads);
         Assert.Empty((await PageOf(PaymentsApi)).Comparisons);
     }
 

@@ -8,28 +8,31 @@ namespace Foundry.Infrastructure.Catalogue;
 /// it held skips its pass, the other one is writing the same catalogue. When one replica alone writes the state (the
 /// <c>sqlite</c> storage mode, PRD of the portal §12), <see cref="OneReplica"/> is a lock of the process only, with no file.
 /// </summary>
-public sealed class CatalogueProjectionLock : IDisposable
+public sealed class CatalogueProjectionLock
 {
     private const string FileName = "projection.lock";
 
     private readonly string? file;
-    private readonly SemaphoreSlim process = new(1, 1);
+
+    // The gate of the process is one of StoreFiles.InProcess, never disposed: a semaphore without a wait handle owns no resource,
+    // and a lock with no file takes a key of its own, so that two such locks never exclude each other.
+    private readonly string gateKey;
 
     /// <param name="directory">The folder shared by the replicas (<c>foundry.decisions.directory</c>).</param>
     public CatalogueProjectionLock(string directory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         file = Path.Combine(Path.GetFullPath(directory), FileCatalogueStore.Folder, FileName);
+        gateKey = file;
     }
 
     private CatalogueProjectionLock()
     {
+        gateKey = $"{nameof(CatalogueProjectionLock)}:{Guid.NewGuid():N}";
     }
 
     /// <summary>The lock of an instance whose state one replica alone writes: a pass of another thread is skipped, no file is touched.</summary>
     public static CatalogueProjectionLock OneReplica() => new();
-
-    public void Dispose() => process.Dispose();
 
     /// <summary>Runs the pass alone, and tells whether it ran: false when another pass, of this replica or another one, holds the lock.</summary>
     public bool Alone(Action pass)
@@ -37,7 +40,7 @@ public sealed class CatalogueProjectionLock : IDisposable
         ArgumentNullException.ThrowIfNull(pass);
         if (file is null)
         {
-            return TryInGate(process, () =>
+            return TryInGate(StoreFiles.InProcess(gateKey), () =>
             {
                 pass();
                 return true;
@@ -45,7 +48,7 @@ public sealed class CatalogueProjectionLock : IDisposable
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        return TryInGate(StoreFiles.InProcess(file), () => RunUnderFileLock(file, pass));
+        return TryInGate(StoreFiles.InProcess(gateKey), () => RunUnderFileLock(file, pass));
     }
 
     /// <summary>
@@ -58,7 +61,7 @@ public sealed class CatalogueProjectionLock : IDisposable
         ArgumentNullException.ThrowIfNull(pass);
         if (file is null)
         {
-            return await TryInGateAsync(process, async () =>
+            return await TryInGateAsync(StoreFiles.InProcess(gateKey), async () =>
             {
                 await pass(cancellationToken);
                 return true;
@@ -66,7 +69,7 @@ public sealed class CatalogueProjectionLock : IDisposable
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        return await TryInGateAsync(StoreFiles.InProcess(file), () => RunUnderFileLockAsync(file, pass, cancellationToken), cancellationToken);
+        return await TryInGateAsync(StoreFiles.InProcess(gateKey), () => RunUnderFileLockAsync(file, pass, cancellationToken), cancellationToken);
     }
 
     private static bool TryInGate(SemaphoreSlim gate, Func<bool> pass)
