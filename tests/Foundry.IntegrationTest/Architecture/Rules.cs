@@ -240,7 +240,8 @@ internal static class Rules
     /// <summary>
     /// The use cases of the layer that handle a command (a public method that takes a type named <c>*Command</c>) and
     /// break CQS: the command carries no identifier of what it changes (a property typed <c>*Id</c> other than the team space
-    /// that scopes it, or <c>Guid</c>), or the handler returns a value. A command returns nothing; a query changes nothing.
+    /// that scopes it, or <c>Guid</c>; a command of the <c>TeamSpace</c> context, whose aggregate is the team space, may carry
+    /// <c>TeamSpaceId</c> as its identifier), or the handler returns a value. A command returns nothing; a query changes nothing.
     /// </summary>
     public static string[] CommandHandlersBreakingCqs(Layer layer, params string[] knownGaps) =>
     [
@@ -331,7 +332,12 @@ internal static class Rules
     private static bool CarriesAnIdentifier(Type command) => command
         .GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
         .Select(property => Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType)
-        .Any(type => type == typeof(Guid) || (type.Name.EndsWith("Id", StringComparison.Ordinal) && type.Name != "TeamSpaceId"));
+        .Any(type => type == typeof(Guid) || (type.Name.EndsWith("Id", StringComparison.Ordinal)
+            && (type.Name != "TeamSpaceId" || IsOfTheTeamSpaceContext(command))));
+
+    /// <summary>A command of the TeamSpace context (its namespace ends with <c>.Application.TeamSpace</c> or goes below it): the team space is its aggregate.</summary>
+    private static bool IsOfTheTeamSpaceContext(Type command) =>
+        ((command.Namespace ?? string.Empty) + ".").Contains(".Application.TeamSpace.", StringComparison.Ordinal);
 
     /// <summary>
     /// The classes of the layer (<paramref name="root"/>) that hold a port in a field or a constructor parameter, except the

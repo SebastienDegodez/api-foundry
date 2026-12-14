@@ -95,7 +95,7 @@ Rules to maintain:
 - an Application feature uses another feature only through its `Published` namespace, or `Shared`; `Shared` may use a `Published` namespace;
 - no Infrastructure adapter depends on a `*UseCase`, except composition roots (e.g. `ProposalServices`);
 - `Published` depends only on the domain and itself, and contains no `*UseCase` and no domain entity; a published event implements `IDomainEvent` of `Foundry.SharedKernel.Events` (that interface alone: never the publisher), the one kernel besides the domain's it may reference;
-- a command handler (any public method of a use case taking one `*Command`) returns nothing (`void` or `Task`), and its command carries an identifier (`Guid` or a `*Id`; in the TeamSpace context `TeamSpaceId` is that identifier, §6). Known gaps listed until K5: the architecture test still does not count `TeamSpaceId`, so the team space commands (`DiscardTeamValue`, `DiscardLearnedValue`, `SetUpTeamSpace`) stay in its list;
+- a command handler (any public method of a use case taking one `*Command`) returns nothing (`void` or `Task`), and its command carries an identifier (`Guid` or a `*Id`; in the TeamSpace context `TeamSpaceId` is that identifier, §6). The architecture test counts `TeamSpaceId` only for a command whose namespace is `Foundry.Application.TeamSpace` or below; in every other context the team space alone does not count. Known gaps: `DiscardTeamValue` (in `Shared/TeamContext` until S1b) and `SetUpTeamSpace` (in `FirstLaunch` until S1d) stay in its list until they move into TeamSpace;
 - only use cases, handlers and `Published` hold a port;
 - a constructor of `Domain`, `Application` and `Infrastructure` takes at most six parameters (public and internal constructors of hand-written classes).
 

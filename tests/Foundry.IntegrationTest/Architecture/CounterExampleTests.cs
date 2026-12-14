@@ -174,10 +174,11 @@ public sealed class CounterExampleTests
             Rules.DomainServicesReferencingAPort(Domain, Rules.PortNames, new HashSet<string>(StringComparer.Ordinal)));
 
     [Fact]
-    public void Command_rule_fails_on_a_handler_that_returns_a_value_or_takes_a_command_without_identifier() =>
+    public void Command_rule_fails_on_a_handler_that_returns_a_value_or_takes_a_command_without_identifier_but_spares_the_team_space_as_identifier_in_the_team_space_context() =>
         Assert.Equal([
             Fixtures + ".Application.NamelessAsyncUseCase", Fixtures + ".Application.NamelessUseCase",
-            Fixtures + ".Application.ReturningAsyncUseCase", Fixtures + ".Application.ReturningUseCase"],
+            Fixtures + ".Application.ReturningAsyncUseCase", Fixtures + ".Application.ReturningUseCase",
+            Fixtures + ".Application.ScopedOnlyUseCase"],
             Rules.CommandHandlersBreakingCqs(Application));
 
     [Fact]

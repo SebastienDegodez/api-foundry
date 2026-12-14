@@ -686,3 +686,30 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Pricing
         System.Threading.Tasks.Task<AsyncPrice?> FindAsync(System.Threading.CancellationToken cancellationToken);
     }
 }
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
+{
+    /// <summary>A team space identifier, as the commands of the TeamSpace context carry it.</summary>
+    internal sealed record TeamSpaceId(Guid Value);
+
+    /// <summary>A command outside the TeamSpace context that carries only the team space that scopes it.</summary>
+    internal sealed record ScopedOnlyCommand(TeamSpaceId TeamSpaceId);
+
+    /// <summary>Counter-example: a command handler outside the TeamSpace context whose command carries only a team space.</summary>
+    internal sealed class ScopedOnlyUseCase
+    {
+        public void Handle(ScopedOnlyCommand command) { }
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.TeamSpace
+{
+    /// <summary>A command of the TeamSpace context: the team space is its aggregate, so its identifier counts.</summary>
+    internal sealed record ChangeMemoryCommand(TeamSpaceId TeamSpaceId);
+
+    /// <summary>A command handler of the TeamSpace context whose command carries the team space: allowed.</summary>
+    internal sealed class ChangingMemoryUseCase
+    {
+        public void Handle(ChangeMemoryCommand command) { }
+    }
+}
