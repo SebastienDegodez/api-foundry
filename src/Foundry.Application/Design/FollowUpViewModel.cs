@@ -7,7 +7,7 @@ namespace Foundry.Application.Design;
 /// (<c>none</c> or the choice) with who made it and when.
 /// </summary>
 public sealed record FollowUpViewModel(
-    DivergenceReference Divergence,
+    DivergenceId Divergence,
     string Treatment,
     bool Alert,
     string PullRequest,

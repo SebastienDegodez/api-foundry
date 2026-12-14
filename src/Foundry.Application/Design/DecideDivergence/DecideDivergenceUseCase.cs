@@ -25,7 +25,7 @@ public sealed class DecideDivergenceUseCase(
     {
         var choice = DivergenceChoiceExtensions.Named(command.Choice) ?? throw new DivergenceChoiceUnknownException();
         var teamSpaceId = command.TeamSpaceId;
-        var divergence = Seen(Followed(teamSpaceId), command.Divergence.Reference);
+        var divergence = Seen(Followed(teamSpaceId), command.Divergence);
         var verdict = new DivergenceVerdict(divergence.Subject, choice);
         journal.Record(
             teamSpaceId,
@@ -57,6 +57,6 @@ public sealed class DecideDivergenceUseCase(
         return held.Count < limit ? true : throw new DivergenceDecisionsFullException(limit);
     }
 
-    private static FollowedDivergenceViews.FollowedDivergence Seen(FollowedDivergenceViews.Followed team, DivergenceReference reference) =>
+    private static FollowedDivergenceViews.FollowedDivergence Seen(FollowedDivergenceViews.Followed team, DivergenceId reference) =>
         team.Find(reference) ?? throw new DivergenceNotFoundException(reference.Operation);
 }

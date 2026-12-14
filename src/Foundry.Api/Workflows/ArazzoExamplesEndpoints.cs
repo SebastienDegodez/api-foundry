@@ -31,11 +31,28 @@ internal static class ArazzoExamplesEndpoints
             var arazzo = await ArazzoUpload.DocumentAsync(form.Files.GetFile("arazzo"), context.RequestAborted);
             generate.Generate(new GenerateArazzoExamplesCommand(id, asking.TeamSpace, contract, arazzo));
             var examples = read.Handle(new ReadArazzoExamplesQuery(asking.TeamSpace, contract, arazzo));
-            return examples.Submitted
-                ? Results.Created("/api/proposals/" + id.Value, new ArazzoExamplesView(examples, ProposalEndpoints.Review(retrieve, id, asking)))
-                : Results.Ok(new ArazzoExamplesView(examples, null));
+            var submitted = Submitted(retrieve, id, asking);
+            return submitted is null
+                ? Results.Ok(new ArazzoExamplesView(examples with { Submitted = false }, null))
+                : Results.Created("/api/proposals/" + id.Value, new ArazzoExamplesView(examples with { Submitted = true }, submitted));
         }).WithUploadLimits();
         return api;
+    }
+
+    /// <summary>
+    /// The proposal the command submitted, none when it submitted none: the command answers nothing, so the proposal it
+    /// would have written is looked up under the identifier it was given.
+    /// </summary>
+    private static ProposalView? Submitted(RetrieveProposalUseCase retrieve, ProposalId id, ProposalCaller asking)
+    {
+        try
+        {
+            return ProposalEndpoints.Review(retrieve, id, asking);
+        }
+        catch (ProposalNotFoundException)
+        {
+            return null;
+        }
     }
 }
 

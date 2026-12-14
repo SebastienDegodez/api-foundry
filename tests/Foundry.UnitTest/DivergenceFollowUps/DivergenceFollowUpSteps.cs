@@ -74,6 +74,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     private DivergenceDecisionsBound bound = DivergenceDecisionsBound.Default;
     private DecideDivergenceUseCase decide;
     private ListDivergenceFollowUpsUseCase followUps;
+    private ReadDivergenceFollowUpUseCase readFollowUp;
     private ProposeMicrocksTestUseCase proposeTest;
     private PreviewContractUpdateUseCase preview;
     private OpenContractUpdatePullRequestUseCase openPullRequest;
@@ -97,7 +98,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     /// <summary>The use cases, wired as the composition root wires them, with the journal's bound of the scenario.</summary>
-    [MemberNotNull(nameof(decide), nameof(followUps), nameof(proposeTest), nameof(preview), nameof(openPullRequest))]
+    [MemberNotNull(nameof(decide), nameof(followUps), nameof(readFollowUp), nameof(proposeTest), nameof(preview), nameof(openPullRequest))]
     private void Wire()
     {
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
@@ -109,6 +110,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var divergences = new FieldDivergenceSourceReader(teamContracts, contractReader, sources, mappings, observedExchanges, doubles);
         decide = new DecideDivergenceUseCase(divergences, doubles, journal, doubles, bound);
         followUps = new ListDivergenceFollowUpsUseCase(divergences, doubles, journal, bound);
+        readFollowUp = new ReadDivergenceFollowUpUseCase(divergences, doubles, journal, bound);
         proposeTest = new ProposeMicrocksTestUseCase(divergences, doubles);
         var coverage = new ContractCoverageSourceReader(
             divergences,
@@ -509,13 +511,11 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         decided = null;
         var (part, location, name) = Parsed(place);
         var rule = Rule(location, part).Identifier();
-        var reference = new DivergenceReference(OrderApi.Name.Value, OrderApi.Version.Value, operation.Trim(), part, location, name, rule);
+        var reference = new DivergenceId(OrderApi.Name.Value, OrderApi.Version.Value, operation.Trim(), part, location, name, rule);
         try
         {
-            decide.Handle(new DecideDivergenceCommand(teamSpaceId, new DivergenceId(reference), choice, decider));
-            decided = followUps.Handle(new ListDivergenceFollowUpsQuery(teamSpaceId)).FollowUps
-                .FirstOrDefault(followUp => followUp.Divergence.Equals(reference))
-                ?? throw new DivergenceNotFoundException(reference.Operation);
+            decide.Handle(new DecideDivergenceCommand(teamSpaceId, reference, choice, decider));
+            decided = readFollowUp.Handle(new ReadDivergenceFollowUpQuery(teamSpaceId, reference));
         }
         catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
         {
@@ -568,7 +568,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     }
 
     /// <summary>« request · customer.email », « 201 · header x-request-id », « 202 ».</summary>
-    private static string Place(DivergenceReference divergence)
+    private static string Place(DivergenceId divergence)
     {
         if (divergence.Location == Status)
         {

@@ -44,13 +44,7 @@ public sealed class GenerateArazzoExamplesUseCase
         var settings = generationSettings.Of(command.TeamSpaceId);
         var written = inputs.ArazzoReader.Read(command.Arazzo);
         var rest = inputs.ContractReader.Read(command.Contract);
-        var completed = ArazzoExampleDesigner.Complete(
-            written,
-            new ArazzoContract(inputs.WorkflowContracts.Read(command.Contract), rest),
-            ValueResolution
-                .Of(settings.Seed, settings.Examples, ValueLanguage.Of(settings.Language), inputs.Draws)
-                .With(TeamDictionaryDrafts.Dictionaries(settings, inputs.Draws))
-                .With(TeamDictionaryDrafts.Memory(settings, inputs.Draws)));
+        var completed = ArazzoCompletions.Complete(settings, written, inputs.WorkflowContracts.Read(command.Contract), rest, inputs.Draws);
         if (!completed.Designed.IsEmpty())
         {
             proposal.Submit(command, rest.Api, completed.Designed);

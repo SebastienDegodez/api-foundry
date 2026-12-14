@@ -59,10 +59,10 @@ Context: Test design. Trigger: a person picks « The contract is outdated » or 
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `DecideDivergence` (`Foundry.Application.Design`) | `TeamSpaceId`, `Divergence: DivergenceId` (the listed `DivergenceReference`, read as a `DivergenceSubject`: `Api: ApiIdentity`, `Operation: OperationKey`, `Key: DivergenceKey` — part, location, field, rule), `Choice: contract-outdated \| implementation-suspect \| rule-ignored`, `Decider` |
+| Trigger | Command | `DecideDivergence` (`Foundry.Application.Design`) | `TeamSpaceId`, `Divergence: DivergenceId` (the listed divergence's reference: `ApiName`, `ApiVersion`, `Operation`, `Part`, `Location`, `Field`, `Rule`; read as a `DivergenceSubject`: `Api: ApiIdentity`, `Operation: OperationKey`, `Key: DivergenceKey` — part, location, field, rule), `Choice: contract-outdated \| implementation-suspect \| rule-ignored`, `Decider` |
 | Reads | Query | `FieldDivergenceLists` (through `IFieldDivergenceSources`, with the settings and the journal) | the divergence must be one the team space sees now |
 | State change | Domain Event | `DivergenceDecided` | `Verdict: DivergenceVerdict` (`Subject`, `Choice`), `Stamp: DivergenceStamp` (`Decider`, `DecidedAt`) |
-| Outcome | Read Model | `FollowUpView`, read again through `ListDivergenceFollowUps` | the follow-up of that divergence once decided (below); the command answers nothing |
+| Outcome | Read Model | `FollowUpView`, read again through the query `ReadDivergenceFollowUp` (`ReadDivergenceFollowUpQuery`: `TeamSpaceId`, `Divergence: DivergenceId`) | the follow-up of that divergence once decided (below); the command answers nothing; the query refuses (`DivergenceNotFound`) a divergence the team space does not see |
 
 Rules (E2.10, principle 1, §11 Isolation, §11 Audit):
 
@@ -83,7 +83,7 @@ Context: Test design. Trigger: the person opens the Contract vs traffic screen (
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ListDivergenceFollowUps` | `TeamSpaceId` |
+| Trigger | Query | `ListDivergenceFollowUps` | `TeamSpaceId` (the follow-up of each divergence; `ReadDivergenceFollowUp` reads one, with the same listing, settings and decisions) |
 | Reads | Query, Gateway | `IFieldDivergenceSources` (the reads `FieldDivergenceLists` lists from), `ITeamDivergenceSettingsGateway`, `IDivergenceDecisionJournalGateway` | |
 | Outcome | Read Model | `DivergenceFollowUps` | `Mode`, `Update`, `Rules: list of (Rule, Treatment)`, `Apis: list of (ApiName, ApiVersion, Mode)` (the overrides), `FollowUps: list of FollowUpView`, `Alerts: count` |
 | | | `FollowUpView` | `ApiName`, `ApiVersion`, `Operation`, `Part`, `Location`, `Field`, `Rule`, `Treatment: ignore \| signal \| require-decision`, `Alert: yes/no`, `PullRequest: none \| on-demand \| with-alert \| only`, `AwaitsDecision: yes/no`, `Choice: none \| contract-outdated \| implementation-suspect \| rule-ignored`, `Decider?`, `DecidedAt?` |

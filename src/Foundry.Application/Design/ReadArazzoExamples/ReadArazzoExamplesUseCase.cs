@@ -4,10 +4,11 @@ using Foundry.Domain.Design;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// Handles <see cref="ReadArazzoExamplesQuery"/> (E3.8): reads the team space's generation settings, the Arazzo document and
-/// the contract as <see cref="GenerateArazzoExamplesUseCase"/> does, and completes the steps the same way (the draws are
-/// keyed on their inputs, so both give the same examples). Submitted when at least one example is designed. The API
-/// ownership rule is checked by the command, which an entry point runs first; this query changes nothing.
+/// Handles <see cref="ReadArazzoExamplesQuery"/> (E3.8): a preview. It reads the team space's generation settings, the Arazzo
+/// document and the contract as <see cref="GenerateArazzoExamplesUseCase"/> does, and completes the steps with the same
+/// <see cref="ArazzoCompletions"/> (the draws are keyed on their inputs, so both give the same examples). Its
+/// <c>Submitted</c> says whether any example is designed; the entry point answers with the command's own outcome, the
+/// proposal it finds. It changes nothing.
 /// </summary>
 public sealed class ReadArazzoExamplesUseCase(
     IGenerationSettings generationSettings,
@@ -21,13 +22,7 @@ public sealed class ReadArazzoExamplesUseCase(
         var settings = generationSettings.Of(query.TeamSpaceId);
         var written = arazzoReader.Read(query.Arazzo);
         var rest = contractReader.Read(query.Contract);
-        var completed = ArazzoExampleDesigner.Complete(
-            written,
-            new ArazzoContract(workflowContracts.Read(query.Contract), rest),
-            ValueResolution
-                .Of(settings.Seed, settings.Examples, ValueLanguage.Of(settings.Language), draws)
-                .With(TeamDictionaryDrafts.Dictionaries(settings, draws))
-                .With(TeamDictionaryDrafts.Memory(settings, draws)));
+        var completed = ArazzoCompletions.Complete(settings, written, workflowContracts.Read(query.Contract), rest, draws);
         return new ArazzoExamplesViewModel(
             query.Arazzo.Name,
             !completed.Designed.IsEmpty(),
