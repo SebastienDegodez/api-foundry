@@ -64,6 +64,7 @@ internal sealed partial class OtlpReceiver(
     private readonly Lock stopLock = new();
     private Task? stopped;
     private readonly SemaphoreSlim passGate = new(1, 1);
+    // Not disposed on purpose: a late tick or keep reads its token, and a disposed source would throw on that read.
     private readonly CancellationTokenSource lifetime = new();
     private bool countedLast;
 
@@ -129,7 +130,7 @@ internal sealed partial class OtlpReceiver(
         }
 
         await DrainAsync(cancellationToken);
-        await CountLastAsync();
+        await CountLastAsync(cancellationToken);
     }
 
     /// <summary>
@@ -226,6 +227,10 @@ internal sealed partial class OtlpReceiver(
             unread = false;
             answer = await IngestAsync(export, body, gzip, inflationLimit, context.RequestAborted);
         }
+        catch (OperationCanceledException aborted) when (context.RequestAborted.IsCancellationRequested)
+        {
+            answer = Abandoned(export, aborted);
+        }
         catch (Exception failure)
         {
             answer = Answered(export, failure);
@@ -282,6 +287,10 @@ internal sealed partial class OtlpReceiver(
             var message = await OtlpGrpc.MessageAsync(context, frame, clock);
             answer = await IngestAsync(export, message, frame.Compressed, OtlpGrpc.InflationLimit(frame, limits), context.RequestAborted);
         }
+        catch (OperationCanceledException aborted) when (context.RequestAborted.IsCancellationRequested)
+        {
+            answer = Abandoned(export, aborted);
+        }
         catch (Exception failure)
         {
             answer = Answered(export, failure);
@@ -306,6 +315,13 @@ internal sealed partial class OtlpReceiver(
     {
         slots.Release(export.TeamSpace, export.Reservation);
         return Answer(failure, logger);
+    }
+
+    /// <summary>The answer to an export its client aborted: its reservation freed at once, the exchange closed, not an error.</summary>
+    private OtlpAnswer Abandoned(Export export, Exception failure)
+    {
+        slots.Release(export.TeamSpace, export.Reservation);
+        return Closed(failure, logger);
     }
 
     /// <summary>
@@ -368,9 +384,9 @@ internal sealed partial class OtlpReceiver(
     }
 
     /// <summary>The last count of a clean stop, after the pass under way if any: no pass counts after it.</summary>
-    private async Task CountLastAsync()
+    private async Task CountLastAsync(CancellationToken cancellationToken)
     {
-        await passGate.WaitAsync(lifetime.Token);
+        await passGate.WaitAsync(cancellationToken);
         try
         {
             countedLast = true;
@@ -400,6 +416,10 @@ internal sealed partial class OtlpReceiver(
         try
         {
             await forgetExpiredTraffic.ForgetAsync(lifetime.Token);
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
+        {
+            // The receiver stops or is disposed under the pass: nothing expired is reported as not forgotten.
         }
         catch (Exception failure)
         {
