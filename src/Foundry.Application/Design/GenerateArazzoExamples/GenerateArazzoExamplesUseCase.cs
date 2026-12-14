@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
