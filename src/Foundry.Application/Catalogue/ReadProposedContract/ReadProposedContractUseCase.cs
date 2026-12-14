@@ -7,7 +7,7 @@ namespace Foundry.Application.Catalogue;
 /// as the last pass kept it, its shape only (NFR-02); empty for a name the catalogue does not hold without contract, before
 /// the first pass included. Never reads a team space nor Microcks.
 /// </summary>
-public sealed class ReadProposedContractUseCase(ICatalogueStoreGateway store)
+public sealed class ReadProposedContractUseCase(IKeptCatalogueGateway store)
 {
     private static readonly ProposedApiContractViewModel None = new(null, null, null, []);
 
