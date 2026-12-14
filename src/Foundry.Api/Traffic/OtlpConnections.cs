@@ -74,6 +74,7 @@ internal sealed class OtlpConnections(OtlpLimits limits, TimeProvider clock)
 
     private void AwaitRequest(Live connection) => connection.Await(clock, limits.ReadTimeout);
 
+    // Stryker disable once String : a connection without IP address (none on the receiver's TCP sockets) is counted under one key, whatever its text
     private static string Address(ConnectionContext connection) =>
         connection.RemoteEndPoint is IPEndPoint remote ? remote.Address.ToString() : string.Empty;
 

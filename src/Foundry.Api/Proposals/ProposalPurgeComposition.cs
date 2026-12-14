@@ -20,6 +20,7 @@ internal static class ProposalPurgeComposition
     public static IServiceCollection AddFoundryProposalPurge(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
+        // Stryker disable once String : the message of a start that fails on a wiring mistake, read by the operator in the log, never by a client
         services.TryAddSingleton<IKeptProposalsGateway>(provider => provider.GetRequiredService<IProposalRepository>() as IKeptProposalsGateway
             ?? throw new InvalidOperationException("The registered proposal store does not keep proposals beyond the request (IKeptProposalsGateway)"));
         services.TryAddSingleton<IProposalRetentionLog, LoggedProposalRetention>();
@@ -62,6 +63,7 @@ internal static class ProposalPurgeComposition
             return interval;
         }
 
+        // Stryker disable once String : the message of a start refused on its setting, kept for the operator who reads the log, never sent to a client
         return interval >= TimeSpan.FromMilliseconds(1) && interval.TotalMilliseconds <= MostMilliseconds
             ? interval
             : throw new InvalidOperationException($"{setting} must be zero (off) or from 1 ms to {MostMilliseconds} ms, not '{Printable.Of(text)}'");
@@ -75,6 +77,7 @@ internal static class ProposalPurgeComposition
         }
         catch (Exception unreadable) when (unreadable is FormatException or OverflowException or ArgumentException)
         {
+            // Stryker disable once String : the message of a start refused on its setting, kept for the operator who reads the log, never sent to a client
             throw new InvalidOperationException($"{setting} is not a duration: '{Printable.Of(text)}' (10m, 600, 500ms, PT10M)", unreadable);
         }
     }
