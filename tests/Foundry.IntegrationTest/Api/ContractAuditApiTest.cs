@@ -88,6 +88,23 @@ public sealed class ContractAuditApiTest
             .AssertRefusedAsync(HttpStatusCode.NotFound, "ContractAuditNotFound");
     }
 
+    // A request that names no contract asks for the audit of the contract « null », as the HTTP API of the Java host reads it.
+    [Theory]
+    [InlineData("GET", "/api/audits/findings")]
+    [InlineData("GET", "/api/audits/sarif")]
+    [InlineData("GET", "/api/audits/correction")]
+    [InlineData("POST", "/api/audits/correction/pull-request?digest=abc")]
+    public async Task A_request_naming_no_contract_finds_no_audit(string method, string route)
+    {
+        using var host = new ContractAuditHost();
+        await Audit(host, "audit-team");
+
+        var refusal = await (await host.SendAsync(new HttpMethod(method), route, Groups, team: "audit-team"))
+            .AssertRefusedAsync(HttpStatusCode.NotFound, "ContractAuditNotFound");
+
+        Assert.Equal(["null"], refusal.GetProperty("parameters").Strings());
+    }
+
     // §11 Innocuité: Microcks that does not answer does not stop the audit of the repository's contracts.
     [Fact]
     public async Task Microcks_that_does_not_answer_leaves_the_repository_contracts_audited()

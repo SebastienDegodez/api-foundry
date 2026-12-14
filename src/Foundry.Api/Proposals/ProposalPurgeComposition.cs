@@ -26,9 +26,10 @@ internal static class ProposalPurgeComposition
         services.TryAddSingleton(provider => new ForgetExpiredProposalsUseCase(
             provider.GetRequiredService<ITeamTrafficSettingsGateway>(), provider.GetRequiredService<IKeptProposalsGateway>(),
             provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<IProposalRetentionLog>()));
+        // Read here, before the host is built: an interval out of range stops the start before any service runs.
+        var interval = IntervalOf(configuration);
         services.AddHostedService(provider =>
         {
-            var interval = IntervalOf(configuration);
             // Resolved once, here, when the purge is on: a missing gateway stops the start, not the first round.
             Action round = interval > TimeSpan.Zero
                 ? RoundOf(provider.GetRequiredService<ForgetExpiredProposalsUseCase>())
