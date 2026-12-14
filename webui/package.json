@@ -42,7 +42,7 @@
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react": "7.37.5",
     "eslint-scope": "9.1.2",
-    "jsdom": "31.0.1",
+    "jsdom": "31.2.0",
     "testcontainers": "12.2.2",
     "typescript": "7.0.2",
     "vite": "8.4.1",
