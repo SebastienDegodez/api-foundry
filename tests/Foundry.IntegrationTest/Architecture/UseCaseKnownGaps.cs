@@ -37,7 +37,6 @@ internal static class UseCaseKnownGaps
     /// <summary>The adapters of Infrastructure that still depend on a use case (a type name: its nested types included). Each calls its upstream's published API instead.</summary>
     public static readonly string[] InfrastructureUsingAUseCase =
     [
-        "Foundry.Infrastructure.Catalogue.TestDesignImportedContracts",
     ];
 
     /// <summary>The types of a feature that reach another feature outside its <c>Published</c> namespace (a type name: its nested types included).</summary>

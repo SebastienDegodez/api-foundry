@@ -127,7 +127,7 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
                     new ProposedVersionSourcesReader(
                         noForge,
                         new ContractGovernanceVersions(new ContractIdentities(shapes)),
-                        new TestDesignImportedContracts(new RetrieveImportedContractUseCase(contracts)),
+                        new TestDesignImportedContracts(new ImportedContractTextsOfDesign(contracts)),
                         new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                     new NoTrafficCounted()),
                 store, clock, new NoProposedApis())

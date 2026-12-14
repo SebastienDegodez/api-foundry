@@ -82,7 +82,7 @@ public sealed partial class OperationConsumersSteps
                 new ProposedVersionSourcesReader(
                     sources,
                     new ContractGovernanceVersions(new ContractIdentities(shapes)),
-                    new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
+                    new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
                     new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 sources),
             sources,

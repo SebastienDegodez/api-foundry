@@ -88,7 +88,7 @@ public sealed partial class CatalogueTrafficDivergencesSteps
                 new ProposedVersionSourcesReader(
                     sources,
                     new ContractGovernanceVersions(new ContractIdentities(shapes)),
-                    new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
+                    new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
                     new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 new TestDesignTrafficDivergences(new ApiDivergenceCountsOfDesign(volume, journal, DivergenceDecisionsBound.Default), threshold)),
             sources,

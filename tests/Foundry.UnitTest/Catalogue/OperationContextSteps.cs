@@ -79,7 +79,7 @@ public sealed partial class OperationContextSteps
                 new ProposedVersionSourcesReader(
                     sources,
                     new ContractGovernanceVersions(new ContractIdentities(shapes)),
-                    new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
+                    new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
                     new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 sources),
             sources,

@@ -95,7 +95,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
                     new ProposedVersionSourcesReader(
                         noForge,
                         new ContractGovernanceVersions(new ContractIdentities(shapes)),
-                        new TestDesignImportedContracts(new RetrieveImportedContractUseCase(microcksContracts)),
+                        new TestDesignImportedContracts(new ImportedContractTextsOfDesign(microcksContracts)),
                         new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                     new NoTrafficCounted()),
                 store, TimeProvider.System,
