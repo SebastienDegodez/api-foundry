@@ -33,6 +33,29 @@ public sealed class InstanceAiEnginesTests : IDisposable
     }
 
     [Fact]
+    public async Task AsksAsynchronouslyOnlyTheEngineOfTheProvider()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The scripts of Copilot CLI are shell scripts");
+        using var engines = new InstanceAiEngines(
+        [
+            new CopilotCliEngine(scripts.Path("answers"), "gpt-4.1", TimeSpan.FromSeconds(60)),
+            new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, EnabledSpaces.Every(), TimeSpan.FromSeconds(5), 1, _ => { }),
+        ]);
+
+        Assert.Equal("gpt-4.1", (await engines.FillAsync(new AiQuestion(Copilot, [Price]), TestContext.Current.CancellationToken))?.Model);
+        Assert.Null(await engines.FillAsync(new AiQuestion(OpenAi, [Price]), TestContext.Current.CancellationToken));
+        Assert.Null(await engines.FillAsync(new AiQuestion(new AiProvider("local"), [Price]), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task WithoutEngineNothingIsAnsweredAsynchronously()
+    {
+        using var none = new InstanceAiEngines([]);
+
+        Assert.Null(await none.FillAsync(new AiQuestion(Copilot, [Price]), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public void AnEngineNotEnabledIsAskedNothing()
     {
         using var engines = new InstanceAiEngines([new CopilotCliEngine(null, null, TimeSpan.FromSeconds(1))]);

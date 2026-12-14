@@ -168,6 +168,15 @@ public sealed class AiOutputReuseTests
                 throw new IOException("ai-outputs cannot be written");
             }
         }
+
+        public ValueTask<WrittenAiOutputs> WrittenAsync(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Written(teamSpaceId, provider, api));
+
+        public ValueTask UpdateAsync(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change, CancellationToken cancellationToken)
+        {
+            Update(teamSpaceId, provider, api, change);
+            return ValueTask.CompletedTask;
+        }
     }
 
     /// <summary>A journal that keeps every call, or none.</summary>
@@ -178,5 +187,12 @@ public sealed class AiOutputReuseTests
         public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader) => true;
 
         public IReadOnlyList<TeamSpaceId> TeamSpaces() => [];
+
+        public ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, AiCalled call, CancellationToken cancellationToken) => ValueTask.FromResult(Record(teamSpaceId, call));
+
+        public ValueTask<bool> ReadAsync(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Read(teamSpaceId, since, reader));
+
+        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
     }
 }

@@ -98,11 +98,17 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
     public IReadOnlyList<EnabledEngine> Enabled() => [engine];
 
     /// <summary>
-    /// The answer of the endpoint to this question; none for another provider, beyond the concurrent calls (without
-    /// waiting), and for every failure. The call is asynchronous and waited for here: the port is synchronous, and no
-    /// synchronization context is captured.
+    /// The answer of the endpoint to this question, waited for here: the synchronous port stays until the contract leaf and
+    /// takes the shutdown as its token, so that it is stopped by <see cref="Dispose"/> only. No synchronization context is
+    /// captured.
     /// </summary>
-    public AiAnswer? Fill(AiQuestion question)
+    public AiAnswer? Fill(AiQuestion question) => FillAsync(question, shutdown.Token).AsTask().GetAwaiter().GetResult();
+
+    /// <summary>
+    /// The answer of the endpoint to this question; none for another provider, beyond the concurrent calls (without
+    /// waiting), and for every failure; a call the caller cancels is cancelled, a call the shutdown stops answers none.
+    /// </summary>
+    public async ValueTask<AiAnswer?> FillAsync(AiQuestion question, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(question);
         if (!Provider.Equals(question.Provider) || shutdown.IsCancellationRequested)
@@ -110,7 +116,7 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
             return null;
         }
 
-        if (!calls.Wait(0))
+        if (!calls.Wait(0, cancellationToken))
         {
             warn("The OpenAI-compatible endpoint is already called as many times as allowed: the gaps of this generation stay without AI value");
             return null;
@@ -118,7 +124,7 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
 
         try
         {
-            return AskAsync(question).GetAwaiter().GetResult();
+            return await AskAsync(question, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -136,9 +142,9 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         client.Dispose();
     }
 
-    private async Task<AiAnswer?> AskAsync(AiQuestion question)
+    private async Task<AiAnswer?> AskAsync(AiQuestion question, CancellationToken cancellation)
     {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token, cancellation);
         deadline.CancelAfter(timeout);
         try
         {
@@ -160,6 +166,10 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         catch (Exception stopped) when (shutdown.IsCancellationRequested && !StoreFiles.IsFatal(stopped))
         {
             return Failed("was stopped by the shutdown");
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            throw;
         }
         catch (OperationCanceledException)
         {

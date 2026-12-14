@@ -60,6 +60,53 @@ public sealed class FileAiOutputs : IAiOutputsGateway
         }
     }
 
+    public async ValueTask<WrittenAiOutputs> WrittenAsync(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(api);
+        try
+        {
+            return await ReadAsync(FileOf(teamSpaceId, provider, api), provider, api, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
+        {
+            skipped($"Cannot read the AI outputs of {teamSpaceId.Value}: {unreadable.GetType().Name}");
+            return WrittenAiOutputs.None();
+        }
+    }
+
+    public async ValueTask UpdateAsync(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(api);
+        ArgumentNullException.ThrowIfNull(change);
+        var file = FileOf(teamSpaceId, provider, api);
+        var guard = Path.Combine(directory, teamSpaceId.Value, LockName);
+        PrepareFolder(file);
+        var gate = StoreFiles.InProcess(guard);
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var exclusive = await HoldLockAsync(guard, cancellationToken).ConfigureAwait(false);
+            var next = change(await ReadAsync(file, provider, api, cancellationToken).ConfigureAwait(false));
+            var content = Serialized(provider, api, next);
+            if (content.Length > LargestDocument)
+            {
+                skipped($"Did not keep the AI outputs {file}: they are larger than {LargestDocument} bytes");
+                return;
+            }
+
+            RefuseLinks(file);
+            await StoreFiles.ReplaceAsync(file, content, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
     public void Update(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -68,16 +115,14 @@ public sealed class FileAiOutputs : IAiOutputsGateway
         ArgumentNullException.ThrowIfNull(change);
         var file = FileOf(teamSpaceId, provider, api);
         var guard = Path.Combine(directory, teamSpaceId.Value, LockName);
-        RefuseLinks(file);
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        RefuseLinks(file);
+        PrepareFolder(file);
         var gate = StoreFiles.InProcess(guard);
         gate.Wait();
         try
         {
             using var exclusive = HoldLock(guard);
             var next = change(Read(file, provider, api));
-            var content = JsonSerializer.SerializeToUtf8Bytes(AiOutputsDocument.Of(provider, api, next), AiOutputsJson.Default.AiOutputsDocument);
+            var content = Serialized(provider, api, next);
             if (content.Length > LargestDocument)
             {
                 skipped($"Did not keep the AI outputs {file}: they are larger than {LargestDocument} bytes");
@@ -92,6 +137,16 @@ public sealed class FileAiOutputs : IAiOutputsGateway
             gate.Release();
         }
     }
+
+    private static void PrepareFolder(string file)
+    {
+        RefuseLinks(file);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        RefuseLinks(file);
+    }
+
+    private static byte[] Serialized(AiProvider provider, ApiIdentity api, WrittenAiOutputs next) =>
+        JsonSerializer.SerializeToUtf8Bytes(AiOutputsDocument.Of(provider, api, next), AiOutputsJson.Default.AiOutputsDocument);
 
     /// <summary>
     /// The exclusive lock the other replicas honour. The lock file is published whole, one byte long, by a move: nobody
@@ -111,6 +166,27 @@ public sealed class FileAiOutputs : IAiOutputsGateway
             try
             {
                 return StoreFiles.Open(guard, FileMode.Open, FileAccess.Write, FileShare.None);
+            }
+            catch (FileNotFoundException) when (attempt < 3)
+            {
+                // It vanished meanwhile: published again.
+            }
+        }
+    }
+
+    /// <summary>The asynchronous form of <see cref="HoldLock"/>: the wait for another replica honours the token.</summary>
+    private static async Task<FileStream> HoldLockAsync(string guard, CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            if (!StoreFiles.IsRegularFile(guard))
+            {
+                Publish(guard, overwrite: File.Exists(guard));
+            }
+
+            try
+            {
+                return await StoreFiles.OpenAsync(guard, FileMode.Open, FileAccess.Write, FileShare.None, cancellationToken).ConfigureAwait(false);
             }
             catch (FileNotFoundException) when (attempt < 3)
             {
@@ -165,51 +241,105 @@ public sealed class FileAiOutputs : IAiOutputsGateway
         }
     }
 
-    private WrittenAiOutputs Read(string file, AiProvider provider, ApiIdentity api)
+    /// <summary>Whether there is a document to read: a link, a missing file or one with no content counts as no output, reported when it is not simply missing.</summary>
+    private bool Readable(string file)
     {
         if (Linked(file))
         {
             skipped($"Ignored the AI outputs {file}: a link");
-            return WrittenAiOutputs.None();
+            return false;
         }
 
         if (!File.Exists(file))
         {
-            return WrittenAiOutputs.None();
+            return false;
         }
 
         if (!StoreFiles.IsRegularFile(file))
         {
             skipped($"Ignored the AI outputs {file}: no regular file with content");
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool TooLarge(FileStream stream, string file)
+    {
+        if (stream.Length <= LargestDocument)
+        {
+            return false;
+        }
+
+        skipped($"Ignored the AI outputs {file}: larger than {LargestDocument} bytes");
+        return true;
+    }
+
+    private WrittenAiOutputs Kept(AiOutputsDocument? document, string file, AiProvider provider, ApiIdentity api)
+    {
+        if (document is null || !document.IsFor(provider, api))
+        {
+            skipped($"Ignored the AI outputs {file}, written for another provider, API or version");
+            return WrittenAiOutputs.None();
+        }
+
+        return document.Outputs();
+    }
+
+    private WrittenAiOutputs Unreadable(Exception unreadable, string file)
+    {
+        skipped($"Ignored the unreadable AI outputs {file}: {unreadable.GetType().Name}");
+        return WrittenAiOutputs.None();
+    }
+
+    private static bool IsUnreadable(Exception unreadable) =>
+        unreadable is JsonException or ArgumentException or FormatException or InvalidOperationException;
+
+    private WrittenAiOutputs Read(string file, AiProvider provider, ApiIdentity api)
+    {
+        if (!Readable(file))
+        {
             return WrittenAiOutputs.None();
         }
 
         try
         {
             using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            if (stream.Length > LargestDocument)
-            {
-                skipped($"Ignored the AI outputs {file}: larger than {LargestDocument} bytes");
-                return WrittenAiOutputs.None();
-            }
-
-            var document = JsonSerializer.Deserialize(stream, AiOutputsJson.Default.AiOutputsDocument);
-            if (document is null || !document.IsFor(provider, api))
-            {
-                skipped($"Ignored the AI outputs {file}, written for another provider, API or version");
-                return WrittenAiOutputs.None();
-            }
-
-            return document.Outputs();
+            return TooLarge(stream, file)
+                ? WrittenAiOutputs.None()
+                : Kept(JsonSerializer.Deserialize(stream, AiOutputsJson.Default.AiOutputsDocument), file, provider, api);
         }
         catch (FileNotFoundException)
         {
             return WrittenAiOutputs.None();
         }
-        catch (Exception unreadable) when (unreadable is JsonException or ArgumentException or FormatException or InvalidOperationException)
+        catch (Exception unreadable) when (IsUnreadable(unreadable))
         {
-            skipped($"Ignored the unreadable AI outputs {file}: {unreadable.GetType().Name}");
+            return Unreadable(unreadable, file);
+        }
+    }
+
+    private async ValueTask<WrittenAiOutputs> ReadAsync(string file, AiProvider provider, ApiIdentity api, CancellationToken cancellationToken)
+    {
+        if (!Readable(file))
+        {
             return WrittenAiOutputs.None();
+        }
+
+        try
+        {
+            await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 4096, useAsync: true);
+            return TooLarge(stream, file)
+                ? WrittenAiOutputs.None()
+                : Kept(await JsonSerializer.DeserializeAsync(stream, AiOutputsJson.Default.AiOutputsDocument, cancellationToken).ConfigureAwait(false), file, provider, api);
+        }
+        catch (FileNotFoundException)
+        {
+            return WrittenAiOutputs.None();
+        }
+        catch (Exception unreadable) when (IsUnreadable(unreadable))
+        {
+            return Unreadable(unreadable, file);
         }
     }
 }

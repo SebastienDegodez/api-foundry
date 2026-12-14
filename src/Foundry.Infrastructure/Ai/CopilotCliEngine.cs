@@ -103,7 +103,17 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
     public IReadOnlyList<EnabledEngine> Enabled() =>
         executable is null ? [] : [new EnabledEngine(Provider, model, spaces, new EngineConnection(executable, Token))];
 
-    public AiAnswer? Fill(AiQuestion question)
+    /// <summary>
+    /// The answer of the executable to this question, waited for here: the synchronous port stays until the contract leaf
+    /// and takes the shutdown as its token, so that it is stopped by <see cref="Dispose"/> only.
+    /// </summary>
+    public AiAnswer? Fill(AiQuestion question) => FillAsync(question, shutdown.Token).AsTask().GetAwaiter().GetResult();
+
+    /// <summary>
+    /// The answer of the executable to this question, none for another provider, beyond the concurrent runs (without waiting)
+    /// and for every failure; a run the caller cancels is cancelled, a run the shutdown stops answers none.
+    /// </summary>
+    public async ValueTask<AiAnswer?> FillAsync(AiQuestion question, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(question);
         if (executable is null || !Provider.Equals(question.Provider) || shutdown.IsCancellationRequested)
@@ -111,7 +121,7 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
             return null;
         }
 
-        if (!runs.Wait(0))
+        if (!runs.Wait(0, cancellationToken))
         {
             warn("Copilot CLI already runs as many times as allowed: the gaps of this generation stay without AI value");
             return null;
@@ -120,7 +130,7 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         try
         {
             // Disposed between the check above and the slot: nothing starts after Dispose returned.
-            return shutdown.IsCancellationRequested ? null : RunAsync(executable, question).GetAwaiter().GetResult();
+            return shutdown.IsCancellationRequested ? null : await RunAsync(executable, question, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -143,7 +153,7 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         }
     }
 
-    private async Task<AiAnswer?> RunAsync(string path, AiQuestion question)
+    private async Task<AiAnswer?> RunAsync(string path, AiQuestion question, CancellationToken cancellation)
     {
         var folder = EmptyFolder();
         if (folder is null)
@@ -153,11 +163,11 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
 
         try
         {
-            var output = await OutputAsync(path, folder, AiPrompt.Of(question)).ConfigureAwait(false);
+            var output = await OutputAsync(path, folder, AiPrompt.Of(question), cancellation).ConfigureAwait(false);
             using var answer = output is null ? null : AiAnswerText.JsonObject(output);
             return answer is null ? null : new AiAnswer(model, AiAnswerText.Replies(answer.RootElement, question.Fields.Count));
         }
-        catch (Exception failed) when (!Stores.StoreFiles.IsFatal(failed))
+        catch (Exception failed) when (!Stores.StoreFiles.IsFatal(failed) && !CancelledByCaller(cancellation))
         {
             warn("Copilot CLI answered something unreadable (" + failed.GetType().Name + "): the gaps of this generation stay without AI value");
             return null;
@@ -168,7 +178,7 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         }
     }
 
-    private async Task<string?> OutputAsync(string path, string folder, string prompt)
+    private async Task<string?> OutputAsync(string path, string folder, string prompt, CancellationToken cancellation)
     {
         var start = new ProcessStartInfo(path)
         {
@@ -204,7 +214,7 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         using (process)
         {
             using var reading = new CancellationTokenSource();
-            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token, cancellation);
             deadline.CancelAfter(timeout);
             var output = new Capture(process.StandardOutput.BaseStream, deadline, reading.Token);
             _ = Discard(process.StandardError.BaseStream, reading.Token);
@@ -219,7 +229,7 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
 
             try
             {
-                return await AnswerAsync(process, output, deadline.Token).ConfigureAwait(false);
+                return await AnswerAsync(process, output, deadline.Token, cancellation).ConfigureAwait(false);
             }
             finally
             {
@@ -232,7 +242,7 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
     /// How it ended: before the deadline, or killed for its time or for too long an output. The deadline bounds the wait
     /// for its end and the drain of its output alike.
     /// </summary>
-    private async Task<string?> AnswerAsync(Process process, Capture output, CancellationToken deadline)
+    private async Task<string?> AnswerAsync(Process process, Capture output, CancellationToken deadline, CancellationToken cancellation)
     {
         try
         {
@@ -241,6 +251,12 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         }
         catch (OperationCanceledException)
         {
+            if (CancelledByCaller(cancellation))
+            {
+                Kill(process);
+                cancellation.ThrowIfCancellationRequested();
+            }
+
             return Failed(process, output.Length > LongestOutput ? "gave too long an answer" : shutdown.IsCancellationRequested ? "was stopped by the shutdown" : "did not answer in time");
         }
 
@@ -269,7 +285,10 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         while (output.Length != read);
     }
 
-    private string? Failed(Process process, string reason)
+    /// <summary>Whether the caller, not the shutdown, cancelled the run.</summary>
+    private bool CancelledByCaller(CancellationToken cancellation) => cancellation.IsCancellationRequested && !shutdown.IsCancellationRequested;
+
+    private static void Kill(Process process)
     {
         try
         {
@@ -279,7 +298,11 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         {
             // It ended on its own meanwhile.
         }
+    }
 
+    private string? Failed(Process process, string reason)
+    {
+        Kill(process);
         warn("Copilot CLI " + reason + ": the gaps of this generation stay without AI value");
         return null;
     }
