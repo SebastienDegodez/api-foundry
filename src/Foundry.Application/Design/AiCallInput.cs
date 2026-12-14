@@ -5,12 +5,12 @@ namespace Foundry.Application.Design;
 /// <c>&lt;operation&gt; &lt;path&gt; (&lt;field name&gt;)</c>, at most <see cref="Lines"/> lines then <c>… and &lt;n&gt; more</c>,
 /// at most <see cref="Longest"/> characters. Only what locates a gap, never a value nor its schema.
 /// </summary>
-public static class AiCallInput
+internal static class AiCallInput
 {
     internal const int Lines = 20;
     internal const int Longest = 2000;
 
-    public static string Of(IReadOnlyList<AskedField> asked)
+    internal static string Of(IReadOnlyList<AskedField> asked)
     {
         var lines = string.Join('\n', asked.Take(Lines).Select(field => field.Operation + " " + field.Path + " (" + field.Name + ")"));
         return Bounded(lines + More(asked.Count));

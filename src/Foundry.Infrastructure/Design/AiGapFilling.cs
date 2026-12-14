@@ -57,28 +57,12 @@ internal sealed partial class AiGapFilling(
             : await FilledAsync(new Asking(teamSpaceId, enabled, regeneration), designer, contract, resolution, cancellationToken);
     }
 
-    /// <summary>
-    /// A skill as the AI reads it: its name, description and instructions, so that only a change to what it says asks the
-    /// AI again, never a commit that left it as it was, and an edit is seen even where the folder has no commit.
-    /// </summary>
-    internal static string Sent(AiSkill skill) => skill.Name + '\u0000' + skill.Description + '\u0000' + skill.Instructions;
-
     /// <summary>The text for one log line: a control character or a Unicode line or paragraph separator becomes <c>?</c>.</summary>
     // Stryker disable once String : the replacement only shows in a log line, and logs are not mutated
     internal static string Printable(string text) => Unprintable().Replace(text, "?");
 
     [GeneratedRegex("[\\x00-\\x1F\\x7F\\u0080-\\u009F\\u2028\\u2029]")]
     private static partial Regex Unprintable();
-
-    /// <summary>Each reply as an answer whose origin names the skill it cites when that skill is one of those sent (E4.1).</summary>
-    private static List<GapAnswer?> Answers(EnabledEngine enabled, AiAnswer given, AiSkills skills) =>
-        [.. given.Replies.Select(reply => reply.Value is { } json ? GapAnswer.Of(json, enabled.Provider, given.Model, CitationOf(reply.Skill, skills)) : null)];
-
-    private static string? CitationOf(string? skill, AiSkills skills) => skill is { } name ? skills.Skills.FirstOrDefault(cited => cited.Name == name)?.Citation : null;
-
-    private static AskedSkill AskedSkillOf(AiSkill skill) => new(skill.Name, skill.Description, skill.Instructions);
-
-    private static AskedField AskedFieldOf(ValueField gap) => new(gap.Operation.Value, gap.Path.Text, gap.Name, gap.Schema.Description());
 
     private async ValueTask<IReadOnlyList<AnsweredGap>> FilledAsync(
         Asking asking, ExampleDesigner designer, RestContract contract, ValueResolution resolution, CancellationToken cancellationToken)
@@ -91,9 +75,9 @@ internal sealed partial class AiGapFilling(
         }
         var api = contract.Api;
         var skills = await SkillsOfAsync(asking.TeamSpaceId, cancellationToken);
-        var askedWith = new AskedWith(asking.Enabled.Model, [.. skills.Skills.Select(Sent)]);
+        var askedWith = new AskedWith(asking.Enabled.Model, skills.Sent());
         var written = await WrittenOfAsync(asking, api, cancellationToken);
-        var asked = asking.Regeneration == AiRegeneration.Requested ? gaps.Fields() : written.Unwritten(gaps.Fields(), askedWith);
+        var asked = asking.Regeneration.Asked(gaps.Fields(), written, askedWith);
         IReadOnlyList<AnsweredGap> answered = [];
         if (asked.Count != 0)
         {
@@ -111,23 +95,22 @@ internal sealed partial class AiGapFilling(
         Asking asking, AiSkills skills, IReadOnlyList<ValueField> asked, CancellationToken cancellationToken)
     {
         var enabled = asking.Enabled;
-        var fields = new ValueList<AskedField>(asked.Select(AskedFieldOf));
+        var fields = new ValueList<AskedField>(asked.Select(AskedField.Of));
         cancellationToken.ThrowIfCancellationRequested();
-        var answer = await engine.FillAsync(new AiQuestion(enabled.Provider, fields, [.. skills.Skills.Select(AskedSkillOf)]), cancellationToken);
-        var given = AnsweredGap.Paired(asked, answer is null ? [] : Answers(enabled, answer, skills));
+        var answer = await engine.FillAsync(new AiQuestion(enabled.Provider, fields, skills.Asked()), cancellationToken);
+        var given = AnsweredGap.Paired(asked, AiAnswer.Of(answer, enabled.Provider, skills));
         var score = ValueGaps.ScoreOf(given);
         // The engine answered: its call is journaled whatever the stop token says, under a budget of its own.
         using var budget = Budget.Start();
         var kept = await RecordedAsync(
             asking.TeamSpaceId,
-            new AiCalled(enabled.Provider, answer?.Model ?? enabled.Model, AiCallSkills.Of(skills.Skills), AiCallInput.Of(fields), score, asking.Reason()),
+            AiCalled.Of(enabled, answer, skills, fields, score, asking.Regeneration.Reason()),
             budget.Token);
         if (!kept)
         {
             log.CallNotJournaled(asking.TeamSpaceId);
-            return null;
         }
-        return answer is null ? null : given;
+        return AiAnswer.Used(answer, kept, given);
     }
 
     /// <summary>Whether the journal kept the call: a call its budget cut is not kept, as one the store failed on.</summary>
@@ -184,8 +167,5 @@ internal sealed partial class AiGapFilling(
     }
 
     /// <summary>Who asks which engine, and whether a person asked for the AI again.</summary>
-    private sealed record Asking(TeamSpaceId TeamSpaceId, EnabledEngine Enabled, AiRegeneration Regeneration)
-    {
-        internal AiCallReason Reason() => Regeneration == AiRegeneration.Requested ? AiCallReason.RequestedRegeneration : AiCallReason.UnwrittenGaps;
-    }
+    private sealed record Asking(TeamSpaceId TeamSpaceId, EnabledEngine Enabled, AiRegeneration Regeneration);
 }
