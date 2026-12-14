@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 
@@ -68,7 +67,7 @@ internal static partial class OperationContextWords
     /// the contract writes it), its type, its rules, and, once the operation was observed, the calls of recette traffic it
     /// appears in (« Vu dans le trafic », EP-001-S11).
     /// </summary>
-    public static IReadOnlyList<Phrase> Field(DescribedField field, OperationTrafficViewModel? traffic)
+    public static IReadOnlyList<Phrase> Field(CatalogueField field, OperationTrafficViewModel? traffic)
     {
         var place = Phrase.LabelOr("ui.operations.place." + field.Place, field.Place);
         var name = field.Place == "body" ? field.Name : Phrase.Joined(field.Name, Label("ui.operations.separator"), place);
@@ -80,7 +79,7 @@ internal static partial class OperationContextWords
     /// The calls of the operation a field of its body appears in, out of all of them (« 1 102 sur 1 284 appels », « 0 sur
     /// 1 284 appels »); « non compté » for a field the counts do not cover (a parameter, a field of the items of an array).
     /// </summary>
-    private static Phrase SeenText(DescribedField field, OperationTrafficViewModel traffic)
+    private static Phrase SeenText(CatalogueField field, OperationTrafficViewModel traffic)
     {
         var counted = field.Place == "body" ? traffic.Fields.FirstOrDefault(seen => seen.Name == field.Name) : null;
         return counted is null
@@ -142,14 +141,14 @@ internal static partial class OperationContextWords
     }
 
     /// <summary>Its kind (« tableau de chaînes » for an array of strings), then its unit (« entier en centimes »), then its format (« chaîne, date »).</summary>
-    private static Phrase TypeText(DescribedType type)
+    private static Phrase TypeText(CatalogueFieldType type)
     {
         var kind = KindText(type);
         var withUnit = type.Unit is { } unit ? Label("ui.operations.type.unit", kind, unit) : kind;
         return type.Format is { } format ? Label("ui.operations.type.format", withUnit, format) : withUnit;
     }
 
-    private static Phrase KindText(DescribedType type)
+    private static Phrase KindText(CatalogueFieldType type)
     {
         if (type.Kind is not { } kind || !IsNamed(kind))
         {
@@ -165,7 +164,7 @@ internal static partial class OperationContextWords
     }
 
     /// <summary>Required or optional first, then its values, its bounds, its length, its pattern and its number of items.</summary>
-    private static Phrase RuleText(DescribedField field)
+    private static Phrase RuleText(CatalogueField field)
     {
         var rules = field.Rules;
         Phrase[] all =
@@ -180,7 +179,7 @@ internal static partial class OperationContextWords
         return Phrase.Separated(Label("ui.operations.separator"), all);
     }
 
-    private static Phrase[] BoundsText(DescribedBound? minimum, DescribedBound? maximum)
+    private static Phrase[] BoundsText(CatalogueBound? minimum, CatalogueBound? maximum)
     {
         if (minimum is { Exclusive: false } least && maximum is { Exclusive: false } most)
         {

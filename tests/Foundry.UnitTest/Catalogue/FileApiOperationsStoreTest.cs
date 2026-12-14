@@ -1,5 +1,4 @@
 using Foundry.Application.Catalogue;
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
@@ -17,16 +16,16 @@ public sealed class FileApiOperationsStoreTest : IDisposable
 {
     private static readonly ApiIdentity Payments = ApiIdentity.Of("acme-payments", "2.3.0");
 
-    private static readonly ContractDescription Described = new(
+    private static readonly CatalogueOperationDescription Described = new(
     [
-        new DescribedOperation("POST /refunds", "refunds.create", "remboursements",
+        new CatalogueOperation("POST /refunds", "refunds.create", "remboursements",
         [
-            new DescribedField("amount", "body", new DescribedType("integer", null, null, "centimes"), true,
-                new DescribedRules([], new DescribedBound("1", false), new DescribedBound("99999999", false), null, null, null, null, null)),
-            new DescribedField("currency", "body", new DescribedType("string", null, null, null), true,
-                new DescribedRules(["EUR", "USD", "GBP"], null, null, null, null, null, null, null)),
+            new CatalogueField("amount", "body", new CatalogueFieldType("integer", null, null, "centimes"), true,
+                new CatalogueFieldRules([], new CatalogueBound("1", false), new CatalogueBound("99999999", false), null, null, null, null, null)),
+            new CatalogueField("currency", "body", new CatalogueFieldType("string", null, null, null), true,
+                new CatalogueFieldRules(["EUR", "USD", "GBP"], null, null, null, null, null, null, null)),
         ]),
-        new DescribedOperation("GET /refunds", null, null, []),
+        new CatalogueOperation("GET /refunds", null, null, []),
     ]);
 
     /// <summary>The traffic counted of a pass that counted no call.</summary>
@@ -41,7 +40,7 @@ public sealed class FileApiOperationsStoreTest : IDisposable
     public void The_operations_written_by_a_pass_are_read_back_whole_in_a_document_of_their_own()
     {
         Store().Write(Payments, Described, NoCount);
-        Store().Write(ApiIdentity.Of("../ledger export", "1.0.0"), new ContractDescription([]), NoCount);
+        Store().Write(ApiIdentity.Of("../ledger export", "1.0.0"), new CatalogueOperationDescription([]), NoCount);
 
         var read = Store().Read(Payments);
 
@@ -55,9 +54,9 @@ public sealed class FileApiOperationsStoreTest : IDisposable
     public void A_pass_replaces_the_operations_of_the_API()
     {
         Store().Write(Payments, Described, NoCount);
-        Store().Write(ApiIdentity.Of("acme-payments", "2.4.0"), new ContractDescription([]), NoCount);
+        Store().Write(ApiIdentity.Of("acme-payments", "2.4.0"), new CatalogueOperationDescription([]), NoCount);
 
-        Assert.Empty(Assert.IsType<ContractDescription>(Store().Read(ApiIdentity.Of("acme-payments", "2.4.0"))).Operations);
+        Assert.Empty(Assert.IsType<CatalogueOperationDescription>(Store().Read(ApiIdentity.Of("acme-payments", "2.4.0"))).Operations);
         Assert.Null(Store().Read(Payments));
     }
 
@@ -94,7 +93,7 @@ public sealed class FileApiOperationsStoreTest : IDisposable
         File.WriteAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")),
             "{\"name\":\"acme-payments\",\"version\":\"2.3.0\",\"operations\":{\"operations\":[]}}");
 
-        Assert.Empty(Assert.IsType<ContractDescription>(Store().Read(Payments)).Operations);
+        Assert.Empty(Assert.IsType<CatalogueOperationDescription>(Store().Read(Payments)).Operations);
         Assert.Null(Store().TrafficOf(Payments));
         Assert.Empty(skipped);
     }
@@ -125,7 +124,7 @@ public sealed class FileApiOperationsStoreTest : IDisposable
     private static string FileName(string name) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(name))) + ".json";
 
     /// <summary>The description as text, its lists compared by their content.</summary>
-    private static string Text(ContractDescription? description) => description is null ? "none" : string.Join(" | ", description.Operations.Select(operation =>
+    private static string Text(CatalogueOperationDescription? description) => description is null ? "none" : string.Join(" | ", description.Operations.Select(operation =>
         $"{operation.Key} {operation.Id} {operation.Group}: " + string.Join(", ", operation.Fields.Select(field =>
             $"{field.Name} {field.Place} {field.Type} {field.Required} [{string.Join(" ", field.Rules.Values)}] {field.Rules with { Values = [] }}"))));
 

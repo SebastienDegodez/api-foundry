@@ -15,7 +15,7 @@ timeline
     CountOperationTraffic : Test design, the calls of each operation and of each field of its request in the window
     ReadApiOperation : the page of an API, and of one of its operations, as the last pass kept them
   section Read Model
-    ContractDescription : per API and version, its operations and the fields of their request
+    CatalogueOperationDescription : per API and version, its operations and the fields of their request
     OperationsTraffic : per API and version, beside its operations, the calls counted of each, dated by the pass
     ApiOperationViewModel : the card, the mock, the last verification, the operations, the operation asked
 ```
@@ -29,9 +29,9 @@ Context: Catalogue. Trigger: each pass of the projection of the catalogue, under
 | Trigger | Command | `ProjectApiOperations` | — |
 | Reads | Gateway | `ICatalogueStoreGateway.Read` | the `InternalCatalogue` the pass kept: the `ApiIdentity` of each entry, its most recent version |
 | Reads | Gateway | `IApiContractTextsGateway.TextOf` (new; its adapter asks Test design's published `IDesignImportedContractTexts`, unchanged) | per entry: `ImportedContractText?` (`Artifact`, `Content`); none when Microcks holds no contract; `MicrocksUnavailable` when Microcks does not answer |
-| Reads | Gateway | `IApiContractTextsGateway.Operations` (its adapter asks Contract governance's published `DescribeContractOperations`, new) | per text: `ContractDescription?` (below); none for a text that is not an OpenAPI 3.x document |
+| Reads | Gateway | `IApiContractTextsGateway.Operations` (its adapter `PublishedContractTexts` asks Contract governance's published `IContractOperations.Operations` and translates it field by field) | per text: `CatalogueOperationDescription?` (below); none for a text that is not an OpenAPI 3.x document |
 | Reads | Gateway | `IOperationTrafficGateway.CountedUntil` (new; its adapter asks Test design's published `IDesignOperationTraffic.CountSince`, below, for the window of the staleness threshold that ends at the pass) | per API counted: `ObservedApiTraffic` (`Api`, `Operations: list of ObservedOperationTraffic` (`Key`, `Calls`, `Fields: list of ObservedFieldTraffic` (`Field`, `Calls`))) |
-| Writes | Gateway | `IApiOperationsStoreGateway.Write` (new) | per entry: its `ApiIdentity`, its `ContractDescription` and its `OperationsTraffic` (`CountedAt`: the pass, `Operations: list of OperationTraffic` (`Key`, `Calls`, `Fields: list of FieldTraffic` (`Name`, `Calls`))), one document per API in `<foundry.decisions.directory>/.catalogue/operations/`, or one row of `api_operations` in the SQLite database of the state, replaced whole; nothing is written to Microcks |
+| Writes | Gateway | `IApiOperationsStoreGateway.Write` (new) | per entry: its `ApiIdentity`, its `CatalogueOperationDescription` and its `OperationsTraffic` (`CountedAt`: the pass, `Operations: list of OperationTraffic` (`Key`, `Calls`, `Fields: list of FieldTraffic` (`Name`, `Calls`))), one document per API in `<foundry.decisions.directory>/.catalogue/operations/`, or one row of `api_operations` in the SQLite database of the state, replaced whole; nothing is written to Microcks |
 
 Rules:
 
@@ -82,12 +82,12 @@ Context: Catalogue. Trigger: a signed-in person opens the page of an API from th
 | --- | --- | --- | --- |
 | Trigger | Query | `ReadApiOperation` (new) | `Api: ApiName`, `Operation: text?` |
 | Reads | Gateway | `ICatalogueStoreGateway.Read` | the `InternalCatalogue` of the last pass: the entry of the API, its version and its owner, and the date of the pass |
-| Reads | Gateway | `IApiOperationsStoreGateway.Read` (new) | the `ContractDescription` of the version in force |
+| Reads | Gateway | `IApiOperationsStoreGateway.Read` (new) | the `CatalogueOperationDescription` of the version in force |
 | Reads | Setting | `StalenessThreshold` | `foundry.catalogue.stale-after` (`P7D` by default), the threshold of the catalogue |
 | Reads | Setting | the address of Microcks as the browser reaches it | `foundry.microcks.console-url`, else `foundry.microcks.url` |
 | Reads | Clock | `TimeProvider` | the moment of the reading |
 | Reads | Gateway | `IApiOperationsStoreGateway.TrafficOf` (new) | the `OperationsTraffic` kept beside the operations of the version in force; none in a document written before the counts were kept |
-| Outcome | Read Model | `ApiOperationViewModel` (new) | `Api: ApiIdentity`, `Owner: ApiOwner`, `MockAddress: text?` (`MockAddress`, new), `VerifiedAt: date?`, `Stale: bool`, `Operations: list of OperationSummaryViewModel` (`Operation: text`, `Key: text`, `Group: text?`), `Operation: OperationPageViewModel?` (`Operation`, `Key`, `Group`, `Fields: list of DescribedField`, `Traffic: OperationTrafficViewModel?` (`Observed: bool`, `Calls: int`, `CountedAt: date`, `Age`, `Stale: bool`, `Fields: list of FieldTrafficViewModel` (`Name`, `Calls`))), none on the page of the API; `Traffic: ApiTrafficViewModel?` (`Observed: int`, `Operations: int`, `CountedAt: date`, `Age`, `Stale: bool`) |
+| Outcome | Read Model | `ApiOperationViewModel` (new) | `Api: ApiIdentity`, `Owner: ApiOwner`, `MockAddress: text?` (`MockAddress`, new), `VerifiedAt: date?`, `Stale: bool`, `Operations: list of OperationSummaryViewModel` (`Operation: text`, `Key: text`, `Group: text?`), `Operation: OperationPageViewModel?` (`Operation`, `Key`, `Group`, `Fields: list of CatalogueField`, `Traffic: OperationTrafficViewModel?` (`Observed: bool`, `Calls: int`, `CountedAt: date`, `Age`, `Stale: bool`, `Fields: list of FieldTrafficViewModel` (`Name`, `Calls`))), none on the page of the API; `Traffic: ApiTrafficViewModel?` (`Observed: int`, `Operations: int`, `CountedAt: date`, `Age`, `Stale: bool`) |
 
 Rules:
 

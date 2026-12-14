@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 
@@ -16,10 +15,10 @@ public interface IApiOperationsStoreGateway
     /// Keeps the operations of this version of the API and the traffic counted of them, in place of those kept before for
     /// the API (EP-001-S11).
     /// </summary>
-    void Write(ApiIdentity api, ContractDescription operations, OperationsTraffic traffic);
+    void Write(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic);
 
     /// <summary>The operations kept for this version of the API; none when none were kept for this version.</summary>
-    ContractDescription? Read(ApiIdentity api);
+    CatalogueOperationDescription? Read(ApiIdentity api);
 
     /// <summary>
     /// The traffic counted of the operations kept for this version of the API; none when none were kept for this version,

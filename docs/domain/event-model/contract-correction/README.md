@@ -37,7 +37,7 @@ Rules:
 
 ## Correct an audited contract
 
-Context: Contract governance. Trigger: Proposal and decision, through the open host service `Foundry.Application.Shared.Contract`, when a person asks for the corrected version (zone 4 of the Audit screen).
+Context: Contract governance. Trigger: Proposal and decision, through the published queries of `Foundry.Application.ContractAudits.Published`, when a person asks for the corrected version (zone 4 of the Audit screen).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

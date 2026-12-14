@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Dapper;
 using Foundry.Application.Catalogue;
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Stores;
@@ -29,7 +28,7 @@ public sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Write(ApiIdentity api, ContractDescription operations, OperationsTraffic traffic)
+    public void Write(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
@@ -43,7 +42,7 @@ public sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway
         transaction.Commit();
     }
 
-    public ContractDescription? Read(ApiIdentity api) => Stored(api)?.Operations;
+    public CatalogueOperationDescription? Read(ApiIdentity api) => Stored(api)?.Operations;
 
     public OperationsTraffic? TrafficOf(ApiIdentity api) => Stored(api)?.Traffic;
 

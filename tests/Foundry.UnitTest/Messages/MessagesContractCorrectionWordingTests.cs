@@ -1,3 +1,4 @@
+using Foundry.Application.Proposal;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
@@ -16,10 +17,10 @@ public sealed class MessagesContractCorrectionWordingTests
     [Fact]
     public void Writes_every_text_of_the_contract_as_code_without_its_backticks()
     {
-        var fixedOne = new FindingCorrectionViewModel("audit.references", "audit.references v1",
+        var fixedOne = new CorrectionFinding("audit.references", "audit.references v1",
             ["#/components/schemas/`@team` [x](https://evil)"], "POST /orders`\n@ops", 24, 1, "corrected", "#/components/schemas/Address");
-        var left = new FindingCorrectionViewModel("audit.naming", "audit.naming v1", ["orderId / order_id"], "GET /orders", 30, 2, "rule-not-corrected", string.Empty);
-        var correction = new ContractCorrectionViewModel("git:openapi.yaml", ApiIdentity.Of("Order API", "1.3"), "git", "@team.yaml", null, string.Empty, string.Empty, [fixedOne, left]);
+        var left = new CorrectionFinding("audit.naming", "audit.naming v1", ["orderId / order_id"], "GET /orders", 30, 2, "rule-not-corrected", string.Empty);
+        var correction = new ContractCorrectionDraft("git:openapi.yaml", ApiIdentity.Of("Order API", "1.3"), "git", "@team.yaml", null, string.Empty, string.Empty, [fixedOne, left]);
 
         Assert.Equal(
             "API Foundry proposes this minimal patch of `@team.yaml` after its audit, asked for by ines.\n"
@@ -40,7 +41,7 @@ public sealed class MessagesContractCorrectionWordingTests
     [Fact]
     public void Ends_with_the_compatibility_in_the_team_space_language()
     {
-        var correction = new ContractCorrectionViewModel("git:openapi.yaml", ApiIdentity.Of("Order API", "v1"), "git", "openapi.yaml", null, string.Empty, string.Empty, []);
+        var correction = new ContractCorrectionDraft("git:openapi.yaml", ApiIdentity.Of("Order API", "v1"), "git", "openapi.yaml", null, string.Empty, string.Empty, []);
 
         var body = wording.Body(Language.French, "ines", correction, Compatibility("v1", string.Empty));
 
@@ -50,9 +51,9 @@ public sealed class MessagesContractCorrectionWordingTests
     [Fact]
     public void Says_when_the_compatibility_could_not_be_classified()
     {
-        var correction = new ContractCorrectionViewModel("git:openapi.yaml", ApiIdentity.Of("Order API", "1.3"), "git", "openapi.yaml", null, string.Empty, string.Empty, []);
+        var correction = new ContractCorrectionDraft("git:openapi.yaml", ApiIdentity.Of("Order API", "1.3"), "git", "openapi.yaml", null, string.Empty, string.Empty, []);
 
-        var body = wording.Body(Language.English, "ines", correction, new ContractCompatibilityViewModel("diff.classifier v1", "unavailable", string.Empty, string.Empty, []));
+        var body = wording.Body(Language.English, "ines", correction, new ProposedCompatibility("diff.classifier v1", "unavailable", string.Empty, string.Empty, []));
 
         Assert.Equal("Compatibility (diff.classifier v1): not classified, the contract could not be compared. Check its consumers before merging.", body.Split('\n')[2]);
     }
@@ -63,6 +64,6 @@ public sealed class MessagesContractCorrectionWordingTests
         Assert.Contains("openapi.yaml", wording.Title(Language.English, "openapi.yaml"), StringComparison.Ordinal);
     }
 
-    private static ContractCompatibilityViewModel Compatibility(string current, string suggested) =>
+    private static ProposedCompatibility Compatibility(string current, string suggested) =>
         new("diff.classifier v1", "breaking", current, suggested, []);
 }

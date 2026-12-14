@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 
@@ -30,7 +29,7 @@ public sealed record ApiOperationViewModel(
 public sealed record OperationSummaryViewModel(string Operation, string Key, string? Group);
 
 /// <summary>The operation asked: how the page names it, its key, its group and the fields of its request.</summary>
-public sealed record OperationPageViewModel(string Operation, string Key, string? Group, IReadOnlyList<DescribedField> Fields)
+public sealed record OperationPageViewModel(string Operation, string Key, string? Group, IReadOnlyList<CatalogueField> Fields)
 {
     /// <summary>Its examples delivered by a merged pull request: reviewed, then apart those the team's rule accepted (FR-104).</summary>
     public OperationExamplesViewModel Examples { get; init; } = OperationExamplesViewModel.None;

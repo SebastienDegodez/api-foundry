@@ -1,13 +1,15 @@
+using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 using static Foundry.Application.Shared.Design.ContractDeparturesViewModel;
 
-namespace Foundry.Application.Shared.Contract;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
-/// Handles <see cref="UpdateContractToTrafficQuery"/> (E2.10, E2.13): what the contract of that API departs from in the
+/// The implementation of <see cref="IContractUpdates"/> (E2.10, E2.13): what the contract of that API departs from in the
 /// traffic the team space sees (Test design's <see cref="IContractDepartures"/>), the contract as its source holds it now
 /// (<see cref="ContractNoLongerFoundException"/> otherwise, <see cref="MicrocksUnavailableException"/> when Microcks
 /// does not answer), the edits the domain decides (<see cref="TrafficCorrector"/>) applied to its
@@ -16,8 +18,8 @@ namespace Foundry.Application.Shared.Contract;
 /// dropped silently. The departures already prove the contract is the caller's to change: those of another team's API
 /// are never shown. Writes nothing, records nothing.
 /// </summary>
-public sealed class UpdateContractToTrafficUseCase(
-    IContractDepartures departures, IImportedContractTexts imported, ITeamContracts teams, IContractEditor editor)
+public sealed class ContractUpdateAnswers(
+    IContractDepartures departures, IImportedContractTexts imported, ITeamContracts teams, IContractEditor editor) : IContractUpdates
 {
     private const string Separator = " · ";
     private const string Status = "status";

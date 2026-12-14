@@ -45,7 +45,7 @@ public sealed class ApiOperationPageSteps
     private static readonly string Contracts = Path.Combine(AppContext.BaseDirectory, "Catalogue", "reference", "api-operations");
 
     /// <summary>The type facts Foundry gives for each type the page writes in French (Q3: kind, items, format, unit).</summary>
-    private static readonly Dictionary<string, DescribedType> FrenchTypes = new()
+    private static readonly Dictionary<string, CatalogueFieldType> FrenchTypes = new()
     {
         ["chaîne"] = new("string", null, null, null),
         ["entier en centimes"] = new("integer", null, null, "centimes"),
@@ -57,7 +57,7 @@ public sealed class ApiOperationPageSteps
     };
 
     /// <summary>The types as the contract of the scenario declares them, in the words of the Examples.</summary>
-    private static readonly Dictionary<string, DescribedType> ContractTypes = new()
+    private static readonly Dictionary<string, CatalogueFieldType> ContractTypes = new()
     {
         ["number"] = new("number", null, null, null),
         ["boolean"] = new("boolean", null, null, null),
@@ -191,7 +191,7 @@ public sealed class ApiOperationPageSteps
     public void TheRulesOfTheContractAreShown(string bounded, string minimum, string maximum, string enumerated, string values, string limited, int maxLength)
     {
         Assert.Equal(
-            (new DescribedBound(Digits(minimum), false), new DescribedBound(Digits(maximum), false)),
+            (new CatalogueBound(Digits(minimum), false), new CatalogueBound(Digits(maximum), false)),
             (Field(bounded).Rules.Minimum, Field(bounded).Rules.Maximum));
         Assert.Equal(values.Split(", "), Field(enumerated).Rules.Values);
         Assert.Equal(maxLength, Field(limited).Rules.MaxLength);
@@ -319,9 +319,9 @@ public sealed class ApiOperationPageSteps
 
     private ApiOperationViewModel Page() => page ?? throw new InvalidOperationException("no page was answered: " + refusal?.Message);
 
-    private IReadOnlyList<DescribedField> Fields() => Page().Operation?.Fields ?? [];
+    private IReadOnlyList<CatalogueField> Fields() => Page().Operation?.Fields ?? [];
 
-    private DescribedField Field(string name) => Assert.Single(Fields(), field => field.Name == name);
+    private CatalogueField Field(string name) => Assert.Single(Fields(), field => field.Name == name);
 
     /// <summary>A number as the contract writes it, from the way the page groups its digits (« 99 999 999 »).</summary>
     private static string Digits(string written) => written.Replace(" ", string.Empty, StringComparison.Ordinal);

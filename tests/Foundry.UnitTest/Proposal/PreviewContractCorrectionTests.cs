@@ -1,3 +1,4 @@
+using Foundry.Application.ContractAudits.Published;
 using System.Security.Cryptography;
 using System.Text;
 using Foundry.Application.Proposal;
@@ -76,7 +77,7 @@ public sealed class PreviewContractCorrectionTests
 
     private static ContractCorrections.PreparedCorrection PreparedOn(RepositoryBranch? branch) =>
         new(
-            new ContractCorrectionViewModel("git:" + File, OrderApi, "git", File, branch, WithBothDefects(), Corrected(), []),
+            new ContractCorrectionDraft("git:" + File, OrderApi, "git", File, branch, WithBothDefects(), Corrected(), []),
             null!,
             new DocumentPath(File),
             new FileRevision(WithBothDefects(), Corrected()),

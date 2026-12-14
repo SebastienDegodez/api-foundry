@@ -1,5 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
-using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 using static Foundry.Application.Proposal.DeliveryPreviewViewModel;
 
@@ -25,13 +23,13 @@ public sealed record ContractCorrectionPreviewViewModel(
     int AddedLines,
     int RemovedLines,
     ValueList<DiffLine> Diff,
-    IReadOnlyList<FindingCorrectionViewModel> Corrections,
+    IReadOnlyList<CorrectionFinding> Corrections,
     long Corrected,
     string Title,
     string Body,
     string Revised,
     string Digest,
-    ContractCompatibilityViewModel Compatibility,
+    ProposedCompatibility Compatibility,
     DeliveryVerdict Checks)
 {
     /// <summary>

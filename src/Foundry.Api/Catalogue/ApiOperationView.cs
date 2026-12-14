@@ -1,5 +1,4 @@
 using Foundry.Application.Catalogue;
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 
 namespace Foundry.Api.Catalogue;
@@ -32,7 +31,7 @@ internal sealed record ApiOperationView(
 
 /// <summary>The operation asked, as JSON.</summary>
 internal sealed record OperationPageView(
-    string Operation, string Key, string? Group, IReadOnlyList<DescribedField> Fields, OperationExamplesViewModel Examples, OperationTrafficView? Traffic)
+    string Operation, string Key, string? Group, IReadOnlyList<CatalogueField> Fields, OperationExamplesViewModel Examples, OperationTrafficView? Traffic)
 {
     public static OperationPageView Of(OperationPageViewModel operation) =>
         new(operation.Operation, operation.Key, operation.Group, operation.Fields, operation.Examples,

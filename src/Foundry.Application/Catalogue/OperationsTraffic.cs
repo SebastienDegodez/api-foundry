@@ -1,5 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
-
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -13,7 +11,7 @@ public sealed record OperationsTraffic(DateTimeOffset CountedAt, IReadOnlyList<O
     /// The traffic of each operation the contract describes, as Test design counted the API in the window that ends at the
     /// pass: an operation of no call counted is not observed, and the API with no call counted has none observed.
     /// </summary>
-    public static OperationsTraffic Of(DateTimeOffset countedAt, ContractDescription described, ObservedApiTraffic? observed)
+    public static OperationsTraffic Of(DateTimeOffset countedAt, CatalogueOperationDescription described, ObservedApiTraffic? observed)
     {
         var counted = (observed?.Operations ?? []).ToDictionary(operation => operation.Key, StringComparer.Ordinal);
         return new(countedAt, [.. described.Operations.Select(operation => OperationTraffic.Of(operation, counted.GetValueOrDefault(operation.Key)))]);
@@ -39,20 +37,20 @@ public sealed record OperationTraffic(string Key, int Calls, IReadOnlyList<Field
     /// The traffic of this operation as counted: each field of the body of its request, zero when no call carried it; none
     /// for a parameter, which the counts do not cover, nor for a field of the items of an array, which they do not walk.
     /// </summary>
-    public static OperationTraffic Of(DescribedOperation described, ObservedOperationTraffic? observed) => observed is { Calls: > 0 } seen
+    public static OperationTraffic Of(CatalogueOperation described, ObservedOperationTraffic? observed) => observed is { Calls: > 0 } seen
         ? new(described.Key, seen.Calls, [.. described.Fields.Where(IsCounted).Select(field => FieldTraffic.Of(field, seen))])
         : new(described.Key, 0, []);
 
     /// <summary>Whether a call of the operation was counted in the window.</summary>
     public bool IsObserved() => Calls > 0;
 
-    private static bool IsCounted(DescribedField field) => field.Place == Body && !field.Name.Contains(ArrayItems, StringComparison.Ordinal);
+    private static bool IsCounted(CatalogueField field) => field.Place == Body && !field.Name.Contains(ArrayItems, StringComparison.Ordinal);
 }
 
 /// <summary>A field of the request, by the name the page gives it, and the calls it appears in.</summary>
 public sealed record FieldTraffic(string Name, int Calls)
 {
     /// <summary>The calls of the operation this field appears in, zero when none carried it.</summary>
-    public static FieldTraffic Of(DescribedField field, ObservedOperationTraffic observed) =>
+    public static FieldTraffic Of(CatalogueField field, ObservedOperationTraffic observed) =>
         new(field.Name, observed.Fields.FirstOrDefault(counted => counted.Field == field.Name)?.Calls ?? 0);
 }

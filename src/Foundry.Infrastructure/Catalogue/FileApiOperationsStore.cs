@@ -3,7 +3,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Foundry.Application.Catalogue;
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Stores;
@@ -35,7 +34,7 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Write(ApiIdentity api, ContractDescription operations, OperationsTraffic traffic)
+    public void Write(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
@@ -49,7 +48,7 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
         }
     }
 
-    public ContractDescription? Read(ApiIdentity api) => Stored(api)?.Operations;
+    public CatalogueOperationDescription? Read(ApiIdentity api) => Stored(api)?.Operations;
 
     public OperationsTraffic? TrafficOf(ApiIdentity api) => Stored(api)?.Traffic;
 
@@ -86,7 +85,7 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
 /// The document of the operations of one API: its name, the version described, its operations and the traffic counted of
 /// them (EP-001-S11), none in a document written before the counts were kept.
 /// </summary>
-internal sealed record StoredOperations(string Name, string Version, ContractDescription Operations, OperationsTraffic? Traffic = null);
+internal sealed record StoredOperations(string Name, string Version, CatalogueOperationDescription Operations, OperationsTraffic? Traffic = null);
 
 /// <summary>The JSON of the operations of an API, generated at build time (Native AOT, no reflection): camel-case names, every field required.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]

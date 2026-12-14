@@ -1,3 +1,4 @@
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.Proposal;
@@ -25,7 +26,7 @@ public sealed class CorrectionCandidateTests
 
     private static PreparedCorrection Prepared(string path)
     {
-        var correction = new ContractCorrectionViewModel("git:" + path, ApiIdentity.Of("Order API", "1.3"), "git", path, null, "current", "fixed", []);
+        var correction = new ContractCorrectionDraft("git:" + path, ApiIdentity.Of("Order API", "1.3"), "git", path, null, "current", "fixed", []);
         return new PreparedCorrection(correction, null!, new DocumentPath(path), new FileRevision("current", "fixed"), new PullRequestText("foundry: fix", "body"));
     }
 }

@@ -1,7 +1,5 @@
 using System.Text.RegularExpressions;
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.Messages;
@@ -16,7 +14,7 @@ public sealed partial class MessagesContractUpdateWording : IContractUpdateWordi
 {
     public string Title(Language language, string path) => MessageBundle.For(language).Text("pr.update.title", path);
 
-    public string Body(Language language, string author, ContractCorrectionViewModel correction, ContractCompatibilityViewModel compatibility)
+    public string Body(Language language, string author, ContractCorrectionDraft correction, ProposedCompatibility compatibility)
     {
         ArgumentNullException.ThrowIfNull(correction);
         ArgumentNullException.ThrowIfNull(compatibility);
@@ -35,9 +33,9 @@ public sealed partial class MessagesContractUpdateWording : IContractUpdateWordi
     /// « Compatibility (diff.classifier v1): Breaking, version 1.3.0 → 2.0.0 suggested. » (E1.14); the version is the
     /// contract's own text, written as code.
     /// </summary>
-    internal static string Compatibility(MessageBundle messages, ContractCompatibilityViewModel compatibility)
+    internal static string Compatibility(MessageBundle messages, ProposedCompatibility compatibility)
     {
-        if (compatibility.Compatibility == ContractCompatibilityViewModel.Unavailable)
+        if (compatibility.Compatibility == ProposedCompatibility.Unavailable)
         {
             return messages.Text("pr.correction.compatibility.unavailable", compatibility.Algorithm);
         }
@@ -51,7 +49,7 @@ public sealed partial class MessagesContractUpdateWording : IContractUpdateWordi
     /// <summary>A text as Markdown code on one line: no backquote, each run of line breaks one space.</summary>
     internal static string Code(string text) => "`" + LineBreaks().Replace(text.Replace("`", string.Empty, StringComparison.Ordinal), " ") + "`";
 
-    private static void Section(List<string> lines, MessageBundle messages, string heading, List<FindingCorrectionViewModel> items)
+    private static void Section(List<string> lines, MessageBundle messages, string heading, List<CorrectionFinding> items)
     {
         if (items.Count == 0)
         {
@@ -65,7 +63,7 @@ public sealed partial class MessagesContractUpdateWording : IContractUpdateWordi
             Code(item.Site), Outcome(messages, item), item.Citation)));
     }
 
-    private static string Outcome(MessageBundle messages, FindingCorrectionViewModel item) => item.IsCorrected()
+    private static string Outcome(MessageBundle messages, CorrectionFinding item) => item.IsCorrected()
         ? messages.Text("ui.correction.change." + item.Rule, Code(item.Correction))
         : messages.Text("ui.correction.reason." + item.Outcome);
 

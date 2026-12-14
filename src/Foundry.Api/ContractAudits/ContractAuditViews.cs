@@ -92,13 +92,13 @@ internal sealed record ContractCorrectionPreviewView(
     int AddedLines,
     int RemovedLines,
     IReadOnlyList<ContractCorrectionPreviewView.CorrectionDiffLineView> Diff,
-    IReadOnlyList<FindingCorrectionViewModel> Corrections,
+    IReadOnlyList<CorrectionFinding> Corrections,
     long Corrected,
     string Title,
     string Body,
     string Revised,
     string Digest,
-    ContractCompatibilityViewModel Compatibility,
+    ProposedCompatibility Compatibility,
     ContractCorrectionPreviewView.CorrectionChecksView Checks)
 {
     /// <summary>The repository and base branch the pull request opens onto; empty names for a contract read in Microcks.</summary>

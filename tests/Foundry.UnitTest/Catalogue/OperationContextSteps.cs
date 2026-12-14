@@ -47,7 +47,7 @@ public sealed partial class OperationContextSteps
     private static readonly MessageBundle French = MessageBundle.For(Language.French);
 
     /// <summary>The type the page writes in French for each type the contract of refunds.create declares.</summary>
-    private static readonly Dictionary<DescribedType, string> FrenchTypes = new()
+    private static readonly Dictionary<CatalogueFieldType, string> FrenchTypes = new()
     {
         [new("string", null, null, null)] = "chaîne",
         [new("integer", null, null, null)] = "entier",
@@ -351,7 +351,7 @@ public sealed partial class OperationContextSteps
 
     private string Markdown() => markdown ?? throw new InvalidOperationException("no Markdown was read");
 
-    private DescribedField PageField(string name) => Assert.Single(Page().Operation?.Fields ?? [], field => field.Name == name);
+    private CatalogueField PageField(string name) => Assert.Single(Page().Operation?.Fields ?? [], field => field.Name == name);
 
     /// <summary>« Champ : amount », as the Markdown writes a label and its text; the digits of a number grouped as French does.</summary>
     private static string Line(string label, string text) =>

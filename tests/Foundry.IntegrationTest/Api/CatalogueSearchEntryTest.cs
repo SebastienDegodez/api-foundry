@@ -84,10 +84,10 @@ public sealed class CatalogueSearchEntryTest
                 new CatalogueEntry(new ServedApi(Payments, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(LastPass))),
                 new CatalogueEntry(new ServedApi(ApiIdentity.Of("ledger-export", "1.0.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Unknown(), new ImportDate(null))),
             ], []), new CataloguePass(LastPass, VersionComparisons.None)));
-            new FileApiOperationsStore(decisions.FullName).Write(Payments, new ContractDescription(
+            new FileApiOperationsStore(decisions.FullName).Write(Payments, new CatalogueOperationDescription(
             [
-                new DescribedOperation("GET /refunds/{refundId}", "refunds.get", null, [Field("refundId")]),
-                new DescribedOperation("POST /refunds/{refundId}/cancel", "refunds.cancel", null, [Field("refundId"), Field("reason")]),
+                new CatalogueOperation("GET /refunds/{refundId}", "refunds.get", null, [Field("refundId")]),
+                new CatalogueOperation("POST /refunds/{refundId}/cancel", "refunds.cancel", null, [Field("refundId"), Field("reason")]),
             ]), new OperationsTraffic(LastPass, []));
         }
 
@@ -107,8 +107,8 @@ public sealed class CatalogueSearchEntryTest
             }
         }
 
-        private static DescribedField Field(string name) =>
-            new(name, "path", new DescribedType("string", null, null, null), true, new DescribedRules([], null, null, null, null, null, null, null));
+        private static CatalogueField Field(string name) =>
+            new(name, "path", new CatalogueFieldType("string", null, null, null), true, new CatalogueFieldRules([], null, null, null, null, null, null, null));
 
         private static string NothingListening()
         {

@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
 
 namespace Foundry.Application.Catalogue;
 
@@ -9,5 +8,5 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public interface IContractVersions
 {
-    IdentifiedContract? Identify(string content);
+    ProposedVersionIdentity? Identify(string content);
 }

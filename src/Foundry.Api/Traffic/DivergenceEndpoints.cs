@@ -114,13 +114,13 @@ internal sealed record ContractUpdatePreviewView(
     int AddedLines,
     int RemovedLines,
     IReadOnlyList<ContractUpdatePreviewView.CorrectionLineView> Diff,
-    IReadOnlyList<Foundry.Application.Shared.Contract.FindingCorrectionViewModel> Corrections,
+    IReadOnlyList<Foundry.Application.Proposal.CorrectionFinding> Corrections,
     long Corrected,
     string Title,
     string Body,
     string Revised,
     string Digest,
-    Foundry.Application.ContractAudits.Published.ContractCompatibilityViewModel Compatibility,
+    Foundry.Application.Proposal.ProposedCompatibility Compatibility,
     DeliveryVerdict Checks)
 {
     /// <summary>One line of the diff: its kind and its text.</summary>

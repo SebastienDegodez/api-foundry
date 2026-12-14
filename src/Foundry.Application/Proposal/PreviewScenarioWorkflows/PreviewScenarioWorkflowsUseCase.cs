@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Design;
@@ -18,7 +17,7 @@ namespace Foundry.Application.Proposal;
 public sealed class PreviewScenarioWorkflowsUseCase(
     IScenarioWorkflowComposition composition,
     IDeliveryChecks checks,
-    ProposeContractLinksUseCase links)
+    IContractLinkProposals links)
 {
     public ScenarioWorkflowsPreview Preview(PreviewScenarioWorkflowsQuery query)
     {
@@ -43,7 +42,7 @@ public sealed class PreviewScenarioWorkflowsUseCase(
         }
 
         var named = deduced.Where(link => link.TargetId.Length != 0).ToList();
-        var proposal = links.Propose(new ProposeContractLinksQuery(contract.Content, named.Select(Proposed).ToValueList()));
+        var proposal = links.Propose(contract.Content, named.Select(Proposed).ToValueList());
         bool Refused(ScenarioWorkflows.DeducedLinkView link) => link.TargetId.Length == 0 || proposal.Refused.Contains(Proposed(link));
         var added = deduced.Where(link => !Refused(link)).ToList();
         var revised = added.Count == 0 ? contract.Content : proposal.Revised;
@@ -62,13 +61,13 @@ public sealed class PreviewScenarioWorkflowsUseCase(
             revised);
     }
 
-    private static ProposedLinkView Proposed(ScenarioWorkflows.DeducedLinkView link) =>
+    private static ProposedContractLink Proposed(ScenarioWorkflows.DeducedLinkView link) =>
         new(
             link.Operation,
             link.Status,
             link.TargetId,
             link.TargetId,
-            link.Parameters.Select(parameter => new ProposedLinkView.ParameterView(parameter.Name, parameter.Expression)).ToValueList(),
+            link.Parameters.Select(parameter => new ProposedContractLink.Parameter(parameter.Name, parameter.Expression)).ToValueList(),
             link.Calls);
 
     private static ScenarioWorkflowsPreview.WorkflowDeliveryView Delivery(ScenarioWorkflows.ScenarioWorkflowView workflow, CheckReport report) =>

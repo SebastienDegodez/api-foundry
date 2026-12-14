@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -45,7 +44,7 @@ public sealed class ReadApiOperationUseCase(
         };
     }
 
-    private static OperationPageViewModel Asked(IReadOnlyList<DescribedOperation> described, ReadApiOperationQuery query, string name, ApiExamples examples) =>
+    private static OperationPageViewModel Asked(IReadOnlyList<CatalogueOperation> described, ReadApiOperationQuery query, string name, ApiExamples examples) =>
         described.FirstOrDefault(operation => operation.Name == name) is { } operation
             ? new OperationPageViewModel(operation.Name, operation.Key, operation.Group, operation.Fields)
             {

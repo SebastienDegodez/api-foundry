@@ -32,7 +32,7 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     private readonly Dictionary<ApiIdentity, ContractDocument> contracts = [];
     private readonly List<TeamBinding> bindings = [];
     private readonly Dictionary<TeamSpaceId, AuditRuleChoices> rules = [];
-    private readonly Dictionary<ApiIdentity, ContractDescription> operations = [];
+    private readonly Dictionary<ApiIdentity, CatalogueOperationDescription> operations = [];
     private readonly Dictionary<ApiIdentity, OperationsTraffic> traffic = [];
     private readonly List<CountedApiDivergences> counted = [];
     private InternalCatalogue? kept;
@@ -75,13 +75,13 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
 
     public InternalCatalogue? Read() => kept;
 
-    public void Write(ApiIdentity api, ContractDescription described, OperationsTraffic observed)
+    public void Write(ApiIdentity api, CatalogueOperationDescription described, OperationsTraffic observed)
     {
         operations[api] = described;
         traffic[api] = observed;
     }
 
-    public ContractDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
+    public CatalogueOperationDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
 
     public OperationsTraffic? TrafficOf(ApiIdentity api) => traffic.GetValueOrDefault(api);
 

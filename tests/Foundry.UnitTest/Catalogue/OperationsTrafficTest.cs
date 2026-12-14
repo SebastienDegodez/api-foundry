@@ -15,9 +15,9 @@ public sealed class OperationsTrafficTest
     private static readonly DateTimeOffset Pass = new(2026, 12, 9, 8, 30, 0, TimeSpan.Zero);
     private static readonly ApiIdentity Payments = ApiIdentity.Of("acme-payments", "2.3.0");
 
-    private static readonly ContractDescription Described = new(
+    private static readonly CatalogueOperationDescription Described = new(
     [
-        new DescribedOperation("POST /refunds", "refunds.create", null,
+        new CatalogueOperation("POST /refunds", "refunds.create", null,
         [
             Field("Idempotency-Key", "header"),
             Field("amount", "body"),
@@ -25,8 +25,8 @@ public sealed class OperationsTrafficTest
             Field("lines[].sku", "body"),
             Field("currency", "body"),
         ]),
-        new DescribedOperation("GET /refunds/{refundId}", "refunds.get", null, [Field("refundId", "path")]),
-        new DescribedOperation("POST /refunds/{refundId}/cancel", "refunds.cancel", null, []),
+        new CatalogueOperation("GET /refunds/{refundId}", "refunds.get", null, [Field("refundId", "path")]),
+        new CatalogueOperation("POST /refunds/{refundId}/cancel", "refunds.cancel", null, []),
     ]);
 
     [Fact]
@@ -86,6 +86,6 @@ public sealed class OperationsTrafficTest
 
     private static ObservedApiTraffic Observed(params ObservedOperationTraffic[] operations) => new(Payments, operations);
 
-    private static DescribedField Field(string name, string place) => new(name, place, new DescribedType("string", null, null, null), false,
-        new DescribedRules([], null, null, null, null, null, null, null));
+    private static CatalogueField Field(string name, string place) => new(name, place, new CatalogueFieldType("string", null, null, null), false,
+        new CatalogueFieldRules([], null, null, null, null, null, null, null));
 }

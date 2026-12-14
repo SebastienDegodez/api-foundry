@@ -22,7 +22,7 @@ public sealed class OperationContextParityTest
 {
     private static readonly string Reference = Path.Combine(AppContext.BaseDirectory, "Simulations", "reference", "operation-context");
 
-    private static readonly DescribedRules NoRule = new([], null, null, null, null, null, null, null);
+    private static readonly CatalogueFieldRules NoRule = new([], null, null, null, null, null, null, null);
 
     /// <summary>The pass of 2026-12-09 at 08:30 counted the traffic, 2 h 10 min before the page is read (EP-001-S11).</summary>
     private static readonly DateTimeOffset CountedAt = new(2026, 12, 9, 8, 30, 0, TimeSpan.Zero);
@@ -42,7 +42,7 @@ public sealed class OperationContextParityTest
         [
             new("paymentId", "body", new("string", null, null, null), true, NoRule),
             new("amount", "body", new("integer", null, null, "centimes"), true,
-                NoRule with { Minimum = new DescribedBound("1", false), Maximum = new DescribedBound("99999999", false) }),
+                NoRule with { Minimum = new CatalogueBound("1", false), Maximum = new CatalogueBound("99999999", false) }),
             new("currency", "body", new("string", null, null, null), true, NoRule with { Values = ["EUR", "USD", "GBP"] }),
             new("reason", "body", new("string", null, null, null), false, NoRule with { MaxLength = 140 }),
         ])

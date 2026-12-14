@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
@@ -22,9 +21,9 @@ public interface IProposedVersionSources
 
     PullRequestOutcome? OutcomeOf(RepositoryName repository, int number);
 
-    IdentifiedContract? Identify(string content);
+    ProposedVersionIdentity? Identify(string content);
 
     ContractDocument InForce(ApiIdentity api);
 
-    ContractCompatibilityViewModel Classify(string current, string proposed);
+    CatalogueCompatibility Classify(string current, string proposed);
 }

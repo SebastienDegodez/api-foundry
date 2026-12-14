@@ -138,7 +138,7 @@ Rules (E2.10, E2.13):
 
 ## Update the contract to its traffic
 
-Context: Contract governance. Trigger: Proposal and decision, through the open host service `Foundry.Application.Shared.Contract`, when a person asks for the pull request of an outdated contract.
+Context: Contract governance. Trigger: Proposal and decision, through the published queries of `Foundry.Application.ContractAudits.Published`, when a person asks for the pull request of an outdated contract.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

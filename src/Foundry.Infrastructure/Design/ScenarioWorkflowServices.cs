@@ -30,7 +30,6 @@ public static class ScenarioWorkflowServices
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<IDesignScenarioWorkflows, ScenarioWorkflowsOfDesign>();
         services.TryAddSingleton<IScenarioWorkflowComposition, ScenarioWorkflowComposition>();
-        services.TryAddSingleton<ProposeContractLinksUseCase>();
         services.TryAddSingleton<PreviewScenarioWorkflowsUseCase>();
         services.TryAddSingleton<DownloadScenarioWorkflowUseCase>();
         services.TryAddSingleton<DownloadContractLinksUseCase>();

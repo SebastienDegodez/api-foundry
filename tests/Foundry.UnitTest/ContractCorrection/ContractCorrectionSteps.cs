@@ -6,7 +6,7 @@ using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-correction.feature: the scenarios audit the contracts of payments-team with AuditContractsUseCase,
 // then enter through PreviewContractCorrectionUseCase of Proposal and decision, wired to Contract governance's
-// CorrectContractUseCase and ClassifyCompatibilityUseCase, Test design's retrieval of the team's contract and Team
+// ContractCorrectionAnswers and ContractCompatibilities, Test design's retrieval of the team's contract and Team
 // context's published queries as a composition root wires them; every gateway is the in-memory CorrectionSources (the forge
 // included) and the journal is the in-memory InMemoryContractChangeJournal. The scenarios that open the pull request of the
 // correction enter through OpenContractCorrectionPullRequestUseCase.
@@ -100,7 +100,7 @@ public sealed class ContractCorrectionSteps
             sources,
             owned,
             sources);
-        var correctContract = new CorrectContractUseCase(
+        var correctContract = new ContractCorrectionAnswers(
             owned,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
             new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
@@ -108,15 +108,15 @@ public sealed class ContractCorrectionSteps
             sources,
             sources);
         preview = new PreviewContractCorrectionUseCase(
-            correctContract,
-            new ClassifyCompatibilityUseCase(sources),
+            new GovernedCorrections(correctContract),
+            new GovernedCompatibility(new ContractCompatibilities(sources)),
             AdminBindings.DeclaredAndBound(sources),
             new EnglishLanguages(),
             new PlainWording(),
             new RecordingChecks(this));
         openPullRequest = new OpenContractCorrectionPullRequestUseCase(
-            correctContract,
-            new ClassifyCompatibilityUseCase(sources),
+            new GovernedCorrections(correctContract),
+            new GovernedCompatibility(new ContractCompatibilities(sources)),
             AdminBindings.DeclaredAndBound(sources),
             new EnglishLanguages(),
             new PlainWording(),
@@ -450,7 +450,7 @@ public sealed class ContractCorrectionSteps
         sources.Revise(content, Corrected());
     }
 
-    private FindingCorrectionViewModel CorrectionOf(string citation) =>
+    private CorrectionFinding CorrectionOf(string citation) =>
         Previewed.Corrections.First(correction => correction.Citation == citation);
 
     private List<string> Unchanged() =>
@@ -482,7 +482,7 @@ public sealed class ContractCorrectionSteps
     {
         public string Title(Language language, string path) => "foundry: correct " + path;
 
-        public string Body(Language language, string author, ContractCorrectionViewModel correction, ContractCompatibilityViewModel compatibility) =>
+        public string Body(Language language, string author, ContractCorrectionDraft correction, ProposedCompatibility compatibility) =>
             correction.Corrected() + " findings corrected for " + author;
     }
 
