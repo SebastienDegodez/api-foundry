@@ -451,7 +451,7 @@ graph TD
   YTr3 --> YTr2b
   YTr2b --> YTr2bA
   YTr2b --> YTr2bB
-  YTr2bA -.requires.-> YTr1
+  YTr2bA -.requires.-> YCa2
   YTr3 --> YC2
   Y --> YCg1
   YCg1 -.requires.-> YT2
@@ -466,7 +466,7 @@ graph TD
   YCa1 -.requires.-> YT2
   YCa1 -.requires.-> YS2
   YCa1 -.requires.-> YS3
-  YCa1 -.requires.-> YTr3
+  YCa1 -.requires.-> YTr2bB
   Y --> YCa2
   YCa2 -.requires.-> YCa1
   YCa2 -.requires.-> YC1
