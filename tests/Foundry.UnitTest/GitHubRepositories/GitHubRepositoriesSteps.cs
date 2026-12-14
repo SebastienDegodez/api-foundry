@@ -113,18 +113,18 @@ public sealed class GitHubRepositoriesSteps
     [When(@"^Karim déclare le fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt « ([^»]+) » comme source$")]
     public async Task KarimDeclaresTheFile(string path, string branch, string repository)
     {
-        read = retrieveRepositoryContract.Handle(new RetrieveRepositoryContractQuery(Payments, ContractLocation.Of(Forge.GitHub, repository, branch, path)));
+        read = await retrieveRepositoryContract.HandleAsync(new RetrieveRepositoryContractQuery(Payments, ContractLocation.Of(Forge.GitHub, repository, branch, path)), TestContext.Current.CancellationToken);
         overview = await inspectContract.HandleAsync(new InspectContractQuery(read), TestContext.Current.CancellationToken);
     }
 
     // S5_Claire, d'une autre équipe, ne lit pas le contrat du dépôt de l'équipe de Karim
     [When(@"^Claire, de l'équipe « ([^»]+) », déclare le fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt « ([^»]+) » comme source$")]
-    public void AnotherTeamDeclaresTheFile(string team, string path, string branch, string repository)
+    public async Task AnotherTeamDeclaresTheFile(string team, string path, string branch, string repository)
     {
         try
         {
-            read = retrieveRepositoryContract.Handle(new RetrieveRepositoryContractQuery(new TeamSpaceId(team),
-                ContractLocation.Of(Forge.GitHub, repository, branch, path)));
+            read = await retrieveRepositoryContract.HandleAsync(new RetrieveRepositoryContractQuery(new TeamSpaceId(team),
+                ContractLocation.Of(Forge.GitHub, repository, branch, path)), TestContext.Current.CancellationToken);
         }
         catch (RepositoryContractNotFoundException notFound)
         {

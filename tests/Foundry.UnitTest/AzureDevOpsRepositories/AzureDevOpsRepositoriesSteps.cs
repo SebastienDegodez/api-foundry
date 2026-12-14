@@ -100,7 +100,7 @@ public sealed class AzureDevOpsRepositoriesSteps
     [When("^Karim déclare comme source le fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt Azure DevOps « ([^»]+) »$")]
     public async Task KarimDeclaresTheFile(string path, string branch, string repository)
     {
-        read = retrieveRepositoryContract.Handle(new RetrieveRepositoryContractQuery(Payments, ContractLocation.Of(Forge.AzureDevOps, repository, branch, path)));
+        read = await retrieveRepositoryContract.HandleAsync(new RetrieveRepositoryContractQuery(Payments, ContractLocation.Of(Forge.AzureDevOps, repository, branch, path)), TestContext.Current.CancellationToken);
         overview = await inspectContract.HandleAsync(new InspectContractQuery(read), TestContext.Current.CancellationToken);
     }
 
@@ -209,12 +209,12 @@ public sealed class AzureDevOpsRepositoriesSteps
 
     // S5_Claire, d'une autre équipe, ne lit pas le contrat du dépôt Azure DevOps de l'équipe de Karim
     [When("^Claire, de l'équipe « ([^»]+) », déclare comme source le fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt Azure DevOps « ([^»]+) »$")]
-    public void AnotherTeamDeclaresTheFile(string team, string path, string branch, string repository)
+    public async Task AnotherTeamDeclaresTheFile(string team, string path, string branch, string repository)
     {
         try
         {
-            read = retrieveRepositoryContract.Handle(new RetrieveRepositoryContractQuery(new TeamSpaceId(team),
-                ContractLocation.Of(Forge.AzureDevOps, repository, branch, path)));
+            read = await retrieveRepositoryContract.HandleAsync(new RetrieveRepositoryContractQuery(new TeamSpaceId(team),
+                ContractLocation.Of(Forge.AzureDevOps, repository, branch, path)), TestContext.Current.CancellationToken);
         }
         catch (RepositoryContractNotFoundException notFound)
         {

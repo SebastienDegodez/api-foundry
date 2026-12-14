@@ -184,15 +184,11 @@ public sealed class AiOutputReuseTests
     {
         private bool Record(TeamSpaceId teamSpaceId, AiCalled call) => keeps;
 
-        public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader) => true;
-
-        public IReadOnlyList<TeamSpaceId> TeamSpaces() => [];
-
         public ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, AiCalled call, CancellationToken cancellationToken) => ValueTask.FromResult(Record(teamSpaceId, call));
 
         public ValueTask<bool> ReadAsync(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Read(teamSpaceId, since, reader));
+            ValueTask.FromResult(true);
 
-        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
+        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult<IReadOnlyList<TeamSpaceId>>([]);
     }
 }

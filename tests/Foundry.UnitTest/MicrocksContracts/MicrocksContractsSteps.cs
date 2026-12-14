@@ -77,7 +77,7 @@ public sealed class MicrocksContractsSteps
     [When(@"^Karim choisit « ([^»]+) » parmi les API de Microcks comme contrat d'entrée$")]
     public async Task KarimChoosesAnImportedApi(string api)
     {
-        var listed = listImportedApis.List().Apis.Select(owned => owned.Api).FirstOrDefault(candidate => candidate.DisplayName() == api)
+        var listed = (await listImportedApis.ListAsync(TestContext.Current.CancellationToken)).Apis.Select(owned => owned.Api).FirstOrDefault(candidate => candidate.DisplayName() == api)
             ?? throw new Xunit.Sdk.XunitException(api + " est proposée parmi les API de Microcks");
         chosen = await retrieveImportedContract.RetrieveAsync(listed, TestContext.Current.CancellationToken);
         overview = await inspectContract.HandleAsync(new InspectContractQuery(chosen), TestContext.Current.CancellationToken);
@@ -112,11 +112,11 @@ public sealed class MicrocksContractsSteps
     }
 
     [When(@"Karim liste les contrats")]
-    public void KarimListsTheContracts()
+    public async Task KarimListsTheContracts()
     {
         try
         {
-            listImportedApis.List();
+            await listImportedApis.ListAsync(TestContext.Current.CancellationToken);
         }
         catch (MicrocksUnavailableException refusal)
         {

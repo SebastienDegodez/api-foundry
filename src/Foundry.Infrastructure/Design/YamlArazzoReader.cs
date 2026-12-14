@@ -35,7 +35,7 @@ public sealed class YamlArazzoReader : IArazzoReaderGateway
     /// </summary>
     private const int ExpandedNodes = 50_000;
 
-    public WrittenWorkflows Read(ArazzoDocument document)
+    private static WrittenWorkflows Read(ArazzoDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
         if (document.Content.Length > Largest)
@@ -127,6 +127,6 @@ public sealed class YamlArazzoReader : IArazzoReaderGateway
     private static ArazzoNotReadableException Refused(ArazzoDocument document, IEnumerable<string> findings) =>
         new(document.Name, [.. findings.Take(MostFindings).Select(finding => finding[..Math.Min(LongestFinding, finding.Length)])]);
 
-    /// <summary>The async twin of <see cref="Read"/>: the same workflows, read in memory.</summary>
+    /// <summary>The workflows of the document, read in memory.</summary>
     public ValueTask<WrittenWorkflows> ReadAsync(ArazzoDocument document, CancellationToken cancellationToken) => ValueTask.FromResult(Read(document));
 }

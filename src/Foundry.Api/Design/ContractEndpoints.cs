@@ -34,16 +34,16 @@ internal static class ContractEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(LargestUpload), new RequestFormLimitsAttribute { MultipartBodyLengthLimit = LargestUpload });
         api.MapGet("/contracts/sources", (HttpContext context, CallerTeamSpace caller, ListContractSourcesUseCase sources) =>
             sources.List(caller.Of(context)));
-        api.MapGet("/microcks/apis", (HttpContext context, CallerTeamSpace caller, ListImportedApisUseCase list) =>
+        api.MapGet("/microcks/apis", async (HttpContext context, CallerTeamSpace caller, ListImportedApisUseCase list) =>
         {
             var teamSpace = caller.Of(context);
-            return list.List().Apis.Select(owned => ImportedApiView.Of(owned, teamSpace)).ToList();
+            return (await list.ListAsync(context.RequestAborted)).Apis.Select(owned => ImportedApiView.Of(owned, teamSpace)).ToList();
         });
         // The domain refuses an absent repository, branch or path with the text "null".
         api.MapGet("/repositories/contract", async (string? forge, string? repository, string? branch, string? path, HttpContext context, CallerTeamSpace caller,
             [AsParameters] RepositoryContractUseCases use) =>
-            ContractView.Of(await use.Inspect.HandleAsync(new InspectContractQuery(use.Retrieve.Handle(new RetrieveRepositoryContractQuery(caller.Of(context),
-                ContractLocation.Of(Forge.Named(forge ?? "github"), repository!, branch!, path!)))), context.RequestAborted)));
+            ContractView.Of(await use.Inspect.HandleAsync(new InspectContractQuery(await use.Retrieve.HandleAsync(new RetrieveRepositoryContractQuery(caller.Of(context),
+                ContractLocation.Of(Forge.Named(forge ?? "github"), repository!, branch!, path!)), context.RequestAborted)), context.RequestAborted)));
         api.MapGet("/microcks/apis/{name}/{version}", async (string name, string version, RetrieveImportedContractUseCase retrieve, InspectContractUseCase inspect,
             CancellationToken cancellation) =>
             ContractView.Of(await inspect.HandleAsync(new InspectContractQuery(await retrieve.RetrieveAsync(ApiIdentity.Of(name, version), cancellation)), cancellation)));

@@ -102,8 +102,8 @@ public sealed class AiProviderAdministrationSteps
         engines = await listAiEngines.ListAsync(new TeamSpaceId(space), TestContext.Current.CancellationToken);
 
     [When(@"Nadia consulte l'usage des 30 derniers jours")]
-    public void NadiaReadsTheUsage() =>
-        usage = new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(InMemoryAiUsageJournal.Start.AddDays(-30)));
+    public async Task NadiaReadsTheUsage() =>
+        usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(InMemoryAiUsageJournal.Start.AddDays(-30)), TestContext.Current.CancellationToken);
 
     [Then(@"^« ([^»]+) » est activé pour tous les espaces$")]
     public void TheProviderIsEnabledForEverySpace(string provider) =>

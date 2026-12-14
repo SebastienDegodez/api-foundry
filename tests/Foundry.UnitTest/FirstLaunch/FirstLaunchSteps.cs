@@ -54,7 +54,7 @@ public sealed class FirstLaunchSteps
     [When(@"Nadia renseigne les contrats « {word} » du dépôt « {word} » et la livraison « {word} »")]
     public async Task FillsContractsAndDelivery(string pattern, string repository, string delivery)
     {
-        found = find.Find(new FindRepositoryContractsQuery(teamSpace!, Branch(repository, Main), new ContractFilePattern(pattern)));
+        found = await find.FindAsync(new FindRepositoryContractsQuery(teamSpace!, Branch(repository, Main), new ContractFilePattern(pattern)), TestContext.Current.CancellationToken);
         await Finish(repository, pattern, delivery);
     }
 

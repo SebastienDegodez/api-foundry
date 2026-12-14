@@ -55,13 +55,9 @@ internal sealed class UnreadMicrocks : IMicrocksContractsGateway
 /// <summary>The scenario links of a proposal that is not a scenario one: its generation never reads a feature file.</summary>
 internal sealed class UnreadScenarioLinks : IScenarioLinkSources
 {
-    public ScenarioMappings Mappings(TeamSpaceId teamSpaceId) => throw new InvalidOperationException("not read on this path");
+    public ValueTask<ScenarioMappings> MappingsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new InvalidOperationException("not read on this path");
 
-    public IReadOnlyList<Scenario> Read(FeatureDocument feature) => throw new InvalidOperationException("not read on this path");
-
-    public ValueTask<ScenarioMappings> MappingsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Mappings(teamSpaceId));
-
-    public ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken) => ValueTask.FromResult(Read(feature));
+    public ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken) => throw new InvalidOperationException("not read on this path");
 }
 
 /// <summary>The API ownership of a scenario with no owner to check: every team may change every API.</summary>

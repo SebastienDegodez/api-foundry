@@ -135,7 +135,7 @@ public sealed class ArazzoExamplesSteps
         try
         {
             await generation.GenerateAsync(new GenerateArazzoExamplesCommand(Proposal, PaymentsTeam, Contract, document), TestContext.Current.CancellationToken);
-            completed = reading.Handle(new ReadArazzoExamplesQuery(PaymentsTeam, Contract, document));
+            completed = await reading.HandleAsync(new ReadArazzoExamplesQuery(PaymentsTeam, Contract, document), TestContext.Current.CancellationToken);
         }
         catch (ApiOwnedByAnotherTeamException refused)
         {

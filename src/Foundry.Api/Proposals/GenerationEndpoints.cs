@@ -48,7 +48,7 @@ internal static class GenerationEndpoints
             var contract = await ScenarioContracts.ToChangeAsync(form, asking.TeamSpace, imported, context.RequestAborted);
             var features = await ScenarioUploads.DocumentsAsync(form.Files.GetFiles("features"), [.. form["featurePaths"].Select(path => path ?? string.Empty)], context.RequestAborted);
             await propose.HandleAsync(new GenerateExamplesFromScenariosCommand(id, asking.TeamSpace, contract, [.. features]), lifetime.ApplicationStopping);
-            var coverage = trace.Trace(new TraceScenariosQuery(asking.TeamSpace, contract, [.. features]));
+            var coverage = await trace.TraceAsync(new TraceScenariosQuery(asking.TeamSpace, contract, [.. features]), context.RequestAborted);
             return Created(id, new ScenarioProposalView(await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted), ScenarioProposalView.ScenarioCoverageView.Of(coverage)));
         });
         proposals.MapPost("/repository", async (HttpContext context, CallerTeamSpace caller, ProposeRepositoryContractExamplesUseCase propose, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
