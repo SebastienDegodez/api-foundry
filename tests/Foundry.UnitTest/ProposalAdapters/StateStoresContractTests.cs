@@ -161,6 +161,115 @@ public abstract class StateStoresContractTests : IDisposable
     }
 
     [Fact]
+    public async Task A_proposal_saved_asynchronously_is_found_again_by_its_team_space_only_in_the_order_of_its_first_submission()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var stores = Start();
+        clock.Set(Noon.AddMinutes(30));
+        await stores.Proposals.SaveAsync(Proposal("late", Payments), token);
+        clock.Set(Noon);
+        await stores.Proposals.SaveAsync(Proposal("early", Payments), token);
+        clock.Set(Noon.AddHours(2));
+        await stores.Proposals.SaveAsync((await stores.Proposals.FindAsync(new ProposalId("late"), Payments, token))!, token);
+
+        var again = Start();
+
+        Assert.NotNull(await again.Proposals.FindAsync(new ProposalId("late"), Payments, token));
+        Assert.Null(await again.Proposals.FindAsync(new ProposalId("late"), Claims, token));
+        Assert.Empty(await again.Proposals.AllInAsync(Claims, token));
+        Assert.Equal(["early", "late"], (await again.Proposals.AllInAsync(Payments, token)).Select(StoredProposalOf));
+        Assert.Equal(["early", "late"], IdsIn(again, Payments));
+    }
+
+    [Fact]
+    public async Task A_proposal_forgotten_since_it_was_loaded_is_not_saved_again_asynchronously()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var stores = Start();
+        SubmitAt(stores, "p-1", Noon);
+        var loaded = (await stores.Proposals.FindAsync(new ProposalId("p-1"), Payments, token))!;
+        stores.Kept.ForgetSubmittedBefore(Payments, Noon.AddSeconds(1));
+
+        await Assert.ThrowsAsync<ProposalChangedMeanwhileException>(async () => await stores.Proposals.SaveAsync(loaded, token));
+        Assert.Null(await stores.Proposals.FindAsync(new ProposalId("p-1"), Payments, token));
+    }
+
+    [Fact]
+    public async Task A_proposal_longer_than_the_store_keeps_is_refused_asynchronously()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var examples = new string('x', FileProposalStore.MaximumDocumentBytes);
+        var tooLong = Aggregate.Submit(new ProposalId("too-long"), Payments,
+            new ProposedContent(new ProposalSubject(ApiIdentity.Of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),
+                new ProposedFiles([new ProposedFile("examples/api-pastry-2.0.examples.yaml", examples)]), new CoverageReport([])),
+            [ReviewItem.Pending(new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal")), new Provenance("nominal"))], [], []);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await Start().Proposals.SaveAsync(tooLong, token));
+        Assert.Empty(await Start().Proposals.AllInAsync(Payments, token));
+    }
+
+    [Fact]
+    public async Task A_new_proposed_contract_saved_asynchronously_never_overwrites_the_one_kept_under_its_id_and_is_read_by_its_team_space_only()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var stores = Start();
+        await stores.ProposedContracts.SaveAsync(ProposedContract("payment-webhooks", Noon), token);
+        await stores.ProposedContracts.SaveAsync(ProposedContract("payment-webhooks", Noon.AddDays(1)), token);
+        await stores.ProposedContracts.SaveAsync(ProposedContract("claims-feed", Noon, Claims), token);
+
+        var again = Start();
+
+        var kept = Assert.Single(await again.ProposedContracts.AllInAsync(Payments, token));
+        Assert.Equal(Noon, ViewOf(kept).ProposedAt);
+        Assert.Null(await again.ProposedContracts.FindAsync(new ProposedContractId(IdOf("claims-feed")), Payments, token));
+        Assert.NotNull(await again.ProposedContracts.FindAsync(new ProposedContractId(IdOf("claims-feed")), Claims, token));
+    }
+
+    [Fact]
+    public async Task A_proposed_contract_decided_by_another_request_since_it_was_found_is_refused_asynchronously()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var stores = Start();
+        await stores.ProposedContracts.SaveAsync(ProposedContract("payment-webhooks", Noon), token);
+        var id = new ProposedContractId(IdOf("payment-webhooks"));
+        var first = (await stores.ProposedContracts.FindAsync(id, Payments, token))!;
+        var second = (await Start().ProposedContracts.FindAsync(id, Payments, token))!;
+        first.Accept(new DecisionStamp(new Reviewer("Inès"), Noon));
+        await stores.ProposedContracts.SaveAsync(first, token);
+
+        second.Reject(new DecisionReason("legacy"), new DecisionStamp(new Reviewer("Malik"), Noon));
+
+        await Assert.ThrowsAsync<ProposalChangedMeanwhileException>(async () => await stores.ProposedContracts.SaveAsync(second, token));
+        Assert.Equal(("Inès", Decision.Accepted), (ViewOf((await Start().ProposedContracts.FindAsync(id, Payments, token))!).DecidedBy,
+            ViewOf((await stores.ProposedContracts.FindAsync(id, Payments, token))!).State));
+    }
+
+    [Fact]
+    public async Task An_id_that_is_no_digest_names_no_proposed_contract_asynchronously_and_is_never_kept()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var stores = Start();
+
+        Assert.Null(await stores.ProposedContracts.FindAsync(new ProposedContractId("../payments"), Payments, token));
+        await Assert.ThrowsAsync<ArgumentException>(async () => await stores.ProposedContracts.SaveAsync(Domain.Proposal.ProposedContract.Propose(
+            new ProposedContractId("../payments"), Payments, Content("payment-webhooks"), Noon), token));
+    }
+
+    [Fact]
+    public async Task A_proposed_contract_longer_than_the_store_keeps_is_refused_asynchronously()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var document = "openapi: 3.0.3\ninfo: {title: " + new string('x', FileProposalStore.MaximumDocumentBytes) + ", version: 1.0.0}\n";
+        var longContract = Domain.Proposal.ProposedContract.Propose(
+            new ProposedContractId(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(document)))), Payments,
+            new ProposedContractContent(new ProposedFlow(new TrafficFlowName("payment-webhooks"), new ItemName("payment-webhooks.openapi.yaml")),
+                new ContractStructure(new ProposedOperations([]), new DocumentText(document))), Noon);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await Start().ProposedContracts.SaveAsync(longContract, token));
+        Assert.Empty(await Start().ProposedContracts.AllInAsync(Payments, token));
+    }
+
+    [Fact]
     public void Decisions_are_read_in_the_order_they_were_kept_by_their_team_space_only()
     {
         var stores = Start();
@@ -247,6 +356,13 @@ public abstract class StateStoresContractTests : IDisposable
         public void Save(Aggregate proposal) => throw new NotSupportedException();
 
         public IReadOnlyList<Aggregate> AllIn(TeamSpaceId teamSpaceId) => [proposal];
+
+        public ValueTask<Aggregate?> FindAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult<Aggregate?>(proposal);
+
+        public ValueTask SaveAsync(Aggregate proposal, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask<IReadOnlyList<Aggregate>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<Aggregate>>([proposal]);
     }
 
     /// <summary>A repository holding that proposed contract whatever is asked, to read it through the use case.</summary>
@@ -257,6 +373,14 @@ public abstract class StateStoresContractTests : IDisposable
         public void Save(ProposedContract contract) => throw new NotSupportedException();
 
         public IReadOnlyList<ProposedContract> AllIn(TeamSpaceId teamSpaceId) => [contract];
+
+        public ValueTask<ProposedContract?> FindAsync(ProposedContractId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ProposedContract?>(contract);
+
+        public ValueTask SaveAsync(ProposedContract contract, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask<IReadOnlyList<ProposedContract>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ProposedContract>>([contract]);
     }
 
     private sealed class MovingClock(DateTimeOffset now) : TimeProvider

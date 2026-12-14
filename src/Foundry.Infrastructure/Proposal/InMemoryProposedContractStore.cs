@@ -41,5 +41,17 @@ public sealed class InMemoryProposedContractStore : IProposedContractRepository
         }
     }
 
+    public ValueTask<ProposedContract?> FindAsync(ProposedContractId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Find(id, teamSpaceId));
+
+    public ValueTask SaveAsync(ProposedContract contract, CancellationToken cancellationToken)
+    {
+        Save(contract);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<IReadOnlyList<ProposedContract>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(AllIn(teamSpaceId));
+
     private IEnumerable<ProposedContract> Recalled() => kept.Select(stored => stored.Contract());
 }

@@ -357,6 +357,54 @@ public sealed class FileProposalStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task AnAsynchronousSaveWaitsForTheLockOfAnotherReplicaThenGivesUpOrIsCancelled()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await Store().SaveAsync(Submitted("proposal-1"), token);
+        var lockFile = Document(One) + ".lock";
+        var proposal = (await Store().FindAsync(One, Payments, token))!;
+        proposal.Decide(ReadPayment, ByKarim);
+
+        var held = new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+        var lockWait = new LockWait(Monday);
+        var saving = Store(lockWait, TimeSpan.FromSeconds(20)).SaveAsync(proposal, token).AsTask();
+        await lockWait.Began.WaitAsync(TimeSpan.FromSeconds(15), token);
+        Assert.False(saving.IsCompleted, "the save did not wait for the lock");
+        held.Dispose();
+        await saving.WaitAsync(TimeSpan.FromSeconds(15), token);
+        Assert.Equal(1, (await Store().FindAsync(One, Payments, token))!.PendingCount());
+
+        var other = (await Store().FindAsync(One, Payments, token))!;
+        other.Decide(CreatePayment, ByKarim);
+        using var heldAgain = new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+        var refusal = await Assert.ThrowsAsync<IOException>(async () => await Store(lockPatience: TimeSpan.FromMilliseconds(200)).SaveAsync(other, token));
+        Assert.Contains("another replica", refusal.Message, StringComparison.Ordinal);
+
+        using var cancelled = new CancellationTokenSource();
+        var waiting = Store(new LockWait(Monday), TimeSpan.FromSeconds(20)).SaveAsync(other, cancelled.Token).AsTask();
+        await cancelled.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await waiting);
+    }
+
+    [Fact]
+    public async Task AnAsynchronousSaveRefusesAProposalChangedMeanwhileAndAnAsynchronousReadSkipsADocumentThatIsNoProposal()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await Store().SaveAsync(Submitted("proposal-1"), token);
+        var first = (await Store().FindAsync(One, Payments, token))!;
+        var second = (await Store().FindAsync(One, Payments, token))!;
+        first.Decide(ReadPayment, ByKarim);
+        await Store().SaveAsync(first, token);
+        second.Decide(CreatePayment, ByKarim);
+
+        await Assert.ThrowsAsync<ProposalChangedMeanwhileException>(async () => await Store().SaveAsync(second, token));
+
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(Document(One))!, "garbage.json"), "not json");
+        Assert.Equal([One], IdsOf(await Store().AllInAsync(Payments, token)));
+        Assert.NotEmpty(skipped);
+    }
+
+    [Fact]
     public void ALinkedTeamFolderOrLockFileIsRefusedBeforeAnythingIsCreated()
     {
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;

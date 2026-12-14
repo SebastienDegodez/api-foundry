@@ -46,6 +46,18 @@ public sealed class InMemoryProposalStore(TimeProvider? time = null) : IProposal
         }
     }
 
+    public ValueTask<Domain.Proposal.Proposal?> FindAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Find(id, teamSpaceId));
+
+    public ValueTask SaveAsync(Domain.Proposal.Proposal proposal, CancellationToken cancellationToken)
+    {
+        Save(proposal);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<IReadOnlyList<Domain.Proposal.Proposal>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(AllIn(teamSpaceId));
+
     public void Commit(Domain.Proposal.Proposal proposal) => Save(proposal);
 
     public IReadOnlyList<TeamSpaceId> TeamSpaces()

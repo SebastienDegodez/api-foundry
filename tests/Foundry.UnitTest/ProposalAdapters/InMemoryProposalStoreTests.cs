@@ -47,6 +47,20 @@ public sealed class InMemoryProposalStoreTests
     }
 
     [Fact]
+    public async Task TheAsynchronousMembersSaveFindAndListLikeTheSynchronousOnes()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var proposal = Submitted("proposal-1", Payments);
+
+        await store.SaveAsync(proposal, token);
+
+        Assert.Same(proposal, await store.FindAsync(new ProposalId("proposal-1"), Payments, token));
+        Assert.Null(await store.FindAsync(new ProposalId("proposal-1"), Claims, token));
+        Assert.Same(proposal, Assert.Single(await store.AllInAsync(Payments, token)));
+        Assert.Empty(await store.AllInAsync(Claims, token));
+    }
+
+    [Fact]
     public void TheListOfATeamSpaceIsACopyNoLaterSaveChanges()
     {
         store.Save(Submitted("proposal-1", Payments));

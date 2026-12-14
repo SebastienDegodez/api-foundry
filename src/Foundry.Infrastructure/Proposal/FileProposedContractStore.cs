@@ -65,11 +65,68 @@ public sealed class FileProposedContractStore : IProposedContractRepository, IPr
             return null;
         }
 
-        var contract = Load(DocumentOf(teamSpaceId, id.Value));
+        var document = DocumentOf(teamSpaceId, id.Value);
+        var contract = Recalled(document, Read(document));
+        return contract is not null && contract.IsIdentifiedBy(id, teamSpaceId) ? contract : null;
+    }
+
+    public async ValueTask<ProposedContract?> FindAsync(ProposedContractId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        if (!IsDigest(id.Value))
+        {
+            return null;
+        }
+
+        var document = DocumentOf(teamSpaceId, id.Value);
+        var contract = Recalled(document, await ReadAsync(document, cancellationToken).ConfigureAwait(false));
         return contract is not null && contract.IsIdentifiedBy(id, teamSpaceId) ? contract : null;
     }
 
     public void Save(ProposedContract contract)
+    {
+        var (document, written) = Prepared(contract);
+        var gate = StoreFiles.InProcess(document);
+        gate.Wait();
+        try
+        {
+            using var exclusive = StoreFiles.Open(document + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, patience);
+            if (Replaces(contract, Read(document)))
+            {
+                StoreFiles.Replace(document, written);
+                LoadedFrom.AddOrUpdate(contract, Digest(written));
+            }
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    public async ValueTask SaveAsync(ProposedContract contract, CancellationToken cancellationToken)
+    {
+        var (document, written) = Prepared(contract);
+        var gate = StoreFiles.InProcess(document);
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var exclusive = await StoreFiles.OpenAsync(document + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, cancellationToken, patience)
+                .ConfigureAwait(false);
+            if (Replaces(contract, await ReadAsync(document, cancellationToken).ConfigureAwait(false)))
+            {
+                await StoreFiles.ReplaceAsync(document, written, cancellationToken).ConfigureAwait(false);
+                LoadedFrom.AddOrUpdate(contract, Digest(written));
+            }
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>The document of the contract and what is written in it, for the synchronous and the asynchronous saves; its folder exists.</summary>
+    private (string Document, byte[] Written) Prepared(ProposedContract contract)
     {
         ArgumentNullException.ThrowIfNull(contract);
         var stored = StoredProposedContract.Of(contract);
@@ -88,26 +145,36 @@ public sealed class FileProposedContractStore : IProposedContractRepository, IPr
 
         RefuseLinks(document);
         Directory.CreateDirectory(Path.GetDirectoryName(document)!);
-        var gate = StoreFiles.InProcess(document);
-        gate.Wait();
-        try
-        {
-            using var exclusive = StoreFiles.Open(document + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, patience);
-            if (Replaces(contract, Read(document)))
-            {
-                StoreFiles.Replace(document, written);
-                LoadedFrom.AddOrUpdate(contract, Digest(written));
-            }
-        }
-        finally
-        {
-            gate.Release();
-        }
+        return (document, written);
     }
 
     public IReadOnlyList<ProposedContract> AllIn(TeamSpaceId teamSpaceId)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var documents = Documents(teamSpaceId);
+        return [.. documents.Select(document => Recalled(document, Read(document))).OfType<ProposedContract>()
+            .Where(contract => contract.BelongsTo(teamSpaceId))];
+    }
+
+    public async ValueTask<IReadOnlyList<ProposedContract>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var contracts = new List<ProposedContract>();
+        foreach (var document in Documents(teamSpaceId))
+        {
+            var contract = Recalled(document, await ReadAsync(document, cancellationToken).ConfigureAwait(false));
+            if (contract is not null && contract.BelongsTo(teamSpaceId))
+            {
+                contracts.Add(contract);
+            }
+        }
+
+        return contracts;
+    }
+
+    /// <summary>The documents of the team space in ordinal order; none when its folder is missing or a link.</summary>
+    private IReadOnlyList<string> Documents(TeamSpaceId teamSpaceId)
+    {
         var team = Path.Combine(directory, teamSpaceId.Value);
         var folder = Path.Combine(team, Folder);
         if (!Directory.Exists(folder) || StoreFiles.IsLink(team) || StoreFiles.IsLink(folder))
@@ -115,9 +182,7 @@ public sealed class FileProposedContractStore : IProposedContractRepository, IPr
             return [];
         }
 
-        return [.. Directory.EnumerateFiles(folder, "*" + Suffix).Order(StringComparer.Ordinal)
-            .Select(Load).OfType<ProposedContract>()
-            .Where(contract => contract.BelongsTo(teamSpaceId))];
+        return [.. Directory.EnumerateFiles(folder, "*" + Suffix).Order(StringComparer.Ordinal)];
     }
 
     /// <summary>
@@ -151,9 +216,8 @@ public sealed class FileProposedContractStore : IProposedContractRepository, IPr
         return true;
     }
 
-    private ProposedContract? Load(string document)
+    private ProposedContract? Recalled(string document, byte[]? content)
     {
-        var content = Read(document);
         if (content is null)
         {
             return null;
@@ -194,6 +258,34 @@ public sealed class FileProposedContractStore : IProposedContractRepository, IPr
 
             using var buffer = new MemoryStream();
             stream.CopyTo(buffer);
+            return buffer.ToArray();
+        }
+        catch (FileNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The asynchronous form of <see cref="Read"/>: the document is read without blocking the thread.</summary>
+    private async Task<byte[]?> ReadAsync(string document, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(document) || IsLinked(document))
+        {
+            return null;
+        }
+
+        try
+        {
+            await using var stream = new FileStream(document, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 4096, useAsync: true);
+            if (stream.Length > MaximumDocumentBytes)
+            {
+                // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract (Sebastien, 2026-12-06)
+                skipped(Printable.Of($"Skipped the proposed contract {document}: it is larger than {MaximumDocumentBytes} bytes"));
+                return null;
+            }
+
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
             return buffer.ToArray();
         }
         catch (FileNotFoundException)
