@@ -1,3 +1,4 @@
+using Foundry.UnitTest.TeamSpace;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
@@ -12,6 +13,7 @@ using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TrafficReception;
 using ContractReferences = Foundry.Domain.Contract.ContractReferences;
+using Foundry.Application.TeamSpace;
 
 namespace Foundry.UnitTest.TrafficCounts;
 
@@ -39,14 +41,14 @@ internal sealed class CountingFoundry
 
     public CountingFoundry()
     {
-        var teamContracts = new TeamContractSources(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+        var teamContracts = new TeamContractSourcesReader(
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
-            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(sources)),
-            new RepositoryDeclaration(sources),
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
+            sources,
             sources,
             sources);
-        flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())));
+        flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())));
     }
 
     public CountingClock Clock { get; } = new(DateTimeOffset.UnixEpoch);
@@ -128,7 +130,7 @@ internal sealed class CountingFoundry
             Traffic = new ReplicaTraffic(foundry.Clock);
             count = new CountObservedTrafficUseCase(
                 foundry.flows,
-                new ObservedTrafficExchanges(new ListObservedExchangesUseCase(Traffic, foundry.Settings, foundry.Clock)),
+                new ObservedTrafficExchanges(new TrafficObservations(Traffic, foundry.Settings, foundry.Clock)),
                 new NoPathDecisions(),
                 foundry.Volume,
                 foundry.Clock);

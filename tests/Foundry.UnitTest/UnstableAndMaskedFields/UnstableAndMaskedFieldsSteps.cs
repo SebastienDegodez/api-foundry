@@ -1,10 +1,11 @@
 // Bindings of unstable-and-masked-fields.feature (and of confidence-score.feature S11, which reuses them): the scenarios
 // enter through Test design's ProposeTrafficExamplesUseCase, which reads the candidates of TrafficCandidates and, for a
-// masked value, the generation settings of Team context's RetrieveGenerationSettingsUseCase, wired as the composition
+// masked value, the generation settings of Team context's published ITeamSpaceSettings, wired as the composition
 // root wires them; they read the proposal back through RetrieveProposalUseCase and the written examples through the
 // IApiExamplesWriterGateway port (WrittenExamples). The exchanges come from Traffic observation's
 // ListObservedExchangesUseCase over an in-memory log, the contract from an in-memory Microcks (PaymentsContract), the
 // team's seed and dictionaries from an in-memory team folder. Scenario names start with their number (S1_, S2_).
+using Foundry.Application.TeamSpace;
 using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
@@ -55,7 +56,7 @@ public sealed partial class UnstableAndMaskedFieldsSteps
             TrafficProposalWiring.Candidates(contracts, contractReader, traffic),
             written,
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
-            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
     }

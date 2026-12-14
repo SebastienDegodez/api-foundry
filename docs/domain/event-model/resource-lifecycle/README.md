@@ -10,8 +10,8 @@ timeline
   section Command
     GenerateExamples : with the technique state-transitions
   section Query
-    RetrieveTeamTransitions : Team context, the transitions of .foundry/dictionaries/transitions.yaml
-    ComposeScenarioWorkflows : Test design, the workflows of the scenarios, then one per path of transitions
+    ITeamSpaceTransitions : Team context, the transitions of .foundry/dictionaries/transitions.yaml
+    ScenarioWorkflowsOf : Test design, the workflows of the scenarios, then one per path of transitions
     ReportTransitionCoverage : Test design, transitions covered on transitions possible
   section Event
     ProposalSubmitted : raised by Proposal (Proposal and decision), unchanged
@@ -55,7 +55,7 @@ Context: Team context. Trigger: Test design, through the open host service `Foun
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `RetrieveTeamTransitions` | `TeamSpaceId: TeamSpaceId` |
+| Trigger | Query | `ITeamSpaceTransitions` | `TeamSpaceId: TeamSpaceId` |
 | Reads | Gateway | `ITeamTransitionFilesGateway` | `.foundry/dictionaries/transitions.yaml` of that team space only |
 | Outcome | Read Model | `TeamTransitions` | `Transitions: list of TeamTransitionView` (`Field: text`, `From: text`, `To: text`), in file order |
 
@@ -69,8 +69,8 @@ Context: Test design. Trigger: [Compose the workflows of the scenarios](../scena
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ComposeScenarioWorkflows` (`Foundry.Application.Shared.Design`) | unchanged; `Features` may be empty |
-| Reads | Query | `RetrieveTeamLinks`, `ListObservedExchanges` | unchanged |
+| Trigger | Query | `ScenarioWorkflowsOf` (`Foundry.Application.Design.Published`, `IDesignScenarioWorkflows`) | unchanged; `Features` may be empty |
+| Reads | Query | `ITeamSpaceLinks`, `ListObservedExchanges` | unchanged |
 | Then | Domain service | `StateTransitionsV1` | the lifecycles of the contract, their transitions described along the contract's and the team's links, their paths |
 | Then | Domain service | `LifecycleComposer` | one `ScenarioWorkflow` per path, each step grounded as a step of a scenario |
 | Outcome | Read Model | `ScenarioWorkflows` | each workflow gains `BuiltFrom: one of gherkin \| state-transitions`; `Unread` gains the kinds `lifecycle`, `pair`, `path` |
@@ -90,7 +90,7 @@ Context: Test design, through the open host service `Foundry.Application.Shared.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ReportTransitionCoverage` | `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument` |
-| Reads | Gateway, Query | `IWorkflowContractsGateway`, `RetrieveTeamLinks`, `RetrieveTeamTransitions` | the contract's lifecycles, the team's links and transitions |
+| Reads | Gateway, Query | `IWorkflowContractsGateway`, `ITeamSpaceLinks`, `ITeamSpaceTransitions` | the contract's lifecycles, the team's links and transitions |
 | Outcome | Read Model | `TransitionCoverage` | `Covered: count`, `Possible: count`, `Missing: list of (Field: text, From: text, To: text)` |
 
 Rules:

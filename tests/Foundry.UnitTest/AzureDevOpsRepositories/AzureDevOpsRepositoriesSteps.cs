@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
 // Bindings of azure-devops-repositories.feature: the scenarios enter through the use cases of Test design
 // (RetrieveRepositoryContract, InspectContract, GenerateExamples) and of Proposal and decision (OpenPullRequest), with an
@@ -77,11 +78,11 @@ public sealed class AzureDevOpsRepositoriesSteps
         var access = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace => Allowed.GetValueOrDefault(teamSpace, AllowedRepositories.None())));
         retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
         inspectContract = new InspectContractUseCase(contractReader);
-        generateExamples = new GenerateExamplesUseCase(new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)), contractReader, new DisplayNameWriter(),
+        generateExamples = new GenerateExamplesUseCase(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
             new ProposalSubmissions(submitProposal), AlgorithmCatalog.Of([]), new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
-        openPullRequest = new OpenPullRequestUseCase(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoBindings())));
+        openPullRequest = new OpenPullRequestUseCase(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())));
         teamFolder.Configure(Payments, "4211");
     }
 

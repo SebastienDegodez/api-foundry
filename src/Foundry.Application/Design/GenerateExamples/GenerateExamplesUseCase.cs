@@ -1,9 +1,9 @@
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
-using Foundry.Domain.TeamContext;
 
 namespace Foundry.Application.Design;
 
@@ -139,6 +139,6 @@ public sealed class GenerateExamplesUseCase
     /// <summary>The skills of an instance that offers none: no team space has a skill file.</summary>
     private sealed class NoTeamSkills : ITeamSkills
     {
-        public TeamSkills Of(TeamSpaceId teamSpaceId) => TeamSkills.None();
+        public AiSkills Of(TeamSpaceId teamSpaceId) => new([], []);
     }
 }

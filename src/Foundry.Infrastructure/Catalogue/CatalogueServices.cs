@@ -1,11 +1,16 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
@@ -16,8 +21,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
-/// Composition of the catalogue (FR-101, FR-102): the store of its internal view in <c>foundry.decisions.directory</c>,
-/// the lock that lets one replica project at a time, the projection and the reading of the catalogue, with the staleness
+/// Composition of the catalogue (FR-101, FR-102): the store of its internal view and the lock that lets one replica
+/// project at a time where <see cref="StateStorage"/> keeps them, the projection and the reading of the catalogue, with the staleness
 /// threshold of the instance (NFR-03): <c>foundry.catalogue.stale-after</c> (<c>FOUNDRY_CATALOGUE_STALE_AFTER</c>), an
 /// ISO-8601 duration (<c>P7D</c>, the default) or a number and a unit (<c>7d</c>, <c>12h</c>), read when the threshold is
 /// first resolved, which the composition root does at the start: one that cannot be read, zero or negative stops the start
@@ -36,35 +41,42 @@ public static class CatalogueServices
     public static IServiceCollection AddFoundryCatalogue(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<ICatalogueStoreGateway>(_ => new FileCatalogueStore(StoreServices.DecisionsDirectoryOf(configuration)));
-        services.TryAddSingleton(_ => new CatalogueProjectionLock(StoreServices.DecisionsDirectoryOf(configuration)));
+        // The internal view, the operations of each API and the projection lock, in files or in SQLite (foundry.storage.mode).
+        services.AddFoundryStateStorage(configuration);
         services.TryAddSingleton(_ => StalenessThresholdOf(configuration));
         // EP-001-S03: the dated summary of the audit of each contract that changed.
-        services.TryAddSingleton<RetrieveImportedContractTextUseCase>();
+        services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();
         services.TryAddSingleton<AuditImportedContractUseCase>();
+        services.TryAddSingleton<ICatalogueAudits, ContractGovernanceAudits>();
         // EP-003-S02: the versions the pull requests of the bound repositories propose, compared with the version in force.
         services.AddFoundryForges(configuration);
         services.TryAddSingleton<PullRequestContracts>();
         services.TryAddSingleton<IdentifyContractVersionUseCase>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
         services.TryAddSingleton<ClassifyCompatibilityUseCase>();
+        services.TryAddSingleton<IContractVersions, ContractGovernanceVersions>();
+        services.TryAddSingleton<IImportedContracts, TestDesignImportedContracts>();
+        services.TryAddSingleton<IContractCompatibility, ContractGovernanceCompatibility>();
+        services.TryAddSingleton<IProposedVersionSources, ProposedVersionSourcesReader>();
         // EP-001-S10: the contract / traffic divergences of each API, counted by Test design from the counts of every
         // replica and the divergence decisions of each team space, as AddFoundryTrafficDesign keeps them.
-        services.TryAddSingleton<CountApiDivergencesUseCase>();
+        services.TryAddSingleton<IDesignApiDivergenceCounts, ApiDivergenceCountsOfDesign>();
         services.TryAddSingleton<ITrafficDivergencesGateway, TestDesignTrafficDivergences>();
         // EP-001-S15: the APIs without contract, through the contracts Proposal and decision proposed from traffic.
         services.TryAddSingleton<IProposedApisGateway, ProposedApisOfTeamSpaces>();
+        services.TryAddSingleton<RestApiIndicators>();
+        services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<ProjectCatalogueUseCase>();
         services.TryAddSingleton<ReadCatalogueUseCase>();
         services.TryAddSingleton<ReadApiChangesUseCase>();
         // EP-001-S04: the page of an operation, its fields, types and rules, and the address of the mock of its API.
-        services.TryAddSingleton<IApiOperationsStoreGateway>(_ => new FileApiOperationsStore(StoreServices.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IContractDescriptions, YamlContractDescriptions>();
         services.TryAddSingleton<DescribeContractOperationsUseCase>();
+        services.TryAddSingleton<IDesignImportedContractTexts, ImportedContractTextsOfDesign>();
         services.TryAddSingleton<IApiContractTextsGateway, PublishedContractTexts>();
         // EP-001-S11: the calls of each operation and of each field of its request, counted by Test design from the counts
         // of every replica, as AddFoundryTrafficDesign keeps them.
-        services.TryAddSingleton<CountOperationTrafficUseCase>();
+        services.TryAddSingleton<IDesignOperationTraffic, OperationTrafficOfDesign>();
         services.TryAddSingleton<IOperationTrafficGateway, TestDesignOperationTraffic>();
         services.TryAddSingleton<ProjectApiOperationsUseCase>();
         services.TryAddSingleton(provider => new ReadApiOperationUseCase(
@@ -72,7 +84,8 @@ public static class CatalogueServices
             provider.GetRequiredService<StalenessThreshold>(), MocksOf(configuration), provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<ReadProposedContractUseCase>();
         // EP-001-S07: the examples reviewed and delivered of each API, through the delivered examples journal of every team space.
-        services.TryAddSingleton<ListMergedExamplesUseCase>();
+        services.TryAddSingleton<IProposedApis, ProposedApiList>();
+        services.TryAddSingleton<IMergedExamples, MergedExampleList>();
         services.TryAddSingleton<IMergedExamplesGateway, ProposalMergedExamples>();
         services.TryAddSingleton<ProjectApiExamplesUseCase>();
         // EP-001-S05: the search of the catalogue, on the index of the internal view kept in memory.

@@ -1,5 +1,8 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
@@ -12,12 +15,13 @@ using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractCorrection;
 using Foundry.Infrastructure.GeneratedDocuments;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.HarImport;
 using Foundry.Infrastructure.Messages;
+using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Proposal;
-using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
@@ -32,7 +36,7 @@ namespace Foundry.Infrastructure.Design;
 /// Composition of the traffic routes (EP-014-S06): the binding of the flows, the traffic candidates, the contract and the
 /// workflows built from traffic, the HAR import, the field divergences and their follow-up, the path patterns and the coverage
 /// of the contracts. The divergence settings are read from each team's <c>config.yaml</c> (<see cref="FileSystemTeamFolder"/>),
-/// the divergence decisions kept on disk beside the proposals (<see cref="FileDivergenceDecisionJournal"/>), the services
+/// the divergence decisions and the traffic counts kept where <see cref="StateStorage"/> says, the services
 /// Microcks holds read with its read-only service account;
 /// the path decisions and the contract changes are journaled by the stores (<see cref="StoreServices"/>), the traffic mappings
 /// and the first launches read from the team folder. Needs Traffic observation, the contracts, the proposals and the team space
@@ -51,7 +55,7 @@ public static class TrafficDesignServices
         services.AddFoundryStores(configuration);
         AddFlows(services);
         AddDivergences(services);
-        AddCounts(services, configuration);
+        AddCounts(services);
         AddContractUpdate(services);
         AddDeliveries(services);
         return services;
@@ -75,9 +79,8 @@ public static class TrafficDesignServices
 
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
-        var decisions = ProposalServices.DecisionsDirectoryOf(configuration);
-        services.TryAddSingleton<IDivergenceDecisionJournalGateway>(_ => new FileDivergenceDecisionJournal(decisions,
-            reason => Console.Error.WriteLine("divergence decision skipped: " + reason)));
+        // The divergence decisions and the traffic counts, in files or in SQLite (foundry.storage.mode).
+        services.AddFoundryStateStorage(configuration);
         // Read now, not at the first decision: a wrong setting stops the host at its start, naming the setting.
         services.TryAddSingleton(DivergenceDecisionsBoundOf(configuration));
         services.TryAddSingleton<IMicrocksServicesGateway>(provider => new MicrocksConsoleServices(
@@ -98,17 +101,16 @@ public static class TrafficDesignServices
     private static void AddFlows(IServiceCollection services)
     {
         // The contracts each team space reads: Microcks' and those of the repository its first launch declared.
-        services.TryAddSingleton<RetrieveDeclaredContractFilesUseCase>();
+        services.TryAddSingleton<ITeamSpaceContracts, TeamSpaceContracts>();
         services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
-        services.TryAddSingleton<TeamContractSources>();
-        services.TryAddSingleton<ListTeamContractsUseCase>();
-        services.TryAddSingleton<RetrieveTeamContractUseCase>();
-        services.TryAddSingleton<RetrieveTeamDictionariesUseCase>();
+        services.TryAddSingleton<IOwnedApis, OwnedApis>();
+        services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
+        services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
-        services.TryAddSingleton<RetrieveTrafficMappingsUseCase>();
+        services.TryAddSingleton<ITeamSpaceMappings, TeamSpaceMappings>();
+        services.TryAddSingleton<ITeamSpaceLinks, TeamSpaceLinks>();
+        services.TryAddSingleton<ITeamSpaceTransitions, TeamSpaceTransitions>();
         services.TryAddSingleton<ITrafficMappings, TeamTrafficMappings>();
-        services.TryAddSingleton<ListServedHostsUseCase>();
-        services.TryAddSingleton<RetrieveObservationWindowUseCase>();
 
         // The exchanges Traffic observation kept, read by Test design (E2.3).
         services.TryAddSingleton<IObservedExchanges, ObservedTrafficExchanges>();
@@ -119,19 +121,21 @@ public static class TrafficDesignServices
         // Each flow bound to its contract (E2.4), its candidates (E2.3) and the path patterns (E2.8, E2.12).
         services.TryAddSingleton<TrafficFlows>();
         services.TryAddSingleton<TrafficCandidates>();
-        services.TryAddSingleton<PathPatterns>();
+        services.TryAddSingleton<IPathPatternSources, PathPatternSourceReader>();
         services.TryAddSingleton<BindTrafficFlowsUseCase>();
         services.TryAddSingleton<ListTrafficCandidatesUseCase>();
-        services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
+        services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
         services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton<ProposeTrafficExamplesUseCase>();
         services.TryAddSingleton<ListPathPatternsUseCase>();
         services.TryAddSingleton<ConfirmPathPatternUseCase>();
         services.TryAddSingleton<CorrectPathPatternUseCase>();
+        services.TryAddSingleton<ContractCoverage>();
         services.TryAddSingleton<MeasureContractCoverageUseCase>();
 
         // The HAR import (E2.17), scoped to the hosts the team's contracts are served at.
+        services.TryAddSingleton<IDesignServedHosts, ServedHostsOfDesign>();
         services.TryAddSingleton<IApiHosts, ContractServedHosts>();
         services.TryAddSingleton<ImportHarFileUseCase>();
     }
@@ -147,13 +151,10 @@ public static class TrafficDesignServices
 
     /// <summary>
     /// The traffic counts (FR-102, FR-103, NFR-02): counted by each replica, summed by the projector, read by the team
-    /// space; the counts of each replica and their sum kept in the directory shared by the replicas.
+    /// space; the counts of each replica and their sum kept where <see cref="StateStorage"/> says.
     /// </summary>
-    private static void AddCounts(IServiceCollection services, IConfiguration configuration)
+    private static void AddCounts(IServiceCollection services)
     {
-        var decisions = ProposalServices.DecisionsDirectoryOf(configuration);
-        services.TryAddSingleton<IReplicaTrafficCountsRepository>(_ => new FileReplicaTrafficCounts(decisions));
-        services.TryAddSingleton<ISummedTrafficCountsGateway>(_ => new FileSummedTrafficCounts(decisions));
         services.TryAddSingleton<CountObservedTrafficUseCase>();
         services.TryAddSingleton<SumTrafficCountsUseCase>();
         services.TryAddSingleton<ReadTrafficCountsUseCase>();
@@ -165,12 +166,17 @@ public static class TrafficDesignServices
     /// </summary>
     private static void AddContractUpdate(IServiceCollection services)
     {
+        services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
         services.TryAddSingleton<ClassifyCompatibilityUseCase>();
+        services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
+        services.TryAddSingleton<IDesignTeamContracts, TeamContractsOfDesign>();
+        services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();
+        services.TryAddSingleton<IDesignImportedContractTexts, ImportedContractTextsOfDesign>();
         services.TryAddSingleton<UpdateContractToTrafficUseCase>();
         services.TryAddSingleton<PreviewContractUpdateUseCase>();
         services.TryAddSingleton(provider => new OpenContractUpdatePullRequestUseCase(
             provider.GetRequiredService<UpdateContractToTrafficUseCase>(), provider.GetRequiredService<ClassifyCompatibilityUseCase>(),
-            provider.GetRequiredService<RepositoryAccess>(), provider.GetRequiredService<IPullRequestLanguagesGateway>(),
+            provider.GetRequiredService<ITeamRepositoryReads>(), provider.GetRequiredService<IPullRequestLanguagesGateway>(),
             provider.GetRequiredService<IContractUpdateWording>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
             provider.GetRequiredService<IDeliveryChecks>(),
             new ContractChangeTrace(
@@ -186,7 +192,8 @@ public static class TrafficDesignServices
         services.TryAddSingleton<PreviewTrafficContractUseCase>();
         services.TryAddSingleton<DownloadTrafficContractUseCase>();
         services.TryAddSingleton<IWorkflowTeamInputsGateway, Foundry.Infrastructure.Design.TeamWorkflowInputs>();
-        services.TryAddSingleton<ComposeTrafficWorkflowsUseCase>();
+        services.TryAddSingleton<IDesignTrafficWorkflows, TrafficWorkflowsOfDesign>();
+        services.TryAddSingleton<ITrafficWorkflowComposition, TrafficWorkflowComposition>();
         services.TryAddSingleton<PreviewTrafficWorkflowsUseCase>();
         services.TryAddSingleton<DownloadTrafficWorkflowUseCase>();
     }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -11,7 +12,7 @@ namespace Foundry.Application.Design;
 /// outdated on and, in the « alert and PR » and « PR only » modes, those nobody judged yet; never an ignored one nor one
 /// whose implementation was judged suspect. Each carries the values its divergence names only: a withheld value never
 /// leaves Test design (§11 Données). In the « add the new operations » mode, the operations its bound flows use and the
-/// contract does not document (<see cref="MeasureContractCoverageUseCase"/>), at most <see cref="MostAdditions"/>, each
+/// contract does not document (<see cref="ContractCoverage"/>), at most <see cref="MostAdditions"/>, each
 /// with its path parameters and the status most of its calls got (E2.13), and only along with a divergence that departs,
 /// and on a path pattern a person confirmed or corrected (E2.12): an update nobody asked for adds nothing, and an
 /// operation on a pattern only proposed is listed as left out, so that the preview says so. An API the team space sees no
@@ -21,13 +22,11 @@ public sealed class RetrieveContractDeparturesUseCase(
     ListFieldDivergencesUseCase divergences,
     ITeamDivergenceSettingsGateway settings,
     IDivergenceDecisionJournalGateway journal,
-    MeasureContractCoverageUseCase coverage,
+    ContractCoverage coverage,
     DivergenceDecisionsBound bound) : IContractDepartures
 {
     /// <summary>The operations an update adds at most.</summary>
     public const int MostAdditions = 100;
-
-    private static readonly string Proposed = PatternStatus.Proposed.ToString().ToLowerInvariant();
 
     private readonly FollowedDivergences followed = new(divergences, settings, journal, bound);
 
@@ -57,18 +56,22 @@ public sealed class RetrieveContractDeparturesUseCase(
     private ContractDeparturesViewModel.Additions Additions(RetrieveContractDeparturesQuery query, FieldDivergenceListViewModel.ApiDivergences read)
     {
         var undocumented = coverage
-            .Handle(new MeasureContractCoverageQuery(query.TeamSpaceId, ApiIdentity.Of(read.ApiName, read.ApiVersion)))
+            .Measure(new MeasureContractCoverageQuery(query.TeamSpaceId, ApiIdentity.Of(read.ApiName, read.ApiVersion)))
             .Apis
-            .SelectMany(api => api.Undocumented)
+            .SelectMany(api => api.Undocumented())
             .ToList();
         return new ContractDeparturesViewModel.Additions(
-            Views(undocumented.Where(operation => operation.Status != Proposed)),
-            Views(undocumented.Where(operation => operation.Status == Proposed)));
+            Views(undocumented.Where(operation => !operation.Operation.PatternOnlyProposed)),
+            Views(undocumented.Where(operation => operation.Operation.PatternOnlyProposed)));
     }
 
-    private static ValueList<AdditionView> Views(IEnumerable<ContractCoverageViewModel.UndocumentedOperationView> operations) =>
+    private static ValueList<AdditionView> Views(IEnumerable<UndocumentedOperation> operations) =>
         operations.Take(MostAdditions)
-            .Select(operation => new AdditionView(operation.Method, operation.Pattern, [.. operation.Parameters], operation.Response))
+            .Select(operation => new AdditionView(
+                operation.Operation.Operation.Method,
+                operation.Operation.Operation.Pattern.Text(),
+                [.. operation.Operation.Operation.Pattern.NamedSegments().Select(segment => segment.Name.Value)],
+                operation.Statuses.MostFrequent().ToString(CultureInfo.InvariantCulture)))
             .ToValueList();
 
     private static DepartureView Departure(FollowedDivergences.FollowedDivergence divergence)

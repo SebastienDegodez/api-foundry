@@ -63,7 +63,7 @@ public sealed class FileContractAudits : IContractAuditsGateway
     /// The audits of the other sources, then those of this one, by contract (a contract audited again keeps its place, with
     /// its last audit); the repository changes only with the git source.
     /// </summary>
-    private static AuditsKept Replaced(AuditsKept kept, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited)
+    internal static AuditsKept Replaced(AuditsKept kept, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited)
     {
         var byKey = new OrderedDictionary<string, ContractAudited>(StringComparer.Ordinal);
         foreach (var audit in kept.Audits.Where(previous => previous.Source() != source).Concat(audited))

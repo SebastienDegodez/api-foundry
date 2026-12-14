@@ -1,5 +1,14 @@
+using Foundry.Application.Catalogue;
+using Foundry.Application.Design;
+using Foundry.Application.Shared.Contract;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.Design;
+using DocumentText = Foundry.Domain.Proposal.DocumentText;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Domain.Traffic;
+using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Stores;
 using Microsoft.Data.Sqlite;
@@ -8,7 +17,8 @@ namespace AotDependencies;
 
 /// <summary>
 /// The SQLite adapters of the state, natively (#617): the chart's schema applied to a new database, then a proposal, a
-/// proposed contract and a decision written, read back and listed, the proposal forgotten, through Foundry's own adapters,
+/// proposed contract and a decision written, read back and listed, the proposal forgotten, then the catalogue, the
+/// operations of an API, the traffic counts and a divergence decision written and read back, through Foundry's own adapters,
 /// whose commands and rows Dapper.AOT maps at build time.
 /// </summary>
 internal static class StateStorageChecks
@@ -52,6 +62,7 @@ internal static class StateStorageChecks
             Assert.That(proposals.TeamSpaces().SequenceEqual([team]) && proposals.AllIn(team).Count == 1, "the SQLite store did not list the proposal");
             proposals.ForgetSubmittedBefore(team, DateTimeOffset.MaxValue);
             Assert.That(proposals.AllIn(team).Count == 0, "the SQLite store did not forget the proposal");
+            CatalogueAndCounts(database, team);
         }
         finally
         {
@@ -60,5 +71,44 @@ internal static class StateStorageChecks
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>The catalogue, the operations of an API, the counts of a replica, their sum and a divergence decision, written and read back.</summary>
+    private static void CatalogueAndCounts(SqliteStateDatabase database, TeamSpaceId team)
+    {
+        var api = ApiIdentity.Of("acme-payments", "2.3.0");
+        var catalogue = new SqliteCatalogueStore(database);
+        catalogue.Write(InternalCatalogue.Of([new CatalogueEntry(new ServedApi(api, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([team]), new ImportDate(null)))],
+            DateTimeOffset.UnixEpoch));
+        Assert.That(catalogue.Read()?.Entries.Count() == 1 && new SqliteCatalogueStore(database).Read()?.Entries.Count() == 1, "the SQLite store did not give the catalogue back");
+        var operations = new SqliteApiOperationsStore(database);
+        operations.Write(api, new ContractDescription([new DescribedOperation("POST /refunds", "refunds.create", null, [])]),
+            new OperationsTraffic(DateTimeOffset.UnixEpoch, [new OperationTraffic("POST /refunds", 3, [])]));
+        Assert.That(operations.Read(api)?.Operations.Count == 1 && operations.TrafficOf(api)?.Operations.Count == 1,
+            "the SQLite store did not give the operations and their traffic back");
+        var hour = new DateTimeOffset(2027, 1, 6, 9, 0, 0, TimeSpan.Zero);
+        var refunds = new OperationKey("POST /refunds");
+        var counted = ReplicaTrafficCounts.Recall(team, new ReplicaId("replica-1"), new CountedReceptions(
+            new CountedPeriod(new CountingSince(hour), hour.AddMinutes(10)),
+            HourlyCounts.Of([KeyValuePair.Create(new ApiHour(api, CountedHour.Of(hour)),
+                ApiTrafficCounts.Of([KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedOperation(refunds), new CallCount(3))]))])));
+        var counts = new SqliteReplicaTrafficCounts(database);
+        counts.Save(counted);
+        Assert.That(counts.Find(team, new ReplicaId("replica-1")) is not null && counts.AllIn(team).Count == 1 && counts.TeamSpaces().Count == 1,
+            "the SQLite store did not give the counts back");
+        var sum = SummedTrafficCounts.Of(hour, RetentionPeriod.OfDays(7), counted.AddTo(TrafficSum.None(), hour.AddDays(-7)));
+        var sums = new SqliteSummedTrafficCounts(database);
+        sums.Write(team, sum);
+        Assert.That(sums.Read(team) == sum, "the SQLite store did not give the sum back");
+        counts.Remove(counted);
+        Assert.That(counts.AllIn(team).Count == 0, "the SQLite store did not remove the counts");
+        var decided = new DivergenceDecided(
+            new DivergenceVerdict(new DivergenceSubject(api, new DivergencePoint(refunds, new DivergenceKey(
+                new DivergencePlace("request", new DivergenceField(DivergenceLocation.Body, new FieldPath(["note"]))), DivergenceRule.FieldNotDeclared))),
+                DivergenceChoice.RuleIgnored),
+            new DivergenceStamp(new Decider("Inès"), hour));
+        var journal = new SqliteDivergenceDecisionJournal(database);
+        Assert.That(journal.Record(team, decided, 10, held => held.Count == 0) && !journal.Record(team, decided, 10, held => held.Count == 0)
+            && journal.Decisions(team, 10).SequenceEqual([decided]), "the SQLite journal did not keep the divergence decision once");
     }
 }

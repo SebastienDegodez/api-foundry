@@ -1,5 +1,6 @@
 using System.Globalization;
 using Foundry.Application.Shared.Traffic;
+using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -79,8 +80,11 @@ internal sealed class TrafficCalls(
         /// <summary>Whether a person imported it from a HAR file: it then reaches every API, by its path.</summary>
         internal bool Recorded() => Exchange.Recorded;
 
+        /// <summary>The reach of the exchange: the API its flow is bound to, and whether it was recorded.</summary>
+        internal ExchangeReach Reach => new(Api, Exchange.Recorded);
+
         /// <summary>Whether that API may take it: bound to it, or recorded. Any other call waits for a person to bind its flow.</summary>
-        internal bool Reaches(ApiIdentity api) => api.Equals(Api) || Recorded();
+        internal bool Reaches(ApiIdentity api) => Reach.Reaches(api);
     }
 
     /// <summary>The contracts read, the exchanges with their binding and the path decisions.</summary>

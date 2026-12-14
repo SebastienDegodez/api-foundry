@@ -2,7 +2,7 @@
 
 From the catalogue, a person opens the page of an API, then the page of one of its operations: the fields of its request, their types written in French (« chaîne », « entier », « nombre », « booléen », « tableau de … », « objet », with the format and the unit the contract declares, « chaîne, date », « entier en centimes »), the rules the contract gives them (required or optional, values, bounds, lengths, pattern, number of items), the card of the API (its team and its version) and the address of its mock in Microcks, to copy. Like every page of the portal, it shows when it was last verified, « ancienne » strictly beyond the staleness threshold of the instance. The page shows what the last pass of the catalogue kept: it never reads Microcks, so a Microcks stopped leaves the last operations verified on the page; no value of the traffic is shown. Beside each field of the body of the request, the page shows in how many calls of recette traffic it appeared, out of the calls of the operation, « 1 102 sur 1 284 appels », « 0 sur 1 284 appels » for a field no call carried, never an alert; an operation nobody called reads « opération non observée », and the card of the API « 12 opérations observées sur 14 », each dated by the pass that counted them and « ancienne » beyond the threshold. An operation the version in force does not hold has no page: « Opération introuvable dans la version en vigueur », with a link to the page of its API; nothing is invented.
 
-Contexts: Catalogue (read only), which asks, through a port of its own whose adapter calls them, Contract governance's published `DescribeContractOperations` (new) for the operations of the text Test design's published `RetrieveImportedContractText` reads, unchanged. For the traffic, the pass asks, through a port of its own (`IOperationTrafficGateway`) whose adapter calls it, Test design's published `CountOperationTraffic` (new). PRD: FR-103, FR-105 (the address of the mock), NFR-02, NFR-03.
+Contexts: Catalogue (read only), which asks, through a port of its own whose adapter calls them, Contract governance's published `DescribeContractOperations` (new) for the operations of the text Test design's published `IDesignImportedContractTexts` (the text of its contract, unchanged). For the traffic, the pass asks, through a port of its own (`IOperationTrafficGateway`) whose adapter calls it, Test design's published `IDesignOperationTraffic.CountSince` (new). PRD: FR-103, FR-105 (the address of the mock), NFR-02, NFR-03.
 
 ```mermaid
 timeline
@@ -10,7 +10,7 @@ timeline
   section Command
     ProjectApiOperations : the operations of each API of the catalogue, after ProjectCatalogue in the same pass
   section Query
-    RetrieveImportedContractText : Test design, the text of the contract Microcks holds for an API
+    IDesignImportedContractTexts : Test design, the text of the contract Microcks holds for an API
     DescribeContractOperations : Contract governance, the operations a contract text describes
     CountOperationTraffic : Test design, the calls of each operation and of each field of its request in the window
     ReadApiOperation : the page of an API, and of one of its operations, as the last pass kept them
@@ -28,14 +28,14 @@ Context: Catalogue. Trigger: each pass of the projection of the catalogue, under
 | --- | --- | --- | --- |
 | Trigger | Command | `ProjectApiOperations` | — |
 | Reads | Gateway | `ICatalogueStoreGateway.Read` | the `InternalCatalogue` the pass kept: the `ApiIdentity` of each entry, its most recent version |
-| Reads | Gateway | `IApiContractTextsGateway.TextOf` (new; its adapter asks Test design's published `RetrieveImportedContractText`, unchanged) | per entry: `ImportedContractText?` (`Artifact`, `Content`); none when Microcks holds no contract; `MicrocksUnavailable` when Microcks does not answer |
+| Reads | Gateway | `IApiContractTextsGateway.TextOf` (new; its adapter asks Test design's published `IDesignImportedContractTexts`, unchanged) | per entry: `ImportedContractText?` (`Artifact`, `Content`); none when Microcks holds no contract; `MicrocksUnavailable` when Microcks does not answer |
 | Reads | Gateway | `IApiContractTextsGateway.Operations` (its adapter asks Contract governance's published `DescribeContractOperations`, new) | per text: `ContractDescription?` (below); none for a text that is not an OpenAPI 3.x document |
-| Reads | Gateway | `IOperationTrafficGateway.CountedUntil` (new; its adapter asks Test design's published `CountOperationTraffic`, below, for the window of the staleness threshold that ends at the pass) | per API counted: `ObservedApiTraffic` (`Api`, `Operations: list of ObservedOperationTraffic` (`Key`, `Calls`, `Fields: list of ObservedFieldTraffic` (`Field`, `Calls`))) |
-| Writes | Gateway | `IApiOperationsStoreGateway.Write` (new) | per entry: its `ApiIdentity`, its `ContractDescription` and its `OperationsTraffic` (`CountedAt`: the pass, `Operations: list of OperationTraffic` (`Key`, `Calls`, `Fields: list of FieldTraffic` (`Name`, `Calls`))), one document per API in `<foundry.decisions.directory>/.catalogue/operations/`, replaced whole; nothing is written to Microcks |
+| Reads | Gateway | `IOperationTrafficGateway.CountedUntil` (new; its adapter asks Test design's published `IDesignOperationTraffic.CountSince`, below, for the window of the staleness threshold that ends at the pass) | per API counted: `ObservedApiTraffic` (`Api`, `Operations: list of ObservedOperationTraffic` (`Key`, `Calls`, `Fields: list of ObservedFieldTraffic` (`Field`, `Calls`))) |
+| Writes | Gateway | `IApiOperationsStoreGateway.Write` (new) | per entry: its `ApiIdentity`, its `ContractDescription` and its `OperationsTraffic` (`CountedAt`: the pass, `Operations: list of OperationTraffic` (`Key`, `Calls`, `Fields: list of FieldTraffic` (`Name`, `Calls`))), one document per API in `<foundry.decisions.directory>/.catalogue/operations/`, or one row of `api_operations` in the SQLite database of the state, replaced whole; nothing is written to Microcks |
 
 Rules:
 
-- **Every API of the catalogue**, whatever its owner: an API of no known team has its operations too.
+- **Every REST API of the catalogue**, whatever its owner: an API of no known team has its operations too. An Events or GraphQL API ([API catalogue](../api-catalogue/README.md), #552) has no OpenAPI contract in Microcks: it is never described, and its card offers no « Opérations ».
 - **One document per API**, beside the internal view: reading the catalogue never reads the operations, and a page reads only those of its API.
 - **The version described.** A document holds the version it describes; the page of an API reads the document of the version in force only.
 - **A failure keeps the last description.** No contract in Microcks, a text that cannot be read, is no OpenAPI 3.x document or is too large to describe, Microcks not answering for this contract: the document kept stays as it is, and the other APIs are described; nothing is thrown.

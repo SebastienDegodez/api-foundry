@@ -1,9 +1,13 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Infrastructure.Proposals;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -25,12 +29,17 @@ public static class ScenarioWorkflowServices
         services.TryAddSingleton<IWorkflowTeamInputsGateway, TeamWorkflowInputs>();
         services.TryAddSingleton<ScenarioFeatureReader>();
         services.TryAddSingleton<WorkflowViewBuilder>();
-        services.TryAddSingleton<ComposeScenarioWorkflowsUseCase>();
+        services.TryAddSingleton<IOwnedApis, OwnedApis>();
+        services.TryAddSingleton<IDesignScenarioWorkflows, ScenarioWorkflowsOfDesign>();
+        services.TryAddSingleton<IScenarioWorkflowComposition, ScenarioWorkflowComposition>();
         services.TryAddSingleton<ProposeContractLinksUseCase>();
         services.TryAddSingleton<PreviewScenarioWorkflowsUseCase>();
         services.TryAddSingleton<DownloadScenarioWorkflowUseCase>();
         services.TryAddSingleton<DownloadContractLinksUseCase>();
-        services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
+        services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
+        services.TryAddSingleton<ITeamSpaceMappings, TeamSpaceMappings>();
+        services.TryAddSingleton<ITeamSpaceLinks, TeamSpaceLinks>();
+        services.TryAddSingleton<ITeamSpaceTransitions, TeamSpaceTransitions>();
         services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
         services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton<GenerateArazzoExamplesUseCase>();

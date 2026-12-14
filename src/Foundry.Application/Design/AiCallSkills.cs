@@ -1,5 +1,4 @@
 using System.Text;
-using Foundry.Domain.TeamContext;
 
 namespace Foundry.Application.Design;
 
@@ -18,9 +17,9 @@ internal static class AiCallSkills
     /// <summary>Room kept for « … and &lt;n&gt; more », n at most 20.</summary>
     private const int More = 16;
 
-    internal static string Of(TeamSkills skills)
+    internal static string Of(IReadOnlyList<AiSkill> skills)
     {
-        var citations = skills.Skills.Select(skill => skill.Citation()).ToList();
+        var citations = skills.Select(skill => skill.Citation).ToList();
         if (citations.Count == 0)
         {
             return GapFilling;

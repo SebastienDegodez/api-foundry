@@ -1,3 +1,6 @@
+using Foundry.UnitTest.TeamSpace;
+using Foundry.Application.TeamSpace;
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
@@ -29,18 +32,18 @@ internal sealed class TrafficDesign
 
     public TrafficDesign(OrdersTraffic traffic, CorrectionSources sources, InMemoryContractReader contractReader, InMemoryPathDecisions patterns)
     {
-        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
-        var teamContracts = new TeamContractSources(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+        var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
+        var teamContracts = new TeamContractSourcesReader(
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
-            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(sources)),
-            new RepositoryDeclaration(sources),
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
+            sources,
             sources,
             sources);
-        var pathPatterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(patterns)), patterns);
-        var flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())));
-        Confirm = new ConfirmPathPatternUseCase(new ListPathPatternsUseCase(pathPatterns), patterns, patterns);
-        Consolidate = new ConsolidateTrafficContractUseCase(flows, observedExchanges, pathPatterns, new YamlGeneratedDocuments());
+        var pathPatterns = new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(patterns, new NoTeamAiChoices())));
+        var flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())));
+        Confirm = new ConfirmPathPatternUseCase(pathPatterns, patterns, patterns);
+        Consolidate = new ConsolidateTrafficContractUseCase(flows, observedExchanges, pathPatterns, patterns, new YamlGeneratedDocuments());
         BindFlows = new BindTrafficFlowsUseCase(flows, observedExchanges);
     }
 

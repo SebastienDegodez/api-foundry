@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Design;
 // Bindings of github-repositories.feature: the scenarios enter through the use cases of Test design
@@ -80,15 +81,15 @@ public sealed class GitHubRepositoriesSteps
         var access = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace => allowed.GetValueOrDefault(teamSpace, AllowedRepositories.None())));
         retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
         inspectContract = new InspectContractUseCase(contractReader);
-        generateExamples = new GenerateExamplesUseCase(new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)), contractReader, new DisplayNameWriter(),
+        generateExamples = new GenerateExamplesUseCase(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
             new ProposalSubmissions(submitProposal), AlgorithmCatalog.Of([]), new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
-        IdentifyRepositoryOwnerUseCase owners = new(new ListedBindings(bindings));
+        TeamSpaceRepositoryOwners owners = new(new ListedBindings(bindings));
         openPullRequest = new OpenPullRequestUseCase(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(owners));
         var repositoryOwners = new TeamRepositoryOwners(owners);
         proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryOwners, retrieveRepositoryContract,
-            new ProposeContractExamplesUseCase(new ApiChangeRights(new ApiOwnership(new UnavailableMicrocks(), repositoryOwners), contractReader), generateExamples));
+            new ProposeContractExamplesUseCase(new OwnedApis(new UnavailableMicrocks(), repositoryOwners, contractReader), generateExamples));
         teamFolder.Configure(Payments, "4211");
     }
 
@@ -304,6 +305,9 @@ public sealed class GitHubRepositoriesSteps
     /// <summary>Microcks, never reached by these scenarios: a contract read in a repository has its owner from its repository.</summary>
     private sealed class UnavailableMicrocks : IMicrocksContractsGateway
     {
+        /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
         public IReadOnlyList<ImportedApi> ImportedApis() => throw new MicrocksUnavailableException();
 
         public ContractDocument? ContractOf(ApiIdentity api) => throw new MicrocksUnavailableException();

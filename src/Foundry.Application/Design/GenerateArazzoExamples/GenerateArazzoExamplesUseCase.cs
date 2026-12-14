@@ -16,13 +16,13 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class GenerateArazzoExamplesUseCase
 {
-    private readonly ApiChangeRights rights;
+    private readonly IOwnedApis rights;
     private readonly IGenerationSettings generationSettings;
     private readonly ArazzoInputs inputs;
     private readonly ArazzoProposal proposal;
 
     public GenerateArazzoExamplesUseCase(
-        ApiChangeRights rights,
+        IOwnedApis rights,
         IGenerationSettings generationSettings,
         IArazzoReaderGateway arazzoReader,
         IWorkflowContractsGateway workflowContracts,
@@ -82,6 +82,7 @@ public sealed class GenerateArazzoExamplesUseCase
                 string.Empty),
             FlaggedStep flagged => new ArazzoExamplesViewModel.ArazzoStepView(
                 position, stepId, string.Empty, string.Empty, string.Empty, [], flagged.Flag.Code(), flagged.Detail),
+            // Stryker disable once String : the text of an exception no step outcome can reach, never read by a person
             _ => throw new InvalidOperationException("Unknown step outcome: " + step.Outcome),
         };
     }

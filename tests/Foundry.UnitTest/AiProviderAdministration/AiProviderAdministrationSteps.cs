@@ -3,6 +3,7 @@
 // space names its AI in an in-memory team folder; Nadia reads the providers (ListAiProvidersUseCase) and the usage of the
 // last thirty days (ListAiUsageUseCase) from an in-memory journal; a member reads the engines of their space
 // (ListAiEnginesUseCase) and generates through GenerateExamplesUseCase. Scenario names start with their number (S1_…S6_).
+using Foundry.Application.TeamSpace;
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -45,11 +46,11 @@ public sealed class AiProviderAdministrationSteps
 
     public AiProviderAdministrationSteps()
     {
-        var retrieveAiChoice = new RetrieveAiChoiceUseCase(aiChoices);
+        var settings = new TeamSpaceSettings(new InMemoryTeamFolder(), aiChoices);
         generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
-            .WithAi(new TeamAiChoices(retrieveAiChoice), engine, journal)
+            .WithAi(new TeamAiChoices(settings), engine, journal)
             .Build();
-        listAiEngines = new ListAiEnginesUseCase(engine, new TeamAiChoices(retrieveAiChoice));
+        listAiEngines = new ListAiEnginesUseCase(engine, new TeamAiChoices(settings));
     }
 
     [Given(@"^l'instance active Copilot CLI avec le modèle « ([^»]+) » pour tous les espaces$")]

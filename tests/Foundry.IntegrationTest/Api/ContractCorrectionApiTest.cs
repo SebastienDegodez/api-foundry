@@ -94,7 +94,7 @@ public sealed class ContractCorrectionApiTest
 
         var refusal = await (await host.SendAsync(HttpMethod.Post, "/api/audits/correction/pull-request?contract=git:openapi.yaml" + digest, Groups, team: "audit-team"))
             .AssertRefusedAsync(HttpStatusCode.BadRequest, "PreviewDigestMissing");
-        Assert.Equal("the request names no digest of the preview it opens: preview it, then open the pull request from that preview", refusal.GetProperty("message").GetString());
+        Assert.Equal("the request names no digest of the preview it opens: preview it, then open the pull request from that preview", refusal.GetProperty("detail").GetString());
     }
 
     // §11 Isolation: another team space finds no audit to correct.

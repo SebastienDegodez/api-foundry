@@ -1,7 +1,7 @@
 // Bindings of operation-traffic.feature: the calls of recette traffic of each field of an operation and the operations
 // observed of its API, on the page of an operation, at the use-case level (EP-001-S11, FR-103, NFR-02, NFR-03). A pass of
 // the projection (ProjectCatalogueUseCase, then ProjectApiOperationsUseCase) describes the operations of each API and reads,
-// through the port of the catalogue and the adapter that asks Test design (CountOperationTrafficUseCase), the counts every
+// through the port of the catalogue and the adapter that asks Test design (OperationTrafficOfDesign), the counts every
 // replica kept by hour; Karim reads the page of an operation (ReadApiOperationUseCase). By the test placement rules of the
 // repository (AGENTS.md: Foundry.UnitTest runs no container), Microcks, the bindings and the stores of the catalogue are the
 // in-memory doubles of CatalogueSources, Microcks holding acme-payments and its 14 operations from
@@ -20,6 +20,7 @@ using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -28,6 +29,7 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
+using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TrafficCounts;
 using Reqnroll;
 
@@ -62,15 +64,19 @@ public sealed partial class OperationTrafficSteps
     public OperationTrafficSteps()
     {
         var shapes = new YamlContractShapes();
+        var audits = new AuditImportedContractUseCase(
+            new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
+                new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
-            new AuditImportedContractUseCase(
-                new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources)))),
-            new PullRequestContracts(sources),
-            new IdentifyContractVersionUseCase(shapes),
-            new RetrieveImportedContractUseCase(sources),
-            new ClassifyCompatibilityUseCase(shapes),
-            sources,
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+            new RestApiIndicators(
+                new ContractGovernanceAudits(audits),
+                new ProposedVersionSourcesReader(
+                    new PullRequestContracts(sources),
+                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
+                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                sources),
             sources,
             passClock,
             NoProposedApis.Instance);
@@ -261,9 +267,9 @@ public sealed partial class OperationTrafficSteps
         project.Handle(new ProjectCatalogueCommand());
         new ProjectApiOperationsUseCase(
             sources,
-            new PublishedContractTexts(new RetrieveImportedContractTextUseCase(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())),
+            new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())),
             sources,
-            new TestDesignOperationTraffic(new CountOperationTrafficUseCase(volume), threshold)).Handle(new ProjectApiOperationsCommand());
+            new TestDesignOperationTraffic(new OperationTrafficOfDesign(volume), threshold)).Handle(new ProjectApiOperationsCommand());
     }
 
     /// <summary>A pass as the projector of the instance runs it: a Microcks out of reach fails it, and nothing is written.</summary>

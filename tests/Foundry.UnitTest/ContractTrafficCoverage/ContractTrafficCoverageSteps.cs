@@ -1,7 +1,10 @@
+using Foundry.UnitTest.TeamSpace;
+using Foundry.Application.TeamSpace;
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-traffic-coverage.feature: the Collector's exports are kept in the in-memory CoverageTraffic as the
 // OTLP reception keeps them, each at the time it was received; the scenarios enter through Test design's
-// MeasureContractCoverageUseCase, wired to the binding of each flow (TrafficFlows), the path patterns (PathPatterns) and
+// MeasureContractCoverageUseCase, wired to the binding of each flow (TrafficFlows), the path patterns (PathPatternCatalog) and
 // Traffic observation's published queries as the composition root wires them. Microcks and the repositories are the
 // in-memory CorrectionSources; no person decided any path pattern.
 using System.Diagnostics.CodeAnalysis;
@@ -40,22 +43,22 @@ public sealed class ContractTrafficCoverageSteps
 
     public ContractTrafficCoverageSteps()
     {
-        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
-        var teamContracts = new TeamContractSources(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+        var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
+        var teamContracts = new TeamContractSourcesReader(
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
-            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(sources)),
-            new RepositoryDeclaration(sources),
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
+            sources,
             sources,
             sources);
         var decisions = new NoPathDecisions();
-        coverage = new MeasureContractCoverageUseCase(
-            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
+        coverage = new MeasureContractCoverageUseCase(new ContractCoverage(
+            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
             observedExchanges,
-            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(new NoDictionaries())), decisions),
+            new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), new NoTeamAiChoices()))),
             decisions,
-            new TrafficObservationWindows(new RetrieveObservationWindowUseCase(traffic, traffic, traffic)),
-            servers);
+            new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
+            servers));
     }
 
     [Given(@"^Order API 1\.3, commune, importée dans Microcks avec « GET /orders » qui déclare le paramètre « status », « GET /orders/\{orderId\} » et « DELETE /orders/\{orderId\} »$")]

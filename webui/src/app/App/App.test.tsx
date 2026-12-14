@@ -26,6 +26,10 @@ const labels = {
   'ui.tab.admin': 'AI providers', 'ui.nav.administration': 'Administration', 'ui.admin.title': 'Administration of the AI providers', 'ui.admin.crumbs': 'Administration',
   'ui.admin.back': 'Back to {0}', 'ui.admin.usage.calls': 'Calls over {0} days', 'ui.context.ai.administration': 'Administration',
   'ui.connections.repository': '{0} · {1}', 'ui.teamSpace.settings': 'Team space: {0} · seed {1} · {2} examples', 'ui.ownership.mine': 'My APIs', 'ui.ownership.common': 'Common APIs', 'ui.ownership.all': 'All APIs',
+  'ui.tutorial.start': 'Tutorial', 'ui.tutorial.position': 'Step {0} of {1}', 'ui.tutorial.next': 'Next', 'ui.tutorial.previous': 'Previous',
+  'ui.tutorial.close': 'Close', 'ui.tutorial.finish': 'Finish', 'ui.tutorial.skip': 'Skip', 'ui.tutorial.step.overview.about.title': 'The Overview',
+  'ui.tutorial.step.generate.about.title': 'Generate step', 'ui.tutorial.page.overview': 'Tour of the Overview', 'ui.tutorial.journey.discover.title': 'Discover Foundry',
+  'ui.tutorial.journey.deliver.title': 'Deliver examples', 'ui.tutorial.needsProposal': 'Generate first',
   'ui.search.result.operation': '{0} · {1}', 'ui.search.kind.operation': 'Operation'
 };
 const order = { name: 'Order API', version: '1.3', owners: ['payments-team'], common: false, mine: true, changeable: true, labels: [] };
@@ -98,7 +102,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (method === 'GET' && url.endsWith('/pull-request-description')) return { status: 200, body: { language: 'en', title: 'foundry: examples', body: 'Reviewed.', edited: false } };
   if (method === 'POST' && url.endsWith('/pull-request')) return { status: 201, body: { address: 'https://github.com/acme/payments/pull/7', branch: 'foundry/examples' } };
   if (method === 'GET' && /\/api\/proposals\/prop-9\/archive$/.test(url)) return { status: 200, body: {} };
-  if (method === 'GET' && url.endsWith('/api/proposals/unknown')) return { status: 404, body: { message: 'Unknown proposal', reason: 'NotFound', parameters: [] } };
+  if (method === 'GET' && url.endsWith('/api/proposals/unknown')) return { status: 404, body: { title: 'Refused', status: 404, detail: 'Unknown proposal', reason: 'NotFound', parameters: [] } };
   if (url.endsWith('/api/proposals/open')) return { status: 200, body: { openProposals: 2, pendingItems: 7 } };
   if (url.endsWith('/coverage')) {
     return { status: 200, body: { operationCount: 1, withNominal: 1, withError: 0, techniques: [], operations: [], scenarios: { traced: 0, total: 0 } } };
@@ -262,6 +266,33 @@ describe('App', () => {
     expect(tab('Overview').getAttribute('aria-current')).toBe('page');
   });
 
+  it('offers the tour of the page or a main journey, and walks the journey across its screens', async () => {
+    await mount();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
+    expect(screen.getByRole('button', { name: /Tour of the Overview/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Discover Foundry/ }));
+    expect(screen.getByRole('dialog', { name: 'The Overview' })).toBeTruthy();
+    expect(screen.getByText(/^Step 1 of 10$/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('dialog', { name: 'Generate step' })).toBeTruthy();
+    expect(tab('Generate').getAttribute('aria-current')).toBe('page');
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(screen.getByText(/^Step 2 of 10$/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('waits on the Generate screen for a proposal before a step of the Review', async () => {
+    await mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
+    fireEvent.click(screen.getByRole('button', { name: /Deliver examples/ }));
+    for (let step = 0; step < 7; step += 1) fireEvent.click(screen.getByRole('button', { name: /^(Next|Skip)$/ }));
+    expect(screen.getByText('Generate first')).toBeTruthy();
+    expect(tab('Generate').getAttribute('aria-current')).toBe('page');
+  });
+
   it('opens on the screen the link names standalone', async () => {
     window.history.replaceState(null, '', '/#generate');
     const { container } = await mount();
@@ -295,7 +326,7 @@ describe('App', () => {
   });
 
   it('shows a refusal of a zone of the Context in the shell, in the language of the labels', async () => {
-    teamFolder = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
+    teamFolder = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
     const { container } = await mount();
     fireEvent.click(tab('Context'));
     await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
@@ -350,7 +381,7 @@ describe('App', () => {
 
   it('opens « #admin » for an administrator who belongs to no team space without showing that refusal, nor reading the team folder of a linked proposal', async () => {
     window.history.replaceState(null, '', '/?proposal=prop-9#admin');
-    teamSpace = () => ({ status: 403, body: { message: 'No team space', reason: 'NoTeamSpace', parameters: [] } });
+    teamSpace = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'No team space', reason: 'NoTeamSpace', parameters: [] } });
     asked = [];
     const { container } = await mount();
     await waitFor(() => expect(asked.some(call => call.url.endsWith('/api/team-space'))).toBe(true));
@@ -361,7 +392,7 @@ describe('App', () => {
   });
 
   it('shows the refusal of a non administrator in the shell, in the language of the labels, with the usage still shown', async () => {
-    administrator = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: ['administrators'] } });
+    administrator = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: ['administrators'] } });
     const { container } = await mount();
     fireEvent.click(tab('AI providers'));
     await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: administrators'));
@@ -403,7 +434,7 @@ describe('App', () => {
     };
 
     it('drops a refusal of the shell in the very render that uses it', async () => {
-      teamFolder = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
+      teamFolder = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
       const view = await shown();
       fireEvent.click(tab('Settings'));
       await waitFor(() => expect(view.container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
@@ -430,7 +461,7 @@ describe('App', () => {
   });
 
   it('shows a refusal of the Settings in the shell, in the language of the labels', async () => {
-    teamFolder = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
+    teamFolder = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
     const { container } = await mount();
     fireEvent.click(tab('Settings'));
     await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
@@ -468,7 +499,7 @@ describe('App', () => {
     await mount();
     expect(tab('Contract vs traffic').querySelector('.count')).toBeNull();
     cleanup();
-    divergences = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: [] } });
+    divergences = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: [] } });
     await mount();
     expect(tab('Contract vs traffic').querySelector('.count')).toBeNull();
     cleanup();
@@ -492,7 +523,7 @@ describe('App', () => {
     await mount();
     expect(tab('Audit').querySelector('.count')).toBeNull();
     cleanup();
-    audits = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: [] } });
+    audits = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: [] } });
     await mount();
     expect(tab('Audit').querySelector('.count')).toBeNull();
   });
@@ -537,7 +568,7 @@ describe('App', () => {
   });
 
   it('shows a refusal of the Audit in the shell, in the language of the labels', async () => {
-    audits = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
+    audits = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
     const { container } = await mount();
     fireEvent.click(tab('Audit'));
     await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
@@ -747,7 +778,7 @@ describe('App', () => {
     });
 
     it('shows the refusal of the team folder next to « Open PR », in the language of the page', async () => {
-      teamFolder = () => ({ status: 403, body: { message: 'Pas à vous', reason: 'NotYours', parameters: ['acme'] } });
+      teamFolder = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Pas à vous', reason: 'NotYours', parameters: ['acme'] } });
       decided = true;
       const { container } = await review();
       await waitFor(() => expect(container.querySelector('#pull-request-unavailable')?.textContent).toBe('Not yours: acme'));
@@ -768,7 +799,7 @@ describe('App', () => {
   });
 
   it('writes the refusal of a generation in the language of the page, on the refusal line', async () => {
-    generation = () => ({ status: 403, body: { message: 'Pas à vous', reason: 'NotYours', parameters: ['Order API 1.3'] } });
+    generation = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Pas à vous', reason: 'NotYours', parameters: ['Order API 1.3'] } });
     const { container } = await mount();
     fireEvent.click(tab('Generate'));
     await waitFor(() => expect((container.querySelector('#microcks-api') as HTMLSelectElement).options).toHaveLength(2));

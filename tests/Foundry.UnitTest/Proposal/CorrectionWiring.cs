@@ -1,3 +1,6 @@
+using Foundry.Application.Design;
+using Foundry.Application.TeamSpace.Published;
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
@@ -9,10 +12,10 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
-using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.ContractAudits;
 using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.DeliveryPreview;
+using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamContext;
 
 namespace Foundry.UnitTest.Proposal;
@@ -30,21 +33,23 @@ internal sealed class CorrectionWiring
     public CorrectionWiring(CorrectionSources sources)
     {
         this.sources = sources;
-        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
-        var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
-        var declaration = new RepositoryDeclaration(sources);
-        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new TeamPrimarySources(new RetrievePrimarySourceUseCase(new GitIsPrimary())));
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
+        var declaredFiles = new TeamSpaceContracts(sources);
+        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         new AuditContractsUseCase(
-            new DesignTeamContracts(new ListTeamContractsUseCase(new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources, sources))),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
+                    new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             sources,
-            new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices()))),
+            new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices())),
             new StoppedClock(),
             sources,
             owned,
             sources).Audit(PaymentsTeam);
         correct = new CorrectContractUseCase(
-            new RetrieveContractAuditUseCase(owned),
-            new RetrieveTeamContractUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources),
+            owned,
+            new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
+                    new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             sources,
             sources);
     }

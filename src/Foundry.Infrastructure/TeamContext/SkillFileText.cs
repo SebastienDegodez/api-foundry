@@ -1,3 +1,4 @@
+using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using YamlDotNet.RepresentationModel;
 

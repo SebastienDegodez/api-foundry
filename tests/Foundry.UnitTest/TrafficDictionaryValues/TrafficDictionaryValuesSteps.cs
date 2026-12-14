@@ -1,3 +1,6 @@
+using Foundry.UnitTest.TeamSpace;
+using Foundry.Application.TeamSpace;
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposals;
 // Bindings of traffic-dictionary-values.feature: the traffic of Claire's team kept by an in-memory exchange log and read
@@ -53,15 +56,15 @@ public sealed class TrafficDictionaryValuesSteps
             repositories.TryGetValue(teamSpace, out var repository)
                 ? new AllowedRepositories([new RepositoryName(Forge.GitHub, repository)])
                 : AllowedRepositories.None()));
-        var discards = new TeamValueDiscards(new RetrieveDiscardedValuesUseCase(journal), new DiscardTeamValueUseCase(journal));
+        var discards = new TeamValueDiscards(new TeamSpaceDiscards(journal), new DiscardTeamValueUseCase(journal));
         listProposals = new ListDictionaryProposalsUseCase(
-            new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic)),
-            new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(folder)),
+            new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)),
+            new TeamDictionaryFiles(new TeamSpaceSettings(folder, new NoTeamAiChoices())),
             discards);
         discard = new DiscardObservedValueUseCase(listProposals, discards);
         ReviseTeamFolder revise = new(folder, folder, journal);
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
-        openPullRequest = new OpenTeamFolderPullRequestUseCase(access, new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoOwners())), revise,
+        openPullRequest = new OpenTeamFolderPullRequestUseCase(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), revise,
             new FrenchPullRequests(), new FrenchTeamFolderWording(), forge);
     }
 

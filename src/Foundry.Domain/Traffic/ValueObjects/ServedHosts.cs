@@ -25,6 +25,16 @@ public sealed class ServedHosts(IReadOnlySet<HostName> hosts, IReadOnlyDictionar
                 .GroupBy(keys => new HostName(keys.Key), keys => CredentialQuery.Standard().Declaring(keys.Value))
                 .ToDictionary(group => group.Key, group => group.Aggregate((one, other) => one.Declaring(other.Names))));
 
+    /// <summary>
+    /// The scope of a HAR import (E2.17): the hosts of the contracts and the query parameters they declare as API keys, or a
+    /// refusal (<see cref="ContractSourcesUnreachableException"/>) when a contract source did not answer, since a recording
+    /// could then be imported out of scope.
+    /// </summary>
+    public static ServedHosts Open(IReadOnlyList<string> hosts, IReadOnlyList<string> unreached, IEnumerable<KeyValuePair<string, IEnumerable<string>>> queryKeys) =>
+        unreached.Count > 0
+            ? throw new ContractSourcesUnreachableException(unreached)
+            : Named(hosts, queryKeys);
+
     public bool Serves(HostName host) => Hosts.Contains(host);
 
     /// <summary>The query parameters that carry a credential in a call to that host.</summary>

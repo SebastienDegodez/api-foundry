@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Proposal;
 
@@ -46,7 +47,7 @@ internal static partial class SecretKinds
 
     internal static bool IsIn(this SecretKind kind, ScannedText text)
     {
-        return Regex.Matches(text.Text.Value, kind.Pattern(), RegexOptions.CultureInvariant)
+        return Regex.Matches(text.Text.Value, kind.Pattern(), RegexOptions.CultureInvariant, TextPatterns.MatchTimeout)
             .Any(match => !Placeholder.IsMatch(match.Groups["value"].Value));
     }
 

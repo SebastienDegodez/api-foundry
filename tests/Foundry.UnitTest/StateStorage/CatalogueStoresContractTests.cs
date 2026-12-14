@@ -1,0 +1,378 @@
+using System.Globalization;
+using System.Text.Json;
+using Foundry.Application.Catalogue;
+using Foundry.Application.Design;
+using Foundry.Application.Shared.Contract;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.Traffic;
+using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.Stores;
+using Foundry.UnitTest.ProposalAdapters;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Foundry.UnitTest.StateStorage;
+
+/// <summary>
+/// One suite of the catalogue, the traffic counts and the divergence decisions, played against each adapter an instance
+/// may choose (#617, AC-04): the files of <c>foundry.decisions.directory</c> and the SQLite database whose schema the
+/// chart's schema project gives. Each adapter is built as a start of Foundry builds it, from <c>foundry.storage.mode</c>;
+/// a new start reads what an earlier one wrote. The projection lock lets one pass run at a time in both modes.
+/// </summary>
+public abstract class CatalogueStoresContractTests : IDisposable
+{
+    private static readonly DateTimeOffset PassedAt = new(2027, 1, 6, 10, 30, 0, TimeSpan.Zero);
+    private static readonly TeamSpaceId Payments = new("payments-team");
+    private static readonly TeamSpaceId Claims = new("claims-team");
+    private static readonly ApiIdentity AcmePayments = ApiIdentity.Of("acme-payments", "2.3.0");
+    private static readonly OperationKey Refunds = new("POST /refunds");
+
+    private static readonly ContractDescription Described = new(
+    [
+        new DescribedOperation("POST /refunds", "refunds.create", "remboursements",
+        [
+            new DescribedField("amount", "body", new DescribedType("integer", null, null, "centimes"), true,
+                new DescribedRules([], new DescribedBound("1", false), new DescribedBound("99999999", false), null, null, null, null, null)),
+        ]),
+    ]);
+
+    private static readonly OperationsTraffic Counted = new(PassedAt, [new OperationTraffic("POST /refunds", 1284, [new FieldTraffic("amount", 1284)])]);
+
+    protected static readonly OperationsTraffic NoCount = new(PassedAt, []);
+
+    protected string Folder { get; } = Directory.CreateTempSubdirectory("foundry-catalogue-stores-").FullName;
+
+    protected string DecisionsDirectory => Path.Combine(Folder, "decisions");
+
+    /// <summary>The settings of a start in this suite's mode.</summary>
+    protected abstract Dictionary<string, string?> Settings();
+
+    [Fact]
+    public void Before_the_first_pass_there_is_no_catalogue_no_operations_no_counts_and_no_decision()
+    {
+        var stores = Start();
+
+        Assert.Null(stores.Catalogue.Read());
+        Assert.Null(stores.Operations.Read(AcmePayments));
+        Assert.Null(stores.Counts.Find(Payments, new ReplicaId("replica-1")));
+        Assert.Empty(stores.Counts.AllIn(Payments));
+        Assert.Empty(stores.Counts.TeamSpaces());
+        Assert.Null(stores.Sums.Read(Payments));
+        Assert.Empty(stores.Divergences.Decisions(Payments, 10));
+    }
+
+    [Fact]
+    public void The_catalogue_a_pass_wrote_is_read_whole_by_a_new_start()
+    {
+        var catalogue = Catalogue(PassedAt, "acme-payments", "geo-referential");
+
+        Start().Catalogue.Write(catalogue);
+        var read = Start().Catalogue.Read();
+
+        Assert.Equal(catalogue.Entries, read?.Entries);
+        Assert.Equal(PassedAt, read?.ProjectedAt);
+    }
+
+    [Fact]
+    public void A_start_that_read_the_catalogue_reads_the_one_a_later_pass_wrote()
+    {
+        var reader = Start();
+        Start().Catalogue.Write(Catalogue(PassedAt, "acme-payments"));
+        Assert.Single(reader.Catalogue.Read()!.Entries);
+
+        Start().Catalogue.Write(Catalogue(PassedAt.AddMinutes(10), "acme-payments", "geo-referential", "legacy-invoices"));
+
+        var read = reader.Catalogue.Read();
+        Assert.Equal((3, PassedAt.AddMinutes(10)), (read?.Entries.Count(), read?.ProjectedAt));
+    }
+
+    [Fact]
+    public void The_operations_of_an_API_are_read_for_the_version_described_only_and_replaced_by_a_later_pass()
+    {
+        Start().Operations.Write(AcmePayments, Described, Counted);
+
+        Assert.Equal(Text(Described), Text(Start().Operations.Read(AcmePayments)));
+        Assert.Equal(JsonSerializer.Serialize(Counted), JsonSerializer.Serialize(Start().Operations.TrafficOf(AcmePayments)));
+        Assert.Null(Start().Operations.TrafficOf(ApiIdentity.Of("acme-payments", "2.4.0")));
+        Assert.Null(Start().Operations.Read(ApiIdentity.Of("acme-payments", "2.4.0")));
+        Assert.Null(Start().Operations.Read(ApiIdentity.Of("acme-orders", "2.3.0")));
+
+        Start().Operations.Write(ApiIdentity.Of("acme-payments", "2.4.0"), new ContractDescription([]), NoCount);
+
+        Assert.Null(Start().Operations.Read(AcmePayments));
+        Assert.Empty(Start().Operations.Read(ApiIdentity.Of("acme-payments", "2.4.0"))!.Operations);
+    }
+
+    [Fact]
+    public void The_counts_of_each_replica_are_read_by_their_team_space_only_in_the_order_of_their_replicas()
+    {
+        var stores = Start();
+        stores.Counts.Save(Counts(Payments, "replica-b", 3));
+        stores.Counts.Save(Counts(Payments, "replica-a-2", 5));
+        stores.Counts.Save(Counts(Payments, "replica-a", 4));
+        stores.Counts.Save(Counts(Claims, "replica-a", 7));
+
+        var again = Start();
+
+        Assert.Equal(["replica-a-2", "replica-a", "replica-b"], again.Counts.AllIn(Payments).Select(ReplicaOf));
+        Assert.Equal(Recorded(Counts(Payments, "replica-a", 4)), Recorded(again.Counts.Find(Payments, new ReplicaId("replica-a"))!));
+        Assert.Equal(Recorded(Counts(Claims, "replica-a", 7)), Recorded(again.Counts.Find(Claims, new ReplicaId("replica-a"))!));
+        Assert.Equal(new HashSet<TeamSpaceId> { Payments, Claims }, again.Counts.TeamSpaces());
+    }
+
+    [Fact]
+    public void The_counts_of_a_replica_saved_again_replace_its_former_ones_and_once_removed_are_no_longer_read()
+    {
+        var stores = Start();
+        stores.Counts.Save(Counts(Payments, "replica-1", 3));
+        stores.Counts.Save(Counts(Payments, "replica-2", 3));
+
+        Start().Counts.Save(Counts(Payments, "replica-1", 9));
+        Start().Counts.Remove(Counts(Payments, "replica-2", 3));
+
+        Assert.Equal(Recorded(Counts(Payments, "replica-1", 9)), Recorded(Assert.Single(Start().Counts.AllIn(Payments))));
+        Assert.Null(stores.Counts.Find(Payments, new ReplicaId("replica-2")));
+    }
+
+    [Fact]
+    public void A_team_space_whose_counts_all_expired_is_still_summed_so_that_its_sum_empties()
+    {
+        var stores = Start();
+        stores.Counts.Save(Counts(Payments, "replica-1", 3));
+        stores.Sums.Write(Payments, Sum(3));
+
+        stores.Counts.Remove(Counts(Payments, "replica-1", 3));
+
+        Assert.Equal(new HashSet<TeamSpaceId> { Payments }, Start().Counts.TeamSpaces());
+        Assert.Empty(Start().Counts.AllIn(Payments));
+    }
+
+    [Fact]
+    public void The_sum_a_pass_wrote_is_read_whole_by_its_team_space_only_and_replaced_by_the_next()
+    {
+        var first = Sum(3);
+        Start().Sums.Write(Payments, first);
+        Assert.Equal(first, Start().Sums.Read(Payments));
+        Assert.Null(Start().Sums.Read(Claims));
+
+        var next = Sum(9);
+        Start().Sums.Write(Payments, next);
+
+        Assert.Equal(next, Start().Sums.Read(Payments));
+    }
+
+    [Fact]
+    public void Divergence_decisions_are_read_in_the_order_kept_by_their_team_space_only_at_most_the_limit()
+    {
+        var stores = Start();
+        Assert.True(stores.Divergences.Record(Payments, Decided("status", DivergenceChoice.ContractOutdated, PassedAt, "Inès"), 10, _ => true));
+        Assert.True(stores.Divergences.Record(Claims, Decided("total", DivergenceChoice.RuleIgnored, PassedAt, "Malik"), 10, _ => true));
+        Assert.True(stores.Divergences.Record(Payments, Decided("total", DivergenceChoice.RuleIgnored, PassedAt.AddMilliseconds(250), "Zoé"), 10, _ => true));
+
+        var again = Start();
+
+        Assert.Equal([Decided("status", DivergenceChoice.ContractOutdated, PassedAt, "Inès"), Decided("total", DivergenceChoice.RuleIgnored, PassedAt.AddMilliseconds(250), "Zoé")],
+            again.Divergences.Decisions(Payments, 10));
+        Assert.Equal([Decided("status", DivergenceChoice.ContractOutdated, PassedAt, "Inès")], again.Divergences.Decisions(Payments, 1));
+        Assert.Equal([Decided("total", DivergenceChoice.RuleIgnored, PassedAt, "Malik")], again.Divergences.Decisions(Claims, 10));
+    }
+
+    [Fact]
+    public void A_divergence_decision_the_journal_does_not_admit_is_not_kept_and_the_check_reads_at_most_the_limit()
+    {
+        var stores = Start();
+        stores.Divergences.Record(Payments, Decided("status", DivergenceChoice.ContractOutdated, PassedAt), 10, _ => true);
+        stores.Divergences.Record(Payments, Decided("total", DivergenceChoice.RuleIgnored, PassedAt), 10, _ => true);
+        var seen = -1;
+
+        var kept = Start().Divergences.Record(Payments, Decided("note", DivergenceChoice.RuleIgnored, PassedAt), 1, held =>
+        {
+            seen = held.Count;
+            return false;
+        });
+
+        Assert.False(kept);
+        Assert.Equal(1, seen);
+        Assert.Equal(2, Start().Divergences.Decisions(Payments, 10).Count);
+    }
+
+    [Fact]
+    public void Two_starts_deciding_the_same_divergence_at_once_keep_it_once()
+    {
+        var first = Start();
+        var second = Start();
+        var decided = Decided("status", DivergenceChoice.ContractOutdated, PassedAt);
+        using var never = new ManualResetEventSlim();
+        bool Unrepeated(IReadOnlyList<DivergenceDecided> held)
+        {
+            // The check lasts long enough for the other start to decide meanwhile, were the journal not locked.
+            never.Wait(TimeSpan.FromMilliseconds(50), TestContext.Current.CancellationToken);
+            return !held.Contains(decided);
+        }
+
+        var kept = new[] { first, second }.AsParallel().WithDegreeOfParallelism(2)
+            .Select(stores => stores.Divergences.Record(Payments, decided, 10, Unrepeated)).ToList();
+
+        Assert.Equal(1, kept.Count(record => record));
+        Assert.Equal([decided], Start().Divergences.Decisions(Payments, 10));
+    }
+
+    [Fact]
+    public async Task One_pass_of_the_projection_runs_at_a_time()
+    {
+        var projection = Start().Projection;
+        using var running = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var first = Task.Run(() => projection.Alone(() =>
+        {
+            running.Set();
+            release.Wait(TestContext.Current.CancellationToken);
+        }), TestContext.Current.CancellationToken);
+        running.Wait(TestContext.Current.CancellationToken);
+
+        var second = await Task.Run(() => projection.Alone(() => { }), TestContext.Current.CancellationToken);
+        release.Set();
+
+        Assert.False(second);
+        Assert.True(await first);
+        Assert.True(projection.Alone(() => { }));
+    }
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        Directory.Delete(Folder, recursive: true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>The adapters of one start of Foundry in this suite's mode.</summary>
+    protected Stores Start()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(Settings()).Build();
+        var provider = new ServiceCollection().AddFoundryStateStorage(configuration).BuildServiceProvider();
+        return new Stores(provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IApiOperationsStoreGateway>(),
+            provider.GetRequiredService<IReplicaTrafficCountsRepository>(), provider.GetRequiredService<ISummedTrafficCountsGateway>(),
+            provider.GetRequiredService<IDivergenceDecisionJournalGateway>(), provider.GetRequiredService<CatalogueProjectionLock>());
+    }
+
+    private static InternalCatalogue Catalogue(DateTimeOffset projectedAt, params string[] names) => InternalCatalogue.Of(
+        [.. names.Select(name => new CatalogueEntry(new ServedApi(ApiIdentity.Of(name, "2.3.0"), ApiProtocol.Rest),
+            new ApiImport(ApiOwner.Of([Payments]), new ImportDate(projectedAt.AddDays(-1)))))],
+        projectedAt);
+
+    private static ReplicaTrafficCounts Counts(TeamSpaceId team, string replica, int calls)
+    {
+        var hour = new DateTimeOffset(2027, 1, 6, 9, 0, 0, TimeSpan.Zero);
+        return ReplicaTrafficCounts.Recall(team, new ReplicaId(replica), new CountedReceptions(
+            new CountedPeriod(new CountingSince(hour), hour.AddMinutes(10)),
+            HourlyCounts.Of([KeyValuePair.Create(new ApiHour(AcmePayments, CountedHour.Of(hour)), ApiTrafficCounts.Of(
+            [
+                KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedOperation(Refunds), new CallCount(calls)),
+                KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedField(Refunds, new BodyFieldPlace("request", new FieldPath(["amount"]))), new CallCount(calls)),
+                KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedDivergence(Refunds, new DivergenceKey(
+                    new DivergencePlace("request", new DivergenceField(DivergenceLocation.Body, new FieldPath(["note"]))), DivergenceRule.FieldNotDeclared)), new CallCount(1)),
+            ]))])));
+    }
+
+    private static SummedTrafficCounts Sum(int calls) =>
+        SummedTrafficCounts.Of(PassedAt, RetentionPeriod.OfDays(7), Counts(Payments, "replica-1", calls).AddTo(TrafficSum.None(), PassedAt.AddDays(-7)));
+
+    private static DivergenceDecided Decided(string field, DivergenceChoice choice, DateTimeOffset at, string decider = "Inès") => new(
+        new DivergenceVerdict(
+            new DivergenceSubject(AcmePayments,
+                new DivergencePoint(Refunds,
+                    new DivergenceKey(new DivergencePlace("response.200", new DivergenceField(DivergenceLocation.Body, new FieldPath(new ValueList<string>([field, "code"])))),
+                        DivergenceRule.ValueOutsideEnum))),
+            choice),
+        new DivergenceStamp(new Decider(decider), at));
+
+    private static string ReplicaOf(ReplicaTrafficCounts counts) => Recorded(counts).Split(' ')[0];
+
+    /// <summary>What the counts tell of themselves: their replica, then their team space, period and counts, ordered.</summary>
+    private static string Recorded(ReplicaTrafficCounts counts)
+    {
+        var recording = new Recording();
+        counts.RecordTo(recording);
+        return recording.Replica + " " + string.Join(" | ", recording.Lines.Order(StringComparer.Ordinal));
+    }
+
+    private static string Text(ContractDescription? description) => description is null ? "none" : JsonSerializer.Serialize(description);
+
+    protected sealed record Stores(
+        ICatalogueStoreGateway Catalogue,
+        IApiOperationsStoreGateway Operations,
+        IReplicaTrafficCountsRepository Counts,
+        ISummedTrafficCountsGateway Sums,
+        IDivergenceDecisionJournalGateway Divergences,
+        CatalogueProjectionLock Projection);
+
+    private sealed class Recording : IReplicaTrafficCountsRecording
+    {
+        public string Replica { get; private set; } = string.Empty;
+
+        public List<string> Lines { get; } = [];
+
+        public void Identity(TeamSpaceId teamSpaceId, ReplicaId replica)
+        {
+            Replica = replica.Value;
+            Lines.Add(teamSpaceId.Value);
+        }
+
+        public void Period(CountedPeriod period) => Lines.Add(period.ToString());
+
+        public ITrafficCountsRecording Hour(ApiHour hour) => new HourLines(hour, Lines);
+    }
+
+    private sealed class HourLines(ApiHour hour, List<string> lines) : ITrafficCountsRecording
+    {
+        public void Operation(OperationKey operation, CallCount calls) => Add(operation + " calls", calls);
+
+        public void Field(OperationKey operation, BodyFieldPlace field, CallCount calls) => Add(operation + " " + field, calls);
+
+        public void Divergence(OperationKey operation, DivergenceKey divergence, CallCount calls) => Add(operation + " " + divergence, calls);
+
+        private void Add(string counted, CallCount calls) => lines.Add(hour + " " + counted + " " + calls.Value.ToString(CultureInfo.InvariantCulture));
+    }
+}
+
+/// <summary>The suite on the files of <c>foundry.decisions.directory</c>, the default mode.</summary>
+public sealed class FileCatalogueStoresTests : CatalogueStoresContractTests
+{
+    protected override Dictionary<string, string?> Settings() => new() { ["foundry:decisions:directory"] = DecisionsDirectory };
+}
+
+/// <summary>
+/// The suite on a SQLite database whose schema is the one of the chart's schema project; one replica writes it, so the
+/// projection is never locked through the decisions directory.
+/// </summary>
+public sealed class SqliteCatalogueStoresTests : CatalogueStoresContractTests
+{
+    private readonly string database;
+
+    public SqliteCatalogueStoresTests()
+    {
+        database = SqliteSchema.AppliedIn(Folder);
+    }
+
+    [Fact]
+    public void The_catalogue_its_projection_lock_and_the_counts_write_nothing_in_the_decisions_directory()
+    {
+        var stores = Start();
+
+        stores.Projection.Alone(() => stores.Catalogue.Write(InternalCatalogue.Of([], DateTimeOffset.UnixEpoch)));
+        stores.Operations.Write(ApiIdentity.Of("acme-payments", "2.3.0"), new ContractDescription([]), NoCount);
+        stores.Sums.Write(new TeamSpaceId("payments-team"), SummedTrafficCounts.Of(DateTimeOffset.UnixEpoch, RetentionPeriod.OfDays(7), TrafficSum.None()));
+
+        Assert.False(Directory.Exists(DecisionsDirectory));
+    }
+
+    protected override Dictionary<string, string?> Settings() => new()
+    {
+        ["foundry:storage:mode"] = "sqlite",
+        ["foundry:storage:sqlite:path"] = database,
+        ["foundry:decisions:directory"] = DecisionsDirectory,
+    };
+}

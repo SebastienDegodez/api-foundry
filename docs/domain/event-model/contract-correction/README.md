@@ -25,8 +25,8 @@ Context: Test design. Trigger: Contract governance, before it corrects a contrac
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `RetrieveTeamContract` | `TeamSpaceId: TeamSpaceId`, `Source: microcks or git`, `Artifact: text`, `Api: ApiIdentity` |
-| Outcome | Read Model | `LocatedTeamContract` (optional) | `Contract: TeamContract` (`Source`, `Artifact`, `Content`), `Branch: RepositoryBranch?` (git only: the repository and its branch `main`) |
+| Trigger | Query | `LocatedContract.Of` (pure static of Contract governance: a git contract through `ITeamContracts.At`, a Microcks one through `IImportedContractTexts.TextOf`) | `TeamSpaceId: TeamSpaceId`, `Source: microcks or git`, `Artifact: text`, `Api: ApiIdentity` |
+| Outcome | Read Model | `LocatedContract` (optional) | `Content: text`, `Branch: RepositoryBranch?` (git only: the repository and its branch `main`) |
 
 Rules:
 
@@ -43,7 +43,7 @@ Context: Contract governance. Trigger: Proposal and decision, through the open h
 | --- | --- | --- | --- |
 | Trigger | Query | `CorrectContract` | `TeamSpaceId: TeamSpaceId`, `Contract: text` (its key, `git:openapi.yaml`) |
 | Reads | Query | `RetrieveContractAudit` | the last audit of that key: its findings |
-| Reads | Query | `RetrieveTeamContract` | the contract as its source holds it now |
+| Reads | Port | `ITeamContracts`, `IImportedContractTexts` (answered by Test design's published `IDesignTeamContracts`, `IDesignImportedContractTexts`) | the contract as its source holds it now |
 | Outcome | Read Model | `ContractCorrection` | `Contract: text`, `Api: ApiIdentity`, `Source: text`, `Path: text` (the artifact), `Branch: RepositoryBranch?`, `Current: text`, `Revised: text`, `Corrections: list of FindingCorrectionView` (`Rule: text`, `Citation: text` — `audit.references v1` —, `Arguments: list of text`, `Site: text`, `Line: number`, `Outcome: text`, `Correction: text`) |
 
 Rules:
@@ -82,7 +82,7 @@ Context: Proposal and decision. Trigger: a person clicks « Preview diff and ope
 Rules:
 
 - The diff is the line difference between the current and the corrected text ([team folder editing](../team-folder-editing/README.md#preview-the-pull-request-of-a-change)): a reference corrected is one line removed and one added; a response added is its lines added, nothing removed.
-- `Deliverable` is yes only for a contract of the team's repository (`git`) that the team space reaches (`repositories` of `.foundry/config.yaml` and the administrator's binding, `RepositoryAccess`) and of which at least one finding is corrected: only the primary source is changed (E2.4), and Foundry never writes to Microcks. A contract read in Microcks is previewed and its corrected text can be downloaded.
+- `Deliverable` is yes only for a contract of the team's repository (`git`) that the team space reaches (`repositories` of `.foundry/config.yaml` and the administrator's binding, `ITeamRepositoryReads`) and of which at least one finding is corrected: only the primary source is changed (E2.4), and Foundry never writes to Microcks. A contract read in Microcks is previewed and its corrected text can be downloaded.
 - The branch is `foundry/<file-name stem>-<first eight hexadecimal digits of the SHA-256 of the corrected text>`: the same correction always proposes the same branch, so it opens one pull request at most. Empty when nothing is corrected.
 - Title and body are written in the team space's pull request language (`IPullRequestLanguagesGateway`): the title names the file; the body explains each change finding by finding, its line, its rule and version, then the findings not corrected and why, then the compatibility of the corrected contract (E1.14), then who asked for it.
 - The checks of E1.10 run as before any delivery (zone 5 of the pull request preview, « Checks before opening »): the corrected text is read as the contract of the delivery (OpenAPI still valid, operation keys), the title and body are searched for secrets, never the contract itself, whose example tokens (a jwt.io sample, AWS's documentation key) and `password` properties are the team's own; no APIExamples file leaves with a correction, so none is listed, and the contract is never taken for an unrecognised file. The card shows only for a deliverable correction (a contract read in Microcks is downloaded, never opened as a pull request). The checks that read only APIExamples files have nothing to read and show « Not applicable ». The pull request opens only when no check fails (below).
@@ -107,7 +107,7 @@ Context: Proposal and decision. Trigger: the person opens the pull request from 
 Rules:
 
 - The base is the repository and branch the contract was read from: the person does not choose another, so the correction lands only on the primary source (E2.4).
-- §11 Isolation: the repository must be bound to the team space by an administrator (checked when the contract is read) and allowed by its configuration (`RepositoryAccess`), else `ForgeRepositoryNotFound` before the forge is asked.
+- §11 Isolation: the repository must be bound to the team space by an administrator (checked when the contract is read) and allowed by its configuration (`ITeamRepositoryReads`), else `ForgeRepositoryNotFound` before the forge is asked.
 - The request must name a digest: else `PreviewDigestMissing` (HTTP 400), a malformed request. The contract is read and corrected again, and its digest, for the same repository, branch and path, must be the one the person previewed: else `ContractCorrectionOutdated` before the forge is asked, so the pull request always holds the patch she read, on the target she read.
 - The base must hold the contract as Foundry read it (the same Git blob at its path), else `TeamFolderOutdated` (HTTP 409) and nothing is written, so that lines merged since are never reverted.
 - One file, one commit on its own branch; forge rights, branch rules and refusals are those of [pull request delivery](../pull-request-delivery/README.md).
@@ -118,7 +118,7 @@ Refusals (none writes anything):
 - `ContractNotInRepository`: the contract was read in Microcks: Foundry changes only the primary source, a repository, through a pull request. HTTP 409.
 - `ContractCorrectionOutdated`: the corrected text is no longer the one previewed (the contract or its audit changed since). HTTP 409, « preview it again ».
 - `ContractCorrectionEmpty`: no finding of the contract is corrected. HTTP 409.
-- Those of `CorrectContract`, of `RepositoryAccess` and of the forge.
+- Those of `CorrectContract`, of `ITeamRepositoryReads` and of the forge.
 
 Observed: `OpenedPullRequest.Address` and `.Branch`; on the forge, the one file at its path with the corrected text, the commit message (the title), the branch and the pull request; on a refusal, no write sent to the forge.
 

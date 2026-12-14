@@ -1,8 +1,9 @@
+using Foundry.Application.Design;
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
-using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TrafficReception;
 
 namespace Foundry.UnitTest.HarImport;
@@ -21,11 +22,11 @@ public sealed class ServedHostsTests
         contracts.ImportApi(Pastry, Contract);
         var servers = new InMemoryContractServers();
         servers.ServeAt(Contract.Name, " ", "Api-Pastry.Preprod.Local");
-        var teamContracts = new TeamContractSources(
-            new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))), contracts,
-            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
+        var teamContracts = new TeamContractSourcesReader(
+            new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()), contracts,
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), contracts, contracts, contracts);
 
-        var hosts = new ListServedHostsUseCase(teamContracts, servers).List(Bakery);
+        var hosts = new ServedHostsOfDesign(teamContracts, servers).ServedHostsOf(Bakery);
 
         Assert.Equal(["api-pastry.preprod.local"], hosts.Hosts);
     }

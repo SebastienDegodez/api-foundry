@@ -7,13 +7,14 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Handles <see cref="ProjectApiOperationsCommand"/> (FR-103), after <see cref="ProjectCatalogueUseCase"/> in the same pass:
-/// for each API of the catalogue the pass kept, whatever its owner, the text of its contract read from Microcks and its
+/// for each REST API of the catalogue the pass kept, whatever its owner, the text of its contract read from Microcks and its
 /// operations described, both through <see cref="IApiContractTextsGateway"/>, kept for its version by
 /// <see cref="IApiOperationsStoreGateway"/>. An API whose contract cannot be described (none in Microcks, a text that
 /// cannot be read or is no OpenAPI 3.x document, Microcks not answering for it) keeps the operations kept before, and the
-/// others are described. Beside its operations, each API keeps their traffic counted in the window that ends at the pass,
-/// read through <see cref="IOperationTrafficGateway"/> and dated by the pass (EP-001-S11): an API whose operations are kept
-/// as before keeps their counts and their date as before, so that they grow stale.
+/// others are described. An Events or GraphQL API, of which Microcks holds no OpenAPI contract, is never described
+/// (EP-001-S16). Beside its operations, each API keeps their traffic counted in the window that ends at the pass, read
+/// through <see cref="IOperationTrafficGateway"/> and dated by the pass (EP-001-S11): an API whose operations are kept as
+/// before keeps their counts and their date as before, so that they grow stale.
 /// </summary>
 public sealed class ProjectApiOperationsUseCase(
     ICatalogueStoreGateway catalogue,
@@ -29,7 +30,7 @@ public sealed class ProjectApiOperationsUseCase(
         }
 
         var counted = traffic.CountedUntil(kept.ProjectedAt).ToDictionary(observed => observed.Api);
-        foreach (var entry in kept.Entries)
+        foreach (var entry in kept.Entries.Where(entry => entry.Api.HasOpenApiContract()))
         {
             Describe(entry.Api.Identity, kept.ProjectedAt, counted.GetValueOrDefault(entry.Api.Identity));
         }

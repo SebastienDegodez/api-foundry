@@ -1,3 +1,5 @@
+using Foundry.UnitTest.TeamSpace;
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 // Bindings of field-divergences.feature: the Collector's exports are kept in the in-memory DivergenceTraffic as the OTLP
 // reception keeps them; the scenarios enter through Test design's ListFieldDivergencesUseCase, wired to the published
@@ -20,6 +22,7 @@ using Reqnroll;
 using static Foundry.Application.Design.FieldDivergenceListViewModel;
 using static Foundry.UnitTest.FieldDivergences.DivergenceTraffic;
 using ContractReferences = Foundry.Domain.Contract.ContractReferences;
+using Foundry.Application.TeamSpace;
 
 namespace Foundry.UnitTest.FieldDivergences;
 
@@ -55,16 +58,16 @@ public sealed class FieldDivergencesSteps
 
     public FieldDivergencesSteps()
     {
-        var teamContracts = new TeamContractSources(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+        var teamContracts = new TeamContractSourcesReader(
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
-            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(sources)),
-            new RepositoryDeclaration(sources),
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
+            sources,
             sources,
             sources);
         listDivergences = new ListFieldDivergencesUseCase(
-            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
-            new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic)),
+            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
+            new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)),
             new NoPathDecisions());
     }
 

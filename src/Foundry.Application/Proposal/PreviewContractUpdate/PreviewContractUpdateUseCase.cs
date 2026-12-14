@@ -21,7 +21,7 @@ public sealed class PreviewContractUpdateUseCase
     public PreviewContractUpdateUseCase(
         UpdateContractToTrafficUseCase update,
         ClassifyCompatibilityUseCase classify,
-        RepositoryAccess access,
+        ITeamRepositoryReads reads,
         IPullRequestLanguagesGateway languages,
         IContractUpdateWording wording,
         IDeliveryChecks checks)
@@ -29,7 +29,7 @@ public sealed class PreviewContractUpdateUseCase
         this.update = update;
         this.wording = wording;
         corrections = new ContractCorrections(classify, languages);
-        previews = new CorrectionPreviews(access, checks);
+        previews = new CorrectionPreviews(reads, checks);
     }
 
     public ContractCorrectionPreviewViewModel Preview(PreviewContractUpdateQuery query) =>

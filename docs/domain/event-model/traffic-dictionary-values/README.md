@@ -36,7 +36,7 @@ Context: Test design. Trigger: a member opens the Context screen, zone 4 « Memo
 | --- | --- | --- | --- |
 | Trigger | Query | `ListDictionaryProposals` | `TeamSpaceId: TeamSpaceId` |
 | Then | Query | `ListObservedExchanges` (Traffic observation) | `TeamSpaceId` |
-| Then | Query | `RetrieveTeamDictionaries`, `RetrieveDiscardedValues` (Team context) | `TeamSpaceId` |
+| Then | Query | `RetrieveTeamDictionaries`, `ITeamSpaceDiscards.DiscardedOf` (Team context) | `TeamSpaceId` |
 | Outcome | Read Model | `DictionaryProposalList` | `Proposed: list of (Field: text, Value: text, Observations: number, Dictionary: text)`, `Threshold: number` |
 
 `Proposed` holds the values proposed, the most observed first, then by field and value, at most 50.

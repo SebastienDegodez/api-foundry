@@ -13,6 +13,7 @@ import json
 import sys
 
 from merge import relative
+from paths import inside, repository_path
 
 API = "src/Foundry.Api/"
 
@@ -60,7 +61,7 @@ def main(argv=None):
     commands.add_parser("names")
     commands.add_parser("mutate").add_argument("name", choices=SHARDS)
     joined = commands.add_parser("combine")
-    joined.add_argument("--output", required=True)
+    joined.add_argument("--output", required=True, type=repository_path)
     joined.add_argument("reports", nargs="+", help="<shard name>=<JSON report of that shard>")
     arguments = parser.parse_args(argv)
     if arguments.command == "names":
@@ -69,6 +70,10 @@ def main(argv=None):
         print("\n".join(mutate(arguments.name)))
     else:
         paths = dict(pair.partition("=")[::2] for pair in arguments.reports)
+        try:
+            paths = {name: inside(path) for name, path in paths.items()}
+        except ValueError as outside:
+            parser.error(str(outside))
         unknown, missing = set(paths) - set(SHARDS), set(SHARDS) - set(paths)
         if unknown or missing:
             parser.error(f"unknown shards: {sorted(unknown)}, missing shards: {sorted(missing)}")

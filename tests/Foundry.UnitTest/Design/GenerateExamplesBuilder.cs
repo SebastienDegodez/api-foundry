@@ -1,3 +1,5 @@
+using Foundry.UnitTest.TeamSpace;
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
@@ -18,7 +20,7 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
     private IAiChoices? aiChoices;
     private IAiEngineGateway engine = new NoAiEngine();
     private IAiUsageJournalGateway journal = new NoAiUsage();
-    private ITeamSkills teamSkills = new TeamSkillFiles(new RetrieveTeamSkillsUseCase(ITeamSkillFilesGateway.None()));
+    private ITeamSkills teamSkills = new TeamSkillFiles(new TeamSpaceSkills(ITeamSkillFilesGateway.None()));
     private IAiOutputsGateway outputs = IAiOutputsGateway.None();
     private IGapFillingLog log = new NoGapFillingLog();
 
@@ -30,7 +32,7 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
 
     /// <summary>The team spaces choose their provider among the engines enabled for them, each call journaled.</summary>
     internal GenerateExamplesBuilder WithAi(ITeamAiChoicesGateway choices, IAiEngineGateway enabled, IAiUsageJournalGateway usage) =>
-        WithAi(new TeamAiChoices(new RetrieveAiChoiceUseCase(choices)), enabled, usage);
+        WithAi(new TeamAiChoices(new TeamSpaceSettings(new InMemoryTeamFolder(), choices)), enabled, usage);
 
     internal GenerateExamplesBuilder WithAi(IAiChoices choice, IAiEngineGateway enabled, IAiUsageJournalGateway usage)
     {
@@ -42,7 +44,7 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
 
     internal GenerateExamplesBuilder WithSkills(ITeamSkillFilesGateway skills)
     {
-        teamSkills = new TeamSkillFiles(new RetrieveTeamSkillsUseCase(skills));
+        teamSkills = new TeamSkillFiles(new TeamSpaceSkills(skills));
         return this;
     }
 
@@ -60,7 +62,7 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
 
     internal GenerateExamplesUseCase Build() =>
         new(
-            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             writer,
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),

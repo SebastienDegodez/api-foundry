@@ -2,6 +2,7 @@
 // through GenerateExamplesUseCase and reading the values, their origins and the proposal's notes in the review
 // (RetrieveProposalUseCase). The CSV and YAML files themselves are read by the infrastructure tests. Scenario names start
 // with their number (S1_…S3_).
+using Foundry.Application.TeamSpace;
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -40,7 +41,7 @@ public sealed class DictionariesSteps
     public DictionariesSteps()
     {
         generateExamples = new GenerateExamplesUseCase(
-            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new DisplayNameApiExamplesWriter(),
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),

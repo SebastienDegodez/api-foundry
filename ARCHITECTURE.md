@@ -43,7 +43,7 @@ Architecture tests (NetArchTest, in `Foundry.IntegrationTest`, run on every pull
 
 - each project references only its inner neighbour; the domain uses no framework, I/O or network API, the application no adapter, entry point, ASP.NET Core or hosting library, and infrastructure no entry point;
 - a context uses another only through its published contract or the shared kernel;
-- the core never formats user-facing text: it returns a reason and its parameters, and the entry points write it in the reader's language;
+- the core never formats user-facing text: it returns a reason and its parameters, and the entry points write it in the reader's language (the HTTP API answers a refusal as an RFC 9457 problem, `application/problem+json`, with the reason and the parameters as extension members);
 - the core draws no random number itself: randomness comes through a domain interface, so generation stays reproducible;
 - examples are generated only by the use cases that first check the team may change the API.
 
@@ -78,7 +78,7 @@ Every external system enters through an anti-corruption layer: a port in the app
 | Read traffic | OTLP trace exports, HAR recordings |
 | Deliver | Pull requests on GitHub or Azure DevOps; a ZIP download |
 | Fill gaps with AI | GitHub Copilot CLI, OpenAI-compatible endpoints |
-| Keep state | Decision journal and other journals (append-only files), proposals and contracts proposed from traffic (one file each), last contract audits and last readings of Microcks (one file per team space), AI outputs written once (one file per provider and API version), traffic counts (one document per replica and per start, and their sum per team space), on a directory every replica shares; or, for the proposals, the proposed contracts and the decision journal, a SQLite database one replica writes, as the instance chooses (its schema applied by the chart, never by Foundry); traffic in memory |
+| Keep state | Decision journal and other journals (append-only files), proposals and contracts proposed from traffic (one file each), last contract audits and last readings of Microcks (one file per team space), AI outputs written once (one file per provider and API version), traffic counts (one document per replica and per start, and their sum per team space), on a directory every replica shares; or, for the proposals, the proposed contracts, the journals, the last audits, the last readings of Microcks, the catalogue and the traffic counts, a SQLite database one replica writes, as the instance chooses (its schema applied by the chart, never by Foundry); traffic in memory |
 
 ## Folder layout of the core
 

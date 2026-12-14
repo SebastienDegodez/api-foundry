@@ -87,12 +87,7 @@ public sealed class FileDeliveredExamplesJournal : IDeliveredExamplesJournalGate
     {
         try
         {
-            return JsonSerializer.Deserialize(line, DeliveredExampleLineJson.Default.DeliveredExampleLine) switch
-            {
-                OpenedLine opened => opened.Opened(),
-                SettledLine settled => settled.Settled(),
-                _ => null,
-            };
+            return DeliveredExampleLine.Read(line);
         }
         catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
         {
@@ -107,7 +102,16 @@ public sealed class FileDeliveredExamplesJournal : IDeliveredExamplesJournalGate
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "line")]
 [JsonDerivedType(typeof(OpenedLine), "opened")]
 [JsonDerivedType(typeof(SettledLine), "settled")]
-internal abstract record DeliveredExampleLine;
+internal abstract record DeliveredExampleLine
+{
+    /// <summary>The opening or the settlement this line keeps; it throws when the line cannot be read.</summary>
+    internal static object? Read(string line) => JsonSerializer.Deserialize(line, DeliveredExampleLineJson.Default.DeliveredExampleLine) switch
+    {
+        OpenedLine opened => opened.Opened(),
+        SettledLine settled => settled.Settled(),
+        _ => null,
+    };
+}
 
 /// <summary>
 /// The opening of a pull request for one example: which example of which API, its technique, the kinds of origin of its

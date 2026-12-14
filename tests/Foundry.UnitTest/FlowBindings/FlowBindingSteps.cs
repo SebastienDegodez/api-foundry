@@ -1,3 +1,6 @@
+using Foundry.Application.TeamSpace.Published;
+using Foundry.UnitTest.TeamSpace;
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 // Bindings of flow-binding.feature: the Collector's exports are kept in the in-memory FlowTraffic as the OTLP reception
@@ -27,6 +30,7 @@ using Reqnroll;
 using static Foundry.Application.ContractAudits.ContractSourceListViewModel;
 using static Foundry.Application.Design.TrafficFlowBindingsViewModel;
 using ContractReferences = Foundry.Domain.Contract.ContractReferences;
+using Foundry.Application.TeamSpace;
 
 namespace Foundry.UnitTest.FlowBindings;
 
@@ -66,31 +70,34 @@ public sealed class FlowBindingSteps
 
     public FlowBindingSteps()
     {
-        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
-        var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
-        var teamContracts = new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
-        var primarySource = new TeamPrimarySources(new RetrievePrimarySourceUseCase(new Designations(designations)));
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
+        var declaredFiles = new TeamSpaceContracts(sources);
+        var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources,
+                sources, sources);
+        var primarySource = new TeamPrimarySources(new TeamSpacePrimarySources(new Designations(designations)));
         var flows = new TrafficFlows(
-            teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new InMemoryTrafficMappings(mappings))));
-        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
+            teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new InMemoryTrafficMappings(mappings))));
+        var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         bindTrafficFlows = new BindTrafficFlowsUseCase(flows, observedExchanges);
         trafficCandidates = new TrafficCandidates(flows, observedExchanges, new NoPathDecisions());
         var ownedAudits = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primarySource);
         auditContracts = new AuditContractsUseCase(
-            new DesignTeamContracts(new ListTeamContractsUseCase(teamContracts)),
+            new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)),
             sources,
-            new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices()))),
+            new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices())),
             new StoppedClock(),
             sources,
             ownedAudits,
             sources);
         listAudits = new ListContractAuditsUseCase(ownedAudits);
         correctContract = new CorrectContractUseCase(
-            new RetrieveContractAuditUseCase(ownedAudits),
-            new RetrieveTeamContractUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources),
+            ownedAudits,
+            new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
+                    new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             sources,
             sources);
-        listSources = new ListContractSourcesUseCase(new DesignTeamContracts(new ListTeamContractsUseCase(teamContracts)), sources, primarySource, new ClassifyCompatibilityUseCase(sources));
+        listSources = new ListContractSourcesUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, primarySource, new ClassifyCompatibilityUseCase(sources));
     }
 
     [Given(@"^API Pastry 2\.0, avec « GET /pastry/\{name\} », et Order API 1\.3, avec « GET /orders/\{id\} », importées dans Microcks sans dépôt, donc communes$")]

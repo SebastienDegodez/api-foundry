@@ -1,5 +1,5 @@
-// The ViewModel of the catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03), standalone only: each REST API
-// Foundry listed under the filters chosen (« Toutes », « Mes API », « Communes », and a protocol, which add up), with its
+// The ViewModel of the catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03), standalone only: each REST, Events
+// and GraphQL API, labelled with its protocol (EP-001-S16), Foundry listed under the filters chosen (« Toutes », « Mes API », « Communes », and a protocol, which add up), with its
 // owner (its team, « API commune » or « propriétaire inconnu »), its version, when Microcks imported it and its dated
 // contract / traffic divergences, never a verdict (EP-001-S10), and when the catalogue was last verified, « ancienne »
 // once Foundry finds it stale. Read only: the page reads what the last pass of the projection kept, never Microcks;
@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Catalogue, CatalogueScope, CatalogueState } from '../../../shared/kernel/foundry';
 import type { CatalogueGateway } from '../../application/CatalogueGateway';
-import { catalogueRows, recentChangeLines, verificationText, verifiedOnText, type CatalogueRow, type RecentChangeLine } from '../../application/catalogue';
+import { catalogueRows, protocolText, recentChangeLines, verificationText, verifiedOnText, type CatalogueRow, type RecentChangeLine } from '../../application/catalogue';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 
 export type CatalogueViewModelInput = {
@@ -28,7 +28,9 @@ export type CatalogueViewModelInput = {
 };
 
 export type ScopeChoice = { value: CatalogueScope; label: string; chosen: boolean };
-export type StateChoice = { value: CatalogueState; label: string };
+export type StateChoice = { value: CatalogueState; label: string; chosen: boolean };
+// A protocol the filter offers, by its name in Foundry's answer, under its label on the page.
+export type ProtocolChoice = { value: string; label: string; chosen: boolean };
 
 export type CatalogueViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
@@ -44,11 +46,12 @@ export type CatalogueViewModel = {
   stale: boolean;
   scopes: ScopeChoice[];
   chooseScope: (scope: CatalogueScope) => void;
-  // The protocol chosen, '' for every protocol, and those the protocol filter offers (Foundry's).
+  // The protocol chosen, '' for every protocol, and those the protocol filter offers (Foundry's), each under its label.
+  // Choosing the protocol already chosen puts it down: every protocol again.
   protocol: string;
-  protocols: string[];
+  protocols: ProtocolChoice[];
   chooseProtocol: (protocol: string) => void;
-  // The state chosen, '' for every state, and the states the filter offers.
+  // The state chosen, '' for every state, and the states the filter offers; the one already chosen is put down the same way.
   state: CatalogueState | '';
   states: StateChoice[];
   chooseState: (state: CatalogueState | '') => void;
@@ -101,11 +104,11 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOpe
     scopes: SCOPES.map(value => ({ value, label: label(`ui.catalogue.scope.${value}`), chosen: value === scope })),
     chooseScope: setScope,
     protocol,
-    protocols,
-    chooseProtocol: setProtocol,
+    protocols: protocols.map(value => ({ value, label: protocolText(label, value), chosen: value === protocol })),
+    chooseProtocol: chosen => setProtocol(current => (current === chosen ? '' : chosen)),
     state,
-    states: STATES.map(value => ({ value, label: label(`ui.catalogue.state.${value}`) })),
-    chooseState: setState,
+    states: STATES.map(value => ({ value, label: label(`ui.catalogue.state.${value}`), chosen: value === state })),
+    chooseState: chosen => setState(current => (current === chosen ? '' : chosen)),
     recentChanges: catalogue && recentChangeLines(label, catalogue.recentChanges),
     recentEmpty: catalogue && catalogue.recentChanges.length === 0 ? label('ui.catalogue.recent.empty') : null,
     openChanges: onChanges,

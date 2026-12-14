@@ -16,8 +16,8 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
   mockUrl: 'https://microcks.acme.internal/rest/acme-payments/2.3.0',
   copied: false,
   groups: [
-    { name: 'remboursements', operations: [{ operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements' }] },
-    { name: 'Sans groupe', operations: [{ operation: 'GET /health', key: 'GET /health', group: null }] }
+    { name: 'remboursements', operations: [{ operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements', verb: 'POST', path: '/refunds' }] },
+    { name: 'Sans groupe', operations: [{ operation: 'GET /health', key: 'GET /health', group: null, verb: 'GET', path: '/health' }] }
   ],
   chosen: null,
   operation: null,
@@ -30,7 +30,7 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
 });
 
 const refunds = {
-  name: 'refunds.create', key: 'POST /refunds', group: 'remboursements', rows: [
+  name: 'refunds.create', key: 'POST /refunds', verb: 'POST', path: '/refunds', group: 'remboursements', rows: [
     { key: 'path paymentId', name: 'paymentId', place: 'chemin', type: 'chaîne', rule: 'requis', seen: null },
     { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null }
   ],
@@ -52,12 +52,15 @@ const reviewedExamples = {
 };
 
 describe('OperationPageView', () => {
-  it('shows the card of the API, the date of the last pass and the address of its mock to copy', () => {
+  it('shows on the right the card of the API with the date of the last pass, then the address of its mock to copy', () => {
     const copy = vi.fn();
     const { container } = render(<OperationPageView viewModel={viewModel({ copy })} />);
-    expect(container.querySelector('#operations-title')?.textContent).toBe('acme-payments');
-    expect([...container.querySelectorAll('.card p')].map(line => line.textContent))
-      .toEqual(['payments-team · version 2.3.0', 'vérifié le 2026-12-09 10:40', '[ui.operations.mock]https://microcks.acme.internal/rest/acme-payments/2.3.0[ui.operations.copy]']);
+    expect(container.querySelector('aside .card.api #operations-title')?.textContent).toBe('acme-payments');
+    expect(container.querySelector('aside .card.api h4')?.textContent).toBe('[ui.operations.card.title]');
+    expect([...container.querySelectorAll('aside .card.api p')].map(line => line.textContent))
+      .toEqual(['payments-team · version 2.3.0', 'vérifié le 2026-12-09 10:40']);
+    expect(container.querySelector('aside .card.mock h4')?.textContent).toBe('[ui.operations.mock]');
+    expect(container.querySelector('aside .card.mock code')?.textContent).toBe('https://microcks.acme.internal/rest/acme-payments/2.3.0');
     fireEvent.click(container.querySelector('.mock button')!);
     expect(copy).toHaveBeenCalled();
     expect(container.querySelector('.copied')).toBeNull();
@@ -70,7 +73,7 @@ describe('OperationPageView', () => {
     expect(container.querySelector('.verified')?.className).toBe('verified stale');
     rerender(<OperationPageView viewModel={viewModel({ mockUrl: null })} />);
     expect(container.querySelector('.mock button')).toBeNull();
-    expect(container.querySelector('.mock.none')?.textContent).toBe('[ui.operations.noMock]');
+    expect(container.querySelector('.mock .none')?.textContent).toBe('[ui.operations.noMock]');
   });
 
   // EP-001-S11 (AC-01, AC-03, AC-04, AC-05, AC-06): the operations observed on the card, the traffic of the operation
@@ -87,7 +90,7 @@ describe('OperationPageView', () => {
     const { container } = render(<OperationPageView viewModel={viewModel({
       chosen: 'refunds.create', operation: observed, traffic: '12 opérations observées sur 14 · comptes du 2026-12-09 08:30 · vu il y a 2 h'
     })} />);
-    expect(container.querySelector('.card .traffic')?.textContent).toBe('12 opérations observées sur 14 · comptes du 2026-12-09 08:30 · vu il y a 2 h');
+    expect(container.querySelector('aside .card.api .traffic')?.textContent).toBe('12 opérations observées sur 14 · comptes du 2026-12-09 08:30 · vu il y a 2 h');
     expect(container.querySelector('.operation .traffic')?.textContent).toBe('1 284 appels observés · comptes du 2026-12-09 08:30 · vu il y a 2 h');
     expect([...container.querySelectorAll('.operation thead th')].map(cell => cell.textContent))
       .toEqual(['[ui.operations.field]', '[ui.operations.type]', '[ui.operations.rule]', '[ui.operations.traffic.column]']);
@@ -103,13 +106,16 @@ describe('OperationPageView', () => {
     expect(container.querySelector('.operation td.seen')).toBeNull();
     rerender(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: { ...refunds, traffic: 'comptes du 2026-12-01 09:10 · ancienne', trafficStale: true },
       traffic: '12 opérations observées sur 14', trafficStale: true })} />);
-    expect([container.querySelector('.card .traffic')?.className, container.querySelector('.operation .traffic')?.className]).toEqual(['traffic stale', 'traffic stale']);
+    expect([container.querySelector('aside .card.api .traffic')?.className, container.querySelector('.operation .traffic')?.className]).toEqual(['traffic stale', 'traffic stale']);
   });
 
-  it('lists the operations by group and opens the one chosen', () => {
+  it('lists the operations by group under the name of the API, each by its verb and path, and opens the one chosen', () => {
     const choose = vi.fn();
     const { container } = render(<OperationPageView viewModel={viewModel({ choose })} />);
+    expect(container.querySelector('.sidebar > header')?.textContent).toBe('acme-paymentspayments-team · version 2.3.0');
     expect([...container.querySelectorAll('.sidebar h3')].map(group => group.textContent)).toEqual(['remboursements', 'Sans groupe']);
+    expect([...container.querySelectorAll('.sidebar li button')].map(entry => [entry.querySelector('.verb')?.className, entry.textContent, entry.getAttribute('title')]))
+      .toEqual([['verb post', 'POST /refunds', 'refunds.create'], ['verb get', 'GET /health', 'GET /health']]);
     fireEvent.click(container.querySelector('.sidebar li button')!);
     expect(choose).toHaveBeenCalledWith('refunds.create');
   });
@@ -123,7 +129,10 @@ describe('OperationPageView', () => {
       .toEqual(['[ui.operations.field]', '[ui.operations.type]', '[ui.operations.rule]']);
     expect([...container.querySelectorAll('.operation tbody tr')].map(row => [...row.children].map(cell => cell.textContent)))
       .toEqual([['paymentIdchemin', 'chaîne', 'requis'], ['amount', 'entier en centimes', 'requis · de 1 à 99 999 999']]);
-    expect(container.querySelector('.operation .key')?.textContent).toBe('POST /refunds');
+    expect(container.querySelector('.page > header.title h3')?.textContent).toBe('POST /refunds');
+    expect(container.querySelector('.page > header.title .verb.post')?.textContent).toBe('POST');
+    expect(container.querySelector('.page > header.title .name')?.textContent).toBe('refunds.create');
+    expect(container.querySelector('.operation .fields h4')?.textContent).toBe('[ui.operations.fields.title]');
     expect(container.querySelector('.empty')).toBeNull();
     fireEvent.click(container.querySelectorAll('nav.crumbs button')[1]!);
     expect(backToApi).toHaveBeenCalled();
@@ -153,9 +162,9 @@ describe('OperationPageView', () => {
   });
 
   it('says an operation has no field, and names an operation without id by its verb and path alone', () => {
-    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', group: null, rows: [], examples: { reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false } })} />);
+    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, rows: [], examples: { reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false } })} />);
     expect(container.querySelector('.operation .empty')?.textContent).toBe('[ui.operations.noField]');
-    expect(container.querySelector('.operation .key')).toBeNull();
+    expect(container.querySelector('header.title .name')).toBeNull();
     expect(container.querySelector('nav.crumbs')?.textContent).toBe('[ui.operations.catalogue] › acme-payments');
   });
 
@@ -178,6 +187,6 @@ describe('OperationPageView', () => {
 
   it('shows nothing of the card before Foundry answers', () => {
     const { container } = render(<OperationPageView viewModel={viewModel({ card: null, verified: null, mockUrl: null, groups: [] })} />);
-    expect([...container.querySelectorAll('.card p, .empty')]).toEqual([]);
+    expect([...container.querySelectorAll('.card p, .card.mock, .sidebar > header p.line, .empty')]).toEqual([]);
   });
 });

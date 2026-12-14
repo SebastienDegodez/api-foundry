@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.RegularExpressions;
 using Foundry.Domain.SharedKernel;
 
@@ -9,7 +7,7 @@ namespace Foundry.Domain.Proposal;
 /// A file of the team folder revised by an edit, at its repository path (E5.3): what the pull request of a team
 /// folder change carries. A revision that changes nothing is refused with <see cref="TeamFolderUnchanged"/>.
 /// </summary>
-public sealed record RevisedFile(DocumentPath Path, FileRevision Revision)
+public sealed partial record RevisedFile(DocumentPath Path, FileRevision Revision)
 {
     private const int HashDigits = 8;
 
@@ -51,12 +49,13 @@ public sealed record RevisedFile(DocumentPath Path, FileRevision Revision)
     public BranchName Branch()
     {
         string fileName = Path.Value[(Path.Value.LastIndexOf('/') + 1)..];
-        string stem = Regex.Replace(Regex.Replace(fileName, @"\.[^.]*$", "", RegexOptions.None), "[^A-Za-z0-9_-]+", "-");
-        return new BranchName("foundry/" + stem + "-" + Digest()[..HashDigits]);
+        string stem = OutsideBranchName().Replace(Extension().Replace(fileName, ""), "-");
+        return new BranchName("foundry/" + stem + "-" + ContentDigest.Of(Revision.Revised.Value).Value[..HashDigits]);
     }
 
-    private string Digest()
-    {
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Revision.Revised.Value)));
-    }
+    [GeneratedRegex(@"\.[^.]*$")]
+    private static partial Regex Extension();
+
+    [GeneratedRegex("[^A-Za-z0-9_-]+")]
+    private static partial Regex OutsideBranchName();
 }

@@ -1,14 +1,14 @@
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.Design;
 
 /// <summary>
-/// Test design's port <see cref="IRepositoryOwners"/> answered by Team context's <see cref="IdentifyRepositoryOwnerUseCase"/>
+/// Test design's port <see cref="IRepositoryOwners"/> answered by Team context's published <see cref="ITeamSpaceRepositoryOwners"/>
 /// (§11 Isolation): the team spaces a repository is bound to, common when none.
 /// </summary>
-public sealed class TeamRepositoryOwners(IdentifyRepositoryOwnerUseCase owners) : IRepositoryOwners
+public sealed class TeamRepositoryOwners(ITeamSpaceRepositoryOwners owners) : IRepositoryOwners
 {
-    public ApiOwner OwnerOf(RepositoryName repository) => owners.Identify(repository);
+    public ApiOwner OwnerOf(RepositoryName repository) => owners.OwnerOf(repository);
 }

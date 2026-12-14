@@ -81,7 +81,7 @@ public sealed class ContractAuditApiTest
         Assert.Equal(string.Empty, listed.GetProperty("ruleset").GetString());
         var refusal = await (await host.SendAsync(HttpMethod.Get, "/api/audits/findings?contract=git:openapi.yaml", Groups, language: "fr", team: "claims-team"))
             .AssertRefusedAsync(HttpStatusCode.NotFound, "ContractAuditNotFound");
-        Assert.Equal("aucun audit du contrat git:openapi.yaml dans votre espace d'équipe", refusal.GetProperty("message").GetString());
+        Assert.Equal("aucun audit du contrat git:openapi.yaml dans votre espace d'équipe", refusal.GetProperty("detail").GetString());
         await (await host.SendAsync(HttpMethod.Get, "/api/audits/sarif?contract=git:openapi.yaml", Groups, team: "claims-team"))
             .AssertRefusedAsync(HttpStatusCode.NotFound, "ContractAuditNotFound");
         await (await host.SendAsync(HttpMethod.Get, "/api/audits/findings", Groups, team: "audit-team"))
@@ -129,11 +129,11 @@ public sealed class ContractAuditApiTest
 
         var refusal = await (await Audit(host, "odd-rules-team")).AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "AuditRulesInvalid");
         Assert.Equal("unknown set, rule or level audit.nameing in .foundry/rules/audit.yaml, or a rule of a set not turned on: the sets are security, the levels"
-            + " error, warning and disabled", refusal.GetProperty("message").GetString());
+            + " error, warning and disabled", refusal.GetProperty("detail").GetString());
         var french = await (await host.SendAsync(HttpMethod.Get, "/api/audits/rules", Groups, language: "fr", team: "odd-rules-team"))
             .AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "AuditRulesInvalid");
         Assert.Equal("jeu, règle ou niveau audit.nameing inconnu dans .foundry/rules/audit.yaml, ou règle d'un jeu non activé : le jeu est security, les niveaux"
-            + " error, warning et disabled", french.GetProperty("message").GetString());
+            + " error, warning et disabled", french.GetProperty("detail").GetString());
         var listed = await (await host.SendAsync(HttpMethod.Get, "/api/audits", Groups, team: "odd-rules-team")).JsonAsync();
         Assert.Empty(listed.GetProperty("contracts").EnumerateArray());
     }

@@ -1,14 +1,17 @@
+using Foundry.Application.Design;
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
+using Foundry.UnitTest.NominalExamples;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -23,14 +26,14 @@ public sealed class CatalogueWithoutContractTests
     private static readonly DateTimeOffset Monday = new(2026, 12, 7, 9, 0, 0, TimeSpan.Zero);
 
     private readonly CatalogueSources sources = new();
-    private readonly List<ProposedApiViewModel> proposed = [];
+    private readonly List<ProposedApiRecord> proposed = [];
 
     [Fact]
     public void The_most_recently_proposed_contract_of_a_name_gives_its_team_and_its_review()
     {
-        proposed.Add(Proposal("loyalty-points", "loyalty-team", Monday, ProposedApiState.Rejected, Monday.AddHours(2)));
-        proposed.Add(Proposal("loyalty-points", "rewards-team", Monday.AddDays(1), ProposedApiState.Pending, null));
-        proposed.Add(Proposal("loyalty-points", "loyalty-team", Monday.AddHours(1), ProposedApiState.Accepted, Monday.AddHours(3)));
+        proposed.Add(Proposal("loyalty-points", "loyalty-team", Monday, ProposalReviewState.Rejected, Monday.AddHours(2)));
+        proposed.Add(Proposal("loyalty-points", "rewards-team", Monday.AddDays(1), ProposalReviewState.InReview, null));
+        proposed.Add(Proposal("loyalty-points", "loyalty-team", Monday.AddHours(1), ProposalReviewState.Accepted, Monday.AddHours(3)));
 
         var card = Assert.Single(Read().Apis);
 
@@ -42,7 +45,7 @@ public sealed class CatalogueWithoutContractTests
     public void A_name_Microcks_holds_keeps_its_card_with_contract_whatever_its_proposed_contract()
     {
         sources.ImportApi(new ImportedApi(ApiIdentity.Of("loyalty-points", "2.0.0"), [], []) { ImportedAt = Monday });
-        proposed.Add(Proposal("loyalty-points", "loyalty-team", Monday.AddDays(1), ProposedApiState.Pending, null));
+        proposed.Add(Proposal("loyalty-points", "loyalty-team", Monday.AddDays(1), ProposalReviewState.InReview, null));
 
         var card = Assert.Single(Read().Apis);
 
@@ -57,8 +60,8 @@ public sealed class CatalogueWithoutContractTests
     {
         sources.ImportApi(new ImportedApi(ApiIdentity.Of("acme-orders", "1.0.0"), [], []) { ImportedAt = Monday });
         sources.ImportApi(new ImportedApi(ApiIdentity.Of("Payments", "1.0.0"), [], []) { ImportedAt = Monday });
-        proposed.Add(Proposal("stock-sync", "logistics-team", Monday, ProposedApiState.Pending, null));
-        proposed.Add(Proposal("label-printer", "labelling-team", Monday, ProposedApiState.Pending, null));
+        proposed.Add(Proposal("stock-sync", "logistics-team", Monday, ProposalReviewState.InReview, null));
+        proposed.Add(Proposal("label-printer", "labelling-team", Monday, ProposalReviewState.InReview, null));
 
         Assert.Equal(["acme-orders", "label-printer", "Payments", "stock-sync"], Read().Apis.Select(api => api.Api.Name.Value));
     }
@@ -66,7 +69,7 @@ public sealed class CatalogueWithoutContractTests
     [Fact]
     public void The_page_of_a_name_the_catalogue_does_not_hold_is_empty()
     {
-        proposed.Add(Proposal("stock-sync", "logistics-team", Monday, ProposedApiState.Pending, null));
+        proposed.Add(Proposal("stock-sync", "logistics-team", Monday, ProposalReviewState.InReview, null));
 
         AssertEmpty(ReadProposed("label-printer"));
     }
@@ -100,25 +103,28 @@ public sealed class CatalogueWithoutContractTests
     {
         var shapes = new YamlContractShapes();
         new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
-            new AuditImportedContractUseCase(
-                new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources)))),
-            new PullRequestContracts(sources),
-            new IdentifyContractVersionUseCase(shapes),
-            new RetrieveImportedContractUseCase(sources),
-            new ClassifyCompatibilityUseCase(shapes),
-            sources,
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+            new RestApiIndicators(
+                new ContractGovernanceAudits(new AuditImportedContractUseCase(
+                    new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
+                        new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)))),
+                new ProposedVersionSourcesReader(
+                    new PullRequestContracts(sources),
+                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
+                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                sources),
             sources,
             new PassClock(),
             new ProposedApis(proposed)).Handle(new ProjectCatalogueCommand());
     }
 
-    private static ProposedApiViewModel Proposal(string api, string team, DateTimeOffset proposedAt, ProposedApiState state, DateTimeOffset? decidedAt) =>
+    private static ProposedApiRecord Proposal(string api, string team, DateTimeOffset proposedAt, ProposalReviewState state, DateTimeOffset? decidedAt) =>
         new(api, new TeamSpaceId(team), "0.1.0", proposedAt, state, decidedAt,
-            [new ProposedApiOperation("POST", "/" + api, [new ProposedApiField("request", "id", true, ["string"])])]);
+            [new ProposedOperationRecord("POST", "/" + api, [new ProposedFieldRecord("request", "id", true, ["string"])])]);
 
-    private sealed class ProposedApis(IReadOnlyList<ProposedApiViewModel> proposed) : IProposedApisGateway
+    private sealed class ProposedApis(IReadOnlyList<ProposedApiRecord> proposed) : IProposedApisGateway
     {
-        public IReadOnlyList<ProposedApiViewModel> Proposed() => proposed;
+        public IReadOnlyList<ProposedApiRecord> Proposed() => proposed;
     }
 }

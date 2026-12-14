@@ -1,9 +1,11 @@
 // Bindings of traffic-reception.feature.
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
+using Foundry.Application.Traffic.Published;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -67,12 +69,12 @@ public sealed class TrafficReceptionSteps
         forgetExpiredTraffic = new ForgetExpiredTrafficUseCase(traffic, traffic, traffic);
         ingestTraces = new IngestTracesUseCase(traffic, traffic, traffic, queue);
         keepQueuedTraces = new KeepQueuedTracesUseCase(queue, traffic, traffic, traffic);
-        listObservedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+        listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
         summarizeReception = new SummarizeTrafficReceptionUseCase(traffic, traffic, traffic, traffic);
         var trafficCandidates = TrafficProposalWiring.Candidates(contracts, contractReader, traffic);
         listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficCandidates);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
-            trafficCandidates, written, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(new InMemoryTeamFolder())), new SeededDrawSource());
+            trafficCandidates, written, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
     }
 

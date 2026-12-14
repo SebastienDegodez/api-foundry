@@ -6,14 +6,15 @@
 - Use the production image of `deploy/Dockerfile` (targets `api` and `cli`); pin every image tag in `compose.yaml` only.
 - Bind ports to 127.0.0.1; use 8088, 14317 and 14318 because 8080, 4317 and 4318 are often taken.
 - Health-check `webui` on Foundry's readiness: the chiseled image has no curl.
-- Seed Microcks from `microcks-seed` (the SDK image has curl): `microcks/openai-ai-engine.yaml` and `contracts/*.yaml`.
+- Import into Microcks with its CLI, from `microcks-import` (`import --watch`, so a changed contract is imported again): `microcks/openai-ai-engine.yaml` and `contracts/*.yaml`.
 - Run Microcks without authentication, so Foundry needs no service account.
 - Write the page's OIDC meta tags when `webui` starts.
 
 ## Sign-in
 
 - Sign the page in with the public client `microcks-foundry` (Authorization Code with PKCE).
-- Use the client `foundry-smoke` (direct grant) only in `smoke.sh`; never enable direct grant on the page's client.
+- Use the client `foundry-smoke` (direct grant) only in `smoke.sh` and the checks of `walkthroughs/`; never enable
+  direct grant on the page's client.
 - Keep `KC_HOSTNAME=http://localhost:8180` and `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true`: tokens say `localhost:8180`, Foundry reads keys at `http://keycloak:8080`.
 - Map teams from the `groups` claim: `nadia` → `payments-team`, `karim` → `claims-team`, `ada` → `foundry-admins`.
 
@@ -45,8 +46,31 @@
   name leaves the flow unmatched.
 - Keep `contracts/greenhouse-api-1.0.yaml` behind the service: no waterings, no `moisture`, no `flowering`, no 404, a
   required species. These gaps are the demo.
-- Keep in mind that `microcks-seed` and the kind sample import every file of `contracts/`: Greenhouse API is in
+- Keep in mind that `microcks-import` and the kind sample import every file of `contracts/`: Greenhouse API is in
   Microcks without the profile too. `smoke.sh` picks its contracts by name, so it does not depend on their number.
 - Keep its `servers` host different from the service's host (`greenhouse`), so that the host binds no flow.
 - Export from the Collector with `otlp_http` to `foundry-api:4318`, the `payments-team` token in `x-foundry-token`.
 - Keep `greenhouse/traffic.sh` deterministic: the same calls in the same order on each run.
+
+## Insurance demo (profile `insurance`)
+
+- Keep `underwriting/` out of Foundry's build, as `greenhouse/`: its own `Directory.Build.props` and
+  `Directory.Packages.props`, only its Dockerfile builds it.
+- Keep it a simplified implementation of `contracts/underwriting-cases-1.0.0.yaml`: cases in memory, the companies of
+  `Cases.cs`, no AI. A read advances a case, so polling reaches the next stage without timers.
+- Name the service `underwriting-cases` (binds to the contract `Underwriting cases`); export OTLP straight to
+  `foundry-api:4318` with the `claims-team` token of `traffic/tokens.properties`.
+- Tag `x-correlation-id` on the request only: the contract declares no such response header, and echoing it would be a
+  divergence.
+- Keep `underwriting/advisor.sh` deterministic, and the contract's named examples telling one coherent case (UW-1002):
+  the workflow steps take them.
+
+## Walkthroughs
+
+- One folder per case under `walkthroughs/`: a `README.md` (step, do, see) and a `play.sh` sourcing `lib.sh`.
+- Check every step through the API with `ok`/`ko`; `AUTO=1` takes the page's decisions through the API and must pass on
+  a stack that already ran the case (decisions persist on `foundry-decisions`).
+- Restart `foundry-api` before a traffic case (`fresh_traffic`): its traffic lives in memory.
+- Keep `GREENHOUSE_SERVICE_NAME` exported in a case that starts Greenhouse, and start it with `--no-deps`, or a compose
+  call starts it again under its default name.
+- Run every `play.sh` with `AUTO=1` after changing a script, a contract or a service it uses.

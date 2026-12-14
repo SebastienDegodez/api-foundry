@@ -15,13 +15,14 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Domain.Traffic;
 using Foundry.Infrastructure.Messages;
 
 namespace Foundry.Api.Shared;
 
 /// <summary>
-/// The refusals of the core and of the entry point as HTTP answers, in one place, with the statuses, reasons and
-/// parameters of the HTTP API contract; the message is the reason's text in the request's language. Two refusals carry
+/// The refusals of the core and of the entry point as HTTP answers (RFC 9457 problems), in one place, with the statuses,
+/// reasons and parameters of the HTTP API contract; the detail is the reason's text in the request's language. Two refusals carry
 /// a parameter worded in that language: <c>DeliveryBlocked</c> (each failed check and what it found) and
 /// <c>CorrectedValueOutOfContract</c> (why the schema refuses the value). Any other exception is no refusal: the host
 /// answers it.
@@ -35,7 +36,7 @@ internal static class Refusals
             // This one has no parameters, its message naming the bound it breaks.
             var message = MessageBundle.For(language).Text(RetentionDaysInvalidException.Reason + "." + retention.Bound.ToString().ToUpperInvariant(),
                 retention.Text, RetentionDays.Minimum(), RetentionDays.Maximum());
-            return new RefusalAnswer(StatusCodes.Status422UnprocessableEntity, new Refusal(RetentionDaysInvalidException.Reason, message, []));
+            return new RefusalAnswer(Refusal.Of(StatusCodes.Status422UnprocessableEntity, RetentionDaysInvalidException.Reason, message, []));
         }
 
         if (exception is DeliveryBlockedException blocked)
@@ -87,7 +88,7 @@ internal static class Refusals
     }
 
     private static RefusalAnswer Answer(int status, string reason, object[] parameters, Language language) =>
-        new(status, new Refusal(reason, MessageBundle.For(language).Text(reason, parameters), [.. parameters.Select(Text)]));
+        new(Refusal.Of(status, reason, MessageBundle.For(language).Text(reason, parameters), [.. parameters.Select(Text)]));
 
     private static string Text(object parameter) => Convert.ToString(parameter, System.Globalization.CultureInfo.InvariantCulture) ?? "null";
 

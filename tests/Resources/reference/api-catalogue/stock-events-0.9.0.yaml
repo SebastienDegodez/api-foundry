@@ -1,0 +1,17 @@
+asyncapi: 2.6.0
+info:
+  title: stock-events
+  version: 0.9.0
+  description: An Events service whose importer lost its link to it; the catalogue lists it with an unknown owner (EP-001-S16 AC-04).
+channels:
+  stock/changed:
+    subscribe:
+      operationId: stockChanged
+      message:
+        name: StockChanged
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            sku:
+              type: string

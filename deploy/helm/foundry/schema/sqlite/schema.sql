@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 1
+  version INTEGER NOT NULL DEFAULT 3
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -45,3 +45,98 @@ CREATE TABLE decisions (
 );
 
 CREATE INDEX decisions_journal ON decisions (team_space, position);
+
+-- The internal view of the catalogue (FR-101): one row, the JSON document the file mode writes, replaced by each pass of
+-- the projection; its generation rises with each pass, so that a reading keeps the document it read until it changes.
+CREATE TABLE catalogue (
+  id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+  generation INTEGER NOT NULL,
+  document TEXT NOT NULL
+);
+
+-- The operations of each API of the catalogue (FR-103): one row per API name, the version described and the JSON
+-- document the file mode writes, replaced by each pass.
+CREATE TABLE api_operations (
+  api TEXT NOT NULL PRIMARY KEY,
+  version TEXT NOT NULL,
+  document TEXT NOT NULL
+);
+
+-- The traffic counts of each replica and start, per team space (FR-102, FR-103): names and numbers only, never a value
+-- of the traffic (NFR-02), the JSON document the file mode writes; deleted once nothing of them is kept.
+CREATE TABLE replica_traffic_counts (
+  team_space TEXT NOT NULL,
+  replica TEXT NOT NULL,
+  document TEXT NOT NULL,
+  PRIMARY KEY (team_space, replica)
+);
+
+-- The sum of the counts of every replica, one row per team space (FR-102, FR-103), replaced by each pass.
+CREATE TABLE summed_traffic_counts (
+  team_space TEXT NOT NULL PRIMARY KEY,
+  document TEXT NOT NULL
+);
+
+-- The contract changes journal (E1.13): one pull request that corrects or updates a contract per row, the JSON line the
+-- file mode appends, in position order, never rewritten.
+CREATE TABLE contract_changes (
+  position INTEGER NOT NULL PRIMARY KEY,
+  team_space TEXT NOT NULL,
+  line TEXT NOT NULL
+);
+
+CREATE INDEX contract_changes_journal ON contract_changes (team_space, position);
+
+-- The delivered examples journal (FR-104): an opening or a settlement of a pull request per row, the JSON line the file
+-- mode appends, never a value of an example (NFR-02). A settlement names its pull request: at most one per pull request.
+CREATE TABLE delivered_examples (
+  position INTEGER NOT NULL PRIMARY KEY,
+  team_space TEXT NOT NULL,
+  settled_address TEXT NULL,
+  line TEXT NOT NULL
+);
+
+CREATE INDEX delivered_examples_journal ON delivered_examples (team_space, position);
+
+CREATE UNIQUE INDEX delivered_examples_settlement ON delivered_examples (team_space, settled_address);
+
+-- The last reading of Microcks of each team space (FR-104, NFR-03): the JSON document the file mode writes, replaced.
+CREATE TABLE microcks_readings (
+  team_space TEXT NOT NULL PRIMARY KEY,
+  document TEXT NOT NULL
+);
+
+-- The divergence decisions journal (E2.10): one decision per row, appended in position order, never rewritten; the
+-- path of the field as a JSON array of names.
+CREATE TABLE divergence_decisions (
+  position INTEGER NOT NULL PRIMARY KEY,
+  team_space TEXT NOT NULL,
+  api TEXT NOT NULL,
+  version TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  part TEXT NOT NULL,
+  location TEXT NOT NULL,
+  field TEXT NOT NULL,
+  rule TEXT NOT NULL,
+  choice TEXT NOT NULL,
+  decider TEXT NOT NULL,
+  decided_at TEXT NOT NULL
+);
+
+CREATE INDEX divergence_decisions_journal ON divergence_decisions (team_space, position);
+
+-- The path decisions journal (E2.12): one decision per row, the JSON line the file mode appends, in position order.
+CREATE TABLE path_decisions (
+  position INTEGER NOT NULL PRIMARY KEY,
+  team_space TEXT NOT NULL,
+  line TEXT NOT NULL
+);
+
+CREATE INDEX path_decisions_journal ON path_decisions (team_space, position);
+
+-- The last audit of each contract of a team space and the repository its git audits were read from (E1.9): the JSON
+-- document the file mode writes, replaced.
+CREATE TABLE contract_audits (
+  team_space TEXT NOT NULL PRIMARY KEY,
+  document TEXT NOT NULL
+);

@@ -133,14 +133,25 @@ export function apiTrafficText(label: Label, traffic: ApiTraffic | null | undefi
   return traffic ? datedText(label, label(`ui.operations.traffic.card.${PLURAL[Math.min(traffic.observed, 2)]}`, traffic.observed, traffic.operations), traffic) : null;
 }
 
-export type OperationGroup = { name: string; operations: OperationEntry[] };
+// The verb and the path of an operation, as the menu and the title of the mock-up show them (« POST » in a chip, then
+// « /refunds »); a key that does not start with a verb is its path alone.
+export type VerbAndPath = { verb: string | null; path: string };
+
+export function verbAndPath(key: string): VerbAndPath {
+  const parts = /^([A-Z]+) (\S.*)$/.exec(key);
+  return parts ? { verb: parts[1] ?? null, path: parts[2] ?? key } : { verb: null, path: key };
+}
+
+export type MenuEntry = OperationEntry & VerbAndPath;
+export type OperationGroup = { name: string; operations: MenuEntry[] };
 
 // The operations of the API by their group (the first tag of the contract), in the order Foundry listed them; those of
 // no group come last, under « Sans groupe ».
 export function operationGroups(label: Label, operations: OperationEntry[]): OperationGroup[] {
-  const named = new Map<string, OperationEntry[]>();
-  const ungrouped: OperationEntry[] = [];
-  for (const operation of operations) {
+  const named = new Map<string, MenuEntry[]>();
+  const ungrouped: MenuEntry[] = [];
+  for (const entry of operations) {
+    const operation = { ...entry, ...verbAndPath(entry.key) };
     if (operation.group === null) {
       ungrouped.push(operation);
       continue;

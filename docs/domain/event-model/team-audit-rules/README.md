@@ -10,7 +10,7 @@ timeline
   section File
     .foundry/rules/audit.yaml : version, sets, levels, written by the team
   section Query
-    RetrieveAuditRuleChoices : Team context, published to Contract governance
+    ITeamSpaceAuditRules : Team context, published to Contract governance
     ListAuditRules : the rules of the team ruleset
   section Command
     AuditContracts : audits with the team ruleset
@@ -34,7 +34,7 @@ levels:
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `RetrieveAuditRuleChoices` (`Foundry.Application.Shared.TeamContext`) | `TeamSpaceId: TeamSpaceId` |
+| Trigger | Query | `ITeamSpaceAuditRules` (`Foundry.Application.TeamSpace.Published`) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Gateway | `ITeamAuditRulesGateway` | `.foundry/rules/audit.yaml` of the team space |
 | Outcome | Read Model | `AuditRuleChoices` (optional) | `Version: whole number from 1` (1 when absent), `Sets: list of text`, `Levels: rule → text` |
 
@@ -57,7 +57,7 @@ Trigger: the person clicks « Run audit » (zone 1 of the Audit screen), as in [
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `AuditContracts` | `TeamSpaceId: TeamSpaceId` |
-| Reads | Query | `RetrieveAuditRuleChoices` | as above, through `TeamRulesets` |
+| Reads | Query | `ITeamSpaceAuditRules` | as above, through `IAuditRuleChoices` |
 | State change | Domain Event | `ContractAudited` (one per contract) | `Report: AuditReport` — `Ruleset: AuditedRuleset` (`Identity: RuleIdentity`, `Disabled: DisabledRules`), `Findings` |
 | Outcome | Read Model | `AuditOverview` | `Ruleset: text` (`payments-team v3`, the latest audit's), `DisabledRules: list of text` (`audit.naming v1`), `Contracts` (each with its `Ruleset`), `Unreached`, `Unreadable: list of text` (the keys of the contracts left out) |
 

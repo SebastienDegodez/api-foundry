@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 // Bindings of api-operation-page.feature: the page of an operation of the portal, at the use-case level (EP-001-S04,
 // FR-103, FR-105, NFR-03). A pass of the projection (ProjectCatalogueUseCase, then ProjectApiOperationsUseCase) lists each
 // API and keeps the operations its contract describes (DescribeContractOperationsUseCase, Contract governance); Karim reads
@@ -7,11 +8,13 @@
 // tests/Resources/reference/api-operations. The real Microcks is read by the walking skeleton of Foundry.IntegrationTest.
 // The clocks of the passes and of the reading are fixed; the dates are read in UTC. The page writes each type in French
 // from the facts Foundry gives (webui, Q3): the types the steps name in French are those facts, as FrenchTypes lists them.
+using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foundry.Application.Catalogue;
+using Foundry.Application.Design;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
@@ -83,19 +86,22 @@ public sealed class ApiOperationPageSteps
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
-            new AuditImportedContractUseCase(
-                new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources)))),
-            new PullRequestContracts(sources),
-            new IdentifyContractVersionUseCase(shapes),
-            new RetrieveImportedContractUseCase(sources),
-            new ClassifyCompatibilityUseCase(shapes),
-            sources,
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+            new RestApiIndicators(
+                new ContractGovernanceAudits(new AuditImportedContractUseCase(
+                    new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
+                        new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)))),
+                new ProposedVersionSourcesReader(
+                    new PullRequestContracts(sources),
+                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
+                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                sources),
             sources,
             passClock,
             NoProposedApis.Instance);
         projectOperations = new ProjectApiOperationsUseCase(
-            sources, new PublishedContractTexts(new RetrieveImportedContractTextUseCase(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), sources, sources);
+            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), sources, sources);
     }
 
     [Given(@"^le contrat d'(\S+) (\S+), de (\S+), dont \S+ porte .+$")]

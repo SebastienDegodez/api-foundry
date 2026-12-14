@@ -1,20 +1,24 @@
-// Bindings of catalogue-reviewed-examples.feature: the examples reviewed and delivered of an operation and their count by
-// API, at the use-case level (EP-001-S07, FR-102, FR-104, NFR-02). A pass of the projection (ProjectCatalogueUseCase, then
-// ProjectApiExamplesUseCase and ProjectApiOperationsUseCase) lists each API, keeps on its entry the examples Proposal and
-// decision delivered by a merged pull request (ListMergedExamplesUseCase, through the port of the catalogue and its
-// adapter ProposalMergedExamples) and the operations its contract describes; Claire reads the catalogue
-// (ReadCatalogueUseCase) and the page of an operation (ReadApiOperationUseCase). By the test placement rules of the
-// repository (AGENTS.md: Foundry.UnitTest runs no container), Microcks, the bindings of the instance and the stores of the
-// catalogue are the in-memory doubles of CatalogueSources; the delivered examples journal is the file journal of
-// payments-team, a copy of the reference journal of tests/Resources/reference/reviewed-examples, which the Given steps
-// read back to check it holds what they state. The page writes each count and each reviewer in French from the facts
-// Foundry gives, with the messages it serves (ui.catalogue.examples.*, ui.operations.examples.*): the steps compose the
-// same texts from the same messages. The clocks are fixed; the days are read in UTC.
+using Foundry.Application.TeamSpace;
+// Bindings of catalogue-reviewed-examples.feature: the examples reviewed and delivered of an operation and their count
+// by API, at the use-case level (EP-001-S07, FR-102, FR-104, NFR-02). A pass of the projection
+// (ProjectCatalogueUseCase, then ProjectApiExamplesUseCase and ProjectApiOperationsUseCase) lists each API, keeps on
+// its entry the examples Proposal and decision delivered by a merged pull request (MergedExampleList, the published
+// query IMergedExamples, through the port of the catalogue and its adapter ProposalMergedExamples) and the operations
+// its contract describes; Claire reads the catalogue (ReadCatalogueUseCase) and the page of an operation
+// (ReadApiOperationUseCase). By the test placement rules of the repository (AGENTS.md: Foundry.UnitTest runs no
+// container), Microcks, the bindings of the instance and the stores of the catalogue are the in-memory doubles of
+// CatalogueSources; the delivered examples journal is the file journal of payments-team, a copy of the reference
+// journal of tests/Resources/reference/reviewed-examples, which the Given steps read back to check it holds what they
+// state. The page writes each count and each reviewer in French from the facts Foundry gives, with the messages it
+// serves (ui.catalogue.examples.*, ui.operations.examples.*): the steps compose the same texts from the same messages.
+// The clocks are fixed; the days are read in UTC.
+using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foundry.Application.Catalogue;
+using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
@@ -85,21 +89,24 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
-            new AuditImportedContractUseCase(
-                new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources)))),
-            new PullRequestContracts(sources),
-            new IdentifyContractVersionUseCase(shapes),
-            new RetrieveImportedContractUseCase(sources),
-            new ClassifyCompatibilityUseCase(shapes),
-            sources,
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+            new RestApiIndicators(
+                new ContractGovernanceAudits(new AuditImportedContractUseCase(
+                    new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
+                        new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)))),
+                new ProposedVersionSourcesReader(
+                    new PullRequestContracts(sources),
+                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
+                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                sources),
             sources,
             clock,
             NoProposedApis.Instance);
         projectExamples = new ProjectApiExamplesUseCase(
-            sources, new ProposalMergedExamples(new ListMergedExamplesUseCase(new FileDeliveredExamplesJournal(shared.FullName))));
+            sources, new ProposalMergedExamples(new MergedExampleList(new FileDeliveredExamplesJournal(shared.FullName))));
         projectOperations = new ProjectApiOperationsUseCase(
-            sources, new PublishedContractTexts(new RetrieveImportedContractTextUseCase(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), sources, sources);
+            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), sources, sources);
         readCatalogue = new ReadCatalogueUseCase(sources, threshold, clock);
         readOperation = new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), clock);
     }

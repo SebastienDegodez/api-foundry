@@ -1,13 +1,15 @@
+using Foundry.Application.Design;
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.ContractAudits;
+using Foundry.UnitTest.NominalExamples;
 
 namespace Foundry.UnitTest.ContractAudits;
 
@@ -36,7 +38,7 @@ public sealed class AuditViewsTests
     [Fact]
     public void ARuleHasNoCategoryUnlessItIsASecurityRuleOfAnOwaspCategory()
     {
-        var rules = new ListAuditRulesUseCase(new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources))));
+        var rules = new ListAuditRulesUseCase(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
         Assert.Equal([string.Empty], rules.List(Payments).Rules.Select(row => row.Category).Distinct());
 
         sources.EnableSet(Payments, "security", 1);
@@ -59,8 +61,8 @@ public sealed class AuditViewsTests
         sources.SetUp(Payments, new TeamSetup(new ContractSource(PaymentRepository, new ContractFilePattern("**/*.yaml")), new DeliveryPlan(DeliveryChannel.Zip, null)));
         sources.Bind(Payments, new RepositoryScope(Forge.GitHub, "payments/*"));
 
-        var unavailable = Listing(new NoMicrocks(), new Files(unavailable: true)).List(Payments);
-        var empty = Listing(new NoMicrocks(), new Files(unavailable: false)).List(Payments);
+        var unavailable = Listing(new NoMicrocks(), new Files(unavailable: true)).TeamContractsOf(Payments);
+        var empty = Listing(new NoMicrocks(), new Files(unavailable: false)).TeamContractsOf(Payments);
 
         Assert.Equal(["git"], unavailable.Unreached);
         Assert.Null(unavailable.Repository);
@@ -75,7 +77,7 @@ public sealed class AuditViewsTests
         var supported = ApiIdentity.Of("Order API", "1.3");
         var unsupported = ApiIdentity.Of("Soap API", "1.0");
 
-        var listed = Listing(new TwoApis(supported, unsupported), new Files(unavailable: false)).List(Payments);
+        var listed = Listing(new TwoApis(supported, unsupported), new Files(unavailable: false)).TeamContractsOf(Payments);
 
         Assert.Equal(["Order API-1.3.yaml"], listed.Contracts.Select(contract => contract.Artifact));
         Assert.Empty(listed.Unreached);
@@ -88,8 +90,10 @@ public sealed class AuditViewsTests
         return new ContractAudited(audit, at);
     }
 
-    private ListTeamContractsUseCase Listing(IMicrocksContractsGateway microcks, IRepositoryContractFilesGateway files) =>
-        new(new TeamContractSources(new ApiOwnership(microcks, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))), microcks, new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(sources)), new RepositoryDeclaration(sources), files, sources));
+    private TeamContractsOfDesign Listing(IMicrocksContractsGateway microcks, IRepositoryContractFilesGateway files) =>
+        new(new TeamContractSourcesReader(
+            new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+            microcks, new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)), sources, files, sources));
 
     private sealed class Outlined(ContractOutline outline) : IContractOutlines
     {
@@ -98,6 +102,9 @@ public sealed class AuditViewsTests
 
     private sealed class NoMicrocks : IMicrocksContractsGateway
     {
+        /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
         public IReadOnlyList<ImportedApi> ImportedApis() => [];
 
         public ContractDocument? ContractOf(ApiIdentity api) => null;
@@ -105,6 +112,9 @@ public sealed class AuditViewsTests
 
     private sealed class TwoApis(ApiIdentity supported, ApiIdentity unsupported) : IMicrocksContractsGateway
     {
+        /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
         public IReadOnlyList<ImportedApi> ImportedApis() => [new ImportedApi(unsupported, [], []), new ImportedApi(supported, [], [])];
 
         public ContractDocument? ContractOf(ApiIdentity api) =>

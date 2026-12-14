@@ -40,6 +40,9 @@ internal sealed class OwnershipSources :
     public static RepositoryName? Repository(string? named) =>
         string.IsNullOrWhiteSpace(named) ? null : new RepositoryName(Forge.GitHub, named);
 
+    /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+    public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
     public IReadOnlyList<ImportedApi> ImportedApis() => [.. imported.Values];
 
     public ContractDocument? ContractOf(ApiIdentity api) =>

@@ -21,9 +21,55 @@ public sealed record OwnedApi
     /// <summary>When Microcks last imported the API's main artifact; none when Microcks gives no date.</summary>
     public DateTimeOffset? ImportedAt { get; init; }
 
+    /// <summary>How Microcks serves it (FR-101): REST for every reader but the catalogue's.</summary>
+    public ImportedApiProtocol Protocol { get; init; } = ImportedApiProtocol.Rest;
+
     /// <summary>
     /// Its bound repositories (FR-301): the repositories of its Microcks importers that an administrator bound to a team
     /// space, each once; none for a common API or one of an unknown owner (access to repositories denied by default).
     /// </summary>
     public IReadOnlyList<RepositoryName> BoundRepositories { get; init; } = [];
+
+    /// <summary>
+    /// The owned view of an imported API (API ownership rule, §11 Isolation): its owner is the teams its importer's bound
+    /// repositories are bound to, and an unlinked repository adds its teams too; its bound repositories are those with a team.
+    /// </summary>
+    public static OwnedApi Of(ImportedApi imported, Func<RepositoryName, ApiOwner> ownerOf)
+    {
+        var owner = ApiOwner.OfImporter(TeamsOf(imported.Repositories, ownerOf), TeamsOf(imported.UnlinkedRepositories, ownerOf));
+        return new OwnedApi(imported.Api, owner, imported.Labels)
+        {
+            ImportedAt = imported.ImportedAt,
+            Protocol = imported.Protocol,
+            BoundRepositories = [.. imported.Repositories.Where(repository => ownerOf(repository).Teams.Count > 0)],
+        };
+    }
+
+    /// <summary>The owner of this imported API among those listed; refused when Microcks no longer holds it.</summary>
+    public static ApiOwner OfImported(IEnumerable<OwnedApi> imported, ApiIdentity api) =>
+        imported.FirstOrDefault(owned => owned.Api == api)?.Owner ?? throw new ImportedApiNotFoundException(api);
+
+    /// <summary>The owner of an API when it can be told; none when Microcks does not hold it or does not answer.</summary>
+    public static ApiOwner? KnownOwner(Func<ApiIdentity, ApiOwner> ownerOfImported, ApiIdentity api)
+    {
+        try
+        {
+            return ownerOfImported(api);
+        }
+        catch (Exception unknown) when (unknown is ImportedApiNotFoundException or MicrocksUnavailableException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Refuses a change of an imported API by a team it does not admit, when Microcks can tell its owner (API ownership
+    /// rule, §11 Isolation). A Microcks that does not answer admits the change: the pull request is checked anyway.
+    /// </summary>
+    public static void RequireChangeOf(TeamSpaceId teamSpaceId, ApiIdentity api, Func<ApiIdentity, ApiOwner> ownerOfImported) =>
+        KnownOwner(ownerOfImported, api)?.RequireChangeBy(teamSpaceId, api);
+
+    private static List<TeamSpaceId> TeamsOf(IEnumerable<RepositoryName> repositories, Func<RepositoryName, ApiOwner> ownerOf) =>
+        [.. repositories.Distinct().SelectMany(repository => ownerOf(repository).Teams)];
 }

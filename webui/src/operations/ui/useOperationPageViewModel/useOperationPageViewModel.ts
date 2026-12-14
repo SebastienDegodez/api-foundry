@@ -11,7 +11,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ApiPage } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { OperationsGateway } from '../../application/OperationsGateway';
-import { apiTrafficText, cardLine, exampleLines, fieldRows, operationGroups, operationTrafficText, verifiedText, type ExampleLines, type FieldRow, type OperationGroup } from '../../application/operations';
+import { apiTrafficText, cardLine, exampleLines, fieldRows, operationGroups, operationTrafficText, verifiedText, type ExampleLines, type FieldRow, type OperationGroup, type VerbAndPath, verbAndPath } from '../../application/operations';
 
 export type OperationPageViewModelInput = {
   api: OperationsGateway;
@@ -38,7 +38,7 @@ export type OperationView = {
   traffic: string | null;
   trafficStale: boolean;
   seenColumn: boolean;
-};
+} & VerbAndPath;
 
 export type OperationPageViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
@@ -119,7 +119,7 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
     groups: shown ? operationGroups(label, shown.operations) : [],
     chosen,
     operation: operation && {
-      name: operation.operation, key: operation.key, group: operation.group, rows: fieldRows(label, operation.fields, operation.traffic),
+      name: operation.operation, key: operation.key, ...verbAndPath(operation.key), group: operation.group, rows: fieldRows(label, operation.fields, operation.traffic),
       examples: exampleLines(label, technique => techniqueLabel(labels, technique), operation.examples),
       traffic: operationTrafficText(label, operation.traffic),
       trafficStale: operation.traffic?.stale ?? false,
