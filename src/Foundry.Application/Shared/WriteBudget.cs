@@ -30,8 +30,14 @@ public sealed class WriteBudget : IDisposable
 
     /// <summary>A budget of that duration, which starts now.</summary>
     public WriteBudget(TimeSpan duration)
+        : this(duration, TimeProvider.System)
     {
-        source = new CancellationTokenSource(duration);
+    }
+
+    /// <summary>A budget of that duration on that clock, which starts now.</summary>
+    public WriteBudget(TimeSpan duration, TimeProvider clock)
+    {
+        source = new CancellationTokenSource(duration, clock);
     }
 
     /// <summary>The token of the remaining writes: cancelled when the budget is spent.</summary>

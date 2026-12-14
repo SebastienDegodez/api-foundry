@@ -42,6 +42,9 @@ internal sealed partial class AiGapFilling(
     IAiOutputsGateway outputs,
     IGapFillingLog log) : IExampleGapFilling
 {
+    /// <summary>The time and clock of the writes once the engine answered.</summary>
+    internal StoreWriteBudget Budget { get; init; } = StoreWriteBudget.Default;
+
     public async ValueTask<IReadOnlyList<AnsweredGap>> FillAsync(
         TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration, CancellationToken cancellationToken)
     {
@@ -108,10 +111,12 @@ internal sealed partial class AiGapFilling(
     {
         var enabled = asking.Enabled;
         var fields = new ValueList<AskedField>(asked.Select(AskedFieldOf));
+        cancellationToken.ThrowIfCancellationRequested();
         var answer = await engine.FillAsync(new AiQuestion(enabled.Provider, fields, [.. skills.Skills.Select(AskedSkillOf)]), cancellationToken);
         var given = AnsweredGap.Paired(asked, answer is null ? [] : Answers(enabled, answer, skills));
         var score = ValueGaps.ScoreOf(given);
-        using var budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
+        // The engine answered: its call is journaled whatever the stop token says, under a budget of its own.
+        using var budget = Budget.Start();
         var kept = await RecordedAsync(
             asking.TeamSpaceId,
             new AiCalled(enabled.Provider, answer?.Model ?? enabled.Model, AiCallSkills.Of(skills.Skills), AiCallInput.Of(fields), score, asking.Reason()),
@@ -152,7 +157,7 @@ internal sealed partial class AiGapFilling(
 
     private async ValueTask WriteAsync(Asking asking, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change)
     {
-        using WriteBudget budget = new(WriteBudget.StoreWrite);
+        using var budget = Budget.Start();
         try
         {
             await outputs.UpdateAsync(asking.TeamSpaceId, asking.Enabled.Provider, api, change, budget.Token);

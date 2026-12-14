@@ -1,6 +1,7 @@
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Design;
+using Foundry.Application.Shared;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
@@ -24,6 +25,7 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
     private ITeamSkills teamSkills = new TeamSkillFiles(new TeamSpaceSkills(ITeamSkillFilesGateway.None()));
     private IAiOutputsGateway outputs = new InMemoryAiOutputs();
     private IGapFillingLog log = new NoGapFillingLog();
+    private StoreWriteBudget? budget;
 
     internal GenerateExamplesBuilder WritingWith(IApiExamplesWriterGateway written)
     {
@@ -61,6 +63,13 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
         return this;
     }
 
+    /// <summary>The writes after the engine answered are measured on this clock.</summary>
+    internal GenerateExamplesBuilder MeasuringWritesOn(TimeProvider clock)
+    {
+        budget = StoreWriteBudget.Default with { Clock = clock };
+        return this;
+    }
+
     internal AiGeneration Build() =>
         ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
@@ -73,5 +82,6 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
             journal,
             teamSkills,
             outputs,
-            log);
+            log,
+            budget);
 }

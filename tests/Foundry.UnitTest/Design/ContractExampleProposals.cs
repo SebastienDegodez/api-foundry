@@ -1,4 +1,5 @@
 using Foundry.Application.Design;
+using Foundry.Application.Shared;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -24,12 +25,13 @@ internal static class ContractExampleProposals
     /// </summary>
     internal static AiGeneration Of(IGenerationSettings settings, IContractReaderGateway contractReader, IApiExamplesWriterGateway writer,
         AlgorithmCatalog catalog, IDrawSource draws, IAiChoices choices, IAiEngineGateway engine,
-        IAiUsageJournalGateway journal, ITeamSkills teamSkills, IAiOutputsGateway outputs, IGapFillingLog log)
+        IAiUsageJournalGateway journal, ITeamSkills teamSkills, IAiOutputsGateway outputs, IGapFillingLog log,
+        StoreWriteBudget? budget = null)
     {
         var sources = SourcesOf(settings, contractReader, writer, catalog, draws);
         var answers = new ProposalGapAnswers(TimeProvider.System);
         return new AiGeneration(
-            new FillExampleGapsUseCase(sources, ExampleGapFillings.WithAi(choices, engine, journal, teamSkills, outputs, log), answers),
+            new FillExampleGapsUseCase(sources, ExampleGapFillings.WithAi(choices, engine, journal, teamSkills, outputs, log, budget), answers),
             new ProposeContractExamplesUseCase(sources, new StoredAiAnswers(answers)));
     }
 

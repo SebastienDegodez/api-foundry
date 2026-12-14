@@ -20,9 +20,13 @@ internal sealed class NamedWarnings : IGapFillingLog
 }
 
 /// <summary>A store of AI outputs whose write takes a given time, or never ends, until its token is cancelled.</summary>
-internal sealed class SlowOutputs(TimeSpan? delay) : IAiOutputsGateway
+internal sealed class SlowOutputs(TimeSpan? delay, TimeProvider? clock = null) : IAiOutputsGateway
 {
     private readonly InMemoryAiOutputs inner = new();
+    private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Completed once a write is waiting on the clock.</summary>
+    internal Task Started => started.Task;
 
     internal int Updates { get; private set; }
 
@@ -31,18 +35,27 @@ internal sealed class SlowOutputs(TimeSpan? delay) : IAiOutputsGateway
 
     public async ValueTask UpdateAsync(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change, CancellationToken cancellationToken)
     {
-        await Task.Delay(delay ?? Timeout.InfiniteTimeSpan, cancellationToken);
+        var waiting = Task.Delay(delay ?? Timeout.InfiniteTimeSpan, clock ?? TimeProvider.System, cancellationToken);
+        started.TrySetResult();
+        await waiting;
         Updates++;
         await inner.UpdateAsync(teamSpaceId, provider, api, change, cancellationToken);
     }
 }
 
 /// <summary>A journal whose write takes a given time, or never ends, until its token is cancelled.</summary>
-internal sealed class SlowJournal(TimeSpan? delay) : IAiUsageJournalGateway
+internal sealed class SlowJournal(TimeSpan? delay, TimeProvider? clock = null) : IAiUsageJournalGateway
 {
+    private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Completed once a write is waiting on the clock.</summary>
+    internal Task Started => started.Task;
+
     public async ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, AiCalled call, CancellationToken cancellationToken)
     {
-        await Task.Delay(delay ?? Timeout.InfiniteTimeSpan, cancellationToken);
+        var waiting = Task.Delay(delay ?? Timeout.InfiniteTimeSpan, clock ?? TimeProvider.System, cancellationToken);
+        started.TrySetResult();
+        await waiting;
         return true;
     }
 

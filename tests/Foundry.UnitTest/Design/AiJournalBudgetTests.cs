@@ -1,6 +1,8 @@
 using Foundry.Application.Design;
+using Foundry.Application.Shared;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Microsoft.Extensions.Time.Testing;
 using Foundry.UnitTest.AiGapFilling;
 using Foundry.UnitTest.AiProviderAdministration;
 using Foundry.UnitTest.NominalExamples;
@@ -29,12 +31,19 @@ public sealed class AiJournalBudgetTests
         var contract = AiOutputReuse.ClaimsAiContracts.Claims(null);
         contractReader.Prepare(AiOutputReuse.ClaimsAiContracts.Document(contract).Name, contract);
 
-        await new GenerateExamplesBuilder(teamFolder, contractReader)
-            .WithAi(aiChoices, engine, new SlowJournal(null))
+        var clock = new FakeTimeProvider();
+        var journal = new SlowJournal(null, clock);
+
+        var filling = new GenerateExamplesBuilder(teamFolder, contractReader)
+            .WithAi(aiChoices, engine, journal)
+            .MeasuringWritesOn(clock)
             .WithOutputs(outputs)
             .LoggingTo(warnings)
             .Build()
             .FillAsync(new GenerateExamplesQuery("budget", space, AiOutputReuse.ClaimsAiContracts.Document(contract)), AiRegeneration.NotRequested, TestContext.Current.CancellationToken);
+        await journal.Started;
+        clock.Advance(WriteBudget.StoreWrite);
+        await filling;
 
         Assert.Equal(["CallNotJournaled"], warnings.Messages);
         Assert.Equal(0, outputs.Updates);
