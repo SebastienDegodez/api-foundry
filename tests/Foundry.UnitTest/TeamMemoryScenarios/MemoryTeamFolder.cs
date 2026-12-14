@@ -12,6 +12,9 @@ namespace Foundry.UnitTest.TeamMemoryScenarios;
 /// </summary>
 internal sealed class MemoryTeamFolder : ITeamFolderGateway, ITeamFolderFilesGateway
 {
+    public ValueTask<global::Foundry.Domain.SharedKernel.DisabledAlgorithms> DisabledAlgorithmsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(global::Foundry.Domain.SharedKernel.DisabledAlgorithms.None());
+
     private readonly Dictionary<TeamSpaceId, SortedDictionary<string, string>> memory = [];
 
     /// <summary>A memory file of the team space holding this field and these values.</summary>
@@ -31,11 +34,23 @@ internal sealed class MemoryTeamFolder : ITeamFolderGateway, ITeamFolderFilesGat
         files[file] = text.ToString();
     }
 
+    public ValueTask<TeamConfiguration> ConfigurationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Configuration(teamSpaceId));
+
     public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) => new(new Seed("4211"), new PullRequestLanguage("fr"));
+
+    public ValueTask<DictionaryNames> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Dictionaries(teamSpaceId));
 
     public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) => new([]);
 
+    public ValueTask<IReadOnlyList<TeamDictionary>> ReadDictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(ReadDictionaries(teamSpaceId));
+
     public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) => [];
+
+    public ValueTask<IReadOnlyList<TeamDictionary>> ReadMemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(ReadMemory(teamSpaceId));
 
     public IReadOnlyList<TeamDictionary> ReadMemory(TeamSpaceId teamSpaceId) =>
         [.. Files(teamSpaceId).Select(file => ReadDictionary(new DictionaryName(file.Key), file.Value))];

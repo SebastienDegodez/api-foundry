@@ -127,6 +127,32 @@ public sealed class FileSystemTeamFolderAsyncTest : IDisposable
         await Assert.ThrowsAsync<DictionaryNotReadableException>(() => folder.DictionaryTextAsync(Payments, broken, TestContext.Current.CancellationToken).AsTask());
     }
 
+    [Fact]
+    public async Task The_asynchronous_configuration_dictionaries_memory_and_disabled_algorithms_are_the_synchronous_ones()
+    {
+        var foundry = Directory.CreateDirectory(Path.Combine(directory, Payments.Value, ".foundry")).FullName;
+        File.WriteAllText(Path.Combine(foundry, "config.yaml"), "seed: 4211\nprLanguage: fr\ndisabledAlgorithms: [audit.naming]\n");
+        Directory.CreateDirectory(Path.Combine(foundry, "dictionaries"));
+        File.WriteAllText(Path.Combine(foundry, "dictionaries", "customer.csv"), "Ana\nBob\n");
+        Directory.CreateDirectory(Path.Combine(foundry, "memory"));
+        File.WriteAllText(Path.Combine(foundry, "memory", "memory.yaml"), "customer.id: [CUS-1]\n");
+        var folder = new FileSystemTeamFolder(directory);
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var configuration = await folder.ConfigurationAsync(Payments, cancellationToken);
+        Assert.Equal(new Seed("4211"), configuration.Seed);
+        Assert.Equal(folder.Dictionaries(Payments), await folder.DictionariesAsync(Payments, cancellationToken));
+        Assert.Equal(
+            [$"{"customer.csv"}=Bob"],
+            (await folder.ReadDictionariesAsync(Payments, cancellationToken)).Select(dictionary => $"{dictionary.Name.Value}={string.Join(',', dictionary.Values)}"));
+        Assert.Equal(
+            [$"{"memory.yaml"}=CUS-1"],
+            (await folder.ReadMemoryAsync(Payments, cancellationToken)).Select(dictionary => $"{dictionary.Name.Value}={string.Join(',', dictionary.Values)}"));
+        var disabled = await folder.DisabledAlgorithmsAsync(Payments, cancellationToken);
+        Assert.Equal(folder.DisabledAlgorithms(Payments).Names.Count, disabled.Names.Count);
+        Assert.Single(disabled.Names);
+    }
+
     private void Write(string configuration)
     {
         var foundry = Directory.CreateDirectory(Path.Combine(directory, Payments.Value, ".foundry")).FullName;

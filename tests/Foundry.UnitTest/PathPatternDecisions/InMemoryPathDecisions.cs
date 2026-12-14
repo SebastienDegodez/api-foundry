@@ -14,6 +14,12 @@ namespace Foundry.UnitTest.PathPatternDecisions;
 /// </summary>
 internal sealed class InMemoryPathDecisions : TimeProvider, IPathDecisionJournalGateway, ITeamFolderGateway
 {
+    public ValueTask<global::Foundry.Domain.SharedKernel.DisabledAlgorithms> DisabledAlgorithmsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(global::Foundry.Domain.SharedKernel.DisabledAlgorithms.None());
+
+    public ValueTask<IReadOnlyList<TeamDictionary>> ReadMemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<TeamDictionary>>([]);
+
     private readonly Dictionary<TeamSpaceId, List<PathPatternDecided>> journal = [];
     private readonly Dictionary<TeamSpaceId, List<TeamDictionary>> dictionaries = [];
     private DateTimeOffset now = DateTimeOffset.Parse("2026-12-03T15:00:00Z", CultureInfo.InvariantCulture);
@@ -26,10 +32,19 @@ internal sealed class InMemoryPathDecisions : TimeProvider, IPathDecisionJournal
 
     public override DateTimeOffset GetUtcNow() => now = now.AddMinutes(1);
 
+    public ValueTask<TeamConfiguration> ConfigurationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Configuration(teamSpaceId));
+
     public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) =>
         throw new NotSupportedException("path patterns never read the team configuration");
 
+    public ValueTask<DictionaryNames> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Dictionaries(teamSpaceId));
+
     public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) => new(ReadDictionaries(teamSpaceId).Select(dictionary => dictionary.Name));
+
+    public ValueTask<IReadOnlyList<TeamDictionary>> ReadDictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(ReadDictionaries(teamSpaceId));
 
     public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) => [.. dictionaries.GetValueOrDefault(teamSpaceId) ?? []];
 

@@ -72,12 +72,26 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
             return new TeamConfiguration((Seed?)null, PullRequestLanguage.Configured(null));
         }
 
-        var configuration = TeamYaml.ReadFirstDocument(own);
-        return new TeamConfiguration(
-            Text(configuration, "seed") is { } seed ? new Seed(seed) : null,
-            PullRequestLanguage.Configured(Text(configuration, "prLanguage")),
-            ExamplesMode.Configured(Text(configuration, "examples")));
+        return ConfigurationOf(TeamYaml.ReadFirstDocument(own));
     }
+
+    /// <summary>The async twin of <see cref="Configuration"/>: the same configuration, the file read without blocking.</summary>
+    public async ValueTask<TeamConfiguration> ConfigurationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        if (OwnConfiguration(teamSpaceId, file) is not { } own)
+        {
+            return new TeamConfiguration((Seed?)null, PullRequestLanguage.Configured(null));
+        }
+
+        return ConfigurationOf(await TeamYaml.ReadFirstDocumentAsync(own, cancellationToken));
+    }
+
+    private static TeamConfiguration ConfigurationOf(YamlNode? configuration) => new(
+        Text(configuration, "seed") is { } seed ? new Seed(seed) : null,
+        PullRequestLanguage.Configured(Text(configuration, "prLanguage")),
+        ExamplesMode.Configured(Text(configuration, "examples")));
 
     /// <summary>
     /// The algorithms its <c>config.yaml</c> switches off (E1.12): the list under <c>disabledAlgorithms</c>, in flow style
@@ -95,15 +109,40 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
 
         try
         {
-            var names = TeamYaml.ReadFirstDocument(own).Field("disabledAlgorithms");
-            return names is YamlSequenceNode
-                ? Foundry.Domain.SharedKernel.DisabledAlgorithms.Of(Texts(names))
-                : Foundry.Domain.SharedKernel.DisabledAlgorithms.None();
+            return DisabledAlgorithmsOf(TeamYaml.ReadFirstDocument(own));
         }
         catch (IOException)
         {
             return Foundry.Domain.SharedKernel.DisabledAlgorithms.None();
         }
+    }
+
+    /// <summary>The async twin of <see cref="DisabledAlgorithms"/>: the same algorithms, the file read without blocking.</summary>
+    public async ValueTask<Foundry.Domain.SharedKernel.DisabledAlgorithms> DisabledAlgorithmsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        if (OwnConfiguration(teamSpaceId, file) is not { } own)
+        {
+            return Foundry.Domain.SharedKernel.DisabledAlgorithms.None();
+        }
+
+        try
+        {
+            return DisabledAlgorithmsOf(await TeamYaml.ReadFirstDocumentAsync(own, cancellationToken));
+        }
+        catch (IOException)
+        {
+            return Foundry.Domain.SharedKernel.DisabledAlgorithms.None();
+        }
+    }
+
+    private static Foundry.Domain.SharedKernel.DisabledAlgorithms DisabledAlgorithmsOf(YamlNode? document)
+    {
+        var names = document.Field("disabledAlgorithms");
+        return names is YamlSequenceNode
+            ? Foundry.Domain.SharedKernel.DisabledAlgorithms.Of(Texts(names))
+            : Foundry.Domain.SharedKernel.DisabledAlgorithms.None();
     }
 
     /// <summary>
@@ -150,6 +189,10 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
         }
     }
 
+    /// <summary>The async twin of <see cref="Dictionaries"/>: the same names, the folder listed as the synchronous member lists it.</summary>
+    public ValueTask<DictionaryNames> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Dictionaries(teamSpaceId));
+
     /// <summary>The names of its dictionaries, in file-name order; none without a <c>dictionaries</c> folder.</summary>
     public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId)
     {
@@ -165,6 +208,20 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
         return [.. Names(folder, IsDictionary).Select(name => ReadDictionary(name, ReadText(teamSpaceId, name, Path.Combine(folder, name.Value))))];
     }
 
+    /// <summary>The async twin of <see cref="ReadDictionaries"/>: the same dictionaries, each file read without blocking.</summary>
+    public async ValueTask<IReadOnlyList<TeamDictionary>> ReadDictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var folder = Path.Combine(FoundryFolder(teamSpaceId), DictionariesFolder);
+        var dictionaries = new List<TeamDictionary>();
+        foreach (var name in Names(folder, IsDictionary))
+        {
+            dictionaries.Add(ReadDictionary(name, await ReadTextAsync(teamSpaceId, name, Path.Combine(folder, name.Value), cancellationToken)));
+        }
+
+        return dictionaries;
+    }
+
     /// <summary>
     /// The <c>.yaml</c> and <c>.yml</c> files of <c>.foundry/memory/</c>, in file-name order, read as YAML dictionaries
     /// (E4.2); one that cannot be, is not UTF-8 text or whose real path leaves the team space's folder is refused with
@@ -175,6 +232,20 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         var folder = Path.Combine(FoundryFolder(teamSpaceId), MemoryFolder);
         return [.. Names(folder, IsMemory).Select(name => Memory(name, ReadMemoryText(teamSpaceId, name, Path.Combine(folder, name.Value))))];
+    }
+
+    /// <summary>The async twin of <see cref="ReadMemory"/>: the same memory files, each read without blocking.</summary>
+    public async ValueTask<IReadOnlyList<TeamDictionary>> ReadMemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var folder = Path.Combine(FoundryFolder(teamSpaceId), MemoryFolder);
+        var memory = new List<TeamDictionary>();
+        foreach (var name in Names(folder, IsMemory))
+        {
+            memory.Add(Memory(name, await ReadMemoryTextAsync(teamSpaceId, name, Path.Combine(folder, name.Value), cancellationToken)));
+        }
+
+        return memory;
     }
 
     /// <summary>The UTF-8 text of one of the team space's dictionaries; none for any other name, a path or a dictionary of another team space included (§11 Isolation).</summary>

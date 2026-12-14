@@ -12,6 +12,12 @@ namespace Foundry.UnitTest.TeamFolderEditing;
 /// </summary>
 internal sealed class InMemoryTeamFolderTexts : ITeamFolderGateway, ITeamFolderFilesGateway
 {
+    public ValueTask<global::Foundry.Domain.SharedKernel.DisabledAlgorithms> DisabledAlgorithmsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(global::Foundry.Domain.SharedKernel.DisabledAlgorithms.None());
+
+    public ValueTask<IReadOnlyList<TeamDictionary>> ReadMemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<TeamDictionary>>([]);
+
     private readonly Dictionary<TeamSpaceId, SortedDictionary<string, string>> dictionaries = [];
     private readonly Dictionary<TeamSpaceId, string> configurations = [];
 
@@ -27,9 +33,18 @@ internal sealed class InMemoryTeamFolderTexts : ITeamFolderGateway, ITeamFolderF
 
     public void Configure(TeamSpaceId teamSpaceId, string text) => configurations[teamSpaceId] = text;
 
+    public ValueTask<TeamConfiguration> ConfigurationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Configuration(teamSpaceId));
+
     public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) => new((Seed?)null, new PullRequestLanguage("fr"));
 
+    public ValueTask<DictionaryNames> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Dictionaries(teamSpaceId));
+
     public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) => new(Texts(teamSpaceId).Keys.Select(name => new DictionaryName(name)));
+
+    public ValueTask<IReadOnlyList<TeamDictionary>> ReadDictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(ReadDictionaries(teamSpaceId));
 
     public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) =>
         [.. Texts(teamSpaceId).Select(entry => ReadDictionary(new DictionaryName(entry.Key), entry.Value))];
