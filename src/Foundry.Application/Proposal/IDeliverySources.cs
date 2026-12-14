@@ -5,20 +5,17 @@ using DomainProposal = Foundry.Domain.Proposal.Proposal;
 namespace Foundry.Application.Proposal;
 
 /// <summary>
-/// What a use case reads of a proposal's delivery (E1.10, E1.13, E1.20, E1.21): what would leave now, the checks on it,
-/// the export of the checked files, the description of the pull request, and the writer of its text in the team space's
-/// language. Synchronous and read-only: nothing is saved, and the approval stays with <see cref="DeliveryGate"/>, which
-/// takes the writer this port gives.
+/// What a use case reads to decide a proposal's delivery (E1.10, E1.13, E1.20, E1.21): the rejection filter and the
+/// checks the gate runs, the pull request writer of a team space (in its language), and the description of the pull
+/// request. Synchronous and read-only: nothing is saved, and the decision stays with <see cref="DeliveryGate"/>.
 /// </summary>
 public interface IDeliverySources
 {
-    PullRequestDescription Describe(DomainProposal proposal, TeamSpaceId teamSpace);
+    IRejectionFilter Filter { get; }
 
-    DeliveryCandidate Candidate(DomainProposal proposal, TeamSpaceId teamSpace);
-
-    CheckReport Check(DomainProposal proposal, TeamSpaceId teamSpace);
-
-    DeliveryContent Export(DomainProposal proposal, TeamSpaceId teamSpace);
+    IDeliveryChecks Checks { get; }
 
     IPullRequestWriter Writer(TeamSpaceId teamSpace);
+
+    PullRequestDescription Describe(DomainProposal proposal, TeamSpaceId teamSpace);
 }

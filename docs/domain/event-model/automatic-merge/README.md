@@ -44,7 +44,7 @@ Trigger: Foundry opened the pull request of a proposal ([Pull request delivery](
 | Trigger | Command | `ScheduleAutomaticMerge` | `ProposalId`, `TeamSpaceId`, `PullRequestLocation` (base, head branch, address, `PullRequestPin`: number and pushed commit) |
 | Reads | Query (published by Team context) | `RetrieveAutomaticAcceptance` | `AutomaticAcceptanceSetting (…, MergeAllowed: yes/no)` |
 | Reads | Query (published by Team context) | `ITeamRepositoryReads`, `ITeamSpaceRepositoryOwners` | the team's own repository |
-| Reads | Gateway | `IDeliverySources` | the checks on what leaves |
+| Reads | Gateway | `IDeliverySources` | the checks on what leaves, through the static `DeliveryGate` |
 | State change | Aggregate | `AutomaticMerge` | `Awaiting`, for that proposal and pull request |
 | Outcome | Command | `MergeAutomatically` | at once |
 

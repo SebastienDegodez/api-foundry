@@ -47,7 +47,7 @@ public sealed class MergeEligibility(
 
     private MergeStopCause? ChecksHold(DomainProposal proposal, TeamSpaceId teamSpace)
     {
-        bool passed = deliveries.Check(proposal, teamSpace).Results().All(result => result.Outcome() == CheckOutcome.Passed);
+        bool passed = DeliveryGate.Check(proposal, deliveries.Filter, deliveries.Writer(teamSpace), deliveries.Checks).Results().All(result => result.Outcome() == CheckOutcome.Passed);
         return passed ? null : MergeStopCause.CheckFailed;
     }
 }

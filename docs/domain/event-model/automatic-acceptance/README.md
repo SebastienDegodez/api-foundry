@@ -44,7 +44,7 @@ Trigger: a generation ends with a submitted proposal.
 | Prior state | Domain Event | `ProposalSubmitted` | see [Submit a proposal](../proposal-review/README.md#submit-a-proposal) |
 | Trigger | Command | `AcceptAutomatically` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Reads | Query (published by Team context) | `RetrieveAutomaticAcceptance` | `TeamSpaceId` → `AutomaticAcceptanceSetting (Threshold: ConfidenceThresholdSetting, Allowed: yes/no)` |
-| Reads | Gateway | `IDeliverySources` | the `CheckReport` of what would leave now |
+| Reads | Gateway | `IDeliverySources` | the `CheckReport` of what would leave now, through the static `DeliveryGate` |
 | State change | Domain Event | `ProposalItemDecided` | one per accepted item: `Decision` = `AutomaticallyAccepted`, `Reviewer` = `team rule`, `Reason` = its score and the threshold (`0.95 ≥ 0.90`), `DecidedAt` from `IDecisionClock` |
 | Outcome | Read Model | `ProposalReview` | `AutomaticAcceptance: yes/no`, `Items[].Decision` = `AutomaticallyAccepted` |
 

@@ -34,7 +34,6 @@ public sealed class AutomaticAcceptanceSteps
     private readonly ScriptedDeliveryChecks checks = new();
     private readonly LineRejectionFilter filter = new();
     private readonly IDeliverySources gate;
-    private readonly DeliveryGate deliveryGate;
     private readonly Dictionary<TeamSpaceId, string> configurations = [];
     private readonly ITeamAcceptanceRules rules;
     private readonly Journal failing;
@@ -52,7 +51,6 @@ public sealed class AutomaticAcceptanceSteps
 
     public AutomaticAcceptanceSteps()
     {
-        deliveryGate = DeliveryGates.Gate(filter, checks);
         gate = DeliveryGates.Sources(filter, checks);
         var retrieveAcceptance = new RetrieveAutomaticAcceptanceUseCase(new ConfigurationTexts(configurations));
         rules = new Rules(teamSpace => Setting(retrieveAcceptance.Handle(new RetrieveAutomaticAcceptanceQuery(teamSpace))));
@@ -116,7 +114,7 @@ public sealed class AutomaticAcceptanceSteps
     [When(@"^Karim approuve la proposition de l'Order API$")]
     public void KarimApproves()
     {
-        new ApproveProposalUseCase(proposals, proposals, deliveryGate, gate).Handle(new ApproveProposalCommand(proposal!, team!));
+        new ApproveProposalUseCase(proposals, proposals, gate).Handle(new ApproveProposalCommand(proposal!, team!));
         approvedFiles = Files(proposal!);
     }
 

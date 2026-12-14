@@ -31,7 +31,7 @@ public sealed class OpenProposalsSteps
         submitProposal = new SubmitProposalUseCase(proposals);
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         approveProposal = new ApproveProposalUseCase(proposals, proposals,
-            DeliveryGates.Gate(new LineRejectionFilter(), new ScriptedDeliveryChecks()), DeliveryGates.Sources(new LineRejectionFilter(), new ScriptedDeliveryChecks()));
+            DeliveryGates.Sources(new LineRejectionFilter(), new ScriptedDeliveryChecks()));
         summarize = new SummarizeOpenProposalsUseCase(proposals);
     }
 

@@ -38,7 +38,7 @@ public sealed class OpenPullRequestTests
         new AcceptItemUseCase(proposals, proposals, journal, clock).Handle(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")));
         List<ScheduleAutomaticMergeCommand> scheduled = [];
         RecordedWarnings log = new();
-        OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()), DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
+        OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
             command =>
             {
@@ -72,7 +72,7 @@ public sealed class OpenPullRequestTests
             .Handle(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")));
         FullJournal full = new();
         RecordedWarnings log = new();
-        OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()), DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
+        OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new AnsweringForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
             _ => { }, new PullRequestTrace(full, clock, log), log);
 
@@ -100,7 +100,7 @@ public sealed class OpenPullRequestTests
             [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]));
         new AcceptItemUseCase(proposals, proposals, journal, clock).Handle(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")));
         RecordedWarnings log = new();
-        OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()), DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
+        OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
             _ => { }, new PullRequestTrace(journal, new FullDeliveries(), clock, log), log);
 
@@ -130,7 +130,7 @@ public sealed class OpenPullRequestTests
         clock.Set(acceptedAt);
         new AcceptItemUseCase(proposals, proposals, journal, clock).Handle(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")));
         RecordedWarnings log = new();
-        OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()), DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
+        OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
             _ => { }, new PullRequestTrace(journal, deliveries, clock, log, new ApiExamplesStatuses()), log);
 

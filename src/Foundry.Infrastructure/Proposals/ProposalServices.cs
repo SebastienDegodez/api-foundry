@@ -126,7 +126,6 @@ public static class ProposalServices
     {
         services.TryAddSingleton(_ => new ReviewPage(new Uri(FoundrySettings.Text(configuration, "foundry.review-page.url") is { Length: > 0 } page ? page : "http://localhost:8080/")));
         services.TryAddSingleton<IDeliverySources, DeliverySources>();
-        services.TryAddSingleton<DeliveryGate>();
         services.TryAddSingleton<ProposalLocks>();
         services.TryAddSingleton<MergeEligibility>();
         services.TryAddSingleton(provider => new MergeAutomaticallyUseCase(
@@ -135,7 +134,7 @@ public static class ProposalServices
             provider.GetRequiredService<ProposalLocks>()));
         services.TryAddSingleton(provider => new OpenPullRequestUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(),
-            provider.GetRequiredService<DeliveryGate>(), provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
+            provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
             provider.GetRequiredService<ITeamRepositoryReads>(),
             provider.GetRequiredService<Foundry.Application.Proposal.IRepositoryOwners>(),
             provider.GetRequiredService<MergeAutomaticallyUseCase>().Schedule,

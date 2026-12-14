@@ -39,7 +39,6 @@ public sealed class AutomaticMergeSteps
     private readonly ScriptedDeliveryChecks checks = new();
     private readonly LineRejectionFilter filter = new();
     private readonly IDeliverySources gate;
-    private readonly DeliveryGate deliveryGate;
     private readonly Dictionary<TeamSpaceId, string> configurations = [];
     private readonly List<TeamBinding> bindings = [];
     private readonly ScriptedForge forge = new();
@@ -62,7 +61,6 @@ public sealed class AutomaticMergeSteps
 
     public AutomaticMergeSteps()
     {
-        deliveryGate = DeliveryGates.Gate(filter, checks);
         gate = DeliveryGates.Sources(filter, checks);
         var retrieveAcceptance = new RetrieveAutomaticAcceptanceUseCase(new ConfigurationTexts(configurations));
         rules = new Rules(teamSpace => Setting(retrieveAcceptance.Handle(new RetrieveAutomaticAcceptanceQuery(teamSpace))));
@@ -216,7 +214,7 @@ public sealed class AutomaticMergeSteps
             Submit();
         }
 
-        new OpenPullRequestUseCase(proposals, proposals, deliveryGate, gate, forge, reads, owners, mergeAutomatically.Schedule,
+        new OpenPullRequestUseCase(proposals, proposals, gate, forge, reads, owners, mergeAutomatically.Schedule,
                 new PullRequestTrace(journal, clock))
             .Handle(new OpenPullRequestCommand(Proposal, team!, RepositoryBranch.Of(Forge.GitHub, repository, "main"),
                 new Reviewer("Karim")));

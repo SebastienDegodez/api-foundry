@@ -6,17 +6,15 @@ using DomainProposal = Foundry.Domain.Proposal.Proposal;
 namespace Foundry.UnitTest.DeliveryPreview;
 
 /// <summary>
-/// The delivery gate of the core tests: the domain's <see cref="DeliveryGate"/>, and the sources that give it the pull
-/// request writer. The pull request is worded as the message files of the entry point word it (French and English), and
-/// its review links point to <see cref="ReviewPageOfTheTests"/>.
+/// The delivery sources of the core tests: the rejection filter and the checks the gate runs, and the pull request writer
+/// of each team space, worded as the message files of the entry point word it (French and English). Its review links
+/// point to <see cref="ReviewPageOfTheTests"/>.
 /// </summary>
 internal static class DeliveryGates
 {
     public static readonly ReviewPage ReviewPageOfTheTests = new(new Uri("https://foundry.test/review"));
 
     public static readonly IRejectionFilter KeepFiles = new KeepingFilter();
-
-    public static DeliveryGate Gate(IRejectionFilter filter, IDeliveryChecks checks) => new(filter, checks);
 
     /// <summary>Sources where every team space writes its pull requests in that language.</summary>
     public static IDeliverySources Sources(IRejectionFilter filter, Language language, IDeliveryChecks checks) =>
@@ -25,7 +23,7 @@ internal static class DeliveryGates
     public static IDeliverySources Sources(IRejectionFilter filter, IDeliveryChecks checks) => Sources(filter, Language.English, checks);
 
     public static IDeliverySources Sources(IRejectionFilter filter, IPullRequestLanguagesGateway languages, IDeliveryChecks checks) =>
-        new TestSources(Gate(filter, checks), languages, new BundleWording(), ReviewPageOfTheTests);
+        new TestSources(filter, checks, languages, new BundleWording(), ReviewPageOfTheTests);
 
     /// <summary>Sources that describe pull requests in the languages given, for the description use cases.</summary>
     public static IDeliverySources Sources(IPullRequestLanguagesGateway languages) =>
@@ -41,26 +39,25 @@ internal static class DeliveryGates
         public Language Of(TeamSpaceId teamSpaceId) => language;
     }
 
-    /// <summary>The test's own forwarding of <see cref="IDeliverySources"/>: it owns no rule, it calls the pure statics and the gate.</summary>
-    private sealed class TestSources(DeliveryGate gate, IPullRequestLanguagesGateway languages, IPullRequestWording wording,
-        ReviewPage reviewPage) : IDeliverySources
+    /// <summary>The test's own sources: they own no rule, they hand the production texts the ports they are given.</summary>
+    private sealed class TestSources(IRejectionFilter filter, IDeliveryChecks checks, IPullRequestLanguagesGateway languages,
+        IPullRequestWording wording, ReviewPage reviewPage) : IDeliverySources
     {
+        private readonly PullRequestMarkdown markdown = new(wording, reviewPage);
+
+        public IRejectionFilter Filter => filter;
+
+        public IDeliveryChecks Checks => checks;
+
+        public IPullRequestWriter Writer(TeamSpaceId teamSpace) => new Writing(languages, teamSpace, markdown);
+
         public PullRequestDescription Describe(DomainProposal proposal, TeamSpaceId teamSpace) =>
-            PullRequestDescribing.Describe(languages, wording, reviewPage, proposal, teamSpace);
+            PullRequestTexts.Describe(proposal, languages.Of, teamSpace, markdown);
 
-        public DeliveryCandidate Candidate(DomainProposal proposal, TeamSpaceId teamSpace) => gate.Candidate(proposal, Writer(teamSpace));
-
-        public CheckReport Check(DomainProposal proposal, TeamSpaceId teamSpace) => gate.Check(proposal, Writer(teamSpace));
-
-        public DeliveryContent Export(DomainProposal proposal, TeamSpaceId teamSpace) => gate.Export(proposal, Writer(teamSpace));
-
-        public IPullRequestWriter Writer(TeamSpaceId teamSpace) => new GeneratedText(languages, wording, reviewPage, teamSpace);
-
-        private sealed class GeneratedText(IPullRequestLanguagesGateway languages, IPullRequestWording wording, ReviewPage reviewPage,
-            TeamSpaceId teamSpace) : IPullRequestWriter
+        private sealed class Writing(IPullRequestLanguagesGateway languages, TeamSpaceId teamSpace, PullRequestMarkdown markdown) : IPullRequestWriter
         {
             public PullRequestText Write(DomainProposal proposal) =>
-                PullRequestDescribing.Write(languages, wording, reviewPage, teamSpace, proposal);
+                PullRequestTexts.Generated(proposal, languages.Of, teamSpace, markdown);
         }
     }
 

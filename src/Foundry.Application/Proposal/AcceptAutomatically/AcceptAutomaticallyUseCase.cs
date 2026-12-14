@@ -32,7 +32,7 @@ public sealed class AcceptAutomaticallyUseCase(
 
     private bool Checked(DomainProposal proposal, AcceptAutomaticallyCommand command)
     {
-        return deliveries.Check(proposal, command.TeamSpaceId).Results().All(result => result.Outcome() == CheckOutcome.Passed);
+        return DeliveryGate.Check(proposal, deliveries.Filter, deliveries.Writer(command.TeamSpaceId), deliveries.Checks).Results().All(result => result.Outcome() == CheckOutcome.Passed);
     }
 
     private void Accept(DomainProposal proposal, AcceptanceRule rule, AcceptAutomaticallyCommand command)

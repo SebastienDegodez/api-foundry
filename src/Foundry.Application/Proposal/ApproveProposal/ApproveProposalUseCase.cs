@@ -8,13 +8,13 @@ namespace Foundry.Application.Proposal;
 /// item awaits a decision (P-I1) or a check of what would leave fails (P-I5), freezing exactly what the checks read, and
 /// is committed.
 /// </summary>
-public sealed class ApproveProposalUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, DeliveryGate gate, IDeliverySources deliveries)
+public sealed class ApproveProposalUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, IDeliverySources deliveries)
 {
     public void Handle(ApproveProposalCommand command)
     {
         var proposal = proposals.Find(command.ProposalId, command.TeamSpaceId)
             ?? throw new ProposalNotFoundException(command.ProposalId);
-        gate.Approve(proposal, deliveries.Writer(command.TeamSpaceId));
+        DeliveryGate.Approve(proposal, deliveries.Filter, deliveries.Writer(command.TeamSpaceId), deliveries.Checks);
         unitOfWork.Commit(proposal);
     }
 }

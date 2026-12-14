@@ -190,8 +190,8 @@ public sealed class ArchitectureTests
     /// The catalogue answers every team (§11 Isolation, NFR-02; EP-001-S03 AC-04): no type of its use cases reaches, itself
     /// or through a type of the application it is built on, a port of the private records of a team space: its
     /// dictionaries and its memory files (the team folder), its memory journal, its journals of decisions (the rejection
-    /// reasons of its proposals, its divergence and path decisions). The audit at the pass reads the audit rules of the
-    /// owner team only (<c>ITeamAuditRulesGateway</c>).
+    /// reasons of its proposals, its divergence and path decisions), the language and wording of its pull requests
+    /// (<c>IDeliverySources</c>). The audit at the pass reads the audit rules of the owner team only (<c>ITeamAuditRulesGateway</c>).
     /// </summary>
     [Fact]
     public void The_catalogue_reaches_no_dictionary_memory_or_decision_journal_of_a_team() =>
@@ -205,7 +205,8 @@ public sealed class ArchitectureTests
             "Foundry.Application.Design.IPathDecisionJournalGateway",
             "Foundry.Application.Design.IPathPatternSources",
             "Foundry.Application.Design.IFieldDivergenceSources",
-            "Foundry.Application.Design.IContractCoverageSources"));
+            "Foundry.Application.Design.IContractCoverageSources",
+            "Foundry.Application.Proposal.IDeliverySources"));
 
     // ----- The core draws and formats nothing itself -----
 

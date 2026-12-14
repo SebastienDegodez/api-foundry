@@ -46,7 +46,7 @@ public sealed class PullRequestFromReviewSteps
     public PullRequestFromReviewSteps()
     {
         openPullRequest = new OpenPullRequestUseCase(proposals, proposals,
-            DeliveryGates.Gate(DeliveryGates.KeepFiles, checks), DeliveryGates.Sources(DeliveryGates.KeepFiles, checks), forge,
+            DeliveryGates.Sources(DeliveryGates.KeepFiles, checks), forge,
             AdminBindings.DeclaredAndBound(new DeclaredRepositories(
                 new RepositoryName(Forge.GitHub, "claims/claims-api"), new RepositoryName(Forge.GitHub, "payments/order-api"))),
             new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings(bindings))), _ => { }, new PullRequestTrace(journal, clock));

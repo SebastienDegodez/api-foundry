@@ -56,7 +56,7 @@ public sealed class LanguagesSteps
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
-        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()), DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()));
+        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()));
         retrieveProposal = new RetrieveProposalUseCase(proposals);
         preparePullRequestDescription = new PreparePullRequestDescriptionUseCase(proposals, DeliveryGates.Sources(pullRequestLanguages));
     }

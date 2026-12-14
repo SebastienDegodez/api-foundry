@@ -12,7 +12,7 @@ public sealed class CheckDeliveryUseCase(IProposalRepository proposals, IDeliver
     public DeliveryVerdict Handle(CheckDeliveryQuery query)
     {
         ProposalId id = new(query.ProposalId);
-        return DeliveryVerdict.Of(deliveries.Check(
-            proposals.Find(id, query.TeamSpaceId) ?? throw new ProposalNotFoundException(id), query.TeamSpaceId));
+        var proposal = proposals.Find(id, query.TeamSpaceId) ?? throw new ProposalNotFoundException(id);
+        return DeliveryVerdict.Of(DeliveryGate.Check(proposal, deliveries.Filter, deliveries.Writer(query.TeamSpaceId), deliveries.Checks));
     }
 }

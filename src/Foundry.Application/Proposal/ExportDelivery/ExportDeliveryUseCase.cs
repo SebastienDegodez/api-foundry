@@ -13,7 +13,8 @@ public sealed class ExportDeliveryUseCase(IProposalRepository proposals, IDelive
 {
     public DeliveryExportViewModel Handle(ExportDeliveryQuery query)
     {
-        var content = deliveries.Export(proposals.Find(query.ProposalId, query.TeamSpaceId) ?? throw new ProposalNotFoundException(query.ProposalId), query.TeamSpaceId);
+        var proposal = proposals.Find(query.ProposalId, query.TeamSpaceId) ?? throw new ProposalNotFoundException(query.ProposalId);
+        var content = DeliveryGate.Export(proposal, deliveries.Filter, deliveries.Writer(query.TeamSpaceId), deliveries.Checks);
         var files = content.Files();
         return new DeliveryExportViewModel(content.ArchiveName(), new ValueList<ProposedFile>(files), archiveWriter.Pack(files));
     }

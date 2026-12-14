@@ -82,7 +82,7 @@ public sealed class AzureDevOpsRepositoriesSteps
             new ProposalSubmissions(submitProposal), AlgorithmCatalog.Of([]), new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
-        openPullRequest = new OpenPullRequestUseCase(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, checks), gate, forge, access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())));
+        openPullRequest = new OpenPullRequestUseCase(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())));
         teamFolder.Configure(Payments, "4211");
     }
 
