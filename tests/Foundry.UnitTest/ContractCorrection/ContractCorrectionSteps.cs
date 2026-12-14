@@ -82,7 +82,11 @@ public sealed class ContractCorrectionSteps
     {
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declaredFiles = new TeamSpaceContracts(sources);
-        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
+        var owned = new OwnedAuditSourceReader(
+            sources,
+            ownership,
+            new TeamDeclaredRepositories(declaredFiles),
+            new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         var choices = new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()));
         auditContracts = new AuditContractsUseCase(
             new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,

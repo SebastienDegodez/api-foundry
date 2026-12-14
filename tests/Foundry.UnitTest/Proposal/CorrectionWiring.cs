@@ -35,7 +35,11 @@ internal sealed class CorrectionWiring
         this.sources = sources;
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declaredFiles = new TeamSpaceContracts(sources);
-        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
+        var owned = new OwnedAuditSourceReader(
+            sources,
+            ownership,
+            new TeamDeclaredRepositories(declaredFiles),
+            new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         new AuditContractsUseCase(
             new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
                     new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),

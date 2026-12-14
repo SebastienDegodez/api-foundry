@@ -1,0 +1,104 @@
+using Foundry.Application.Shared.Design;
+using Foundry.Domain.Contract;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Application.Shared.ContractAudits;
+
+/// <summary>
+/// The audits a team space may see (API ownership rule, §11 Isolation), read through <see cref="IOwnedAuditSources"/> in the
+/// order the audits have always read them. <see cref="AuditVisibility"/> decides; this pure static holds the reads, the
+/// tolerance of a Microcks that does not answer and the refusals as not found. Shared by the audit use cases.
+/// </summary>
+internal static class OwnedAuditLists
+{
+    /// <summary>The audits the team space sees, the common APIs among them and the sources not reached.</summary>
+    public static AuditOverviewViewModel Overview(
+        IOwnedAuditSources sources,
+        TeamSpaceId teamSpaceId,
+        IReadOnlyList<string> unreached,
+        IReadOnlyList<string> unreadable)
+    {
+        var owners = Owners(sources);
+        return AuditOverviewViewModel.Of(
+            Shown(sources, teamSpaceId, owners),
+            unreached,
+            unreadable,
+            owners is null ? new HashSet<ApiIdentity>() : Common(owners),
+            sources.PrimarySourceOf(teamSpaceId));
+    }
+
+    /// <summary>The audit of this contract; refused as not found when the team space may not see it.</summary>
+    public static ContractAudited One(IOwnedAuditSources sources, TeamSpaceId teamSpaceId, string contract)
+    {
+        var kept = sources.Kept(teamSpaceId);
+        var audited = kept.Audits.FirstOrDefault(audit => audit.Key() == contract) ?? throw new ContractAuditNotFoundException(contract);
+        var visibility = new AuditVisibility(teamSpaceId);
+        var admitted = AuditVisibility.Admits(
+            audited,
+            AuditVisibility.ReadsRepository(audited) && RepositoryAdmits(sources, teamSpaceId, kept),
+            AuditVisibility.ReadsOwner(audited) && OwnerAdmits(sources, teamSpaceId, audited));
+        return admitted ? audited : throw new ContractAuditNotFoundException(contract);
+    }
+
+    /// <summary>The audit of this contract when it is the primary copy; refused when it is the secondary one.</summary>
+    public static ContractAudited Primary(IOwnedAuditSources sources, TeamSpaceId teamSpaceId, string contract)
+    {
+        var audited = One(sources, teamSpaceId, contract);
+        var shown = Shown(sources, teamSpaceId, Owners(sources));
+        return SourceRoles.Of(shown, sources.PrimarySourceOf(teamSpaceId)).Of(audited) == SourceRoles.Secondary
+            ? throw new ContractIsSecondarySourceException(contract, SourceRoles.PrimaryKeyOf(audited, shown))
+            : audited;
+    }
+
+    private static List<ContractAudited> Shown(
+        IOwnedAuditSources sources,
+        TeamSpaceId teamSpaceId,
+        Dictionary<ApiIdentity, ApiOwner>? owners)
+    {
+        var snapshot = sources.Kept(teamSpaceId);
+        var repository = RepositoryAdmits(sources, teamSpaceId, snapshot);
+        return new AuditVisibility(teamSpaceId).Shown(snapshot.Audits, repository, owners);
+    }
+
+    private static bool RepositoryAdmits(IOwnedAuditSources sources, TeamSpaceId teamSpaceId, AuditsKept kept)
+    {
+        var visibility = new AuditVisibility(teamSpaceId);
+        return kept.ReadFrom is { } read
+            && AuditVisibility.Declares(sources.DeclaredRepository(teamSpaceId), read)
+            && visibility.OwnerAdmits(sources.OwnerOfRepository(read));
+    }
+
+    private static bool OwnerAdmits(IOwnedAuditSources sources, TeamSpaceId teamSpaceId, ContractAudited audited) =>
+        new AuditVisibility(teamSpaceId).OwnerAdmits(OwnerOf(sources, audited));
+
+    private static ApiOwner OwnerOf(IOwnedAuditSources sources, ContractAudited audited)
+    {
+        try
+        {
+            return OwnedApi.OfImported(sources.ImportedApis(), audited.Audit.Contract.Api);
+        }
+        catch (ImportedApiNotFoundException)
+        {
+            throw new ContractAuditNotFoundException(audited.Key());
+        }
+    }
+
+    private static HashSet<ApiIdentity> Common(Dictionary<ApiIdentity, ApiOwner> owners) =>
+        [.. owners.Where(owner => owner.Value.IsCommon()).Select(owner => owner.Key)];
+
+    /// <summary>The owner of each imported API; none when Microcks does not answer.</summary>
+    private static Dictionary<ApiIdentity, ApiOwner>? Owners(IOwnedAuditSources sources)
+    {
+        try
+        {
+            var owners = new Dictionary<ApiIdentity, ApiOwner>();
+            sources.ImportedApis().ToList().ForEach(owned => owners.TryAdd(owned.Api, owned.Owner));
+            return owners;
+        }
+        catch (MicrocksUnavailableException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
+        {
+            return null;
+        }
+    }
+}

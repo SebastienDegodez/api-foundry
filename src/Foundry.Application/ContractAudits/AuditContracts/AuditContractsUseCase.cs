@@ -19,7 +19,7 @@ public sealed class AuditContractsUseCase(
     IAuditRuleChoices choices,
     TimeProvider clock,
     IContractAuditsGateway audits,
-    OwnedAudits owned,
+    IOwnedAuditSources owned,
     IContractAuditLog log)
 {
     public AuditOverviewViewModel Audit(TeamSpaceId teamSpaceId)
@@ -36,7 +36,7 @@ public sealed class AuditContractsUseCase(
         {
             audits.Replace(teamSpaceId, source, source == SourceKind.Git ? contracts.Repository : null, [.. audited.Where(audit => audit.Source() == source)]);
         }
-        return owned.Overview(teamSpaceId, contracts.Unreached, unreadable);
+        return OwnedAuditLists.Overview(owned, teamSpaceId, contracts.Unreached, unreadable);
     }
 
     /// <summary>The sources that answered: their audits replace the previous ones; a source that did not answer keeps its last audits.</summary>

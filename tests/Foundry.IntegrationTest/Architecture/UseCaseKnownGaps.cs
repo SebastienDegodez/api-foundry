@@ -143,7 +143,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.PullRequestMarkdown",
         "Foundry.Application.Proposal.PullRequestTrace",
         "Foundry.Application.Proposal.TeamFolderChanges",
-        "Foundry.Application.Shared.ContractAudits.OwnedAudits",
         "Foundry.Application.Shared.Design.PullRequestContracts",
         "Foundry.Application.Shared.Design.ScenarioFeatureReader",
         "Foundry.Application.Shared.Design.WorkflowViewBuilder",

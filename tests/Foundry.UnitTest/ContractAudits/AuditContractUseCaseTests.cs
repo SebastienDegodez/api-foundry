@@ -52,7 +52,7 @@ public sealed class AuditContractUseCaseTests
         var audit = new AuditContractUseCase(new FixedOutline(PaymentApi), Ruleset.Foundry())
             .Audit(new ContractOrigin(SourceKind.Microcks, "Payment API-2.1.yaml"), "payment");
         var microcks = new MicrocksWith(ImportedApi.Of(PaymentApi.Api));
-        var retrieve = new RetrieveContractAuditUseCase(new OwnedAudits(
+        var retrieve = new RetrieveContractAuditUseCase(new OwnedAuditSourceReader(
             new KeptAudits([new ContractAudited(audit, DateTimeOffset.UnixEpoch)], null),
             new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings())), new InMemoryContractReader()),
             new TeamDeclaredRepositories(new TeamSpaceContracts(new Setups(null))),
@@ -71,10 +71,10 @@ public sealed class AuditContractUseCaseTests
         var own = Owned(audits, Binding(Payments, "payments/*"));
         var moved = Owned(audits, Binding(Payments, "payments/*"), Binding(new TeamSpaceId("orders-team"), "payments/payment-api"));
 
-        Assert.Equal(["git:payment-api.yaml"], own.Overview(Payments, [], []).Contracts.Select(summary => summary.Key));
-        Assert.Equal("git:payment-api.yaml", own.One(Payments, "git:payment-api.yaml").Key());
-        Assert.Empty(moved.Overview(Payments, [], []).Contracts);
-        Assert.Throws<ContractAuditNotFoundException>(() => moved.One(Payments, "git:payment-api.yaml"));
+        Assert.Equal(["git:payment-api.yaml"], OwnedAuditLists.Overview(own, Payments, [], []).Contracts.Select(summary => summary.Key));
+        Assert.Equal("git:payment-api.yaml", OwnedAuditLists.One(own, Payments, "git:payment-api.yaml").Key());
+        Assert.Empty(OwnedAuditLists.Overview(moved, Payments, [], []).Contracts);
+        Assert.Throws<ContractAuditNotFoundException>(() => OwnedAuditLists.One(moved, Payments, "git:payment-api.yaml"));
     }
 
     // §11 Isolation: a saved git audit is checked against the repository it was read from, never against the one the team
@@ -89,8 +89,8 @@ public sealed class AuditContractUseCaseTests
 
         foreach (var owned in new[] { ownsBoth, ownsOnlyTheDeclared, neverRead })
         {
-            Assert.Empty(owned.Overview(Payments, [], []).Contracts);
-            Assert.Throws<ContractAuditNotFoundException>(() => owned.One(Payments, "git:payment-api.yaml"));
+            Assert.Empty(OwnedAuditLists.Overview(owned, Payments, [], []).Contracts);
+            Assert.Throws<ContractAuditNotFoundException>(() => OwnedAuditLists.One(owned, Payments, "git:payment-api.yaml"));
         }
     }
 
@@ -101,10 +101,10 @@ public sealed class AuditContractUseCaseTests
         return new KeptAudits([new ContractAudited(audit, DateTimeOffset.UnixEpoch)], repository);
     }
 
-    private static OwnedAudits Owned(IContractAuditsGateway audits, params TeamBinding[] bindings)
+    private static OwnedAuditSourceReader Owned(IContractAuditsGateway audits, params TeamBinding[] bindings)
     {
         var declared = new TeamSetup(new ContractSource(PaymentRepository, new ContractFilePattern("**/*.yaml")), new DeliveryPlan(DeliveryChannel.Zip, null));
-        return new OwnedAudits(
+        return new OwnedAuditSourceReader(
             audits,
             new OwnedApis(new MicrocksWith(), new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings(bindings))), new InMemoryContractReader()),
             new TeamDeclaredRepositories(new TeamSpaceContracts(new Setups(declared))),
