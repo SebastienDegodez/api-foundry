@@ -12,7 +12,8 @@ namespace Foundry.Application.Design;
 /// workflow reads it and as a generation designs from it; the domain gives each step an example, reused from the contract
 /// or designed with the identifiers the earlier steps propagate, or flags it. When at least one example is designed, the
 /// valid ones are written as the API's APIExamples file and submitted, one review item each, technique <c>arazzo</c>, with
-/// the contract for the checks of E1.10. Answers what each step was given.
+/// the contract for the checks of E1.10. Answers nothing: <see cref="ReadArazzoExamplesUseCase"/> answers what each step
+/// was given, from the same inputs.
 /// </summary>
 public sealed class GenerateArazzoExamplesUseCase
 {
@@ -37,7 +38,7 @@ public sealed class GenerateArazzoExamplesUseCase
         proposal = new ArazzoProposal(apiExamplesWriter, submitProposal);
     }
 
-    public ArazzoExamplesViewModel Generate(GenerateArazzoExamplesCommand command)
+    public void Generate(GenerateArazzoExamplesCommand command)
     {
         rights.RequireChangeOf(command.TeamSpaceId, command.Contract);
         var settings = generationSettings.Of(command.TeamSpaceId);
@@ -50,41 +51,10 @@ public sealed class GenerateArazzoExamplesUseCase
                 .Of(settings.Seed, settings.Examples, ValueLanguage.Of(settings.Language), inputs.Draws)
                 .With(TeamDictionaryDrafts.Dictionaries(settings, inputs.Draws))
                 .With(TeamDictionaryDrafts.Memory(settings, inputs.Draws)));
-        var submitted = !completed.Designed.IsEmpty();
-        if (submitted)
+        if (!completed.Designed.IsEmpty())
         {
             proposal.Submit(command, rest.Api, completed.Designed);
         }
-        return new ArazzoExamplesViewModel(
-            command.Arazzo.Name,
-            submitted,
-            [.. completed.Workflows.Select(View)],
-            written.Workflows.Count - completed.Workflows.Count);
-    }
-
-    private static ArazzoExamplesViewModel.ArazzoWorkflowView View(CompletedWorkflow workflow) =>
-        new(workflow.WorkflowId, [.. workflow.Steps.Select(View)]);
-
-    private static ArazzoExamplesViewModel.ArazzoStepView View(CompletedStep step)
-    {
-        var position = step.Heading.Position;
-        var stepId = step.Heading.Text;
-        return step.Outcome switch
-        {
-            GivenExample given => new ArazzoExamplesViewModel.ArazzoStepView(
-                position,
-                stepId,
-                given.Chosen.Operation.Key.Value,
-                given.Chosen.Example.Name,
-                given.Provenance.Reuse.Code(),
-                [.. given.Provenance.Values.Select(value => new ArazzoExamplesViewModel.PropagatedView(value.Parameter, value.Source.Expression, value.Value()))],
-                string.Empty,
-                string.Empty),
-            FlaggedStep flagged => new ArazzoExamplesViewModel.ArazzoStepView(
-                position, stepId, string.Empty, string.Empty, string.Empty, [], flagged.Flag.Code(), flagged.Detail),
-            // Stryker disable once String : the text of an exception no step outcome can reach, never read by a person
-            _ => throw new InvalidOperationException("Unknown step outcome: " + step.Outcome),
-        };
     }
 
     /// <summary>The gateways that read the document and the contract, and the draws.</summary>
@@ -99,7 +69,7 @@ public sealed class GenerateArazzoExamplesUseCase
             var slug = ApiSlug.Of(api);
             var file = new SubmittedFile(new ExamplesFileName(slug).Path(), Writer.Write(api, designed.Valid()));
             SubmitProposal.Submit(new SubmitProposalCommand(
-                command.ProposalId,
+                command.ProposalId.Value,
                 command.TeamSpaceId,
                 api.Name.Value,
                 api.Version.Value,

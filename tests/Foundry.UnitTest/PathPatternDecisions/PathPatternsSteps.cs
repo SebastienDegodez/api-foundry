@@ -88,11 +88,11 @@ public sealed partial class PathPatternsSteps
 
     [When(@"^Karim confirme le motif « (\S+) »$")]
     public void KarimConfirms(string pattern) =>
-        confirmPathPattern.Handle(new ConfirmPathPatternCommand(PaymentsTeam, pattern, Karim));
+        confirmPathPattern.Handle(new ConfirmPathPatternCommand(PaymentsTeam, new PathPatternId(pattern), Karim));
 
     [When(@"^Karim corrige le motif « (\S+) » en « (\S+) »$")]
     public void KarimCorrects(string pattern, string corrected) =>
-        correctPathPattern.Handle(new CorrectPathPatternCommand(PaymentsTeam, pattern, corrected, Karim));
+        correctPathPattern.Handle(new CorrectPathPatternCommand(PaymentsTeam, new PathPatternId(pattern), corrected, Karim));
 
     [Given(@"^le journal des motifs de payments-team garde déjà (\d+) décisions$")]
     public void TheJournalAlreadyKeeps(int count)

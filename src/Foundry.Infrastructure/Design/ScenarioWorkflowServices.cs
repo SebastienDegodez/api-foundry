@@ -41,6 +41,7 @@ public static class ScenarioWorkflowServices
         services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
         services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton<GenerateArazzoExamplesUseCase>();
+        services.TryAddSingleton<ReadArazzoExamplesUseCase>();
         return services;
     }
 }

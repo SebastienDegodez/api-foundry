@@ -5,7 +5,8 @@ namespace Foundry.Application.Design;
 /// <summary>
 /// The pattern, one of the team space's now, confirmed and journaled with its decider and time (E2.12); refused with
 /// <see cref="PathPatternNotFoundException"/> otherwise, nothing journaled. A pattern already confirmed or corrected is
-/// answered as it is, nothing journaled.
+/// left as it is, nothing journaled. Answers nothing: the caller reads the patterns again with
+/// <see cref="ListPathPatternsUseCase"/>.
 /// </summary>
 public sealed class ConfirmPathPatternUseCase
 {
@@ -16,13 +17,14 @@ public sealed class ConfirmPathPatternUseCase
         recorder = new PathDecisionRecorder(sources, journal, clock);
     }
 
-    public PathPatternListViewModel Handle(ConfirmPathPatternCommand command)
+    public void Handle(ConfirmPathPatternCommand command)
     {
         var now = recorder.Now(command.TeamSpaceId);
-        var listed = PathDecisionRecorder.Listed(now, command.Pattern);
+        var listed = PathDecisionRecorder.Listed(now, command.Pattern.Text);
         var confirmation = PathDecisions.Confirmation(listed.Pattern, listed.Status);
-        return confirmation is null
-            ? now
-            : recorder.Record(command.TeamSpaceId, now, confirmation, command.Decider);
+        if (confirmation is not null)
+        {
+            recorder.Record(command.TeamSpaceId, now, confirmation, command.Decider);
+        }
     }
 }

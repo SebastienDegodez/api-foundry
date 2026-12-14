@@ -209,7 +209,7 @@ public sealed class ProposedContractsSteps
         traffic.Append(team, session.Received(traffic.GetUtcNow()));
         foreach (var path in operations.Select(operation => operation[(operation.IndexOf(' ', StringComparison.Ordinal) + 1)..]).Distinct())
         {
-            foundry.Confirm.Handle(new ConfirmPathPatternCommand(team, path, InesDecides));
+            foundry.Confirm.Handle(new ConfirmPathPatternCommand(team, new PathPatternId(path), InesDecides));
         }
     }
 

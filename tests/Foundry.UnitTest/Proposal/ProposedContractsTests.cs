@@ -136,7 +136,7 @@ public sealed class ProposedContractsTests
 
     private void Receive(Call call) => traffic.Export(Payments, Flow, [call]);
 
-    private void Confirm(string path) => design.Confirm.Handle(new ConfirmPathPatternCommand(Payments, path, InesConfirms));
+    private void Confirm(string path) => design.Confirm.Handle(new ConfirmPathPatternCommand(Payments, new PathPatternId(path), InesConfirms));
 
     private TrafficContractPreview Preview() =>
         new PreviewTrafficContractUseCase(design.Consolidate, checks, proposedContracts, clock).Preview(new PreviewTrafficContractQuery(Payments, Flow));

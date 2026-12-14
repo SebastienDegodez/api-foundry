@@ -128,7 +128,7 @@ public sealed class ContractFromTrafficSteps
         traffic.Export(OrdersTeam, service, [Read(first), Read(second), Read(third)]);
 
     [Given(@"^Karim qui confirme le motif « (\S+) »$")]
-    public void KarimConfirms(string pattern) => confirm.Handle(new ConfirmPathPatternCommand(OrdersTeam, pattern, Karim));
+    public void KarimConfirms(string pattern) => confirm.Handle(new ConfirmPathPatternCommand(OrdersTeam, new PathPatternId(pattern), Karim));
 
     [Given(@"^Karim qui confirme les motifs « (\S+) » et « (\S+) »$")]
     public void KarimConfirmsBoth(string first, string second)

@@ -4,6 +4,7 @@ using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -26,15 +27,18 @@ internal static class DivergenceEndpoints
             list.Handle(new ListFieldDivergencesQuery(caller.Of(context))));
         divergences.MapGet("/follow-ups", (HttpContext context, CallerTeamSpace caller, ListDivergenceFollowUpsUseCase followUps) =>
             FollowUpsView.Of(followUps.Handle(new ListDivergenceFollowUpsQuery(caller.Of(context)))));
-        divergences.MapPost("/decisions", (DivergenceDecisionRequest? request, HttpContext context, CallerTeamSpace caller, DecideDivergenceUseCase decide) =>
+        divergences.MapPost("/decisions", (DivergenceDecisionRequest? request, HttpContext context, CallerTeamSpace caller, DecideDivergenceUseCase decide,
+            ListDivergenceFollowUpsUseCase followUps) =>
         {
             var named = request is { ApiName: not null, ApiVersion: not null, Operation: not null, Part: not null, Location: not null, Field: not null, Rule: not null, Choice: not null }
                 ? request
                 : throw new MalformedRequestException("apiName, apiVersion, operation, part, location, field, rule and choice are required");
             var asking = ProposalCaller.Of(context, caller);
-            return FollowUpView.Of(decide.Handle(new DecideDivergenceCommand(asking.TeamSpace,
-                new DivergenceReference(named.ApiName!, named.ApiVersion!, named.Operation!, named.Part!, named.Location!, named.Field!, named.Rule!),
-                named.Choice!, new Decider(asking.Reviewer.Name))));
+            var reference = new DivergenceReference(named.ApiName!, named.ApiVersion!, named.Operation!, named.Part!, named.Location!, named.Field!, named.Rule!);
+            decide.Handle(new DecideDivergenceCommand(asking.TeamSpace, new DivergenceId(reference), named.Choice!, new Decider(asking.Reviewer.Name)));
+            var listed = followUps.Handle(new ListDivergenceFollowUpsQuery(asking.TeamSpace));
+            return FollowUpView.Of(listed.FollowUps.FirstOrDefault(followUp => followUp.Divergence.Equals(reference))
+                ?? throw new DivergenceNotFoundException(reference.Operation));
         });
         divergences.MapGet("/test-proposal", (string? api, string? version, string? operation, HttpContext context, CallerTeamSpace caller, ProposeMicrocksTestUseCase propose) =>
             propose.Handle(new ProposeMicrocksTestQuery(caller.Of(context), Api(api, version), new OperationKey(operation ?? "null"))));

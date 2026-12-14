@@ -19,17 +19,21 @@ internal static class PathPatternEndpoints
         var patterns = api.MapGroup("/traffic/path-patterns");
         patterns.MapGet("", (HttpContext context, CallerTeamSpace caller, ListPathPatternsUseCase list) =>
             PathPatternsView.Of(list.List(caller.Of(context))));
-        patterns.MapPost("/confirmation", (PathPatternRequest? request, HttpContext context, CallerTeamSpace caller, ConfirmPathPatternUseCase confirm) =>
+        patterns.MapPost("/confirmation", (PathPatternRequest? request, HttpContext context, CallerTeamSpace caller, ConfirmPathPatternUseCase confirm,
+            ListPathPatternsUseCase list) =>
         {
             var pattern = request?.Pattern ?? throw new MalformedRequestException("pattern is required");
             var asking = ProposalCaller.Of(context, caller);
-            return PathPatternsView.Of(confirm.Handle(new ConfirmPathPatternCommand(asking.TeamSpace, pattern, new Decider(asking.Reviewer.Name))));
+            confirm.Handle(new ConfirmPathPatternCommand(asking.TeamSpace, new PathPatternId(pattern), new Decider(asking.Reviewer.Name)));
+            return PathPatternsView.Of(list.List(asking.TeamSpace));
         });
-        patterns.MapPost("/correction", (PathPatternRequest? request, HttpContext context, CallerTeamSpace caller, CorrectPathPatternUseCase correct) =>
+        patterns.MapPost("/correction", (PathPatternRequest? request, HttpContext context, CallerTeamSpace caller, CorrectPathPatternUseCase correct,
+            ListPathPatternsUseCase list) =>
         {
             var named = request is { Pattern: not null, Corrected: not null } ? request : throw new MalformedRequestException("pattern and corrected are required");
             var asking = ProposalCaller.Of(context, caller);
-            return PathPatternsView.Of(correct.Handle(new CorrectPathPatternCommand(asking.TeamSpace, named.Pattern!, named.Corrected!.Trim(), new Decider(asking.Reviewer.Name))));
+            correct.Handle(new CorrectPathPatternCommand(asking.TeamSpace, new PathPatternId(named.Pattern!), named.Corrected!.Trim(), new Decider(asking.Reviewer.Name)));
+            return PathPatternsView.Of(list.List(asking.TeamSpace));
         });
         api.MapGet("/traffic/coverage", (HttpContext context, CallerTeamSpace caller, MeasureContractCoverageUseCase measure) =>
             measure.Handle(new MeasureContractCoverageQuery(caller.Of(context))));

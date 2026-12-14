@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// What <see cref="GenerateArazzoExamplesCommand"/> gave each step of an existing Arazzo (E3.8): the document's name,
+/// What <see cref="ReadArazzoExamplesQuery"/> answers for each step of an existing Arazzo (E3.8): the document's name,
 /// whether a proposal of new examples was submitted, each workflow with its steps, and the workflows not read.
 /// </summary>
 public sealed record ArazzoExamplesViewModel(string File, bool Submitted, ValueList<ArazzoExamplesViewModel.ArazzoWorkflowView> Workflows, int UnreadWorkflows)

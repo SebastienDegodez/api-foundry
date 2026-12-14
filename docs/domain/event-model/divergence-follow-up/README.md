@@ -59,10 +59,10 @@ Context: Test design. Trigger: a person picks « The contract is outdated » or 
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `DecideDivergence` (`Foundry.Application.Design`) | `TeamSpaceId`, `Divergence: DivergenceSubject` (`Api: ApiIdentity`, `Operation: OperationKey`, `Key: DivergenceKey` — part, location, field, rule), `Choice: contract-outdated \| implementation-suspect \| rule-ignored`, `Decider` |
+| Trigger | Command | `DecideDivergence` (`Foundry.Application.Design`) | `TeamSpaceId`, `Divergence: DivergenceId` (the listed `DivergenceReference`, read as a `DivergenceSubject`: `Api: ApiIdentity`, `Operation: OperationKey`, `Key: DivergenceKey` — part, location, field, rule), `Choice: contract-outdated \| implementation-suspect \| rule-ignored`, `Decider` |
 | Reads | Query | `FieldDivergenceLists` (through `IFieldDivergenceSources`, with the settings and the journal) | the divergence must be one the team space sees now |
 | State change | Domain Event | `DivergenceDecided` | `Verdict: DivergenceVerdict` (`Subject`, `Choice`), `Stamp: DivergenceStamp` (`Decider`, `DecidedAt`) |
-| Outcome | Read Model | `FollowUpView` | the follow-up of that divergence once decided (below) |
+| Outcome | Read Model | `FollowUpView`, read again through `ListDivergenceFollowUps` | the follow-up of that divergence once decided (below); the command answers nothing |
 
 Rules (E2.10, principle 1, §11 Isolation, §11 Audit):
 

@@ -509,13 +509,13 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         decided = null;
         var (part, location, name) = Parsed(place);
         var rule = Rule(location, part).Identifier();
+        var reference = new DivergenceReference(OrderApi.Name.Value, OrderApi.Version.Value, operation.Trim(), part, location, name, rule);
         try
         {
-            decided = decide.Handle(new DecideDivergenceCommand(
-                teamSpaceId,
-                new DivergenceReference(OrderApi.Name.Value, OrderApi.Version.Value, operation.Trim(), part, location, name, rule),
-                choice,
-                decider));
+            decide.Handle(new DecideDivergenceCommand(teamSpaceId, new DivergenceId(reference), choice, decider));
+            decided = followUps.Handle(new ListDivergenceFollowUpsQuery(teamSpaceId)).FollowUps
+                .FirstOrDefault(followUp => followUp.Divergence.Equals(reference))
+                ?? throw new DivergenceNotFoundException(reference.Operation);
         }
         catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
         {
