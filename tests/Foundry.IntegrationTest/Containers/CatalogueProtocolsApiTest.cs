@@ -121,14 +121,13 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
             var noForge = new ForgeRoutes(new Dictionary<Forge, IRepositoryContractsGateway>(), new Dictionary<Forge, IPullRequestForgeGateway>());
             await new ProjectCatalogueUseCase(
                 ownership,
-                new RestApiIndicators(
-                    new ContractGovernanceAudits(audits),
-                    new ProposedVersionSourcesReader(
-                        noForge,
-                        new ContractGovernanceVersions(new ContractIdentities(shapes)),
-                        new TestDesignImportedContracts(new ImportedContractTextsOfDesign(contracts)),
-                        new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
-                    new NoTrafficCounted()),
+                new ProposedVersionSourcesReader(
+noForge,
+new ContractGovernanceVersions(new ContractIdentities(shapes)),
+new TestDesignImportedContracts(new ImportedContractTextsOfDesign(contracts)),
+new ContractGovernanceCompatibility(new ContractCompatibilities(shapes)),
+new ContractGovernanceAudits(audits),
+new NoTrafficCounted()),
                 store, clock, new NoProposedApis())
                 .HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
             return (await new ReadCatalogueUseCase(store, new StalenessThreshold(TimeSpan.FromDays(7)), clock)

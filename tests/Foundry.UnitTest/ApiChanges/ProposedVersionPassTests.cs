@@ -46,16 +46,15 @@ public sealed class ProposedVersionPassTests
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
-            new RestApiIndicators(
-                new ContractGovernanceAudits(new ImportedContractAudits(
+            new ProposedVersionSourcesReader(
+sources,
+new ContractGovernanceVersions(new ContractIdentities(shapes)),
+new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
+new CountedCompatibility(new ContractGovernanceCompatibility(new ContractCompatibilities(shapes)), sources),
+new ContractGovernanceAudits(new ImportedContractAudits(
                     new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                         new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)))),
-                new ProposedVersionSourcesReader(
-                    sources,
-                    new ContractGovernanceVersions(new ContractIdentities(shapes)),
-                    new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
-                    new CountedCompatibility(new ContractGovernanceCompatibility(new ContractCompatibilities(shapes)), sources)),
-                sources),
+sources),
             sources,
             clock,
             NoProposedApis.Instance);

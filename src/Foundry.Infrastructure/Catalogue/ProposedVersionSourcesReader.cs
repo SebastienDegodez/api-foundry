@@ -1,5 +1,6 @@
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
+using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -14,7 +15,9 @@ internal sealed class ProposedVersionSourcesReader(
     IRepositoryPullRequestsGateway pullRequests,
     IContractVersions versions,
     IImportedContracts imported,
-    IContractCompatibility compatibility) : IProposedVersionSources
+    IContractCompatibility compatibility,
+    ICatalogueAudits audits,
+    ITrafficDivergencesGateway divergences) : IProposedVersionSources
 {
     // The reads answer in the thread of the caller: the read underneath is that of a synchronous published or downstream
     // port, which the adapter never awaits (an adapter never blocks on a task).
@@ -36,4 +39,10 @@ internal sealed class ProposedVersionSourcesReader(
 
     public ValueTask<CatalogueCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken) =>
         compatibility.ClassifyAsync(current, proposed, cancellationToken);
+
+    public ValueTask<CatalogueAuditSummary> AuditOfAsync(ApiIdentity api, ApiOwner owner, string? auditedPrint, CancellationToken cancellationToken) =>
+        audits.AuditOfAsync(api, owner, auditedPrint, cancellationToken);
+
+    public ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
+        divergences.CountedUntilAsync(pass, cancellationToken);
 }

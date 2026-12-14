@@ -97,7 +97,6 @@ internal static class UseCaseKnownGaps
     /// <summary>The application classes that hold a port without being a use case, a handler or a published implementation (a type name), measured.</summary>
     public static readonly string[] ClassesHoldingAPort =
     [
-        "Foundry.Application.Catalogue.RestApiIndicators",
         "Foundry.Application.Proposal.CorrectionPreviews",
     ];
 
