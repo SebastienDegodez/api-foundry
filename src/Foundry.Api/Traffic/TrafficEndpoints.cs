@@ -27,8 +27,8 @@ internal static class TrafficEndpoints
         var traffic = api.MapGroup("/traffic");
         traffic.MapGet("", async (HttpContext context, CallerTeamSpace caller, SummarizeTrafficReceptionUseCase summarize, CancellationToken cancellation) =>
             TrafficView.Of(await summarize.SummarizeAsync(caller.Of(context), cancellation), endpoint));
-        traffic.MapGet("/exchanges", (HttpContext context, CallerTeamSpace caller, ListObservedExchangesUseCase exchanges) =>
-            exchanges.List(caller.Of(context)));
+        traffic.MapGet("/exchanges", async (HttpContext context, CallerTeamSpace caller, ListObservedExchangesUseCase exchanges, CancellationToken cancellation) =>
+            await exchanges.ListAsync(caller.Of(context), cancellation));
         traffic.MapGet("/bindings", (HttpContext context, CallerTeamSpace caller, BindTrafficFlowsUseCase bind) =>
             bind.Bind(caller.Of(context)));
         traffic.MapGet("/candidates", (HttpContext context, CallerTeamSpace caller, ListTrafficCandidatesUseCase candidates) =>

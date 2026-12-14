@@ -108,9 +108,9 @@ public sealed class ReceptionWithoutHindranceSteps
     }
 
     [Then(@"^payments-team voit (-?\d+) échanges identiques « (\S+) (\S+) », statut (-?\d+), corps de réponse « (.*) »$")]
-    public void PaymentsTeamSeesIdenticalExchanges(int count, string method, string path, int status, string body)
+    public async Task PaymentsTeamSeesIdenticalExchanges(int count, string method, string path, int status, string body)
     {
-        var exchanges = ExchangesOf(PaymentsTeam);
+        var exchanges = await ExchangesOf(PaymentsTeam);
         Assert.Equal(count, exchanges.Count);
         var exchange = exchanges[0];
         Assert.All(exchanges, other => Assert.Equivalent(exchange, other, strict: true));
@@ -157,10 +157,16 @@ public sealed class ReceptionWithoutHindranceSteps
     public void TheQueueHoldsNoSpan() => Assert.True(Queue.All().IsNone, Queue.All().ToString());
 
     [Then(@"payments-team ne voit aucun échange reçu")]
-    public void PaymentsTeamSeesNoExchange() => Assert.Empty(ExchangesOf(PaymentsTeam));
+    public async Task PaymentsTeamSeesNoExchange()
+    {
+        Assert.Empty(await ExchangesOf(PaymentsTeam));
+    }
 
     [Then(@"^(\S+) voit (-?\d+) échanges reçus$")]
-    public void TeamSeesExchanges(string team, int count) => Assert.Equal(count, ExchangesOf(new TeamSpaceId(team)).Count);
+    public async Task TeamSeesExchanges(string team, int count)
+    {
+        Assert.Equal(count, (await ExchangesOf(new TeamSpaceId(team))).Count);
+    }
 
     [Then(@"le récepteur de payments-team se montre coupé")]
     public async Task TheListenerShowsItSwitchedOff()
@@ -181,7 +187,8 @@ public sealed class ReceptionWithoutHindranceSteps
 
     private IngestTracesUseCase Ingest() => ingestTraces ?? throw new InvalidOperationException("No reception queue");
 
-    private IReadOnlyList<ObservedExchange> ExchangesOf(TeamSpaceId teamSpaceId) => listObservedExchanges.List(teamSpaceId);
+    private Task<IReadOnlyList<ObservedExchange>> ExchangesOf(TeamSpaceId teamSpaceId) =>
+        listObservedExchanges.ListAsync(teamSpaceId, TestContext.Current.CancellationToken);
 
     private static List<Span> EclairReads(int reads) =>
         [.. Enumerable.Range(0, reads).Select(_ => ObservedSpans.HttpServer("GET /pastry/Eclair", 200,
