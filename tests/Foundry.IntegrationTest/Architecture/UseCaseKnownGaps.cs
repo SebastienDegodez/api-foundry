@@ -102,7 +102,6 @@ internal static class UseCaseKnownGaps
     public static readonly string[] BlockingOnATask =
     [
         "Foundry.Infrastructure.Ai.OpenAiCompatibleEngine",
-        "Foundry.Infrastructure.Proposal.FileProposalStore",
         "Foundry.Infrastructure.TeamContext.DeclarationFiles",
     ];
 

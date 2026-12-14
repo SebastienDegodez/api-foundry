@@ -194,8 +194,7 @@ public static class ProposalServices
             provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<ITeamAcceptanceRules>()));
         services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton(provider => new SubmitProposalUseCase(
-            provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().Handle,
-            provider.GetRequiredService<AcceptAutomaticallyUseCase>().HandleAsync, ISubmissionLog.Silent));
+            provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().HandleAsync, ISubmissionLog.Silent));
         services.TryAddSingleton(_ => AlgorithmCatalog.Of([]));
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IAiChoices, TeamAiChoices>();

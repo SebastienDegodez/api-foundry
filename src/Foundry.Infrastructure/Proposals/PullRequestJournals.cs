@@ -14,11 +14,14 @@ internal sealed class PullRequestJournals(IDecisionJournalGateway journal, IDeli
 {
     public DateTimeOffset Now() => clock.Now();
 
-    public void Record(TeamSpaceId teamSpaceId, ProposalItemDecided decided) => journal.Record(teamSpaceId, decided);
+    public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken) =>
+        journal.RecordAsync(teamSpaceId, decided, cancellationToken);
 
-    public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => journal.Decisions(teamSpaceId);
+    public ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        journal.DecisionsAsync(teamSpaceId, cancellationToken);
 
     public ExampleStatuses StatusesOf(ProposedFiles files) => statuses.Of(files);
 
-    public void Deliver(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened) => deliveries.Record(teamSpaceId, opened);
+    public ValueTask DeliverAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken) =>
+        deliveries.RecordAsync(teamSpaceId, opened, cancellationToken);
 }

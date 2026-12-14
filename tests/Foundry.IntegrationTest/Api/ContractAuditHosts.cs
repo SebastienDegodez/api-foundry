@@ -106,8 +106,7 @@ public sealed class ContractAuditHost : TeamSpaceHost
     private sealed class OpeningForge : IPullRequestForgeGateway
     {
         public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Open(delivery));
+            ValueTask.FromResult(new OpenedPullRequest(new Uri(PullRequest), delivery.Branches.Head));
 
-        public OpenedPullRequest Open(PullRequestDelivery delivery) => new(new Uri(PullRequest), delivery.Branches.Head);
     }
 }

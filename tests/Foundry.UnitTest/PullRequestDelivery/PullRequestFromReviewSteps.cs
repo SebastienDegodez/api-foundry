@@ -56,10 +56,10 @@ public sealed class PullRequestFromReviewSteps
     [Given(@"^the proposal of Claims API 0.9 holds 6 examples Lina accepted$")]
     public async Task SixExamplesLinaAccepted()
     {
-        new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Proposal.Value, ClaimsQa, "Claims API", "0.9",
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Proposal.Value, ClaimsQa, "Claims API", "0.9",
             "claims-api-0.9",
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\n")],
-            [.. SixExamples], [], [], [], null));
+            [.. SixExamples], [], [], [], null), TestContext.Current.CancellationToken);
         AcceptItemUseCase accept = new(proposals, proposals, journal, clock);
         foreach (var example in SixExamples)
         {
@@ -68,8 +68,8 @@ public sealed class PullRequestFromReviewSteps
     }
 
     [Given(@"^Lina reviewed the pull request title ""([^""]+)"" and description ""([^""]+)""$")]
-    public void LinaReviewedTheText(string title, string body) =>
-        new EditPullRequestDescriptionUseCase(proposals, proposals).Handle(new EditPullRequestDescriptionCommand(Proposal, ClaimsQa, title, body));
+    public async Task LinaReviewedTheText(string title, string body) =>
+        await new EditPullRequestDescriptionUseCase(proposals, proposals).HandleAsync(new EditPullRequestDescriptionCommand(Proposal, ClaimsQa, title, body), TestContext.Current.CancellationToken);
 
     [Given(@"^the check ""([^""]+)"" fails on ""([^""]+)""$")]
     public void TheCheckFails(string check, string path) =>

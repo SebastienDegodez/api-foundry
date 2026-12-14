@@ -13,18 +13,7 @@ namespace Foundry.Infrastructure.Proposals;
 internal sealed class MergeSourcesReader(ITeamAcceptanceRules rules, IDeliverySources deliveries, ITeamRepositoryReads reads,
     IRepositoryOwners owners) : IMergeSources
 {
-    public bool AllowsMerge(TeamSpaceId teamSpace) => rules.Of(teamSpace).AllowsMerge();
-
-    public ApiOwner OwnerOf(RepositoryName repository) => owners.OwnerOf(repository);
-
-    public bool Reaches(TeamSpaceId teamSpace, RepositoryName repository) =>
-        reads.SettingsOf(teamSpace).Reaches(repository, () => reads.BoundTo(teamSpace));
-
     public IRejectionFilter Filter => deliveries.Filter;
-
-    public IDeliveryChecks Checks => deliveries.Checks;
-
-    public IPullRequestWriter Writer(TeamSpaceId teamSpace) => deliveries.Writer(teamSpace);
 
     public async ValueTask<bool> AllowsMergeAsync(TeamSpaceId teamSpace, CancellationToken cancellationToken) =>
         (await rules.OfAsync(teamSpace, cancellationToken)).AllowsMerge();

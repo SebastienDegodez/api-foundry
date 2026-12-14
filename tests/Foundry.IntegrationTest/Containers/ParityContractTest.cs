@@ -42,7 +42,7 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure) : IC
         host.StartServer();
         foreach (var proposal in SeededProposals)
         {
-            Proposals.Seed(host.Services, proposal, Proposals.TeamSpace);
+            await Proposals.Seed(host.Services, proposal, Proposals.TeamSpace);
         }
 
         await Proposals.AcceptBoth(host.Services, "parity-approval");

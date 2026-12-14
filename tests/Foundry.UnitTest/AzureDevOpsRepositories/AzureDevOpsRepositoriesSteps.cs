@@ -128,8 +128,8 @@ public sealed class AzureDevOpsRepositoriesSteps
     public async Task AReviewedProposalWithGreenChecks() => await SubmitAndReview("apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\n");
 
     [Given("^la description de PR relue pour Azure DevOps « ([^»]+) » avec le texte « ([^»]+) »$")]
-    public void TheReviewedDescription(string title, string body) =>
-        editDescription.Handle(new EditPullRequestDescriptionCommand(Proposal, Payments, title, body));
+    public async Task TheReviewedDescription(string title, string body) =>
+        await editDescription.HandleAsync(new EditPullRequestDescriptionCommand(Proposal, Payments, title, body), TestContext.Current.CancellationToken);
 
     [When("^Karim (?:ouvre|tente d'ouvrir) la PR Azure DevOps sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
     public async Task KarimOpensThePullRequest(string @base, string repository)
@@ -234,8 +234,8 @@ public sealed class AzureDevOpsRepositoriesSteps
 
     private async Task SubmitAndReview(string examples)
     {
-        submitProposal.Handle(new SubmitProposalCommand(Proposal.Value, Payments, "Order API", "1.3", "order-api-1.3",
-            [new SubmittedFile(ExamplesFile, examples)], [Nominal], [], [], [], OrderContract));
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Proposal.Value, Payments, "Order API", "1.3", "order-api-1.3",
+            [new SubmittedFile(ExamplesFile, examples)], [Nominal], [], [], [], OrderContract), TestContext.Current.CancellationToken);
         await acceptItem.HandleAsync(new AcceptItemCommand(Proposal, Payments, new ReviewItemKey(Nominal.Operation, new ItemName(Nominal.ItemName)),
             new Reviewer("Karim")), TestContext.Current.CancellationToken);
     }

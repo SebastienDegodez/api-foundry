@@ -10,32 +10,23 @@ public sealed class InMemoryAutomaticMerges : IAutomaticMerges
 {
     private readonly ConcurrentDictionary<(TeamSpaceId TeamSpace, ProposalId Proposal), AutomaticMerge> merges = new();
 
-    public void Save(AutomaticMerge merge)
-    {
-        ArgumentNullException.ThrowIfNull(merge);
-        merges[(merge.TeamSpaceId(), merge.ProposalId())] = merge;
-    }
-
-    public AutomaticMerge? Find(ProposalId proposal, TeamSpaceId teamSpace) => merges.GetValueOrDefault((teamSpace, proposal));
-
-    public IReadOnlyList<AutomaticMerge> Awaiting() => [.. merges.Values.Where(merge => merge.IsAwaiting())];
-
     public ValueTask SaveAsync(AutomaticMerge merge, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(merge);
         cancellationToken.ThrowIfCancellationRequested();
-        Save(merge);
+        merges[(merge.TeamSpaceId(), merge.ProposalId())] = merge;
         return ValueTask.CompletedTask;
     }
 
     public ValueTask<AutomaticMerge?> FindAsync(ProposalId proposal, TeamSpaceId teamSpace, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return ValueTask.FromResult(Find(proposal, teamSpace));
+        return ValueTask.FromResult(merges.GetValueOrDefault((teamSpace, proposal)));
     }
 
     public ValueTask<IReadOnlyList<AutomaticMerge>> AwaitingAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return ValueTask.FromResult(Awaiting());
+        return ValueTask.FromResult<IReadOnlyList<AutomaticMerge>>([.. merges.Values.Where(merge => merge.IsAwaiting())]);
     }
 }

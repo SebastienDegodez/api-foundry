@@ -230,9 +230,8 @@ public sealed class TeamFolderEditingSteps
     private sealed class French : IPullRequestLanguagesGateway
     {
         public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Of(teamSpaceId));
+            ValueTask.FromResult(Language.French);
 
-        public Language Of(TeamSpaceId teamSpaceId) => Language.French;
     }
 
     private sealed class Wording : ITeamFolderWording

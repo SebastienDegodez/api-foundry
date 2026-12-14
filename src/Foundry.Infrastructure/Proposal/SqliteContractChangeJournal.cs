@@ -30,28 +30,12 @@ public sealed class SqliteContractChangeJournal : IContractChangeJournalGateway
     private const string InsertQuery = "INSERT INTO contract_changes (team_space, line) VALUES (@team, @line)";
     private const string DeliveriesQuery = "SELECT line FROM contract_changes WHERE team_space = @team ORDER BY position";
 
-    public void Record(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(delivered);
-        using var connection = database.Open();
-        connection.Execute(InsertQuery, new { team = teamSpaceId.Value, line = LineOf(delivered) });
-    }
-
     public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(delivered);
         await using var connection = await database.OpenAsync(cancellationToken);
         await SqliteStateDatabase.ExecuteAsync(connection, InsertQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@line", LineOf(delivered)));
-    }
-
-    public IReadOnlyList<ContractChangeDelivered> Deliveries(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        using var connection = database.Open();
-        return [.. connection.Query<string>(DeliveriesQuery, new { team = teamSpaceId.Value })
-            .Select(Delivered).OfType<ContractChangeDelivered>()];
     }
 
     public async ValueTask<IReadOnlyList<ContractChangeDelivered>> DeliveriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)

@@ -9,11 +9,8 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public interface IAutomaticMerges
 {
-    void Save(AutomaticMerge merge);
 
-    AutomaticMerge? Find(ProposalId proposal, TeamSpaceId teamSpace);
 
-    IReadOnlyList<AutomaticMerge> Awaiting();
 
     /// <summary>The async twin of <see cref="Save"/>.</summary>
     ValueTask SaveAsync(AutomaticMerge merge, CancellationToken cancellationToken);

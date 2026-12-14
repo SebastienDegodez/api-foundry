@@ -15,7 +15,7 @@ public sealed class ZipArchiveWriter : IArchiveWriterGateway
 {
     private static readonly DateTimeOffset EntryTime = new(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    public byte[] Pack(ProposedFiles files)
+    private static byte[] Packed(ProposedFiles files)
     {
         ArgumentNullException.ThrowIfNull(files);
         var entries = files.ToList();
@@ -29,7 +29,7 @@ public sealed class ZipArchiveWriter : IArchiveWriterGateway
         return archive.ToArray();
     }
 
-    public ValueTask<byte[]> PackAsync(ProposedFiles files, CancellationToken cancellationToken) => ValueTask.FromResult(Pack(files));
+    public ValueTask<byte[]> PackAsync(ProposedFiles files, CancellationToken cancellationToken) => ValueTask.FromResult(Packed(files));
 
     private static void Add(ZipArchive zip, ProposedFile file)
     {

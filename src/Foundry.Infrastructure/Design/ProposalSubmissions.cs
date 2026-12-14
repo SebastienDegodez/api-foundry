@@ -9,7 +9,5 @@ namespace Foundry.Infrastructure.Design;
 /// </summary>
 public sealed class ProposalSubmissions(SubmitProposalUseCase submit) : IProposalSubmissions
 {
-    public void Submit(SubmitProposalCommand command) => submit.Handle(command);
-
     public Task SubmitAsync(SubmitProposalCommand command, CancellationToken cancellationToken) => submit.HandleAsync(command, cancellationToken);
 }

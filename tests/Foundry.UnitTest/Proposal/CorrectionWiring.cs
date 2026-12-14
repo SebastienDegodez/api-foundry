@@ -99,9 +99,7 @@ internal sealed class CorrectionWiring
     private sealed class EnglishLanguages : IPullRequestLanguagesGateway
     {
         public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Of(teamSpaceId));
-
-        public Language Of(TeamSpaceId teamSpaceId) => Language.English;
+            ValueTask.FromResult(Language.English);
     }
 
     private sealed class PlainWording : IContractCorrectionWording

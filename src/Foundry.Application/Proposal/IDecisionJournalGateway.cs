@@ -9,11 +9,7 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public interface IDecisionJournalGateway
 {
-    /// <summary>Keeps this decision in the team space's journal.</summary>
-    void Record(TeamSpaceId teamSpaceId, ProposalItemDecided decided);
 
-    /// <summary>The decisions the team space's journal holds, in the order they were kept.</summary>
-    IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId);
 
     /// <summary>The asynchronous form of <see cref="Record"/>.</summary>
     ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken);

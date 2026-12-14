@@ -49,20 +49,6 @@ public sealed class SqliteProposedContractStore : IProposedContractRepository, I
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public ProposedContract? Find(ProposedContractId id, TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(id);
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        if (!FileProposedContractStore.IsDigest(id.Value))
-        {
-            return null;
-        }
-
-        using var connection = database.Open();
-        var contract = Load(connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = teamSpaceId.Value, id = id.Value }));
-        return contract is not null && contract.IsIdentifiedBy(id, teamSpaceId) ? contract : null;
-    }
-
     public async ValueTask<ProposedContract?> FindAsync(ProposedContractId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(id);
@@ -77,24 +63,6 @@ public sealed class SqliteProposedContractStore : IProposedContractRepository, I
             ("@team", teamSpaceId.Value), ("@id", id.Value)).ConfigureAwait(false);
         var contract = Load(documents.SingleOrDefault());
         return contract is not null && contract.IsIdentifiedBy(id, teamSpaceId) ? contract : null;
-    }
-
-    public void Save(ProposedContract contract)
-    {
-        var (stored, document) = Written(contract);
-        using var connection = database.Open();
-        using var transaction = connection.BeginTransaction();
-        var current = connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = stored.TeamSpace, id = stored.Id }, transaction);
-        if (!MayWriteOver(contract, current))
-        {
-            return;
-        }
-
-        SqliteStateDatabase.Write(transaction, WriteQuery(current),
-            ("@team", stored.TeamSpace), ("@id", stored.Id), ("@document", document));
-
-        transaction.Commit();
-        LoadedFrom.AddOrUpdate(contract, Digest(document));
     }
 
     public async ValueTask SaveAsync(ProposedContract contract, CancellationToken cancellationToken)

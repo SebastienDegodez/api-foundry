@@ -45,27 +45,27 @@ public sealed partial class StateStorageSteps
 
     [Given(Prefix + "la correction du contrat (\\S+) livrée par (\\S+) dans la PR ([0-9]+) le " + Date + " à " + Time
         + " et sa mise à jour livrée par (\\S+) dans la PR ([0-9]+) le " + Date + " à " + Time + "$")]
-    public void TheSameContractChanges(string teamSpace, string fileMode, string sqliteMode, string file, string corrector, string correction,
+    public async Task TheSameContractChanges(string teamSpace, string fileMode, string sqliteMode, string file, string corrector, string correction,
         string correctedDate, string correctedTime, string updater, string update, string updatedDate, string updatedTime)
     {
         foreach (var stores in BothModes(teamSpace, fileMode, sqliteMode))
         {
-            stores.ContractChanges.Record(team, Change(ContractChange.Correction, file, correction, corrector, At(correctedDate, correctedTime)));
-            stores.ContractChanges.Record(team, Change(ContractChange.Update, file, update, updater, At(updatedDate, updatedTime)));
+            await stores.ContractChanges.RecordAsync(team, Change(ContractChange.Correction, file, correction, corrector, At(correctedDate, correctedTime)), TestContext.Current.CancellationToken);
+            await stores.ContractChanges.RecordAsync(team, Change(ContractChange.Update, file, update, updater, At(updatedDate, updatedTime)), TestContext.Current.CancellationToken);
         }
     }
 
     [Given(Prefix + "l'exemple ([a-z0-9-]+) de l'opération (\\S+) d'([a-z-]+) ([0-9.]+) relu par (\\S+), livré par la PR ([0-9]+) ouverte le " + Date + " à " + Time
         + " et fusionnée le " + Date + " à " + Time + ", importé dans Microcks à la lecture du " + Date + " à " + Time + "$")]
-    public void TheSameDeliveredExample(string teamSpace, string fileMode, string sqliteMode, string example, string operation, string api, string version,
+    public async Task TheSameDeliveredExample(string teamSpace, string fileMode, string sqliteMode, string example, string operation, string api, string version,
         string reviewer, string number, string openedDate, string openedTime, string mergedDate, string mergedTime, string readDate, string readTime)
     {
         var subject = new ExampleSubject(ApiIdentity.Of(api, version), new ReviewItemKey(new OperationKey(operation), new ItemName(example)));
         foreach (var stores in BothModes(teamSpace, fileMode, sqliteMode))
         {
-            stores.DeliveredExamples.Record(team, Opened(subject, reviewer, number, At(openedDate, openedTime)));
-            stores.DeliveredExamples.Settle(team, new PullRequestSettled(new PullRequestAddress(PullRequestOf(number)),
-                new PullRequestSettlement(PullRequestState.Merged, At(mergedDate, mergedTime))));
+            await stores.DeliveredExamples.RecordAsync(team, Opened(subject, reviewer, number, At(openedDate, openedTime)), TestContext.Current.CancellationToken);
+            await stores.DeliveredExamples.SettleAsync(team, new PullRequestSettled(new PullRequestAddress(PullRequestOf(number)),
+                new PullRequestSettlement(PullRequestState.Merged, At(mergedDate, mergedTime))), TestContext.Current.CancellationToken);
             var readAt = At(readDate, readTime);
             stores.MicrocksReadings.Write(team, new MicrocksReading(readAt,
                 [new ExampleReading(subject, new ExampleInMicrocks(new ImportState(MicrocksImport.Imported, null), new LastTest(TestOutcome.Passed, readAt)))]));

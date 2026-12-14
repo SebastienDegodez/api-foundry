@@ -69,7 +69,7 @@ public sealed class ConfidenceScoreSteps
     [Given(@"^Claire a remplacé « ([^»]+) » de « ([^»]+) » par « ([^»]+) »$")]
     public async Task ClaireCorrected(string path, string example, string value)
     {
-        Submitted();
+        await Submitted();
         await correctItem.HandleAsync(new CorrectItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire"), new Correction(path, value)),
             TestContext.Current.CancellationToken);
     }
@@ -77,7 +77,7 @@ public sealed class ConfidenceScoreSteps
     [When(@"^Claire ouvre la revue$")]
     public async Task ClaireOpensTheReview()
     {
-        Submitted();
+        await Submitted();
         review = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Pastry, Payments), TestContext.Current.CancellationToken);
     }
 
@@ -126,7 +126,7 @@ public sealed class ConfidenceScoreSteps
 
     private static string Plain(decimal? value) => value!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    private void Submitted()
+    private async Task Submitted()
     {
         if (submittedAlready)
         {
@@ -134,9 +134,9 @@ public sealed class ConfidenceScoreSteps
         }
 
         submittedAlready = true;
-        submitProposal.Handle(new SubmitProposalCommand(Pastry.Value, Payments, "API Pastry", "2.0", Pastry.Value,
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Pastry.Value, Payments, "API Pastry", "2.0", Pastry.Value,
             [new SubmittedFile("examples/" + Pastry.Value + ".examples.yaml", "")],
-            [.. proposed.Select(example => new ReviewItemDraft(Operation, example.Key, "boundary-values", null, [.. example.Value], []))]));
+            [.. proposed.Select(example => new ReviewItemDraft(Operation, example.Key, "boundary-values", null, [.. example.Value], []))]), TestContext.Current.CancellationToken);
     }
 
     private ProposalReviewViewModel.Item Item(string example) =>

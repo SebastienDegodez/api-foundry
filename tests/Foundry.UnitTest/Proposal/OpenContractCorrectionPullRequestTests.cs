@@ -68,8 +68,6 @@ public sealed class OpenContractCorrectionPullRequestTests
             throw new InvalidOperationException("journal full");
         }
 
-        public IReadOnlyList<ContractChangeDelivered> Deliveries(TeamSpaceId teamSpaceId) => [];
-
         public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered, CancellationToken cancellationToken)
         {
             Record(teamSpaceId, delivered);

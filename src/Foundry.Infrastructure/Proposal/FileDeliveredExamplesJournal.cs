@@ -35,25 +35,11 @@ public sealed class FileDeliveredExamplesJournal : IDeliveredExamplesJournalGate
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Record(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(opened);
-        journal.Append(teamSpaceId, OpenedBytes(opened));
-    }
-
     public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(opened);
         await journal.AppendAsync(teamSpaceId, OpenedBytes(opened), cancellationToken);
-    }
-
-    public bool Settle(TeamSpaceId teamSpaceId, PullRequestSettled settled)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(settled);
-        return journal.Append(teamSpaceId, SettledBytes(settled), lines => HoldsNone(teamSpaceId, lines, settled));
     }
 
     public async ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken)

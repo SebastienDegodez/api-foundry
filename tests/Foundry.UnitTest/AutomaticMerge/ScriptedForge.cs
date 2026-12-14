@@ -36,10 +36,7 @@ internal sealed class ScriptedForge : IPullRequestForgeGateway, IPullRequestMerg
     public void WhileTheStatusIsRead(Func<Task> happening) => whileRead = happening;
 
     public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Open(delivery));
-
-    public OpenedPullRequest Open(Foundry.Domain.Proposal.PullRequestDelivery delivery) =>
-        new(Address, delivery.Branch(), new PullRequestPin(Number, new MergeCommit(Pushed)));
+        ValueTask.FromResult(new OpenedPullRequest(Address, delivery.Branch(), new PullRequestPin(Number, new MergeCommit(Pushed))));
 
     public async ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken)
     {

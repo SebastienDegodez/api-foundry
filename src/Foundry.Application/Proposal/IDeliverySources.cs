@@ -15,11 +15,8 @@ public interface IDeliverySources
 {
     IRejectionFilter Filter { get; }
 
-    IDeliveryChecks Checks { get; }
 
-    IPullRequestWriter Writer(TeamSpaceId teamSpace);
 
-    PullRequestDescription Describe(DomainProposal proposal, TeamSpaceId teamSpace);
 
     /// <summary>The async twin of <see cref="Writer"/>: the language of the team space is read first, awaited.</summary>
     ValueTask<IPullRequestWriter> WriterAsync(TeamSpaceId teamSpace, CancellationToken cancellationToken);

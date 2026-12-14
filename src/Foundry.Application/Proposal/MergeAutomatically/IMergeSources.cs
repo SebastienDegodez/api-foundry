@@ -13,17 +13,12 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public interface IMergeSources
 {
-    bool AllowsMerge(TeamSpaceId teamSpace);
 
-    ApiOwner OwnerOf(RepositoryName repository);
 
-    bool Reaches(TeamSpaceId teamSpace, RepositoryName repository);
 
     IRejectionFilter Filter { get; }
 
-    IDeliveryChecks Checks { get; }
 
-    IPullRequestWriter Writer(TeamSpaceId teamSpace);
 
     /// <summary>The async twin of <see cref="AllowsMerge"/>.</summary>
     ValueTask<bool> AllowsMergeAsync(TeamSpaceId teamSpace, CancellationToken cancellationToken);

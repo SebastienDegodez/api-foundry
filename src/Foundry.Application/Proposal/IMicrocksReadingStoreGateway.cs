@@ -15,8 +15,6 @@ public interface IMicrocksReadingStoreGateway
     /// <summary>The async twin of <see cref="Write"/>: the same replacement, done without blocking.</summary>
     ValueTask WriteAsync(TeamSpaceId teamSpaceId, MicrocksReading reading, CancellationToken cancellationToken);
 
-    /// <summary>The team space's last reading; none before the first one.</summary>
-    MicrocksReading? Read(TeamSpaceId teamSpaceId);
 
     /// <summary>The async twin of <see cref="Read"/>: the same reading, read without blocking.</summary>
     ValueTask<MicrocksReading?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);

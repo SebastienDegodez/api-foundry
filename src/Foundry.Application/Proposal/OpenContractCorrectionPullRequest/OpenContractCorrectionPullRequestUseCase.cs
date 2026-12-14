@@ -61,7 +61,8 @@ public sealed class OpenContractCorrectionPullRequestUseCase
         var candidate = prepared.Candidate();
         var report = await checks.CheckAsync(candidate, cancellationToken);
         var opened = await forge.OpenAsync(CorrectionPullRequests.Delivery(prepared, candidate, report), cancellationToken);
-        ContractChangeTraces.Trace(journal, command.TeamSpaceId, command.Author, new ChangedContract(ContractChange.Correction, prepared.Path), opened);
+        await ContractChangeTraces.TraceAsync(delivered => journal.RecordAsync(command.TeamSpaceId, delivered, cancellationToken), journal.NotKept,
+            journal.Now(), command.Author, new ChangedContract(ContractChange.Correction, prepared.Path), opened);
         return opened;
     }
 }

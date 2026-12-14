@@ -77,35 +77,6 @@ public sealed class FileMicrocksReadings : IMicrocksReadingStoreGateway
     private static byte[] Document(MicrocksReading reading) =>
         JsonSerializer.SerializeToUtf8Bytes(StoredReading.Of(reading), StoredReadingJson.Default.StoredReading);
 
-    public MicrocksReading? Read(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        var file = FileOf(teamSpaceId);
-        var gate = StoreFiles.InProcess(file);
-        gate.Wait();
-        try
-        {
-            StoreFiles.RefuseLinks(file);
-            if (!File.Exists(file))
-            {
-                return null;
-            }
-
-            try
-            {
-                return Recalled(File.ReadAllBytes(file));
-            }
-            catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
-            {
-                return Ignored(file, unreadable);
-            }
-        }
-        finally
-        {
-            gate.Release();
-        }
-    }
-
     public async ValueTask<MicrocksReading?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
