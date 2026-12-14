@@ -31,7 +31,7 @@ public sealed class FileSetupJournal : ISetupJournalGateway
         this.time = time ?? TimeProvider.System;
     }
 
-    /// <summary>The async twin of <see cref="Record"/>: the same line, appended under the journal's lock without blocking.</summary>
+    /// <summary>The async twin of <see cref="RecordAsync"/>: the same line, appended under the journal's lock without blocking.</summary>
     public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);

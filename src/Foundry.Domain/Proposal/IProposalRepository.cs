@@ -8,12 +8,12 @@ public interface IProposalRepository
 
 
 
-    /// <summary>The asynchronous form of <see cref="Find"/>.</summary>
+    /// <summary>The proposal of this identifier in the team space; none when the team space holds none.</summary>
     ValueTask<Proposal?> FindAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
-    /// <summary>The asynchronous form of <see cref="Save"/>.</summary>
+    /// <summary>Saves the proposal in its team space.</summary>
     ValueTask SaveAsync(Proposal proposal, CancellationToken cancellationToken);
 
-    /// <summary>The asynchronous form of <see cref="AllIn"/>.</summary>
+    /// <summary>Every proposal of the team space.</summary>
     ValueTask<IReadOnlyList<Proposal>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

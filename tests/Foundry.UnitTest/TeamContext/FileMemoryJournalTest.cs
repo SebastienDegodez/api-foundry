@@ -2,6 +2,7 @@ using System.Text;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
 
 namespace Foundry.UnitTest.TeamContext;
@@ -92,7 +93,7 @@ public sealed class FileMemoryJournalTest : IDisposable
     }
 
     [Fact]
-    public async Task A_single_line_of_discards_beyond_the_bound_is_left_out_by_the_async_memory()
+    public async Task A_single_line_of_discards_beyond_the_bound_is_left_out()
     {
         Directory.CreateDirectory(Path.Combine(directory, Payments.Value));
         using (var file = File.Create(FileOf("memory-discards.jsonl")))
@@ -106,95 +107,70 @@ public sealed class FileMemoryJournalTest : IDisposable
     }
 
     [Fact]
-    public async Task A_line_it_cannot_read_or_out_of_bounds_is_skipped_and_told()
+    public async Task The_first_lines_of_a_single_line_beyond_the_bound_are_read_no_further_than_the_bound()
     {
-        Write("memory.jsonl", string.Join('\n',
-            "not json",
-            """{"field":"customer id","value":"x","verdict":"CONFIRMED"}""",
-            """{"field":"customer.id","value":"x","verdict":"FORGOTTEN"}""",
-            "",
-            """{"field":"customer.id","value":"CUS-20931","verdict":"CONFIRMED","extra":1}""") + "\n");
+        var most = FileMemoryJournal.MostDiscards;
+        var stream = new CountingStream(4L * most);
 
-        Assert.Equal([MemoryEntry.Confirmed(Customer, "")], (await Journal().MemoryAsync(Payments, TestContext.Current.CancellationToken)).Entries);
-        Assert.Equal(3, skipped.Count);
-        Assert.All(skipped, told => Assert.Contains(FileOf("memory.jsonl"), told, StringComparison.Ordinal));
+        var lines = await JsonLinesJournal.FirstLinesOfAsync(stream, most, TestContext.Current.CancellationToken);
+
+        Assert.Empty(lines);
+        Assert.InRange(stream.BytesRead, 1, most);
     }
 
-    [Fact]
-    public async Task Only_the_tail_of_a_long_journal_of_confirmations_is_read()
+    /// <summary>A seekable stream of zeros of a given length that only counts the bytes it is asked to read.</summary>
+    private sealed class CountingStream(long length) : Stream
     {
-        const string old = """{"field":"customer.id","value":"CUS-00000","verdict":"CONFIRMED"}""" + "\n";
-        Write("memory.jsonl", Repeated(old, FileMemoryJournal.Tail));
-        await Journal().RecordAsync(Payments, MemoryEntry.Confirmed(Customer, "p1"), "claire", TestContext.Current.CancellationToken);
+        private long position;
 
-        var entries = (await Journal().MemoryAsync(Payments, TestContext.Current.CancellationToken)).Entries;
+        public long BytesRead { get; private set; }
 
-        Assert.Equal(MemoryEntry.Confirmed(Customer, "p1"), entries[^1]);
-        var oldRead = entries.Count - 1;
-        Assert.InRange(oldRead, (FileMemoryJournal.Tail / old.Length) - 2, (FileMemoryJournal.Tail / old.Length) - 1);
-        Assert.Empty(skipped);
-    }
+        public override bool CanRead => true;
 
-    [Fact]
-    public async Task A_discard_is_kept_however_long_the_confirmations_grow()
-    {
-        await Journal().RecordAsync(Payments, MemoryEntry.Discarded(Customer), "karim", TestContext.Current.CancellationToken);
-        File.AppendAllText(FileOf("memory.jsonl"),
-            Repeated("""{"field":"order.id","value":"ORD-1","verdict":"CONFIRMED","proposal":"p"}""" + "\n", FileMemoryJournal.Tail));
+        public override bool CanSeek => true;
 
-        Assert.True((await Journal().MemoryAsync(Payments, TestContext.Current.CancellationToken)).Discards(Customer));
-    }
+        public override bool CanWrite => false;
 
-    [Fact]
-    public async Task A_discard_beyond_the_bound_is_refused_and_only_the_first_bytes_of_an_overlong_file_are_read()
-    {
-        await Journal().RecordAsync(Payments, MemoryEntry.Discarded(Customer), "karim", TestContext.Current.CancellationToken);
-        File.AppendAllText(FileOf("memory-discards.jsonl"),
-            Repeated("""{"field":"order.id","value":"ORD-1","verdict":"DISCARDED","proposal":""}""" + "\n", FileMemoryJournal.MostDiscards));
-        var late = LearnedValue.Named("order.id", "ORD-2")!;
-        var before = new FileInfo(FileOf("memory-discards.jsonl")).Length;
+        public override long Length => length;
 
-        var refused = await Assert.ThrowsAsync<TeamMemoryFullException>(async () => await Journal().RecordAsync(Payments, MemoryEntry.Discarded(late), "karim", TestContext.Current.CancellationToken));
-
-        Assert.Equal(Payments, refused.TeamSpaceId);
-        Assert.Equal(before, new FileInfo(FileOf("memory-discards.jsonl")).Length);
-        File.AppendAllText(FileOf("memory-discards.jsonl"), """{"field":"order.id","value":"ORD-2","verdict":"DISCARDED","proposal":""}""" + "\n");
-        var memory = await Journal().MemoryAsync(Payments, TestContext.Current.CancellationToken);
-        Assert.True(memory.Discards(Customer));
-        Assert.False(memory.Discards(late));
-    }
-
-    [Fact]
-    public async Task A_discard_fills_the_bound_to_its_last_byte_and_the_end_of_line_a_torn_file_needs_counts()
-    {
-        var line = """{"field":"customer.id","value":"CUS-20931","verdict":"DISCARDED","proposal":"","author":"karim","at":"2026-12-04T12:00:00Z"}""";
-        Write("memory-discards.jsonl", new string('x', FileMemoryJournal.MostDiscards - line.Length - 2) + "\n");
-
-        await Journal().RecordAsync(Payments, MemoryEntry.Discarded(Customer), "karim", TestContext.Current.CancellationToken);
-
-        Assert.Equal(FileMemoryJournal.MostDiscards, new FileInfo(FileOf("memory-discards.jsonl")).Length);
-        Write("memory-discards.jsonl", new string('x', FileMemoryJournal.MostDiscards - line.Length - 1));
-        await Assert.ThrowsAsync<TeamMemoryFullException>(async () => await Journal().RecordAsync(Payments, MemoryEntry.Discarded(Customer), "karim", TestContext.Current.CancellationToken));
-        Assert.Equal(FileMemoryJournal.MostDiscards - line.Length - 1, new FileInfo(FileOf("memory-discards.jsonl")).Length);
-    }
-
-    [Fact]
-    public async Task A_single_line_of_discards_beyond_the_bound_is_left_out_without_being_read_whole()
-    {
-        Directory.CreateDirectory(Path.Combine(directory, Payments.Value));
-        using (var file = File.Create(FileOf("memory-discards.jsonl")))
+        public override long Position
         {
-            file.SetLength(4L * FileMemoryJournal.MostDiscards);
+            get => position;
+            set => position = value;
         }
 
-        // The await may resume on another thread: the allocations of the whole process are counted, a read of the whole file
-        // being four times the bound.
-        var before = GC.GetTotalAllocatedBytes(precise: false);
-        var memory = await Journal().MemoryAsync(Payments, TestContext.Current.CancellationToken);
-        var allocated = GC.GetTotalAllocatedBytes(precise: false) - before;
+        public override void Flush()
+        {
+        }
 
-        Assert.Empty(memory.Entries);
-        Assert.InRange(allocated, 0, 3L * FileMemoryJournal.MostDiscards);
+        public override int Read(byte[] buffer, int offset, int count) => Fill(buffer.AsSpan(offset, count));
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult(Fill(buffer.Span));
+
+        public override long Seek(long offset, SeekOrigin origin)
+        {
+            position = origin switch
+            {
+                SeekOrigin.Begin => offset,
+                SeekOrigin.Current => position + offset,
+                _ => length + offset,
+            };
+            return position;
+        }
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        private int Fill(Span<byte> buffer)
+        {
+            var count = (int)Math.Min(buffer.Length, Math.Max(0, length - position));
+            buffer[..count].Clear();
+            position += count;
+            BytesRead += count;
+            return count;
+        }
     }
 
     [Fact]

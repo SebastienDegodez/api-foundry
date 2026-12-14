@@ -14,15 +14,6 @@ public sealed class FileSystemTeamFolderAsyncTest : IDisposable
 {
 
 
-    [Fact]
-    public async Task The_divergence_handling_read_asynchronously_is_the_one_read_synchronously()
-    {
-        Write("divergences:\n  mode: not-a-mode\n");
-        var folder = new FileSystemTeamFolder(directory);
-
-        Assert.Equal(folder.HandlingOf(Payments), await folder.HandlingOfAsync(Payments, TestContext.Current.CancellationToken));
-    }
-
     private static readonly TeamSpaceId Payments = new("payments-team");
 
     private readonly string directory = Directory.CreateTempSubdirectory("team-spaces").FullName;

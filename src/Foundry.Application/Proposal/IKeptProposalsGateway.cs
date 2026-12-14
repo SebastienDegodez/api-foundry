@@ -10,9 +10,9 @@ public interface IKeptProposalsGateway
 {
 
 
-    /// <summary>The asynchronous form of <see cref="TeamSpaces"/>.</summary>
+    /// <summary>The team spaces that hold proposals.</summary>
     ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken);
 
-    /// <summary>The asynchronous form of <see cref="ForgetSubmittedBefore"/>.</summary>
+    /// <summary>Forgets the proposals of the team space first submitted before <paramref name="oldestKept"/>.</summary>
     ValueTask ForgetSubmittedBeforeAsync(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept, CancellationToken cancellationToken);
 }

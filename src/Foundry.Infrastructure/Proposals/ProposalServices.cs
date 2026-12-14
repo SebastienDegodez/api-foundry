@@ -42,7 +42,7 @@ namespace Foundry.Infrastructure.Proposals;
 /// (<c>foundry.github-app.*</c>, <c>foundry.azure-devops.*</c>), Microcks (<c>foundry.microcks.*</c>) and the team bindings
 /// (<c>foundry.*.team-bindings</c>) are read here, a bad setting stopping the start. The proposals, the decision journal and the proposed contracts are kept where
 /// <see cref="StateStorage"/> says, the automatic merges in the replica's memory; the contract changes journal, the path decisions journal and the audits are files (<see cref="StoreServices"/>).
-/// Every adapter not built yet is a <c>Pending…</c> one of <see cref="Pending"/>, which fails closed; each is swapped here when its story lands
+/// Every adapter not built yet is a <c>Pending…</c> one, which fails closed; each is swapped here when its story lands
 /// (the Gherkin reader and the workflow contracts among them).
 /// </summary>
 public static class ProposalServices

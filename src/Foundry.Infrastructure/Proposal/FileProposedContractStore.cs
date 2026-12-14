@@ -18,8 +18,8 @@ namespace Foundry.Infrastructure.Proposal;
 /// decision Q3: a decided contract is a trace of a decision, as the decision journal).
 /// <para>
 /// The document keeps the structure the contract holds, never a value observed in the traffic (NFR-02). Its name is the
-/// id, a SHA-256 in hexadecimal: any other id names no document. A <see cref="Find"/> reads the document and rebuilds a
-/// contract of its own, remembering the digest of what it read. A <see cref="Save"/>, under a lock of that document (a
+/// id, a SHA-256 in hexadecimal: any other id names no document. A <see cref="FindAsync"/> reads the document and rebuilds a
+/// contract of its own, remembering the digest of what it read. A <see cref="SaveAsync"/>, under a lock of that document (a
 /// <see cref="Lock"/> in this process, an exclusive lock file <c>&lt;id&gt;.json.lock</c> for the other replicas), writes a
 /// contract never found only when no document of its id is kept (it never overwrites one), and refuses with
 /// <see cref="ProposalChangedMeanwhileException"/> a found contract whose document changed or disappeared since: two

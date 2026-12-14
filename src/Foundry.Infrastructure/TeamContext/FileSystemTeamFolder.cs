@@ -438,18 +438,8 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
 
     /// <summary>
     /// How the team follows its divergences up (E2.6, E2.10, E2.13): the block <c>divergences</c> of its own
-    /// <c>config.yaml</c> (<see cref="DivergenceSettingsBlock"/>); the defaults without one.
+    /// <c>config.yaml</c> (<see cref="DivergenceSettingsBlock"/>), the file read without blocking; the defaults without one.
     /// </summary>
-    public DivergenceHandling HandlingOf(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
-        return OwnConfiguration(teamSpaceId, file) is { } own
-            ? DivergenceSettingsBlock.Read(TeamYaml.ReadFirstDocument(own))
-            : DivergenceHandling.Standard();
-    }
-
-    /// <summary>The block of its <c>config.yaml</c>, the file read without blocking.</summary>
     public async ValueTask<DivergenceHandling> HandlingOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);

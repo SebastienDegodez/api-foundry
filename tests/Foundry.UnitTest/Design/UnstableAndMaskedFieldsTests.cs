@@ -340,7 +340,7 @@ public sealed class UnstableAndMaskedFieldsTests
             new OperationSpecification(
                 new RequestSpecification(ParameterSpecifications.None(), Object(order)),
                 new ResponseSpecifications([JsonResponse("201", Object(paid))])));
-        return new RestContract(ApiIdentity.Of("Payments API", "1.0"), new ContractPaths(new ContractOperations([read, pay, readOrder]), new UnresolvedReferences([])));
+        return new RestContract(ApiIdentity.Of("Payments API", "1.0"), new ContractPaths(new ContractOperations([read, pay, readOrder]), new UnresolvedReferences()));
     }
 
     private static ResponseSpecification JsonResponse(string status, SchemaSpecification schema) =>

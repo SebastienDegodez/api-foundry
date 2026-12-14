@@ -38,7 +38,7 @@ internal sealed partial class OrderApiRestContract
             ApiIdentity.Of("Order API", "1.3"),
             new ContractPaths(
                 new ContractOperations([.. operations.Select(operation => Operation(operation.Key, operation.Value))]),
-                new UnresolvedReferences([])));
+                new UnresolvedReferences()));
 
     [GeneratedRegex(@"\{([^}]+)}")]
     private static partial Regex PathParameter();

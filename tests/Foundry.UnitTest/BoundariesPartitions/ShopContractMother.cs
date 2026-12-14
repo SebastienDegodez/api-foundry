@@ -45,7 +45,7 @@ internal static class ShopContractMother
                 new ResponseSpecifications([Response(successStatus), Response(errorStatus)])));
         return new RestContract(
             ApiIdentity.Of("Shop API", "1.0"),
-            new ContractPaths(new ContractOperations([operation]), new UnresolvedReferences([])));
+            new ContractPaths(new ContractOperations([operation]), new UnresolvedReferences()));
     }
 
     private static ResponseSpecification Response(string status) =>

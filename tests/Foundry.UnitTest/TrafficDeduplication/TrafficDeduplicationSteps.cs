@@ -137,7 +137,7 @@ public sealed class TrafficDeduplicationSteps
             new OperationSpecification(
                 new RequestSpecification(ParameterSpecifications.None(), order),
                 new ResponseSpecifications([JsonResponse(order, "201"), ContentResponse.Of("400", null)])));
-        return new RestContract(ApiPastry, new ContractPaths(new ContractOperations([read, create]), new UnresolvedReferences([])));
+        return new RestContract(ApiPastry, new ContractPaths(new ContractOperations([read, create]), new UnresolvedReferences()));
     }
 
     private static ResponseSpecification JsonResponse(SchemaSpecification schema, string status) =>

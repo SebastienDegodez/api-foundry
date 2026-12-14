@@ -18,8 +18,8 @@ namespace Foundry.Infrastructure.Proposal;
 /// writes (<see cref="FileProposedContractStore"/>), structure only, never a value of the traffic (NFR-02), so that both
 /// modes read the same.
 /// <para>
-/// As in the file mode, the id is the SHA-256 of the contract's document (any other id names none); a <see cref="Find"/>
-/// rebuilds a contract of its own and remembers the digest of the document it read; a <see cref="Save"/>, in one
+/// As in the file mode, the id is the SHA-256 of the contract's document (any other id names none); a <see cref="FindAsync"/>
+/// rebuilds a contract of its own and remembers the digest of the document it read; a <see cref="SaveAsync"/>, in one
 /// transaction that holds the database's write lock, writes a contract never found only when no row of its id is kept
 /// (never overwriting it), and refuses with <see cref="ProposalChangedMeanwhileException"/> a found contract whose row
 /// changed or disappeared since; a document longer than <see cref="FileProposedContractStore.MaximumDocumentBytes"/> once

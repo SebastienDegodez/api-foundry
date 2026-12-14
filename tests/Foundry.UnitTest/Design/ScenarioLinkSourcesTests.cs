@@ -53,7 +53,7 @@ public sealed class ScenarioLinkSourcesTests
                         Order,
                         new OperationSpecification(new RequestSpecification(ParameterSpecifications.None(), null), new ResponseSpecifications([]))),
                 ]),
-                new UnresolvedReferences([])));
+                new UnresolvedReferences()));
 
     private sealed class Mappings(GherkinMappings mappings) : ITeamMappingsGateway
     {

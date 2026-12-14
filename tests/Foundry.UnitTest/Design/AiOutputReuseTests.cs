@@ -49,7 +49,7 @@ public sealed class AiOutputReuseTests
             new ContractPaths(
                 new ContractOperations(
                     [new ContractOperation(new OperationKey("GET /claims"), new OperationSpecification(new RequestSpecification(ParameterSpecifications.None(), null), new ResponseSpecifications([ContentResponse.Of("204", null)])))]),
-                new UnresolvedReferences([])));
+                new UnresolvedReferences()));
 
         await Generate(noGap, store, new Journal(true));
 

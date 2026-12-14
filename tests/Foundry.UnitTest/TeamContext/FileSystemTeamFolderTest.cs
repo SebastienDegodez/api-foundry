@@ -705,12 +705,7 @@ public sealed class FileSystemTeamFolderTest : IDisposable
             ,
             ("ReceptionOf", _) => async () => await folder.ReceptionOfAsync(null!, TestContext.Current.CancellationToken),
             ("Repositories", _) => async () => await folder.RepositoriesAsync(null!, TestContext.Current.CancellationToken),
-            ("HandlingOf", _) => () =>
-            {
-                _ = folder.HandlingOf(null!);
-                return Task.CompletedTask;
-            }
-            ,
+            ("HandlingOf", _) => async () => await folder.HandlingOfAsync(null!, TestContext.Current.CancellationToken),
             _ => async () => await folder.PrimarySourceAsync(null!, TestContext.Current.CancellationToken),
         };
 
