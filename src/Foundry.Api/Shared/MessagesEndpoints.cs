@@ -12,8 +12,8 @@ internal static class MessagesEndpoints
 {
     private const string UiPrefix = "ui.";
 
-    /// <summary>More placeholders than any label has: each one stands for itself.</summary>
-    private static readonly object[] Placeholders = [.. Enumerable.Range(0, 32).Select(index => "{" + index + "}")];
+    /// <summary>More placeholders than any label has: each one stands for itself (a method, not a field read once).</summary>
+    private static object[] Placeholders() => [.. Enumerable.Range(0, 32).Select(index => "{" + index + "}")];
 
     public static RouteGroupBuilder MapMessages(this RouteGroupBuilder api)
     {
@@ -24,7 +24,8 @@ internal static class MessagesEndpoints
     internal static UiMessages Labels(Language language)
     {
         var bundle = MessageBundle.For(language);
+        var placeholders = Placeholders();
         return new UiMessages(language.Tag, bundle.Keys.Where(key => key.StartsWith(UiPrefix, StringComparison.Ordinal))
-            .ToDictionary(key => key, key => bundle.Text(key, Placeholders), StringComparer.Ordinal));
+            .ToDictionary(key => key, key => bundle.Text(key, placeholders), StringComparer.Ordinal));
     }
 }

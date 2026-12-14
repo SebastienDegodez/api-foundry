@@ -22,9 +22,8 @@ internal sealed record DeliveryVerdictView(bool Deliverable, IReadOnlyList<Deliv
                 messages.Text("finding." + finding.Reason, finding.Path, finding.Detail), Fails(finding)))]))]);
     }
 
-    /// <summary>A reason the core does not know fails its check.</summary>
-    private static bool Fails(CheckIssue issue) =>
-        Enum.GetValues<FindingReason>().Where(reason => reason.Code() == issue.Reason).Select(reason => (bool?)reason.Fails()).FirstOrDefault() ?? true;
+    /// <summary>Whether the finding fails its check: its reason is the code of a <see cref="FindingReason"/>, as the core writes it.</summary>
+    private static bool Fails(CheckIssue issue) => Enum.Parse<FindingReason>(issue.Reason).Fails();
 }
 
 /// <summary>

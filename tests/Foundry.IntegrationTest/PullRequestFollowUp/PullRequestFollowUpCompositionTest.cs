@@ -28,9 +28,8 @@ public sealed class PullRequestFollowUpCompositionTest
     [InlineData("often")]
     public void Refuses_a_value_out_of_range_or_no_duration_at_start_naming_its_setting(string text)
     {
-        using var provider = Container(text, journal: true, forge: true);
-
-        var refused = Assert.Throws<InvalidOperationException>(() => provider.GetServices<IHostedService>().ToList());
+        // Refused as the services are composed, before any of them starts.
+        var refused = Assert.Throws<InvalidOperationException>(() => Container(text, journal: true, forge: true));
 
         Assert.Contains("foundry.proposals.follow-up-interval", refused.Message);
     }

@@ -90,6 +90,70 @@ public sealed class ProposalGenerationApiTest(FoundryHost host) : IClassFixture<
     }
 
     [Fact]
+    public async Task More_than_twenty_feature_files_are_refused_before_any_is_read()
+    {
+        var form = Contract(Encoding.UTF8.GetBytes("openapi: 3.0.3\n"));
+        foreach (var rank in Enumerable.Range(1, 21))
+        {
+            form.Add(new ByteArrayContent([0xC3, 0x28]), "features", $"f{rank}.feature");
+        }
+
+        var (status, refusal) = await Post("/api/proposals/scenarios", form);
+
+        Assert.Equal((HttpStatusCode.RequestEntityTooLarge, "TooManyScenarioFiles"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal(["20"], refusal.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString()));
+    }
+
+    [Fact]
+    public async Task Twenty_feature_files_up_to_four_times_the_bound_in_bytes_are_generated_named_by_their_paths()
+    {
+        var form = new MultipartFormDataContent
+        {
+            { new ByteArrayContent(Claims("claims-api-0.9.yaml")), "contract", "claims-api-0.9.yaml" },
+            { new ByteArrayContent(Claims("features/claims.feature")), "features", "claims.feature" },
+            { new StringContent("features/claims.feature"), "featurePaths" },
+            { new ByteArrayContent(NotText(MostBytes)), "features", "largest.feature" },
+        };
+        foreach (var rank in Enumerable.Range(1, 18))
+        {
+            form.Add(new ByteArrayContent(NotText(2)), "features", $"f{rank}.feature");
+        }
+
+        using var client = host.CreateClient();
+        var request = Proposals.Request(HttpMethod.Post, "/api/proposals/scenarios");
+        request.Content = form;
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        var created = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement;
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var id = created.GetProperty("proposal").GetProperty("proposalId").GetString();
+        Assert.Equal("/api/proposals/" + id, response.Headers.Location?.OriginalString);
+        var links = created.GetProperty("coverage").GetProperty("links").EnumerateArray().ToList();
+        Assert.NotEmpty(links);
+        Assert.All(links, link => Assert.StartsWith("features/claims.feature#", link.GetProperty("scenario").GetString(), StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_feature_file_past_four_times_the_bound_in_bytes_is_refused_before_it_is_read()
+    {
+        var form = Contract(Encoding.UTF8.GetBytes("openapi: 3.0.3\n"));
+        form.Add(new ByteArrayContent(NotText(MostBytes + 1)), "features", "largest.feature");
+
+        var (status, refusal) = await Post("/api/proposals/scenarios", form);
+
+        Assert.Equal((HttpStatusCode.RequestEntityTooLarge, "ScenarioFileTooLong"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal(["largest.feature", "262144"], refusal.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString()));
+    }
+
+    [Fact]
+    public async Task A_generation_from_a_repository_needs_a_form()
+    {
+        var (status, _) = await Post("/api/proposals/repository", new StringContent("{}", Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, status);
+    }
+
+    [Fact]
     public async Task A_generation_from_an_imported_API_needs_Microcks()
     {
         var (status, refusal) = await Post("/api/proposals/microcks", new FormUrlEncodedContent([new("name", "Order API"), new("version", "1.3")]));
@@ -106,6 +170,14 @@ public sealed class ProposalGenerationApiTest(FoundryHost host) : IClassFixture<
         Assert.Equal(HttpStatusCode.NotFound, status);
         Assert.Equal("RepositoryContractNotFound", Proposals.Refusal(refusal));
     }
+
+    /// <summary>Four times the longest feature file, in bytes: the most a generation reads of one file.</summary>
+    private const int MostBytes = 4 * 256 * 1024;
+
+    /// <summary>That many bytes that are no UTF-8 text.</summary>
+    private static byte[] NotText(int length) => Enumerable.Repeat((byte)0xFF, length).ToArray();
+
+    private static byte[] Claims(string path) => File.ReadAllBytes(Containers.SharedInfrastructure.Simulation("reference/claims-api-0.9-scenarios/" + path));
 
     private static MultipartFormDataContent Contract(byte[] content) => new() { { new ByteArrayContent(content), "contract", "order-api-1.3.yaml" } };
 

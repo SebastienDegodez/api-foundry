@@ -38,13 +38,14 @@ internal static class MultipartUpload
     /// A form the host could not read: 413 when the body passed the route's length limit, 400 for any other broken form
     /// (no boundary, too many fields, a field too long).
     /// </summary>
-    public static BadHttpRequestException Unreadable(InvalidDataException unreadable)
-    {
-        ArgumentNullException.ThrowIfNull(unreadable);
-        return unreadable.Message.StartsWith("Multipart body length limit", StringComparison.Ordinal)
-            ? new BadHttpRequestException("the upload is larger than its limit", StatusCodes.Status413PayloadTooLarge, unreadable)
-            : new BadHttpRequestException("the form cannot be read", StatusCodes.Status400BadRequest, unreadable);
-    }
+    public static BadHttpRequestException Unreadable(InvalidDataException unreadable) =>
+        unreadable.Message.StartsWith("Multipart body length limit", StringComparison.Ordinal) ? TooLarge(unreadable) : Broken(unreadable);
+
+    // Stryker disable once String : exception message, answered 413 without its text
+    private static BadHttpRequestException TooLarge(InvalidDataException unreadable) => new("the upload is larger than its limit", StatusCodes.Status413PayloadTooLarge, unreadable);
+
+    // Stryker disable once String : exception message, answered 400 without its text
+    private static BadHttpRequestException Broken(InvalidDataException unreadable) => new("the form cannot be read", StatusCodes.Status400BadRequest, unreadable);
 
     /// <summary>A text field of the form, if sent.</summary>
     public static string? Field(this IFormCollection form, string name) => form.TryGetValue(name, out var value) ? value.ToString() : null;

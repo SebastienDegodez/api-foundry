@@ -1,0 +1,78 @@
+using System.Net;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// What an instance's security settings change for a caller (PRD H12): the page that embeds the element calls from the
+/// origins of <c>FOUNDRY_HOST_ORIGINS</c> only, listed with spaces and empty entries as an operator may write them, and
+/// reads <c>Content-Disposition</c>; the administrators are the group <c>foundry.admin.group</c> names.
+/// </summary>
+public sealed class HostSecurityApiTest(HostSecurityApiTest.SecuredHost host) : IClassFixture<HostSecurityApiTest.SecuredHost>
+{
+    private const string Portal = "https://portal.example.com";
+
+    [Fact]
+    public async Task A_listed_origin_is_allowed_to_call_the_API_from_the_page()
+    {
+        using var client = host.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Options, "/api/proposals/open");
+        request.Headers.Add("Origin", Portal);
+        request.Headers.Add("Access-Control-Request-Method", "POST");
+        request.Headers.Add("Access-Control-Request-Headers", "foundry-team-space");
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal([Portal], response.Headers.GetValues("Access-Control-Allow-Origin"));
+        Assert.Contains("POST", string.Join(',', response.Headers.GetValues("Access-Control-Allow-Methods")), StringComparison.Ordinal);
+        Assert.Contains("foundry-team-space", string.Join(',', response.Headers.GetValues("Access-Control-Allow-Headers")), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task The_page_of_a_listed_origin_reads_the_name_of_a_downloaded_file()
+    {
+        using var client = host.CreateClient();
+        var request = Proposals.Request(HttpMethod.Get, "/api/proposals/open");
+        request.Headers.Add("Origin", Portal);
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal([Portal], response.Headers.GetValues("Access-Control-Allow-Origin"));
+        Assert.Equal(["Content-Disposition"], response.Headers.GetValues("Access-Control-Expose-Headers"));
+    }
+
+    [Fact]
+    public async Task An_origin_not_listed_is_not_allowed()
+    {
+        using var client = host.CreateClient();
+        var request = Proposals.Request(HttpMethod.Get, "/api/proposals/open");
+        request.Headers.Add("Origin", "https://elsewhere.example.com");
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
+    [Fact]
+    public async Task The_administrators_are_the_group_the_instance_names()
+    {
+        using var client = host.CreateClient();
+
+        var (named, _) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Get, "/api/admin/ai-providers", "platform-admins"));
+        var (standard, refusal) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Get, "/api/admin/ai-providers", "foundry-admins"));
+
+        Assert.Equal(HttpStatusCode.OK, named);
+        Assert.Equal((HttpStatusCode.Forbidden, "NotAnAdministrator"), (standard, Proposals.Refusal(refusal)));
+        Assert.False(string.IsNullOrWhiteSpace(refusal.GetProperty("detail").GetString()));
+    }
+
+    /// <summary>An Api host whose page is served from two origins, written with spaces and an empty entry, and whose administrators are platform-admins.</summary>
+    public sealed class SecuredHost : FoundryHost
+    {
+        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
+        {
+            ["FOUNDRY_HOST_ORIGINS"] = " " + Portal + " , ,https://other.example.com",
+            ["foundry.admin.group"] = "platform-admins",
+        };
+    }
+}
