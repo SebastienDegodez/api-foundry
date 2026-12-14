@@ -35,9 +35,9 @@ public sealed class ComparedCalls
         return Compared(contract, matched)
             .Aggregate(ApiTrafficCounts.None(), (counts, comparison) => counts.Plus(comparison.Counts()))
             .Plus(ApiTrafficCounts.Of(matched
-                .Where(pair => pair.Call.Trail.Caller is not null)
+                .Where(pair => pair.Call.Caller is not null)
                 .Select(pair => KeyValuePair.Create<ICountedTraffic, CallCount>(
-                    new CountedCaller(pair.Match.Operation, pair.Call.Trail.Caller!), CallCount.One()))));
+                    new CountedCaller(pair.Match.Operation, pair.Call.Caller!), CallCount.One()))));
     }
 
     /// <summary>The comparison of each operation some call reached, in contract order.</summary>

@@ -67,7 +67,7 @@ public sealed class SpanAttributes : IEquatable<SpanAttributes>
 
     /// <summary>The service its request header <c>Foundry-Caller</c> declares, any case of the name, none when blank or too long (FR-303).</summary>
     internal ServiceName? DeclaredCaller() =>
-        Headers(RequestHeader).Values.GetValueOrDefault(CallerHeader) is { } caller ? Traffic.ServiceName.Read(caller) : null;
+        Headers(RequestHeader).Value(CallerHeader) is { } caller ? Traffic.ServiceName.Read(caller) : null;
 
     internal HttpMessage Request(AttributeNames body) => Message(RequestHeader, body);
 

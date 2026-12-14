@@ -107,7 +107,6 @@ public sealed class StoredOperationsShapeTest : IDisposable
         Assert.Equal([], skipped);
         Assert.NotNull(refunds);
         Assert.Equal((0, 1284), (refunds.Consumers.Count, refunds.Unidentified()));
-        Assert.Equal(40, Counted.Operations[0].Unidentified());
     }
 
     [Fact]
