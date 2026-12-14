@@ -45,7 +45,6 @@ internal sealed class GenerationPipeline
         generate = new GeneratePipelineExamplesUseCase(generation);
         submit = new SubmitProposalUseCase(proposals);
         run = new RunPipelineGenerationUseCase(
-            generation,
             proposals,
             deliveries,
             new ZipArchiveWriter(),
@@ -55,8 +54,8 @@ internal sealed class GenerationPipeline
     public async Task<PipelineGenerationViewModel> RunAsync(ContractDocument contract, IReadOnlyList<Technique> techniques, CancellationToken cancellationToken)
     {
         var proposalId = Guid.NewGuid().ToString();
-        var draft = await generate.GenerateAsync(new GenerateExamplesQuery(proposalId, folder.TeamSpace, contract, techniques), cancellationToken);
-        await submit.HandleAsync(draft.Submission, cancellationToken);
-        return await run.RunAsync(new RunPipelineGenerationCommand(proposalId, folder.TeamSpace, contract), cancellationToken);
+        var generated = await generate.GenerateAsync(new GenerateExamplesQuery(proposalId, folder.TeamSpace, contract, techniques), cancellationToken);
+        await submit.HandleAsync(generated.Draft.Submission, cancellationToken);
+        return await run.RunAsync(new RunPipelineGenerationCommand(proposalId, folder.TeamSpace, contract, generated.Contract), cancellationToken);
     }
 }

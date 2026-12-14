@@ -7,29 +7,23 @@ namespace Foundry.Application.Design;
 /// proposal: the pipeline offers no AI engine, so the generation runs without AI (it has no team space to choose one for),
 /// and it checks no ownership, as it runs on the local team folder of the person who runs it. It reads the contract and the
 /// generation settings, designs the examples and writes them as the draft; the entry point submits the draft, then
-/// <c>RunPipelineGeneration</c> reports on the proposal. The thin plumbing is duplicated from the
+/// <c>RunPipelineGeneration</c> reports on the proposal, with the contract this use case read. The thin plumbing is duplicated from the
 /// <c>Propose*</c> use cases, the decisions stay in <see cref="ExampleGenerations"/>.
 /// </summary>
 public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads reads)
 {
-    private readonly NoExampleGapFilling gaps = new();
-
-    public async ValueTask<ProposedExamples> GenerateAsync(GenerateExamplesQuery query, CancellationToken cancellationToken)
+    public async ValueTask<PipelineExamples> GenerateAsync(GenerateExamplesQuery query, CancellationToken cancellationToken)
     {
         var contract = await reads.ReadAsync(query.Contract, cancellationToken);
         var settings = await reads.SettingsAsync(query.TeamSpaceId, cancellationToken);
         var draws = reads.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
-        var design = await gaps.DesignAsync(
-            query.TeamSpaceId,
-            ExampleGenerations.DesignerOf(query, reads.Catalog(), settings),
-            contract,
-            ExampleGenerations.ResolutionOf(settings, dictionaries, draws),
-            query.AiRegeneration,
-            cancellationToken);
+        var design = ExampleGenerations.DesignerOf(query, reads.Catalog(), settings)
+            .Design(contract, ExampleGenerations.ResolutionOf(settings, dictionaries, draws));
         var slug = ApiSlug.Of(contract.Api);
         var files = await ExampleGenerations.FilesAsync(
             (examples, token) => reads.Writer().WriteAsync(contract.Api, examples, token), slug, design.Examples, cancellationToken);
-        return new ProposedExamples(ExampleGenerations.Submission(query, contract, slug, design, dictionaries, files));
+        return new PipelineExamples(
+            new ProposedExamples(ExampleGenerations.Submission(query, contract, slug, design, dictionaries, files)), contract);
     }
 }

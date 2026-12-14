@@ -9,7 +9,7 @@ namespace Foundry.Application.Design;
 /// read from Microcks and generated from like an uploaded file (E1.1). <c>ImportedApiNotFoundException</c> when Microcks
 /// holds no such API.
 /// </summary>
-public sealed class ProposeImportedApiExamplesUseCase(IExampleGenerationSources sources, IExampleGapFilling gaps)
+public sealed class ProposeImportedApiExamplesUseCase(IExampleGenerationSources sources, IExampleGapAnswers answers)
 {
     public async ValueTask<ProposedExamples> HandleAsync(ProposeImportedApiExamplesQuery query, CancellationToken cancellationToken)
     {
@@ -17,17 +17,16 @@ public sealed class ProposeImportedApiExamplesUseCase(IExampleGenerationSources 
         var generate = new GenerateExamplesQuery(
             query.ProposalId, query.TeamSpaceId,
             ContractDocument.OfImported(query.Api, await sources.Microcks().ContractOfAsync(query.Api, cancellationToken)),
-            query.Techniques, query.AiRegeneration);
+            query.Techniques);
         var settings = await sources.SettingsAsync(generate.TeamSpaceId, cancellationToken);
         var contract = await sources.ReadAsync(generate.Contract, cancellationToken);
         var draws = sources.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
-        var design = await gaps.DesignAsync(
+        var design = await answers.DesignAsync(
             generate.TeamSpaceId,
             ExampleGenerations.DesignerOf(generate, sources.Catalog(), settings),
             contract,
             ExampleGenerations.ResolutionOf(settings, dictionaries, draws),
-            generate.AiRegeneration,
             cancellationToken);
         var slug = ApiSlug.Of(contract.Api);
         var files = await ExampleGenerations.FilesAsync(

@@ -16,21 +16,26 @@ internal static class ContractExampleProposals
     /// <summary>A proposal on an instance with no AI: no team space allows an AI provider.</summary>
     internal static ProposeContractExamplesUseCase Of(IGenerationSettings settings, IContractReaderGateway contractReader, IApiExamplesWriterGateway writer,
         AlgorithmCatalog catalog, IDrawSource draws) =>
-        With(settings, contractReader, writer, catalog, draws, new NoExampleGapFilling());
+        new(SourcesOf(settings, contractReader, writer, catalog, draws), new NoGapAnswers());
 
-    /// <summary>A proposal whose team space may choose an AI provider among the engines enabled for it (E4.5).</summary>
-    internal static ProposeContractExamplesUseCase Of(IGenerationSettings settings, IContractReaderGateway contractReader, IApiExamplesWriterGateway writer,
+    /// <summary>
+    /// A generation whose team space may choose an AI provider among the engines enabled for it (E4.5): the entry point's
+    /// sequence, the AI asked and its answers kept, then the proposal read from them.
+    /// </summary>
+    internal static AiGeneration Of(IGenerationSettings settings, IContractReaderGateway contractReader, IApiExamplesWriterGateway writer,
         AlgorithmCatalog catalog, IDrawSource draws, IAiChoices choices, IAiEngineGateway engine,
-        IAiUsageJournalGateway journal, ITeamSkills teamSkills, IAiOutputsGateway outputs, IGapFillingLog log) =>
-        With(settings, contractReader, writer, catalog, draws,
-            ExampleGapFillings.WithAi(choices, engine, journal, teamSkills, outputs, log));
+        IAiUsageJournalGateway journal, ITeamSkills teamSkills, IAiOutputsGateway outputs, IGapFillingLog log)
+    {
+        var sources = SourcesOf(settings, contractReader, writer, catalog, draws);
+        return new AiGeneration(
+            new FillExampleGapsUseCase(sources, ExampleGapFillings.WithAi(choices, engine, journal, teamSkills, outputs, log)),
+            new ProposeContractExamplesUseCase(sources, new StoredAiAnswers(choices, engine, teamSkills, outputs)));
+    }
 
-    private static ProposeContractExamplesUseCase With(IGenerationSettings settings, IContractReaderGateway contractReader, IApiExamplesWriterGateway writer,
-        AlgorithmCatalog catalog, IDrawSource draws, IExampleGapFilling gaps) =>
-        new(new ExampleGenerationSourceReader(
-                new ExampleGenerationReads(settings, contractReader, writer, draws, catalog),
-                new ExampleOwnershipReads(new AdmittingOwnedApis(), new UnreadRepositoryOwners(), new UnreadTeamRepositoryReads(),
+    private static ExampleGenerationSourceReader SourcesOf(IGenerationSettings settings, IContractReaderGateway contractReader, IApiExamplesWriterGateway writer,
+        AlgorithmCatalog catalog, IDrawSource draws) =>
+        new(new ExampleGenerationReads(settings, contractReader, writer, draws, catalog),
+            new ExampleOwnershipReads(new AdmittingOwnedApis(), new UnreadRepositoryOwners(), new UnreadTeamRepositoryReads(),
                 new UnreadRepositoryContracts(), new UnreadMicrocks()),
-                new UnreadScenarioLinks()),
-            gaps);
+            new UnreadScenarioLinks());
 }

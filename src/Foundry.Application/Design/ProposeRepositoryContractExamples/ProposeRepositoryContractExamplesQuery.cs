@@ -11,12 +11,4 @@ public sealed record ProposeRepositoryContractExamplesQuery(
     string ProposalId,
     TeamSpaceId TeamSpaceId,
     ContractLocation Location,
-    ValueList<Technique> Techniques,
-    AiRegeneration AiRegeneration)
-{
-    /// <summary>The written AI outputs taken again (E1.7).</summary>
-    public ProposeRepositoryContractExamplesQuery(string proposalId, TeamSpaceId teamSpaceId, ContractLocation location, ValueList<Technique> techniques)
-        : this(proposalId, teamSpaceId, location, techniques, AiRegeneration.NotRequested)
-    {
-    }
-}
+    ValueList<Technique> Techniques);

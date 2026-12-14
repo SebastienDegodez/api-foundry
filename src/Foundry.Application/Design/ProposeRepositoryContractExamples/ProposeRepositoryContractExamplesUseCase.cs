@@ -10,7 +10,7 @@ namespace Foundry.Application.Design;
 /// <c>RepositoryOwnedByAnotherTeam</c>, whatever the team's own settings list; the contract is then checked against the owner
 /// Microcks gives the API (<c>ApiOwnedByAnotherTeam</c>), and the examples are proposed otherwise.
 /// </summary>
-public sealed class ProposeRepositoryContractExamplesUseCase(IExampleGenerationSources sources, IExampleGapFilling gaps)
+public sealed class ProposeRepositoryContractExamplesUseCase(IExampleGenerationSources sources, IExampleGapAnswers answers)
 {
     public async ValueTask<ProposedExamples> HandleAsync(ProposeRepositoryContractExamplesQuery query, CancellationToken cancellationToken)
     {
@@ -20,17 +20,16 @@ public sealed class ProposeRepositoryContractExamplesUseCase(IExampleGenerationS
         var contract = ContractDocument.OfRepository(query.Location, reaches ? await sources.Repositories().ContractAtAsync(query.Location, cancellationToken) : null);
         (await sources.Owners().OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(query.TeamSpaceId, repository);
         await sources.Owned().RequireChangeOfAsync(query.TeamSpaceId, contract, cancellationToken);
-        var generate = new GenerateExamplesQuery(query.ProposalId, query.TeamSpaceId, contract, query.Techniques, query.AiRegeneration);
+        var generate = new GenerateExamplesQuery(query.ProposalId, query.TeamSpaceId, contract, query.Techniques);
         var settings = await sources.SettingsAsync(generate.TeamSpaceId, cancellationToken);
         var read = await sources.ReadAsync(generate.Contract, cancellationToken);
         var draws = sources.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
-        var design = await gaps.DesignAsync(
+        var design = await answers.DesignAsync(
             generate.TeamSpaceId,
             ExampleGenerations.DesignerOf(generate, sources.Catalog(), settings),
             read,
             ExampleGenerations.ResolutionOf(settings, dictionaries, draws),
-            generate.AiRegeneration,
             cancellationToken);
         var slug = ApiSlug.Of(read.Api);
         var files = await ExampleGenerations.FilesAsync(

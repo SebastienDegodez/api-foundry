@@ -181,6 +181,11 @@ public sealed class CounterExampleTests
             Rules.CommandHandlersBreakingCqs(Application));
 
     [Fact]
+    public void Query_rule_fails_on_a_query_handler_holding_a_port_that_writes_directly_or_by_inheritance_but_spares_reads_and_commands() =>
+        Assert.Equal([Fixtures + ".Application.InheritingWritingQueryUseCase", Fixtures + ".Application.WritingQueryUseCase"],
+            Rules.QueryHandlersHoldingAWritingPort(Application));
+
+    [Fact]
     public void Port_holding_rule_fails_on_a_service_that_holds_a_port_but_spares_a_use_case() =>
         Assert.Equal([Fixtures + ".Application.Ordering.PriceCalculator"],
             Rules.ClassesHoldingAPort(Application, Fixtures + ".Application.", Fixtures + ".Domain."));

@@ -34,7 +34,7 @@ public sealed class AiProviderAdministrationSteps
     private readonly InMemoryAiUsageJournal journal = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
-    private readonly ProposeContractExamplesUseCase generateExamples;
+    private readonly AiGeneration generateExamples;
     private readonly ListAiEnginesUseCase listAiEngines;
 
     private RestContract? contract;

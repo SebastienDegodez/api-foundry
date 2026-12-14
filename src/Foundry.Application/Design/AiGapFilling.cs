@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Foundry.Application.Shared;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -10,10 +11,10 @@ namespace Foundry.Application.Design;
 /// gets the design of ranks 1 to 5, and no AI engine is asked. One whose provider is enabled for it gets a first design
 /// that notes its gaps (<see cref="ValueGaps"/>); when there is one, the engine of that provider is asked once about the
 /// gaps only (their operation, path, name and schema, never a value), the call is kept in the team space's journal with
-/// its input, skill, score and model version (§11 Audit), and the examples are designed again with its answers the schema
-/// accepts. An engine that answers nothing leaves the first design, the one without AI, and its call a score of zero. A
-/// call the journal cannot keep is not used either: no AI value without its trace, and the generation still completes
-/// without AI.
+/// its input, skill, score and model version (§11 Audit), and its answers the schema accepts are kept as AI outputs, which
+/// the generation then reads (<see cref="StoredGapAnswers"/>). An engine that answers nothing keeps nothing, and its call a
+/// score of zero. A call the journal cannot keep is not used either: no AI value without its trace, and the generation
+/// still completes without AI.
 /// <para>
 /// Once a design has a gap, the skills and agents of the company and of the team space are read
 /// (<see cref="ITeamSkills"/>, E4.1) and sent with the gaps; a malformed one is left out, logged with its
@@ -29,7 +30,7 @@ namespace Foundry.Application.Design;
 /// are asked, and the journal keeps that call with its reason. A person who asks for the AI again
 /// (<see cref="AiRegeneration.Requested"/>) gets every gap asked, its answers replacing the written ones, the call
 /// journaled as a requested regeneration. Outputs that cannot be read count as none; a failure to keep them is logged and
-/// leaves the generation as it is.
+/// the generation goes on without them.
 /// </para>
 /// </summary>
 internal sealed partial class AiGapFilling(
@@ -40,15 +41,16 @@ internal sealed partial class AiGapFilling(
     IAiOutputsGateway outputs,
     IGapFillingLog log) : IExampleGapFilling
 {
-    public async ValueTask<ExampleDesign> DesignAsync(
+    public async ValueTask FillAsync(
         TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration, CancellationToken cancellationToken)
     {
         var enabled = (await choices.OfAsync(teamSpaceId, cancellationToken)).Provider is { } provider
             ? engine.Enabled().FirstOrDefault(candidate => candidate.Serves(provider, teamSpaceId))
             : null;
-        return enabled is null
-            ? designer.Design(contract, resolution)
-            : await FilledAsync(new Asking(teamSpaceId, enabled, regeneration), designer, contract, resolution, cancellationToken);
+        if (enabled is not null)
+        {
+            await FilledAsync(new Asking(teamSpaceId, enabled, regeneration), designer, contract, resolution, cancellationToken);
+        }
     }
 
     /// <summary>
@@ -74,32 +76,24 @@ internal sealed partial class AiGapFilling(
 
     private static AskedField AskedFieldOf(ValueField gap) => new(gap.Operation.Value, gap.Path.Text, gap.Name, gap.Schema.Description());
 
-    private async ValueTask<ExampleDesign> FilledAsync(
+    private async ValueTask FilledAsync(
         Asking asking, ExampleDesigner designer, RestContract contract, ValueResolution resolution, CancellationToken cancellationToken)
     {
         var gaps = new ValueGaps();
-        var first = designer.Design(contract, resolution.With(gaps));
+        designer.Design(contract, resolution.With(gaps));
         if (gaps.Fields().Count == 0)
         {
-            return first;
+            return;
         }
         var api = contract.Api;
         var skills = await SkillsOfAsync(asking.TeamSpaceId, cancellationToken);
         var askedWith = new AskedWith(asking.Enabled.Model, [.. skills.Skills.Select(Sent)]);
         var written = await WrittenOfAsync(asking, api, cancellationToken);
         var asked = asking.Regeneration == AiRegeneration.Requested ? gaps.Fields() : written.Unwritten(gaps.Fields(), askedWith);
-        IReadOnlyList<AnsweredGap> answered = [];
-        if (asked.Count != 0)
+        if (asked.Count != 0 && await AskedAsync(asking, skills, asked, cancellationToken) is { } fresh)
         {
-            var fresh = await AskedAsync(asking, skills, asked, cancellationToken);
-            if (fresh is not null)
-            {
-                await WriteAsync(asking, api, current => current.With(fresh, askedWith), cancellationToken);
-            }
-            answered = fresh ?? AnsweredGap.Paired(asked, []);
+            await WriteAsync(asking, api, current => current.With(fresh, askedWith));
         }
-        var answers = written.Answers(gaps.Fields(), askedWith, answered);
-        return designer.Design(contract, resolution.With(ValueGaps.Accepted(answers)));
     }
 
     private async ValueTask<IReadOnlyList<AnsweredGap>?> AskedAsync(
@@ -110,10 +104,11 @@ internal sealed partial class AiGapFilling(
         var answer = await engine.FillAsync(new AiQuestion(enabled.Provider, fields, [.. skills.Skills.Select(AskedSkillOf)]), cancellationToken);
         var given = AnsweredGap.Paired(asked, answer is null ? [] : Answers(enabled, answer, skills));
         var score = ValueGaps.ScoreOf(given);
+        using WriteBudget budget = new();
         var kept = await journal.RecordAsync(
             asking.TeamSpaceId,
             new AiCalled(enabled.Provider, answer?.Model ?? enabled.Model, AiCallSkills.Of(skills.Skills), AiCallInput.Of(fields), score, asking.Reason()),
-            cancellationToken);
+            budget.Token);
         if (!kept)
         {
             log.CallNotJournaled(asking.TeamSpaceId);
@@ -135,11 +130,12 @@ internal sealed partial class AiGapFilling(
         }
     }
 
-    private async ValueTask WriteAsync(Asking asking, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change, CancellationToken cancellationToken)
+    private async ValueTask WriteAsync(Asking asking, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change)
     {
         try
         {
-            await outputs.UpdateAsync(asking.TeamSpaceId, asking.Enabled.Provider, api, change, cancellationToken);
+            using WriteBudget budget = new();
+            await outputs.UpdateAsync(asking.TeamSpaceId, asking.Enabled.Provider, api, change, budget.Token);
         }
         catch (Exception failed) when (failed is not (OutOfMemoryException or OperationCanceledException))
         {

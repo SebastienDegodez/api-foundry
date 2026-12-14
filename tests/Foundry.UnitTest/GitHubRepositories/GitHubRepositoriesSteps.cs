@@ -95,7 +95,7 @@ public sealed class GitHubRepositoriesSteps
                 new DisplayNameWriter(), new SeededDrawSource(), AlgorithmCatalog.Of([])),
             new ExampleOwnershipReads(new OwnedApis(microcks, repositoryOwners, contractReader), repositoryOwners, access, repositories, microcks),
             new UnreadScenarioLinks());
-        proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryGeneration, new NoExampleGapFilling());
+        proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryGeneration, new NoGapAnswers());
         teamFolder.Configure(Payments, "4211");
     }
 

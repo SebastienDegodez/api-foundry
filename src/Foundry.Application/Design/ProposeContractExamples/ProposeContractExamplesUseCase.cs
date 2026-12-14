@@ -8,7 +8,7 @@ namespace Foundry.Application.Design;
 /// ownership rule: refused with <c>ApiOwnedByAnotherTeam</c> when Microcks holds that API and another team owns it
 /// (<see cref="IOwnedApis"/>, read through <see cref="IExampleGenerationSources"/>); generated otherwise.
 /// </summary>
-public sealed class ProposeContractExamplesUseCase(IExampleGenerationSources sources, IExampleGapFilling gaps)
+public sealed class ProposeContractExamplesUseCase(IExampleGenerationSources sources, IExampleGapAnswers answers)
 {
     public async ValueTask<ProposedExamples> HandleAsync(GenerateExamplesQuery query, CancellationToken cancellationToken)
     {
@@ -17,12 +17,11 @@ public sealed class ProposeContractExamplesUseCase(IExampleGenerationSources sou
         var contract = await sources.ReadAsync(query.Contract, cancellationToken);
         var draws = sources.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
-        var design = await gaps.DesignAsync(
+        var design = await answers.DesignAsync(
             query.TeamSpaceId,
             ExampleGenerations.DesignerOf(query, sources.Catalog(), settings),
             contract,
             ExampleGenerations.ResolutionOf(settings, dictionaries, draws),
-            query.AiRegeneration,
             cancellationToken);
         var slug = ApiSlug.Of(contract.Api);
         var files = await ExampleGenerations.FilesAsync(

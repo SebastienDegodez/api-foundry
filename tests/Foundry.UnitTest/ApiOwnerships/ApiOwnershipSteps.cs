@@ -74,9 +74,9 @@ public sealed partial class ApiOwnershipSteps
                 new ExamplesNamedAfterTheApi(), new SeededDrawSource(), AlgorithmCatalog.Of([])),
             new ExampleOwnershipReads(ownership, repositoryOwners, new UnreadTeamRepositoryReads(), new UnreadRepositoryContracts(), sources),
             new UnreadScenarioLinks());
-        proposeExamples = new ProposeImportedApiExamplesUseCase(generation, new NoExampleGapFilling());
+        proposeExamples = new ProposeImportedApiExamplesUseCase(generation, new NoGapAnswers());
         rights = ownership;
-        proposeFileExamples = new ProposeContractExamplesUseCase(generation, new NoExampleGapFilling());
+        proposeFileExamples = new ProposeContractExamplesUseCase(generation, new NoGapAnswers());
         proposeScenarioExamples = ScenarioExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,

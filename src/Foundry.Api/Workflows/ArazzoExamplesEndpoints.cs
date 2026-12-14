@@ -30,7 +30,7 @@ internal static class ArazzoExamplesEndpoints
             var id = new ProposalId(Guid.NewGuid().ToString());
             var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);
             var arazzo = await ArazzoUpload.DocumentAsync(form.Files.GetFile("arazzo"), context.RequestAborted);
-            if (await generate.GenerateAsync(new GenerateArazzoExamplesQuery(id, asking.TeamSpace, contract, arazzo), lifetime.ApplicationStopping) is { } draft)
+            if (await generate.GenerateAsync(new GenerateArazzoExamplesQuery(id, asking.TeamSpace, contract, arazzo), context.RequestAborted) is { } draft)
             {
                 await submit.HandleAsync(draft.Submission, lifetime.ApplicationStopping);
             }

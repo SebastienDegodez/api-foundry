@@ -11,12 +11,4 @@ public sealed record ProposeImportedApiExamplesQuery(
     string ProposalId,
     TeamSpaceId TeamSpaceId,
     ApiIdentity Api,
-    ValueList<Technique> Techniques,
-    AiRegeneration AiRegeneration)
-{
-    /// <summary>The written AI outputs taken again (E1.7).</summary>
-    public ProposeImportedApiExamplesQuery(string proposalId, TeamSpaceId teamSpaceId, ApiIdentity api, ValueList<Technique> techniques)
-        : this(proposalId, teamSpaceId, api, techniques, AiRegeneration.NotRequested)
-    {
-    }
-}
+    ValueList<Technique> Techniques);

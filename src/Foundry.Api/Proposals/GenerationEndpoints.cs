@@ -22,7 +22,7 @@ internal static class GenerationEndpoints
 {
     public static RouteGroupBuilder MapProposalGeneration(this RouteGroupBuilder proposals)
     {
-        proposals.MapPost("", async (HttpContext context, CallerTeamSpace caller, ProposeContractExamplesUseCase propose, SubmitProposalUseCase submit, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
+        proposals.MapPost("", async (HttpContext context, CallerTeamSpace caller, FillExampleGapsUseCase fill, ProposeContractExamplesUseCase propose, SubmitProposalUseCase submit, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             if (await MultipartFormOf(context.Request) is not { } form)
             {
@@ -31,9 +31,11 @@ internal static class GenerationEndpoints
 
             var asking = ProposalCaller.Of(context, caller);
             var id = NewProposalId();
-            var draft = await propose.HandleAsync(
-                new GenerateExamplesQuery(id, asking.TeamSpace, await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted), Techniques(form), Regeneration(form)),
+            var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);
+            await fill.HandleAsync(
+                new FillExampleGapsCommand(new ProposalId(id), asking.TeamSpace, new ExampleGapSource.Upload(contract), Techniques(form), Regeneration(form)),
                 lifetime.ApplicationStopping);
+            var draft = await propose.HandleAsync(new GenerateExamplesQuery(id, asking.TeamSpace, contract, Techniques(form)), context.RequestAborted);
             await submit.HandleAsync(draft.Submission, lifetime.ApplicationStopping);
             return Created(id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
         });
@@ -49,12 +51,12 @@ internal static class GenerationEndpoints
             var id = NewProposalId();
             var contract = await ScenarioContracts.ToChangeAsync(form, asking.TeamSpace, imported, context.RequestAborted);
             var features = await ScenarioUploads.DocumentsAsync(form.Files.GetFiles("features"), [.. form["featurePaths"].Select(path => path ?? string.Empty)], context.RequestAborted);
-            var draft = await propose.HandleAsync(new GenerateExamplesFromScenariosQuery(id, asking.TeamSpace, contract, [.. features]), lifetime.ApplicationStopping);
+            var draft = await propose.HandleAsync(new GenerateExamplesFromScenariosQuery(id, asking.TeamSpace, contract, [.. features]), context.RequestAborted);
             await submit.HandleAsync(draft.Submission, lifetime.ApplicationStopping);
             var coverage = await trace.TraceAsync(new TraceScenariosQuery(asking.TeamSpace, contract, [.. features]), context.RequestAborted);
             return Created(id, new ScenarioProposalView(await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted), ScenarioProposalView.ScenarioCoverageView.Of(coverage)));
         });
-        proposals.MapPost("/repository", async (HttpContext context, CallerTeamSpace caller, ProposeRepositoryContractExamplesUseCase propose, SubmitProposalUseCase submit, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
+        proposals.MapPost("/repository", async (HttpContext context, CallerTeamSpace caller, FillExampleGapsUseCase fill, ProposeRepositoryContractExamplesUseCase propose, SubmitProposalUseCase submit, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             if (await FormOf(context.Request) is not { } form)
             {
@@ -64,14 +66,15 @@ internal static class GenerationEndpoints
             var asking = ProposalCaller.Of(context, caller);
             var id = NewProposalId();
             var forge = StringValues.IsNullOrEmpty(form["forge"]) ? "github" : form["forge"].ToString();
-            var draft = await propose.HandleAsync(
-                new ProposeRepositoryContractExamplesQuery(id, asking.TeamSpace,
-                    ContractLocation.Of(Forge.Named(forge), Field(form, "repository")!, Field(form, "branch")!, Field(form, "path")!), [.. Techniques(form)], Regeneration(form)),
+            var location = ContractLocation.Of(Forge.Named(forge), Field(form, "repository")!, Field(form, "branch")!, Field(form, "path")!);
+            await fill.HandleAsync(
+                new FillExampleGapsCommand(new ProposalId(id), asking.TeamSpace, new ExampleGapSource.Repository(location), Techniques(form), Regeneration(form)),
                 lifetime.ApplicationStopping);
+            var draft = await propose.HandleAsync(new ProposeRepositoryContractExamplesQuery(id, asking.TeamSpace, location, [.. Techniques(form)]), context.RequestAborted);
             await submit.HandleAsync(draft.Submission, lifetime.ApplicationStopping);
             return Created(id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
         });
-        proposals.MapPost("/microcks", async (HttpContext context, CallerTeamSpace caller, ProposeImportedApiExamplesUseCase propose, SubmitProposalUseCase submit, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
+        proposals.MapPost("/microcks", async (HttpContext context, CallerTeamSpace caller, FillExampleGapsUseCase fill, ProposeImportedApiExamplesUseCase propose, SubmitProposalUseCase submit, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             if (await FormOf(context.Request) is not { } form)
             {
@@ -80,9 +83,11 @@ internal static class GenerationEndpoints
 
             var asking = ProposalCaller.Of(context, caller);
             var id = NewProposalId();
-            var draft = await propose.HandleAsync(
-                new ProposeImportedApiExamplesQuery(id, asking.TeamSpace, ApiIdentity.Of(Field(form, "name")!, Field(form, "version")!), [.. Techniques(form)], Regeneration(form)),
+            var api = ApiIdentity.Of(Field(form, "name")!, Field(form, "version")!);
+            await fill.HandleAsync(
+                new FillExampleGapsCommand(new ProposalId(id), asking.TeamSpace, new ExampleGapSource.ImportedApi(api), Techniques(form), Regeneration(form)),
                 lifetime.ApplicationStopping);
+            var draft = await propose.HandleAsync(new ProposeImportedApiExamplesQuery(id, asking.TeamSpace, api, [.. Techniques(form)]), context.RequestAborted);
             await submit.HandleAsync(draft.Submission, lifetime.ApplicationStopping);
             return Created(id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
         });

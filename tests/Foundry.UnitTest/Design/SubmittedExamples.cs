@@ -1,5 +1,6 @@
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Proposal;
+using Foundry.Domain.Design;
 
 namespace Foundry.UnitTest.Design;
 
@@ -11,6 +12,14 @@ internal static class SubmittedExamples
 {
     internal static async Task SubmittedIn(this ValueTask<ProposedExamples> draft, IUnitOfWork proposals, CancellationToken cancellationToken) =>
         await new SubmitProposalUseCase(proposals).HandleAsync((await draft).Submission, cancellationToken);
+
+    /// <summary>The pipeline generation, submitted as the entry point does: what it answers beside the draft is the contract it read.</summary>
+    internal static async Task<RestContract> SubmittedIn(this ValueTask<PipelineExamples> generated, IUnitOfWork proposals, CancellationToken cancellationToken)
+    {
+        var examples = await generated;
+        await new SubmitProposalUseCase(proposals).HandleAsync(examples.Draft.Submission, cancellationToken);
+        return examples.Contract;
+    }
 
     internal static async Task SubmittedIfDrafted(this ValueTask<ProposedExamples?> draft, IUnitOfWork proposals, CancellationToken cancellationToken)
     {

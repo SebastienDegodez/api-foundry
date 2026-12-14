@@ -29,7 +29,7 @@ public sealed class AiGapFillingSteps
     private readonly SimulatedAiEngine engine = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
-    private readonly ProposeContractExamplesUseCase generateExamples;
+    private readonly AiGeneration generateExamples;
     private readonly RetrieveProposalUseCase retrieveProposal;
     private readonly PreviewDeliveryUseCase previewDelivery;
 

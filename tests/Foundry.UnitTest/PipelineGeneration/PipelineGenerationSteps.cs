@@ -74,11 +74,11 @@ public sealed partial class PipelineGenerationSteps
             return writer(api, examples);
         });
         var reads = PipelineReads(contractReader, recording);
-        await new GeneratePipelineExamplesUseCase(reads)
+        var read = await new GeneratePipelineExamplesUseCase(reads)
             .GenerateAsync(new GenerateExamplesQuery(Proposal.Value, TeamSpace, document), TestContext.Current.CancellationToken)
             .SubmittedIn(proposals, TestContext.Current.CancellationToken);
-        var run = new RunPipelineGenerationUseCase(reads, proposals, gate, new FixedArchiveWriter(), outlines);
-        var result = await run.RunAsync(new RunPipelineGenerationCommand(Proposal.Value, TeamSpace, document), TestContext.Current.CancellationToken);
+        var run = new RunPipelineGenerationUseCase(proposals, gate, new FixedArchiveWriter(), outlines);
+        var result = await run.RunAsync(new RunPipelineGenerationCommand(Proposal.Value, TeamSpace, document, read), TestContext.Current.CancellationToken);
         verdict = result.Verdict;
         coverage = result.Coverage;
         export = result.Export;

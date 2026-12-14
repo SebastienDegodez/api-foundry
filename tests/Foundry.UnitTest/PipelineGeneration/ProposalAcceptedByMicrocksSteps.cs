@@ -286,12 +286,12 @@ public sealed class ProposalAcceptedByMicrocksSteps
         var reads = new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             new OpenApiContractReader(), new Writer(writtenInstead), new DigestDrawSource(), AlgorithmCatalog.Of(new NoAlgorithms().Declared()));
         var proposalName = "proposal-" + runs.Count;
-        await new GeneratePipelineExamplesUseCase(reads)
+        var read = await new GeneratePipelineExamplesUseCase(reads)
             .GenerateAsync(new GenerateExamplesQuery(proposalName, TeamSpace, Contract()), TestContext.Current.CancellationToken)
             .SubmittedIn(proposals, TestContext.Current.CancellationToken);
         var run = new RunPipelineGenerationUseCase(
-            reads, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, checks), new FixedArchiveWriter(), new YamlContractOutlines());
-        return await run.RunAsync(new RunPipelineGenerationCommand(proposalName, TeamSpace, Contract()), TestContext.Current.CancellationToken);
+            proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, checks), new FixedArchiveWriter(), new YamlContractOutlines());
+        return await run.RunAsync(new RunPipelineGenerationCommand(proposalName, TeamSpace, Contract(), read), TestContext.Current.CancellationToken);
     }
 
     private ContractDocument Contract() => new("openapi.yaml", File.ReadAllText(ContractPath()));

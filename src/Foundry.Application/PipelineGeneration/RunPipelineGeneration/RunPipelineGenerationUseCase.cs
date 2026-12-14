@@ -19,7 +19,6 @@ namespace Foundry.Application.PipelineGeneration;
 /// </summary>
 public sealed class RunPipelineGenerationUseCase
 {
-    private readonly IExampleGenerationReads reads;
     private readonly ReportOperationCoverageUseCase coverage;
     private readonly ReportValueNotesUseCase notes;
     private readonly CheckDeliveryUseCase check;
@@ -27,18 +26,15 @@ public sealed class RunPipelineGenerationUseCase
     private readonly ListUndeclaredErrorsUseCase undeclaredErrors;
 
     /// <summary>
-    /// Takes the generation reads (which read the contract as well) and builds the use cases of the page from them,
-    /// so that no entry point composes the report itself: the proposal store is read as the repository, and the gate decides
+    /// Builds the use cases of the page from their ports, so that no entry point composes the report itself: the proposal store is read as the repository, and the gate decides
     /// what leaves.
     /// </summary>
     public RunPipelineGenerationUseCase(
-        IExampleGenerationReads reads,
         IProposalRepository proposals,
         IDeliverySources deliveries,
         IArchiveWriterGateway archiveWriter,
         IContractOutlines outlines)
     {
-        this.reads = reads;
         coverage = new ReportOperationCoverageUseCase(proposals);
         notes = new ReportValueNotesUseCase(proposals);
         check = new CheckDeliveryUseCase(proposals, deliveries);
@@ -48,8 +44,7 @@ public sealed class RunPipelineGenerationUseCase
 
     public async Task<PipelineGenerationViewModel> RunAsync(RunPipelineGenerationCommand command, CancellationToken cancellationToken)
     {
-        var contract = await reads.ReadAsync(command.Contract, cancellationToken);
-        var overview = ContractOverviewViewModel.Of(contract);
+        var overview = ContractOverviewViewModel.Of(command.Read);
         var proposal = new ProposalId(command.ProposalId);
         var report = await coverage.HandleAsync(new ReportOperationCoverageQuery(proposal, command.TeamSpaceId, overview.Operations), cancellationToken);
         var verdict = await check.HandleAsync(new CheckDeliveryQuery(command.ProposalId, command.TeamSpaceId), cancellationToken);
