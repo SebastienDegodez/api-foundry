@@ -395,6 +395,18 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering.Pub
     /// <summary>Counter-example: a use case in a published namespace.</summary>
     internal sealed class ListOrdersUseCase;
 
+    /// <summary>Counter-example: a published type that reads another feature (its shipping type, not its published one).</summary>
+    internal sealed class ShippingHolder
+    {
+        public Application.Shipping.Shipment? Use() => null;
+    }
+
+    /// <summary>A published event: it implements the domain event of the shared kernel, allowed.</summary>
+    internal sealed class OrderPlaced : global::Foundry.SharedKernel.Events.IDomainEvent
+    {
+        public global::Foundry.SharedKernel.Events.IDomainEvent? Event() => this;
+    }
+
     /// <summary>A published type that holds a shared kernel type and a sibling published type: allowed.</summary>
     internal sealed class PricedOrderView
     {
@@ -402,6 +414,11 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering.Pub
 
         public OrderView? Order { get; set; }
     }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Shipping
+{
+    internal sealed class Shipment;
 }
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Alpha

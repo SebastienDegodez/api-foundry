@@ -120,10 +120,14 @@ internal static class Rules
         || Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
             .Any(name => !IsPublishable(name, root, domainRoot, feature));
 
+    /// <summary>The domain events kernel: a published event implements <c>IDomainEvent</c> and nothing else of it.</summary>
+    private const string EventsNamespace = "Foundry.SharedKernel.Events.";
+
     private static bool IsPublishable(string name, string root, string domainRoot, string feature) =>
         name.StartsWith("System.", StringComparison.Ordinal)
         || name.StartsWith(root + feature + ".Published.", StringComparison.Ordinal)
-        || name.StartsWith(domainRoot + "SharedKernel.", StringComparison.Ordinal);
+        || name.StartsWith(domainRoot + "SharedKernel.", StringComparison.Ordinal)
+        || name.StartsWith(EventsNamespace, StringComparison.Ordinal);
 
     /// <summary>The feature whose <c>Published</c> namespace a full name lies in (<c>&lt;root&gt;&lt;Feature&gt;.Published.…</c>), or null.</summary>
     private static string? PublishedFeature(string fullName, string root) =>
