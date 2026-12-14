@@ -74,7 +74,7 @@ public sealed class AzureDevOpsRepositoriesSteps
     public AzureDevOpsRepositoriesSteps()
     {
         submitProposal = new SubmitProposalUseCase(proposals);
-        var gate = DeliveryGates.Gate(DeliveryGates.KeepFiles, checks);
+        var gate = DeliveryGates.Sources(DeliveryGates.KeepFiles, checks);
         var access = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace => Allowed.GetValueOrDefault(teamSpace, AllowedRepositories.None())));
         retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
         inspectContract = new InspectContractUseCase(contractReader);

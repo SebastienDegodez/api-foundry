@@ -13,24 +13,17 @@ namespace Foundry.Application.Design;
 /// API (<see cref="TrafficFlows"/>, E2.4) reach that API only; those of an imported HAR file, every API their path
 /// matches; those of an unmatched flow or exported without a service, none until a person binds them: another team's
 /// API, which no flow is bound to, gets candidates from HAR files only. An API its repository holds is read from there first; a contract Foundry cannot read is left out.
-/// Reads only.
+/// Reads only: the reads come through <see cref="ITrafficDesignSources"/>, holds no port.
 /// </summary>
-public sealed class TrafficCandidates
+internal static class TrafficCandidates
 {
-    private readonly TrafficCalls calls;
-
-    public TrafficCandidates(TrafficFlows flows, IObservedExchanges observedExchanges, IPathDecisionJournalGateway pathDecisions)
-    {
-        calls = new TrafficCalls(flows, observedExchanges, pathDecisions);
-    }
-
     /// <summary>
     /// The candidates of every API of the team space that some exchange matches, in the order of its contracts, and the
     /// sources that did not answer. A path a person kept fixed matches only an operation of that exact path (E2.12).
     /// </summary>
-    public TrafficCandidateList Of(TeamSpaceId teamSpaceId)
+    internal static TrafficCandidateList Of(ITrafficDesignSources sources, TeamSpaceId teamSpaceId)
     {
-        var observed = calls.Of(teamSpaceId);
+        var observed = TrafficCalls.Of(sources, teamSpaceId);
         var byApi = new OrderedDictionary<ApiIdentity, ApiTrafficCandidates>();
         foreach (var candidates in observed.Read.Contracts.Select(contract => new ApiTrafficCandidates(
             contract.Contract.Api,
@@ -49,5 +42,5 @@ public sealed class TrafficCandidates
     /// The exchange as Test design reads it: its target, its query, its bodies with the media type of their
     /// <c>content-type</c> header, JSON when none.
     /// </summary>
-    public static ObservedCall Call(ObservedExchange exchange) => TrafficCalls.Call(exchange);
+    internal static ObservedCall Call(ObservedExchange exchange) => TrafficCalls.Call(exchange);
 }

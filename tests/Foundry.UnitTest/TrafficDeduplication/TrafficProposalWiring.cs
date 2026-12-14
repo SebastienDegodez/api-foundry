@@ -20,14 +20,19 @@ namespace Foundry.UnitTest.TrafficDeduplication;
 /// </summary>
 internal static class TrafficProposalWiring
 {
-    public static TrafficCandidates Candidates<TTraffic>(InMemoryContracts contracts, InMemoryContractReader contractReader, TTraffic traffic)
+    public static ITrafficDesignSources Sources<TTraffic>(InMemoryContracts contracts, InMemoryContractReader contractReader, TTraffic traffic)
         where TTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
     {
         var ownership = new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader());
         var teamContracts = new TeamContractSourcesReader(
             ownership, contracts, new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), contracts, contracts, contracts);
-        var flows = new TrafficFlows(teamContracts, contractReader, contracts, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())));
-        return new TrafficCandidates(flows, new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)), new NoPathDecisions());
+        return new TrafficDesignSourceReader(
+            teamContracts,
+            contractReader,
+            contracts,
+            new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
+            new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)),
+            new NoPathDecisions());
     }
 
     private sealed class NoTrafficMappings : ITeamTrafficMappingsGateway

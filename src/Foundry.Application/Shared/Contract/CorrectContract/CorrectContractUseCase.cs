@@ -15,7 +15,7 @@ namespace Foundry.Application.Shared.Contract;
 /// from the team space when its API moves to another team. Writes nothing, records nothing.
 /// </summary>
 public sealed class CorrectContractUseCase(
-    OwnedAudits audits,
+    IOwnedAuditSources audits,
     IImportedContractTexts imported,
     ITeamContracts teams,
     IContractOutlines outlines,
@@ -23,7 +23,7 @@ public sealed class CorrectContractUseCase(
 {
     public ContractCorrectionViewModel Correct(CorrectContractQuery query)
     {
-        var audit = audits.Primary(query.TeamSpaceId, query.Contract).Audit;
+        var audit = OwnedAuditLists.Primary(audits, query.TeamSpaceId, query.Contract).Audit;
         var audited = audit.Contract;
         var located = LocatedContract.Of(
             audited.Origin.Source.Identifier,

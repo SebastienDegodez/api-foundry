@@ -102,7 +102,7 @@ public sealed partial class StateStorageSteps : IDisposable
         team = new TeamSpaceId(teamSpace);
         flow = Propose(foundry!, flowName);
         decisionClock.Set(At(date, time));
-        foundry!.Accept.Handle(new AcceptProposedContractCommand(team, flow, Ines));
+        foundry!.Accept.Handle(new AcceptProposedContractCommand(team, new ProposedContractId(flow), Ines));
     }
 
     [When(@"^Foundry redémarre sur la même base$")]
@@ -158,10 +158,10 @@ public sealed partial class StateStorageSteps : IDisposable
             SubmitAt("p-" + secondTime.Replace(":", "", StringComparison.Ordinal), At(secondDate, secondTime));
             var accepted = Propose(foundry, acceptedFlow);
             decisionClock.Set(At(acceptedDate, acceptedTime));
-            foundry.Accept.Handle(new AcceptProposedContractCommand(team, accepted, Ines));
+            foundry.Accept.Handle(new AcceptProposedContractCommand(team, new ProposedContractId(accepted), Ines));
             var rejected = Propose(foundry, rejectedFlow);
             decisionClock.Set(At(rejectedDate, rejectedTime));
-            foundry.Reject.Handle(new RejectProposedContractCommand(team, rejected, Ines, new DecisionReason("legacy")));
+            foundry.Reject.Handle(new RejectProposedContractCommand(team, new ProposedContractId(rejected), Ines, new DecisionReason("legacy")));
         }
     }
 

@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// names, and decides nothing.
 /// </summary>
 internal sealed class ProposedVersionSourcesReader(
-    PullRequestContracts pullRequests,
+    IRepositoryPullRequestsGateway pullRequests,
     IContractVersions versions,
     IImportedContracts imported,
     IContractCompatibility compatibility) : IProposedVersionSources

@@ -19,7 +19,7 @@ namespace Foundry.UnitTest.ContractAudits;
 /// ones, never another team's; which copy of an API is the primary one; which sources an audit asked for. The scenarios of
 /// contract-audit and api-ownership prove them too.
 /// </summary>
-public sealed class OwnedAuditsTests
+public sealed class OwnedAuditListsTests
 {
     private static readonly TeamSpaceId Payments = new("payments-team");
     private static readonly TeamSpaceId Orders = new("orders-team");
@@ -37,13 +37,13 @@ public sealed class OwnedAuditsTests
     {
         var owned = OwnedWithKeptAudits();
 
-        var overview = owned.Overview(Payments, [], []);
+        var overview = OwnedAuditLists.Overview(owned, Payments, [], []);
 
         Assert.Equal(["microcks:Payment API-2.1.yaml", "microcks:Shared API-1.0.yaml"], overview.Contracts.Select(summary => summary.Key));
         Assert.Equal([false, true], overview.Contracts.Select(summary => summary.Common));
-        Assert.Equal("microcks:Shared API-1.0.yaml", owned.One(Payments, "microcks:Shared API-1.0.yaml").Key());
-        Assert.Equal("microcks:Payment API-2.1.yaml", owned.One(Payments, "microcks:Payment API-2.1.yaml").Key());
-        Assert.Throws<ContractAuditNotFoundException>(() => owned.One(Payments, "microcks:Order API-1.3.yaml"));
+        Assert.Equal("microcks:Shared API-1.0.yaml", OwnedAuditLists.One(owned, Payments, "microcks:Shared API-1.0.yaml").Key());
+        Assert.Equal("microcks:Payment API-2.1.yaml", OwnedAuditLists.One(owned, Payments, "microcks:Payment API-2.1.yaml").Key());
+        Assert.Throws<ContractAuditNotFoundException>(() => OwnedAuditLists.One(owned, Payments, "microcks:Order API-1.3.yaml"));
     }
 
     [Fact]
@@ -51,8 +51,9 @@ public sealed class OwnedAuditsTests
     {
         var owned = OwnedWithKeptAudits();
 
-        Assert.Throws<ContractAuditNotFoundException>(() => owned.One(Payments, "microcks:Gone API-1.0.yaml"));
-        Assert.DoesNotContain("microcks:Gone API-1.0.yaml", owned.Overview(Payments, [], []).Contracts.Select(summary => summary.Key));
+        Assert.Throws<ContractAuditNotFoundException>(() => OwnedAuditLists.One(owned, Payments, "microcks:Gone API-1.0.yaml"));
+        var keys = OwnedAuditLists.Overview(owned, Payments, [], []).Contracts.Select(summary => summary.Key);
+        Assert.DoesNotContain("microcks:Gone API-1.0.yaml", keys);
     }
 
     [Fact]
@@ -61,7 +62,7 @@ public sealed class OwnedAuditsTests
         var owned = OwnedWithKeptAudits();
         sources.StopMicrocks();
 
-        var overview = owned.Overview(Payments, [], []);
+        var overview = OwnedAuditLists.Overview(owned, Payments, [], []);
 
         Assert.Equal(4, overview.Contracts.Count);
         Assert.DoesNotContain(true, overview.Contracts.Select(summary => summary.Common));
@@ -83,16 +84,19 @@ public sealed class OwnedAuditsTests
         gitFirst.Audit.Audit(Payments);
 
         Assert.Equal([(SourceKind.Microcks, null), (SourceKind.Git, PaymentRepository)], calls);
-        Assert.Equal("git:payment-api.yaml", gitFirst.Owned.Primary(Payments, "git:payment-api.yaml").Key());
-        var secondary = Assert.Throws<ContractIsSecondarySourceException>(() => gitFirst.Owned.Primary(Payments, "microcks:Payment API-2.1.yaml"));
+        Assert.Equal("git:payment-api.yaml", OwnedAuditLists.Primary(gitFirst.Owned, Payments, "git:payment-api.yaml").Key());
+        var secondary = Assert.Throws<ContractIsSecondarySourceException>(() =>
+            OwnedAuditLists.Primary(gitFirst.Owned, Payments, "microcks:Payment API-2.1.yaml"));
         Assert.Equal(["microcks:Payment API-2.1.yaml", "git:payment-api.yaml"], [secondary.Contract, secondary.Primary]);
 
         var microcksFirst = Wired(PrimarySource.Microcks, []);
-        Assert.Equal("microcks:Payment API-2.1.yaml", microcksFirst.Owned.Primary(Payments, "microcks:Payment API-2.1.yaml").Key());
-        Assert.Equal("microcks:Payment API-2.1.yaml", Assert.Throws<ContractIsSecondarySourceException>(() => microcksFirst.Owned.Primary(Payments, "git:payment-api.yaml")).Primary);
+        var microcksPrimary = OwnedAuditLists.Primary(microcksFirst.Owned, Payments, "microcks:Payment API-2.1.yaml");
+        Assert.Equal("microcks:Payment API-2.1.yaml", microcksPrimary.Key());
+        Assert.Equal("microcks:Payment API-2.1.yaml", Assert.Throws<ContractIsSecondarySourceException>(() =>
+            OwnedAuditLists.Primary(microcksFirst.Owned, Payments, "git:payment-api.yaml")).Primary);
     }
 
-    private OwnedAudits OwnedWithKeptAudits()
+    private IOwnedAuditSources OwnedWithKeptAudits()
     {
         sources.Bind(Payments, new RepositoryScope(Forge.GitHub, "payments/*"));
         sources.Bind(Orders, new RepositoryScope(Forge.GitHub, "orders/*"));
@@ -112,11 +116,15 @@ public sealed class OwnedAuditsTests
         return Wired(PrimarySource.Git, []).Owned;
     }
 
-    private (AuditContractsUseCase Audit, OwnedAudits Owned) Wired(PrimarySource primary, List<(SourceKind, RepositoryName?)> calls)
+    private (AuditContractsUseCase Audit, IOwnedAuditSources Owned) Wired(PrimarySource primary, List<(SourceKind, RepositoryName?)> calls)
     {
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declared = new TeamSpaceContracts(sources);
-        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declared), new TeamPrimarySources(new TeamSpacePrimarySources(new Designated(primary))));
+        var owned = new OwnedAuditSourceReader(
+            sources,
+            ownership,
+            new TeamDeclaredRepositories(declared),
+            new TeamPrimarySources(new TeamSpacePrimarySources(new Designated(primary))));
         var audit = new AuditContractsUseCase(
             new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
                     new TeamDeclaredContractFiles(declared), sources, sources, sources))),

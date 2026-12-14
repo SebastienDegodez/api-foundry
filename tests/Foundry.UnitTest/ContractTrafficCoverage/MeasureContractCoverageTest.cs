@@ -64,6 +64,19 @@ public sealed class MeasureContractCoverageTest
 
         Assert.Empty(api.Undocumented);
         Assert.Equal([new OmittedView("unread-call", 2)], api.Omitted);
+        Assert.Equal(1, failing.ReadCount);
+    }
+
+    [Fact]
+    public void Every_call_matching_a_documented_operation_reads_no_dictionary()
+    {
+        Export(Calls("GET", "/orders", 2));
+        var folder = new FixedTeamFolder(new InvalidOperationException("the team folder cannot be read"));
+
+        var api = Order(Coverage(folder).Handle(new MeasureContractCoverageQuery(PaymentsTeam)));
+
+        Assert.Empty(api.Undocumented);
+        Assert.Equal(0, folder.ReadCount);
     }
 
     [Fact]
@@ -137,11 +150,12 @@ public sealed class MeasureContractCoverageTest
             sources,
             sources);
         var decisions = new NoPathDecisions();
-        return new MeasureContractCoverageUseCase(new ContractCoverage(
-            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
-            observedExchanges,
+        var divergences = new TrafficDesignSourceReader(
+            teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
+            observedExchanges, decisions);
+        return new MeasureContractCoverageUseCase(new ContractCoverageSourceReader(
+            divergences,
             new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices()))),
-            decisions,
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             new CoverageServers()));
     }
@@ -154,14 +168,21 @@ public sealed class MeasureContractCoverageTest
         contractReader.Prepare(artifact, CoverageContracts.Contract(api, [new(operation, [])]));
     }
 
-    /// <summary>A team folder whose dictionaries are none, or whose reading fails with that exception.</summary>
+    /// <summary>A team folder whose dictionaries are none, or whose reading fails with that exception; it counts its reads.</summary>
     private sealed class FixedTeamFolder(Exception? failure) : ITeamFolderGateway
     {
+        /// <summary>How many times the dictionaries were read.</summary>
+        public int ReadCount { get; private set; }
+
         public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) => throw new NotSupportedException();
 
         public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) => DictionaryNames.None;
 
-        public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) => failure is null ? [] : throw failure;
+        public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId)
+        {
+            ReadCount++;
+            return failure is null ? [] : throw failure;
+        }
     }
 
     private sealed class NoTrafficMappings : ITeamTrafficMappingsGateway

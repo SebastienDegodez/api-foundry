@@ -115,11 +115,12 @@ public sealed class TeamFolderSecretTests
     }
 
     private PreviewTeamFolderChangeUseCase Preview(ITeamFolderWording wording) =>
-        new(new ReviseTeamFolder(folder), new French(), wording);
+        new(TeamFolderReads.Of(folder), new French(), wording);
 
     private OpenTeamFolderPullRequestUseCase Open(RecordingPullRequestForge forge) =>
         new(AdminBindings.DeclaredAndBound(AdminBindings.Settings(_ => new AllowedRepositories([OrderApi]))),
-            new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), new ReviseTeamFolder(folder), new French(), new Wording("Modifier"), forge);
+            new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), TeamFolderReads.Of(folder),
+            new French(), new Wording("Modifier"), forge);
 
     private sealed class NoOwners : IInstanceBindings
     {

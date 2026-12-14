@@ -15,10 +15,8 @@ namespace Foundry.Application.Design;
 /// <see cref="TrafficFlowNotFoundException"/>, another team's traffic never read (§11 Isolation). Reads only.
 /// </summary>
 public sealed class ConsolidateTrafficContractUseCase(
-    TrafficFlows flows,
-    IObservedExchanges observedExchanges,
+    ITrafficDesignSources sources,
     IPathPatternSources patterns,
-    IPathDecisionJournalGateway journal,
     IGeneratedDocumentWriterGateway writer) : ITrafficContractConsolidation
 {
     private static readonly ValueList<string> Algorithms = new(new[] { SchemaInferenceV1.Reference.Text(), PathNamingV2.Reference.Text() });
@@ -27,7 +25,7 @@ public sealed class ConsolidateTrafficContractUseCase(
     {
         var teamSpaceId = query.TeamSpaceId;
         var flow = new FlowName(query.Flow.Trim());
-        var exchanges = observedExchanges.List(teamSpaceId)
+        var exchanges = sources.Exchanges(teamSpaceId)
             .Where(exchange => exchange.Service is { } service && new FlowName(service).Key == flow.Key)
             .ToList();
         if (exchanges.Count == 0)
@@ -35,12 +33,12 @@ public sealed class ConsolidateTrafficContractUseCase(
             throw new TrafficFlowNotFoundException(query.Flow);
         }
 
-        if (flows.BindingOf(teamSpaceId, flow) is { } api)
+        if (TrafficFlows.BindingOf(sources, teamSpaceId, flow) is { } api)
         {
             throw new TrafficFlowBoundException(query.Flow, api);
         }
 
-        var decided = PathPatternCatalogs.Decided(patterns, journal, teamSpaceId);
+        var decided = PathPatternCatalogs.Decided(patterns, sources.Decisions, teamSpaceId);
         var consolidated = new TrafficConsolidation(exchanges[0].Service!, new HiddenParameters(CredentialParameters.Names()))
             .Consolidate([.. exchanges.Select(exchange => new PatternedCall(decided(new ObservedPath(exchange.Path)), TrafficCandidates.Call(exchange)))]);
         var report = consolidated.Report;

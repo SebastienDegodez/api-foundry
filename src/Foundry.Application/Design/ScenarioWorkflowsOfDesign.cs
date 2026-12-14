@@ -8,8 +8,8 @@ namespace Foundry.Application.Design;
 
 /// <summary>
 /// The implementation of <see cref="IDesignScenarioWorkflows"/> (E3.1 to E3.5). <see cref="Compose"/> handles the composition:
-/// the API ownership rule first, then at most <see cref="ScenarioFeatureReader.MostFeatures"/> feature files of at most
-/// <see cref="ScenarioFeatureReader.LongestFeature"/> characters (the others, and any the Gherkin reader cannot read, counted
+/// the API ownership rule first, then at most <see cref="ScenarioFeatureReads.MostFeatures"/> feature files of at most
+/// <see cref="ScenarioFeatureReads.LongestFeature"/> characters (the others, and any the Gherkin reader cannot read, counted
 /// <c>feature</c>), the team's step patterns and what the contract offers a workflow, with the links the team declares and
 /// those the domain deduces from the <c>Location</c> headers of the team space's traffic (at most
 /// <see cref="LocationLinks.MostCalls"/> exchanges read); the domain composes one workflow per scenario and the writer writes
@@ -21,9 +21,9 @@ namespace Foundry.Application.Design;
 public sealed class ScenarioWorkflowsOfDesign(
     IOwnedApis rights,
     IWorkflowContractsGateway contracts,
-    ScenarioFeatureReader features,
+    IScenarioReaderGateway scenarios,
     IWorkflowTeamInputsGateway team,
-    WorkflowViewBuilder views) : IDesignScenarioWorkflows
+    IGeneratedDocumentWriterGateway writer) : IDesignScenarioWorkflows
 {
     private const string Gherkin = "gherkin";
     private const string StateTransitions = "state-transitions";
@@ -37,7 +37,7 @@ public sealed class ScenarioWorkflowsOfDesign(
     private ScenarioWorkflows Compose(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> documents)
     {
         rights.RequireChangeOf(teamSpaceId, contract);
-        var read = features.Read(documents);
+        var read = ScenarioFeatureReads.Read(documents, scenarios.Read);
         var contractModel = contracts.Read(contract);
         var deduced = WorkflowLinkSources.Deduced(contractModel, team.Exchanges(teamSpaceId));
         var declared = TeamDeclaredLinks.Of(team.DeclaredLinks(teamSpaceId), contractModel);
@@ -49,8 +49,8 @@ public sealed class ScenarioWorkflowsOfDesign(
             composed.Workflows.Select(workflow => workflow.Heading.Id.Value).ToHashSet());
         var workflows = composed.Workflows.Concat(lifecycles.Workflows).ToList();
         return new ScenarioWorkflows(
-            composed.Workflows.Select(workflow => views.View(workflow, contractModel, Gherkin))
-                .Concat(lifecycles.Workflows.Select(workflow => views.View(workflow, contractModel, StateTransitions)))
+            composed.Workflows.Select(workflow => View(workflow, contractModel, Gherkin))
+                .Concat(lifecycles.Workflows.Select(workflow => View(workflow, contractModel, StateTransitions)))
                 .ToValueList(),
             new[]
             {
@@ -58,8 +58,17 @@ public sealed class ScenarioWorkflowsOfDesign(
                 [.. composed.Omissions.Omissions.Select(omission => new ScenarioWorkflows.UnreadView(omission.Kind, omission.Count))],
                 [.. lifecycles.Omissions.Omissions.Select(omission => new ScenarioWorkflows.UnreadView(omission.Kind, omission.Count))],
             }.SelectMany(unread => unread).Where(unread => unread.Count > 0).ToValueList(),
-            deduced.ChainedIn(workflows).Select(link => WorkflowViewBuilder.View(link, contractModel)).ToValueList());
+            deduced.ChainedIn(workflows).Select(link => WorkflowViews.Deduced(link, contractModel)).ToValueList());
     }
+
+    /// <summary>The view of a composed workflow: its document is written only when it is built.</summary>
+    private ScenarioWorkflows.ScenarioWorkflowView View(ScenarioWorkflow workflow, WorkflowContract contract, string builtFrom) =>
+        WorkflowViews.View(
+            workflow,
+            workflow.Heading.Title.Reference.Text(),
+            workflow.Heading.Title.Reference.Feature,
+            () => writer.Write(WorkflowDocument.Of(workflow, contract.Source).Mapping),
+            builtFrom);
 
     /// <summary>None when the team switched <c>state.transitions</c> off in its config.yaml (E1.12).</summary>
     private Lifecycles LifecyclesOf(TeamSpaceId teamSpaceId, LinkedContract contract) =>

@@ -28,11 +28,14 @@ internal static class ProposalEndpoints
             reject.Handle(new RejectItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer, decision!.DecisionReason()));
             return Review(retrieve, new ProposalId(id), asking);
         });
-        proposals.MapPost("/{id}/items/cancel-acceptance", (string id, ItemDecision? decision, HttpContext context, CallerTeamSpace caller, CancelAutomaticAcceptanceUseCase cancel, RetrieveProposalUseCase retrieve) =>
+        proposals.MapPost("/{id}/items/cancel-acceptance", (string id, ItemDecision? decision, HttpContext context, CallerTeamSpace caller,
+            CancelAutomaticAcceptanceUseCase cancel, RetrieveProposalUseCase retrieve, RetrieveWithdrawalUseCase withdrawals) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            var withdrawal = cancel.Handle(new CancelAutomaticAcceptanceCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer,
-                new ProposalId(Guid.NewGuid().ToString())));
+            var withdrawalId = new ProposalId(Guid.NewGuid().ToString());
+            cancel.Handle(new CancelAutomaticAcceptanceCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer,
+                withdrawalId));
+            var withdrawal = withdrawals.Handle(new RetrieveWithdrawalQuery(asking.TeamSpace, withdrawalId));
             return new CancellationView(Review(retrieve, new ProposalId(id), asking), withdrawal?.Value);
         });
         proposals.MapPost("/{id}/items/correct", (string id, ItemCorrection? correction, HttpContext context, CallerTeamSpace caller, CorrectItemUseCase correct, RetrieveProposalUseCase retrieve) =>

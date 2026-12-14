@@ -1,0 +1,26 @@
+using Foundry.Application.Proposal;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using DomainProposal = Foundry.Domain.Proposal.Proposal;
+
+namespace Foundry.Infrastructure.Proposal;
+
+/// <summary>
+/// Proposal's <see cref="IDeliverySources"/>: wires the rejection filter and the checks it is given, and the team space's
+/// language and wording, to the pure texts of <see cref="PullRequestTexts"/>. Owns no rule: it decides nothing and branches
+/// on no business value.
+/// </summary>
+public sealed class DeliverySources(IRejectionFilter filter, IDeliveryChecks checks, IPullRequestLanguagesGateway languages,
+    IPullRequestWording wording, ReviewPage reviewPage) : IDeliverySources
+{
+    private readonly PullRequestMarkdown markdown = new(wording, reviewPage);
+
+    public IRejectionFilter Filter => filter;
+
+    public IDeliveryChecks Checks => checks;
+
+    public IPullRequestWriter Writer(TeamSpaceId teamSpace) => new GeneratedPullRequestText(languages, teamSpace, markdown);
+
+    public PullRequestDescription Describe(DomainProposal proposal, TeamSpaceId teamSpace) =>
+        PullRequestTexts.Describe(proposal, languages.Of, teamSpace, markdown);
+}

@@ -24,6 +24,23 @@ internal static class WorkflowViews
             builtFrom);
     }
 
+    /// <summary>A deduced link as the published read model shows it: its producer, the success code it answers, its target.</summary>
+    internal static ScenarioWorkflows.DeducedLinkView Deduced(DeducedLink deduced, WorkflowContract contract)
+    {
+        var link = deduced.Link.Link.Link;
+        var producer = deduced.Link.Operation;
+        // Stryker disable once Linq : a deduced link's producer is an operation of this contract (LocationLinks.Deduce matches its templates), First never misses
+        return new ScenarioWorkflows.DeducedLinkView(
+            producer.Value,
+            contract.Operations.Operations.FirstOrDefault(operation => operation.Key.Equals(producer))?.Facts.Behaviour.Answer.Success is { } success
+                ? success.Code.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : string.Empty,
+            link.Target.Operation?.Value ?? string.Empty,
+            link.Target.Identifier ?? string.Empty,
+            link.Parameters.Select(parameter => new ScenarioWorkflows.LinkParameterView(parameter.Name, parameter.Expression)).ToValueList(),
+            deduced.Calls);
+    }
+
     private static ScenarioWorkflows.WorkflowStepView Step(ComposedStep step, ScenarioWorkflow workflow)
     {
         var position = step.Heading.Position;

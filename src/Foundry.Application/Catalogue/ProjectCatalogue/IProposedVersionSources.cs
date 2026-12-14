@@ -7,7 +7,7 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Port of the comparison of proposed versions (FR-301, NFR-03): the reads a pass makes, each one as it is asked. The
-/// pull requests open on a bound repository and their contract files (<see cref="PullRequestContracts"/>), the outcome of
+/// pull requests open on a bound repository and their contract files (<see cref="IRepositoryPullRequestsGateway"/>), the outcome of
 /// one no longer open, the identity of a contract text (<see cref="IContractVersions"/>), the contract Microcks holds of
 /// the version in force (<see cref="IImportedContracts"/>) and its classification by <c>diff.classifier v1</c>
 /// (<see cref="IContractCompatibility"/>). Synchronous while its callers are: an adapter never blocks on a task. The

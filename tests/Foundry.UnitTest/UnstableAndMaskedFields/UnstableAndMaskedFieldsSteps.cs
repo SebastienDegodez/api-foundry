@@ -53,7 +53,7 @@ public sealed partial class UnstableAndMaskedFieldsSteps
     public UnstableAndMaskedFieldsSteps()
     {
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
-            TrafficProposalWiring.Candidates(contracts, contractReader, traffic),
+            TrafficProposalWiring.Sources(contracts, contractReader, traffic),
             written,
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),

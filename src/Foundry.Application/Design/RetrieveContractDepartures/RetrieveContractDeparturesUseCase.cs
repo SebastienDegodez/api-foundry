@@ -19,24 +19,24 @@ namespace Foundry.Application.Design;
 /// divergence of is <see cref="DivergenceNotFoundException"/> (§11 Isolation). Reads only.
 /// </summary>
 public sealed class RetrieveContractDeparturesUseCase(
-    IFieldDivergenceSources sources,
+    IContractCoverageSources coverage,
     ITeamDivergenceSettingsGateway settings,
     IDivergenceDecisionJournalGateway journal,
-    ContractCoverage coverage,
     DivergenceDecisionsBound bound) : IContractDepartures
 {
     /// <summary>The operations an update adds at most.</summary>
     public const int MostAdditions = 100;
 
-    private readonly FollowedDivergences followed = new(sources, settings, journal, bound);
-
     public ContractDeparturesViewModel Retrieve(RetrieveContractDeparturesQuery query)
     {
         var api = query.Api;
-        var team = followed.Of(query.TeamSpaceId);
+        var listed = FieldDivergenceLists.Listed(coverage, query.TeamSpaceId);
+        var handling = settings.HandlingOf(query.TeamSpaceId);
+        var decisions = new DivergenceDecisions(journal.Decisions(query.TeamSpaceId, bound.Most));
+        var team = FollowedDivergenceViews.Of(listed, new DivergenceFollowUps(handling, decisions));
         var apiDivergences = team.Of(api);
         var read = apiDivergences.Count != 0 ? apiDivergences[0].Api : throw new DivergenceNotFoundException(api.DisplayName());
-        var update = team.Handling.Policy.Update;
+        var update = handling.Policy.Update;
         var departures = apiDivergences
             .Where(divergence => divergence.FollowUp.Departs(divergence.Choice()))
             .Select(Departure)
@@ -53,10 +53,17 @@ public sealed class RetrieveContractDeparturesUseCase(
     /// The coverage of that API only, which measures the copy its divergences were read on: both read the repository's
     /// copy first and keep one per API.
     /// </summary>
-    private ContractDeparturesViewModel.Additions Additions(RetrieveContractDeparturesQuery query, FieldDivergenceListViewModel.ApiDivergences read)
+    private ContractDeparturesViewModel.Additions Additions(
+        RetrieveContractDeparturesQuery query, FieldDivergenceListViewModel.ApiDivergences read)
     {
-        var undocumented = coverage
-            .Measure(new MeasureContractCoverageQuery(query.TeamSpaceId, ApiIdentity.Of(read.ApiName, read.ApiVersion)))
+        var patterns = new Lazy<Func<ObservedPath, DecidedPattern>>(
+            () => PathPatternCatalogs.Decided(
+                coverage.Contracts, coverage.Read, coverage.Paths, coverage.Dictionaries, coverage.Decisions, query.TeamSpaceId));
+        var undocumented = ContractCoverage
+            .Measure(
+                new MeasureContractCoverageQuery(query.TeamSpaceId, ApiIdentity.Of(read.ApiName, read.ApiVersion)),
+                coverage,
+                path => patterns.Value(path))
             .Apis
             .SelectMany(api => api.Undocumented())
             .ToList();
@@ -74,7 +81,7 @@ public sealed class RetrieveContractDeparturesUseCase(
                 operation.Statuses.MostFrequent().ToString(CultureInfo.InvariantCulture)))
             .ToValueList();
 
-    private static DepartureView Departure(FollowedDivergences.FollowedDivergence divergence)
+    private static DepartureView Departure(FollowedDivergenceViews.FollowedDivergence divergence)
     {
         var reference = divergence.Reference;
         return new DepartureView(

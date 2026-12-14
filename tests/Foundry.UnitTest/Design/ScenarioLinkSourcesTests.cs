@@ -1,5 +1,6 @@
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.Design;
+using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -13,7 +14,7 @@ namespace Foundry.UnitTest.Design;
 /// The team's mappings as Test design reads them (story #18): a reference the team wrote without <c>feature#scenario</c>
 /// names no scenario, links nothing and leaves the other references working.
 /// </summary>
-public sealed class ScenarioLinksTests
+public sealed class ScenarioLinkSourcesTests
 {
     private static readonly TeamSpaceId Team = new("qa-team");
     private static readonly OperationKey Order = new("POST /orders");
@@ -23,17 +24,19 @@ public sealed class ScenarioLinksTests
     public void AReferenceWrittenWithoutFeatureAndScenarioLinksNothingAndTheOthersStillLink()
     {
         var ordering = Scenario.Of(Feature, "Commander un éclair", [], [], ScenarioRows.None());
-        var links = new ScenarioLinks(
-            new TeamGherkinMappings(new TeamSpaceMappings(new Mappings(new GherkinMappings(
-                [
-                    new GherkinMapping("commander-un-eclair", Order),
-                    new GherkinMapping(Feature + "#", Order),
-                    new GherkinMapping(Feature + "#commander-un-eclair", Order),
-                ],
-                [])), new NoTeamTrafficMappings())),
-            new Reader(ordering));
+        var links = new TraceScenariosUseCase(
+            new PastryContract(Contract()),
+            new ScenarioLinkSourcesReader(
+                new TeamGherkinMappings(new TeamSpaceMappings(new Mappings(new GherkinMappings(
+                    [
+                        new GherkinMapping("commander-un-eclair", Order),
+                        new GherkinMapping(Feature + "#", Order),
+                        new GherkinMapping(Feature + "#commander-un-eclair", Order),
+                    ],
+                    [])), new NoTeamTrafficMappings())),
+                new Reader(ordering)));
 
-        var coverage = links.Of(Team, Contract(), [new FeatureDocument(Feature, "Feature: Pâtisseries")]);
+        var coverage = links.Trace(new TraceScenariosQuery(Team, new ContractDocument("pastry-orders.yaml", "openapi"), [new FeatureDocument(Feature, "Feature: Pâtisseries")]));
 
         Assert.Equal([LinkOrigin.Reference], coverage.Links.Select(link => link.Origin()).ToList());
         Assert.Empty(coverage.OrphanReferences());
@@ -60,5 +63,10 @@ public sealed class ScenarioLinksTests
     private sealed class Reader(Scenario scenario) : IScenarioReaderGateway
     {
         public IReadOnlyList<Scenario> Read(FeatureDocument feature) => [scenario];
+    }
+
+    private sealed class PastryContract(RestContract contract) : IContractReaderGateway
+    {
+        public RestContract Read(ContractDocument document) => contract;
     }
 }

@@ -45,7 +45,7 @@ public sealed class AiGapFillingSteps
             .WithAi(aiChoices, engine, new InMemoryAiUsageJournal())
             .Build();
         retrieveProposal = new RetrieveProposalUseCase(proposals);
-        previewDelivery = new PreviewDeliveryUseCase(proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()));
+        previewDelivery = new PreviewDeliveryUseCase(proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()));
     }
 
     [Given(@"^l'espace ([a-z-]+) a la graine (\d+) et autorise l'IA « ([^»]+) »$")]

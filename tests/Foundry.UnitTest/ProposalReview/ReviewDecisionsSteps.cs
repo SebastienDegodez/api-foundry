@@ -50,7 +50,7 @@ public sealed class ReviewDecisionsSteps
         rejectItem = new RejectItemUseCase(proposals, proposals, journal, clock);
         correctItem = new CorrectItemUseCase(proposals, proposals, journal, clock,
             new ExampleEditing(new NoFindings(), examples));
-        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Gate(examples, new ScriptedDeliveryChecks()));
+        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Sources(examples, new ScriptedDeliveryChecks()));
         retrieveProposal = new RetrieveProposalUseCase(proposals);
         listDecisions = new ListDecisionsUseCase(journal, proposals);
         downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new JoinedLines());

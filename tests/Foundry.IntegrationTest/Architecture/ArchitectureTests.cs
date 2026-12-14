@@ -70,9 +70,8 @@ public sealed class ArchitectureTests
             UseCaseKnownGaps.FeaturesReachingAnotherFeature));
 
     /// <summary>
-    /// The published shared code uses no feature folder, except a feature's Published namespace. Known gaps, outside the Test design core and left to their
-    /// owners: the scenario and traffic workflows, with the feature reader and the view builder taken out of them, read ports
-    /// kept in Design (IScenarioReaderGateway, IWorkflowContractsGateway, IGeneratedDocumentWriterGateway).
+    /// The published shared code uses no feature folder, except a feature's Published namespace. One known gap remains, the
+    /// transition coverage report (ReportTransitionCoverageUseCase), to route through the published API of its feature.
     /// </summary>
     [Fact]
     public void Application_shared_uses_no_feature() =>
@@ -191,8 +190,8 @@ public sealed class ArchitectureTests
     /// The catalogue answers every team (§11 Isolation, NFR-02; EP-001-S03 AC-04): no type of its use cases reaches, itself
     /// or through a type of the application it is built on, a port of the private records of a team space: its
     /// dictionaries and its memory files (the team folder), its memory journal, its journals of decisions (the rejection
-    /// reasons of its proposals, its divergence and path decisions). The audit at the pass reads the audit rules of the
-    /// owner team only (<c>ITeamAuditRulesGateway</c>).
+    /// reasons of its proposals, its divergence and path decisions), the language and wording of its pull requests
+    /// (<c>IDeliverySources</c>). The audit at the pass reads the audit rules of the owner team only (<c>ITeamAuditRulesGateway</c>).
     /// </summary>
     [Fact]
     public void The_catalogue_reaches_no_dictionary_memory_or_decision_journal_of_a_team() =>
@@ -200,9 +199,14 @@ public sealed class ArchitectureTests
             "Foundry.Application.Shared.TeamContext.ITeamFolderGateway",
             "Foundry.Application.Shared.TeamContext.ITeamFolderFilesGateway",
             "Foundry.Application.Shared.TeamContext.IMemoryJournalGateway",
+            "Foundry.Application.Shared.TeamContext.ITeamFolderRevisionSources",
             "Foundry.Application.Proposal.IDecisionJournalGateway",
             "Foundry.Application.Design.IDivergenceDecisionJournalGateway",
-            "Foundry.Application.Design.IPathDecisionJournalGateway"));
+            "Foundry.Application.Design.IPathDecisionJournalGateway",
+            "Foundry.Application.Design.IPathPatternSources",
+            "Foundry.Application.Design.ITrafficDesignSources",
+            "Foundry.Application.Design.IContractCoverageSources",
+            "Foundry.Application.Proposal.IDeliverySources"));
 
     // ----- The core draws and formats nothing itself -----
 

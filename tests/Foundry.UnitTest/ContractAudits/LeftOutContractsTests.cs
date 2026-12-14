@@ -26,7 +26,11 @@ public sealed class LeftOutContractsTests
     {
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declared = new TeamSpaceContracts(sources);
-        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declared), new TeamPrimarySources(new TeamSpacePrimarySources(new ByDefault())));
+        var owned = new OwnedAuditSourceReader(
+            sources,
+            ownership,
+            new TeamDeclaredRepositories(declared),
+            new TeamPrimarySources(new TeamSpacePrimarySources(new ByDefault())));
         var auditContracts = new AuditContractsUseCase(
             new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
                     new TeamDeclaredContractFiles(declared), sources, sources, sources))),

@@ -72,10 +72,14 @@ public sealed class ContractFromTrafficSteps
         var patterns = new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(decisions, new NoTeamAiChoices())));
         confirm = new ConfirmPathPatternUseCase(patterns, decisions, decisions);
         consolidate = new ConsolidateTrafficContractUseCase(
-            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
-            observedExchanges,
+            new TrafficDesignSourceReader(
+                teamContracts,
+                contractReader,
+                sources,
+                new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
+                observedExchanges,
+                decisions),
             patterns,
-            decisions,
             new YamlGeneratedDocuments());
         var checks = new ScriptedDeliveryChecks();
         var proposedContracts = new InMemoryProposedContractStore();
@@ -128,7 +132,7 @@ public sealed class ContractFromTrafficSteps
         traffic.Export(OrdersTeam, service, [Read(first), Read(second), Read(third)]);
 
     [Given(@"^Karim qui confirme le motif « (\S+) »$")]
-    public void KarimConfirms(string pattern) => confirm.Handle(new ConfirmPathPatternCommand(OrdersTeam, pattern, Karim));
+    public void KarimConfirms(string pattern) => confirm.Handle(new ConfirmPathPatternCommand(OrdersTeam, new PathPatternId(pattern), Karim));
 
     [Given(@"^Karim qui confirme les motifs « (\S+) » et « (\S+) »$")]
     public void KarimConfirmsBoth(string first, string second)

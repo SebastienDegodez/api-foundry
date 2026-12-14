@@ -64,7 +64,7 @@ public sealed partial class ApiOwnershipSteps
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader);
         var declaredFiles = new TeamSpaceContracts(sources);
         var primary = new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary()));
-        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primary);
+        var owned = new OwnedAuditSourceReader(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primary);
         listImportedApis = new ListImportedApisUseCase(ownership);
         generateExamples = new GenerateExamplesUseCase(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
@@ -81,7 +81,7 @@ public sealed partial class ApiOwnershipSteps
             new GenerateExamplesFromScenariosUseCase(
                 new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
                 contractReader,
-                new ScenarioLinks(new TeamGherkinMappings(new TeamSpaceMappings(new NoMappings(), new NoTeamTrafficMappings())), new NoScenarioRead()),
+                new ScenarioLinkSourcesReader(new TeamGherkinMappings(new TeamSpaceMappings(new NoMappings(), new NoTeamTrafficMappings())), new NoScenarioRead()),
                 new ExamplesNamedAfterTheApi(),
                 new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
                 new SeededDrawSource()));

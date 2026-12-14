@@ -49,8 +49,6 @@ internal static class UseCaseKnownGaps
     public static readonly string[] SharedUsingAFeature =
     [
         "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase",
-        "Foundry.Application.Shared.Design.ScenarioFeatureReader",
-        "Foundry.Application.Shared.Design.WorkflowViewBuilder",
     ];
 
     /// <summary>The adapters of Infrastructure that still depend on a use case (a type name: its nested types included). Each calls its upstream's published API instead.</summary>
@@ -90,12 +88,8 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Catalogue.ProjectApiExamplesUseCase",
         "Foundry.Application.Catalogue.ProjectApiOperationsUseCase",
         "Foundry.Application.Catalogue.ProjectCatalogueUseCase",
-        "Foundry.Application.Design.ConfirmPathPatternUseCase",
-        "Foundry.Application.Design.CorrectPathPatternUseCase",
         "Foundry.Application.Design.CountObservedTrafficUseCase",
-        "Foundry.Application.Design.DecideDivergenceUseCase",
         "Foundry.Application.Design.DiscardObservedValueUseCase",
-        "Foundry.Application.Design.GenerateArazzoExamplesUseCase",
         "Foundry.Application.Design.GenerateExamplesFromScenariosUseCase",
         "Foundry.Application.Design.GenerateExamplesUseCase",
         "Foundry.Application.Design.ProposeContractExamplesUseCase",
@@ -106,8 +100,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Design.SumTrafficCountsUseCase",
         "Foundry.Application.FirstLaunch.SetUpTeamSpaceUseCase",
         "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
-        "Foundry.Application.Proposal.AcceptProposedContractUseCase",
-        "Foundry.Application.Proposal.CancelAutomaticAcceptanceUseCase",
         "Foundry.Application.Proposal.FollowOpenedPullRequestsUseCase",
         "Foundry.Application.Proposal.ForgetExpiredProposalsUseCase",
         "Foundry.Application.Proposal.OpenContractCorrectionPullRequestUseCase",
@@ -115,7 +107,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.OpenPullRequestUseCase",
         "Foundry.Application.Proposal.OpenTeamFolderPullRequestUseCase",
         "Foundry.Application.Proposal.ReadMicrocksExamplesUseCase",
-        "Foundry.Application.Proposal.RejectProposedContractUseCase",
         "Foundry.Application.Shared.Proposal.SubmitProposalUseCase",
         "Foundry.Application.Shared.TeamContext.DiscardTeamValueUseCase",
         "Foundry.Application.Shared.TeamContext.RememberCorrectionUseCase",
@@ -127,28 +118,15 @@ internal static class UseCaseKnownGaps
     [
         "Foundry.Application.Catalogue.RestApiIndicators",
         "Foundry.Application.Design.AiGapFilling",
-        "Foundry.Application.Design.ContractCoverage",
-        "Foundry.Application.Design.FollowedDivergences",
         "Foundry.Application.Design.PathDecisionRecorder",
-        "Foundry.Application.Design.ScenarioLinks",
-        "Foundry.Application.Design.TrafficCalls",
-        "Foundry.Application.Design.TrafficCandidates",
-        "Foundry.Application.Design.TrafficFlows",
         "Foundry.Application.Proposal.ContractChangeTrace",
         "Foundry.Application.Proposal.ContractCorrections",
         "Foundry.Application.Proposal.CorrectionPreviews",
         "Foundry.Application.Proposal.CorrectionPullRequests",
-        "Foundry.Application.Proposal.DeliveryGate",
         "Foundry.Application.Proposal.MergeEligibility",
-        "Foundry.Application.Proposal.PullRequestDescriptions",
         "Foundry.Application.Proposal.PullRequestMarkdown",
         "Foundry.Application.Proposal.PullRequestTrace",
         "Foundry.Application.Proposal.TeamFolderChanges",
-        "Foundry.Application.Shared.ContractAudits.OwnedAudits",
-        "Foundry.Application.Shared.Design.PullRequestContracts",
-        "Foundry.Application.Shared.Design.ScenarioFeatureReader",
-        "Foundry.Application.Shared.Design.WorkflowViewBuilder",
-        "Foundry.Application.Shared.TeamContext.ReviseTeamFolder",
     ];
 
     /// <summary>The types of the source that wait for a task (<c>Task.Wait</c>, <c>Result</c>, a <c>GetResult</c> outside an await), measured.</summary>

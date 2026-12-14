@@ -9,6 +9,6 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed record MemoryPromotion(string Field, string Value) : TeamFolderEdit
 {
-    public override TeamFolderRevision RevisedBy(ReviseTeamFolder revise, TeamSpaceId teamSpaceId) =>
-        revise.Memory(teamSpaceId, Field, Value);
+    public override TeamFolderRevision RevisedBy(ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId) =>
+        TeamFolderRevisions.Memory(sources, teamSpaceId, Field, Value);
 }

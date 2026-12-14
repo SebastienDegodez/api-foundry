@@ -15,7 +15,7 @@ public abstract record TeamFolderEdit
     {
     }
 
-    public abstract TeamFolderRevision RevisedBy(ReviseTeamFolder revise, TeamSpaceId teamSpaceId);
+    public abstract TeamFolderRevision RevisedBy(ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId);
 
     /// <summary>
     /// The no-secret check of E1.10 on the revised file and the pull request text: strict, any secret refused with

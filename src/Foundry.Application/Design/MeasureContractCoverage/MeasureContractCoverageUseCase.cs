@@ -10,11 +10,14 @@ namespace Foundry.Application.Design;
 /// space owns or shares, measured by <see cref="ContractCoverage"/> and shaped as <see cref="ContractCoverageViewModel"/>.
 /// A contract whose measure fails is listed with the omission <c>unmeasured</c> and nothing else. Reads only.
 /// </summary>
-public sealed class MeasureContractCoverageUseCase(ContractCoverage coverage)
+public sealed class MeasureContractCoverageUseCase(IContractCoverageSources sources)
 {
     public ContractCoverageViewModel Handle(MeasureContractCoverageQuery query)
     {
-        var measured = coverage.Measure(query);
+        var patterns = new Lazy<Func<ObservedPath, DecidedPattern>>(
+            () => PathPatternCatalogs.Decided(
+                sources.Contracts, sources.Read, sources.Paths, sources.Dictionaries, sources.Decisions, query.TeamSpaceId));
+        var measured = ContractCoverage.Measure(query, sources, path => patterns.Value(path));
         ValueList<ApiCoverage> apis = [.. measured.Apis.Select(View)];
         return new ContractCoverageViewModel(
             measured.Window.Days, measured.Window.Hours, apis, measured.ApisLeftOut, measured.Unreached);

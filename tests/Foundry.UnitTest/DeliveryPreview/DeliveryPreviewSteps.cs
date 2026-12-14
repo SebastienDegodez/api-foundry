@@ -77,13 +77,13 @@ public sealed class DeliveryPreviewSteps
         submitProposal = new SubmitProposalUseCase(unitOfWork);
         acceptItem = new AcceptItemUseCase(proposals, unitOfWork, new InMemoryDecisionJournal(), new FixedDecisionClock());
         // payments-team writes its pull requests in French (prLanguage: fr).
-        var gate = DeliveryGates.Gate(DeliveryGates.KeepFiles, Language.French, checks);
+        var gate = DeliveryGates.Sources(DeliveryGates.KeepFiles, Language.French, checks);
         approveProposal = new ApproveProposalUseCase(proposals, unitOfWork, gate);
         retrieveProposal = new RetrieveProposalUseCase(proposals);
         downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new RecordingArchiveWriter(packed));
         previewDelivery = new PreviewDeliveryUseCase(proposals, gate);
         checkDelivery = new CheckDeliveryUseCase(proposals, gate);
-        prepareDescription = new PreparePullRequestDescriptionUseCase(proposals, DeliveryGates.Descriptions(new French()));
+        prepareDescription = new PreparePullRequestDescriptionUseCase(proposals, DeliveryGates.Sources(new French()));
         editDescription = new EditPullRequestDescriptionUseCase(proposals, unitOfWork);
     }
 

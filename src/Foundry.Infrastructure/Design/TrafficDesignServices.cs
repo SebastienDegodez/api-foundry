@@ -119,8 +119,6 @@ public static class TrafficDesignServices
         services.TryAddSingleton<IObservationWindows, TrafficObservationWindows>();
 
         // Each flow bound to its contract (E2.4), its candidates (E2.3) and the path patterns (E2.8, E2.12).
-        services.TryAddSingleton<TrafficFlows>();
-        services.TryAddSingleton<TrafficCandidates>();
         services.TryAddSingleton<IPathPatternSources, PathPatternSourceReader>();
         services.TryAddSingleton<BindTrafficFlowsUseCase>();
         services.TryAddSingleton<ListTrafficCandidatesUseCase>();
@@ -131,7 +129,7 @@ public static class TrafficDesignServices
         services.TryAddSingleton<ListPathPatternsUseCase>();
         services.TryAddSingleton<ConfirmPathPatternUseCase>();
         services.TryAddSingleton<CorrectPathPatternUseCase>();
-        services.TryAddSingleton<ContractCoverage>();
+        services.TryAddSingleton<IContractCoverageSources, ContractCoverageSourceReader>();
         services.TryAddSingleton<MeasureContractCoverageUseCase>();
 
         // The HAR import (E2.17), scoped to the hosts the team's contracts are served at.
@@ -143,8 +141,9 @@ public static class TrafficDesignServices
     private static void AddDivergences(IServiceCollection services)
     {
         services.TryAddSingleton<ListFieldDivergencesUseCase>();
-        services.TryAddSingleton<IFieldDivergenceSources, FieldDivergenceSourceReader>();
+        services.TryAddSingleton<ITrafficDesignSources, TrafficDesignSourceReader>();
         services.TryAddSingleton<ListDivergenceFollowUpsUseCase>();
+        services.TryAddSingleton<ReadDivergenceFollowUpUseCase>();
         services.TryAddSingleton<DecideDivergenceUseCase>();
         services.TryAddSingleton<ProposeMicrocksTestUseCase>();
         services.TryAddSingleton<IContractDepartures, RetrieveContractDeparturesUseCase>();

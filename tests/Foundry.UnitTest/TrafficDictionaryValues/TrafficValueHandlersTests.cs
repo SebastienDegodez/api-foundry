@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.TeamContext;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -17,11 +18,11 @@ public sealed class TrafficValueHandlersTests
 
     private readonly InMemoryTeamFolderTexts folder = new();
     private readonly RecordedMemoryJournal journal = new();
-    private readonly ReviseTeamFolder revise;
+    private readonly ITeamFolderRevisionSources revise;
 
     public TrafficValueHandlersTests()
     {
-        revise = new ReviseTeamFolder(folder, folder, journal);
+        revise = new TeamFolderRevisionSources(folder, folder, journal);
     }
 
     [Theory]
@@ -32,7 +33,7 @@ public sealed class TrafficValueHandlersTests
     {
         folder.Dictionary(Team, "order-status.csv", current);
 
-        Assert.Equal(revised, revise.DictionaryValue(Team, "order-status.csv", "SHIPPED").Revised);
+        Assert.Equal(revised, TeamFolderRevisions.DictionaryValue(revise, Team, "order-status.csv", "SHIPPED").Revised);
     }
 
     [Fact]
@@ -40,7 +41,9 @@ public sealed class TrafficValueHandlersTests
     {
         folder.Dictionary(Team, "order-status.yaml", "status:\n    - PENDING\n\n    - PAID\n\n");
 
-        Assert.Equal("status:\n    - PENDING\n\n    - PAID\n\n    - SHIPPED\n", revise.DictionaryValue(Team, "order-status.yaml", "SHIPPED").Revised);
+        Assert.Equal(
+            "status:\n    - PENDING\n\n    - PAID\n\n    - SHIPPED\n",
+            TeamFolderRevisions.DictionaryValue(revise, Team, "order-status.yaml", "SHIPPED").Revised);
     }
 
     [Fact]
@@ -48,12 +51,13 @@ public sealed class TrafficValueHandlersTests
     {
         folder.Dictionary(Team, "order-status.csv", "status\nPAID\n");
 
-        Assert.Throws<DictionaryNotFoundException>(() => revise.DictionaryValue(Team, " ", "SHIPPED"));
-        Assert.Throws<DictionaryNotFoundException>(() => revise.DictionaryValue(Team, null, "SHIPPED"));
-        Assert.Throws<DictionaryNotFoundException>(() => revise.DictionaryValue(Team, "other.csv", "SHIPPED"));
-        Assert.Throws<DictionaryNotFoundException>(() => revise.DictionaryValue(new TeamSpaceId("claims-team"), "order-status.csv", "SHIPPED"));
-        Assert.Throws<DictionaryNotReadableException>(() => revise.DictionaryValue(Team, "order-status.csv", "A\nB"));
-        Assert.Throws<DictionaryNotReadableException>(() => revise.DictionaryValue(Team, "order-status.csv", null));
+        Assert.Throws<DictionaryNotFoundException>(() => TeamFolderRevisions.DictionaryValue(revise, Team, " ", "SHIPPED"));
+        Assert.Throws<DictionaryNotFoundException>(() => TeamFolderRevisions.DictionaryValue(revise, Team, null, "SHIPPED"));
+        Assert.Throws<DictionaryNotFoundException>(() => TeamFolderRevisions.DictionaryValue(revise, Team, "other.csv", "SHIPPED"));
+        Assert.Throws<DictionaryNotFoundException>(()
+            => TeamFolderRevisions.DictionaryValue(revise, new TeamSpaceId("claims-team"), "order-status.csv", "SHIPPED"));
+        Assert.Throws<DictionaryNotReadableException>(() => TeamFolderRevisions.DictionaryValue(revise, Team, "order-status.csv", "A\nB"));
+        Assert.Throws<DictionaryNotReadableException>(() => TeamFolderRevisions.DictionaryValue(revise, Team, "order-status.csv", null));
     }
 
     [Fact]
@@ -61,7 +65,8 @@ public sealed class TrafficValueHandlersTests
     {
         var discard = new DiscardTeamValueUseCase(journal);
 
-        Assert.Throws<LearnedValueNotFoundException>(() => discard.Handle(new DiscardTeamValueCommand(Team, "order status", "DELAYED", "Claire")));
+        Assert.Throws<LearnedValueNotFoundException>(()
+            => discard.Handle(new DiscardTeamValueCommand(Team, "order status", "DELAYED", "Claire")));
         Assert.Empty(journal.Authors());
     }
 }

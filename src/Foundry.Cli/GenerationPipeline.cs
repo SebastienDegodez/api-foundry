@@ -34,10 +34,8 @@ internal sealed class GenerationPipeline
         var contractReader = new OpenApiContractReader();
         var teamFolder = new FileSystemTeamFolder(folder.Directory);
         var proposals = new InMemoryProposalStore();
-        var gate = new DeliveryGate(
-            new YamlRejectionFilter(),
-            new PullRequestDescriptions(new TeamFolderPullRequestLanguages(teamFolder), new MessagesPullRequestWording(), reviewPage),
-            new ParsedDeliveryChecks());
+        var deliveries = new DeliverySources(new YamlRejectionFilter(), new ParsedDeliveryChecks(),
+            new TeamFolderPullRequestLanguages(teamFolder), new MessagesPullRequestWording(), reviewPage);
         run = new RunPipelineGenerationUseCase(
             contractReader,
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, teamFolder)),
@@ -46,7 +44,7 @@ internal sealed class GenerationPipeline
             new DigestDrawSource(),
             proposals,
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
-            gate,
+            deliveries,
             new ZipArchiveWriter(),
             new YamlContractOutlines());
     }

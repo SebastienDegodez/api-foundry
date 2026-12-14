@@ -10,7 +10,7 @@ namespace Foundry.Application.Design;
 /// needs them reads them: the calls <see cref="TrafficCalls"/> gives the team space, the contracts it owns or shares, then
 /// <see cref="FieldDivergences"/> built from plain values and the view of each API it lists. A call whose reading fails is
 /// counted unread and a contract whose comparison fails otherwise is left out, never failing the list (§11 Données).
-/// Reads only; holds no port: the reads come through <see cref="IFieldDivergenceSources"/>.
+/// Reads only; holds no port: the reads come through <see cref="ITrafficDesignSources"/>.
 /// </summary>
 internal static class FieldDivergenceLists
 {
@@ -21,7 +21,7 @@ internal static class FieldDivergenceLists
     /// <summary>
     /// The divergences the team space lists: its exchanges read first, then its contracts, its table, the path decisions last.
     /// </summary>
-    internal static FieldDivergenceListViewModel Listed(IFieldDivergenceSources sources, TeamSpaceId teamSpaceId)
+    internal static FieldDivergenceListViewModel Listed(ITrafficDesignSources sources, TeamSpaceId teamSpaceId)
     {
         var exchanges = sources.Exchanges(teamSpaceId);
         var read = TeamRestContracts.Of(sources.Contracts(teamSpaceId), sources.Read);

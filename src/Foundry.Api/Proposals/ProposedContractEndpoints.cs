@@ -21,17 +21,20 @@ internal static class ProposedContractEndpoints
             ProposedContractListView.Of(proposedContracts.Handle(new ListProposedContractsQuery(caller.Of(context)))));
         contracts.MapGet("/{id}", (string id, HttpContext context, CallerTeamSpace caller, RetrieveProposedContractUseCase retrieve) =>
             ProposedContractView.Of(retrieve.Handle(new RetrieveProposedContractQuery(caller.Of(context), id))));
-        contracts.MapPost("/{id}/accept", (string id, HttpContext context, CallerTeamSpace caller, AcceptProposedContractUseCase accept) =>
+        contracts.MapPost("/{id}/accept", (string id, HttpContext context, CallerTeamSpace caller, AcceptProposedContractUseCase accept,
+            RetrieveProposedContractUseCase retrieve) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            return ProposedContractView.Of(accept.Handle(new AcceptProposedContractCommand(asking.TeamSpace, id, asking.Reviewer)));
+            accept.Handle(new AcceptProposedContractCommand(asking.TeamSpace, new ProposedContractId(id), asking.Reviewer));
+            return ProposedContractView.Of(retrieve.Handle(new RetrieveProposedContractQuery(asking.TeamSpace, id)));
         });
         contracts.MapPost("/{id}/reject", (string id, ProposedContractRejection? rejection, HttpContext context, CallerTeamSpace caller,
-            RejectProposedContractUseCase reject) =>
+            RejectProposedContractUseCase reject, RetrieveProposedContractUseCase retrieve) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            return ProposedContractView.Of(reject.Handle(new RejectProposedContractCommand(asking.TeamSpace, id, asking.Reviewer,
-                new DecisionReason(rejection?.Reason?.Trim() ?? string.Empty))));
+            reject.Handle(new RejectProposedContractCommand(asking.TeamSpace, new ProposedContractId(id), asking.Reviewer,
+                new DecisionReason(rejection?.Reason?.Trim() ?? string.Empty)));
+            return ProposedContractView.Of(retrieve.Handle(new RetrieveProposedContractQuery(asking.TeamSpace, id)));
         });
         return api;
     }

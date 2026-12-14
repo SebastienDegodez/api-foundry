@@ -1,3 +1,4 @@
+using Foundry.UnitTest.TeamFolderEditing;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.TeamContext;
 // Bindings of space-settings.feature: Karim's team folder held as texts in memory, the settings read through Team context
@@ -50,7 +51,7 @@ public sealed class SpaceSettingsSteps
                 : AllowedRepositories.None()),
             AdminBindings.Bindings(teamSpace => new BoundRepositories(bindings
                 .Where(binding => binding.TeamSpace.Equals(teamSpace)).Select(binding => binding.Scope))));
-        ReviseTeamFolder revise = new(folder);
+        ITeamFolderRevisionSources revise = TeamFolderReads.Of(folder);
         retrieveSettings = new RetrieveSpaceSettingsUseCase(folder);
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
         openPullRequest = new OpenTeamFolderPullRequestUseCase(reads,

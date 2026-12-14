@@ -3,7 +3,7 @@ using Foundry.UnitTest.TeamSpace;
 // Bindings of divergence-follow-up.feature: the scenarios enter through Test design's DecideDivergenceUseCase,
 // ListDivergenceFollowUpsUseCase and ProposeMicrocksTestUseCase, and through Proposal and decision's
 // PreviewContractUpdateUseCase and OpenContractUpdatePullRequestUseCase, wired as the composition root wires them to the
-// field divergences (FieldDivergenceSourceReader, the listing of FieldDivergenceLists), Contract governance's
+// field divergences (TrafficDesignSourceReader, the listing of FieldDivergenceLists), Contract governance's
 // UpdateContractToTrafficUseCase (through Test design's RetrieveContractDeparturesUseCase) and the published queries of
 // Traffic observation and Team context. The traffic
 // is the in-memory DivergenceTraffic of the field divergences; the repository, the administrator's bindings, the YAML editor
@@ -74,6 +74,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     private DivergenceDecisionsBound bound = DivergenceDecisionsBound.Default;
     private DecideDivergenceUseCase decide;
     private ListDivergenceFollowUpsUseCase followUps;
+    private ReadDivergenceFollowUpUseCase readFollowUp;
     private ProposeMicrocksTestUseCase proposeTest;
     private PreviewContractUpdateUseCase preview;
     private OpenContractUpdatePullRequestUseCase openPullRequest;
@@ -97,7 +98,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     /// <summary>The use cases, wired as the composition root wires them, with the journal's bound of the scenario.</summary>
-    [MemberNotNull(nameof(decide), nameof(followUps), nameof(proposeTest), nameof(preview), nameof(openPullRequest))]
+    [MemberNotNull(nameof(decide), nameof(followUps), nameof(readFollowUp), nameof(proposeTest), nameof(preview), nameof(openPullRequest))]
     private void Wire()
     {
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
@@ -105,21 +106,19 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources,
                 sources, sources);
         var mappings = new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new OrdersMapping()));
-        var flows = new TrafficFlows(teamContracts, contractReader, sources, mappings);
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
-        var divergences = new FieldDivergenceSourceReader(teamContracts, contractReader, sources, mappings, observedExchanges, doubles);
+        var divergences = new TrafficDesignSourceReader(teamContracts, contractReader, sources, mappings, observedExchanges, doubles);
         decide = new DecideDivergenceUseCase(divergences, doubles, journal, doubles, bound);
         followUps = new ListDivergenceFollowUpsUseCase(divergences, doubles, journal, bound);
+        readFollowUp = new ReadDivergenceFollowUpUseCase(divergences, doubles, journal, bound);
         proposeTest = new ProposeMicrocksTestUseCase(divergences, doubles);
-        var coverage = new ContractCoverage(
-            flows,
-            observedExchanges,
+        var coverage = new ContractCoverageSourceReader(
+            divergences,
             new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), new NoTeamAiChoices()))),
-            doubles,
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             new CoverageServers());
         var update = new UpdateContractToTrafficUseCase(
-            new RetrieveContractDeparturesUseCase(divergences, doubles, journal, coverage, bound),
+            new RetrieveContractDeparturesUseCase(coverage, doubles, journal, bound),
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
             new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
                     new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
@@ -512,13 +511,11 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         decided = null;
         var (part, location, name) = Parsed(place);
         var rule = Rule(location, part).Identifier();
+        var reference = new DivergenceId(OrderApi.Name.Value, OrderApi.Version.Value, operation.Trim(), part, location, name, rule);
         try
         {
-            decided = decide.Handle(new DecideDivergenceCommand(
-                teamSpaceId,
-                new DivergenceReference(OrderApi.Name.Value, OrderApi.Version.Value, operation.Trim(), part, location, name, rule),
-                choice,
-                decider));
+            decide.Handle(new DecideDivergenceCommand(teamSpaceId, reference, choice, decider));
+            decided = readFollowUp.Handle(new ReadDivergenceFollowUpQuery(teamSpaceId, reference));
         }
         catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
         {
@@ -571,7 +568,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     }
 
     /// <summary>« request · customer.email », « 201 · header x-request-id », « 202 ».</summary>
-    private static string Place(DivergenceReference divergence)
+    private static string Place(DivergenceId divergence)
     {
         if (divergence.Location == Status)
         {

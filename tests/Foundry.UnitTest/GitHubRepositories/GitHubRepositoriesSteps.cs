@@ -77,7 +77,7 @@ public sealed class GitHubRepositoriesSteps
     public GitHubRepositoriesSteps()
     {
         submitProposal = new SubmitProposalUseCase(proposals);
-        var gate = DeliveryGates.Gate(DeliveryGates.KeepFiles, checks);
+        var gate = DeliveryGates.Sources(DeliveryGates.KeepFiles, checks);
         var access = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace => allowed.GetValueOrDefault(teamSpace, AllowedRepositories.None())));
         retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
         inspectContract = new InspectContractUseCase(contractReader);

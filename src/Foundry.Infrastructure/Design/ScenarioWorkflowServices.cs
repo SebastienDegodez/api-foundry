@@ -27,8 +27,6 @@ public static class ScenarioWorkflowServices
         services.AddFoundryWorkflowReaders();
         services.TryAddSingleton<CheckScenarioFileUseCase>();
         services.TryAddSingleton<IWorkflowTeamInputsGateway, TeamWorkflowInputs>();
-        services.TryAddSingleton<ScenarioFeatureReader>();
-        services.TryAddSingleton<WorkflowViewBuilder>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<IDesignScenarioWorkflows, ScenarioWorkflowsOfDesign>();
         services.TryAddSingleton<IScenarioWorkflowComposition, ScenarioWorkflowComposition>();
@@ -43,6 +41,7 @@ public static class ScenarioWorkflowServices
         services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
         services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton<GenerateArazzoExamplesUseCase>();
+        services.TryAddSingleton<ReadArazzoExamplesUseCase>();
         return services;
     }
 }

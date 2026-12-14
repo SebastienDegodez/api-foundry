@@ -11,22 +11,24 @@ namespace Foundry.Application.Design;
 /// the divergences are; nothing is written, no pull request is opened and no pipeline fails.
 /// </summary>
 public sealed class ListDivergenceFollowUpsUseCase(
-    IFieldDivergenceSources sources,
+    ITrafficDesignSources sources,
     ITeamDivergenceSettingsGateway settings,
     IDivergenceDecisionJournalGateway journal,
     DivergenceDecisionsBound bound)
 {
-    private readonly FollowedDivergences followed = new(sources, settings, journal, bound);
-
     public DivergenceFollowUpsViewModel Handle(ListDivergenceFollowUpsQuery query)
     {
-        var team = followed.Of(query.TeamSpaceId);
-        var handling = team.Handling;
+        var listed = FieldDivergenceLists.Listed(sources, query.TeamSpaceId);
+        var handling = settings.HandlingOf(query.TeamSpaceId);
+        var decisions = new DivergenceDecisions(journal.Decisions(query.TeamSpaceId, bound.Most));
+        var team = FollowedDivergenceViews.Of(listed, new DivergenceFollowUps(handling, decisions));
         var followUps = team.Divergences.Select(divergence => divergence.View()).ToValueList();
         return new DivergenceFollowUpsViewModel(
             handling.Modes.Team.Identifier(),
             handling.Policy.Update.Identifier(),
-            DivergenceRule.Values.Select(rule => new RuleTreatmentView(rule.Identifier(), handling.Policy.Treatments.Of(rule).Identifier())).ToValueList(),
+            DivergenceRule.Values
+                .Select(rule => new RuleTreatmentView(rule.Identifier(), handling.Policy.Treatments.Of(rule).Identifier()))
+                .ToValueList(),
             handling.Modes.Apis
                 .Select(api => new ApiModeView(api.Key.Name.Value, api.Key.Version.Value, api.Value.Identifier()))
                 .OrderBy(api => api.ApiName, StringComparer.Ordinal)

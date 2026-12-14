@@ -65,7 +65,7 @@ public sealed class FieldDivergencesSteps
             sources,
             sources,
             sources);
-        listDivergences = new ListFieldDivergencesUseCase(new FieldDivergenceSourceReader(
+        listDivergences = new ListFieldDivergencesUseCase(new TrafficDesignSourceReader(
             teamContracts,
             contractReader,
             sources,
