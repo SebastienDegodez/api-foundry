@@ -14,6 +14,12 @@ public interface IMemoryJournalGateway
 
     TeamMemory Memory(TeamSpaceId teamSpaceId);
 
+    /// <summary>The async twin of <see cref="Record"/>: the same entry, written without blocking.</summary>
+    ValueTask RecordAsync(TeamSpaceId teamSpaceId, MemoryEntry entry, string author, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Memory"/>: the same memory, read without blocking.</summary>
+    ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
     /// <summary>The journal of an instance that keeps no memory: it remembers nothing.</summary>
     static IMemoryJournalGateway None() => new NoMemory();
 
@@ -25,5 +31,9 @@ public interface IMemoryJournalGateway
         }
 
         public TeamMemory Memory(TeamSpaceId teamSpaceId) => new([]);
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, MemoryEntry entry, string author, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+
+        public ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(new TeamMemory([]));
     }
 }

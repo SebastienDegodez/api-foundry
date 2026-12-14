@@ -139,6 +139,14 @@ public sealed class ReviseTeamFolderTests
 
     private sealed class Remembered(TeamMemory memory) : IMemoryJournalGateway
     {
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, MemoryEntry entry, string author, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, entry, author);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Memory(teamSpaceId));
         public void Record(TeamSpaceId teamSpaceId, MemoryEntry entry, string author) =>
             throw new InvalidOperationException("nothing is recorded");
 
