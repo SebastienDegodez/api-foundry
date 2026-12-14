@@ -60,7 +60,7 @@ public sealed class SqliteStateDatabaseTests : IDisposable
     {
         var database = new SqliteStateDatabase(SqliteSchema.AppliedIn(folder));
 
-        Assert.Equal("3", await database.VersionAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(SqliteStateDatabase.SchemaVersion.ToString(System.Globalization.CultureInfo.InvariantCulture), await database.VersionAsync(TestContext.Current.CancellationToken));
         await using var connection = await database.OpenAsync(TestContext.Current.CancellationToken);
         Assert.Equal(System.Data.ConnectionState.Open, connection.State);
     }

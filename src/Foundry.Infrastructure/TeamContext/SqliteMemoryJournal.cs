@@ -22,13 +22,13 @@ public sealed class SqliteMemoryJournal : IMemoryJournalGateway
 {
     private const string Insert = "INSERT INTO team_memory (team_space, discarded, line) VALUES (@team, @discarded, @line)";
 
-    /// <summary>The rows of a team space of one kind whose lines, counted from the first, fit in the bound.</summary>
-    private const string First =
+    /// <summary>The discards of a team space whose lines, counted from the first, fit in the bound.</summary>
+    private const string FirstDiscards =
         "SELECT line FROM (SELECT position, line, SUM(length(CAST(line AS BLOB)) + 1) OVER (ORDER BY position) AS size FROM team_memory "
         + "WHERE team_space = @team AND discarded = 1) WHERE size <= @most ORDER BY position";
 
-    /// <summary>The rows of a team space of one kind whose lines, counted from the last, fit in the bound.</summary>
-    private const string Last =
+    /// <summary>The confirmations of a team space whose lines, counted from the last, fit in the bound.</summary>
+    private const string LastConfirmations =
         "SELECT line FROM (SELECT position, line, SUM(length(CAST(line AS BLOB)) + 1) OVER (ORDER BY position DESC) AS size FROM team_memory "
         + "WHERE team_space = @team AND discarded = 0) WHERE size <= @most ORDER BY position";
 
@@ -75,8 +75,8 @@ public sealed class SqliteMemoryJournal : IMemoryJournalGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         using var connection = database.Open();
-        var discarded = connection.Query<string>(First, new { team = teamSpaceId.Value, most = FileMemoryJournal.MostDiscards });
-        var confirmed = connection.Query<string>(Last, new { team = teamSpaceId.Value, most = FileMemoryJournal.Tail });
+        var discarded = connection.Query<string>(FirstDiscards, new { team = teamSpaceId.Value, most = FileMemoryJournal.MostDiscards });
+        var confirmed = connection.Query<string>(LastConfirmations, new { team = teamSpaceId.Value, most = FileMemoryJournal.Tail });
         return new TeamMemory(new ValueList<MemoryEntry>([.. discarded.Concat(confirmed).Select(Entry).OfType<MemoryEntry>()]));
     }
 

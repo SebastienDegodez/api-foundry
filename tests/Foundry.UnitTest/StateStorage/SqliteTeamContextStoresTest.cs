@@ -119,10 +119,12 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
     {
         SqliteSchema.Execute(path,
             "INSERT INTO team_memory (team_space, discarded, line) VALUES ('payments-team', 0, 'not json'),"
-            + "('payments-team', 1, '{\"field\":\"currency\",\"value\":\"GBP\",\"verdict\":\"FORGOTTEN\"}');"
+            + "('payments-team', 1, '{\"field\":\"currency\",\"value\":\"GBP\",\"verdict\":\"FORGOTTEN\"}'),"
+            + "('payments-team', 1, '{\"field\":\"" + new string('a', 200) + "\",\"value\":\"GBP\",\"verdict\":\"DISCARDED\"}');"
             + "INSERT INTO ai_calls (team_space, slice, kept_at, line) VALUES ('payments-team', 0, 0, '{ not json');"
             + "INSERT INTO ai_outputs (team_space, provider, api, version, document) VALUES ('payments-team', 'openai', 'acme-payments', '2.3.0', 'not json'),"
-            + "('payments-team', 'copilot-cli', 'acme-payments', '2.3.0', '{\"provider\":\"openai\",\"api\":\"acme-payments\",\"version\":\"2.3.0\",\"operations\":[]}');");
+            + "('payments-team', 'copilot-cli', 'acme-payments', '2.3.0', '{\"provider\":\"openai\",\"api\":\"acme-payments\",\"version\":\"2.3.0\",\"operations\":[]}'),"
+            + "('payments-team', 'other', 'acme-payments', '2.3.0', 'null');");
 
         Assert.Empty(new SqliteMemoryJournal(database, skipped: skipped.Add).Memory(Payments).Entries);
         var read = new List<AiCallEntry>();
@@ -130,7 +132,8 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
         Assert.Empty(read);
         Assert.Empty(new SqliteAiOutputs(database, skipped.Add).Written(Payments, OpenAi, AcmePayments).Operations);
         Assert.Empty(new SqliteAiOutputs(database, skipped.Add).Written(Payments, new AiProvider("copilot-cli"), AcmePayments).Operations);
-        Assert.Equal(5, skipped.Count);
+        Assert.Empty(new SqliteAiOutputs(database, skipped.Add).Written(Payments, new AiProvider("other"), AcmePayments).Operations);
+        Assert.Equal(7, skipped.Count);
     }
 
     [Fact]
