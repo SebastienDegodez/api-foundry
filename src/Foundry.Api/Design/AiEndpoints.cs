@@ -29,10 +29,10 @@ internal static class AiEndpoints
             administrators.Check(context.User);
             return new AiProvidersView([.. list.List().Engines.Select(AiProviderView.Of)]);
         });
-        api.MapGet("/admin/ai-usage", (HttpContext context, FoundryAdministrators administrators, ListAiUsageUseCase list, TimeProvider clock) =>
+        api.MapGet("/admin/ai-usage", async (HttpContext context, FoundryAdministrators administrators, ListAiUsageUseCase list, TimeProvider clock) =>
         {
             administrators.Check(context.User);
-            var usage = list.List(new ListAiUsageQuery(clock.GetUtcNow() - UsagePeriod));
+            var usage = await list.ListAsync(new ListAiUsageQuery(clock.GetUtcNow() - UsagePeriod), context.RequestAborted);
             return new AiUsageView(
                 (long)UsagePeriod.TotalDays,
                 [.. usage.Providers.Select(provider => new AiProviderCallsView(provider.Provider.Identifier, provider.Calls))],

@@ -7,5 +7,5 @@ namespace Foundry.Application.ContractAudits.Published;
 /// </summary>
 public interface IContractLinks
 {
-    ContractLinksProposal Propose(ProposeContractLinksQuery query);
+    ValueTask<ContractLinksProposal> ProposeAsync(ProposeContractLinksQuery query, CancellationToken cancellationToken);
 }

@@ -29,35 +29,34 @@ public sealed class TrafficValueHandlersTests
     [InlineData("status\r\nPENDING\r\n\r\nPAID\r\n\r\n", "status\r\nPENDING\r\n\r\nPAID\r\n\r\nSHIPPED\r\n")]
     [InlineData("status\r\nPENDING\nPAID\r\n", "status\r\nPENDING\nPAID\r\nSHIPPED\r\n")]
     [InlineData("status\r\nPENDING\r\nPAID", "status\r\nPENDING\r\nPAID\r\nSHIPPED\r\n")]
-    public void AddsTheValueKeepingEveryByteOfTheCsvDictionary(string current, string revised)
+    public async Task AddsTheValueKeepingEveryByteOfTheCsvDictionary(string current, string revised)
     {
         folder.Dictionary(Team, "order-status.csv", current);
 
-        Assert.Equal(revised, TeamFolderRevisions.DictionaryValue(revise, Team, "order-status.csv", "SHIPPED").Revised);
+        Assert.Equal(revised, (await TeamFolderRevisions.DictionaryValueAsync(DictionaryReads.Of(revise), Team, "order-status.csv", "SHIPPED", TestContext.Current.CancellationToken)).Revised);
     }
 
     [Fact]
-    public void AddsTheValueToAYamlDictionaryWhoseBlankLinesAreKept()
+    public async Task AddsTheValueToAYamlDictionaryWhoseBlankLinesAreKept()
     {
         folder.Dictionary(Team, "order-status.yaml", "status:\n    - PENDING\n\n    - PAID\n\n");
 
         Assert.Equal(
             "status:\n    - PENDING\n\n    - PAID\n\n    - SHIPPED\n",
-            TeamFolderRevisions.DictionaryValue(revise, Team, "order-status.yaml", "SHIPPED").Revised);
+            (await TeamFolderRevisions.DictionaryValueAsync(DictionaryReads.Of(revise), Team, "order-status.yaml", "SHIPPED", TestContext.Current.CancellationToken)).Revised);
     }
 
     [Fact]
-    public void RefusesADictionaryTheTeamSpaceDoesNotHaveOrAValueNoDictionaryCouldHold()
+    public async Task RefusesADictionaryTheTeamSpaceDoesNotHaveOrAValueNoDictionaryCouldHold()
     {
         folder.Dictionary(Team, "order-status.csv", "status\nPAID\n");
 
-        Assert.Throws<DictionaryNotFoundException>(() => TeamFolderRevisions.DictionaryValue(revise, Team, " ", "SHIPPED"));
-        Assert.Throws<DictionaryNotFoundException>(() => TeamFolderRevisions.DictionaryValue(revise, Team, null, "SHIPPED"));
-        Assert.Throws<DictionaryNotFoundException>(() => TeamFolderRevisions.DictionaryValue(revise, Team, "other.csv", "SHIPPED"));
-        Assert.Throws<DictionaryNotFoundException>(()
-            => TeamFolderRevisions.DictionaryValue(revise, new TeamSpaceId("claims-team"), "order-status.csv", "SHIPPED"));
-        Assert.Throws<DictionaryNotReadableException>(() => TeamFolderRevisions.DictionaryValue(revise, Team, "order-status.csv", "A\nB"));
-        Assert.Throws<DictionaryNotReadableException>(() => TeamFolderRevisions.DictionaryValue(revise, Team, "order-status.csv", null));
+        await Assert.ThrowsAsync<DictionaryNotFoundException>(() => TeamFolderRevisions.DictionaryValueAsync(DictionaryReads.Of(revise), Team, " ", "SHIPPED", TestContext.Current.CancellationToken).AsTask());
+        await Assert.ThrowsAsync<DictionaryNotFoundException>(() => TeamFolderRevisions.DictionaryValueAsync(DictionaryReads.Of(revise), Team, null, "SHIPPED", TestContext.Current.CancellationToken).AsTask());
+        await Assert.ThrowsAsync<DictionaryNotFoundException>(() => TeamFolderRevisions.DictionaryValueAsync(DictionaryReads.Of(revise), Team, "other.csv", "SHIPPED", TestContext.Current.CancellationToken).AsTask());
+        await Assert.ThrowsAsync<DictionaryNotFoundException>(() => TeamFolderRevisions.DictionaryValueAsync(DictionaryReads.Of(revise), new TeamSpaceId("claims-team"), "order-status.csv", "SHIPPED", TestContext.Current.CancellationToken).AsTask());
+        await Assert.ThrowsAsync<DictionaryNotReadableException>(() => TeamFolderRevisions.DictionaryValueAsync(DictionaryReads.Of(revise), Team, "order-status.csv", "A\nB", TestContext.Current.CancellationToken).AsTask());
+        await Assert.ThrowsAsync<DictionaryNotReadableException>(() => TeamFolderRevisions.DictionaryValueAsync(DictionaryReads.Of(revise), Team, "order-status.csv", null, TestContext.Current.CancellationToken).AsTask());
     }
 
     [Fact]

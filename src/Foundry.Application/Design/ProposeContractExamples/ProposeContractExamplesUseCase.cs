@@ -1,32 +1,32 @@
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
 
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// Handles <see cref="GenerateExamplesCommand"/> for a contract the team brings (an uploaded file, E1.1) under the API
+/// Handles <see cref="GenerateExamplesQuery"/>, answering the draft of the proposal, for a contract the team brings (an uploaded file, E1.1) under the API
 /// ownership rule: refused with <c>ApiOwnedByAnotherTeam</c> when Microcks holds that API and another team owns it
 /// (<see cref="IOwnedApis"/>, read through <see cref="IExampleGenerationSources"/>); generated otherwise.
 /// </summary>
-public sealed class ProposeContractExamplesUseCase(IExampleGenerationSources sources, IExampleGapFilling gaps, IProposalSubmissions submissions)
+public sealed class ProposeContractExamplesUseCase(IExampleGenerationSources sources, IExampleGapAnswers answers)
 {
-    public async Task HandleAsync(GenerateExamplesCommand command, CancellationToken cancellationToken)
+    public async ValueTask<ProposedExamples> HandleAsync(GenerateExamplesQuery query, CancellationToken cancellationToken)
     {
-        await sources.Owned().RequireChangeOfAsync(command.TeamSpaceId, command.Contract, cancellationToken);
-        var settings = await sources.SettingsAsync(command.TeamSpaceId, cancellationToken);
-        var contract = await sources.ReadAsync(command.Contract, cancellationToken);
+        await sources.Owned().RequireChangeOfAsync(query.TeamSpaceId, query.Contract, cancellationToken);
+        var settings = await sources.SettingsAsync(query.TeamSpaceId, cancellationToken);
+        var contract = await sources.ReadAsync(query.Contract, cancellationToken);
         var draws = sources.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
-        var design = await gaps.DesignAsync(
-            command.TeamSpaceId,
-            ExampleGenerations.DesignerOf(command, sources.Catalog(), settings),
+        var design = await answers.DesignAsync(
+            new ProposalId(query.ProposalId),
+            ExampleGenerations.DesignerOf(query, sources.Catalog(), settings),
             contract,
             ExampleGenerations.ResolutionOf(settings, dictionaries, draws),
-            command.AiRegeneration,
             cancellationToken);
         var slug = ApiSlug.Of(contract.Api);
         var files = await ExampleGenerations.FilesAsync(
             (examples, token) => sources.Writer().WriteAsync(contract.Api, examples, token), slug, design.Examples, cancellationToken);
-        await submissions.SubmitAsync(ExampleGenerations.Submission(command, contract, slug, design, dictionaries, files), cancellationToken);
+        return new ProposedExamples(ExampleGenerations.Submission(query, contract, slug, design, dictionaries, files));
     }
 }

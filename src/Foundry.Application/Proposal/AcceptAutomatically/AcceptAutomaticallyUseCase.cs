@@ -24,22 +24,7 @@ public sealed class AcceptAutomaticallyUseCase(
     /// <summary>The time the journal entries may take once the first one starts; a test shortens it.</summary>
     internal TimeSpan JournalBudget { get; init; } = WriteBudget.Default;
 
-    /// <summary>
-    /// The synchronous entry of <see cref="Foundry.Application.Shared.Proposal.SubmitProposalUseCase.Handle"/>, which the
-    /// synchronous port IProposalSubmissions.Submit still reaches (it goes with YPr7 and YDe7); <see cref="HandleAsync"/>
-    /// is the one of every other caller.
-    /// </summary>
-    public void Handle(AcceptAutomaticallyCommand command)
-    {
-        var proposal = proposals.Find(command.ProposalId, command.TeamSpaceId)
-            ?? throw new ProposalNotFoundException(command.ProposalId);
-        if (rules.Of(command.TeamSpaceId).Rule() is { } rule)
-        {
-            Accept(proposal, rule, command);
-        }
-    }
-
-    /// <summary>The asynchronous form of <see cref="Handle"/>: every read, journal write and save is awaited.</summary>
+    /// <summary>The rule the team set, if any, accepts what it accepts: every read, journal write and save is awaited.</summary>
     public async Task HandleAsync(AcceptAutomaticallyCommand command, CancellationToken cancellationToken)
     {
         var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken)
@@ -115,23 +100,5 @@ public sealed class AcceptAutomaticallyUseCase(
         IPullRequestWriter writer = await deliveries.WriterAsync(command.TeamSpaceId, cancellationToken);
         CheckReport report = await deliveries.CheckAsync(DeliveryGate.Candidate(proposal, deliveries.Filter, writer), cancellationToken);
         return report.Results().All(result => result.Outcome() == CheckOutcome.Passed);
-    }
-
-    private bool Checked(DomainProposal proposal, AcceptAutomaticallyCommand command)
-    {
-        return DeliveryGate.Check(proposal, deliveries.Filter, deliveries.Writer(command.TeamSpaceId), deliveries.Checks).Results().All(result => result.Outcome() == CheckOutcome.Passed);
-    }
-
-    private void Accept(DomainProposal proposal, AcceptanceRule rule, AcceptAutomaticallyCommand command)
-    {
-        try
-        {
-            proposal.AcceptAutomatically(rule, clock.Now(), new AcceptanceSafeguards(() => Checked(proposal, command),
-                decided => journal.Record(command.TeamSpaceId, decided)));
-        }
-        finally
-        {
-            unitOfWork.Commit(proposal);
-        }
     }
 }

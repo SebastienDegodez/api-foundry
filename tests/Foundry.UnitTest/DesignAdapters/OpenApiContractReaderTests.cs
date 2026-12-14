@@ -11,21 +11,21 @@ public sealed class OpenApiContractReaderTests
 
 
     [Fact]
-    public async Task The_async_reader_reads_the_contract_the_sync_reader_reads()
+    public async Task The_async_reader_reads_the_contract_of_the_document()
     {
         var document = Contracts.Document("reference/delivery-checks/api-pastry-2.0.yaml");
 
         var read = await new OpenApiContractReader().ReadAsync(document, TestContext.Current.CancellationToken);
 
-        Assert.Equal(new OpenApiContractReader().Read(document).Api, read.Api);
+        Assert.Equal(ApiIdentity.Of("API Pastry", "2.0"), read.Api);
     }
 
     private readonly OpenApiContractReader reader = new();
 
     [Fact]
-    public void TheReferenceContractGivesItsApiAndItsOperationsInContractOrder()
+    public async Task TheReferenceContractGivesItsApiAndItsOperationsInContractOrder()
     {
-        var contract = reader.Read(Contracts.Document("reference/delivery-checks/api-pastry-2.0.yaml"));
+        var contract = await reader.ReadAsync(Contracts.Document("reference/delivery-checks/api-pastry-2.0.yaml"), TestContext.Current.CancellationToken);
 
         Assert.Equal(ApiIdentity.Of("API Pastry", "2.0"), contract.Api);
         Assert.Equal(
@@ -34,9 +34,9 @@ public sealed class OpenApiContractReaderTests
     }
 
     [Fact]
-    public void ParametersRequestBodiesAndResponsesAreMappedWithTheirDeclaredExamples()
+    public async Task ParametersRequestBodiesAndResponsesAreMappedWithTheirDeclaredExamples()
     {
-        var contract = reader.Read(Contracts.Document("reference/delivery-checks/api-pastry-2.0.yaml"));
+        var contract = await reader.ReadAsync(Contracts.Document("reference/delivery-checks/api-pastry-2.0.yaml"), TestContext.Current.CancellationToken);
 
         var read = contract.Operation(new OperationKey("GET /pastry/{name}"))!.Specification;
         Assert.Equal(["name"], read.Request.Parameters.Names());
@@ -58,17 +58,17 @@ public sealed class OpenApiContractReaderTests
     }
 
     [Fact]
-    public void AnOperationOfAPathComesInTheOrderTheContractWritesThem()
+    public async Task AnOperationOfAPathComesInTheOrderTheContractWritesThem()
     {
-        var contract = reader.Read(Contracts.Of("3.0.3", "  /orders:\n    post: {responses: {\"201\": {description: ok}}}\n    get: {responses: {\"200\": {description: ok}}}\n  /a:\n    delete: {responses: {\"204\": {description: ok}}}\n"));
+        var contract = await reader.ReadAsync(Contracts.Of("3.0.3", "  /orders:\n    post: {responses: {\"201\": {description: ok}}}\n    get: {responses: {\"200\": {description: ok}}}\n  /a:\n    delete: {responses: {\"204\": {description: ok}}}\n"), TestContext.Current.CancellationToken);
 
         Assert.Equal(["POST /orders", "GET /orders", "DELETE /a"], contract.OperationKeys().Select(key => key.Value));
     }
 
     [Fact]
-    public void OnlyPathAndQueryParametersAreExampleParametersAPathOneFirst()
+    public async Task OnlyPathAndQueryParametersAreExampleParametersAPathOneFirst()
     {
-        var contract = reader.Read(Contracts.Of("3.0.3", """
+        var contract = await reader.ReadAsync(Contracts.Of("3.0.3", """
               /orders/{id}:
                 parameters:
                   - {name: id, in: path, required: true, schema: {type: string}}
@@ -81,7 +81,7 @@ public sealed class OpenApiContractReaderTests
                     - {name: size, in: query, schema: {type: integer}}
                   responses:
                     "200": {description: found}
-            """));
+            """), TestContext.Current.CancellationToken);
 
         var parameters = contract.Operation(new OperationKey("GET /orders/{id}"))!.Specification.Request.Parameters;
 
@@ -95,9 +95,9 @@ public sealed class OpenApiContractReaderTests
     [InlineData("3.1.0", "{type: [string, \"null\"]}", true)]
     [InlineData("3.0.3", "{type: string}", false)]
     [InlineData("3.1.0", "{type: string}", false)]
-    public void AFieldIsNullableWhenItsContractSaysSo(string version, string schema, bool nullable)
+    public async Task AFieldIsNullableWhenItsContractSaysSo(string version, string schema, bool nullable)
     {
-        var contract = reader.Read(Contracts.Of(version, $"  /orders:\n    get:\n      responses:\n        \"200\":\n          description: found\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  status: {schema}\n"));
+        var contract = await reader.ReadAsync(Contracts.Of(version, $"  /orders:\n    get:\n      responses:\n        \"200\":\n          description: found\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  status: {schema}\n"), TestContext.Current.CancellationToken);
 
         var status = contract.Operation(new OperationKey("GET /orders"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!
             .Structure.Members.Properties.Schema("status")!;
@@ -107,9 +107,9 @@ public sealed class OpenApiContractReaderTests
     }
 
     [Fact]
-    public void TheHeadersAResponseDeclaresAreKeptByStatusInAnyCase()
+    public async Task TheHeadersAResponseDeclaresAreKeptByStatusInAnyCase()
     {
-        var contract = reader.Read(Contracts.Of("3.0.3", """
+        var contract = await reader.ReadAsync(Contracts.Of("3.0.3", """
               /orders:
                 post:
                   responses:
@@ -121,7 +121,7 @@ public sealed class OpenApiContractReaderTests
                       description: refused
                       headers:
                         X-Refusal: {schema: {type: string}}
-            """));
+            """), TestContext.Current.CancellationToken);
         var responses = contract.Operation(new OperationKey("POST /orders"))!.Specification.Responses;
 
         Assert.True(responses.DeclaresHeader(responses.Answering("201")!, "x-order-version"));
@@ -130,10 +130,10 @@ public sealed class OpenApiContractReaderTests
     }
 
     [Fact]
-    public void TheConstraintsOf30AreRead()
+    public async Task TheConstraintsOf30AreRead()
     {
-        var number = Property("3.0.3", "{type: number, minimum: 1, maximum: 9.50, exclusiveMaximum: true, multipleOf: 0.25}");
-        var text = Property("3.0.3", "{type: string, format: email, minLength: 3, maxLength: 40, pattern: '^[a-z]+$'}");
+        var number = await Property("3.0.3", "{type: number, minimum: 1, maximum: 9.50, exclusiveMaximum: true, multipleOf: 0.25}");
+        var text = await Property("3.0.3", "{type: string, format: email, minLength: 3, maxLength: 40, pattern: '^[a-z]+$'}");
 
         Assert.Equal(new NumericBound(1m, false), number.Range.Minimum);
         Assert.Equal(new NumericBound(9.50m, true), number.Range.Maximum);
@@ -144,9 +144,9 @@ public sealed class OpenApiContractReaderTests
     }
 
     [Fact]
-    public void TheConstraintsOf31AreReadAndItsExamplesStandForTheExample()
+    public async Task TheConstraintsOf31AreReadAndItsExamplesStandForTheExample()
     {
-        var number = Property("3.1.0", "{type: integer, exclusiveMinimum: 0, maximum: 10, examples: [7, 8]}");
+        var number = await Property("3.1.0", "{type: integer, exclusiveMinimum: 0, maximum: 10, examples: [7, 8]}");
 
         Assert.Equal(new NumericBound(0m, true), number.Range.Minimum);
         Assert.Equal(new NumericBound(10m, false), number.Range.Maximum);
@@ -154,18 +154,18 @@ public sealed class OpenApiContractReaderTests
     }
 
     [Fact]
-    public void EnumeratedValuesAndASchemaExampleAreKeptAsJsonText()
+    public async Task EnumeratedValuesAndASchemaExampleAreKeptAsJsonText()
     {
-        var size = Property("3.0.3", "{type: string, enum: [S, M, \"L\"], example: M}");
+        var size = await Property("3.0.3", "{type: string, enum: [S, M, \"L\"], example: M}");
 
         Assert.Equal(new ExampleValue("\"M\""), size.Declared.Example);
         Assert.Equal(["\"S\"", "\"M\"", "\"L\""], size.Enumeration.First(10).Select(value => value.Json));
     }
 
     [Fact]
-    public void AllOfIsMergedIntoOneSchemaItsMembersFirst()
+    public async Task AllOfIsMergedIntoOneSchemaItsMembersFirst()
     {
-        var contract = reader.Read(Contracts.Inline("""
+        var contract = await reader.ReadAsync(Contracts.Inline("""
             openapi: 3.0.3
             info: {title: Order API, version: "1.3"}
             paths:
@@ -190,7 +190,7 @@ public sealed class OpenApiContractReaderTests
                   required: [id]
                   properties:
                     id: {type: string}
-            """));
+            """), TestContext.Current.CancellationToken);
 
         var order = contract.Operation(new OperationKey("GET /orders"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
 
@@ -200,9 +200,9 @@ public sealed class OpenApiContractReaderTests
     }
 
     [Fact]
-    public void ASchemaThatContainsItselfIsReadOnceThenLeftWithoutMembers()
+    public async Task ASchemaThatContainsItselfIsReadOnceThenLeftWithoutMembers()
     {
-        var contract = reader.Read(Contracts.Inline("""
+        var contract = await reader.ReadAsync(Contracts.Inline("""
             openapi: 3.0.3
             info: {title: Tree API, version: "1"}
             paths:
@@ -221,7 +221,7 @@ public sealed class OpenApiContractReaderTests
                   properties:
                     name: {type: string}
                     children: {type: array, items: {$ref: '#/components/schemas/Node'}}
-            """));
+            """), TestContext.Current.CancellationToken);
 
         var node = contract.Operation(new OperationKey("GET /tree"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
         var inner = node.Structure.Members.Properties.Schema("children")!.Structure.Members.Items!;
@@ -235,18 +235,18 @@ public sealed class OpenApiContractReaderTests
     [InlineData("L-alias")]
     [InlineData("L-merge")]
     [InlineData("L-props")]
-    public void ALegitimateContractIsReadWhateverItsAliasesMergeKeysAndPropertyNames(string name)
+    public async Task ALegitimateContractIsReadWhateverItsAliasesMergeKeysAndPropertyNames(string name)
     {
-        var contract = reader.Read(Contracts.Document($"openapi/legitimate/{name}.yaml"));
+        var contract = await reader.ReadAsync(Contracts.Document($"openapi/legitimate/{name}.yaml"), TestContext.Current.CancellationToken);
 
         var response = contract.Operation(contract.OperationKeys()[0])!.Specification.Responses.Answering("200")!;
         Assert.NotNull(response.Content());
     }
 
     [Fact]
-    public void AMergedKeyIsReadAsIfItWereWrittenWhereItIsUsed()
+    public async Task AMergedKeyIsReadAsIfItWereWrittenWhereItIsUsed()
     {
-        var contract = reader.Read(Contracts.Document("openapi/legitimate/L-merge.yaml"));
+        var contract = await reader.ReadAsync(Contracts.Document("openapi/legitimate/L-merge.yaml"), TestContext.Current.CancellationToken);
 
         var content = contract.Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!;
 
@@ -254,9 +254,9 @@ public sealed class OpenApiContractReaderTests
     }
 
     [Fact]
-    public void AReferenceWrittenInExampleDataIsDataNotARefusal()
+    public async Task AReferenceWrittenInExampleDataIsDataNotARefusal()
     {
-        var contract = reader.Read(Contracts.Inline("""
+        var contract = await reader.ReadAsync(Contracts.Inline("""
             openapi: 3.1.0
             info: {title: t, version: '1'}
             paths:
@@ -280,24 +280,24 @@ public sealed class OpenApiContractReaderTests
                           examples:
                             linked:
                               value: {$ref: 'http://127.0.0.1:9/value'}
-            """));
+            """), TestContext.Current.CancellationToken);
 
         Assert.Equal(["GET /x"], contract.OperationKeys().Select(key => key.Value));
     }
 
     [Fact]
-    public void AnExplicitNullInAnEnumOrAnExampleIsJsonNull()
+    public async Task AnExplicitNullInAnEnumOrAnExampleIsJsonNull()
     {
-        var status = Property("3.0.3", "{type: string, nullable: true, enum: [NEW, PAID, null], example: null}");
+        var status = await Property("3.0.3", "{type: string, nullable: true, enum: [NEW, PAID, null], example: null}");
 
         Assert.Equal(["\"NEW\"", "\"PAID\"", "null"], status.Enumeration.First(10).Select(value => value.Json));
         Assert.Equal(new ExampleValue("null"), status.Declared.Example);
     }
 
     [Fact]
-    public void AnExplicitNullAsAParameterOrMediaExampleIsJsonNull()
+    public async Task AnExplicitNullAsAParameterOrMediaExampleIsJsonNull()
     {
-        var contract = reader.Read(Contracts.Of("3.0.3", "  /orders:\n    get:\n      parameters:\n        - {name: q, in: query, schema: {type: string}, example: null}\n      responses:\n        \"200\":\n          description: ok\n          content:\n            application/json:\n              schema: {type: string}\n              example: null\n"));
+        var contract = await reader.ReadAsync(Contracts.Of("3.0.3", "  /orders:\n    get:\n      parameters:\n        - {name: q, in: query, schema: {type: string}, example: null}\n      responses:\n        \"200\":\n          description: ok\n          content:\n            application/json:\n              schema: {type: string}\n              example: null\n"), TestContext.Current.CancellationToken);
         var operation = contract.Operation(new OperationKey("GET /orders"))!.Specification;
 
         Assert.Equal(new ExampleValue("null"), operation.Request.Parameters.Schema("q")!.Declared.Example);
@@ -307,11 +307,11 @@ public sealed class OpenApiContractReaderTests
     [Theory]
     [InlineData(5)]
     [InlineData(8)]
-    public void AChainOfReferencesThatNeverCyclesIsMappedToItsDeepestRequiredProperty(int levels)
+    public async Task AChainOfReferencesThatNeverCyclesIsMappedToItsDeepestRequiredProperty(int levels)
     {
         var schemas = string.Concat(Enumerable.Range(0, levels).Select(level => $"    L{level}: {{type: object, required: [name], properties: {{name: {{type: string}}, next: {{$ref: '#/components/schemas/L{level + 1}'}}}}}}\n"))
             + $"    L{levels}: {{type: object, required: [name], properties: {{name: {{type: string}}}}}}\n";
-        var contract = reader.Read(Contracts.Inline($"openapi: 3.0.3\ninfo: {{title: t, version: '1'}}\npaths:\n  /a:\n    get:\n      responses:\n        '200':\n          description: ok\n          content:\n            application/json:\n              schema: {{$ref: '#/components/schemas/L0'}}\ncomponents:\n  schemas:\n{schemas}"));
+        var contract = await reader.ReadAsync(Contracts.Inline($"openapi: 3.0.3\ninfo: {{title: t, version: '1'}}\npaths:\n  /a:\n    get:\n      responses:\n        '200':\n          description: ok\n          content:\n            application/json:\n              schema: {{$ref: '#/components/schemas/L0'}}\ncomponents:\n  schemas:\n{schemas}"), TestContext.Current.CancellationToken);
 
         var schema = contract.Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
         for (var level = 0; level < levels; level++)
@@ -325,9 +325,9 @@ public sealed class OpenApiContractReaderTests
     }
 
     [Fact]
-    public void ANonAsciiExampleKeepsItsCharacters()
+    public async Task ANonAsciiExampleKeepsItsCharacters()
     {
-        var text = Property("3.0.3", "{type: string, example: \"crème brûlée <3\"}");
+        var text = await Property("3.0.3", "{type: string, example: \"crème brûlée <3\"}");
 
         Assert.Equal(new ExampleValue("\"crème brûlée <3\""), text.Declared.Example);
     }
@@ -343,17 +343,17 @@ public sealed class OpenApiContractReaderTests
     [InlineData("openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths: {}\n---\nopenapi: 3.0.3\n")]
     [InlineData("openapi: 3.0.3\ninfo: {title: t, version: '1'}\ninfo: {title: u, version: '2'}\npaths: {}\n")]
     [InlineData("openapi: 3.0.3\npaths: {/a: {get: {responses: {'200': {description: ok}}}}}\n")]
-    public void ADocumentThatIsNoOpenApi3ContractIsNotSupported(string content)
+    public async Task ADocumentThatIsNoOpenApi3ContractIsNotSupported(string content)
     {
-        var refused = Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(content)));
+        var refused = await Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline(content), TestContext.Current.CancellationToken));
 
         Assert.Equal("api.yaml", refused.DocumentName);
     }
 
     [Fact]
-    public void AContractWithoutOperationIsRefusedByTheDomain()
+    public async Task AContractWithoutOperationIsRefusedByTheDomain()
     {
-        Assert.Throws<ContractWithoutOperationException>(() => reader.Read(Contracts.Inline("openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths: {}\n")));
+        await Assert.ThrowsAsync<ContractWithoutOperationException>(async () => await reader.ReadAsync(Contracts.Inline("openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths: {}\n"), TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -368,13 +368,13 @@ public sealed class OpenApiContractReaderTests
     [InlineData("3.1.0", "{type: object, additionalProperties: false}", true)]
     [InlineData("3.1.0", "{type: object, properties: {a: {type: string}}, additionalProperties: true}", false)]
     [InlineData("3.1.0", "{type: object, properties: {a: {type: string}}}", true)]
-    public void AnObjectIsClosedToTheMembersItDoesNotDeclareAsItsAdditionalPropertiesSays(string version, string schema, bool closed) =>
-        Assert.Equal(closed, Property(version, schema).Structure.Members.Properties.Closed());
+    public async Task AnObjectIsClosedToTheMembersItDoesNotDeclareAsItsAdditionalPropertiesSays(string version, string schema, bool closed) =>
+        Assert.Equal(closed, (await Property(version, schema)).Structure.Members.Properties.Closed());
 
     [Fact]
-    public void AdditionalPropertiesIsReadThroughAReferenceAndAnAllOfAndNeverInExampleData()
+    public async Task AdditionalPropertiesIsReadThroughAReferenceAndAnAllOfAndNeverInExampleData()
     {
-        var contract = reader.Read(Contracts.Inline("""
+        var contract = await reader.ReadAsync(Contracts.Inline("""
             openapi: 3.0.3
             info: {title: Order API, version: "1.3"}
             paths:
@@ -399,7 +399,7 @@ public sealed class OpenApiContractReaderTests
               schemas:
                 Closed: {type: object, additionalProperties: false}
                 Base: {type: object, properties: {id: {type: string}}}
-            """));
+            """), TestContext.Current.CancellationToken);
 
         var order = contract.Operation(new OperationKey("POST /orders"))!.Specification.Request.Body!;
         var properties = order.Structure.Members.Properties;
@@ -411,8 +411,8 @@ public sealed class OpenApiContractReaderTests
         Assert.Equal(new ExampleValue("{\"properties\":{\"additionalProperties\":true}}"), order.Declared.Example);
     }
 
-    private SchemaSpecification Property(string version, string schema) =>
-        reader.Read(Contracts.Of(version, $"  /orders:\n    get:\n      responses:\n        \"200\":\n          description: found\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  field: {schema}\n"))
+    private async Task<SchemaSpecification> Property(string version, string schema) =>
+        (await reader.ReadAsync(Contracts.Of(version, $"  /orders:\n    get:\n      responses:\n        \"200\":\n          description: found\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  field: {schema}\n"), TestContext.Current.CancellationToken))
             .Operation(new OperationKey("GET /orders"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!
             .Structure.Members.Properties.Schema("field")!;
 }

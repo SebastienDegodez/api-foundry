@@ -11,14 +11,8 @@ namespace Foundry.Application.Proposal;
 public interface IMicrocksExamplesGateway
 {
     /// <summary>The versions of the REST API of this name Microcks holds; none when it holds none.</summary>
-    IReadOnlyList<ApiVersion> VersionsOf(ApiName api);
-
-    /// <summary>The async twin of <see cref="VersionsOf"/>: the same versions, read without blocking.</summary>
     ValueTask<IReadOnlyList<ApiVersion>> VersionsOfAsync(ApiName api, CancellationToken cancellationToken);
 
     /// <summary>The examples Microcks imported for this API version and its finished tests; none when it does not hold it.</summary>
-    MicrocksExamples ExamplesOf(ApiIdentity api);
-
-    /// <summary>The async twin of <see cref="ExamplesOf"/>: the same examples, read without blocking.</summary>
     ValueTask<MicrocksExamples> ExamplesOfAsync(ApiIdentity api, CancellationToken cancellationToken);
 }

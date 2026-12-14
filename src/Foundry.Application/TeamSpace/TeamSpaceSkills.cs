@@ -13,8 +13,6 @@ namespace Foundry.Application.TeamSpace;
 /// </summary>
 public sealed class TeamSpaceSkills(ITeamSkillFilesGateway files) : ITeamSpaceSkills
 {
-    public PublishedSkills SkillsOf(TeamSpaceId teamSpaceId) => Published(files.SkillsOf(teamSpaceId));
-
     public async ValueTask<PublishedSkills> SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         Published(await files.SkillsOfAsync(teamSpaceId, cancellationToken));
 

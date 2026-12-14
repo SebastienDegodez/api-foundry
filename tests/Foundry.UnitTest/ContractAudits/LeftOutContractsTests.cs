@@ -22,7 +22,7 @@ public sealed class LeftOutContractsTests
     private readonly InMemorySources sources = new();
 
     [Fact]
-    public void EachContractLeftOutIsLoggedWithItsKeyAndWhyAndTheOthersAreAudited()
+    public async Task EachContractLeftOutIsLoggedWithItsKeyAndWhyAndTheOthersAreAudited()
     {
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declared = new TeamSpaceContracts(sources);
@@ -45,7 +45,7 @@ public sealed class LeftOutContractsTests
         sources.ImportBroken(ApiIdentity.Of("Broken API", "1.0"), "Broken API-1.0.yaml");
         sources.ImportBroken(ApiIdentity.Of("Nameless API", "1.0"), " ");
 
-        var overview = auditContracts.Audit(Payments);
+        var overview = await auditContracts.AuditAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.Equal(["microcks:Order API-1.3.yaml"], overview.Contracts.Select(summary => summary.Key));
         Assert.Equal(["microcks:Twice\nAPI-1.0.yaml", "microcks:Broken API-1.0.yaml", "microcks: "], overview.Unreadable);
@@ -61,8 +61,6 @@ public sealed class LeftOutContractsTests
     private sealed class ByDefault : ITeamContractSourcesGateway
     {
         public ValueTask<global::Foundry.Domain.SharedKernel.PrimarySource> PrimarySourceAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(PrimarySource(teamSpaceId));
-
-        public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.PrimarySource.Git;
+            ValueTask.FromResult<PrimarySource>(Foundry.Domain.SharedKernel.PrimarySource.Git);
     }
 }

@@ -55,7 +55,6 @@ public sealed partial class UnstableAndMaskedFieldsSteps
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             TrafficProposalWiring.Sources(contracts, contractReader, traffic),
             written,
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
@@ -130,7 +129,7 @@ public sealed partial class UnstableAndMaskedFieldsSteps
     [When(@"^Claire demande les exemples de Payments API 1\.0 depuis le trafic$")]
     public async Task ClaireAsksForTheExamplesFromTraffic()
     {
-        await proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand(ProposalName, PaymentsTeam, PaymentsApi), TestContext.Current.CancellationToken);
+        await proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesQuery(ProposalName, PaymentsTeam, PaymentsApi), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         proposal = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(ProposalName), PaymentsTeam), TestContext.Current.CancellationToken);
     }
 

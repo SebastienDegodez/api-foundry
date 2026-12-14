@@ -10,7 +10,5 @@ namespace Foundry.Infrastructure.Proposals;
 /// </summary>
 public sealed class ProposalRepositoryOwners(ITeamSpaceRepositoryOwners owners) : IRepositoryOwners
 {
-    public ApiOwner OwnerOf(RepositoryName repository) => owners.OwnerOf(repository);
-
     public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) => owners.OwnerOfAsync(repository, cancellationToken);
 }

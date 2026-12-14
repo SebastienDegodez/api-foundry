@@ -5,7 +5,7 @@ namespace Foundry.Domain.Proposal;
 using ProposalAggregate = Foundry.Domain.Proposal.Proposal;
 
 /// <summary>
-/// Rebuilds a proposal from what a store kept of its <see cref="ProposalRecording"/> (EP-008-S06): the same
+/// Rebuilds a proposal from what a store kept of its <see cref="IProposalRecording"/> (EP-008-S06): the same
 /// identity, delivery, text, approval, items with their decisions, notes and notices. Told the calls in the
 /// recording's order, it gives the proposal; one that misses its identity or its delivery is refused.
 /// </summary>

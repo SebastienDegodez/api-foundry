@@ -18,9 +18,9 @@ public sealed class RequiredPropertiesTests
     private static readonly string[] Booleans = ["true", "false"];
 
     [Fact]
-    public void ARequiredBooleanTakesOneOfItsTwoValuesFromTheSeedNotedToReview_AnOptionalOneStaysOut()
+    public async Task ARequiredBooleanTakesOneOfItsTwoValuesFromTheSeedNotedToReview_AnOptionalOneStaysOut()
     {
-        var example = Nominal(Response("200", "[flag]", "flag: {type: boolean}, other: {type: boolean}"), ExamplesMode.Complete);
+        var example = await Nominal(Response("200", "[flag]", "flag: {type: boolean}, other: {type: boolean}"), ExamplesMode.Complete);
 
         Assert.Contains(Body(example)["flag"]!.ToJsonString(), Booleans);
         Assert.Null(Body(example)["other"]);
@@ -32,12 +32,12 @@ public sealed class RequiredPropertiesTests
     [Theory]
     [InlineData("4211", "true")]
     [InlineData("3", "false")]
-    public void TheSeedDrawsTheSameBooleanEachTimeAndAnotherSeedTheOtherValue(string seed, string drawn)
+    public async Task TheSeedDrawsTheSameBooleanEachTimeAndAnotherSeedTheOtherValue(string seed, string drawn)
     {
         var contract = Response("200", "[flag]", "flag: {type: boolean}");
 
-        Assert.Equal(drawn, Body(Nominal(contract, ExamplesMode.Complete, seed))["flag"]!.ToJsonString());
-        Assert.Equal(drawn, Body(Nominal(contract, ExamplesMode.Complete, seed))["flag"]!.ToJsonString());
+        Assert.Equal(drawn, Body(await Nominal(contract, ExamplesMode.Complete, seed))["flag"]!.ToJsonString());
+        Assert.Equal(drawn, Body(await Nominal(contract, ExamplesMode.Complete, seed))["flag"]!.ToJsonString());
     }
 
     [Theory]
@@ -45,9 +45,9 @@ public sealed class RequiredPropertiesTests
     [InlineData("400", "BAD_REQUEST")]
     [InlineData("409", "CONFLICT")]
     [InlineData("503", "SERVICE_UNAVAILABLE")]
-    public void TheRequiredCodeOfADeclaredErrorIsTheCodeOfItsStatusNotedToReview(string status, string code)
+    public async Task TheRequiredCodeOfADeclaredErrorIsTheCodeOfItsStatusNotedToReview(string status, string code)
     {
-        var example = Error(status, "code: {type: string}");
+        var example = await Error(status, "code: {type: string}");
 
         Assert.Equal(code, (string?)Body(example)["code"]);
         Assert.Equal(Required, Origin(example, "response.body.code"));
@@ -59,21 +59,21 @@ public sealed class RequiredPropertiesTests
     [InlineData("418", "code: {type: string}")]
     [InlineData("404", "code: {type: string, maxLength: 3}")]
     [InlineData("404", "reason: {type: string}")]
-    public void ACodeNoStatusGivesIsLeftToComplete(string status, string property)
+    public async Task ACodeNoStatusGivesIsLeftToComplete(string status, string property)
     {
         var name = property[..property.IndexOf(':', StringComparison.Ordinal)];
         var example = status == "200"
-            ? Nominal(Response(status, "[" + name + "]", property), ExamplesMode.Complete)
-            : Error(status, property);
+            ? await Nominal(Response(status, "[" + name + "]", property), ExamplesMode.Complete)
+            : await Error(status, property);
 
         Assert.Null(Body(example)[name]);
         Assert.Equal([new ValueNote(new ValuePath("response.body." + name), "RequiredValueToComplete")], example.Values().Notes);
     }
 
     [Fact]
-    public void ARequiredCodeOfARequestBodyAnswersNoStatus()
+    public async Task ARequiredCodeOfARequestBodyAnswersNoStatus()
     {
-        var example = Nominal(Contracts.Of("3.0.3", """
+        var example = await Nominal(Contracts.Of("3.0.3", """
               /claims:
                 post:
                   requestBody:
@@ -97,9 +97,9 @@ public sealed class RequiredPropertiesTests
     [InlineData("claim_id")]
     [InlineData("claim-id")]
     [InlineData("claim2Id")]
-    public void ARequiredIdentifierIsNumberedAfterItsNameAndNotedGeneric(string name)
+    public async Task ARequiredIdentifierIsNumberedAfterItsNameAndNotedGeneric(string name)
     {
-        var example = Nominal(Response("200", "[\"" + name + "\"]", "\"" + name + "\": {type: string}"), ExamplesMode.RequiredOnly);
+        var example = await Nominal(Response("200", "[\"" + name + "\"]", "\"" + name + "\": {type: string}"), ExamplesMode.RequiredOnly);
 
         Assert.Equal(name + "-1", (string?)Body(example)[name]);
         Assert.Equal(Required, Origin(example, "response.body." + name));
@@ -111,27 +111,27 @@ public sealed class RequiredPropertiesTests
     [InlineData("idea", "{type: string}")]
     [InlineData("CLAIMID", "{type: string}")]
     [InlineData("claimId", "{type: string, maxLength: 4}")]
-    public void ARequiredFieldThatIsNoIdentifierOrRefusesTheNumberIsLeftToComplete(string name, string schema)
+    public async Task ARequiredFieldThatIsNoIdentifierOrRefusesTheNumberIsLeftToComplete(string name, string schema)
     {
-        var example = Nominal(Response("200", "[" + name + "]", name + ": " + schema), ExamplesMode.Complete);
+        var example = await Nominal(Response("200", "[" + name + "]", name + ": " + schema), ExamplesMode.Complete);
 
         Assert.Null(Body(example)[name]);
         Assert.Equal([new ValueNote(new ValuePath("response.body." + name), "RequiredValueToComplete")], example.Values().Notes);
     }
 
     [Fact]
-    public void ARequiredNameWithoutSchemaUnderPropertiesIsLeftToComplete()
+    public async Task ARequiredNameWithoutSchemaUnderPropertiesIsLeftToComplete()
     {
-        var example = Nominal(Response("200", "[flag, ghost]", "flag: {type: boolean}"), ExamplesMode.Complete);
+        var example = await Nominal(Response("200", "[flag, ghost]", "flag: {type: boolean}"), ExamplesMode.Complete);
 
         Assert.Null(Body(example)["ghost"]);
         Assert.Contains(new ValueNote(new ValuePath("response.body.ghost"), "RequiredValueToComplete"), example.Values().Notes);
     }
 
     [Fact]
-    public void ARequiredNameWithoutSchemaTakesTheValueTheContractExampleGivesIt()
+    public async Task ARequiredNameWithoutSchemaTakesTheValueTheContractExampleGivesIt()
     {
-        var example = Nominal(Contracts.Of("3.0.3", """
+        var example = await Nominal(Contracts.Of("3.0.3", """
               /claims:
                 get:
                   responses:
@@ -151,9 +151,9 @@ public sealed class RequiredPropertiesTests
     }
 
     [Fact]
-    public void TheElementOfARequiredArrayNoRankResolvesIsLeftToComplete_AnOptionalArrayStaysEmptyInSilence()
+    public async Task TheElementOfARequiredArrayNoRankResolvesIsLeftToComplete_AnOptionalArrayStaysEmptyInSilence()
     {
-        var example = Nominal(
+        var example = await Nominal(
             Response("200", "[tags]", "tags: {type: array, items: {type: string}}, labels: {type: array, items: {type: string}}"),
             ExamplesMode.Complete);
 
@@ -163,24 +163,24 @@ public sealed class RequiredPropertiesTests
     }
 
     [Fact]
-    public void AnOptionalTextNoRankResolvesStaysOutInSilence()
+    public async Task AnOptionalTextNoRankResolvesStaysOutInSilence()
     {
-        var example = Nominal(Response("200", "[]", "type: {type: string}"), ExamplesMode.Complete);
+        var example = await Nominal(Response("200", "[]", "type: {type: string}"), ExamplesMode.Complete);
 
         Assert.Equal("{}", Body(example).ToJsonString());
         Assert.Empty(example.Values().Notes);
     }
 
-    private static Example Nominal(ContractDocument document, ExamplesMode mode, string seed = "4211") =>
-        Design(document, mode, seed).Single(example => example.Name() == "nominal");
+    private static async Task<Example> Nominal(ContractDocument document, ExamplesMode mode, string seed = "4211") =>
+        (await Design(document, mode, seed)).Single(example => example.Name() == "nominal");
 
-    private static Example Error(string status, string property) =>
-        Design(Response(status, "[" + property[..property.IndexOf(':', StringComparison.Ordinal)] + "]", property), ExamplesMode.Complete)
+    private static async Task<Example> Error(string status, string property) =>
+        (await Design(Response(status, "[" + property[..property.IndexOf(':', StringComparison.Ordinal)] + "]", property), ExamplesMode.Complete))
             .Single(example => example.Name() == "declared-error-" + status);
 
-    private static IReadOnlyList<Example> Design(ContractDocument document, ExamplesMode mode, string seed = "4211")
+    private static async Task<IReadOnlyList<Example>> Design(ContractDocument document, ExamplesMode mode, string seed = "4211")
     {
-        var contract = new OpenApiContractReader().Read(document);
+        var contract = await new OpenApiContractReader().ReadAsync(document, TestContext.Current.CancellationToken);
         var resolution = ValueResolution.Of(new Seed(seed), mode, ValueLanguage.French, new DigestDrawSource());
         return [.. ExampleDesigner.Standard().Design(contract, resolution).Examples.Stream()];
     }

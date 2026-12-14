@@ -64,21 +64,6 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
     /// </summary>
     private static readonly string[] PullRequestRefusals = ["TF401179", "TF401398"];
 
-    public OpenedPullRequest Open(PullRequestDelivery delivery)
-    {
-        var repository = Checked(delivery);
-        try
-        {
-            var target = TargetOf(repository, delivery, api.Get(repository.Path()));
-            target.CheckRights(api);
-            return new Writing(api, target, delivery, log).Open();
-        }
-        catch (AzureDevOpsUnreachableException unreachable)
-        {
-            throw new ForgeUnavailableException(Forge.AzureDevOps, unreachable);
-        }
-    }
-
     public async ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken)
     {
         var repository = Checked(delivery);
@@ -127,8 +112,6 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
         /// Refuses, before any write, when Foundry's identity may not create the branch or contribute to the pull request.
         /// A token that may not ask (401, 403) leaves the question to the writes.
         /// </summary>
-        public void CheckRights(AzureDevOpsApi api) => Verified(api.Post(Repository.PermissionEvaluation(), Evaluation()));
-
         public async Task CheckRightsAsync(AzureDevOpsApi api, CancellationToken cancellation) =>
             Verified(await api.PostAsync(Repository.PermissionEvaluation(), Evaluation(), cancellation).ConfigureAwait(false));
 
@@ -161,28 +144,6 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
     /// <summary>The writes of one delivery, in order, on one repository.</summary>
     private sealed record Writing(AzureDevOpsApi Api, Target Target, PullRequestDelivery Delivery, IForgeLog Log)
     {
-        public OpenedPullRequest Open()
-        {
-            var @base = BaseHead(Api.Get(HeadPath(Delivery.Base().Branch)));
-            foreach (var file in Delivery.Expected())
-            {
-                Expect(file, Api.Get(ItemPath("/" + file.Path, @base)));
-            }
-            NotCreatedYet(Api.Get(HeadPath(Delivery.Branch())));
-            var push = Push(@base);
-            CreateBranch(@base);
-            var commit = Pushed(push, @base);
-            try
-            {
-                return Opened(Api.Post(Target.Path() + "/pullrequests", PullRequest()), commit);
-            }
-            catch (Exception)
-            {
-                DeleteBranch(commit);
-                throw;
-            }
-        }
-
         public async Task<OpenedPullRequest> OpenAsync(CancellationToken cancellation)
         {
             var @base = BaseHead(await Api.GetAsync(HeadPath(Delivery.Base().Branch), cancellation).ConfigureAwait(false));
@@ -242,12 +203,6 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
             return refs.Elements().Where(found => found.Path("name").AsText() == name).Select(found => found.Path("objectId").AsText()).FirstOrDefault();
         }
 
-        /// <summary>
-        /// Creates the branch at the base commit, only where no branch of that name exists (from no commit): a branch
-        /// someone holds is never moved.
-        /// </summary>
-        private void CreateBranch(string @base) => Created(Api.Post(Target.Path() + "/refs", Update(NoCommit, @base)));
-
         private void Created(AzureDevOpsAnswer created)
         {
             if (created.Forbidden())
@@ -275,16 +230,6 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
             throw new AzureDevOpsUnreachableException("Azure DevOps did not create the branch: " + status);
         }
 
-        /// <summary>
-        /// The push of one commit of every file onto the created branch, from the base commit. Which files the base holds
-        /// is read before the branch is created.
-        /// </summary>
-        private JsonObject Push(string @base)
-        {
-            var changes = new JsonArray([.. Delivery.Files().Select(file => Change(file, HeldAt(Api.Get(ItemPath("/" + file.Path, @base)))))]);
-            return PushBody(changes, @base);
-        }
-
         private async Task<JsonObject> PushAsync(string @base, CancellationToken cancellation)
         {
             var changes = new List<JsonObject>();
@@ -300,23 +245,6 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
             ["refUpdates"] = new JsonArray(new JsonObject { ["name"] = Heads + Delivery.Branch().Value, ["oldObjectId"] = @base }),
             ["commits"] = new JsonArray(new JsonObject { ["comment"] = Delivery.Description().Title.Value, ["changes"] = changes }),
         };
-
-        /// <summary>
-        /// The commit the push left the branch at. Azure DevOps refuses a branch moved meanwhile (TF401028) and a push its
-        /// policies forbid (TF402455); the branch is then deleted, from the base commit.
-        /// </summary>
-        private string Pushed(JsonObject push, string @base)
-        {
-            try
-            {
-                return PushedCommit(Api.Post(Target.Path() + "/pushes", push));
-            }
-            catch (Exception)
-            {
-                DeleteBranch(@base);
-                throw;
-            }
-        }
 
         private async Task<string> PushedAsync(JsonObject push, string @base, CancellationToken cancellation)
         {
@@ -377,24 +305,6 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
             }
             RefusedWrite(item);
             return true;
-        }
-
-        /// <summary>
-        /// Best effort, from the commit Foundry left the branch at only: the refusal of the push or of the pull request is
-        /// what the person is told. A deletion Azure DevOps refuses is logged with its status, never with the token.
-        /// </summary>
-        private void DeleteBranch(string commit)
-        {
-            string? status;
-            try
-            {
-                status = NotDeleted(Api.Post(Target.Path() + "/refs", Update(commit, NoCommit)));
-            }
-            catch (AzureDevOpsUnreachableException)
-            {
-                status = "unreachable";
-            }
-            Left(status);
         }
 
         private async Task DeleteBranchAsync(string commit, CancellationToken cancellation)

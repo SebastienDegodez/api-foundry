@@ -44,7 +44,7 @@ public sealed class DecisionJournalSteps
 
     // S1_Claire voit dans le journal le rejet de Karim avec son motif
     [Given(@"^une proposition « ([^»]+) » dont l'exemple « ([^»]+) » est en attente$")]
-    public void AProposalWithAPendingExample(string proposal, string example) => Submit(proposal, [example]);
+    public async Task AProposalWithAPendingExample(string proposal, string example) => await Submit(proposal, [example]);
 
     [Given(@"^il est (\d{2}:\d{2}) le (\d{4}-\d{2}-\d{2})$")]
     public void ItIs(string time, string date) => clock.Set(Instant(date, time));
@@ -71,12 +71,12 @@ public sealed class DecisionJournalSteps
 
     // S2_Claire filtre le journal sur une proposition livrée et voit ses 14 acceptations
     [Given(@"^une proposition « ([^»]+) » de (\d+) exemples en attente$")]
-    public void AProposalOfPendingExamples(string proposal, int count) => Submit(proposal, Examples(count));
+    public async Task AProposalOfPendingExamples(string proposal, int count) => await Submit(proposal, Examples(count));
 
     [Given(@"^une autre proposition « ([^»]+) » dont Karim a rejeté l'exemple « ([^»]+) »$")]
     public async Task AnotherProposalKarimRejectedAnExampleOf(string proposal, string example)
     {
-        Submit(proposal, [example]);
+        await Submit(proposal, [example]);
         await Reject(ProposalOf(proposal), example, "doublon");
     }
 
@@ -128,7 +128,7 @@ public sealed class DecisionJournalSteps
 
     // S4_Un exemple rejeté ne part pas dans l'archive livrée
     [Given(@"^une proposition « ([^»]+) » dont les exemples « ([^»]+) » et « ([^»]+) » sont en attente$")]
-    public void AProposalWithTwoPendingExamples(string proposal, string first, string second) => Submit(proposal, [first, second]);
+    public async Task AProposalWithTwoPendingExamples(string proposal, string first, string second) => await Submit(proposal, [first, second]);
 
     [When(@"^Claire accepte l'exemple « ([^»]+) » de « ([^»]+) »$")]
     public async Task ClaireAcceptsTheExample(string example, string proposal) =>
@@ -143,14 +143,14 @@ public sealed class DecisionJournalSteps
         Assert.DoesNotContain(LineRejectionFilter.Line(Key(rejected)), delivered);
     }
 
-    private void Submit(string proposal, IReadOnlyList<string> examples)
+    private async Task Submit(string proposal, IReadOnlyList<string> examples)
     {
         var version = proposal[(proposal.LastIndexOf(' ') + 1)..];
         var api = proposal[..proposal.LastIndexOf(' ')];
         var stem = ProposalOf(proposal).Value;
-        submitProposal.Handle(new SubmitProposalCommand(stem, Payments, api, version, stem,
+        await submitProposal.HandleAsync(new SubmitProposalCommand(stem, Payments, api, version, stem,
             [new SubmittedFile("examples/" + stem + ".examples.yaml", string.Join("\n", examples.Select(example => LineRejectionFilter.Line(Key(example)))))],
-            [.. examples.Select(example => new ReviewItemDraft(Operation, example, "boundary-values"))]));
+            [.. examples.Select(example => new ReviewItemDraft(Operation, example, "boundary-values"))]), TestContext.Current.CancellationToken);
     }
 
     private async Task Reject(ProposalId proposal, string example, string reason) =>
@@ -178,8 +178,6 @@ public sealed class DecisionJournalSteps
     /// <summary>The archive writer of the scenario: the contents of the files, one per line.</summary>
     private sealed class JoiningArchiveWriter : IArchiveWriterGateway
     {
-        public byte[] Pack(ProposedFiles files) => Encoding.UTF8.GetBytes(string.Join("\n", files.Select(file => file.Content)));
-
-        public ValueTask<byte[]> PackAsync(ProposedFiles files, CancellationToken cancellationToken) => ValueTask.FromResult(Pack(files));
+        public ValueTask<byte[]> PackAsync(ProposedFiles files, CancellationToken cancellationToken) => ValueTask.FromResult(Encoding.UTF8.GetBytes(string.Join("\n", files.Select(file => file.Content))));
     }
 }

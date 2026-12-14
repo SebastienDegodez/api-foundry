@@ -129,9 +129,7 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
     public RepositoryOwners Owners() => new(bindings);
 
     public ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Read(teamSpaceId));
-
-    public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => null;
+        ValueTask.FromResult<AuditRuleChoices?>(null);
 
     public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository)
     {
@@ -187,9 +185,9 @@ internal sealed class PassTime : TimeProvider
 /// <summary>The classifier of the proposed versions, counted: it answers as the real one and tells the sources it was asked.</summary>
 internal sealed class CountedCompatibility(IContractCompatibility classifier, ProposedVersionSources sources) : IContractCompatibility
 {
-    public CatalogueCompatibility Classify(string current, string proposed)
+    public ValueTask<CatalogueCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken)
     {
         sources.Classified();
-        return classifier.Classify(current, proposed);
+        return classifier.ClassifyAsync(current, proposed, cancellationToken);
     }
 }

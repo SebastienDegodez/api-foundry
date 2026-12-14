@@ -1,5 +1,4 @@
 using Foundry.Application.ContractAudits.Published;
-using Foundry.Application.Shared.Contract;
 using Foundry.Domain.Contract;
 
 namespace Foundry.Application.ContractAudits;

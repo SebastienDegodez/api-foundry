@@ -34,6 +34,30 @@ public sealed class AiGapFillingTests
         contractReader.Prepare(ClaimsAiContracts.Document(contract).Name, contract);
     }
 
+    [Fact]
+    public async Task TheQueryAloneAsksNoAiAndKeepsNoCall()
+    {
+        var generation = new GenerateExamplesBuilder(teamFolder, contractReader).WithAi(aiChoices, simulated, journal).Build();
+
+        await generation.ReadAsync(new GenerateExamplesQuery("read-only", Space, ClaimsAiContracts.Document(ClaimsAiContracts.Claims(null))), TestContext.Current.CancellationToken);
+
+        Assert.Empty(simulated.Questions());
+        Assert.Empty(journal.Calls(Space));
+    }
+
+    [Fact]
+    public async Task TheCommandKeepsItsAnswersForTheQueryThatFollows()
+    {
+        var generation = new GenerateExamplesBuilder(teamFolder, contractReader).WithAi(aiChoices, simulated, journal).Build();
+        var query = new GenerateExamplesQuery("filled", Space, ClaimsAiContracts.Document(ClaimsAiContracts.Claims(null)));
+
+        await generation.HandleAsync(query, TestContext.Current.CancellationToken);
+        await generation.ReadAsync(query, TestContext.Current.CancellationToken);
+
+        Assert.Single(simulated.Questions());
+        Assert.Single(journal.Calls(Space));
+    }
+
     /// <summary>An engine that answers with the model it really used.</summary>
     private sealed class Announcing(IAiEngineGateway inner, string model) : IAiEngineGateway
     {

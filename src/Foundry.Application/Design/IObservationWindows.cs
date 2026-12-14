@@ -10,8 +10,6 @@ namespace Foundry.Application.Design;
 /// </summary>
 public interface IObservationWindows
 {
-    ObservationWindow Of(TeamSpaceId teamSpaceId);
-
-    /// <summary>Async twin of <see cref="Of"/>.</summary>
+    /// <summary>The window the traffic the team space keeps covers.</summary>
     ValueTask<ObservationWindow> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

@@ -1,28 +1,31 @@
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Design;
+using Foundry.Application.Shared;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Infrastructure.Design;
+using Foundry.UnitTest.AiOutputReuse;
 
 namespace Foundry.UnitTest.Design;
 
 /// <summary>
-/// The one wiring of <see cref="ProposeContractExamplesUseCase"/> on an instance with AI engines (E4.5): the team folder, the
+/// The one wiring of <see cref="AiGeneration"/> on an instance with AI engines (E4.5): the team folder, the
 /// contract reader and the proposals of the scenario, the built-in catalogue and seeded draws; every AI collaborator a
 /// scenario does not give is the null one of production (no team skill, no written output, no log).
 /// </summary>
-internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, IContractReaderGateway contractReader, IUnitOfWork proposals)
+internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, IContractReaderGateway contractReader)
 {
     private IApiExamplesWriterGateway writer = new EmptyApiExamplesWriter();
     private IAiChoices? aiChoices;
     private IAiEngineGateway engine = new NoAiEngine();
     private IAiUsageJournalGateway journal = new NoAiUsage();
     private ITeamSkills teamSkills = new TeamSkillFiles(new TeamSpaceSkills(ITeamSkillFilesGateway.None()));
-    private IAiOutputsGateway outputs = IAiOutputsGateway.None();
+    private IAiOutputsGateway outputs = new InMemoryAiOutputs();
     private IGapFillingLog log = new NoGapFillingLog();
+    private StoreWriteBudget? budget;
 
     internal GenerateExamplesBuilder WritingWith(IApiExamplesWriterGateway written)
     {
@@ -60,12 +63,18 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
         return this;
     }
 
-    internal ProposeContractExamplesUseCase Build() =>
+    /// <summary>The writes after the engine answered are measured on this clock.</summary>
+    internal GenerateExamplesBuilder MeasuringWritesOn(TimeProvider clock)
+    {
+        budget = StoreWriteBudget.Default with { Clock = clock };
+        return this;
+    }
+
+    internal AiGeneration Build() =>
         ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             writer,
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource(),
             aiChoices ?? throw new InvalidOperationException("a generation with AI needs the AI choices of the team spaces"),
@@ -73,5 +82,6 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
             journal,
             teamSkills,
             outputs,
-            log);
+            log,
+            budget);
 }

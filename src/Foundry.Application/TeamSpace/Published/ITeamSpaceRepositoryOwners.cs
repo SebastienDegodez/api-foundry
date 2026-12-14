@@ -9,9 +9,6 @@ namespace Foundry.Application.TeamSpace.Published;
 /// </summary>
 public interface ITeamSpaceRepositoryOwners
 {
-    /// <summary>The owner of this repository; common when there is none.</summary>
-    ApiOwner OwnerOf(RepositoryName? repository);
-
-    /// <summary>Async twin of <see cref="OwnerOf"/>.</summary>
+    /// <summary>Read without blocking.</summary>
     ValueTask<ApiOwner> OwnerOfAsync(RepositoryName? repository, CancellationToken cancellationToken);
 }

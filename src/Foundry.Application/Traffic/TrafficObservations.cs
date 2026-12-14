@@ -13,23 +13,6 @@ namespace Foundry.Application.Traffic;
 /// </summary>
 public sealed class TrafficObservations(IExchangeLog log, ITeamTrafficSettingsGateway settings, TimeProvider clock) : IObservedTraffic
 {
-    public IReadOnlyList<ObservedExchange> List(TeamSpaceId teamSpaceId) =>
-        [.. ReceivedAfter(teamSpaceId, null).Select(received => received.Exchange)];
-
-    public IReadOnlyList<ReceivedExchange> ReceivedAfter(TeamSpaceId teamSpaceId, DateTimeOffset? lastCounted) =>
-        log.History(teamSpaceId)
-            .KeptSince(OldestKept(teamSpaceId))
-            .ReceivedAfter(lastCounted)
-            .ExchangesReceived((receivedAt, exchange) => new ReceivedExchange(receivedAt, Observed(exchange)));
-
-    public DateTimeOffset OldestKept(TeamSpaceId teamSpaceId) => settings.SettingsOf(teamSpaceId).Retention.OldestKept(clock.GetUtcNow());
-
-    public IReadOnlySet<TeamSpaceId> TeamSpaces() => log.TeamSpaces();
-
-    /// <summary>The window: its retention, 7 days unless its team sets another, cut to what its log has kept complete (E2.10).</summary>
-    public ObservationWindow Window(TeamSpaceId teamSpaceId) =>
-        new(settings.SettingsOf(teamSpaceId).Retention.Window(clock.GetUtcNow(), log.CompleteSince(teamSpaceId)));
-
     public async ValueTask<IReadOnlyList<ObservedExchange>> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         [.. (await ReceivedAfterAsync(teamSpaceId, null, cancellationToken)).Select(received => received.Exchange)];
 

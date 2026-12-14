@@ -11,9 +11,6 @@ namespace Foundry.Infrastructure.Proposal;
 /// </summary>
 public sealed class TeamFolderPullRequestLanguages(ITeamFolderGateway teamFolder) : IPullRequestLanguagesGateway
 {
-    public Language Of(TeamSpaceId teamSpaceId) =>
-        Language.PreferredAmong([teamFolder.Configuration(teamSpaceId).PullRequestLanguage.Code]);
-
     public async ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         Language.PreferredAmong([(await teamFolder.ConfigurationAsync(teamSpaceId, cancellationToken).ConfigureAwait(false)).PullRequestLanguage.Code]);
 }

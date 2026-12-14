@@ -48,19 +48,6 @@ public sealed class FileAiUsageJournalAsyncTests : IDisposable
     }
 
     [Fact]
-    public async Task ReadsWhatTheSynchronousMemberKeptAndTheOtherWayRound()
-    {
-        var journal = Journal();
-        await journal.RecordAsync(Payments, Call with { Model = "sync" }, TestContext.Current.CancellationToken);
-        await journal.RecordAsync(Payments, Call with { Model = "async" }, Token);
-
-        Assert.Equal(["sync", "async"], (await CallsAsync(journal, Payments)).Select(entry => entry.Call.Model));
-        var read = new List<AiCallEntry>();
-        Assert.True(journal.Read(Payments, DateTimeOffset.MinValue, read.Add));
-        Assert.Equal(["sync", "async"], read.Select(entry => entry.Call.Model));
-    }
-
-    [Fact]
     public async Task GivesOnlyTheCallsKeptSinceTheTimeAsked()
     {
         await Journal(Now.AddSeconds(-10)).RecordAsync(Payments, Call with { Model = "old" }, Token);

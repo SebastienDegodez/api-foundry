@@ -36,12 +36,6 @@ public sealed class FileDivergenceDecisionJournal : IDivergenceDecisionJournalGa
         this.skipped = skipped ?? (_ => { });
     }
 
-    public IReadOnlyList<DivergenceDecided> Decisions(TeamSpaceId teamSpaceId, int limit)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        return journal.Read(teamSpaceId, lines => Decided(teamSpaceId, lines, limit));
-    }
-
     public async ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, DivergenceDecided decided, int limit, Func<IReadOnlyList<DivergenceDecided>, bool> admits, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);

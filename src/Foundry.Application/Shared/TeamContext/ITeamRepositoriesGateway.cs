@@ -8,8 +8,6 @@ namespace Foundry.Application.Shared.TeamContext;
 /// </summary>
 public interface ITeamRepositoriesGateway
 {
-    AllowedRepositories Repositories(TeamSpaceId teamSpaceId);
-
-    /// <summary>The async twin of <see cref="Repositories"/>: the same repositories, read without blocking.</summary>
+    /// <summary>The repositories, read without blocking.</summary>
     ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

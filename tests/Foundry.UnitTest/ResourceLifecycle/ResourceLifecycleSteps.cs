@@ -124,10 +124,10 @@ public sealed partial class ResourceLifecycleSteps
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             new LifecycleContractReader(lifecycle),
             new RecordingWriter(this),
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource())
-            .HandleAsync(new GenerateExamplesCommand(Proposal.Value, PaymentsTeam, Contract, [selected!]), TestContext.Current.CancellationToken);
+            .HandleAsync(new GenerateExamplesQuery(Proposal.Value, PaymentsTeam, Contract, [selected!]), TestContext.Current.CancellationToken)
+            .SubmittedIn(proposals, TestContext.Current.CancellationToken);
     }
 
     [Then(@"^(\d+) exemples sont produits pour « ([^»]+) », un par état :$")]

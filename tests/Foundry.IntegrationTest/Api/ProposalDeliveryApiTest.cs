@@ -84,7 +84,7 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
 
     private async Task<string> Accepted()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
         await Send(HttpMethod.Post, $"/api/proposals/{id}/items/accept", new { operation = Proposals.Operation, itemName = Proposals.Nominal });
         await Send(HttpMethod.Post, $"/api/proposals/{id}/items/accept", new { operation = Proposals.Operation, itemName = Proposals.Declared });
         return id;
@@ -113,10 +113,8 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
     private sealed class PaymentsRepositories : ITeamRepositoriesGateway
     {
         public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Repositories(teamSpaceId));
-
-        public AllowedRepositories Repositories(TeamSpaceId teamSpaceId) =>
-            teamSpaceId.Value == Proposals.TeamSpace ? new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")]) : AllowedRepositories.None();
+            ValueTask.FromResult(
+                teamSpaceId.Value == Proposals.TeamSpace ? new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")]) : AllowedRepositories.None());
     }
 
     private sealed class OpeningForge : IPullRequestForgeGateway
@@ -124,8 +122,7 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
         public static readonly Uri Address = new("https://github.com/payments/order-api/pull/7");
 
         public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Open(delivery));
+            ValueTask.FromResult(new OpenedPullRequest(Address, delivery.Branch(), null));
 
-        public OpenedPullRequest Open(PullRequestDelivery delivery) => new(Address, delivery.Branch(), null);
     }
 }

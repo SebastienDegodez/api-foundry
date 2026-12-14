@@ -3,7 +3,6 @@ using Foundry.Application.TeamSpace;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
-using Foundry.Domain.TeamSpace;
 
 namespace Foundry.UnitTest.TeamContext;
 
@@ -16,12 +15,12 @@ public sealed class TeamContextReadingTests
     private static readonly TeamSpaceId Payments = new("payments");
 
     [Fact]
-    public void TheAiChoiceIsTheProviderTheConfigurationNamesOrNone()
+    public async Task TheAiChoiceIsTheProviderTheConfigurationNamesOrNone()
     {
         var choices = new Choices(AiProvider.Named("copilot-cli"));
 
-        Assert.Equal(new AiProvider("copilot-cli"), new TeamSpaceSettings(new InMemoryTeamFolder(), choices).AiChoiceOf(Payments).Provider);
-        Assert.Null(new TeamSpaceSettings(new InMemoryTeamFolder(), new Choices(null)).AiChoiceOf(Payments).Provider);
+        Assert.Equal(new AiProvider("copilot-cli"), (await new TeamSpaceSettings(new InMemoryTeamFolder(), choices).AiChoiceOfAsync(Payments, TestContext.Current.CancellationToken)).Provider);
+        Assert.Null((await new TeamSpaceSettings(new InMemoryTeamFolder(), new Choices(null)).AiChoiceOfAsync(Payments, TestContext.Current.CancellationToken)).Provider);
     }
 
     private sealed class Folder(
@@ -41,14 +40,10 @@ public sealed class TeamContextReadingTests
         public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) => new(dictionaries.Select(dictionary => dictionary.Name));
 
         public ValueTask<IReadOnlyList<TeamDictionary>> ReadDictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReadDictionaries(teamSpaceId));
-
-        public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) => dictionaries;
+            ValueTask.FromResult<IReadOnlyList<TeamDictionary>>(dictionaries);
 
         public ValueTask<IReadOnlyList<TeamDictionary>> ReadMemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReadMemory(teamSpaceId));
-
-        public IReadOnlyList<TeamDictionary> ReadMemory(TeamSpaceId teamSpaceId) => memory;
+            ValueTask.FromResult<IReadOnlyList<TeamDictionary>>(memory);
 
         public ValueTask<global::Foundry.Domain.SharedKernel.DisabledAlgorithms> DisabledAlgorithmsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(DisabledAlgorithms(teamSpaceId));
@@ -71,14 +66,10 @@ public sealed class TeamContextReadingTests
         public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) => configuration;
 
         public ValueTask<DictionaryNames> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Dictionaries(teamSpaceId));
-
-        public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) => DictionaryNames.None;
+            ValueTask.FromResult<DictionaryNames>(DictionaryNames.None);
 
         public ValueTask<IReadOnlyList<TeamDictionary>> ReadDictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReadDictionaries(teamSpaceId));
-
-        public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) => [];
+            ValueTask.FromResult<IReadOnlyList<TeamDictionary>>([]);
     }
 
     private sealed class Choices(AiProvider? provider) : ITeamAiChoicesGateway
@@ -92,8 +83,6 @@ public sealed class TeamContextReadingTests
     private sealed class Files(SkillReading[] readings) : ITeamSkillFilesGateway
     {
         public ValueTask<IReadOnlyList<SkillReading>> SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(SkillsOf(teamSpaceId));
-
-        public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId) => readings;
+            ValueTask.FromResult<IReadOnlyList<SkillReading>>(readings);
     }
 }

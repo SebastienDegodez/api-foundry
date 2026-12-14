@@ -12,16 +12,6 @@ namespace Foundry.Infrastructure.GitHub;
 /// </summary>
 internal sealed class NoGitHub : IRepositoryContractsGateway, IRepositoryContractFilesGateway, IPullRequestForgeGateway, IPullRequestMergesGateway, IRepositoryPullRequestsGateway
 {
-    public ContractDocument? ContractAt(ContractLocation location) => throw new RepositoryUnavailableException(Forge.GitHub);
-
-    public RepositoryFiles? FilesOn(RepositoryBranch branch) => throw new RepositoryUnavailableException(Forge.GitHub);
-
-    public OpenedPullRequest Open(PullRequestDelivery delivery) => throw new ForgeUnavailableException(Forge.GitHub);
-
-    public ForgePullRequestStatus StatusOf(PullRequestLocation pullRequest) => throw new ForgeUnavailableException(Forge.GitHub);
-
-    public ForgeMergeResult Merge(PullRequestLocation pullRequest) => throw new ForgeUnavailableException(Forge.GitHub);
-
     public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
         ValueTask.FromException<ContractDocument?>(new RepositoryUnavailableException(Forge.GitHub));
 

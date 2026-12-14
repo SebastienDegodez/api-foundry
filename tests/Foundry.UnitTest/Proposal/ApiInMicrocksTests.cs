@@ -84,6 +84,23 @@ public sealed class ApiInMicrocksTests
         Assert.Equal([new ExampleReading(Subject("2.3.0"), ExampleInMicrocks.ImportedWith(null))], reading.Examples);
     }
 
+    [Fact]
+    public void The_versions_to_read_are_the_own_version_when_held_and_the_most_recent_later_one()
+    {
+        ApiVersion[] held = [new("2.2.0"), new("2.3.0"), new("2.10.0"), new("2.4.0")];
+
+        Assert.Equal([new ApiVersion("2.10.0"), new ApiVersion("2.3.0")], ApiInMicrocks.VersionsToRead(held, [Subject("2.3.0")]));
+    }
+
+    [Fact]
+    public void A_version_Microcks_does_not_hold_and_a_version_without_a_later_one_add_nothing_to_read()
+    {
+        ApiVersion[] held = [new("2.2.0"), new("latest")];
+
+        Assert.Equal([new ApiVersion("latest")], ApiInMicrocks.VersionsToRead(held, [Subject("latest"), Subject("latest")]));
+        Assert.Empty(ApiInMicrocks.VersionsToRead(held, [Subject("2.3.0x")]));
+    }
+
     private ApiInMicrocks Api(params (string Version, MicrocksExamples Examples)[] versions) =>
         new([.. versions.Select(held => new ApiVersion(held.Version))], version =>
         {

@@ -46,7 +46,7 @@ public sealed class FilePathDecisionJournalTests : IDisposable
         await journal.RecordAsync(Payments, confirmed, TestContext.Current.CancellationToken);
         await journal.RecordAsync(Payments, corrected, TestContext.Current.CancellationToken);
 
-        var read = Journal().Decisions(Payments);
+        var read = await Journal().DecisionsAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.Equal([Text(confirmed), Text(corrected)], read.Select(Text));
         Assert.Equal([confirmed.Stamp, corrected.Stamp], read.Select(decided => decided.Stamp));
@@ -58,12 +58,12 @@ public sealed class FilePathDecisionJournalTests : IDisposable
         var journal = Journal();
         await journal.RecordAsync(Orders, Confirmed("/carts/{cartId}", "2026-12-03T15:01:00Z"), TestContext.Current.CancellationToken);
 
-        Assert.Empty(journal.Decisions(Payments));
-        Assert.Single(journal.Decisions(Orders));
+        Assert.Empty(await journal.DecisionsAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Single(await journal.DecisionsAsync(Orders, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void SkipsALineItCannotReadAndIgnoresAFieldItDoesNotKnow()
+    public async Task SkipsALineItCannotReadAndIgnoresAFieldItDoesNotKnow()
     {
         Append("{\"decision\":\"CONFIRMED\",\"pattern\":\"/carts/{cartId}\",\"decider\":\"karim\","
             + "\"decidedAt\":\"2026-12-03T15:01:00Z\",\"note\":\"later field\"}");
@@ -74,7 +74,7 @@ public sealed class FilePathDecisionJournalTests : IDisposable
         Append("{\"decision\":\"CORRECTED\",\"pattern\":\"/carts/{cartId}\",\"decider\":\"karim\",\"decidedAt\":\"2026-12-03T15:03:00Z\"}");
         Append("{\"decision\":\"CONFIRMED\",\"pattern\":");
 
-        var read = Journal().Decisions(Payments);
+        var read = await Journal().DecisionsAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.Equal([Text(Confirmed("/carts/{cartId}", "2026-12-03T15:01:00Z"))], read.Select(Text));
         Assert.Equal(4, skipped.Count);
@@ -90,7 +90,7 @@ public sealed class FilePathDecisionJournalTests : IDisposable
         await journal.RecordAsync(Payments, confirmed, TestContext.Current.CancellationToken);
         await journal.RecordAsync(Payments, confirmed, TestContext.Current.CancellationToken);
 
-        Assert.Equal(2, journal.Decisions(Payments).Count);
+        Assert.Equal(2, (await journal.DecisionsAsync(Payments, TestContext.Current.CancellationToken)).Count);
         Assert.Equal(3, File.ReadAllLines(FileOf(Payments)).Length);
     }
 
@@ -106,17 +106,17 @@ public sealed class FilePathDecisionJournalTests : IDisposable
             stream.Write(torn, 0, torn.Length - 1);
         }
 
-        Assert.Single(journal.Decisions(Payments));
+        Assert.Single(await journal.DecisionsAsync(Payments, TestContext.Current.CancellationToken));
         await journal.RecordAsync(Payments, confirmed, TestContext.Current.CancellationToken);
-        Assert.Equal(2, journal.Decisions(Payments).Count);
+        Assert.Equal(2, (await journal.DecisionsAsync(Payments, TestContext.Current.CancellationToken)).Count);
     }
 
     [Fact]
-    public void AJournalThatCannotBeReadIsRefused()
+    public async Task AJournalThatCannotBeReadIsRefused()
     {
         Directory.CreateDirectory(FileOf(Payments));
 
-        Assert.ThrowsAny<Exception>(() => Journal().Decisions(Payments));
+        await Assert.ThrowsAnyAsync<Exception>(async () => await Journal().DecisionsAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public sealed class FilePathDecisionJournalTests : IDisposable
             File.CreateSymbolicLink(FileOf(Payments), outside);
 
             await Assert.ThrowsAsync<IOException>(async () => await Journal().RecordAsync(Payments, Confirmed("/carts/{cartId}", "2026-12-03T15:01:00Z"), TestContext.Current.CancellationToken));
-            Assert.Throws<IOException>(() => Journal().Decisions(Payments));
+            await Assert.ThrowsAsync<IOException>(async () => await Journal().DecisionsAsync(Payments, TestContext.Current.CancellationToken));
             Assert.Equal("", File.ReadAllText(outside));
         }
         finally
@@ -163,12 +163,7 @@ public sealed class FilePathDecisionJournalTests : IDisposable
         {
             ("Record", "teamSpaceId") => async () => await Journal().RecordAsync(null!, Confirmed("/carts/{cartId}", "2026-12-03T15:01:00Z"), TestContext.Current.CancellationToken),
             ("Record", _) => async () => await Journal().RecordAsync(Payments, null!, TestContext.Current.CancellationToken),
-            _ => () =>
-            {
-                Journal().Decisions(null!);
-                return Task.CompletedTask;
-            }
-            ,
+            _ => async () => await Journal().DecisionsAsync(null!, TestContext.Current.CancellationToken),
         };
 
         await Assert.ThrowsAsync<ArgumentNullException>(parameter, call);

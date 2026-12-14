@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;

@@ -86,7 +86,7 @@ describe('ContractCoverageView', () => {
     return <ContractCoverageView viewModel={useContractCoverageViewModel({ labels, coverage: coverage() })} />;
   }
 
-  it('writes the table with the classes of the Svelte component and puts the focus on the snippet it opens', () => {
+  it('writes the table with its classes and puts the focus on the snippet it opens', () => {
     const { container } = render(<Screen />);
     expect([...container.querySelectorAll('thead th')].map(th => th.textContent)).toEqual([
       'ui.overview.column.api', 'ui.overview.column.operation', 'ui.overview.column.finding', 'ui.overview.column.impact', 'ui.coverage.traffic.status', 'Propose the addition']);

@@ -57,7 +57,6 @@ public sealed partial class ValueResolutionSteps
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new DisplayNameApiExamplesWriter(),
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
@@ -202,7 +201,7 @@ public sealed partial class ValueResolutionSteps
 
     private async Task<ProposalReviewViewModel> Generate(string proposalId)
     {
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(proposalId, KarimTeam, ValueContracts.Document(contract!)), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(proposalId, KarimTeam, ValueContracts.Document(contract!)), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         return await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposalId), KarimTeam), TestContext.Current.CancellationToken);
     }
 

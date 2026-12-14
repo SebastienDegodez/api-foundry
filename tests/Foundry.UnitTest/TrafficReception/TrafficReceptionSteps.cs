@@ -73,7 +73,7 @@ public sealed class TrafficReceptionSteps
         var trafficCandidates = TrafficProposalWiring.Sources(contracts, contractReader, traffic);
         listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficCandidates);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
-            trafficCandidates, written, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource());
+            trafficCandidates, written, new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
     }
 
@@ -249,13 +249,13 @@ public sealed class TrafficReceptionSteps
     {
         const string proposalId = "traffic-api-pastry";
         openedCandidates = (await listTrafficCandidates.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Apis;
-        await proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand(proposalId, PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken);
+        await proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesQuery(proposalId, PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         proposal = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposalId), PaymentsTeam), TestContext.Current.CancellationToken);
     }
 
     [When(@"^Karim ouvre les candidats d'Order API 1\.3$")]
     public void KarimOpensTheCandidatesOfOrderApi() =>
-        refusedOpening = () => proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand("traffic-order-api", PaymentsTeam, OrderApi), TestContext.Current.CancellationToken);
+        refusedOpening = () => proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesQuery("traffic-order-api", PaymentsTeam, OrderApi), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
 
     [Then(@"^l'ouverture est refusée : le trafic n'a donné aucun candidat pour (.+) (\d+\.\d+)$")]
     public async Task TheOpeningIsRefused(string name, string version) =>
@@ -296,7 +296,7 @@ public sealed class TrafficReceptionSteps
     public async Task KarimTriesToOpenTheCandidates()
     {
         openedCandidates = (await listTrafficCandidates.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Apis;
-        refusedOpening = () => proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand("traffic-api-pastry", PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken);
+        refusedOpening = () => proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesQuery("traffic-api-pastry", PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
     }
 
     [Then(@"^seule Order API 1\.3, commune, a des candidats$")]
@@ -308,7 +308,7 @@ public sealed class TrafficReceptionSteps
     [Then(@"^Karim ouvre les candidats d'Order API 1\.3, une API commune$")]
     public async Task KarimOpensTheCommonApiCandidates()
     {
-        await proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand("traffic-order-api", PaymentsTeam, OrderApi), TestContext.Current.CancellationToken);
+        await proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesQuery("traffic-order-api", PaymentsTeam, OrderApi), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         Assert.Equal(OrderApi, (await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId("traffic-order-api"), PaymentsTeam), TestContext.Current.CancellationToken)).Subject.Api);
     }
 

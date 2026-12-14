@@ -1,5 +1,5 @@
 using Foundry.Application.Catalogue;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -7,9 +7,14 @@ namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
 /// Adapter of <see cref="IImportedContracts"/> (FR-301): asks Test design's published
-/// <see cref="RetrieveImportedContractUseCase"/>. The composition of the two contexts lives here, never in a use case.
+/// <see cref="IDesignImportedContractTexts"/> and translates its plain record into the contract document of the catalogue.
+/// The refusal of a missing contract is the domain's <see cref="ImportedApiNotFoundException"/>, as before.
 /// </summary>
-public sealed class TestDesignImportedContracts(RetrieveImportedContractUseCase imported) : IImportedContracts
+public sealed class TestDesignImportedContracts(IDesignImportedContractTexts texts) : IImportedContracts
 {
-    public ContractDocument InForce(ApiIdentity api) => imported.Retrieve(api);
+    public async ValueTask<ContractDocument> InForceAsync(ApiIdentity api, CancellationToken cancellationToken)
+    {
+        var text = await texts.TextOfAsync(api, cancellationToken);
+        return ContractDocument.OfImported(api, text is null ? null : new ContractDocument(text.Artifact, text.Content));
+    }
 }

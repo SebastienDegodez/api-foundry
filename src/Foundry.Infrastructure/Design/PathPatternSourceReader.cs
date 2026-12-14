@@ -16,15 +16,6 @@ internal sealed class PathPatternSourceReader(
     IObservedExchanges observedExchanges,
     ITeamDictionaries dictionaries) : IPathPatternSources
 {
-    public TeamContracts Contracts(TeamSpaceId teamSpaceId) => teamContracts.Of(teamSpaceId);
-
-    public RestContract Read(ContractDocument document) => contractReader.Read(document);
-
-    public IReadOnlyList<ObservedPath> Paths(TeamSpaceId teamSpaceId) =>
-        [.. observedExchanges.List(teamSpaceId).Select(exchange => new ObservedPath(exchange.Path))];
-
-    public IReadOnlyList<DictionaryValues> Dictionaries(TeamSpaceId teamSpaceId) => dictionaries.Of(teamSpaceId);
-
     public ValueTask<TeamContracts> ContractsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         teamContracts.OfAsync(teamSpaceId, cancellationToken);
 

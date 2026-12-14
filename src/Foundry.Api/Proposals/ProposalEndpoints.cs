@@ -60,11 +60,11 @@ internal static class ProposalEndpoints
         proposals.MapGet("/{id}/pull-request-description", async (string id, HttpContext context, CallerTeamSpace caller, PreparePullRequestDescriptionUseCase prepare, CancellationToken cancellation) =>
             PullRequestDescriptionView.Of(await prepare.HandleAsync(new PreparePullRequestDescriptionQuery(new ProposalId(id), caller.Of(context)), cancellation)));
         proposals.MapPut("/{id}/pull-request-description", async (string id, PullRequestTextInput? text, HttpContext context, CallerTeamSpace caller,
-            EditPullRequestDescriptionUseCase edit, PreparePullRequestDescriptionUseCase prepare) =>
+            EditPullRequestDescriptionUseCase edit, PreparePullRequestDescriptionUseCase prepare, IHostApplicationLifetime lifetime) =>
         {
             var written = text ?? throw new PullRequestTextMissingException();
             var teamSpace = caller.Of(context);
-            edit.Handle(new EditPullRequestDescriptionCommand(new ProposalId(id), teamSpace, written.Title!, written.Body!));
+            await edit.HandleAsync(new EditPullRequestDescriptionCommand(new ProposalId(id), teamSpace, written.Title!, written.Body!), lifetime.ApplicationStopping);
             return PullRequestDescriptionView.Of(await prepare.HandleAsync(new PreparePullRequestDescriptionQuery(new ProposalId(id), teamSpace), context.RequestAborted));
         });
         proposals.MapGet("/{id}/preview", async (string id, HttpContext context, CallerTeamSpace caller, PreviewDeliveryUseCase preview, CancellationToken cancellation) =>

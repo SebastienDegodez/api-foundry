@@ -8,7 +8,6 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
-using Foundry.Domain.TeamSpace;
 using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TrafficReception;
@@ -185,9 +184,7 @@ public sealed class MeasureContractCoverageTest
         public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) => throw new NotSupportedException();
 
         public ValueTask<DictionaryNames> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Dictionaries(teamSpaceId));
-
-        public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) => DictionaryNames.None;
+            ValueTask.FromResult<DictionaryNames>(DictionaryNames.None);
 
         public ValueTask<IReadOnlyList<TeamDictionary>> ReadDictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(ReadDictionaries(teamSpaceId));
@@ -202,8 +199,6 @@ public sealed class MeasureContractCoverageTest
     private sealed class NoTrafficMappings : ITeamTrafficMappingsGateway
     {
         public ValueTask<TrafficMappings> TrafficAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Traffic(teamSpaceId));
-
-        public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => new([]);
+            ValueTask.FromResult<TrafficMappings>(new([]));
     }
 }
