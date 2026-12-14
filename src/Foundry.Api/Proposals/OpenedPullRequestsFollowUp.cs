@@ -12,7 +12,6 @@ namespace Foundry.Api.Proposals;
 internal sealed partial class OpenedPullRequestsFollowUp(Func<PassId, CancellationToken, Task> round, TimeSpan interval, TimeProvider clock, ILogger<OpenedPullRequestsFollowUp> logger)
     : BackgroundService
 {
-    private static readonly Func<ILogger, Guid, IDisposable?> PassScope = LoggerMessage.DefineScope<Guid>("Pass {PassId}");
 
     protected override async Task ExecuteAsync(CancellationToken stopping)
     {
@@ -39,17 +38,16 @@ internal sealed partial class OpenedPullRequestsFollowUp(Func<PassId, Cancellati
     internal async Task Follow(CancellationToken stopping)
     {
         var pass = PassId.New();
-        using var scope = PassScope(logger, pass.Value);
         try
         {
             await round(pass, stopping);
         }
         catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException) && !(failed is OperationCanceledException && stopping.IsCancellationRequested))
         {
-            LogRoundFailed(logger, failed.GetType().Name, Printable.Of(failed.Message));
+            LogRoundFailed(logger, pass.Value, failed.GetType().Name, Printable.Of(failed.Message));
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "A round of the follow-up of the opened pull requests failed: {Failure}: {Reason}")]
-    private static partial void LogRoundFailed(ILogger logger, string failure, string reason);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A round of the follow-up of the opened pull requests failed ({PassId}): {Failure}: {Reason}")]
+    private static partial void LogRoundFailed(ILogger logger, Guid passId, string failure, string reason);
 }

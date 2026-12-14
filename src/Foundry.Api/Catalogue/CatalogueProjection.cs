@@ -12,7 +12,6 @@ namespace Foundry.Api.Catalogue;
 /// </summary>
 internal sealed partial class CatalogueProjection(Func<PassId, CancellationToken, Task> pass, TimeSpan interval, TimeProvider clock, ILogger<CatalogueProjection> logger) : BackgroundService
 {
-    private static readonly Func<ILogger, Guid, IDisposable?> PassScope = LoggerMessage.DefineScope<Guid>("Pass {PassId}");
 
     protected override async Task ExecuteAsync(CancellationToken stopping)
     {
@@ -42,7 +41,6 @@ internal sealed partial class CatalogueProjection(Func<PassId, CancellationToken
     internal async Task ProjectAsync(CancellationToken stopping)
     {
         var id = PassId.New();
-        using var scope = PassScope(logger, id.Value);
         try
         {
             await pass(id, stopping);
@@ -56,11 +54,11 @@ internal sealed partial class CatalogueProjection(Func<PassId, CancellationToken
         {
             foreach (var failure in failed is AggregateException all ? all.Flatten().InnerExceptions : [failed])
             {
-                LogPassFailed(logger, failure.GetType().Name, Printable.Of(failure.Message));
+                LogPassFailed(logger, id.Value, failure.GetType().Name, Printable.Of(failure.Message));
             }
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "A pass of the catalogue projection failed: {Failure}: {Reason}")]
-    private static partial void LogPassFailed(ILogger logger, string failure, string reason);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A pass of the catalogue projection failed ({PassId}): {Failure}: {Reason}")]
+    private static partial void LogPassFailed(ILogger logger, Guid passId, string failure, string reason);
 }
