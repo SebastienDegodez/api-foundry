@@ -54,6 +54,16 @@ internal sealed class ReviewItems
             .Select(item => AcceptedOnceRecorded(item, record(item.AutomaticVerdict(rule))))];
     }
 
+    internal IReadOnlyList<ItemVerdict> AutomaticVerdicts(AcceptanceRule rule)
+    {
+        return [.. items.Where(item => item.IsAcceptedBy(rule)).Select(item => item.AutomaticVerdict(rule))];
+    }
+
+    internal void AcceptAutomatically(ReviewItemKey key)
+    {
+        Item(key).AcceptAutomatically();
+    }
+
     private static ProposalItemDecided AcceptedOnceRecorded(ReviewItem item, ProposalItemDecided recorded)
     {
         item.AcceptAutomatically();

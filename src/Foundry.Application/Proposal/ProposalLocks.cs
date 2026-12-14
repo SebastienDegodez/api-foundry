@@ -11,24 +11,100 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class ProposalLocks
 {
+    /// <summary>The proposals the current flow of execution holds the lock of, which it takes again without waiting.</summary>
+    private static readonly AsyncLocal<IReadOnlyList<string>?> Holding = new();
+
     private readonly Dictionary<string, HeldLock> locks = [];
 
-    /// <summary>Runs this under the lock of that proposal of that team space.</summary>
+    /// <summary>
+    /// Runs this under the lock of that proposal of that team space. The flow that holds the lock takes it again without
+    /// waiting, as a monitor does, whether it runs synchronously or awaits.
+    /// </summary>
     public T Under<T>(ProposalId proposal, TeamSpaceId teamSpace, Func<T> work)
     {
-        string key = teamSpace.Value + "\n" + proposal.Value;
+        string key = KeyOf(proposal, teamSpace);
+        if (HeldByThisFlow(key))
+        {
+            return work();
+        }
+
         HeldLock held = Taken(key);
-        Monitor.Enter(held);
+        held.Gate.Wait();
+        return Worked(key, held, work);
+    }
+
+    /// <summary>
+    /// Runs this under the lock of that proposal of that team space, awaiting the lock and the work: the same lock as
+    /// <see cref="Under{T}"/>, so a synchronous and an asynchronous holder never interleave.
+    /// </summary>
+    public async Task<T> UnderAsync<T>(ProposalId proposal, TeamSpaceId teamSpace, Func<Task<T>> work, CancellationToken cancellationToken)
+    {
+        string key = KeyOf(proposal, teamSpace);
+        if (HeldByThisFlow(key))
+        {
+            return await work();
+        }
+
+        HeldLock held = Taken(key);
+        try
+        {
+            await held.Gate.WaitAsync(cancellationToken);
+        }
+        catch
+        {
+            Released(key, held);
+            throw;
+        }
+
+        return await WorkedAsync(key, held, work);
+    }
+
+    private T Worked<T>(string key, HeldLock held, Func<T> work)
+    {
+        IReadOnlyList<string> before = Holding.Value ?? [];
+        Holding.Value = [.. before, key];
         try
         {
             return work();
         }
         finally
         {
-            Monitor.Exit(held);
+            Holding.Value = before;
+            held.Gate.Release();
             Released(key, held);
         }
     }
+
+    private async Task<T> WorkedAsync<T>(string key, HeldLock held, Func<Task<T>> work)
+    {
+        IReadOnlyList<string> before = Holding.Value ?? [];
+        Holding.Value = [.. before, key];
+        try
+        {
+            return await work();
+        }
+        finally
+        {
+            Holding.Value = before;
+            held.Gate.Release();
+            Released(key, held);
+        }
+    }
+
+    /// <summary>Runs this under the lock of that proposal of that team space, awaiting it.</summary>
+    public async Task RunAsync(ProposalId proposal, TeamSpaceId teamSpace, Func<Task> work, CancellationToken cancellationToken)
+    {
+        await UnderAsync(proposal, teamSpace, async () =>
+        {
+            await work();
+            // Stryker disable once Boolean : RunAsync ignores the value UnderAsync returns
+            return true;
+        }, cancellationToken);
+    }
+
+    private static string KeyOf(ProposalId proposal, TeamSpaceId teamSpace) => teamSpace.Value + "\n" + proposal.Value;
+
+    private static bool HeldByThisFlow(string key) => Holding.Value?.Contains(key) == true;
 
     /// <summary>Runs this under the lock of that proposal of that team space.</summary>
     public void Run(ProposalId proposal, TeamSpaceId teamSpace, Action work)
@@ -80,5 +156,7 @@ public sealed class ProposalLocks
     private sealed class HeldLock
     {
         public int Holders { get; set; }
+
+        public SemaphoreSlim Gate { get; } = new(1, 1);
     }
 }

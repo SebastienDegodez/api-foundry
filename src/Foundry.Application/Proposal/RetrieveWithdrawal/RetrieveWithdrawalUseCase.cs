@@ -8,6 +8,6 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class RetrieveWithdrawalUseCase(IProposalRepository proposals)
 {
-    public ProposalId? Handle(RetrieveWithdrawalQuery query) =>
-        proposals.Find(query.WithdrawalId, query.TeamSpaceId) is null ? null : query.WithdrawalId;
+    public async Task<ProposalId?> HandleAsync(RetrieveWithdrawalQuery query, CancellationToken cancellationToken) =>
+        await proposals.FindAsync(query.WithdrawalId, query.TeamSpaceId, cancellationToken) is null ? null : query.WithdrawalId;
 }

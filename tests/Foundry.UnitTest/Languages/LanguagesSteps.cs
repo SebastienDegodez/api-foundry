@@ -80,9 +80,9 @@ public sealed class LanguagesSteps
     public void KarimChose(string language) => karim = Chosen(language);
 
     [When("Karim prépare une description de PR")]
-    public void KarimPreparesAPullRequestDescription() =>
+    public async Task KarimPreparesAPullRequestDescription() =>
         // Karim's language is no input of the query: the team space's is.
-        description = preparePullRequestDescription.Handle(new PreparePullRequestDescriptionQuery(new ProposalId("proposal-1"), teamSpace));
+        description = await preparePullRequestDescription.HandleAsync(new PreparePullRequestDescriptionQuery(new ProposalId("proposal-1"), teamSpace), TestContext.Current.CancellationToken);
 
     [Then(@"^la description est en (français|anglais) quelle que soit la langue de Karim$")]
     public void TheDescriptionIsIn(string language)

@@ -244,10 +244,10 @@ public sealed partial class StateStorageSteps : IDisposable
     }
 
     [When(@"^la purge passe le " + Date + " à " + Time + "$")]
-    public void ThePurgeRuns(string date, string time)
+    public async Task ThePurgeRuns(string date, string time)
     {
         clock.Set(At(date, time));
-        foundry!.Forget.Handle(new ForgetExpiredProposalsCommand());
+        await foundry!.Forget.HandleAsync(new ForgetExpiredProposalsCommand(), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^la proposition du " + Date + " à " + Time + " est oubliée, sa ligne supprimée de la base$")]

@@ -30,15 +30,16 @@ internal static class ProposalPurgeComposition
         {
             var interval = IntervalOf(configuration);
             // Resolved once, here, when the purge is on: a missing gateway stops the start, not the first round.
-            Action round = interval > TimeSpan.Zero
+            Func<CancellationToken, Task> round = interval > TimeSpan.Zero
                 ? RoundOf(provider.GetRequiredService<ForgetExpiredProposalsUseCase>())
-                : () => { };
+                : _ => Task.CompletedTask;
             return new ExpiredProposalsPurge(round, interval, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<ExpiredProposalsPurge>>());
         });
         return services;
     }
 
-    private static Action RoundOf(ForgetExpiredProposalsUseCase forget) => () => forget.Handle(new ForgetExpiredProposalsCommand());
+    private static Func<CancellationToken, Task> RoundOf(ForgetExpiredProposalsUseCase forget) =>
+        stopping => forget.HandleAsync(new ForgetExpiredProposalsCommand(), stopping);
 
     /// <summary>The longest wait a <see cref="PeriodicTimer"/> takes, in milliseconds.</summary>
     private const long MostMilliseconds = uint.MaxValue - 1L;

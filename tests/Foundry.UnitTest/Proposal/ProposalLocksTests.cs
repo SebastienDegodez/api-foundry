@@ -76,6 +76,92 @@ public sealed class ProposalLocksTests
         Assert.Equal(0, locks.Held());
     }
 
+    [Fact]
+    public async Task KeepsTheLockOfAnAsynchronousWorkOnlyWhileItIsHeld()
+    {
+        ProposalLocks locks = new();
+
+        int inside = await locks.UnderAsync(Proposal, Payments, () => Task.FromResult(locks.Held()), TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, inside);
+        Assert.Equal(0, locks.Held());
+    }
+
+    [Fact]
+    public async Task AnAsynchronousWorkTakesTheLockItHoldsAgainWithoutWaiting()
+    {
+        ProposalLocks locks = new();
+
+        int inside = await locks.UnderAsync(Proposal, Payments,
+            () => Task.FromResult(locks.Under(Proposal, Payments, locks.Held)), TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, inside);
+        Assert.Equal(0, locks.Held());
+    }
+
+    [Fact]
+    public async Task ReleasesTheLockOfAnAsynchronousWorkThatFailed()
+    {
+        ProposalLocks locks = new();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => locks.RunAsync(Proposal, Payments,
+            () => throw new InvalidOperationException("failed"), TestContext.Current.CancellationToken));
+
+        Assert.Equal(0, locks.Held());
+    }
+
+    [Fact]
+    public async Task ReleasesTheLockOfAnAsynchronousWorkThatWaitedAndWasCancelled()
+    {
+        ProposalLocks locks = new();
+        using CancellationTokenSource cancelled = new();
+        TaskCompletionSource holding = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task first = locks.RunAsync(Proposal, Payments, async () =>
+        {
+            holding.SetResult();
+            await release.Task;
+        }, TestContext.Current.CancellationToken);
+        await holding.Task;
+        Task second = locks.RunAsync(Proposal, Payments, () => Task.CompletedTask, cancelled.Token);
+        await cancelled.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => second);
+        release.SetResult();
+        await first;
+
+        Assert.Equal(0, locks.Held());
+    }
+
+    [Fact]
+    public async Task AnAsynchronousWorkWaitsForASynchronousOneOfTheSameProposal()
+    {
+        ProposalLocks locks = new();
+        using ManualResetEventSlim holding = new();
+        using ManualResetEventSlim release = new();
+        Thread first = Started(() => locks.Run(Proposal, Payments, () =>
+        {
+            holding.Set();
+            release.Wait(TimeSpan.FromSeconds(5));
+        }));
+        holding.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        bool ran = false;
+        Task second = locks.RunAsync(Proposal, Payments, () =>
+        {
+            ran = true;
+            return Task.CompletedTask;
+        }, TestContext.Current.CancellationToken);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        bool ranWhileHeld = ran;
+        release.Set();
+        await second;
+        first.Join(5000);
+
+        Assert.False(ranWhileHeld);
+        Assert.True(ran);
+        Assert.Equal(0, locks.Held());
+    }
+
     private static Thread Started(Action work)
     {
         Thread thread = new(() => work());

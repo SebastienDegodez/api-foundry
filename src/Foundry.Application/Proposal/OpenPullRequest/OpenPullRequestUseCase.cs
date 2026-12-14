@@ -26,7 +26,7 @@ public sealed class OpenPullRequestUseCase
     private readonly IPullRequestForgeGateway forge;
     private readonly ITeamRepositoryReads reads;
     private readonly IRepositoryOwners owners;
-    private readonly Action<ScheduleAutomaticMergeCommand> automaticMerge;
+    private readonly Func<ScheduleAutomaticMergeCommand, CancellationToken, Task> automaticMerge;
     private readonly IPullRequestJournals journals;
     private readonly IPullRequestLog log;
 
@@ -37,7 +37,7 @@ public sealed class OpenPullRequestUseCase
     /// </summary>
     public OpenPullRequestUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, IDeliverySources deliveries,
         IPullRequestForgeGateway forge, ITeamRepositoryReads reads, IRepositoryOwners owners,
-        Action<ScheduleAutomaticMergeCommand> automaticMerge, IPullRequestJournals journals, IPullRequestLog log)
+        Func<ScheduleAutomaticMergeCommand, CancellationToken, Task> automaticMerge, IPullRequestJournals journals, IPullRequestLog log)
     {
         this.proposals = proposals;
         this.unitOfWork = unitOfWork;
@@ -69,21 +69,21 @@ public sealed class OpenPullRequestUseCase
         PullRequestTraces.Trace(journals, log, proposal, command, opened, delivery.Branches, snapshot.Files());
         if (opened.Pin is { } pin)
         {
-            ScheduleAutomaticMerge(new ScheduleAutomaticMergeCommand(command.ProposalId, command.TeamSpaceId,
-                new PullRequestLocation(delivery.Branches, opened.Address, pin)));
+            await ScheduleAutomaticMergeAsync(new ScheduleAutomaticMergeCommand(command.ProposalId, command.TeamSpaceId,
+                new PullRequestLocation(delivery.Branches, opened.Address, pin)), cancellationToken);
         }
 
         return opened;
     }
 
-    private void ScheduleAutomaticMerge(ScheduleAutomaticMergeCommand command)
+    private async Task ScheduleAutomaticMergeAsync(ScheduleAutomaticMergeCommand command, CancellationToken cancellationToken)
     {
         try
         {
-            automaticMerge(command);
+            await automaticMerge(command, cancellationToken);
         }
 #pragma warning disable CA1031 // The team's rule, whatever the reason it fails, never fails an opened pull request.
-        catch (Exception failed) when (failed is not OutOfMemoryException)
+        catch (Exception failed) when (failed is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
 #pragma warning restore CA1031
         {
             log.AutomaticMergeNotTaken(command.ProposalId.Value, failed.Message);

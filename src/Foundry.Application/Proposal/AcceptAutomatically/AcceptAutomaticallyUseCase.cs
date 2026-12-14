@@ -20,6 +20,10 @@ public sealed class AcceptAutomaticallyUseCase(
     IDeliverySources deliveries,
     ITeamAcceptanceRules rules)
 {
+    /// <summary>
+    /// The synchronous entry of <see cref="Foundry.Application.Shared.Proposal.SubmitProposalUseCase.Handle"/>, which the
+    /// pipeline generation still calls (YPg); <see cref="HandleAsync"/> is the one of every other caller.
+    /// </summary>
     public void Handle(AcceptAutomaticallyCommand command)
     {
         var proposal = proposals.Find(command.ProposalId, command.TeamSpaceId)
@@ -28,6 +32,41 @@ public sealed class AcceptAutomaticallyUseCase(
         {
             Accept(proposal, rule, command);
         }
+    }
+
+    /// <summary>The asynchronous form of <see cref="Handle"/>: every read, journal write and save is awaited.</summary>
+    public async Task HandleAsync(AcceptAutomaticallyCommand command, CancellationToken cancellationToken)
+    {
+        var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken)
+            ?? throw new ProposalNotFoundException(command.ProposalId);
+        if ((await rules.OfAsync(command.TeamSpaceId, cancellationToken)).Rule() is { } rule)
+        {
+            await AcceptAsync(proposal, rule, command, cancellationToken);
+        }
+    }
+
+    private async Task AcceptAsync(DomainProposal proposal, AcceptanceRule rule, AcceptAutomaticallyCommand command, CancellationToken cancellationToken)
+    {
+        try
+        {
+            bool deliverable = proposal.AwaitsApproval() && await CheckedAsync(proposal, command, cancellationToken);
+            foreach (ProposalItemDecided decided in proposal.AutomaticAcceptances(rule, clock.Now(), deliverable))
+            {
+                await journal.RecordAsync(command.TeamSpaceId, decided, cancellationToken);
+                proposal.KeepAutomaticAcceptance(decided);
+            }
+        }
+        finally
+        {
+            await unitOfWork.CommitAsync(proposal, cancellationToken);
+        }
+    }
+
+    private async Task<bool> CheckedAsync(DomainProposal proposal, AcceptAutomaticallyCommand command, CancellationToken cancellationToken)
+    {
+        IPullRequestWriter writer = await deliveries.WriterAsync(command.TeamSpaceId, cancellationToken);
+        CheckReport report = await deliveries.CheckAsync(DeliveryGate.Candidate(proposal, deliveries.Filter, writer), cancellationToken);
+        return report.Results().All(result => result.Outcome() == CheckOutcome.Passed);
     }
 
     private bool Checked(DomainProposal proposal, AcceptAutomaticallyCommand command)

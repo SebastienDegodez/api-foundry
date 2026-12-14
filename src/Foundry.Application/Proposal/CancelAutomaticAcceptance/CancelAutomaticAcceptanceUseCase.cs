@@ -43,23 +43,24 @@ public sealed class CancelAutomaticAcceptanceUseCase
     }
 
     /// <summary>Cancels the automatic acceptance; commits the withdrawal proposal under the given identifier, when the proposal was already approved.</summary>
-    public void Handle(CancelAutomaticAcceptanceCommand command)
+    public Task HandleAsync(CancelAutomaticAcceptanceCommand command, CancellationToken cancellationToken)
     {
-        locks.Run(command.ProposalId, command.TeamSpaceId, () => Cancel(command));
+        return locks.RunAsync(command.ProposalId, command.TeamSpaceId, () => CancelAsync(command, cancellationToken), cancellationToken);
     }
 
-    private void Cancel(CancelAutomaticAcceptanceCommand command)
+    private async Task CancelAsync(CancelAutomaticAcceptanceCommand command, CancellationToken cancellationToken)
     {
-        var proposal = proposals.Find(command.ProposalId, command.TeamSpaceId)
+        var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken)
             ?? throw new ProposalNotFoundException(command.ProposalId);
-        CancelledAcceptance cancelled = proposal.CancelAutomaticAcceptance(command.Key,
-            new DecisionStamp(command.Reviewer, clock.Now()), command.WithdrawalId, filter,
-            decided => journal.Record(command.TeamSpaceId, decided));
+        CancelledAcceptance cancelled = proposal.CancellationOf(command.Key,
+            new DecisionStamp(command.Reviewer, clock.Now()), command.WithdrawalId, filter);
+        await journal.RecordAsync(command.TeamSpaceId, cancelled.Decided, cancellationToken);
+        proposal.CancelAutomaticAcceptance(command.Key);
         if (cancelled.Withdrawal is { } withdrawal)
         {
-            unitOfWork.Commit(withdrawal);
+            await unitOfWork.CommitAsync(withdrawal, cancellationToken);
         }
 
-        unitOfWork.Commit(proposal);
+        await unitOfWork.CommitAsync(proposal, cancellationToken);
     }
 }

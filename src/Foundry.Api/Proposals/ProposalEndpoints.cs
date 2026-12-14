@@ -29,13 +29,13 @@ internal static class ProposalEndpoints
             return await Review(retrieve, new ProposalId(id), asking, context.RequestAborted);
         });
         proposals.MapPost("/{id}/items/cancel-acceptance", async (string id, ItemDecision? decision, HttpContext context, CallerTeamSpace caller,
-            CancelAutomaticAcceptanceUseCase cancel, RetrieveProposalUseCase retrieve, RetrieveWithdrawalUseCase withdrawals) =>
+            CancelAutomaticAcceptanceUseCase cancel, RetrieveProposalUseCase retrieve, RetrieveWithdrawalUseCase withdrawals, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
             var withdrawalId = new ProposalId(Guid.NewGuid().ToString());
-            cancel.Handle(new CancelAutomaticAcceptanceCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer,
-                withdrawalId));
-            var withdrawal = withdrawals.Handle(new RetrieveWithdrawalQuery(asking.TeamSpace, withdrawalId));
+            await cancel.HandleAsync(new CancelAutomaticAcceptanceCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer,
+                withdrawalId), lifetime.ApplicationStopping);
+            var withdrawal = await withdrawals.HandleAsync(new RetrieveWithdrawalQuery(asking.TeamSpace, withdrawalId), context.RequestAborted);
             return new CancellationView(await Review(retrieve, new ProposalId(id), asking, context.RequestAborted), withdrawal?.Value);
         });
         proposals.MapPost("/{id}/items/correct", async (string id, ItemCorrection? correction, HttpContext context, CallerTeamSpace caller, CorrectItemUseCase correct, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
@@ -57,15 +57,15 @@ internal static class ProposalEndpoints
             context.Response.Headers.ContentDisposition = "attachment; filename=\"" + archive.ArchiveName.Value + "\"";
             return Results.Bytes(archive.Content, "application/zip");
         });
-        proposals.MapGet("/{id}/pull-request-description", (string id, HttpContext context, CallerTeamSpace caller, PreparePullRequestDescriptionUseCase prepare) =>
-            PullRequestDescriptionView.Of(prepare.Handle(new PreparePullRequestDescriptionQuery(new ProposalId(id), caller.Of(context)))));
-        proposals.MapPut("/{id}/pull-request-description", (string id, PullRequestTextInput? text, HttpContext context, CallerTeamSpace caller,
+        proposals.MapGet("/{id}/pull-request-description", async (string id, HttpContext context, CallerTeamSpace caller, PreparePullRequestDescriptionUseCase prepare, CancellationToken cancellation) =>
+            PullRequestDescriptionView.Of(await prepare.HandleAsync(new PreparePullRequestDescriptionQuery(new ProposalId(id), caller.Of(context)), cancellation)));
+        proposals.MapPut("/{id}/pull-request-description", async (string id, PullRequestTextInput? text, HttpContext context, CallerTeamSpace caller,
             EditPullRequestDescriptionUseCase edit, PreparePullRequestDescriptionUseCase prepare) =>
         {
             var written = text ?? throw new PullRequestTextMissingException();
             var teamSpace = caller.Of(context);
             edit.Handle(new EditPullRequestDescriptionCommand(new ProposalId(id), teamSpace, written.Title!, written.Body!));
-            return PullRequestDescriptionView.Of(prepare.Handle(new PreparePullRequestDescriptionQuery(new ProposalId(id), teamSpace)));
+            return PullRequestDescriptionView.Of(await prepare.HandleAsync(new PreparePullRequestDescriptionQuery(new ProposalId(id), teamSpace), context.RequestAborted));
         });
         proposals.MapGet("/{id}/preview", async (string id, HttpContext context, CallerTeamSpace caller, PreviewDeliveryUseCase preview, CancellationToken cancellation) =>
         {

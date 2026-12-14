@@ -43,6 +43,16 @@ internal sealed class ReviewMaterial
         return items.AcceptAutomatically(rule, record);
     }
 
+    internal IReadOnlyList<ItemVerdict> AutomaticVerdicts(AcceptanceRule rule)
+    {
+        return items.AutomaticVerdicts(rule);
+    }
+
+    internal void AcceptAutomatically(ReviewItemKey key)
+    {
+        items.AcceptAutomatically(key);
+    }
+
     internal void RequireAutomaticallyAccepted(ReviewItemKey key)
     {
         items.RequireAutomaticallyAccepted(key);

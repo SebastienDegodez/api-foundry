@@ -19,7 +19,7 @@ internal sealed class ScriptedForge : IPullRequestForgeGateway, IPullRequestMerg
     private readonly List<string> mergedHeads = [];
     private ForgePullRequestStatus status = new(Number, Pushed, MergeReadiness.Closed, "no pull request");
     private ForgeMergeResult? nextMerge;
-    private Action whileRead = () => { };
+    private Func<Task> whileRead = () => Task.CompletedTask;
 
     public IReadOnlyList<string> MergedHeads => mergedHeads;
 
@@ -33,7 +33,7 @@ internal sealed class ScriptedForge : IPullRequestForgeGateway, IPullRequestMerg
     public void AnswersNextMerge(ForgeMergeOutcome outcome, string words) => nextMerge = new ForgeMergeResult(outcome, words);
 
     /// <summary>What happens, once, while Foundry reads the status.</summary>
-    public void WhileTheStatusIsRead(Action happening) => whileRead = happening;
+    public void WhileTheStatusIsRead(Func<Task> happening) => whileRead = happening;
 
     public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
         ValueTask.FromResult(Open(delivery));
@@ -41,15 +41,18 @@ internal sealed class ScriptedForge : IPullRequestForgeGateway, IPullRequestMerg
     public OpenedPullRequest Open(Foundry.Domain.Proposal.PullRequestDelivery delivery) =>
         new(Address, delivery.Branch(), new PullRequestPin(Number, new MergeCommit(Pushed)));
 
-    public ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(StatusOf(pullRequest));
+    public async ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken)
+    {
+        StatusReads++;
+        Func<Task> happening = whileRead;
+        whileRead = () => Task.CompletedTask;
+        await happening();
+        return status;
+    }
 
     public ForgePullRequestStatus StatusOf(PullRequestLocation pullRequest)
     {
         StatusReads++;
-        Action happening = whileRead;
-        whileRead = () => { };
-        happening();
         return status;
     }
 

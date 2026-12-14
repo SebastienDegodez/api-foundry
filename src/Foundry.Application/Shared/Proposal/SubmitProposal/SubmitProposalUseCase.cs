@@ -12,28 +12,32 @@ public sealed class SubmitProposalUseCase
 {
     private readonly IUnitOfWork unitOfWork;
     private readonly Action<AcceptAutomaticallyCommand> teamRule;
+    private readonly Func<AcceptAutomaticallyCommand, CancellationToken, Task> asyncTeamRule;
     private readonly ISubmissionLog log;
 
     /// <summary>A submission no rule follows: every item awaits a person.</summary>
     public SubmitProposalUseCase(IUnitOfWork unitOfWork)
-        : this(unitOfWork, _ => { }, ISubmissionLog.Silent)
+        : this(unitOfWork, _ => { }, (_, _) => Task.CompletedTask, ISubmissionLog.Silent)
     {
     }
 
     /// <summary>
     /// A submission followed by the team's explicit rule of automatic acceptance (E4.3), once the proposal is committed;
-    /// a failure of the rule is told to <paramref name="log"/>.
+    /// a failure of the rule is told to <paramref name="log"/>. <see cref="Handle"/> follows it with
+    /// <paramref name="teamRule"/>, <see cref="HandleAsync"/> with <paramref name="asyncTeamRule"/>.
     /// </summary>
-    public SubmitProposalUseCase(IUnitOfWork unitOfWork, Action<AcceptAutomaticallyCommand> teamRule, ISubmissionLog log)
+    public SubmitProposalUseCase(IUnitOfWork unitOfWork, Action<AcceptAutomaticallyCommand> teamRule,
+        Func<AcceptAutomaticallyCommand, CancellationToken, Task> asyncTeamRule, ISubmissionLog log)
     {
         this.unitOfWork = unitOfWork;
         this.teamRule = teamRule;
+        this.asyncTeamRule = asyncTeamRule;
         this.log = log;
     }
 
     /// <summary>
-    /// The synchronous entry of the generation use cases of Design, which are not asynchronous yet (YDe4b): it saves with
-    /// <see cref="IUnitOfWork.Commit"/>. <see cref="HandleAsync"/> is the one of every other caller.
+    /// The synchronous entry of the pipeline generation (YPg): it saves with <see cref="IUnitOfWork.Commit"/> and follows
+    /// with the synchronous rule. <see cref="HandleAsync"/> is the one of every other caller.
     /// </summary>
     public void Handle(SubmitProposalCommand command)
     {
@@ -44,7 +48,7 @@ public sealed class SubmitProposalUseCase
     public async Task HandleAsync(SubmitProposalCommand command, CancellationToken cancellationToken)
     {
         await unitOfWork.CommitAsync(Submitted(command), cancellationToken);
-        AcceptAutomatically(new AcceptAutomaticallyCommand(new ProposalId(command.ProposalId), command.TeamSpaceId));
+        await AcceptAutomaticallyAsync(new AcceptAutomaticallyCommand(new ProposalId(command.ProposalId), command.TeamSpaceId), cancellationToken);
     }
 
     private static Foundry.Domain.Proposal.Proposal Submitted(SubmitProposalCommand command)
@@ -74,6 +78,22 @@ public sealed class SubmitProposalUseCase
         }
 #pragma warning disable CA1031 // The team's rule, whatever the reason it fails, never fails a committed submission.
         catch (Exception failure) when (failure is not OutOfMemoryException)
+#pragma warning restore CA1031
+        // Stryker disable once all : operator log text, not mutated (Sebastien, 2026-12-06)
+        {
+            log.RuleCouldNotAccept(command.ProposalId.Value, failure);
+        }
+    }
+
+    /// <summary>The asynchronous form of the rule: it never fails a committed submission either, but the caller's cancellation is not a failure of it.</summary>
+    private async Task AcceptAutomaticallyAsync(AcceptAutomaticallyCommand command, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await asyncTeamRule(command, cancellationToken);
+        }
+#pragma warning disable CA1031 // The team's rule, whatever the reason it fails, never fails a committed submission.
+        catch (Exception failure) when (failure is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
 #pragma warning restore CA1031
         // Stryker disable once all : operator log text, not mutated (Sebastien, 2026-12-06)
         {

@@ -62,6 +62,21 @@ internal sealed class ReviewedContent
         return material.AcceptAutomatically(rule, record);
     }
 
+    internal bool AwaitsApproval()
+    {
+        return !approval.IsApproved();
+    }
+
+    internal IReadOnlyList<ItemVerdict> AutomaticVerdicts(AcceptanceRule rule, bool deliverable)
+    {
+        return approval.IsApproved() || !deliverable ? [] : material.AutomaticVerdicts(rule);
+    }
+
+    internal void AcceptAutomatically(ReviewItemKey key)
+    {
+        material.AcceptAutomatically(key);
+    }
+
     internal ProposedDelivery? WithdrawalOf(ReviewItemKey key, IRejectionFilter filter)
     {
         material.RequireAutomaticallyAccepted(key);

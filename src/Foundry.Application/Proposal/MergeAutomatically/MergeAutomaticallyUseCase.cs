@@ -1,5 +1,6 @@
 using System.Globalization;
 using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
 using DomainProposal = Foundry.Domain.Proposal.Proposal;
 
 namespace Foundry.Application.Proposal;
@@ -87,68 +88,68 @@ public sealed class MergeAutomaticallyUseCase
     }
 
     /// <summary>Takes the pull request when its proposal qualifies and has no merge yet, then tries it at once.</summary>
-    public void Schedule(ScheduleAutomaticMergeCommand command)
+    public Task ScheduleAsync(ScheduleAutomaticMergeCommand command, CancellationToken cancellationToken)
     {
-        locks.Run(command.ProposalId, command.TeamSpaceId, () =>
+        return locks.RunAsync(command.ProposalId, command.TeamSpaceId, async () =>
         {
-            if (merges.Find(command.ProposalId, command.TeamSpaceId) is not null)
+            if (await merges.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken) is not null)
             {
                 return;
             }
 
-            var proposal = proposals.Find(command.ProposalId, command.TeamSpaceId);
+            var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken);
             if (proposal is null
-                || MergeEligibility.HoldOf(sources, proposal, command.TeamSpaceId, command.PullRequest.Branches.Base.Repository) is not null)
+                || await HoldOfAsync(proposal, command.TeamSpaceId, command.PullRequest.Branches.Base.Repository, cancellationToken) is not null)
             {
                 return;
             }
 
             AutomaticMerge merge = AutomaticMerge.Awaiting(command.ProposalId, command.TeamSpaceId, command.PullRequest,
                 clock.Now());
-            merges.Save(merge);
-            Attempt(merge);
-        });
+            await merges.SaveAsync(merge, cancellationToken);
+            await AttemptAsync(merge, cancellationToken);
+        }, cancellationToken);
     }
 
     /// <summary>Tries the merge of that proposal again, while it awaits the forge.</summary>
-    public void Handle(MergeAutomaticallyCommand command)
+    public Task HandleAsync(MergeAutomaticallyCommand command, CancellationToken cancellationToken)
     {
-        locks.Run(command.ProposalId, command.TeamSpaceId, () =>
+        return locks.RunAsync(command.ProposalId, command.TeamSpaceId, async () =>
         {
-            if (merges.Find(command.ProposalId, command.TeamSpaceId) is { } merge && merge.IsAwaiting())
+            if (await merges.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken) is { } merge && merge.IsAwaiting())
             {
-                Attempt(merge);
+                await AttemptAsync(merge, cancellationToken);
             }
-        });
+        }, cancellationToken);
     }
 
     /// <summary>Tries again every merge awaiting the forge, each on its own.</summary>
-    public void RetryAwaiting()
+    public async Task RetryAwaitingAsync(CancellationToken cancellationToken)
     {
-        foreach (AutomaticMerge merge in merges.Awaiting())
+        foreach (AutomaticMerge merge in await merges.AwaitingAsync(cancellationToken))
         {
-            Handle(new MergeAutomaticallyCommand(merge.ProposalId(), merge.TeamSpaceId()));
+            await HandleAsync(new MergeAutomaticallyCommand(merge.ProposalId(), merge.TeamSpaceId()), cancellationToken);
         }
     }
 
-    private void Attempt(AutomaticMerge merge)
+    private async Task AttemptAsync(AutomaticMerge merge, CancellationToken cancellationToken)
     {
         try
         {
-            if (proposals.Find(merge.ProposalId(), merge.TeamSpaceId()) is { } proposal)
+            if (await proposals.FindAsync(merge.ProposalId(), merge.TeamSpaceId(), cancellationToken) is { } proposal)
             {
-                TryMerge(merge, proposal);
+                await TryMergeAsync(merge, proposal, cancellationToken);
             }
         }
         catch (Exception refused) when (refused is ForgePermissionMissingException or ForgeRepositoryNotFoundException)
         {
-            if (proposals.Find(merge.ProposalId(), merge.TeamSpaceId()) is { } proposal)
+            if (await proposals.FindAsync(merge.ProposalId(), merge.TeamSpaceId(), cancellationToken) is { } proposal)
             {
-                Stop(merge, proposal, MergeStopCause.ForgeRefused, refused.Message);
+                await StopAsync(merge, proposal, MergeStopCause.ForgeRefused, refused.Message, cancellationToken);
             }
         }
 #pragma warning disable CA1031 // Whatever else fails, the merge awaits the next retry.
-        catch (Exception unexpected) when (unexpected is not OutOfMemoryException)
+        catch (Exception unexpected) when (unexpected is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
 #pragma warning restore CA1031
         // Stryker disable once all : operator log text, not mutated (Sebastien, 2026-12-06)
         {
@@ -156,42 +157,42 @@ public sealed class MergeAutomaticallyUseCase
         }
     }
 
-    private void TryMerge(AutomaticMerge merge, DomainProposal proposal)
+    private async Task TryMergeAsync(AutomaticMerge merge, DomainProposal proposal, CancellationToken cancellationToken)
     {
         if (merge.AwaitedLongerThan(DefaultMaximumAge, clock.Now()))
         {
-            Stop(merge, proposal, MergeStopCause.Expired, DurationText(DefaultMaximumAge));
+            await StopAsync(merge, proposal, MergeStopCause.Expired, DurationText(DefaultMaximumAge), cancellationToken);
             return;
         }
 
-        MergeStopCause? hold = HoldOf(merge, proposal);
+        MergeStopCause? hold = await HoldOfAsync(merge, proposal, cancellationToken);
         if (hold is { } cause && (!merge.MergeRequested() || RepositoryHolds.Contains(cause)))
         {
-            Stop(merge, proposal, cause, "");
+            await StopAsync(merge, proposal, cause, "", cancellationToken);
             return;
         }
 
         PullRequestLocation pullRequest = merge.PullRequest();
-        ForgePullRequestStatus status = forge.StatusOf(pullRequest);
+        ForgePullRequestStatus status = await forge.StatusOfAsync(pullRequest, cancellationToken);
         if (!pullRequest.Pin().Pins(status.Number, status.Head))
         {
-            Stop(merge, proposal, MergeStopCause.HeadChanged, "#" + status.Number + " · " + status.Head);
+            await StopAsync(merge, proposal, MergeStopCause.HeadChanged, "#" + status.Number + " · " + status.Head, cancellationToken);
             return;
         }
 
         if (status.Readiness == MergeReadiness.Merged)
         {
-            MergedOnTheForge(merge, proposal, status.Words);
+            await MergedOnTheForgeAsync(merge, proposal, status.Words, cancellationToken);
         }
 
         if (ForgeStops.TryGetValue(status.Readiness, out MergeStopCause forgeStop))
         {
-            Stop(merge, proposal, forgeStop, status.Words);
+            await StopAsync(merge, proposal, forgeStop, status.Words, cancellationToken);
         }
 
         if (status.Readiness == MergeReadiness.Ready)
         {
-            MergeIfStillQualified(merge);
+            await MergeIfStillQualifiedAsync(merge, cancellationToken);
         }
     }
 
@@ -199,39 +200,68 @@ public sealed class MergeAutomaticallyUseCase
     /// Reads the proposal and the rules once more, right before the merge: a cancellation or a rule changed while the
     /// forge answered stops it.
     /// </summary>
-    private void MergeIfStillQualified(AutomaticMerge merge)
+    private async Task MergeIfStillQualifiedAsync(AutomaticMerge merge, CancellationToken cancellationToken)
     {
-        if (proposals.Find(merge.ProposalId(), merge.TeamSpaceId()) is not { } proposal)
+        if (await proposals.FindAsync(merge.ProposalId(), merge.TeamSpaceId(), cancellationToken) is not { } proposal)
         {
             return;
         }
 
-        if (HoldOf(merge, proposal) is { } cause)
+        if (await HoldOfAsync(merge, proposal, cancellationToken) is { } cause)
         {
-            Stop(merge, proposal, cause, "");
+            await StopAsync(merge, proposal, cause, "", cancellationToken);
             return;
         }
 
         merge.RequestMerge();
-        merges.Save(merge);
-        Answered(merge, proposal, forge.Merge(merge.PullRequest()));
+        await merges.SaveAsync(merge, cancellationToken);
+        await AnsweredAsync(merge, proposal, await forge.MergeAsync(merge.PullRequest(), cancellationToken), cancellationToken);
     }
 
-    private MergeStopCause? HoldOf(AutomaticMerge merge, DomainProposal proposal)
+    private ValueTask<MergeStopCause?> HoldOfAsync(AutomaticMerge merge, DomainProposal proposal, CancellationToken cancellationToken)
     {
-        return MergeEligibility.HoldOf(sources, proposal, merge.TeamSpaceId(), merge.PullRequest().Branches.Base.Repository);
+        return HoldOfAsync(proposal, merge.TeamSpaceId(), merge.PullRequest().Branches.Base.Repository, cancellationToken);
     }
 
-    private void Answered(AutomaticMerge merge, DomainProposal proposal, ForgeMergeResult result)
+    /// <summary>
+    /// The first thing that keeps the pull request from a merge, nothing when it qualifies: each read is awaited only when
+    /// the questions before it found nothing, as <see cref="MergeEligibility"/> orders them.
+    /// </summary>
+    private async ValueTask<MergeStopCause?> HoldOfAsync(DomainProposal proposal, TeamSpaceId teamSpace, RepositoryName repository,
+        CancellationToken cancellationToken)
+    {
+        if (MergeEligibility.RuleHold(await sources.AllowsMergeAsync(teamSpace, cancellationToken)) is { } rule)
+        {
+            return rule;
+        }
+
+        ApiOwner owner = await sources.OwnerOfAsync(repository, cancellationToken);
+        bool reaches = await sources.ReachesAsync(teamSpace, repository, cancellationToken);
+        if (MergeEligibility.RepositoryHold(owner, reaches, teamSpace) is { } repositoryHold)
+        {
+            return repositoryHold;
+        }
+
+        if (proposal.AutomaticMergeHold() is { } proposalHold)
+        {
+            return proposalHold;
+        }
+
+        IPullRequestWriter writer = await sources.WriterAsync(teamSpace, cancellationToken);
+        CheckReport report = await sources.CheckAsync(DeliveryGate.Candidate(proposal, sources.Filter, writer), cancellationToken);
+        return MergeEligibility.ChecksHold(report);
+    }
+
+    private async Task AnsweredAsync(AutomaticMerge merge, DomainProposal proposal, ForgeMergeResult result, CancellationToken cancellationToken)
     {
         if (result.Outcome == ForgeMergeOutcome.Merged)
         {
-            Merged(merge, proposal, result.Words);
+            await MergedAsync(merge, proposal, result.Words, cancellationToken);
         }
 
         if (MergeStops.TryGetValue(result.Outcome, out MergeStopCause cause))
         {
-            Stop(merge, proposal, cause, result.Words);
+            await StopAsync(merge, proposal, cause, result.Words, cancellationToken);
         }
     }
 
@@ -239,44 +269,46 @@ public sealed class MergeAutomaticallyUseCase
     /// The forge says the pull request merged: the rule's merge when the rule asked for it (an answer or a journal that
     /// went missing), a person's otherwise.
     /// </summary>
-    private void MergedOnTheForge(AutomaticMerge merge, DomainProposal proposal, string commit)
+    private async Task MergedOnTheForgeAsync(AutomaticMerge merge, DomainProposal proposal, string commit, CancellationToken cancellationToken)
     {
         if (merge.MergeRequested())
         {
-            Merged(merge, proposal, commit);
+            await MergedAsync(merge, proposal, commit, cancellationToken);
             return;
         }
 
-        Stop(merge, proposal, MergeStopCause.MergedByPerson, commit);
+        await StopAsync(merge, proposal, MergeStopCause.MergedByPerson, commit, cancellationToken);
     }
 
-    private void Merged(AutomaticMerge merge, DomainProposal proposal, string commit)
+    private async Task MergedAsync(AutomaticMerge merge, DomainProposal proposal, string commit, CancellationToken cancellationToken)
     {
-        merge.Merge(new MergeCommit(commit),
-            verdict => proposal.JournalAutomaticMerge(verdict, clock.Now(), JournalOnce(merge)));
-        merges.Save(merge);
+        MergeCommit merged = new(commit);
+        await JournalOnceAsync(merge, proposal, merge.MergeVerdict(merged), cancellationToken);
+        merge.Merged(merged);
+        await merges.SaveAsync(merge, cancellationToken);
     }
 
-    private void Stop(AutomaticMerge merge, DomainProposal proposal, MergeStopCause cause, string words)
+    private async Task StopAsync(AutomaticMerge merge, DomainProposal proposal, MergeStopCause cause, string words, CancellationToken cancellationToken)
     {
-        merge.Stop(cause, words, verdict => proposal.JournalAutomaticMerge(verdict, clock.Now(), JournalOnce(merge)));
-        merges.Save(merge);
+        await JournalOnceAsync(merge, proposal, merge.StopVerdict(cause, words), cancellationToken);
+        merge.Stopped(cause, words);
+        await merges.SaveAsync(merge, cancellationToken);
     }
 
     /// <summary>
     /// Journals each item's decision unless the journal already keeps it: a journal that failed half way is completed,
     /// never doubled.
     /// </summary>
-    private Action<ProposalItemDecided> JournalOnce(AutomaticMerge merge)
+    private async Task JournalOnceAsync(AutomaticMerge merge, DomainProposal proposal, Verdict verdict, CancellationToken cancellationToken)
     {
-        IReadOnlyList<ProposalItemDecided> kept = journal.Decisions(merge.TeamSpaceId());
-        return decided =>
+        IReadOnlyList<ProposalItemDecided> kept = await journal.DecisionsAsync(merge.TeamSpaceId(), cancellationToken);
+        foreach (ProposalItemDecided decided in proposal.AutomaticMergeDecisions(verdict, clock.Now()))
         {
             if (!kept.Any(earlier => earlier.Item.Equals(decided.Item) && earlier.Ruling.Verdict.Equals(decided.Ruling.Verdict)))
             {
-                journal.Record(merge.TeamSpaceId(), decided);
+                await journal.RecordAsync(merge.TeamSpaceId(), decided, cancellationToken);
             }
-        };
+        }
     }
 
     /// <summary>

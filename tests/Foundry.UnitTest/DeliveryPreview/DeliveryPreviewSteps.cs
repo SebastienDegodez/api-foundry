@@ -185,8 +185,8 @@ public sealed class DeliveryPreviewSteps
     }
 
     [When(@"Claire ouvre la description de PR")]
-    public void ClaireOpensThePullRequestDescription() =>
-        description = prepareDescription.Handle(new PreparePullRequestDescriptionQuery(Proposal, Payments));
+    public async Task ClaireOpensThePullRequestDescription() =>
+        description = await prepareDescription.HandleAsync(new PreparePullRequestDescriptionQuery(Proposal, Payments), TestContext.Current.CancellationToken);
 
     [Then(@"^les changements sont groupés en « (\w+) \((\d+)\) » et « (\w+) \((\d+)\) »$")]
     public void TheChangesAreGroupedBySeverity(string first, int firstCount, string second, int secondCount)
@@ -209,12 +209,12 @@ public sealed class DeliveryPreviewSteps
     }
 
     [Then(@"la description est modifiable avant validation")]
-    public void TheDescriptionCanBeEditedBeforeApproval()
+    public async Task TheDescriptionCanBeEditedBeforeApproval()
     {
         editDescription.Handle(new EditPullRequestDescriptionCommand(Proposal, Payments, "foundry: exemples API Pastry 2.0",
             "Relu par Claire : un changement cassant, trois compatibles."));
 
-        var edited = prepareDescription.Handle(new PreparePullRequestDescriptionQuery(Proposal, Payments));
+        var edited = await prepareDescription.HandleAsync(new PreparePullRequestDescriptionQuery(Proposal, Payments), TestContext.Current.CancellationToken);
         Assert.Equal(new PullRequestText("foundry: exemples API Pastry 2.0", "Relu par Claire : un changement cassant, trois compatibles."),
             edited.Text);
         Assert.True(edited.Edited);
