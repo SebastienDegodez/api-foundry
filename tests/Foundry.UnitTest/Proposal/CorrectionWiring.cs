@@ -47,15 +47,7 @@ internal sealed class CorrectionWiring
             ownership,
             new TeamDeclaredRepositories(declaredFiles),
             new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
-        await new AuditContractsUseCase(
-            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
-                    new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
-            sources,
-            new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices())),
-            new StoppedClock(),
-            sources,
-            owned,
-            sources).AuditAsync(PaymentsTeam, TestContext.Current.CancellationToken);
+        await new AuditContractsUseCase(new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))), sources, new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))), new StoppedClock(), sources, sources).AuditAsync(PaymentsTeam, TestContext.Current.CancellationToken);
         var correct = new ContractCorrectionAnswers(
             owned,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),

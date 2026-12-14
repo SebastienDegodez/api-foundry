@@ -75,7 +75,7 @@ public sealed class ContractAuditSteps
             new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources,
                 sources, sources);
-        auditContracts = new AuditContractsUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, choices, new StoppedClock(), sources, owned, sources);
+        auditContracts = new AuditContractsUseCase(new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, choices), new StoppedClock(), sources, sources);
         listContractAudits = new ListContractAuditsUseCase(owned);
         listAuditRules = new ListAuditRulesUseCase(choices);
         retrieveContractAudit = new RetrieveContractAuditUseCase(owned);
