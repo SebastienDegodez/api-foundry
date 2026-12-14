@@ -1,4 +1,5 @@
 using Foundry.Application.Shared.Design;
+using Foundry.Domain.Design;
 
 namespace Foundry.Application.Design;
 
@@ -10,13 +11,15 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class ProposeImportedApiExamplesUseCase(
     IOwnedApis ownership,
-    RetrieveImportedContractUseCase contracts,
+    IMicrocksContractsGateway microcks,
     GenerateExamplesUseCase generateExamples)
 {
     public void Handle(ProposeImportedApiExamplesCommand command)
     {
         ownership.OfImported(command.Api).RequireChangeBy(command.TeamSpaceId, command.Api);
         generateExamples.Generate(new GenerateExamplesCommand(
-            command.ProposalId, command.TeamSpaceId, contracts.Retrieve(command.Api), command.Techniques, command.AiRegeneration));
+            command.ProposalId, command.TeamSpaceId,
+            ContractDocument.OfImported(command.Api, microcks.ContractOf(command.Api)),
+            command.Techniques, command.AiRegeneration));
     }
 }

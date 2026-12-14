@@ -8,11 +8,11 @@ namespace Foundry.Application.Shared.Design;
 /// ownership rule (§11 Isolation): the owner of that API decides before its contract is read, whatever API its text
 /// describes (<c>ApiOwnedByAnotherTeam</c>, <c>ApiOwnerUnknown</c>).
 /// </summary>
-public sealed class RetrieveChangeableImportedContractUseCase(IOwnedApis ownership, RetrieveImportedContractUseCase contracts)
+public sealed class RetrieveChangeableImportedContractUseCase(IOwnedApis ownership, IMicrocksContractsGateway microcks)
 {
     public ContractDocument Retrieve(TeamSpaceId teamSpaceId, ApiIdentity api)
     {
         ownership.OfImported(api).RequireChangeBy(teamSpaceId, api);
-        return contracts.Retrieve(api);
+        return ContractDocument.OfImported(api, microcks.ContractOf(api));
     }
 }

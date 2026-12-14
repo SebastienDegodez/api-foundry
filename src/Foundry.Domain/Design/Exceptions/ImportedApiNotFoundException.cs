@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Domain.Design;
 
 /// <summary>Refusal: ImportedApiNotFound.</summary>
 public sealed class ImportedApiNotFoundException(ApiIdentity api) : Exception(Reason)
