@@ -1,7 +1,7 @@
-using Foundry.Application.Design;
-using System.Net;
-using System.Text.Json;
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
@@ -23,6 +23,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using System.Net;
+using System.Text.Json;
 
 namespace Foundry.IntegrationTest.Containers;
 
@@ -111,7 +113,7 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
             var contracts = new MicrocksRestContracts(
                 microcks, TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous(), new ImporterRepositories(new Uri(GitHub), new Uri("https://dev.azure.com")), new ConsoleImporterLog());
             var ownership = new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(ConfiguredTeamBindings.Of("logistics-team=acme/logistics-contracts,warehouse-team=acme/stock-legacy", null))), new OpenApiContractReader());
-            var audits = new AuditImportedContractUseCase(
+            var audits = new ImportedContractAudits(
                 new DesignImportedContractTexts(new ImportedContractTextsOfDesign(contracts)),
                 new YamlContractOutlines(),
                 new TeamAuditRuleChoices(
@@ -124,9 +126,9 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
                     new ContractGovernanceAudits(audits),
                     new ProposedVersionSourcesReader(
                         noForge,
-                        new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                        new ContractGovernanceVersions(new ContractIdentities(shapes)),
                         new TestDesignImportedContracts(new RetrieveImportedContractUseCase(contracts)),
-                        new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                        new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                     new NoTrafficCounted()),
                 store, clock, new NoProposedApis())
                 .Handle(new ProjectCatalogueCommand());

@@ -1,3 +1,5 @@
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.TeamSpace;
 // Bindings of catalogue-reviewed-examples.feature: the examples reviewed and delivered of an operation and their count
 // by API, at the use-case level (EP-001-S07, FR-102, FR-104, NFR-02). A pass of the projection
@@ -91,14 +93,14 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
         project = new ProjectCatalogueUseCase(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
-                new ContractGovernanceAudits(new AuditImportedContractUseCase(
+                new ContractGovernanceAudits(new ImportedContractAudits(
                     new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                         new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)))),
                 new ProposedVersionSourcesReader(
                     sources,
-                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new ContractGovernanceVersions(new ContractIdentities(shapes)),
                     new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
-                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                    new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 sources),
             sources,
             clock,
@@ -106,7 +108,7 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
         projectExamples = new ProjectApiExamplesUseCase(
             sources, new ProposalMergedExamples(new MergedExampleList(new FileDeliveredExamplesJournal(shared.FullName))));
         projectOperations = new ProjectApiOperationsUseCase(
-            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), sources);
+            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())), sources);
         readCatalogue = new ReadCatalogueUseCase(sources, threshold, clock);
         readOperation = new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), clock);
     }

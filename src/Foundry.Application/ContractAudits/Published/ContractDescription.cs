@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.Contract;
+namespace Foundry.Application.ContractAudits.Published;
 
 /// <summary>
 /// The operations a contract text describes (FR-103), published by Contract governance as plain records: no type of its

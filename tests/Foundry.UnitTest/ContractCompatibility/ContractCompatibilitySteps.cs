@@ -1,6 +1,7 @@
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-compatibility.feature: the scenarios audit the contracts of payments-team with

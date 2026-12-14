@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits.Published;
 
 /// <summary>
 /// What the audit of an imported contract answers the catalogue (EP-001-S03), raw: unchanged (nothing audited), audited

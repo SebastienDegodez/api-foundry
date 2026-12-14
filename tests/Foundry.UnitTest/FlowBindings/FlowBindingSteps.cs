@@ -1,8 +1,9 @@
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.TeamSpace.Published;
-using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.Traffic;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
+using Foundry.UnitTest.TeamSpace;
 // Bindings of flow-binding.feature: the Collector's exports are kept in the in-memory FlowTraffic as the OTLP reception
 // keeps them; the scenarios enter through Test design's BindTrafficFlowsUseCase and TrafficCandidates, Contract
 // governance's AuditContractsUseCase, ListContractAuditsUseCase, ListContractSourcesUseCase and CorrectContractUseCase,
@@ -103,7 +104,7 @@ public sealed class FlowBindingSteps
                     new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             sources,
             sources);
-        listSources = new ListContractSourcesUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, primarySource, new ClassifyCompatibilityUseCase(sources));
+        listSources = new ListContractSourcesUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, primarySource, new ContractCompatibilities(sources));
     }
 
     [Given(@"^API Pastry 2\.0, avec « GET /pastry/\{name\} », et Order API 1\.3, avec « GET /orders/\{id\} », importées dans Microcks sans dépôt, donc communes$")]

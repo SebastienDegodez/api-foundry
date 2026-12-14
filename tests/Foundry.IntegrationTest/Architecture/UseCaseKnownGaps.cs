@@ -9,7 +9,6 @@ internal static class UseCaseKnownGaps
 {
     public static readonly string[] TakingAUseCase =
     [
-        "Foundry.Application.ContractAudits.ListContractSourcesUseCase",
         "Foundry.Application.Design.DiscardObservedValueUseCase",
         "Foundry.Application.Design.ProposeContractExamplesUseCase",
         "Foundry.Application.Design.ProposeImportedApiExamplesUseCase",
@@ -54,10 +53,6 @@ internal static class UseCaseKnownGaps
     /// <summary>The adapters of Infrastructure that still depend on a use case (a type name: its nested types included). Each calls its upstream's published API instead.</summary>
     public static readonly string[] InfrastructureUsingAUseCase =
     [
-        "Foundry.Infrastructure.Catalogue.ContractGovernanceAudits",
-        "Foundry.Infrastructure.Catalogue.ContractGovernanceCompatibility",
-        "Foundry.Infrastructure.Catalogue.ContractGovernanceVersions",
-        "Foundry.Infrastructure.Catalogue.PublishedContractTexts",
         "Foundry.Infrastructure.Catalogue.TestDesignImportedContracts",
         "Foundry.Infrastructure.Design.ProposalSubmissions",
         "Foundry.Infrastructure.Design.TeamValueDiscards",

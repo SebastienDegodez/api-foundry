@@ -1,7 +1,9 @@
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.TeamSpace;
 // Bindings of catalogue-search.feature: the search of the catalogue at the use-case level (EP-001-S05, FR-106, NFR-02).
 // A pass of the projection (ProjectCatalogueUseCase, then ProjectApiOperationsUseCase) lists each API and keeps the
-// operations its contract describes (DescribeContractOperationsUseCase, Contract governance); Karim searches the catalogue
+// operations its contract describes (ContractOperationsDescriptions, Contract governance); Karim searches the catalogue
 // (SearchCatalogueUseCase), one instance for the whole scenario, as the portal keeps it from its start; a result leads to
 // the page of its API or of its operation, addressed by the names it carries. By the test placement rules of the repository (AGENTS.md:
 // Foundry.UnitTest runs no container), Microcks, the bindings of the instance and the stores of the catalogue are the
@@ -66,20 +68,20 @@ public sealed class CatalogueSearchSteps
         project = new ProjectCatalogueUseCase(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
-                new ContractGovernanceAudits(new AuditImportedContractUseCase(
+                new ContractGovernanceAudits(new ImportedContractAudits(
                     new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                         new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)))),
                 new ProposedVersionSourcesReader(
                     sources,
-                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new ContractGovernanceVersions(new ContractIdentities(shapes)),
                     new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
-                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                    new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 sources),
             sources,
             passClock,
             NoProposedApis.Instance);
         projectOperations = new ProjectApiOperationsUseCase(
-            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), sources);
+            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())), sources);
         search = new SearchCatalogueUseCase(sources, sources);
     }
 

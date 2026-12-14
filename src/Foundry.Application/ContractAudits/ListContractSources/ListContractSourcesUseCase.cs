@@ -1,3 +1,4 @@
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.TeamContext;
@@ -18,7 +19,7 @@ public sealed class ListContractSourcesUseCase(
     ITeamContracts contracts,
     IContractOutlines outlines,
     IPrimarySources primary,
-    ClassifyCompatibilityUseCase classify)
+    IContractCompatibilities classify)
 {
     public ContractSourceListViewModel List(TeamSpaceId teamSpaceId)
     {

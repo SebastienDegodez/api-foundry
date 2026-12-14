@@ -1,11 +1,14 @@
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Contract;
 
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
-/// Handles <see cref="AuditImportedContractQuery"/> (EP-001-S03, FR-102): reads the text of the contract through
+/// The implementation of <see cref="IImportedContractAudits"/> (EP-001-S03, FR-102): reads the text of the contract through
 /// <see cref="IImportedContractTexts"/>, answers « unchanged » when its print (<see cref="ContractPrint"/>)
 /// is the one given, before any rule of its team is read, so that a change of the rules alone audits nothing again;
 /// otherwise outlines it (<see cref="IContractOutlines"/>) and audits it with the ruleset <see cref="TeamAuditChoices"/>
@@ -15,20 +18,20 @@ namespace Foundry.Application.Shared.ContractAudits;
 /// read or is no OpenAPI contract, rules of the team that cannot be read or are invalid, Microcks not answering for this
 /// contract. Writes nothing.
 /// </summary>
-public sealed class AuditImportedContractUseCase
+public sealed class ImportedContractAudits : IImportedContractAudits
 {
     private readonly IImportedContractTexts texts;
     private readonly IContractOutlines outlines;
     private readonly IAuditRuleChoices choices;
 
-    public AuditImportedContractUseCase(IImportedContractTexts texts, IContractOutlines outlines, IAuditRuleChoices choices)
+    public ImportedContractAudits(IImportedContractTexts texts, IContractOutlines outlines, IAuditRuleChoices choices)
     {
         this.texts = texts;
         this.outlines = outlines;
         this.choices = choices;
     }
 
-    public ImportedContractAudit Handle(AuditImportedContractQuery query)
+    public ImportedContractAudit Audit(AuditImportedContractQuery query)
     {
         try
         {

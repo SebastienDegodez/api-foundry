@@ -1,3 +1,4 @@
+using Foundry.Application.ContractAudits;
 // Bindings of operation-context.feature: the context of an operation for an agent, at the use-case level (EP-002-S01,
 // FR-201, FR-206, NFR-02, NFR-03, NFR-05). A pass of the projection (ProjectCatalogueUseCase, then
 // ProjectApiOperationsUseCase) keeps the operations of each API; the address of the context reads the page of the operation
@@ -8,10 +9,8 @@
 // The clocks of the passes and of the readings are fixed; the hours are written in UTC. A number of French groups its
 // digits with a narrow no-break space: the steps write a plain space, read as the same. The click on the button of the
 // page is the reading of its address here; the web UI's tests click it (Vitest, Playwright).
-using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
-using System.Text.RegularExpressions;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
@@ -30,6 +29,9 @@ using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -72,19 +74,19 @@ public sealed partial class OperationContextSteps
         project = new ProjectCatalogueUseCase(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
-                new ContractGovernanceAudits(new AuditImportedContractUseCase(
+                new ContractGovernanceAudits(new ImportedContractAudits(
                     new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(), new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)))),
                 new ProposedVersionSourcesReader(
                     sources,
-                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new ContractGovernanceVersions(new ContractIdentities(shapes)),
                     new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
-                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                    new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 sources),
             sources,
             passClock,
             NoProposedApis.Instance);
         projectOperations = new ProjectApiOperationsUseCase(
-            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), sources);
+            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())), sources);
     }
 
     [Given(@"^le contrat d'(\S+) (\S+), de (\S+), dont le mock est à l'adresse « (\S+) »$")]

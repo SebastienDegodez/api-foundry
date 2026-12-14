@@ -1,11 +1,13 @@
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Design;
 // Bindings of catalogue-audit-summary.feature: the dated summary of the last audit on each card of the catalogue, at the
 // use-case level (EP-001-S03, FR-102, NFR-02, NFR-03). A pass of the projection (ProjectCatalogueUseCase) audits the
-// contract of each API it sees change (AuditImportedContractUseCase, Contract governance) with the ruleset of its owner and
+// contract of each API it sees change (ImportedContractAudits, Contract governance) with the ruleset of its owner and
 // keeps the summary only; a person reads it (ReadCatalogueUseCase). By the test placement rules of the repository
 // (AGENTS.md: Foundry.UnitTest runs no container), Microcks, the bindings of the instance, the audit rules of the teams and
 // the store of the catalogue are the in-memory doubles of CatalogueSources: Microcks holds, for each API imported, the text
@@ -79,7 +81,7 @@ public sealed class CatalogueAuditSummarySteps
 
     public CatalogueAuditSummarySteps()
     {
-        var audits = new AuditImportedContractUseCase(
+        var audits = new ImportedContractAudits(
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                 new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
         var shapes = new YamlContractShapes();
@@ -89,9 +91,9 @@ public sealed class CatalogueAuditSummarySteps
                 new ContractGovernanceAudits(audits),
                 new ProposedVersionSourcesReader(
                     sources,
-                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new ContractGovernanceVersions(new ContractIdentities(shapes)),
                     new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
-                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                    new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 sources),
             sources,
             passClock,

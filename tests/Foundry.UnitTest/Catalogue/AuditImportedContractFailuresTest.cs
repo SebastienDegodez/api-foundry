@@ -1,9 +1,11 @@
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.TeamSpace.Published;
-using Foundry.Application.TeamSpace;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -28,7 +30,7 @@ public sealed class AuditImportedContractFailuresTest
     [InlineData(Failure.RulesInvalid, AuditRulesInvalidException.Reason)]
     public void An_audit_that_cannot_be_made_answers_failed_with_the_code_of_its_reason(Failure failure, string reason)
     {
-        var answer = Audits(failure).Handle(new AuditImportedContractQuery(AcmePayments, PaymentsTeam, null));
+        var answer = Audits(failure).Audit(new AuditImportedContractQuery(AcmePayments, PaymentsTeam, null));
 
         Assert.Equal((ImportedContractAuditOutcome.Failed, reason), (answer.Outcome, answer.FailureReason));
     }
@@ -40,15 +42,15 @@ public sealed class AuditImportedContractFailuresTest
     [InlineData(Failure.RulesInvalid)]
     public void A_contract_of_the_print_last_audited_is_unchanged_whatever_the_rules_of_its_team(Failure failure)
     {
-        var answer = Audits(failure).Handle(new AuditImportedContractQuery(AcmePayments, PaymentsTeam, ContractPrint.Of(FailingSources.Contract).Digest));
+        var answer = Audits(failure).Audit(new AuditImportedContractQuery(AcmePayments, PaymentsTeam, ContractPrint.Of(FailingSources.Contract).Digest));
 
         Assert.Equal((ImportedContractAuditOutcome.Unchanged, null), (answer.Outcome, answer.FailureReason));
     }
 
-    private static AuditImportedContractUseCase Audits(Failure failure)
+    private static ImportedContractAudits Audits(Failure failure)
     {
         var sources = new FailingSources(failure);
-        return new AuditImportedContractUseCase(
+        return new ImportedContractAudits(
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                 new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
     }

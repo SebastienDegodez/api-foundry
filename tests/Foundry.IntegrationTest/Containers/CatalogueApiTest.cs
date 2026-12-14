@@ -1,7 +1,7 @@
-using Foundry.Application.Design;
-using System.Net;
-using System.Text.Json;
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
@@ -24,6 +24,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using System.Net;
+using System.Text.Json;
 
 namespace Foundry.IntegrationTest.Containers;
 
@@ -76,7 +78,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         var store = new FileCatalogueStore(folder.FullName);
         var microcksContracts = new MicrocksRestContracts(microcks, TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous());
         var ownership = new OwnedApis(microcksContracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(ConfiguredTeamBindings.Of(null, null))), new OpenApiContractReader());
-        var audits = new AuditImportedContractUseCase(
+        var audits = new ImportedContractAudits(
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(microcksContracts)),
             new YamlContractOutlines(),
             new TeamAuditRuleChoices(
@@ -92,9 +94,9 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
                     new ContractGovernanceAudits(audits),
                     new ProposedVersionSourcesReader(
                         noForge,
-                        new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                        new ContractGovernanceVersions(new ContractIdentities(shapes)),
                         new TestDesignImportedContracts(new RetrieveImportedContractUseCase(microcksContracts)),
-                        new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                        new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                     new NoTrafficCounted()),
                 store, TimeProvider.System,
                 new ProposedApisOfTeamSpaces(new ProposedApiList(new FileProposedContractStore(folder.FullName), new FileProposedContractStore(folder.FullName))))
