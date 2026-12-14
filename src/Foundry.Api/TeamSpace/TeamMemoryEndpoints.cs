@@ -37,5 +37,5 @@ internal static class TeamMemoryEndpoints
         return api;
     }
 
-    private static string Author(HttpContext context) => context.User.Identity?.Name ?? string.Empty;
+    private static string Author(HttpContext context) => CallerName.Of(context).Name;
 }

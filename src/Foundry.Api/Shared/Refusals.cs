@@ -23,10 +23,11 @@ namespace Foundry.Api.Shared;
 
 /// <summary>
 /// The refusals of the core and of the entry point as HTTP answers (RFC 9457 problems), in one place, with the statuses,
-/// reasons and parameters of the HTTP API contract; the detail is the reason's text in the request's language. Two refusals carry
-/// a parameter worded in that language: <c>DeliveryBlocked</c> (each failed check and what it found) and
-/// <c>CorrectedValueOutOfContract</c> (why the schema refuses the value). Any other exception is no refusal: the host
-/// answers it.
+/// reasons and parameters of the HTTP API contract; the detail is the reason's text in the request's language. A refusal that
+/// names several things (fields, sources, credentials, findings) gives each as a parameter of its own, the detail listing
+/// them for people. Three refusals carry parameters worded in that language: <c>DeliveryBlocked</c> (each failed check and
+/// what it found), <c>CorrectedValueOutOfContract</c> (why the schema refuses the value) and <c>HarCarriesCredentials</c>
+/// (each credential the file carries). Any other exception is no refusal: the host answers it.
 /// </summary>
 internal static class Refusals
 {
@@ -40,24 +41,34 @@ internal static class Refusals
             return new RefusalAnswer(Refusal.Of(StatusCodes.Status422UnprocessableEntity, RetentionDaysInvalidException.Reason, message, []));
         }
 
+        if (exception is MalformedRequestException malformed)
+        {
+            return Listing(StatusCodes.Status400BadRequest, MalformedRequestException.Reason, [], malformed.Fields, Listed, language);
+        }
+
         if (exception is DeliveryBlockedException blocked)
         {
-            return Answer(StatusCodes.Status409Conflict, DeliveryBlockedException.Reason, [Failed(blocked, MessageBundle.For(language))], language);
+            return Listing(StatusCodes.Status409Conflict, DeliveryBlockedException.Reason, [], [.. Failed(blocked, MessageBundle.For(language))], Checks, language);
         }
 
         if (exception is CorrectedValueOutOfContractException outOfContract)
         {
-            var why = string.Join("; ", outOfContract.Findings.Stream().Select(finding => Conformance(finding, MessageBundle.For(language))));
-            return Answer(StatusCodes.Status422UnprocessableEntity, CorrectedValueOutOfContractException.Reason, [outOfContract.Path, why], language);
+            var why = outOfContract.Findings.Stream().Select(finding => Conformance(finding, MessageBundle.For(language)));
+            return Listing(StatusCodes.Status422UnprocessableEntity, CorrectedValueOutOfContractException.Reason, [outOfContract.Path], [.. why], Separated, language);
         }
 
         if (exception is HarCarriesCredentialsException credentials)
         {
             // Each credential the file carries, named in the person's language.
             var messages = MessageBundle.For(language);
-            var named = string.Join(", ", credentials.Headers.Select(name => messages.Text("HarCredential.header", name))
-                .Concat(credentials.QueryParameters.Select(name => messages.Text("HarCredential.queryParameter", name))));
-            return Answer(StatusCodes.Status422UnprocessableEntity, HarCarriesCredentialsException.Reason, [named], language);
+            var named = credentials.Headers.Select(name => messages.Text("HarCredential.header", name))
+                .Concat(credentials.QueryParameters.Select(name => messages.Text("HarCredential.queryParameter", name)));
+            return Listing(StatusCodes.Status422UnprocessableEntity, HarCarriesCredentialsException.Reason, [], [.. named], Listed, language);
+        }
+
+        if (exception is ArazzoNotReadableException arazzo)
+        {
+            return Listing(StatusCodes.Status422UnprocessableEntity, ArazzoNotReadableException.Reason, [arazzo.Document], arazzo.Findings, Dotted, language);
         }
 
         if (exception is HarImportsBusyException)
@@ -67,7 +78,7 @@ internal static class Refusals
 
         if (exception is ContractSourcesUnreachableException unreachable)
         {
-            return Answer(StatusCodes.Status503ServiceUnavailable, "HarContractSourcesUnreachable", [string.Join(", ", unreachable.Sources)], language)
+            return Listing(StatusCodes.Status503ServiceUnavailable, "HarContractSourcesUnreachable", [], unreachable.Sources, Listed, language)
                 with
             { RetryAfterSeconds = 30 };
         }
@@ -75,10 +86,33 @@ internal static class Refusals
         return Mapped(exception) is var (status, reason, parameters) ? Answer(status, reason, parameters, language) : null;
     }
 
-    /// <summary>Each failed check and what it found: « OpenAPI valid — a.yaml: invalid OpenAPI (…) ; No secret — … ».</summary>
-    private static string Failed(DeliveryBlockedException blocked, MessageBundle messages) => string.Join(" ; ", blocked.Failed().Select(result =>
-        messages.Text("check." + result.Check.Code()) + " — " + string.Join("; ", result.Findings.Where(finding => finding.Reason.Fails())
-            .Select(finding => messages.Text("finding." + finding.Reason.Code(), finding.Path(), finding.Detail())))));
+    /// <summary>Each failed check and what it found, one line each: « OpenAPI valid — a.yaml: invalid OpenAPI (…) ».</summary>
+    private static IEnumerable<string> Failed(DeliveryBlockedException blocked, MessageBundle messages) => blocked.Failed().Select(result =>
+        CheckLine(messages.Text("check." + result.Check.Code()), result.Findings.Where(finding => finding.Reason.Fails())
+            .Select(finding => messages.Text("finding." + finding.Reason.Code(), finding.Path(), finding.Detail()))));
+
+    // Stryker disable once String : the wording of a line written for people; the check and its findings are worded in the request's language
+    private static string CheckLine(string check, IEnumerable<string> findings) => check + " — " + string.Join("; ", findings);
+
+    // Stryker disable once String : the wording of the detail, written for people; the parameters carry the items one by one
+    private static string Listed(IEnumerable<string> items) => string.Join(", ", items);
+
+    // Stryker disable once String : the wording of the detail, written for people; the parameters carry the items one by one
+    private static string Separated(IEnumerable<string> items) => string.Join("; ", items);
+
+    // Stryker disable once String : the wording of the detail, written for people; the parameters carry the items one by one
+    private static string Dotted(IEnumerable<string> items) => string.Join(" · ", items);
+
+    // Stryker disable once String : the wording of the detail, written for people; the parameters carry the failed checks one by one
+    private static string Checks(IEnumerable<string> items) => string.Join(" ; ", items);
+
+    /// <summary>
+    /// A refusal that names several items: its parameters the leading ones then each item, its detail the reason's text
+    /// with the leading parameters and the items listed as one, last.
+    /// </summary>
+    private static RefusalAnswer Listing(int status, string reason, string[] leading, IReadOnlyList<string> items, Func<IEnumerable<string>, string> list,
+        Language language) =>
+        new(Refusal.Of(status, reason, MessageBundle.For(language).Text(reason, [.. leading, list(items)]), [.. leading, .. items]));
 
     /// <summary>A broken constraint: « outside the enum S, M, L », and where under the value when not at the value itself.</summary>
     internal static string Conformance(ConformanceFinding finding, MessageBundle messages)
@@ -91,6 +125,7 @@ internal static class Refusals
     private static RefusalAnswer Answer(int status, string reason, object[] parameters, Language language) =>
         new(Refusal.Of(status, reason, MessageBundle.For(language).Text(reason, parameters), [.. parameters.Select(Text)]));
 
+    // Stryker disable once String : Convert.ToString gives null only for a value whose ToString does, which no parameter of a refusal is
     private static string Text(object parameter) => Convert.ToString(parameter, System.Globalization.CultureInfo.InvariantCulture) ?? "null";
 
     private static (int Status, string Reason, object[] Parameters)? Mapped(Exception exception) => exception switch
@@ -223,7 +258,6 @@ internal static class Refusals
 
         // Workflows from scenarios and the examples of an existing Arazzo (E3.3, E3.7, E3.8).
         ContractLinksOutdatedException refusal => (409, "ContractLinksOutdated", [refusal.Contract]),
-        ArazzoNotReadableException refusal => (422, ArazzoNotReadableException.Reason, [refusal.Document, string.Join(" · ", refusal.Findings)]),
         ArazzoFileMissingException => (400, ArazzoFileMissingException.Reason, []),
         _ => null,
     };

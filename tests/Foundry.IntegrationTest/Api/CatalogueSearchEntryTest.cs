@@ -57,6 +57,22 @@ public sealed class CatalogueSearchEntryTest
         Assert.Equal("""{"results":[],"total":0}""", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
+    // EP-002-S01 (FR-201): the context of an operation the search finds, for an agent, is Markdown in UTF-8
+    [Fact]
+    public async Task The_context_of_an_operation_found_is_written_in_Markdown_in_UTF8()
+    {
+        using var host = new SearchHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+
+        using var request = ContractApiTest.Request(HttpMethod.Get, "/api/portal/apis/acme-payments/operations/refunds.get/context.md", "checkout-team");
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/markdown; charset=utf-8", response.Content.Headers.ContentType?.ToString());
+        Assert.Contains("refunds.get", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
     private static async Task<JsonElement> Body(HttpClient client, string address)
     {
         using var request = ContractApiTest.Request(HttpMethod.Get, address, "checkout-team");

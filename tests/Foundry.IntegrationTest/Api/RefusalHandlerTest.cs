@@ -18,20 +18,29 @@ public sealed class RefusalHandlerTest(FoundryHost host) : IClassFixture<Foundry
     [Fact]
     public async Task A_value_out_of_contract_under_the_corrected_value_names_where_in_the_detail_and_the_parameters()
     {
-        var refused = new CorrectedValueOutOfContractException("request.body",
-            new ConformanceFindings([new ConformanceFinding(ConformanceReason.OutOfEnum, "S, M, L", "items[0].size")]));
+        var refused = new CorrectedValueOutOfContractException("request.body", new ConformanceFindings(
+            [new ConformanceFinding(ConformanceReason.OutOfEnum, "S, M, L", "items[0].size"), new ConformanceFinding(ConformanceReason.BelowMinimum, "1", "")]));
 
         var (context, problem) = await Answer(refused);
 
         Assert.Equal((422, "application/problem+json"), (context.Response.StatusCode, context.Response.ContentType));
         Assert.Equal((422, "CorrectedValueOutOfContract"), (problem.GetProperty("status").GetInt32(), problem.GetProperty("reason").GetString()));
-        Assert.False(string.IsNullOrWhiteSpace(problem.GetProperty("title").GetString()));
-        var parameters = problem.GetProperty("parameters").Strings();
-        Assert.Equal(2, parameters.Length);
-        Assert.Equal("request.body", parameters[0]);
-        Assert.Contains("items[0].size", parameters[1], StringComparison.Ordinal);
-        Assert.Contains("S, M, L", parameters[1], StringComparison.Ordinal);
-        Assert.Contains(parameters[1], problem.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        Assert.Equal("Unprocessable Entity", problem.GetProperty("title").GetString());
+        // The path, then each broken constraint as a parameter of its own, where under the value when not at the value itself.
+        Assert.Equal(["request.body", "outside the enum S, M, L (at items[0].size)", "below the minimum 1"], problem.GetProperty("parameters").Strings());
+        Assert.Equal("the contract refuses this value at request.body: outside the enum S, M, L (at items[0].size); below the minimum 1",
+            problem.GetProperty("detail").GetString());
+    }
+
+    [Fact]
+    public async Task A_request_the_entry_point_cannot_read_is_a_problem_naming_the_fields_it_lacks()
+    {
+        var (context, problem) = await Answer(new MalformedRequestException("pattern", "corrected"));
+
+        Assert.Equal((400, "application/problem+json"), (context.Response.StatusCode, context.Response.ContentType));
+        Assert.Equal(("Bad Request", 400, "MalformedRequest"), (problem.GetProperty("title").GetString(), problem.GetProperty("status").GetInt32(), problem.GetProperty("reason").GetString()));
+        Assert.Equal(["pattern", "corrected"], problem.GetProperty("parameters").Strings());
+        Assert.Equal("the request gives no valid value for pattern, corrected", problem.GetProperty("detail").GetString());
     }
 
     [Fact]

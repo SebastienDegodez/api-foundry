@@ -117,6 +117,7 @@ public sealed class ApiContractTest(SharedInfrastructure infrastructure) : IClas
             ["foundry.microcks.url"] = microcks,
             ["foundry.microcks.timeout"] = "10s",
             ["foundry.github.team-bindings"] = "payments-team=payments/order-api",
+            ["foundry.har.max-entries"] = "1",
         };
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)

@@ -37,9 +37,8 @@ internal static class TrafficContractEndpoints
         return Results.Text(content, Yaml);
     }
 
-    /// <summary>A parameter the request must name: a bare 400 without it, as JAX-RS answers its <c>BadRequestException</c>.</summary>
-    internal static string Required(string? value, string name) =>
-        string.IsNullOrWhiteSpace(value) ? throw new MalformedRequestException(name + " is required") : value;
+    /// <summary>A parameter the request must name: <c>MalformedRequest</c> naming it when the request leaves it out or blank.</summary>
+    internal static string Required(string? value, string name) => MalformedRequestException.Required(value, name);
 }
 
 /// <summary>
