@@ -15,11 +15,12 @@ namespace Foundry.Application.Design;
 /// hours that left the team's retention are no longer kept.
 /// </summary>
 public sealed class CountObservedTrafficUseCase(
-    IFieldDivergenceSources sources,
+    ITrafficDesignSources sources,
     IObservedExchanges observedExchanges,
     IReplicaTrafficCountsRepository counts,
     TimeProvider clock)
 {
+    // Sources: the contracts, bindings and decisions the counts compare with; observed exchanges: the receptions since the last count.
     private readonly CountingSince started = new(clock.GetUtcNow());
 
     public void Handle(CountObservedTrafficCommand command)
@@ -61,7 +62,7 @@ public sealed class CountObservedTrafficUseCase(
     /// hour by hour.
     /// </summary>
     private sealed class UncountedReceptions(
-        IFieldDivergenceSources sources, IObservedExchanges observedExchanges, CountingSince started, TeamSpaceId teamSpaceId) : IUncountedReceptions
+        ITrafficDesignSources sources, IObservedExchanges observedExchanges, CountingSince started, TeamSpaceId teamSpaceId) : IUncountedReceptions
     {
         public CountedReceptions? Every() => Counted(observedExchanges.ReceivedAfter(teamSpaceId, null));
 

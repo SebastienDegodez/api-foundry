@@ -17,7 +17,7 @@ namespace Foundry.Application.Design;
 /// exchange matches the API, and with <c>ApiOwnedByAnotherTeam</c> for another team's API (API ownership rule).
 /// </summary>
 public sealed class ProposeTrafficExamplesUseCase(
-    IFieldDivergenceSources sources,
+    ITrafficDesignSources sources,
     IApiExamplesWriterGateway apiExamplesWriter,
     IProposalSubmissions submitProposal,
     IGenerationSettings generationSettings,

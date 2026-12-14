@@ -52,7 +52,7 @@ public sealed class ContractTrafficCoverageSteps
             sources,
             sources);
         var decisions = new NoPathDecisions();
-        var divergences = new FieldDivergenceSourceReader(
+        var divergences = new TrafficDesignSourceReader(
             teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
             observedExchanges, decisions);
         coverage = new MeasureContractCoverageUseCase(new ContractCoverageSourceReader(

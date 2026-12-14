@@ -41,16 +41,11 @@ internal sealed class TrafficDesign
             sources,
             sources);
         var pathPatterns = new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(patterns, new NoTeamAiChoices())));
-        var divergences = new FieldDivergenceSourceReader(
-            teamContracts,
-            contractReader,
-            sources,
-            new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
-            observedExchanges,
-            patterns);
+        var mappings = new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()));
+        var divergences = new TrafficDesignSourceReader(teamContracts, contractReader, sources, mappings, observedExchanges, patterns);
         Confirm = new ConfirmPathPatternUseCase(pathPatterns, patterns, patterns);
-        Consolidate = new ConsolidateTrafficContractUseCase(divergences, pathPatterns, patterns, new YamlGeneratedDocuments());
-        BindFlows = new BindTrafficFlowsUseCase(divergences);
+        Consolidate = new ConsolidateTrafficContractUseCase(divergences, pathPatterns, new YamlGeneratedDocuments());
+        BindFlows = new BindTrafficFlowsUseCase(teamContracts, contractReader, sources, mappings, observedExchanges);
     }
 
     public ConfirmPathPatternUseCase Confirm { get; }

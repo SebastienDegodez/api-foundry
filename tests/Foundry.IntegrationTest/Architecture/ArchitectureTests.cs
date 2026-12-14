@@ -204,7 +204,7 @@ public sealed class ArchitectureTests
             "Foundry.Application.Design.IDivergenceDecisionJournalGateway",
             "Foundry.Application.Design.IPathDecisionJournalGateway",
             "Foundry.Application.Design.IPathPatternSources",
-            "Foundry.Application.Design.IFieldDivergenceSources",
+            "Foundry.Application.Design.ITrafficDesignSources",
             "Foundry.Application.Design.IContractCoverageSources",
             "Foundry.Application.Proposal.IDeliverySources"));
 

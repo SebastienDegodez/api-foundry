@@ -1,3 +1,4 @@
+using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Design;
@@ -11,14 +12,17 @@ namespace Foundry.Application.Design;
 /// or shares, an API in both sources being one, each operation of its contract with its counts, or « no traffic
 /// observed » when none counted it, never an alert (E2.10). Reads the counts only, never the traffic in memory.
 /// </summary>
-public sealed class ReadTrafficCountsUseCase(ISummedTrafficCountsGateway summed, IFieldDivergenceSources sources)
+public sealed class ReadTrafficCountsUseCase(
+    ISummedTrafficCountsGateway summed,
+    ITeamContractSources teamContracts,
+    IContractReaderGateway contractReader)
 {
     public TrafficCountsViewModel Handle(ReadTrafficCountsQuery query)
     {
         var teamSpaceId = query.TeamSpaceId;
         var sum = summed.Read(teamSpaceId);
         var shown = new HashSet<ApiIdentity>();
-        ValueList<ApiCountsView> apis = [.. TrafficFlows.Contracts(sources, teamSpaceId).Contracts
+        ValueList<ApiCountsView> apis = [.. TeamRestContracts.Of(teamContracts.Of(teamSpaceId), contractReader.Read).Contracts
             .Where(contract => contract.Owner.Admits(teamSpaceId))
             .Where(contract => shown.Add(contract.Contract.Api))
             .Select(contract => Api(contract.Contract, sum?.Of(contract.Contract.Api)))];

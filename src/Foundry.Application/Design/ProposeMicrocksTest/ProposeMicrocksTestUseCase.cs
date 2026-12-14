@@ -8,7 +8,7 @@ namespace Foundry.Application.Design;
 /// service of that API (<see cref="MicrocksServiceNotFoundException"/> otherwise). Foundry proposes the test and the
 /// address of Microcks' test launcher for that service; it never runs it, and the contract is left as it is.
 /// </summary>
-public sealed class ProposeMicrocksTestUseCase(IFieldDivergenceSources sources, IMicrocksServicesGateway services)
+public sealed class ProposeMicrocksTestUseCase(ITrafficDesignSources sources, IMicrocksServicesGateway services)
 {
     public MicrocksTestProposalViewModel Handle(ProposeMicrocksTestQuery query)
     {

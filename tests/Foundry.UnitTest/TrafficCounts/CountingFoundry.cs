@@ -51,17 +51,14 @@ internal sealed class CountingFoundry
     }
 
     /// <summary>The field divergence sources the counts read, over the exchanges of one replica.</summary>
-    internal IFieldDivergenceSources Divergences(IObservedExchanges observed) =>
-        new FieldDivergenceSourceReader(
+    internal ITrafficDesignSources Divergences(IObservedExchanges observed) =>
+        new TrafficDesignSourceReader(
             teamContracts,
             contractReader,
             sources,
             new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
             observed,
             new NoPathDecisions());
-
-    private IFieldDivergenceSources ReadSources =>
-        Divergences(new ObservedTrafficExchanges(new TrafficObservations(new ReplicaTraffic(Clock), Settings, Clock)));
 
     public CountingClock Clock { get; } = new(DateTimeOffset.UnixEpoch);
 
@@ -125,7 +122,7 @@ internal sealed class CountingFoundry
 
     /// <summary>The team space opens its traffic counts.</summary>
     public TrafficCountsViewModel Read(TeamSpaceId teamSpaceId) =>
-        new ReadTrafficCountsUseCase(Volume, ReadSources).Handle(new ReadTrafficCountsQuery(teamSpaceId));
+        new ReadTrafficCountsUseCase(Volume, teamContracts, contractReader).Handle(new ReadTrafficCountsQuery(teamSpaceId));
 
     private void Project() => new SumTrafficCountsUseCase(Volume, Settings, Volume, Clock).Handle(new SumTrafficCountsCommand());
 

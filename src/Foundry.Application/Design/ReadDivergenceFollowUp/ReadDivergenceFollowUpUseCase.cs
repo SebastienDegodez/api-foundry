@@ -10,7 +10,7 @@ namespace Foundry.Application.Design;
 /// own or a common API's. Changes nothing.
 /// </summary>
 public sealed class ReadDivergenceFollowUpUseCase(
-    IFieldDivergenceSources sources,
+    ITrafficDesignSources sources,
     ITeamDivergenceSettingsGateway settings,
     IDivergenceDecisionJournalGateway journal,
     DivergenceDecisionsBound bound)

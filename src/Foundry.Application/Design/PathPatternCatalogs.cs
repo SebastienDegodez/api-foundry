@@ -24,14 +24,14 @@ internal static class PathPatternCatalogs
         return PathPatternListViewModel.Of(catalog, read.Unreached, decided);
     }
 
-    /// <summary>The pattern each path of the team space takes: its paths, its contracts, its dictionaries, then its journal.</summary>
+    /// <summary>The pattern each path of the team space takes: its paths, its contracts, its dictionaries, then its decisions.</summary>
     internal static Func<ObservedPath, DecidedPattern> Decided(
-        IPathPatternSources sources, IPathDecisionJournalGateway journal, TeamSpaceId teamSpaceId) =>
-        Decided(sources.Contracts, sources.Read, sources.Paths, sources.Dictionaries, journal.Decisions, teamSpaceId);
+        IPathPatternSources sources, Func<TeamSpaceId, IReadOnlyList<PathPatternDecided>> decisions, TeamSpaceId teamSpaceId) =>
+        Decided(sources.Contracts, sources.Read, sources.Paths, sources.Dictionaries, decisions, teamSpaceId);
 
     /// <summary>
     /// The same pattern, read through the functions of the sources it needs, given as method groups: a port that extends
-    /// <see cref="IFieldDivergenceSources"/> and serves the path patterns passes its own. The decisions are the team space's,
+    /// <see cref="ITrafficDesignSources"/> and serves the path patterns passes its own. The decisions are the team space's,
     /// in the order they were kept.
     /// </summary>
     internal static Func<ObservedPath, DecidedPattern> Decided(

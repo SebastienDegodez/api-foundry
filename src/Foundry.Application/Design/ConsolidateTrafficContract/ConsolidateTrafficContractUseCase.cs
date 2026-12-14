@@ -15,9 +15,8 @@ namespace Foundry.Application.Design;
 /// <see cref="TrafficFlowNotFoundException"/>, another team's traffic never read (§11 Isolation). Reads only.
 /// </summary>
 public sealed class ConsolidateTrafficContractUseCase(
-    IFieldDivergenceSources sources,
+    ITrafficDesignSources sources,
     IPathPatternSources patterns,
-    IPathDecisionJournalGateway journal,
     IGeneratedDocumentWriterGateway writer) : ITrafficContractConsolidation
 {
     private static readonly ValueList<string> Algorithms = new(new[] { SchemaInferenceV1.Reference.Text(), PathNamingV2.Reference.Text() });
@@ -39,7 +38,7 @@ public sealed class ConsolidateTrafficContractUseCase(
             throw new TrafficFlowBoundException(query.Flow, api);
         }
 
-        var decided = PathPatternCatalogs.Decided(patterns, journal, teamSpaceId);
+        var decided = PathPatternCatalogs.Decided(patterns, sources.Decisions, teamSpaceId);
         var consolidated = new TrafficConsolidation(exchanges[0].Service!, new HiddenParameters(CredentialParameters.Names()))
             .Consolidate([.. exchanges.Select(exchange => new PatternedCall(decided(new ObservedPath(exchange.Path)), TrafficCandidates.Call(exchange)))]);
         var report = consolidated.Report;

@@ -141,7 +141,7 @@ public static class TrafficDesignServices
     private static void AddDivergences(IServiceCollection services)
     {
         services.TryAddSingleton<ListFieldDivergencesUseCase>();
-        services.TryAddSingleton<IFieldDivergenceSources, FieldDivergenceSourceReader>();
+        services.TryAddSingleton<ITrafficDesignSources, TrafficDesignSourceReader>();
         services.TryAddSingleton<ListDivergenceFollowUpsUseCase>();
         services.TryAddSingleton<ReadDivergenceFollowUpUseCase>();
         services.TryAddSingleton<DecideDivergenceUseCase>();

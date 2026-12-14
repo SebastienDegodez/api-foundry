@@ -15,7 +15,7 @@ namespace Foundry.Application.Design;
 /// <see cref="ImportedApis"/> may throw <c>MicrocksUnavailableException</c> while Microcks does not answer: the coverage
 /// tolerates it. The dictionaries throw <c>DictionaryNotReadableException</c> when one cannot be read: the callers tolerate it.
 /// </summary>
-public interface IContractCoverageSources : IFieldDivergenceSources
+public interface IContractCoverageSources : ITrafficDesignSources
 {
     /// <summary>The paths the team space's exchanges observed, one per call, in arrival order.</summary>
     IReadOnlyList<ObservedPath> Paths(TeamSpaceId teamSpaceId);

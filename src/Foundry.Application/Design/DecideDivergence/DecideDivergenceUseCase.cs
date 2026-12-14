@@ -15,7 +15,7 @@ namespace Foundry.Application.Design;
 /// reads the follow-up of the divergence again with <see cref="ListDivergenceFollowUpsUseCase"/>.
 /// </summary>
 public sealed class DecideDivergenceUseCase(
-    IFieldDivergenceSources sources,
+    ITrafficDesignSources sources,
     ITeamDivergenceSettingsGateway settings,
     IDivergenceDecisionJournalGateway journal,
     TimeProvider clock,

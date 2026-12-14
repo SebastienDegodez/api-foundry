@@ -8,15 +8,15 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Infrastructure.Design;
 
 /// <summary>
-/// Test design's <see cref="IFieldDivergenceSources"/>: forwards each read to the port that serves it. Translates, owns no rule.
+/// Test design's <see cref="ITrafficDesignSources"/>: forwards each read to the port that serves it. Translates, owns no rule.
 /// </summary>
-internal sealed class FieldDivergenceSourceReader(
+internal sealed class TrafficDesignSourceReader(
     ITeamContractSources teamContracts,
     IContractReaderGateway contractReader,
     IMicrocksContractsGateway microcks,
     ITrafficMappings mappings,
     IObservedExchanges observedExchanges,
-    IPathDecisionJournalGateway pathDecisions) : IFieldDivergenceSources
+    IPathDecisionJournalGateway pathDecisions) : ITrafficDesignSources
 {
     public TeamContracts Contracts(TeamSpaceId teamSpaceId) => teamContracts.Of(teamSpaceId);
 

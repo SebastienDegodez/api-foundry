@@ -20,13 +20,13 @@ namespace Foundry.UnitTest.TrafficDeduplication;
 /// </summary>
 internal static class TrafficProposalWiring
 {
-    public static IFieldDivergenceSources Sources<TTraffic>(InMemoryContracts contracts, InMemoryContractReader contractReader, TTraffic traffic)
+    public static ITrafficDesignSources Sources<TTraffic>(InMemoryContracts contracts, InMemoryContractReader contractReader, TTraffic traffic)
         where TTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
     {
         var ownership = new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader());
         var teamContracts = new TeamContractSourcesReader(
             ownership, contracts, new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), contracts, contracts, contracts);
-        return new FieldDivergenceSourceReader(
+        return new TrafficDesignSourceReader(
             teamContracts,
             contractReader,
             contracts,

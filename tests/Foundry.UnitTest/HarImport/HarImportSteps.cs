@@ -46,7 +46,8 @@ public sealed class HarImportSteps
     private readonly InMemoryContractReader contractReader = new();
     private readonly ImportHarFileUseCase importHarFile;
     private readonly ListObservedExchangesUseCase listObservedExchanges;
-    private readonly IFieldDivergenceSources trafficSources;
+    private readonly ITrafficDesignSources trafficSources;
+    private readonly ListTrafficCandidatesUseCase listTrafficCandidates;
     private readonly ProposeTrafficExamplesUseCase proposeTrafficExamples;
 
     private RecordedSession? session;
@@ -60,6 +61,7 @@ public sealed class HarImportSteps
         importHarFile = new ImportHarFileUseCase(recordings, new ContractServedHosts(new ServedHostsOfDesign(teamContracts, servers)), traffic, traffic, traffic);
         listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
         trafficSources = TrafficProposalWiring.Sources(contracts, contractReader, traffic);
+        listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficSources);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             trafficSources, new WrittenExamples(), new ProposalSubmissions(new SubmitProposalUseCase(new InMemoryProposalRepository())),
             new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource());
@@ -199,7 +201,7 @@ public sealed class HarImportSteps
     public void ApiPastryTrafficCandidatesStandFor(string method, string path, int calls)
     {
         Importing()();
-        var pastry = TrafficCandidates.Of(trafficSources, PaymentsTeam).Apis.First(api => api.Api.Equals(ApiPastry));
+        var pastry = listTrafficCandidates.List(PaymentsTeam).Apis.First(api => api.Api.Equals(ApiPastry));
         var operation = new OperationKey(method + " " + path.Trim());
         Assert.Equal(calls, pastry.Cases.Stream()
             .Where(found => found.Candidate().Operation().Equals(operation) && found.Candidate().Technique().Text == "traffic")

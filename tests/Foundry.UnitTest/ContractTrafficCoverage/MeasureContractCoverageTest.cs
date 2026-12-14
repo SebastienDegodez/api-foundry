@@ -150,7 +150,7 @@ public sealed class MeasureContractCoverageTest
             sources,
             sources);
         var decisions = new NoPathDecisions();
-        var divergences = new FieldDivergenceSourceReader(
+        var divergences = new TrafficDesignSourceReader(
             teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
             observedExchanges, decisions);
         return new MeasureContractCoverageUseCase(new ContractCoverageSourceReader(

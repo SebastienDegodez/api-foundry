@@ -13,7 +13,7 @@ namespace Foundry.Infrastructure.Design;
 /// dictionaries; the observation window; the servers for the API keys). Translates, owns no rule.
 /// </summary>
 internal sealed class ContractCoverageSourceReader(
-    IFieldDivergenceSources divergences,
+    ITrafficDesignSources divergences,
     IPathPatternSources patterns,
     IObservationWindows windows,
     IContractServers servers) : IContractCoverageSources

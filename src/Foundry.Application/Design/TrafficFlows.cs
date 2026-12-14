@@ -11,7 +11,7 @@ namespace Foundry.Application.Design;
 /// Microcks label <see cref="Label"/> and the lines of its <c>.foundry/mappings.yaml</c> that name it by its name and
 /// version. Another team's API is never a correspondence. A label or a mapping value longer than <see cref="Longest"/>
 /// characters names nothing; while Microcks does not answer, no label binds. Reads only: the reads come through
-/// <see cref="IFieldDivergenceSources"/>, holds no port.
+/// <see cref="ITrafficDesignSources"/> or the functions passed in, holds no port.
 /// </summary>
 internal static class TrafficFlows
 {
@@ -20,15 +20,28 @@ internal static class TrafficFlows
     private const string LabelPrefix = Label + "=";
 
     /// <summary>The contracts of the team space, read, git first.</summary>
-    internal static TeamRestContracts.Read Contracts(IFieldDivergenceSources sources, TeamSpaceId teamSpaceId) =>
-        TeamRestContracts.Of(sources.Contracts(teamSpaceId), sources.Read);
+    internal static TeamRestContracts.Read Contracts(ITrafficDesignSources sources, TeamSpaceId teamSpaceId) =>
+        Contracts(sources.Contracts, sources.Read, teamSpaceId);
+
+    /// <summary>The contracts of the team space, read through these functions, git first.</summary>
+    internal static TeamRestContracts.Read Contracts(
+        Func<TeamSpaceId, TeamContracts> contracts, Func<ContractDocument, RestContract> read, TeamSpaceId teamSpaceId) =>
+        TeamRestContracts.Of(contracts(teamSpaceId), read);
 
     /// <summary>
     /// The table its flows are bound by: the APIs of these contracts its team owns or shares, in their order, each with its
     /// correspondences.
     /// </summary>
-    internal static CorrespondenceTable Table(IFieldDivergenceSources sources, TeamSpaceId teamSpaceId, TeamRestContracts.Read read) =>
-        TableOf(teamSpaceId, read, LabelsOf(sources.ImportedApis), sources.Mappings(teamSpaceId).Flows);
+    internal static CorrespondenceTable Table(ITrafficDesignSources sources, TeamSpaceId teamSpaceId, TeamRestContracts.Read read) =>
+        Table(teamSpaceId, read, sources.ImportedApis, sources.Mappings);
+
+    /// <summary>The table of these contracts, its labels read from the imports, its mapping lines from the mappings, in that order.</summary>
+    internal static CorrespondenceTable Table(
+        TeamSpaceId teamSpaceId,
+        TeamRestContracts.Read read,
+        Func<IReadOnlyList<ImportedApi>> importedApis,
+        Func<TeamSpaceId, MappedFlows> mappings) =>
+        TableOf(teamSpaceId, read, LabelsOf(importedApis), mappings(teamSpaceId).Flows);
 
     /// <summary>The table of these contracts, bound by the Microcks labels and the mapping lines read; pure.</summary>
     internal static CorrespondenceTable TableOf(
@@ -44,7 +57,7 @@ internal static class TrafficFlows
             .ToList());
 
     /// <summary>The API one of the team's own or common contracts a rule binds that flow to, none when it is unmatched (E2.4).</summary>
-    internal static ApiIdentity? BindingOf(IFieldDivergenceSources sources, TeamSpaceId teamSpaceId, FlowName flow) =>
+    internal static ApiIdentity? BindingOf(ITrafficDesignSources sources, TeamSpaceId teamSpaceId, FlowName flow) =>
         Table(sources, teamSpaceId, Contracts(sources, teamSpaceId)).Bind(flow)?.Api;
 
     /// <summary>
@@ -53,11 +66,16 @@ internal static class TrafficFlows
     /// nothing; the unmatched flow says so.
     /// </summary>
     internal static IReadOnlyDictionary<string, string> UnknownApis(
-        IFieldDivergenceSources sources, TeamSpaceId teamSpaceId, CorrespondenceTable table)
+        ITrafficDesignSources sources, TeamSpaceId teamSpaceId, CorrespondenceTable table) =>
+        UnknownApis(sources.Mappings, teamSpaceId, table);
+
+    /// <summary>The same lines, read through these mappings, given as a method group.</summary>
+    internal static IReadOnlyDictionary<string, string> UnknownApis(
+        Func<TeamSpaceId, MappedFlows> mappings, TeamSpaceId teamSpaceId, CorrespondenceTable table)
     {
         var known = table.Stream().Select(api => api.Api.Name.Value + " " + api.Api.Version.Value).ToHashSet(StringComparer.Ordinal);
         var unknown = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var flow in sources.Mappings(teamSpaceId).Flows
+        foreach (var flow in mappings(teamSpaceId).Flows
             .Where(flow => Names(flow.Service))
             .Where(flow => !known.Contains(Written(flow))))
         {

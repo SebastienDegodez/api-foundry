@@ -7,13 +7,14 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// Port: what the field divergences of a team space are listed from (E2.9, E2.10, E2.11), read as data: its contracts, the
-/// table of its flows (the Microcks labels and the mappings it binds them by), its exchanges and its path decisions.
+/// Port: the read port of the traffic design use cases (field divergences E2.9-E2.11, flow binding E2.4, candidates E2.3,
+/// coverage, consolidation, counts), read as data: the contracts of a team space, the table of its flows (the Microcks
+/// labels and the mappings it binds them by), its exchanges and its path decisions.
 /// Synchronous while its callers are: an adapter never blocks on a Task. The adapter forwards each read and owns no rule:
 /// <see cref="FieldDivergenceLists"/> decides from what is read. The Microcks read throws
 /// <c>MicrocksUnavailableException</c> while Microcks does not answer: the listing tolerates it.
 /// </summary>
-public interface IFieldDivergenceSources
+public interface ITrafficDesignSources
 {
     /// <summary>The contracts of the team space as its sources read them, and the sources that did not answer.</summary>
     TeamContracts Contracts(TeamSpaceId teamSpaceId);
