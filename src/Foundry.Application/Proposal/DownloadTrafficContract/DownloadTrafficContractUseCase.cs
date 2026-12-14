@@ -13,7 +13,7 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class DownloadTrafficContractUseCase(
     IProposedContractRepository proposedContracts,
-    IDeliveryChecks checks,
+    IAsyncDeliveryChecks checks,
     ITrafficContractConsolidation consolidation)
 {
     public async ValueTask<TrafficContractFile> DownloadAsync(DownloadTrafficContractQuery query, CancellationToken cancellationToken)
@@ -27,7 +27,8 @@ public sealed class DownloadTrafficContractUseCase(
         }
 
         var delivery = new TrafficContractDelivery(proposed.Flow, proposed.Document);
-        delivery.Candidate().CheckedWholeWith(checks);
+        var candidate = delivery.Candidate();
+        candidate.CheckedWholeWith(new AwaitedChecks(await checks.CheckAsync(candidate, cancellationToken)));
         return new TrafficContractFile(delivery.File(), proposed.Document);
     }
 

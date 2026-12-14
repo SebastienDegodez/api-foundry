@@ -1,5 +1,6 @@
 namespace Foundry.UnitTest.Proposal;
 
+using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
@@ -24,7 +25,7 @@ internal sealed class Filter(Func<ProposedFiles, IReadOnlyList<ReviewItemKey>, P
     public ProposedFiles WithoutRejected(ProposedFiles files, IReadOnlyList<ReviewItemKey> rejected) => without(files, rejected);
 }
 
-internal sealed class Checks(Func<DeliveryCandidate, CheckReport> check) : IDeliveryChecks
+internal sealed class Checks(Func<DeliveryCandidate, CheckReport> check) : IAsyncDeliveryChecks
 {
     public CheckReport Check(DeliveryCandidate candidate) => check(candidate);
 }

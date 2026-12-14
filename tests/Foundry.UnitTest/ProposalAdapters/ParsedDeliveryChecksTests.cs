@@ -128,6 +128,33 @@ public sealed class ParsedDeliveryChecksTests
     }
 
     [Fact]
+    public async Task TheAsyncTwinsGiveTheReportsOfTheSynchronousChecks()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var invalid = new SourceContract("api-pastry-2.0.yaml", "just: text\n");
+        IReadOnlyList<DeliveryCandidate> candidates =
+            [Candidate([ValidExamples], Contract), Candidate([ValidExamples], invalid), Candidate([ValidExamples], null)];
+
+        var each = await checks.CheckEachAsync(candidates, token);
+        var alone = await checks.CheckAsync(candidates[1], token);
+
+        Assert.Equal(checks.CheckEach(candidates).Select(report => report.Failed()), each.Select(report => report.Failed()));
+        Assert.Equal(checks.Check(candidates[1]).Failed(), alone.Failed());
+        Assert.NotEmpty(alone.Failed());
+    }
+
+    [Fact]
+    public async Task TheAsyncTwinsStopWhenTheCallerCancelled()
+    {
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+        var candidate = Candidate([ValidExamples], Contract);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => checks.CheckAsync(candidate, cancelled.Token).AsTask());
+        await Assert.ThrowsAsync<OperationCanceledException>(() => checks.CheckEachAsync([candidate], cancelled.Token).AsTask());
+    }
+
+    [Fact]
     public void AContractWithAnExternalReferenceIsInvalid()
     {
         var report = checks.Check(Candidate([ValidExamples], new SourceContract("api-pastry-2.0.yaml",

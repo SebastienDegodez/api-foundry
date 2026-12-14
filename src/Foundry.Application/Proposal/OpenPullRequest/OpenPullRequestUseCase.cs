@@ -61,7 +61,8 @@ public sealed class OpenPullRequestUseCase
 
         var repository = command.Base.Repository;
         (await owners.OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
-        ApprovedSnapshot snapshot = DeliveryGate.ApprovedForDelivery(proposal, deliveries.Filter, deliveries.Writer(command.TeamSpaceId), deliveries.Checks);
+        var writer = await deliveries.WriterAsync(command.TeamSpaceId, cancellationToken);
+        ApprovedSnapshot snapshot = DeliveryGate.ApprovedForDelivery(proposal, deliveries.Filter, writer, deliveries.Checks);
         await unitOfWork.CommitAsync(proposal, cancellationToken);
         PullRequestDelivery delivery = PullRequestDelivery.Of(command.Base, command.ProposalId, snapshot);
         OpenedPullRequest opened = await forge.OpenAsync(delivery, cancellationToken);

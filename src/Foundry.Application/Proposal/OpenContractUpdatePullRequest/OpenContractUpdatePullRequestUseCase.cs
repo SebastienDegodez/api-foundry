@@ -18,7 +18,7 @@ public sealed class OpenContractUpdatePullRequestUseCase
     private readonly IPullRequestLanguagesGateway languages;
     private readonly IContractUpdateWording wording;
     private readonly IPullRequestForgeGateway forge;
-    private readonly IDeliveryChecks checks;
+    private readonly IAsyncDeliveryChecks checks;
     private readonly IContractChangeJournal journal;
 
     public OpenContractUpdatePullRequestUseCase(
@@ -28,7 +28,7 @@ public sealed class OpenContractUpdatePullRequestUseCase
         IPullRequestLanguagesGateway languages,
         IContractUpdateWording wording,
         IPullRequestForgeGateway forge,
-        IDeliveryChecks checks,
+        IAsyncDeliveryChecks checks,
         IContractChangeJournal journal)
     {
         this.update = update;
@@ -52,7 +52,10 @@ public sealed class OpenContractUpdatePullRequestUseCase
                 wording.Body(language, command.Author.Name, correction, compatibility)));
         var reaches = (await reads.SettingsOfAsync(command.TeamSpaceId, cancellationToken))
             .Reaches(CorrectionPullRequests.BaseOf(prepared).Repository, () => reads.BoundTo(command.TeamSpaceId));
-        var opened = await forge.OpenAsync(CorrectionPullRequests.Delivery(prepared, command.Previewed, reaches, checks), cancellationToken);
+        CorrectionPullRequests.Admitted(prepared, command.Previewed, reaches);
+        var candidate = prepared.Candidate();
+        var report = await checks.CheckAsync(candidate, cancellationToken);
+        var opened = await forge.OpenAsync(CorrectionPullRequests.Delivery(prepared, candidate, report), cancellationToken);
         ContractChangeTraces.Trace(journal, command.TeamSpaceId, command.Author, new ChangedContract(ContractChange.Update, prepared.Path), opened);
         return opened;
     }

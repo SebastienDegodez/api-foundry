@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// language and wording, to the pure texts of <see cref="PullRequestTexts"/>. Owns no rule: it decides nothing and branches
 /// on no business value.
 /// </summary>
-public sealed class DeliverySources(IRejectionFilter filter, IDeliveryChecks checks, IPullRequestLanguagesGateway languages,
+public sealed class DeliverySources(IRejectionFilter filter, IAsyncDeliveryChecks checks, IPullRequestLanguagesGateway languages,
     IPullRequestWording wording, ReviewPage reviewPage) : IDeliverySources
 {
     private readonly PullRequestMarkdown markdown = new(wording, reviewPage);
@@ -23,4 +23,16 @@ public sealed class DeliverySources(IRejectionFilter filter, IDeliveryChecks che
 
     public PullRequestDescription Describe(DomainProposal proposal, TeamSpaceId teamSpace) =>
         PullRequestTexts.Describe(proposal, languages.Of, teamSpace, markdown);
+
+    public ValueTask<CheckReport> CheckAsync(DeliveryCandidate candidate, CancellationToken cancellationToken) =>
+        checks.CheckAsync(candidate, cancellationToken);
+
+    public async ValueTask<IPullRequestWriter> WriterAsync(TeamSpaceId teamSpace, CancellationToken cancellationToken) =>
+        new WrittenInLanguage(await languages.OfAsync(teamSpace, cancellationToken), teamSpace, markdown);
+
+    public async ValueTask<PullRequestDescription> DescribeAsync(DomainProposal proposal, TeamSpaceId teamSpace, CancellationToken cancellationToken)
+    {
+        var language = await languages.OfAsync(teamSpace, cancellationToken);
+        return PullRequestTexts.Describe(proposal, _ => language, teamSpace, markdown);
+    }
 }

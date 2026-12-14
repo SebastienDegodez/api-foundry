@@ -103,7 +103,7 @@ internal static class Proposals
     /// The format checks of E1.10, not built on the host yet (it fails them closed), passing every candidate: the domain's
     /// own checks on the files' text still run.
     /// </summary>
-    public sealed class PassingFormatChecks : IDeliveryChecks
+    public sealed class PassingFormatChecks : IAsyncDeliveryChecks
     {
         public CheckReport Check(DeliveryCandidate candidate) => candidate.Report(
             [.. new[] { DeliveryCheck.OpenapiValid, DeliveryCheck.ApiExamplesValid, DeliveryCheck.OperationKeysConform, DeliveryCheck.BodiesConform, DeliveryCheck.ArazzoValid }.Select(CheckResult.Passed)]);

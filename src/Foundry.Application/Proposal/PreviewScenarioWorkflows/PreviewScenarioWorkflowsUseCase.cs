@@ -16,14 +16,14 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class PreviewScenarioWorkflowsUseCase(
     IScenarioWorkflowComposition composition,
-    IDeliveryChecks checks,
+    IAsyncDeliveryChecks checks,
     IContractLinkProposals links)
 {
     public async ValueTask<ScenarioWorkflowsPreview> PreviewAsync(PreviewScenarioWorkflowsQuery query, CancellationToken cancellationToken)
     {
         var workflows = await WorkflowsAsync(query.TeamSpaceId, query.Contract, query.Features, cancellationToken);
         var built = workflows.Workflows.Where(workflow => workflow.Built).ToList();
-        var reports = checks.CheckEach([.. built.Select(workflow => new WorkflowDelivery(workflow, query.Contract).Candidate())]);
+        var reports = await checks.CheckEachAsync([.. built.Select(workflow => new WorkflowDelivery(workflow, query.Contract).Candidate())], cancellationToken);
         return new ScenarioWorkflowsPreview(
             workflows,
             Enumerable.Range(0, built.Count).Select(index => Delivery(built[index], reports[index])).ToValueList(),

@@ -92,7 +92,8 @@ public static class ProposalServices
         services.AddFoundryWorkflowReaders();
 
         // The delivery checks and the editing of the proposed APIExamples files, an edited value held against the contract.
-        services.TryAddSingleton<IDeliveryChecks, ParsedDeliveryChecks>();
+        services.TryAddSingleton<IAsyncDeliveryChecks, ParsedDeliveryChecks>();
+        services.TryAddSingleton<IDeliveryChecks>(provider => provider.GetRequiredService<IAsyncDeliveryChecks>());
         services.TryAddSingleton<IRejectionFilter, YamlRejectionFilter>();
         services.TryAddSingleton<IExampleCorrector, YamlExampleCorrector>();
         services.TryAddSingleton<IValueConformance, ContractValueConformance>();

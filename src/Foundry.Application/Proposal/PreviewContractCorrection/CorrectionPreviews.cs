@@ -14,7 +14,7 @@ namespace Foundry.Application.Proposal;
 /// that the team space allows, with at least one change (E2.4, §11 Isolation); its compatibility with the current contract
 /// (E1.14); and the checks of E1.10 on what the pull request would carry. Nothing is written.
 /// </summary>
-internal sealed class CorrectionPreviews(ITeamRepositoryReads reads, IDeliveryChecks checks)
+internal sealed class CorrectionPreviews(ITeamRepositoryReads reads, IAsyncDeliveryChecks checks)
 {
     private static TargetViewModel NoTarget => new(string.Empty, string.Empty, string.Empty);
 
@@ -45,7 +45,7 @@ internal sealed class CorrectionPreviews(ITeamRepositoryReads reads, IDeliveryCh
             correction.Revised,
             ContractCorrections.Digest(prepared),
             prepared.Compatibility,
-            DeliveryVerdict.Of(checks.Check(prepared.Candidate())));
+            DeliveryVerdict.Of(await checks.CheckAsync(prepared.Candidate(), cancellationToken)));
     }
 
     private async ValueTask<bool> DeliverableAsync(TeamSpaceId teamSpaceId, ContractCorrectionDraft correction, CancellationToken cancellationToken) =>

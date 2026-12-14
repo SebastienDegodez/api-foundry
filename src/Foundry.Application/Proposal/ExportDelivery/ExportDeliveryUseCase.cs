@@ -20,8 +20,10 @@ public sealed class ExportDeliveryUseCase(IProposalRepository proposals, IDelive
 
     public async ValueTask<DeliveryExportViewModel> HandleAsync(ExportDeliveryQuery query, CancellationToken cancellationToken)
     {
-        var content = ContentOf(await proposals.FindAsync(query.ProposalId, query.TeamSpaceId, cancellationToken)
-            ?? throw new ProposalNotFoundException(query.ProposalId), query);
+        var proposal = await proposals.FindAsync(query.ProposalId, query.TeamSpaceId, cancellationToken)
+            ?? throw new ProposalNotFoundException(query.ProposalId);
+        var candidate = DeliveryGate.Candidate(proposal, deliveries.Filter, await deliveries.WriterAsync(query.TeamSpaceId, cancellationToken));
+        var content = DeliveryGate.Export(candidate, await deliveries.CheckAsync(candidate, cancellationToken));
         var files = content.Files();
         return new DeliveryExportViewModel(content.ArchiveName(), new ValueList<ProposedFile>(files), await archiveWriter.PackAsync(files, cancellationToken));
     }

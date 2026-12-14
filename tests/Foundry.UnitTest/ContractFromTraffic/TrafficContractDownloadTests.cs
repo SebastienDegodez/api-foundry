@@ -74,7 +74,7 @@ public sealed class TrafficContractDownloadTests
         DateTimeOffset.UnixEpoch));
 
     /// <summary>The checks of the acceptance tests, which keep every candidate they read.</summary>
-    private sealed class RecordedChecks : IDeliveryChecks
+    private sealed class RecordedChecks : IAsyncDeliveryChecks
     {
         private readonly ScriptedDeliveryChecks scripted = new();
         private readonly List<DeliveryCandidate> read = [];

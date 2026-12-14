@@ -100,7 +100,7 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
             base.ConfigureWebHost(builder);
             builder.UseSetting("foundry:github:team-bindings", "payments-team=payments/order-api");
             builder.ConfigureTestServices(services => services
-                .AddSingleton<IDeliveryChecks, Proposals.PassingFormatChecks>()
+                .AddSingleton<IAsyncDeliveryChecks, Proposals.PassingFormatChecks>()
                 .AddSingleton<ITeamRepositoriesGateway, PaymentsRepositories>()
                 .AddSingleton<IPullRequestForgeGateway, OpeningForge>());
         }

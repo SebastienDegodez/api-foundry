@@ -1,3 +1,4 @@
+using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 
 namespace Foundry.UnitTest.DeliveryPreview;
@@ -7,7 +8,7 @@ namespace Foundry.UnitTest.DeliveryPreview;
 /// schema, operation keys, Arazzo) answer what the scenario scripts, passed otherwise; the domain then adds its own checks
 /// on the files' text.
 /// </summary>
-internal sealed class ScriptedDeliveryChecks : IDeliveryChecks
+internal sealed class ScriptedDeliveryChecks : IAsyncDeliveryChecks
 {
     private static readonly DeliveryCheck[] FormatChecks =
         [DeliveryCheck.OpenapiValid, DeliveryCheck.ApiExamplesValid, DeliveryCheck.OperationKeysConform, DeliveryCheck.BodiesConform, DeliveryCheck.ArazzoValid];

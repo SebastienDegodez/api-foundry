@@ -15,7 +15,8 @@ public sealed class PreviewDeliveryUseCase(IProposalRepository proposals, IDeliv
             ?? throw new ProposalNotFoundException(query.ProposalId);
         DeliveryPreviewBuilder preview = new();
         proposal.DescribeTo(preview);
-        DeliveryCandidate candidate = DeliveryGate.Candidate(proposal, deliveries.Filter, deliveries.Writer(query.TeamSpaceId));
-        return preview.Build(candidate.Files(), DeliveryVerdict.Of(DeliveryGate.Check(proposal, deliveries.Filter, deliveries.Writer(query.TeamSpaceId), deliveries.Checks)));
+        var writer = await deliveries.WriterAsync(query.TeamSpaceId, cancellationToken);
+        DeliveryCandidate candidate = DeliveryGate.Candidate(proposal, deliveries.Filter, writer);
+        return preview.Build(candidate.Files(), DeliveryVerdict.Of(await deliveries.CheckAsync(candidate, cancellationToken)));
     }
 }

@@ -25,7 +25,7 @@ public sealed class PreviewContractCorrectionUseCase
         ITeamRepositoryReads reads,
         IPullRequestLanguagesGateway languages,
         IContractCorrectionWording wording,
-        IDeliveryChecks checks)
+        IAsyncDeliveryChecks checks)
     {
         this.correct = correct;
         this.compatibility = compatibility;

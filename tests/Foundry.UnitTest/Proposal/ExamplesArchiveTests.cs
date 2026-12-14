@@ -56,7 +56,7 @@ public sealed class ExamplesArchiveTests
             throw new InvalidOperationException("nothing is filtered for an absent proposal");
     }
 
-    private sealed class NothingChecked : IDeliveryChecks
+    private sealed class NothingChecked : IAsyncDeliveryChecks
     {
         public CheckReport Check(DeliveryCandidate candidate) => throw new InvalidOperationException("nothing is checked for an absent proposal");
     }
