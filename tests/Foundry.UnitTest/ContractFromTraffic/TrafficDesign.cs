@@ -56,6 +56,9 @@ internal sealed class TrafficDesign
     /// <summary>A team without <c>.foundry/mappings.yaml</c>: every flow is bound by its service name or a label, or unmatched.</summary>
     private sealed class NoTrafficMappings : ITeamTrafficMappingsGateway
     {
+        public ValueTask<TrafficMappings> TrafficAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Traffic(teamSpaceId));
+
         public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => TrafficMappings.None();
     }
 }

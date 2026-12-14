@@ -496,6 +496,9 @@ public sealed class FlowBindingSteps
     /// <summary>The section <c>traffic</c> of each team's <c>.foundry/mappings.yaml</c>.</summary>
     private sealed class InMemoryTrafficMappings(Dictionary<TeamSpaceId, List<TrafficMapping>> mappings) : ITeamTrafficMappingsGateway
     {
+        public ValueTask<TrafficMappings> TrafficAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Traffic(teamSpaceId));
+
         public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => new([.. mappings.GetValueOrDefault(teamSpaceId) ?? []]);
     }
 

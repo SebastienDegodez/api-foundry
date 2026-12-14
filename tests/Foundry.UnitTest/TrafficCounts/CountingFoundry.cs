@@ -159,6 +159,9 @@ internal sealed class CountingFoundry
     /// <summary>A team without <c>.foundry/mappings.yaml</c>.</summary>
     private sealed class NoTrafficMappings : ITeamTrafficMappingsGateway
     {
+        public ValueTask<TrafficMappings> TrafficAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Traffic(teamSpaceId));
+
         public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => new([]);
     }
 }

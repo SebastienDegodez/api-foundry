@@ -383,6 +383,9 @@ public sealed partial class ApiOwnershipSteps
 
     private sealed class NoMappings : ITeamMappingsGateway
     {
+        public ValueTask<GherkinMappings> GherkinAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Gherkin(teamSpaceId));
+
         public GherkinMappings Gherkin(TeamSpaceId teamSpaceId) => GherkinMappings.None();
     }
 
