@@ -39,6 +39,27 @@ internal static class TeamYaml
         }
     }
 
+    /// <summary>The root of the first document of a text; <see langword="null"/> when it holds none.</summary>
+    public static YamlNode? ReadFirstDocument(TextReader text, bool uniqueKeys = false)
+    {
+        try
+        {
+            var parser = new BoundedParser(new Parser(new BoundedReader(text)));
+            parser.Consume<StreamStart>();
+            if (!parser.TryConsume<DocumentStart>(out _))
+            {
+                return null;
+            }
+
+            return Node(parser, uniqueKeys);
+        }
+        catch (Exception notYaml) when (notYaml is YamlException or DecoderFallbackException or InvalidOperationException)
+        {
+            // Stryker disable once String : exception message, the caller turns it into a refusal with a reason code (Sebastien, 2026-12-06)
+            throw new IOException("Not a UTF-8 YAML file", notYaml);
+        }
+    }
+
     /// <summary>
     /// The async twin of <see cref="ReadFirstDocument(string, bool)"/>: the same root, the same refusals. The file is read
     /// asynchronously, only up to one character past <see cref="MostCharacters"/> (what the bound counts), then parsed by
@@ -60,27 +81,6 @@ internal static class TeamYaml
         catch (DecoderFallbackException notUtf8)
         {
             throw new IOException("Not a UTF-8 YAML file", notUtf8);
-        }
-    }
-
-    /// <summary>The root of the first document of a text; <see langword="null"/> when it holds none.</summary>
-    public static YamlNode? ReadFirstDocument(TextReader text, bool uniqueKeys = false)
-    {
-        try
-        {
-            var parser = new BoundedParser(new Parser(new BoundedReader(text)));
-            parser.Consume<StreamStart>();
-            if (!parser.TryConsume<DocumentStart>(out _))
-            {
-                return null;
-            }
-
-            return Node(parser, uniqueKeys);
-        }
-        catch (Exception notYaml) when (notYaml is YamlException or DecoderFallbackException or InvalidOperationException)
-        {
-            // Stryker disable once String : exception message, the caller turns it into a refusal with a reason code (Sebastien, 2026-12-06)
-            throw new IOException("Not a UTF-8 YAML file", notYaml);
         }
     }
 
