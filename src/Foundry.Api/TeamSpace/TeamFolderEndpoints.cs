@@ -28,32 +28,32 @@ internal static class TeamFolderEndpoints
         folder.MapGet("/settings", (HttpContext context, CallerTeamSpace caller, RetrieveSpaceSettingsUseCase settings, CancellationToken cancellation) =>
             settings.HandleAsync(new RetrieveSpaceSettingsQuery(caller.Of(context)), cancellation));
 
-        folder.MapPost("/dictionaries/{name}/preview", (string name, DictionaryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview) =>
-            Preview(preview, TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, input?.Text ?? string.Empty)));
-        folder.MapPost("/dictionaries/{name}/pull-request", (string name, DictionaryInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open) =>
-            Open(open, TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, input?.Text ?? string.Empty), input?.Forge, input?.Repository, input?.Base));
-        folder.MapPost("/confidence-threshold/preview", (ThresholdInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview) =>
-            Preview(preview, TeamFolderCaller.Of(context, caller), new ConfidenceThresholdEdit(input?.Threshold ?? string.Empty)));
-        folder.MapPost("/confidence-threshold/pull-request", (ThresholdInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open) =>
-            Open(open, TeamFolderCaller.Of(context, caller), new ConfidenceThresholdEdit(input?.Threshold ?? string.Empty), input?.Forge, input?.Repository, input?.Base));
-        folder.MapPost("/memory/preview", (MemoryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview) =>
-            Preview(preview, TeamFolderCaller.Of(context, caller), Promotion(input)));
-        folder.MapPost("/memory/pull-request", (MemoryInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open) =>
-            Open(open, TeamFolderCaller.Of(context, caller), Promotion(input), input?.Forge, input?.Repository, input?.Base));
-        folder.MapPost("/dictionary-value/preview", (MemoryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, ListDictionaryProposalsUseCase proposals) =>
+        folder.MapPost("/dictionaries/{name}/preview", (string name, DictionaryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
+            Preview(preview, TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, input?.Text ?? string.Empty), cancellation));
+        folder.MapPost("/dictionaries/{name}/pull-request", (string name, DictionaryInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, IHostApplicationLifetime lifetime) =>
+            Open(open, TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, input?.Text ?? string.Empty), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping));
+        folder.MapPost("/confidence-threshold/preview", (ThresholdInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
+            Preview(preview, TeamFolderCaller.Of(context, caller), new ConfidenceThresholdEdit(input?.Threshold ?? string.Empty), cancellation));
+        folder.MapPost("/confidence-threshold/pull-request", (ThresholdInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, IHostApplicationLifetime lifetime) =>
+            Open(open, TeamFolderCaller.Of(context, caller), new ConfidenceThresholdEdit(input?.Threshold ?? string.Empty), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping));
+        folder.MapPost("/memory/preview", (MemoryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
+            Preview(preview, TeamFolderCaller.Of(context, caller), Promotion(input), cancellation));
+        folder.MapPost("/memory/pull-request", (MemoryInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, IHostApplicationLifetime lifetime) =>
+            Open(open, TeamFolderCaller.Of(context, caller), Promotion(input), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping));
+        folder.MapPost("/dictionary-value/preview", async (MemoryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, ListDictionaryProposalsUseCase proposals, CancellationToken cancellation) =>
         {
             var who = TeamFolderCaller.Of(context, caller);
-            return Preview(preview, who, Addition(proposals, who, input));
+            return await Preview(preview, who, Addition(proposals, who, input), cancellation);
         });
-        folder.MapPost("/dictionary-value/pull-request", (MemoryInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, ListDictionaryProposalsUseCase proposals) =>
+        folder.MapPost("/dictionary-value/pull-request", async (MemoryInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, ListDictionaryProposalsUseCase proposals, IHostApplicationLifetime lifetime) =>
         {
             var who = TeamFolderCaller.Of(context, caller);
-            return Open(open, who, Addition(proposals, who, input), input?.Forge, input?.Repository, input?.Base);
+            return await Open(open, who, Addition(proposals, who, input), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping);
         });
-        folder.MapPost("/settings/preview", (SettingsInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview) =>
-            Preview(preview, TeamFolderCaller.Of(context, caller), new SpaceSettingsEdit(input?.Language, input?.RetentionDays)));
-        folder.MapPost("/settings/pull-request", (SettingsInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open) =>
-            Open(open, TeamFolderCaller.Of(context, caller), new SpaceSettingsEdit(input?.Language, input?.RetentionDays), input?.Forge, input?.Repository, input?.Base));
+        folder.MapPost("/settings/preview", (SettingsInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
+            Preview(preview, TeamFolderCaller.Of(context, caller), new SpaceSettingsEdit(input?.Language, input?.RetentionDays), cancellation));
+        folder.MapPost("/settings/pull-request", (SettingsInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, IHostApplicationLifetime lifetime) =>
+            Open(open, TeamFolderCaller.Of(context, caller), new SpaceSettingsEdit(input?.Language, input?.RetentionDays), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping));
         return api;
     }
 
@@ -69,15 +69,17 @@ internal static class TeamFolderEndpoints
         return new DictionaryAddition(proposed.Dictionary, proposed.Value);
     }
 
-    private static TeamFolderChangeView Preview(PreviewTeamFolderChangeUseCase preview, TeamFolderCaller who, TeamFolderEdit edit) =>
-        TeamFolderChangeView.Of(preview.Handle(new PreviewTeamFolderChangeQuery(who.TeamSpace, edit, who.Author)), who.Language);
+    private static async Task<TeamFolderChangeView> Preview(PreviewTeamFolderChangeUseCase preview, TeamFolderCaller who, TeamFolderEdit edit,
+        CancellationToken cancellation) =>
+        TeamFolderChangeView.Of(await preview.HandleAsync(new PreviewTeamFolderChangeQuery(who.TeamSpace, edit, who.Author), cancellation), who.Language);
 
     /// <summary>The pull request opened, 201 with its address as <c>Location</c>; the forge is GitHub unless named.</summary>
-    private static Created<TeamFolderPullRequestView> Open(OpenTeamFolderPullRequestUseCase open, TeamFolderCaller who, TeamFolderEdit edit, string? forge, string? repository, string? baseBranch)
+    private static async Task<Created<TeamFolderPullRequestView>> Open(OpenTeamFolderPullRequestUseCase open, TeamFolderCaller who, TeamFolderEdit edit,
+        string? forge, string? repository, string? baseBranch, CancellationToken cancellation)
     {
         // The domain refuses an absent repository or branch with the text "null".
-        var opened = open.Handle(new OpenTeamFolderPullRequestCommand(who.TeamSpace, edit, who.Author,
-            RepositoryBranch.Of(Forge.Named(forge ?? GitHub), repository!, baseBranch!)));
+        var opened = await open.HandleAsync(new OpenTeamFolderPullRequestCommand(who.TeamSpace, edit, who.Author,
+            RepositoryBranch.Of(Forge.Named(forge ?? GitHub), repository!, baseBranch!)), cancellation);
         return TypedResults.Created(opened.Address, TeamFolderPullRequestView.Of(opened));
     }
 

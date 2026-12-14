@@ -11,12 +11,27 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class ProposeImportedApiExamplesUseCase(IExampleGenerationSources sources, IExampleGapFilling gaps, IProposalSubmissions submissions)
 {
-    public void Handle(ProposeImportedApiExamplesCommand command)
+    public async Task HandleAsync(ProposeImportedApiExamplesCommand command, CancellationToken cancellationToken)
     {
-        sources.Owned().OfImported(command.Api).RequireChangeBy(command.TeamSpaceId, command.Api);
-        ExampleGenerations.Generate(new GenerateExamplesCommand(
+        (await sources.Owned().OfImportedAsync(command.Api, cancellationToken)).RequireChangeBy(command.TeamSpaceId, command.Api);
+        var generate = new GenerateExamplesCommand(
             command.ProposalId, command.TeamSpaceId,
-            ContractDocument.OfImported(command.Api, sources.Microcks().ContractOf(command.Api)),
-            command.Techniques, command.AiRegeneration), sources, gaps, submissions);
+            ContractDocument.OfImported(command.Api, await sources.Microcks().ContractOfAsync(command.Api, cancellationToken)),
+            command.Techniques, command.AiRegeneration);
+        var settings = await sources.SettingsAsync(generate.TeamSpaceId, cancellationToken);
+        var contract = await sources.ReadAsync(generate.Contract, cancellationToken);
+        var draws = sources.Draws();
+        var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
+        var design = await gaps.DesignAsync(
+            generate.TeamSpaceId,
+            ExampleGenerations.DesignerOf(generate, sources.Catalog(), settings),
+            contract,
+            ExampleGenerations.ResolutionOf(settings, dictionaries, draws),
+            generate.AiRegeneration,
+            cancellationToken);
+        var slug = ApiSlug.Of(contract.Api);
+        var files = await ExampleGenerations.FilesAsync(
+            (examples, token) => sources.Writer().WriteAsync(contract.Api, examples, token), slug, design.Examples, cancellationToken);
+        await submissions.SubmitAsync(ExampleGenerations.Submission(generate, contract, slug, design, dictionaries, files), cancellationToken);
     }
 }

@@ -45,22 +45,19 @@ public sealed class OpenContractCorrectionPullRequestUseCase
         this.journal = journal;
     }
 
-    public OpenedPullRequest Handle(OpenContractCorrectionPullRequestCommand command) =>
-        CorrectionPullRequests.Open(
-            command.TeamSpaceId,
-            ContractCorrections.Prepared(
-                command.TeamSpaceId,
-                correct.Correct(command.TeamSpaceId, command.Contract),
-                compatibility.Classify,
-                languages.Of,
-                (language, correction, compatibility) => new PullRequestText(
-                    wording.Title(language, correction.Path),
-                    wording.Body(language, command.Author.Name, correction, compatibility))),
-            command.Previewed,
-            command.Author,
-            ContractChange.Correction,
-            repository => reads.SettingsOf(command.TeamSpaceId).Reaches(repository, () => reads.BoundTo(command.TeamSpaceId)),
-            forge,
-            checks,
-            journal);
+    public async ValueTask<OpenedPullRequest> HandleAsync(OpenContractCorrectionPullRequestCommand command, CancellationToken cancellationToken)
+    {
+        var prepared = ContractCorrections.Prepared(
+            correct.Correct(command.TeamSpaceId, command.Contract),
+            compatibility.Classify,
+            await languages.OfAsync(command.TeamSpaceId, cancellationToken),
+            (language, correction, compatibility) => new PullRequestText(
+                wording.Title(language, correction.Path),
+                wording.Body(language, command.Author.Name, correction, compatibility)));
+        var reaches = (await reads.SettingsOfAsync(command.TeamSpaceId, cancellationToken))
+            .Reaches(CorrectionPullRequests.BaseOf(prepared).Repository, () => reads.BoundTo(command.TeamSpaceId));
+        var opened = await forge.OpenAsync(CorrectionPullRequests.Delivery(prepared, command.Previewed, reaches, checks), cancellationToken);
+        ContractChangeTraces.Trace(journal, command.TeamSpaceId, command.Author, new ChangedContract(ContractChange.Correction, prepared.Path), opened);
+        return opened;
+    }
 }

@@ -58,7 +58,7 @@ public sealed class TrafficReceptionSteps
     private readonly RetrieveProposalUseCase retrieveProposal;
     private ReceptionReport? report;
     private Func<Task>? refusedExport;
-    private Action? refusedOpening;
+    private Func<Task>? refusedOpening;
     private ProposalReviewViewModel? proposal;
     private IReadOnlyList<ApiTrafficCandidates>? openedCandidates;
 
@@ -245,21 +245,21 @@ public sealed class TrafficReceptionSteps
     }
 
     [When(@"^Karim ouvre les candidats d'API Pastry 2\.0$")]
-    public void KarimOpensTheCandidates()
+    public async Task KarimOpensTheCandidates()
     {
         const string proposalId = "traffic-api-pastry";
         openedCandidates = listTrafficCandidates.List(PaymentsTeam).Apis;
-        proposeTrafficExamples.Handle(new ProposeTrafficExamplesCommand(proposalId, PaymentsTeam, ApiPastry));
-        proposal = retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(proposalId), PaymentsTeam));
+        await proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand(proposalId, PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken);
+        proposal = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposalId), PaymentsTeam), TestContext.Current.CancellationToken);
     }
 
     [When(@"^Karim ouvre les candidats d'Order API 1\.3$")]
     public void KarimOpensTheCandidatesOfOrderApi() =>
-        refusedOpening = () => proposeTrafficExamples.Handle(new ProposeTrafficExamplesCommand("traffic-order-api", PaymentsTeam, OrderApi));
+        refusedOpening = () => proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand("traffic-order-api", PaymentsTeam, OrderApi), TestContext.Current.CancellationToken);
 
     [Then(@"^l'ouverture est refusée : le trafic n'a donné aucun candidat pour (.+) (\d+\.\d+)$")]
-    public void TheOpeningIsRefused(string name, string version) =>
-        Assert.Equal(ApiIdentity.Of(name, version), Assert.Throws<TrafficCandidatesNotFoundException>(RefusedOpening).Api);
+    public async Task TheOpeningIsRefused(string name, string version) =>
+        Assert.Equal(ApiIdentity.Of(name, version), (await Assert.ThrowsAsync<TrafficCandidatesNotFoundException>(RefusedOpening)).Api);
 
     [Then(@"^la proposition d'API Pastry 2\.0 a ces candidats :$")]
     public void TheProposalHasTheseCandidates(DataTable expected)
@@ -296,7 +296,7 @@ public sealed class TrafficReceptionSteps
     public void KarimTriesToOpenTheCandidates()
     {
         openedCandidates = listTrafficCandidates.List(PaymentsTeam).Apis;
-        refusedOpening = () => proposeTrafficExamples.Handle(new ProposeTrafficExamplesCommand("traffic-api-pastry", PaymentsTeam, ApiPastry));
+        refusedOpening = () => proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand("traffic-api-pastry", PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^seule Order API 1\.3, commune, a des candidats$")]
@@ -306,10 +306,10 @@ public sealed class TrafficReceptionSteps
             OpenedCandidates.Select(candidates => (candidates.Api, candidates.Owner)));
 
     [Then(@"^Karim ouvre les candidats d'Order API 1\.3, une API commune$")]
-    public void KarimOpensTheCommonApiCandidates()
+    public async Task KarimOpensTheCommonApiCandidates()
     {
-        proposeTrafficExamples.Handle(new ProposeTrafficExamplesCommand("traffic-order-api", PaymentsTeam, OrderApi));
-        Assert.Equal(OrderApi, retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId("traffic-order-api"), PaymentsTeam)).Subject.Api);
+        await proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand("traffic-order-api", PaymentsTeam, OrderApi), TestContext.Current.CancellationToken);
+        Assert.Equal(OrderApi, (await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId("traffic-order-api"), PaymentsTeam), TestContext.Current.CancellationToken)).Subject.Api);
     }
 
     [Then(@"^seule API Pastry 2\.0 a des candidats, lue dans le fichier « (\S+) » du dépôt de payments-team$")]
@@ -325,7 +325,7 @@ public sealed class TrafficReceptionSteps
 
     private ProposalReviewViewModel Proposal => proposal ?? throw new InvalidOperationException("No proposal");
 
-    private Action RefusedOpening => refusedOpening ?? throw new InvalidOperationException("No opening");
+    private Func<Task> RefusedOpening => refusedOpening ?? throw new InvalidOperationException("No opening");
 
     private void ImportPastryInMicrocks()
     {

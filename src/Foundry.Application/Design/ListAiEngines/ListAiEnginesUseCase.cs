@@ -10,10 +10,10 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class ListAiEnginesUseCase(IAiEngineGateway engine, IAiChoices choices)
 {
-    public AiEnginesViewModel List(TeamSpaceId teamSpaceId)
+    public async Task<AiEnginesViewModel> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         var engines = engine.Enabled().Where(enabled => enabled.Spaces.Admits(teamSpaceId)).ToList();
-        var chosen = choices.Of(teamSpaceId).Provider;
+        var chosen = (await choices.OfAsync(teamSpaceId, cancellationToken)).Provider;
         return new AiEnginesViewModel([.. engines], chosen is not null && engines.Any(enabled => enabled.Provider.Equals(chosen)) ? chosen : null);
     }
 }

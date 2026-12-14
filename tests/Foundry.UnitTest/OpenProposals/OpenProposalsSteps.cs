@@ -37,12 +37,12 @@ public sealed class OpenProposalsSteps
 
     // S1_Claire voit les exemples en attente de toutes les propositions ouvertes de son espace
     [Given(@"^l'espace « ([^»]+) » tient la proposition ouverte « ([^»]+) » de (\d+) exemples à (\d+) valeurs dont (\d+) accepté$")]
-    public void AnOpenProposalWithAcceptedExamples(string space, string proposal, int examples, int values, int accepted)
+    public async Task AnOpenProposalWithAcceptedExamples(string space, string proposal, int examples, int values, int accepted)
     {
         Submit(space, proposal, examples, values);
         foreach (var index in Enumerable.Range(0, accepted))
         {
-            Accept(space, proposal, index);
+            await Accept(space, proposal, index);
         }
     }
 
@@ -54,22 +54,22 @@ public sealed class OpenProposalsSteps
         Submit(space, proposal, examples, values, byAi);
 
     [Given(@"^l'espace « ([^»]+) » tient la proposition approuvée « ([^»]+) » de (\d+) exemples à (\d+) valeurs dont (\d+) par l'IA$")]
-    public void AnApprovedProposalWithAiValues(string space, string proposal, int examples, int values, int byAi)
+    public async Task AnApprovedProposalWithAiValues(string space, string proposal, int examples, int values, int byAi)
     {
         Submit(space, proposal, examples, values, byAi);
-        Approve(space, proposal, examples);
+        await Approve(space, proposal, examples);
     }
 
     [Given(@"^l'espace « ([^»]+) » tient la proposition approuvée « ([^»]+) » de (\d+) exemples à (\d+) valeurs$")]
-    public void AnApprovedProposal(string space, string proposal, int examples, int values)
+    public async Task AnApprovedProposal(string space, string proposal, int examples, int values)
     {
         Submit(space, proposal, examples, values);
-        Approve(space, proposal, examples);
+        await Approve(space, proposal, examples);
     }
 
     [When(@"^Claire ouvre la vue d'ensemble de l'espace « ([^»]+) »$")]
-    public void ClaireOpensTheOverviewOf(string space) =>
-        summary = summarize.Handle(new SummarizeOpenProposalsQuery(new TeamSpaceId(space)));
+    public async Task ClaireOpensTheOverviewOf(string space) =>
+        summary = await summarize.HandleAsync(new SummarizeOpenProposalsQuery(new TeamSpaceId(space)), TestContext.Current.CancellationToken);
 
     [Then(@"^la vue d'ensemble compte (\d+) exemples à revoir dans (\d+) propositions ouvertes$")]
     public void TheOverviewCounts(int pending, int open)
@@ -93,14 +93,14 @@ public sealed class OpenProposalsSteps
         Assert.Equal(aiValues, summary.AiValues);
     }
 
-    private void Approve(string space, string proposal, int examples)
+    private async Task Approve(string space, string proposal, int examples)
     {
         foreach (var index in Enumerable.Range(0, examples))
         {
-            Accept(space, proposal, index);
+            await Accept(space, proposal, index);
         }
 
-        approveProposal.Handle(new ApproveProposalCommand(ProposalOf(proposal), new TeamSpaceId(space)));
+        await approveProposal.HandleAsync(new ApproveProposalCommand(ProposalOf(proposal), new TeamSpaceId(space)), TestContext.Current.CancellationToken);
     }
 
     private void Submit(string space, string proposal, int examples, int values, int byAi = 0)
@@ -115,8 +115,8 @@ public sealed class OpenProposalsSteps
                 Values(values, byAi), []))]));
     }
 
-    private void Accept(string space, string proposal, int index) =>
-        acceptItem.Handle(new AcceptItemCommand(ProposalOf(proposal), new TeamSpaceId(space), Key(index), new Reviewer("Claire")));
+    private async Task Accept(string space, string proposal, int index) =>
+        await acceptItem.HandleAsync(new AcceptItemCommand(ProposalOf(proposal), new TeamSpaceId(space), Key(index), new Reviewer("Claire")), TestContext.Current.CancellationToken);
 
     private static ValueList<ValueDraft> Values(int count, int byAi) =>
         [.. Enumerable.Range(0, count).Select(index => new ValueDraft("response.body.field" + index, "\"value\"",

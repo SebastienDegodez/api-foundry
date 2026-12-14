@@ -23,6 +23,12 @@ internal sealed class OwnedApis(IMicrocksContractsGateway microcks, IRepositoryO
         OwnedApi.RequireChangeOf(teamSpaceId, api, OfImported);
     }
 
+    public async ValueTask RequireChangeOfAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CancellationToken cancellationToken)
+    {
+        var api = (await reader.ReadAsync(contract, cancellationToken)).Api;
+        await OwnedApi.RequireChangeOfAsync(teamSpaceId, api, known => OfImportedAsync(known, cancellationToken));
+    }
+
     private OwnedApi Owned(ImportedApi imported) => OwnedApi.Of(imported, owners.OwnerOf);
 
     // The twins answer what the sync members answer, in the thread of the caller: Microcks and the owners are read by their

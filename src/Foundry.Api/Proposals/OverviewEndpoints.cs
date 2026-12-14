@@ -18,32 +18,35 @@ internal static class OverviewEndpoints
 {
     public static RouteGroupBuilder MapProposalOverview(this RouteGroupBuilder api)
     {
-        api.MapGet("/proposals/open", (HttpContext context, CallerTeamSpace caller, SummarizeOpenProposalsUseCase summarize) =>
-            OpenProposalsSummary.Of(summarize.Handle(new SummarizeOpenProposalsQuery(caller.Of(context)))));
-        api.MapGet("/decisions", (string? proposal, HttpContext context, CallerTeamSpace caller, ListDecisionsUseCase decisions, ITeamAcceptanceRules rules) =>
+        api.MapGet("/proposals/open", async (HttpContext context, CallerTeamSpace caller, SummarizeOpenProposalsUseCase summarize, CancellationToken cancellation) =>
+            OpenProposalsSummary.Of(await summarize.HandleAsync(new SummarizeOpenProposalsQuery(caller.Of(context)), cancellation)));
+        api.MapGet("/decisions", async (string? proposal, HttpContext context, CallerTeamSpace caller, ListDecisionsUseCase decisions, ITeamAcceptanceRules rules,
+            CancellationToken cancellation) =>
         {
             var teamSpace = caller.Of(context);
             return DecisionHistoryView.Of(
-                decisions.Handle(new ListDecisionsQuery(teamSpace, string.IsNullOrWhiteSpace(proposal) ? null : new ProposalId(proposal))),
-                rules.Of(teamSpace));
+                await decisions.HandleAsync(new ListDecisionsQuery(teamSpace, string.IsNullOrWhiteSpace(proposal) ? null : new ProposalId(proposal)), cancellation),
+                await rules.OfAsync(teamSpace, cancellation));
         });
-        api.MapGet("/delivered-examples", (HttpContext context, CallerTeamSpace caller, ListDeliveredExamplesUseCase deliveredExamples) =>
-            DeliveredExamplesView.Of(deliveredExamples.Handle(new ListDeliveredExamplesQuery(caller.Of(context)))));
-        api.MapGet("/proposals/{id}/coverage", async (string id, HttpContext context, CallerTeamSpace caller, RetrieveSourceContractUseCase sourceContract,
-            InspectContractUseCase inspect, ReportOperationCoverageUseCase operationCoverage, ReportScenarioTracesUseCase scenarioTraces,
-            ReportTransitionCoverageUseCase transitionCoverage, CancellationToken cancellation) =>
+        api.MapGet("/delivered-examples", async (HttpContext context, CallerTeamSpace caller, ListDeliveredExamplesUseCase deliveredExamples, CancellationToken cancellation) =>
+            DeliveredExamplesView.Of(await deliveredExamples.HandleAsync(new ListDeliveredExamplesQuery(caller.Of(context)), cancellation)));
+        api.MapGet("/proposals/{id}/coverage", async (string id, HttpContext context, CallerTeamSpace caller, [AsParameters] CoverageUseCases use, CancellationToken cancellation) =>
         {
             var teamSpace = caller.Of(context);
             var proposal = new ProposalId(id);
-            var source = sourceContract.Handle(new RetrieveSourceContractQuery(proposal, teamSpace)) is { } contract
+            var source = await use.SourceContract.HandleAsync(new RetrieveSourceContractQuery(proposal, teamSpace), cancellation) is { } contract
                 ? new ContractDocument(contract.Path.Value, contract.Content.Value)
                 : null;
-            var operations = source is null ? [] : (await inspect.HandleAsync(new InspectContractQuery(source), cancellation)).Operations;
+            var operations = source is null ? [] : (await use.Inspect.HandleAsync(new InspectContractQuery(source), cancellation)).Operations;
             return CoverageView.Of(
-                operationCoverage.Handle(new ReportOperationCoverageQuery(proposal, teamSpace, operations)),
-                scenarioTraces.Handle(new ReportScenarioTracesQuery(proposal, teamSpace)),
-                source is null ? TransitionCoverage.None() : transitionCoverage.Report(new ReportTransitionCoverageQuery(teamSpace, source)));
+                await use.OperationCoverage.HandleAsync(new ReportOperationCoverageQuery(proposal, teamSpace, operations), cancellation),
+                use.ScenarioTraces.Handle(new ReportScenarioTracesQuery(proposal, teamSpace)),
+                source is null ? TransitionCoverage.None() : use.TransitionCoverage.Report(new ReportTransitionCoverageQuery(teamSpace, source)));
         });
         return api;
     }
 }
+
+/// <summary>The use cases the coverage of a proposal goes through, bound together to keep the endpoint's parameters few.</summary>
+internal sealed record CoverageUseCases(RetrieveSourceContractUseCase SourceContract, InspectContractUseCase Inspect, ReportOperationCoverageUseCase OperationCoverage,
+    ReportScenarioTracesUseCase ScenarioTraces, ReportTransitionCoverageUseCase TransitionCoverage);

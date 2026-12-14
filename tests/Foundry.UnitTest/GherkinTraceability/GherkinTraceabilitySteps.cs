@@ -79,11 +79,11 @@ public sealed class GherkinTraceabilitySteps
         mappings.Reference(reference, GherkinContracts.Operation(operation));
 
     [When(@"^Claire génère depuis (?:le Gherkin|ce scénario)$")]
-    public void ClaireGeneratesFromTheGherkin()
+    public async Task ClaireGeneratesFromTheGherkin()
     {
         var documents = features.Values.ToList();
-        propose.Handle(new GenerateExamplesFromScenariosCommand(Proposal.Value, ClaireTeam, GherkinContracts.Document, [.. documents]));
-        review = retrieveProposal.Handle(new RetrieveProposalQuery(Proposal, ClaireTeam));
+        await propose.HandleAsync(new GenerateExamplesFromScenariosCommand(Proposal.Value, ClaireTeam, GherkinContracts.Document, [.. documents]), TestContext.Current.CancellationToken);
+        review = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Proposal, ClaireTeam), TestContext.Current.CancellationToken);
         coverage = trace.Trace(new TraceScenariosQuery(ClaireTeam, GherkinContracts.Document, [.. documents]));
     }
 

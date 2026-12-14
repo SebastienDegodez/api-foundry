@@ -59,7 +59,7 @@ public sealed class BoundariesPartitionsSteps
     public void TheTeamSwitchedOff(string algorithm) => switchedOff = [algorithm];
 
     [When(@"^Claire génère avec la technique « ([^»]+) »$")]
-    public void ClaireGeneratesWith(string technique)
+    public async Task ClaireGeneratesWith(string technique)
     {
         var catalog = new LoadAlgorithmCatalogUseCase(InMemoryAlgorithmDeclarations.OfTheCore()).Handle(new LoadAlgorithmCatalogQuery());
         var generateExamples = ContractExampleProposals.Of(
@@ -70,7 +70,7 @@ public sealed class BoundariesPartitionsSteps
             catalog,
             new SeededDrawSource());
         Assert.True(Techniques.TryGetValue(technique, out var selected), "technique connue des scénarios : " + technique);
-        generateExamples.Handle(new GenerateExamplesCommand(Proposal.Value, TeamSpace, ShopContractMother.Document, [selected!]));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal.Value, TeamSpace, ShopContractMother.Document, [selected!]), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^quatre exemples sont produits pour « ([^»]+) » :$")]
@@ -104,9 +104,9 @@ public sealed class BoundariesPartitionsSteps
     }
 
     [Then(@"^chacun cite « ([^»]+) »$")]
-    public void EachCitesTheAlgorithm(string algorithm)
+    public async Task EachCitesTheAlgorithm(string algorithm)
     {
-        var review = CurrentReview();
+        var review = await CurrentReview();
         Assert.False(review.Items.Count == 0, "la proposition contient des exemples");
         foreach (var item in review.Items)
         {
@@ -157,9 +157,9 @@ public sealed class BoundariesPartitionsSteps
     }
 
     [Then(@"^le rapport indique « ([^»]+) » comme non couvert par « ([^»]+) »$")]
-    public void TheReportShowsTheFieldUncovered(string fieldName, string algorithm)
+    public async Task TheReportShowsTheFieldUncovered(string fieldName, string algorithm)
     {
-        var review = CurrentReview();
+        var review = await CurrentReview();
         Assert.True(
             review.Uncovered.Any(gap =>
                 ShopContractMother.Operation == gap.Location.Operation
@@ -255,7 +255,7 @@ public sealed class BoundariesPartitionsSteps
         ];
     }
 
-    private ProposalReviewViewModel CurrentReview() => retrieveProposal.Handle(new RetrieveProposalQuery(Proposal, TeamSpace));
+    private async Task<ProposalReviewViewModel> CurrentReview() => await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Proposal, TeamSpace), TestContext.Current.CancellationToken);
 
     /// <summary>An algorithm that declares a reference and designs nothing.</summary>
     private sealed record Declaring(AlgorithmReference Reference) : IDesignAlgorithm

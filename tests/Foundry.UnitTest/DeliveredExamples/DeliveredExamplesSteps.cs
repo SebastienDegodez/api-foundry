@@ -77,26 +77,26 @@ public sealed class DeliveredExamplesSteps
     }
 
     [Given(@"^ces PR de ([a-z-]+) se sont ouvertes, chacune pour un exemple accepté dans la revue :$")]
-    public void ThesePullRequestsOpened(string teamSpace, Table pullRequests)
+    public async Task ThesePullRequestsOpened(string teamSpace, Table pullRequests)
     {
         Assert.Equal(team, new TeamSpaceId(teamSpace));
         foreach (var row in pullRequests.Rows)
         {
-            OpenFromReview(row);
+            await OpenFromReview(row);
         }
     }
 
     [When(@"^cette PR de ([a-z-]+) s'ouvre pour une nouvelle version de l'exemple, acceptée dans la revue :$")]
-    public void ThisPullRequestOpens(string teamSpace, Table pullRequest) => ThesePullRequestsOpened(teamSpace, pullRequest);
+    public async Task ThisPullRequestOpens(string teamSpace, Table pullRequest) => await ThesePullRequestsOpened(teamSpace, pullRequest);
 
     [Given(@"^la proposition de « ([^»]+) » est oubliée le (\d{4}-\d{2}-\d{2}), après la rétention de (\d+) jours de ([a-z-]+)$")]
-    public void TheProposalIsForgotten(string example, string date, int days, string teamSpace)
+    public async Task TheProposalIsForgotten(string example, string date, int days, string teamSpace)
     {
         retentions.Set(new TeamSpaceId(teamSpace), days);
         SetClocks(date);
         new ForgetExpiredProposalsUseCase(retentions, proposals, time).Handle(new ForgetExpiredProposalsCommand());
-        Assert.Throws<ProposalNotFoundException>(() => new RetrieveProposalUseCase(proposals)
-            .Handle(new RetrieveProposalQuery(proposalOf[example], team)));
+        await Assert.ThrowsAsync<ProposalNotFoundException>(() => new RetrieveProposalUseCase(proposals)
+            .HandleAsync(new RetrieveProposalQuery(proposalOf[example], team), TestContext.Current.CancellationToken));
     }
 
     [Given(@"^la règle automatique de ([a-z-]+) a accepté, sans personne, l'exemple « ([^»]+) »$")]
@@ -111,10 +111,10 @@ public sealed class DeliveredExamplesSteps
     }
 
     [When(@"^la PR qui livre « ([^»]+) » s'ouvre$")]
-    public void ThePullRequestOpens(string example)
+    public async Task ThePullRequestOpens(string example)
     {
         Assert.False(string.IsNullOrEmpty(example));
-        Open(new Uri(AutomaticallyAcceptedAddress));
+        await Open(new Uri(AutomaticallyAcceptedAddress));
     }
 
     [Given(@"^la forge dit la PR (\d+) (fusionnée|fermée sans fusion|encore ouverte)$")]
@@ -139,9 +139,9 @@ public sealed class DeliveredExamplesSteps
     public void InesOpensTheTeamSpace(string teamSpace) => Assert.Equal(team, new TeamSpaceId(teamSpace));
 
     [Then(@"^l'espace de ([a-z-]+) affiche (l'entrée|une nouvelle entrée|toujours l'entrée) « ([^»]+) »$")]
-    public void TheTeamSpaceShows(string teamSpace, string which, string entry)
+    public async Task TheTeamSpaceShows(string teamSpace, string which, string entry)
     {
-        var shown = Space(teamSpace);
+        var shown = await Space(teamSpace);
         var matching = shown.Where(rendered => rendered.Carries(entry)).ToList();
         Assert.True(matching.Count > 0, "no entry carries « " + entry + " » among " + string.Join(" | ", shown));
         if (which == "une nouvelle entrée")
@@ -151,9 +151,9 @@ public sealed class DeliveredExamplesSteps
     }
 
     [Then(@"^l'entrée de « ([^»]+) » (?:affiche|porte) « (.+) »$")]
-    public void TheEntryOfCarries(string example, string parts)
+    public async Task TheEntryOfCarries(string example, string parts)
     {
-        cited = EntryOf(example);
+        cited = await EntryOf(example);
         Assert.True(cited.Carries(parts), "« " + cited + " » does not carry « " + parts + " »");
     }
 
@@ -164,26 +164,26 @@ public sealed class DeliveredExamplesSteps
     public void ThisEntryIsNotDelivered() => Assert.False(cited!.Delivered, cited + " is delivered");
 
     [Then(@"^l'espace de ([a-z-]+) affiche l'entrée de « ([^»]+) » avec « non relu » à la place d'un relecteur$")]
-    public void TheEntryIsNotReviewed(string teamSpace, string example)
+    public async Task TheEntryIsNotReviewed(string teamSpace, string example)
     {
         Assert.Equal(team, new TeamSpaceId(teamSpace));
-        var entry = EntryOf(example);
+        var entry = await EntryOf(example);
         Assert.True(entry.Carries(French.Required("ui.deliveredExamples.notReviewed")), entry + " is reviewed");
         Assert.DoesNotContain(entry.Parts, part => part.StartsWith(French.Required("ui.deliveredExamples.reviewedBy", ""), StringComparison.Ordinal));
     }
 
     [Then(@"^l'espace de ([a-z-]+) n'affiche ni « ([^»]+) » ni « ([^»]+) »$")]
-    public void TheTeamSpaceShowsNeither(string teamSpace, string first, string second)
+    public async Task TheTeamSpaceShowsNeither(string teamSpace, string first, string second)
     {
         Assert.Equal(team, new TeamSpaceId(teamSpace));
-        var read = new ListDeliveredExamplesUseCase(deliveries, new InMemoryMicrocksReadings(), TimeSpan.FromDays(7), time).Handle(new ListDeliveredExamplesQuery(team));
+        var read = await new ListDeliveredExamplesUseCase(deliveries, new InMemoryMicrocksReadings(), TimeSpan.FromDays(7), time).HandleAsync(new ListDeliveredExamplesQuery(team), TestContext.Current.CancellationToken);
         Assert.NotEmpty(read.Entries);
-        string text = read.ToString() + string.Join("\n", Space(teamSpace));
+        string text = read.ToString() + string.Join("\n", await Space(teamSpace));
         Assert.DoesNotContain(first, text, StringComparison.Ordinal);
         Assert.DoesNotContain(second, text, StringComparison.Ordinal);
     }
 
-    private void OpenFromReview(DataTableRow row)
+    private async Task OpenFromReview(DataTableRow row)
     {
         var address = new Uri(Required(row, "adresse de la PR"));
         var example = Required(row, "exemple");
@@ -193,9 +193,9 @@ public sealed class DeliveredExamplesSteps
         var operation = new OperationKey(Cell(row, "opération", "refunds.create"));
         Submit(proposal, new ReviewItemDraft(operation, example, TechniqueOf(Cell(row, "technique", "")), null,
             [.. TrafficValues(Cell(row, "valeurs du trafic de recette", ""))], []), Cell(row, "API", "acme-payments"), Cell(row, "version", "2.3.0"));
-        new AcceptItemUseCase(proposals, proposals, decisions, clock)
-            .Handle(new AcceptItemCommand(proposal, team, new ReviewItemKey(operation, new ItemName(example)), reviewer));
-        Open(address);
+        await new AcceptItemUseCase(proposals, proposals, decisions, clock)
+            .HandleAsync(new AcceptItemCommand(proposal, team, new ReviewItemKey(operation, new ItemName(example)), reviewer), TestContext.Current.CancellationToken);
+        await Open(address);
     }
 
     private void Submit(ProposalId proposal, ReviewItemDraft item, string api = "acme-payments", string version = "2.3.0")
@@ -205,23 +205,23 @@ public sealed class DeliveredExamplesSteps
             [new SubmittedFile("examples/" + api + "-" + version + ".examples.yaml", ApiExamples)], [item]));
     }
 
-    private void Open(Uri address)
+    private async Task Open(Uri address)
     {
         forge.Next(address);
-        TraceDoubles.OpenPullRequest(proposals, proposals, Gate(), forge, AdminBindings.DeclaredAndBound(new Declared(@base!.Repository)),
+        await TraceDoubles.OpenPullRequest(proposals, proposals, Gate(), forge, AdminBindings.DeclaredAndBound(new Declared(@base!.Repository)),
                 new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), _ => { },
                 TraceDoubles.Journals(decisions, deliveries, clock))
-            .Handle(new OpenPullRequestCommand(ProposalOf(Number(address.OriginalString)), team, @base, new Reviewer(Opener)));
+            .HandleAsync(new OpenPullRequestCommand(ProposalOf(Number(address.OriginalString)), team, @base, new Reviewer(Opener)), TestContext.Current.CancellationToken);
     }
 
-    private List<ExampleRendering> Space(string teamSpace)
+    private async Task<List<ExampleRendering>> Space(string teamSpace)
     {
         Assert.Equal(team, new TeamSpaceId(teamSpace));
-        return [.. new ListDeliveredExamplesUseCase(deliveries, new InMemoryMicrocksReadings(), TimeSpan.FromDays(7), time).Handle(new ListDeliveredExamplesQuery(team)).Entries.Select(Rendered)];
+        return [.. (await new ListDeliveredExamplesUseCase(deliveries, new InMemoryMicrocksReadings(), TimeSpan.FromDays(7), time).HandleAsync(new ListDeliveredExamplesQuery(team), TestContext.Current.CancellationToken)).Entries.Select(Rendered)];
     }
 
-    private ExampleRendering EntryOf(string example) =>
-        Assert.Single(Space(team.Value), rendered => rendered.Example == example);
+    private async Task<ExampleRendering> EntryOf(string example) =>
+        Assert.Single(await Space(team.Value), rendered => rendered.Example == example);
 
     private static ExampleRendering Rendered(DeliveredExampleEntry entry) => new(entry.Example,
         [

@@ -141,28 +141,28 @@ public sealed class ContractFromTrafficSteps
     }
 
     [When(@"^Karim demande la consolidation du flux « (\S+) »$")]
-    public void KarimConsolidates(string flow) =>
+    public async Task KarimConsolidates(string flow) =>
         consolidated = Attempt(() => consolidate.Consolidate(new ConsolidateTrafficContractQuery(OrdersTeam, flow)));
 
     [When(@"^Karim télécharge l'OpenAPI du flux « (\S+) » sans l'avoir prévisualisé$")]
-    public void KarimDownloadsUnpreviewed(string flow) =>
-        downloaded = Attempt(() => download.Download(new DownloadTrafficContractQuery(OrdersTeam, flow, string.Empty)));
+    public async Task KarimDownloadsUnpreviewed(string flow) =>
+        downloaded = await AttemptAsync(() => download.DownloadAsync(new DownloadTrafficContractQuery(OrdersTeam, flow, string.Empty), TestContext.Current.CancellationToken));
 
     [When(@"^Karim prévisualise l'OpenAPI du flux « (\S+) »$")]
-    public void KarimPreviews(string flow) =>
-        previewed = Attempt(() => preview.Preview(new PreviewTrafficContractQuery(OrdersTeam, flow)));
+    public async Task KarimPreviews(string flow) =>
+        previewed = await AttemptAsync(() => preview.PreviewAsync(new PreviewTrafficContractQuery(OrdersTeam, flow), TestContext.Current.CancellationToken));
 
     [When(@"^Karim télécharge l'OpenAPI qu'il a prévisualisé$")]
-    public void KarimDownloadsPreviewed() =>
-        downloaded = Attempt(() => download.Download(new DownloadTrafficContractQuery(OrdersTeam, previewed!.Contract.Flow, previewed.Digest)));
+    public async Task KarimDownloadsPreviewed() =>
+        downloaded = await AttemptAsync(() => download.DownloadAsync(new DownloadTrafficContractQuery(OrdersTeam, previewed!.Contract.Flow, previewed.Digest), TestContext.Current.CancellationToken));
 
     [When(@"^Karim télécharge l'OpenAPI du flux « (\S+) » après l'avoir prévisualisé$")]
-    public void KarimPreviewsThenDownloads(string flow)
+    public async Task KarimPreviewsThenDownloads(string flow)
     {
-        KarimPreviews(flow);
+        await KarimPreviews(flow);
         if (refusal is null)
         {
-            KarimDownloadsPreviewed();
+            await KarimDownloadsPreviewed();
         }
     }
 
@@ -465,6 +465,21 @@ public sealed class ContractFromTrafficSteps
         try
         {
             return call();
+        }
+        catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
+        {
+            refusal = refused;
+            return null;
+        }
+    }
+
+    private async Task<T?> AttemptAsync<T>(Func<ValueTask<T>> call)
+        where T : class
+    {
+        refusal = null;
+        try
+        {
+            return await call();
         }
         catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
         {

@@ -12,9 +12,10 @@ namespace Foundry.Application.Proposal;
 public sealed class PreviewTeamFolderChangeUseCase(
     ITeamFolderRevisionSources sources, IPullRequestLanguagesGateway languages, ITeamFolderWording wording)
 {
-    public TeamFolderChangePreviewViewModel Handle(PreviewTeamFolderChangeQuery query)
+    public async ValueTask<TeamFolderChangePreviewViewModel> HandleAsync(PreviewTeamFolderChangeQuery query, CancellationToken cancellationToken)
     {
-        var change = TeamFolderChanges.Prepare(sources, languages, wording, query.TeamSpaceId, query.Edit, query.Author);
+        var change = TeamFolderChanges.Prepare(sources, wording, query.TeamSpaceId, query.Edit, query.Author,
+            await languages.OfAsync(query.TeamSpaceId, cancellationToken));
         return new TeamFolderChangePreviewViewModel(
             change.File.Path.Value,
             change.File.Branch().Value,

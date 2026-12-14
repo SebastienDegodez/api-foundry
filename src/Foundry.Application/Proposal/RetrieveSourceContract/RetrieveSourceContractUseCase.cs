@@ -8,10 +8,10 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class RetrieveSourceContractUseCase(IProposalRepository proposals)
 {
-    public SourceContract? Handle(RetrieveSourceContractQuery query)
+    public async Task<SourceContract?> HandleAsync(RetrieveSourceContractQuery query, CancellationToken cancellationToken)
     {
         var told = new ToldContract();
-        (proposals.Find(query.ProposalId, query.TeamSpaceId) ?? throw new ProposalNotFoundException(query.ProposalId)).DescribeTo(told);
+        (await proposals.FindAsync(query.ProposalId, query.TeamSpaceId, cancellationToken) ?? throw new ProposalNotFoundException(query.ProposalId)).DescribeTo(told);
         return told.Told;
     }
 

@@ -41,12 +41,15 @@ internal static class ContractEndpoints
         });
         // The domain refuses an absent repository, branch or path with the text "null".
         api.MapGet("/repositories/contract", async (string? forge, string? repository, string? branch, string? path, HttpContext context, CallerTeamSpace caller,
-            RetrieveRepositoryContractUseCase retrieve, InspectContractUseCase inspect, CancellationToken cancellation) =>
-            ContractView.Of(await inspect.HandleAsync(new InspectContractQuery(retrieve.Handle(new RetrieveRepositoryContractQuery(caller.Of(context),
-                ContractLocation.Of(Forge.Named(forge ?? "github"), repository!, branch!, path!)))), cancellation)));
+            [AsParameters] RepositoryContractUseCases use) =>
+            ContractView.Of(await use.Inspect.HandleAsync(new InspectContractQuery(use.Retrieve.Handle(new RetrieveRepositoryContractQuery(caller.Of(context),
+                ContractLocation.Of(Forge.Named(forge ?? "github"), repository!, branch!, path!)))), context.RequestAborted)));
         api.MapGet("/microcks/apis/{name}/{version}", async (string name, string version, RetrieveImportedContractUseCase retrieve, InspectContractUseCase inspect,
             CancellationToken cancellation) =>
             ContractView.Of(await inspect.HandleAsync(new InspectContractQuery(retrieve.Retrieve(ApiIdentity.Of(name, version))), cancellation)));
         return api;
     }
 }
+
+/// <summary>The use cases the read of a repository's contract goes through, bound together to keep the endpoint's parameters few.</summary>
+internal sealed record RepositoryContractUseCases(RetrieveRepositoryContractUseCase Retrieve, InspectContractUseCase Inspect);

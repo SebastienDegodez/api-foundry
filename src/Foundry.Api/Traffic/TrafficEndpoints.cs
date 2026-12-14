@@ -36,16 +36,16 @@ internal static class TrafficEndpoints
             var teamSpace = caller.Of(context);
             return TrafficCandidatesView.Of(candidates.List(teamSpace), teamSpace);
         });
-        traffic.MapPost("/candidates", (CandidatesRequest? request, HttpContext context, CallerTeamSpace caller, ProposeTrafficExamplesUseCase propose,
-            RetrieveProposalUseCase retrieve) =>
+        traffic.MapPost("/candidates", async (CandidatesRequest? request, HttpContext context, CallerTeamSpace caller, ProposeTrafficExamplesUseCase propose,
+            RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var api = request is { ApiName: { } name, ApiVersion: { } version }
                 ? ApiIdentity.Of(name, version)
                 : throw new MalformedRequestException("apiName and apiVersion are required");
             var asking = ProposalCaller.Of(context, caller);
             var id = Guid.NewGuid().ToString();
-            propose.Handle(new ProposeTrafficExamplesCommand(id, asking.TeamSpace, api));
-            return TypedResults.Created("/api/proposals/" + id, ProposalEndpoints.Review(retrieve, new ProposalId(id), asking));
+            await propose.HandleAsync(new ProposeTrafficExamplesCommand(id, asking.TeamSpace, api), lifetime.ApplicationStopping);
+            return TypedResults.Created("/api/proposals/" + id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
         });
         return api;
     }

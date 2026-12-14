@@ -24,46 +24,46 @@ public sealed class TeamFolderSecretTests
     private readonly InMemoryTeamFolderTexts folder = new();
 
     [Fact]
-    public void ATokenInTheEditedDictionaryIsBlocked()
+    public async Task ATokenInTheEditedDictionaryIsBlocked()
     {
         folder.Dictionary(Team, "pastry-names.csv", "name\nEclair\n");
 
-        Assert.Throws<DeliveryBlockedException>(() => Preview(new Wording("Modifier")).Handle(new PreviewTeamFolderChangeQuery(Team,
-            new DictionaryEdit("pastry-names.csv", "name\nEclair\n" + Token + "\n"), new Reviewer("claire"))));
+        await Assert.ThrowsAsync<DeliveryBlockedException>(() => Preview(new Wording("Modifier")).HandleAsync(new PreviewTeamFolderChangeQuery(Team,
+            new DictionaryEdit("pastry-names.csv", "name\nEclair\n" + Token + "\n"), new Reviewer("claire")), TestContext.Current.CancellationToken).AsTask());
     }
 
     [Fact]
-    public void ATokenInThePullRequestTextIsBlockedAndACleanChangeIsPreviewed()
+    public async Task ATokenInThePullRequestTextIsBlockedAndACleanChangeIsPreviewed()
     {
         folder.Dictionary(Team, "pastry-names.csv", "name\nEclair\n");
         DictionaryEdit edit = new("pastry-names.csv", "name\nEclair\nParis-Brest\n");
 
-        Assert.Throws<DeliveryBlockedException>(
-            () => Preview(new Wording(Token)).Handle(new PreviewTeamFolderChangeQuery(Team, edit, new Reviewer("claire"))));
-        Assert.Equal(".foundry/dictionaries/pastry-names.csv", Preview(new Wording("Modifier"))
-            .Handle(new PreviewTeamFolderChangeQuery(Team, edit, new Reviewer("claire"))).Path);
+        await Assert.ThrowsAsync<DeliveryBlockedException>(
+            () => Preview(new Wording(Token)).HandleAsync(new PreviewTeamFolderChangeQuery(Team, edit, new Reviewer("claire")), TestContext.Current.CancellationToken).AsTask());
+        Assert.Equal(".foundry/dictionaries/pastry-names.csv", (await Preview(new Wording("Modifier"))
+            .HandleAsync(new PreviewTeamFolderChangeQuery(Team, edit, new Reviewer("claire")), TestContext.Current.CancellationToken)).Path);
     }
 
     [Fact]
-    public void ACredentialInTheEditedDictionaryIsFlaggedAndThePreviewCarriesTheFlag()
+    public async Task ACredentialInTheEditedDictionaryIsFlaggedAndThePreviewCarriesTheFlag()
     {
         folder.Dictionary(Team, "test-logins.yaml", Logins);
 
-        var preview = Preview(new Wording("Modifier")).Handle(new PreviewTeamFolderChangeQuery(Team,
-            new DictionaryEdit("test-logins.yaml", Logins + "  - Test1234!\n"), new Reviewer("claire")));
+        var preview = await Preview(new Wording("Modifier")).HandleAsync(new PreviewTeamFolderChangeQuery(Team,
+            new DictionaryEdit("test-logins.yaml", Logins + "  - Test1234!\n"), new Reviewer("claire")), TestContext.Current.CancellationToken);
 
         Assert.Equal([new CheckIssue("SecretSuspected", ".foundry/dictionaries/test-logins.yaml", "password")], preview.Flags);
         Assert.Equal("Modifié dans Foundry par claire\n\nAttention : .foundry/dictionaries/test-logins.yaml (password)", preview.Body);
     }
 
     [Fact]
-    public void EachFlagWarnsTheReviewersOnALineOfItsOwn()
+    public async Task EachFlagWarnsTheReviewersOnALineOfItsOwn()
     {
         folder.Dictionary(Team, "test-logins.yaml", Logins);
 
-        var preview = Preview(new Wording("Modifier")).Handle(new PreviewTeamFolderChangeQuery(Team,
+        var preview = await Preview(new Wording("Modifier")).HandleAsync(new PreviewTeamFolderChangeQuery(Team,
             new DictionaryEdit("test-logins.yaml", "user.password:\n  - Test1234!\nheader.authorization:\n  - Basic dXNlcjpwYXNz\n"),
-            new Reviewer("claire")));
+            new Reviewer("claire")), TestContext.Current.CancellationToken);
 
         Assert.Equal("Modifié dans Foundry par claire\n\n" + string.Join("\n",
             preview.Flags.Select(flag => "Attention : " + flag.Path + " (" + flag.Detail + ")")), preview.Body);
@@ -71,25 +71,25 @@ public sealed class TeamFolderSecretTests
     }
 
     [Fact]
-    public void ACleanChangeCarriesNoFlagAndItsBodyNoWarning()
+    public async Task ACleanChangeCarriesNoFlagAndItsBodyNoWarning()
     {
         folder.Dictionary(Team, "test-logins.yaml", Logins);
 
-        var preview = Preview(new Wording("Modifier")).Handle(new PreviewTeamFolderChangeQuery(Team,
-            new DictionaryEdit("test-logins.yaml", Logins + "  - ${PASSWORD}\n"), new Reviewer("claire")));
+        var preview = await Preview(new Wording("Modifier")).HandleAsync(new PreviewTeamFolderChangeQuery(Team,
+            new DictionaryEdit("test-logins.yaml", Logins + "  - ${PASSWORD}\n"), new Reviewer("claire")), TestContext.Current.CancellationToken);
 
         Assert.Empty(preview.Flags);
         Assert.Equal("Modifié dans Foundry par claire", preview.Body);
     }
 
     [Fact]
-    public void AFlaggedDictionaryChangeStillOpensItsPullRequestWithTheWarning()
+    public async Task AFlaggedDictionaryChangeStillOpensItsPullRequestWithTheWarning()
     {
         folder.Dictionary(Team, "test-logins.yaml", Logins);
         RecordingPullRequestForge forge = new();
 
-        Open(forge).Handle(new OpenTeamFolderPullRequestCommand(Team, new DictionaryEdit("test-logins.yaml", Logins + "  - Test1234!\n"),
-            new Reviewer("claire"), RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main")));
+        await Open(forge).HandleAsync(new OpenTeamFolderPullRequestCommand(Team, new DictionaryEdit("test-logins.yaml", Logins + "  - Test1234!\n"),
+            new Reviewer("claire"), RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main")), TestContext.Current.CancellationToken);
 
         Assert.Single(forge.Opened());
         Assert.Equal("Modifié dans Foundry par claire\n\nAttention : .foundry/dictionaries/test-logins.yaml (password)",
@@ -99,16 +99,16 @@ public sealed class TeamFolderSecretTests
     // Only a dictionary a person writes is relaxed: a value observed in traffic promoted into a dictionary of passwords is
     // still refused, before any pull request is prepared
     [Fact]
-    public void ATrafficValuePromotedIntoAPasswordDictionaryIsStillBlocked()
+    public async Task ATrafficValuePromotedIntoAPasswordDictionaryIsStillBlocked()
     {
         folder.Dictionary(Team, "test-logins.yaml", "user.pwd:\n  - <password>\n");
         RecordingPullRequestForge forge = new();
         DictionaryAddition fromTraffic = new("test-logins.yaml", "hunter2");
 
-        var previewed = Assert.Throws<DeliveryBlockedException>(() => Preview(new Wording("Modifier"))
-            .Handle(new PreviewTeamFolderChangeQuery(Team, fromTraffic, new Reviewer("claire"))));
-        Assert.Throws<DeliveryBlockedException>(() => Open(forge).Handle(new OpenTeamFolderPullRequestCommand(Team, fromTraffic,
-            new Reviewer("claire"), RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main"))));
+        var previewed = await Assert.ThrowsAsync<DeliveryBlockedException>(() => Preview(new Wording("Modifier"))
+            .HandleAsync(new PreviewTeamFolderChangeQuery(Team, fromTraffic, new Reviewer("claire")), TestContext.Current.CancellationToken).AsTask());
+        await Assert.ThrowsAsync<DeliveryBlockedException>(() => Open(forge).HandleAsync(new OpenTeamFolderPullRequestCommand(Team, fromTraffic,
+            new Reviewer("claire"), RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main")), TestContext.Current.CancellationToken).AsTask());
 
         Assert.Equal(["SecretFound"], previewed.Failed()[0].Findings.Select(finding => finding.Reason.Code()));
         Assert.Empty(forge.Opened());

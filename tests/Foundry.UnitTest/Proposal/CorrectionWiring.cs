@@ -60,14 +60,14 @@ internal sealed class CorrectionWiring
             sources);
     }
 
-    public ContractCorrectionPreviewViewModel Preview(string contract) =>
+    public ValueTask<ContractCorrectionPreviewViewModel> Preview(string contract) =>
         new PreviewContractCorrectionUseCase(
             new GovernedCorrections(correct),
             new GovernedCompatibility(new ContractCompatibilities(sources)),
             AdminBindings.DeclaredAndBound(sources),
             new EnglishLanguages(),
             new PlainWording(),
-            new ScriptedDeliveryChecks()).Preview(new PreviewContractCorrectionQuery(PaymentsTeam, contract, new Reviewer("ines")));
+            new ScriptedDeliveryChecks()).PreviewAsync(new PreviewContractCorrectionQuery(PaymentsTeam, contract, new Reviewer("ines")), TestContext.Current.CancellationToken);
 
     public OpenContractCorrectionPullRequestUseCase OpenPullRequest(IContractChangeJournal journal) =>
         new(

@@ -97,46 +97,46 @@ public sealed class ProposedContractsSteps
     }
 
     [Given(@"^son contrat proposé enregistré le " + Date + " à " + Time + "(?:, en attente de relecture)?$")]
-    public void ItsContractIsProposed(string date, string time)
+    public async Task ItsContractIsProposed(string date, string time)
     {
         clock.Set(At(date, time));
-        Propose();
+        await Propose();
     }
 
     [Given(@"^le contrat proposé du flux ([a-z-]+) en attente de relecture$")]
-    public void TheProposedContractOfTheFlow(string flowName)
+    public async Task TheProposedContractOfTheFlow(string flowName)
     {
         var session = RecordedTraffic.Of(flowName);
         operations = session.Operations();
         Receive(flowName, team.Value, session);
-        Propose();
+        await Propose();
     }
 
     [When(@"^Inès ouvre son espace d'équipe le " + AnyDate + ", après un redéploiement de Foundry$")]
     public void InesOpensHerTeamSpaceAfterARedeployment() => foundry = Start();
 
     [When(@"^Inès relit le contrat proposé de ([a-z-]+) dans son espace d'équipe le " + AnyDate + "$")]
-    public void InesReadsTheProposedContract(string flowName) =>
-        reread = foundry.Retrieve.Handle(new RetrieveProposedContractQuery(team, ProposedId(flowName)));
+    public async Task InesReadsTheProposedContract(string flowName) =>
+        reread = await foundry.Retrieve.HandleAsync(new RetrieveProposedContractQuery(team, ProposedId(flowName)), TestContext.Current.CancellationToken);
 
     [When(@"^Inès l'accepte le " + Date + " à " + Time + "$")]
-    public void InesAccepts(string date, string time)
+    public async Task InesAccepts(string date, string time)
     {
         clock.Set(At(date, time));
-        foundry.Accept.Handle(new AcceptProposedContractCommand(team, new ProposedContractId(ProposedId(flow!)), Ines));
+        await foundry.Accept.HandleAsync(new AcceptProposedContractCommand(team, new ProposedContractId(ProposedId(flow!)), Ines), TestContext.Current.CancellationToken);
     }
 
     [When(@"^Inès le rejette le " + Date + " à " + Time + "$")]
-    public void InesRejects(string date, string time)
+    public async Task InesRejects(string date, string time)
     {
         clock.Set(At(date, time));
-        foundry.Reject.Handle(new RejectProposedContractCommand(team, new ProposedContractId(ProposedId(flow!)), Ines, DecisionReason.None()));
+        await foundry.Reject.HandleAsync(new RejectProposedContractCommand(team, new ProposedContractId(ProposedId(flow!)), Ines, DecisionReason.None()), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^le contrat proposé de ([a-z-]+) est listé avec ses (\d+) opérations et « ([^»]+) »$")]
-    public void TheProposedContractIsListed(string flowName, int count, string label)
+    public async Task TheProposedContractIsListed(string flowName, int count, string label)
     {
-        var listed = Listed(flowName);
+        var listed = await Listed(flowName);
         Assert.True(listed is not null, "the team space lists no proposed contract of " + flowName);
         Assert.Equal(flowName, listed.Flow);
         Assert.Equal(count, listed.Operations);
@@ -144,9 +144,9 @@ public sealed class ProposedContractsSteps
     }
 
     [Then(@"^Inès peut le relire en entier$")]
-    public void InesCanReadItWhole()
+    public async Task InesCanReadItWhole()
     {
-        var whole = foundry.Retrieve.Handle(new RetrieveProposedContractQuery(team, ProposedId(flow!)));
+        var whole = await foundry.Retrieve.HandleAsync(new RetrieveProposedContractQuery(team, ProposedId(flow!)), TestContext.Current.CancellationToken);
         Assert.Equal(flow, whole.Flow);
         Assert.Equal(clockAtProposal, whole.ProposedAt);
         Assert.Equal(Decision.Pending, whole.State);
@@ -179,14 +179,14 @@ public sealed class ProposedContractsSteps
     }
 
     [Then(@"^l'espace d'équipe montre « ([^»]+) » sur la proposition de ([a-z-]+)$")]
-    public void TheTeamSpaceShows(string label, string flowName) =>
-        Assert.Equal(label, Listed(flowName) is { } listed ? Label(listed) : "(no proposed contract of " + flowName + " listed)");
+    public async Task TheTeamSpaceShows(string label, string flowName) =>
+        Assert.Equal(label, await Listed(flowName) is { } listed ? Label(listed) : "(no proposed contract of " + flowName + " listed)");
 
     [Then(@"^le journal des décisions de ([a-z-]+) garde (l'acceptation|le rejet) d'Inès du " + Date + " à " + Time + " sur la proposition de ([a-z-]+)$")]
-    public void TheDecisionJournalKeeps(string teamSpace, string decision, string date, string time, string flowName)
+    public async Task TheDecisionJournalKeeps(string teamSpace, string decision, string date, string time, string flowName)
     {
         Assert.Equal(team, new TeamSpaceId(teamSpace));
-        var entry = Assert.Single(new ListDecisionsUseCase(journal, proposals).Handle(ListDecisionsQuery.On(team, new ProposalId(ProposedId(flowName)))).Entries);
+        var entry = Assert.Single((await new ListDecisionsUseCase(journal, proposals).HandleAsync(ListDecisionsQuery.On(team, new ProposalId(ProposedId(flowName))), TestContext.Current.CancellationToken)).Entries);
         Assert.Equal(Verdicts[decision], entry.Decision);
         Assert.Equal(Ines, entry.Reviewer);
         Assert.Equal(At(date, time), entry.DecidedAt);
@@ -217,10 +217,10 @@ public sealed class ProposedContractsSteps
     /// The contract of the flow proposed by the preview, kept: the preview names it by the digest of its document, which is its
     /// id (the brief's ProposedContractId).
     /// </summary>
-    private void Propose()
+    private async Task Propose()
     {
         clockAtProposal = clock.Now();
-        preview = foundry.Preview.Preview(new PreviewTrafficContractQuery(team, flow!));
+        preview = await foundry.Preview.PreviewAsync(new PreviewTrafficContractQuery(team, flow!), TestContext.Current.CancellationToken);
         Assert.Equal(operations.Count, preview.Contract.Operations.Count);
         Assert.True(preview.Checks.Deliverable, "the checks of E1.10 block the proposed contract: " + preview.Checks);
     }
@@ -233,10 +233,10 @@ public sealed class ProposedContractsSteps
     }
 
     /// <summary>The proposed contract of that id as the team space lists it, if it does.</summary>
-    private ProposedContractSummary? Listed(string flowName)
+    private async Task<ProposedContractSummary?> Listed(string flowName)
     {
         var id = ProposedId(flowName);
-        return foundry.List.Handle(new ListProposedContractsQuery(team)).Contracts.SingleOrDefault(contract => contract.Id == id);
+        return (await foundry.List.HandleAsync(new ListProposedContractsQuery(team), TestContext.Current.CancellationToken)).Contracts.SingleOrDefault(contract => contract.Id == id);
     }
 
     /// <summary>The state of a proposed contract as the team space shows it.</summary>

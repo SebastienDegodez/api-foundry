@@ -45,9 +45,10 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure) : IC
             Proposals.Seed(host.Services, proposal, Proposals.TeamSpace);
         }
 
-        Proposals.AcceptBoth(host.Services, "parity-approval");
-        Proposals.AcceptBoth(host.Services, "parity-archive");
-        host.Services.GetRequiredService<ApproveProposalUseCase>().Handle(new ApproveProposalCommand(new ProposalId("parity-archive"), new TeamSpaceId(Proposals.TeamSpace)));
+        await Proposals.AcceptBoth(host.Services, "parity-approval");
+        await Proposals.AcceptBoth(host.Services, "parity-archive");
+        await host.Services.GetRequiredService<ApproveProposalUseCase>().HandleAsync(new ApproveProposalCommand(new ProposalId("parity-archive"), new TeamSpaceId(Proposals.TeamSpace)),
+            TestContext.Current.CancellationToken);
 
         // The traffic the examples of the traffic routes read: one flow without contract.
         host.Export(Proposals.TeamSpace, "parity-orders", TrafficCall.Get("/orders/42", ParityOrder), TrafficCall.Get("/orders/43", ParityOrder));

@@ -22,7 +22,6 @@ public sealed class AiGapFillingTests
     private readonly InMemoryAiUsageJournal journal = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
-    private int generations;
 
     public AiGapFillingTests()
     {
@@ -33,16 +32,6 @@ public sealed class AiGapFillingTests
         simulated.Proposes("motif", "\"Pare-brise brisé\"");
         var contract = ClaimsAiContracts.Claims(null);
         contractReader.Prepare(ClaimsAiContracts.Document(contract).Name, contract);
-    }
-
-    private void Generate(IAiEngineGateway engine, IAiOutputsGateway outputs)
-    {
-        generations++;
-        new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
-            .WithAi(aiChoices, engine, journal)
-            .WithOutputs(outputs)
-            .Build()
-            .Handle(new GenerateExamplesCommand("ai-model-" + generations, Space, ClaimsAiContracts.Document(ClaimsAiContracts.Claims(null))));
     }
 
     /// <summary>An engine that answers with the model it really used.</summary>

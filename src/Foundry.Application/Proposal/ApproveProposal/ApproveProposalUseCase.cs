@@ -10,11 +10,11 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class ApproveProposalUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, IDeliverySources deliveries)
 {
-    public void Handle(ApproveProposalCommand command)
+    public async Task HandleAsync(ApproveProposalCommand command, CancellationToken cancellationToken)
     {
-        var proposal = proposals.Find(command.ProposalId, command.TeamSpaceId)
+        var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken)
             ?? throw new ProposalNotFoundException(command.ProposalId);
         DeliveryGate.Approve(proposal, deliveries.Filter, deliveries.Writer(command.TeamSpaceId), deliveries.Checks);
-        unitOfWork.Commit(proposal);
+        await unitOfWork.CommitAsync(proposal, cancellationToken);
     }
 }

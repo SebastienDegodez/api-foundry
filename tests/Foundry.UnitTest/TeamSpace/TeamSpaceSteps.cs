@@ -92,11 +92,11 @@ public sealed class TeamSpaceSteps
     public void TheSeedInTheConfiguration(string seed, string teamSpace) => teamFolder.Configure(new TeamSpaceId(teamSpace), seed);
 
     [When(@"^Karim génère deux fois les exemples d'API Pastry 2.0 dans « ([^»]+) »$")]
-    public void KarimGeneratesTwice(string teamSpace)
+    public async Task KarimGeneratesTwice(string teamSpace)
     {
         generatingSpace = new TeamSpaceId(teamSpace);
-        firstFiles = GeneratedFiles("generation-1");
-        secondFiles = GeneratedFiles("generation-2");
+        firstFiles = await GeneratedFiles("generation-1");
+        secondFiles = await GeneratedFiles("generation-2");
     }
 
     [Then(@"les deux jeux de fichiers sont identiques octet pour octet")]
@@ -121,12 +121,12 @@ public sealed class TeamSpaceSteps
     public void AConfigurationWithoutSeed(string teamSpace) => teamFolder.ConfigureWithoutSeed(new TeamSpaceId(teamSpace));
 
     [When(@"^Karim génère les exemples d'API Pastry 2.0 dans « ([^»]+) »$")]
-    public void KarimGenerates(string teamSpace)
+    public async Task KarimGenerates(string teamSpace)
     {
         generatingSpace = new TeamSpaceId(teamSpace);
         try
         {
-            Generate("generation-refused");
+            await Generate("generation-refused");
         }
         catch (SeedMissingException refusal)
         {
@@ -135,10 +135,10 @@ public sealed class TeamSpaceSteps
     }
 
     [Then(@"la génération est refusée")]
-    public void TheGenerationIsRefused()
+    public async Task TheGenerationIsRefused()
     {
         Assert.IsType<SeedMissingException>(generationRefusal);
-        Assert.Throws<ProposalNotFoundException>(() => retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId("generation-refused"), generatingSpace!)));
+        await Assert.ThrowsAsync<ProposalNotFoundException>(() => retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId("generation-refused"), generatingSpace!), TestContext.Current.CancellationToken));
     }
 
     [Then(@"^le refus nomme le fichier « ([^»]+) » et la clé manquante « ([^»]+) »$")]
@@ -149,16 +149,16 @@ public sealed class TeamSpaceSteps
         Assert.Equal(key, refusal.Key);
     }
 
-    private List<string> GeneratedFiles(string proposalId)
+    private async Task<List<string>> GeneratedFiles(string proposalId)
     {
-        Generate(proposalId);
-        return [.. retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(proposalId), generatingSpace!)).Files.Select(file => file.Path + "\n" + file.Content)];
+        await Generate(proposalId);
+        return [.. (await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposalId), generatingSpace!), TestContext.Current.CancellationToken)).Files.Select(file => file.Path + "\n" + file.Content)];
     }
 
-    private void Generate(string proposalId)
+    private async Task Generate(string proposalId)
     {
         var contract = ContractMother.Document(Pastry);
         contractReader.Prepare(contract.Name, ContractMother.RestContract(Pastry, [.. PastryOperations.Select(ContractMother.Operation)]));
-        generateExamples.Handle(new GenerateExamplesCommand(proposalId, generatingSpace!, contract));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(proposalId, generatingSpace!, contract), TestContext.Current.CancellationToken);
     }
 }

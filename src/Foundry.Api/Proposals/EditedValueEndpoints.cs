@@ -17,11 +17,12 @@ internal static class EditedValueEndpoints
 {
     public static RouteGroupBuilder MapEditedValueValidation(this RouteGroupBuilder api)
     {
-        api.MapPost("/proposals/{id}/items/validation", (string id, EditedValueInput? edited, HttpContext context, CallerTeamSpace caller, ValidateEditedValueUseCase validate) =>
+        api.MapPost("/proposals/{id}/items/validation", async (string id, EditedValueInput? edited, HttpContext context, CallerTeamSpace caller, ValidateEditedValueUseCase validate,
+            CancellationToken cancellation) =>
             edited is { Operation: { } operation, ItemName: { } itemName, Path: { } path } && Given(operation) && Given(itemName) && Given(path)
                 ? Results.Ok(ConformanceView.Of(
-                    validate.Handle(new ValidateEditedValueQuery(new ProposalId(id), caller.Of(context),
-                        new ReviewItemKey(new OperationKey(operation), new ItemName(itemName)), new ValueEdit(path, edited.Value!))),
+                    await validate.HandleAsync(new ValidateEditedValueQuery(new ProposalId(id), caller.Of(context),
+                        new ReviewItemKey(new OperationKey(operation), new ItemName(itemName)), new ValueEdit(path, edited.Value!)), cancellation),
                     RequestLanguage.Of(context.Request)))
                 : Results.BadRequest());
         return api;

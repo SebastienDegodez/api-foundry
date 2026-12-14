@@ -94,13 +94,13 @@ public sealed class AiOutputReuseSteps : ITeamSkillFilesGateway
         ];
 
     [Given(@"Lina a généré les exemples de la Claims API 0.9")]
-    public void LinaGenerated() => Generate(AiRegeneration.NotRequested);
+    public async Task LinaGenerated() => await Generate(AiRegeneration.NotRequested);
 
     [When(@"Lina génère à nouveau sans demander l'IA")]
-    public void LinaGeneratesAgainWithoutAskingTheAi() => Generate(AiRegeneration.NotRequested);
+    public async Task LinaGeneratesAgainWithoutAskingTheAi() => await Generate(AiRegeneration.NotRequested);
 
     [When(@"Lina génère à nouveau en demandant l'IA")]
-    public void LinaGeneratesAgainAskingTheAi() => Generate(AiRegeneration.Requested);
+    public async Task LinaGeneratesAgainAskingTheAi() => await Generate(AiRegeneration.Requested);
 
     [Then(@"^la valeur « ([^»]+) » de « ([^»]+) » vaut (.+)$")]
     public void TheExampleSendsTheValue(string field, string operation, string value) =>
@@ -151,12 +151,12 @@ public sealed class AiOutputReuseSteps : ITeamSkillFilesGateway
         contractReader.Prepare(ClaimsAiContracts.Document(contract).Name, contract);
     }
 
-    private void Generate(AiRegeneration regeneration)
+    private async Task Generate(AiRegeneration regeneration)
     {
         generations++;
         var proposal = "ai-output-reuse-" + generations.ToString(CultureInfo.InvariantCulture);
-        generateExamples.Handle(new GenerateExamplesCommand(proposal, teamSpace!, ClaimsAiContracts.Document(contract!), [], regeneration));
-        review = retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(proposal), teamSpace!));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(proposal, teamSpace!, ClaimsAiContracts.Document(contract!), [], regeneration), TestContext.Current.CancellationToken);
+        review = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposal), teamSpace!), TestContext.Current.CancellationToken);
     }
 
     private ValueProvenance Value(OperationKey operation, string field)

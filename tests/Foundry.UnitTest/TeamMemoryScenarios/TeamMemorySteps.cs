@@ -118,13 +118,13 @@ public sealed class TeamMemorySteps
     }
 
     [When(@"^Claire promeut « ([^»]+) » de « ([^»]+) » et ouvre la PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
-    public void ClairePromotesAndOpens(string value, string field, string branch, string repository) =>
-        Attempt(() => openPullRequest.Handle(new OpenTeamFolderPullRequestCommand(ClaireTeam, new MemoryPromotion(field, value),
-            Claire, RepositoryBranch.Of(Forge.GitHub, repository, branch))));
+    public async Task ClairePromotesAndOpens(string value, string field, string branch, string repository) =>
+        await AttemptAsync(() => openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(ClaireTeam, new MemoryPromotion(field, value),
+            Claire, RepositoryBranch.Of(Forge.GitHub, repository, branch)), TestContext.Current.CancellationToken));
 
     [When(@"^Claire promeut « ([^»]+) » de « ([^»]+) » et prévisualise la PR$")]
-    public void ClairePromotesAndPreviews(string value, string field) =>
-        preview = Attempt(() => previewChange.Handle(new PreviewTeamFolderChangeQuery(ClaireTeam, new MemoryPromotion(field, value), Claire)));
+    public async Task ClairePromotesAndPreviews(string value, string field) =>
+        preview = await AttemptAsync(() => previewChange.HandleAsync(new PreviewTeamFolderChangeQuery(ClaireTeam, new MemoryPromotion(field, value), Claire), TestContext.Current.CancellationToken));
 
     [When(@"^Claire rejette « ([^»]+) » de « ([^»]+) »$")]
     public Task ClaireDiscards(string value, string field) =>
@@ -134,10 +134,10 @@ public sealed class TeamMemorySteps
     public Task ClaireCorrectsAgain(string field, string value) => Correct(field, value);
 
     [When(@"^Claire génère les exemples de l'API Customers$")]
-    public void ClaireGeneratesTheExamplesOfApiCustomers()
+    public async Task ClaireGeneratesTheExamplesOfApiCustomers()
     {
-        generateExamples.Handle(new GenerateExamplesCommand("memory-1", ClaireTeam, CustomerContracts.Document(CustomerContracts.Customers())));
-        review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(new ProposalId("memory-1"), ClaireTeam));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand("memory-1", ClaireTeam, CustomerContracts.Document(CustomerContracts.Customers())), TestContext.Current.CancellationToken);
+        review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId("memory-1"), ClaireTeam), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^la valeur « ([^»]+) » de « ([^»]+) » est proposée à la promotion avec (\d+) confirmations$")]
@@ -199,17 +199,17 @@ public sealed class TeamMemorySteps
     }
 
     [Then(@"^la promotion de « ([^»]+) » de « ([^»]+) » est refusée sans qu'aucune PR ne soit préparée$")]
-    public void ThePromotionIsRefused(string value, string field) => RefusedPromotion(ClaireTeam, field, value);
+    public async Task ThePromotionIsRefused(string value, string field) => await RefusedPromotion(ClaireTeam, field, value);
 
     [Then(@"^la promotion de « ([^»]+) » de « ([^»]+) » par « ([^»]+) » est refusée sans qu'aucune PR ne soit préparée$")]
-    public void ThePromotionByAnotherTeamIsRefused(string value, string field, string teamSpace) =>
-        RefusedPromotion(new TeamSpaceId(teamSpace), field, value);
+    public async Task ThePromotionByAnotherTeamIsRefused(string value, string field, string teamSpace) =>
+        await RefusedPromotion(new TeamSpaceId(teamSpace), field, value);
 
-    private void RefusedPromotion(TeamSpaceId teamSpaceId, string field, string value)
+    private async Task RefusedPromotion(TeamSpaceId teamSpaceId, string field, string value)
     {
-        Attempt(() => previewChange.Handle(new PreviewTeamFolderChangeQuery(teamSpaceId, new MemoryPromotion(field, value), Claire)));
-        Attempt(() => openPullRequest.Handle(new OpenTeamFolderPullRequestCommand(teamSpaceId, new MemoryPromotion(field, value),
-            Claire, RepositoryBranch.Of(Forge.GitHub, repositories[teamSpaceId], "main"))));
+        await AttemptAsync(() => previewChange.HandleAsync(new PreviewTeamFolderChangeQuery(teamSpaceId, new MemoryPromotion(field, value), Claire), TestContext.Current.CancellationToken));
+        await AttemptAsync(() => openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(teamSpaceId, new MemoryPromotion(field, value),
+            Claire, RepositoryBranch.Of(Forge.GitHub, repositories[teamSpaceId], "main")), TestContext.Current.CancellationToken));
         Assert.True(refusals.Count == 2, string.Join(", ", refusals));
         Assert.All(refusals, refusal => Assert.IsType<LearnedValueNotFoundException>(refusal));
         Assert.Empty(forge.Opened());
@@ -231,6 +231,20 @@ public sealed class TeamMemorySteps
         try
         {
             return action();
+        }
+        catch (Exception refusal) when (refusal is not Xunit.Sdk.XunitException)
+        {
+            refusals.Add(refusal);
+            return null;
+        }
+    }
+
+    private async Task<T?> AttemptAsync<T>(Func<ValueTask<T>> action)
+        where T : class
+    {
+        try
+        {
+            return await action();
         }
         catch (Exception refusal) when (refusal is not Xunit.Sdk.XunitException)
         {

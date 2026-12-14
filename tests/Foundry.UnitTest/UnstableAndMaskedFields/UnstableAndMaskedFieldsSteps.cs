@@ -128,10 +128,10 @@ public sealed partial class UnstableAndMaskedFieldsSteps
     }
 
     [When(@"^Claire demande les exemples de Payments API 1\.0 depuis le trafic$")]
-    public void ClaireAsksForTheExamplesFromTraffic()
+    public async Task ClaireAsksForTheExamplesFromTraffic()
     {
-        proposeTrafficExamples.Handle(new ProposeTrafficExamplesCommand(ProposalName, PaymentsTeam, PaymentsApi));
-        proposal = retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(ProposalName), PaymentsTeam));
+        await proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand(ProposalName, PaymentsTeam, PaymentsApi), TestContext.Current.CancellationToken);
+        proposal = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(ProposalName), PaymentsTeam), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^l'exemple proposé de « ([^»]+) » répond :$")]

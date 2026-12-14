@@ -98,7 +98,7 @@ public sealed class DeliveryPreviewSteps
     }
 
     [When(@"Claire ouvre la prévisualisation")]
-    public void ClaireOpensThePreview() => preview = previewDelivery.Handle(new PreviewDeliveryQuery(Proposal, Payments));
+    public async Task ClaireOpensThePreview() => preview = await previewDelivery.HandleAsync(new PreviewDeliveryQuery(Proposal, Payments), TestContext.Current.CancellationToken);
 
     [Then(@"^elle voit le fichier « ([^»]+) » avec (\d+) lignes ajoutées et (\d+) ligne retirée$")]
     public void SheSeesTheFile(string path, int added, int removed)
@@ -130,7 +130,7 @@ public sealed class DeliveryPreviewSteps
 
     // S2_Claire est bloquée quand un fichier APIExamples contient une propriété inconnue
     [Given(@"^une proposition relue dont le fichier APIExamples « ([^»]+) » contient la propriété inconnue « ([^»]+) » à sa racine$")]
-    public void AReviewedProposalWithAnUnknownProperty(string path, string property)
+    public async Task AReviewedProposalWithAnUnknownProperty(string path, string property)
     {
         var content = "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\n" + property
             + ": relu par Claire\nmetadata:\n  name: API Pastry\n  version: \"2.0\"\noperations: {}\n";
@@ -138,15 +138,15 @@ public sealed class DeliveryPreviewSteps
         checks.Finds(DeliveryCheck.ApiExamplesValid, new CheckFinding(FindingReason.UnknownProperty, path, property));
         drafts = [new ReviewItemDraft(new OperationKey("GET /pastry"), "nominal", "nominal")];
         Submit(path, content);
-        AcceptEveryItem();
+        await AcceptEveryItem();
     }
 
     [When(@"Claire tente de livrer")]
-    public void ClaireTriesToDeliver()
+    public async Task ClaireTriesToDeliver()
     {
         try
         {
-            approveProposal.Handle(new ApproveProposalCommand(Proposal, Payments));
+            await approveProposal.HandleAsync(new ApproveProposalCommand(Proposal, Payments), TestContext.Current.CancellationToken);
         }
         catch (DeliveryBlockedException blocked)
         {
@@ -167,11 +167,11 @@ public sealed class DeliveryPreviewSteps
     }
 
     [Then("la livraison est bloquée")]
-    public void TheDeliveryIsBlocked()
+    public async Task TheDeliveryIsBlocked()
     {
         Assert.False(checkDelivery.Handle(new CheckDeliveryQuery(Proposal.Value, Payments)).Deliverable);
-        Assert.False(retrieveProposal.Handle(new RetrieveProposalQuery(Proposal, Payments)).Approved);
-        Assert.Throws<ArchiveUnavailableException>(() => downloadArchive.Handle(new DownloadExamplesArchiveQuery(Proposal, Payments)));
+        Assert.False((await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken)).Approved);
+        await Assert.ThrowsAsync<ArchiveUnavailableException>(() => downloadArchive.HandleAsync(new DownloadExamplesArchiveQuery(Proposal, Payments), TestContext.Current.CancellationToken).AsTask());
         Assert.Empty(packed);
     }
 
@@ -222,13 +222,13 @@ public sealed class DeliveryPreviewSteps
 
     // S4_Claire quitte la prévisualisation sans valider et rien n'est produit
     [Given(@"^une prévisualisation ouverte sur une proposition relue de « ([^»]+) »$")]
-    public void APreviewOpenOnAReviewedProposal(string api)
+    public async Task APreviewOpenOnAReviewedProposal(string api)
     {
         drafts = [new ReviewItemDraft(new OperationKey("GET /pastry"), "nominal", "nominal")];
         Submit(ExamplesFile, "kind: APIExamples\nmetadata:\n  name: " + api + "\n");
-        AcceptEveryItem();
+        await AcceptEveryItem();
         commitsBeforePreview = committed.Count;
-        preview = previewDelivery.Handle(new PreviewDeliveryQuery(Proposal, Payments));
+        preview = await previewDelivery.HandleAsync(new PreviewDeliveryQuery(Proposal, Payments), TestContext.Current.CancellationToken);
     }
 
     [When(@"Claire quitte sans valider")]
@@ -238,13 +238,13 @@ public sealed class DeliveryPreviewSteps
     }
 
     [Then("aucun fichier, aucune branche ni aucune archive n'est produit")]
-    public void NothingIsProduced()
+    public async Task NothingIsProduced()
     {
         Assert.NotNull(preview);
         Assert.Equal([ExamplesFile], preview.Files.Select(file => file.Path));
         Assert.Equal(commitsBeforePreview, committed.Count);
-        Assert.False(retrieveProposal.Handle(new RetrieveProposalQuery(Proposal, Payments)).Approved);
-        Assert.Throws<ArchiveUnavailableException>(() => downloadArchive.Handle(new DownloadExamplesArchiveQuery(Proposal, Payments)));
+        Assert.False((await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken)).Approved);
+        await Assert.ThrowsAsync<ArchiveUnavailableException>(() => downloadArchive.HandleAsync(new DownloadExamplesArchiveQuery(Proposal, Payments), TestContext.Current.CancellationToken).AsTask());
         Assert.Empty(packed);
     }
 
@@ -252,12 +252,12 @@ public sealed class DeliveryPreviewSteps
         submitProposal.Handle(new SubmitProposalCommand(Proposal.Value, Payments, "API Pastry", "2.0", "api-pastry-2.0",
             [new SubmittedFile(path, content)], [.. drafts], [], [], [], PastryContract));
 
-    private void AcceptEveryItem()
+    private async Task AcceptEveryItem()
     {
         foreach (var draft in drafts)
         {
-            acceptItem.Handle(new AcceptItemCommand(Proposal, Payments, new ReviewItemKey(draft.Operation, new ItemName(draft.ItemName)),
-                new Reviewer("Claire")));
+            await acceptItem.HandleAsync(new AcceptItemCommand(Proposal, Payments, new ReviewItemKey(draft.Operation, new ItemName(draft.ItemName)),
+                new Reviewer("Claire")), TestContext.Current.CancellationToken);
         }
     }
 
@@ -274,6 +274,12 @@ public sealed class DeliveryPreviewSteps
         {
             committed.Add("committed");
             proposals.Save(proposal);
+        }
+
+        public ValueTask CommitAsync(Foundry.Domain.Proposal.Proposal proposal, CancellationToken cancellationToken)
+        {
+            Commit(proposal);
+            return ValueTask.CompletedTask;
         }
     }
 

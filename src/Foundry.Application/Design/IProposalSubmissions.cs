@@ -10,4 +10,7 @@ namespace Foundry.Application.Design;
 public interface IProposalSubmissions
 {
     void Submit(SubmitProposalCommand command);
+
+    /// <summary>The asynchronous form of <see cref="Submit"/>, for the generation use cases once they run asynchronously.</summary>
+    Task SubmitAsync(SubmitProposalCommand command, CancellationToken cancellationToken);
 }

@@ -10,6 +10,9 @@ namespace Foundry.Application.Design;
 public interface ITeamSkills
 {
     AiSkills Of(TeamSpaceId teamSpaceId);
+
+    /// <summary>The async twin of <see cref="Of"/>: the same skills, read without blocking.</summary>
+    ValueTask<AiSkills> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }
 
 /// <summary>The skills sent to the AI and the skill files refused, as Test design reads them (E4.1).</summary>

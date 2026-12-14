@@ -70,24 +70,24 @@ public sealed class ReviewDecisionsSteps
     public void TheClockOfTheReviewReads(string time, string date) => clock.Set(Instant(date, time));
 
     [When(@"^Claire accepte « ([^»]+) » dans la revue$")]
-    public void ClaireAccepts(string example)
+    public async Task ClaireAccepts(string example)
     {
         Submitted();
-        acceptItem.Handle(new AcceptItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire")));
+        await acceptItem.HandleAsync(new AcceptItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire")), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^« ([^»]+) » est accepté par (\w+) à (\d{2}:\d{2}) le (\d{4}-\d{2}-\d{2})$")]
-    public void IsAcceptedBy(string example, string reviewer, string time, string date)
+    public async Task IsAcceptedBy(string example, string reviewer, string time, string date)
     {
-        Assert.Equal(Decision.Accepted, Item(example).Decision);
-        var entry = LatestEntry(example);
+        Assert.Equal(Decision.Accepted, (await Item(example)).Decision);
+        var entry = await LatestEntry(example);
         Assert.Equal(VerdictKind.Accepted, entry.Decision);
         Assert.Equal(new Reviewer(reviewer), entry.Reviewer);
         Assert.Equal(Instant(date, time), entry.DecidedAt);
     }
 
     [Then(@"^« ([^»]+) » reste en attente$")]
-    public void StaysPending(string example) => Assert.Equal(Decision.Pending, Item(example).Decision);
+    public async Task StaysPending(string example) => Assert.Equal(Decision.Pending, (await Item(example)).Decision);
 
     // S2_Claire corrige le prix de « Price at minimum » de 0.01 à 0.10
     [Given(@"^« ([^»]+) » propose « ([^»]+) » à « ([^»]+) »$")]
@@ -109,16 +109,16 @@ public sealed class ReviewDecisionsSteps
     }
 
     [Then(@"^« ([^»]+) » propose « ([^»]+) » à « ([^»]+) », corrigé par la relectrice$")]
-    public void ProposesTheCorrectedValue(string example, string path, string value)
+    public async Task ProposesTheCorrectedValue(string example, string path, string value)
     {
-        Assert.Equal(new ValueProvenance(path, value, ReviewerOrigin), Item(example).Values.FirstOrDefault(traced => traced.Path == path));
-        Assert.Contains(LineExamples.Line(Key(example), path, value), PlainText.Lines(Retrieve().Files[0].Content));
+        Assert.Equal(new ValueProvenance(path, value, ReviewerOrigin), (await Item(example)).Values.FirstOrDefault(traced => traced.Path == path));
+        Assert.Contains(LineExamples.Line(Key(example), path, value), PlainText.Lines((await Retrieve()).Files[0].Content));
     }
 
     [Then(@"^le journal de la revue garde la correction de (\w+) sur « ([^»]+) » : « ([^»]+) »$")]
-    public void TheJournalKeepsTheCorrection(string reviewer, string example, string reason)
+    public async Task TheJournalKeepsTheCorrection(string reviewer, string example, string reason)
     {
-        var entry = LatestEntry(example);
+        var entry = await LatestEntry(example);
         Assert.Equal(VerdictKind.Corrected, entry.Decision);
         Assert.Equal(new Reviewer(reviewer), entry.Reviewer);
         Assert.Equal(new DecisionReason(reason), entry.Reason);
@@ -133,49 +133,49 @@ public sealed class ReviewDecisionsSteps
     }
 
     [When(@"^Claire rejette « ([^»]+) » dans la revue avec le motif « ([^»]+) »$")]
-    public void ClaireRejects(string example, string reason)
+    public async Task ClaireRejects(string example, string reason)
     {
         Submitted();
-        rejectItem.Handle(new RejectItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire"), new DecisionReason(reason)));
+        await rejectItem.HandleAsync(new RejectItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire"), new DecisionReason(reason)), TestContext.Current.CancellationToken);
     }
 
     [When(@"^Claire approuve la revue$")]
-    public void ClaireApproves() => approveProposal.Handle(new ApproveProposalCommand(Pastry, Payments));
+    public async Task ClaireApproves() => await approveProposal.HandleAsync(new ApproveProposalCommand(Pastry, Payments), TestContext.Current.CancellationToken);
 
     [Then(@"^l'archive livrée porte « ([^»]+) » avec « ([^»]+) » à « ([^»]+) » et pas « ([^»]+) »$")]
-    public void TheDeliveredArchiveHolds(string kept, string path, string value, string rejected)
+    public async Task TheDeliveredArchiveHolds(string kept, string path, string value, string rejected)
     {
         var delivered = PlainText.Lines(Encoding.UTF8.GetString(
-            downloadArchive.Handle(new DownloadExamplesArchiveQuery(Pastry, Payments)).Content.Span));
+            (await downloadArchive.HandleAsync(new DownloadExamplesArchiveQuery(Pastry, Payments), TestContext.Current.CancellationToken)).Content.Span));
         Assert.Equal([LineExamples.Line(Key(kept), path, value)], delivered);
         Assert.DoesNotContain(delivered, line => line.Contains(rejected, StringComparison.Ordinal));
     }
 
     [Then(@"^le journal de la revue garde le rejet de (\w+) sur « ([^»]+) » avec le motif « ([^»]+) »$")]
-    public void TheJournalKeepsTheRejection(string reviewer, string example, string reason)
+    public async Task TheJournalKeepsTheRejection(string reviewer, string example, string reason)
     {
-        var entry = LatestEntry(example);
+        var entry = await LatestEntry(example);
         Assert.Equal(VerdictKind.Rejected, entry.Decision);
         Assert.Equal(new Reviewer(reviewer), entry.Reviewer);
         Assert.Equal(new DecisionReason(reason), entry.Reason);
-        Assert.Equal(Decision.Rejected, Item(example).Decision);
+        Assert.Equal(Decision.Rejected, (await Item(example)).Decision);
     }
 
     // S4_Une valeur que l'exemple ne porte pas ne se corrige pas
     [Then(@"^la correction est refusée : « ([^»]+) » ne porte pas « ([^»]+) »$")]
-    public void TheCorrectionIsRefused(string example, string path)
+    public async Task TheCorrectionIsRefused(string example, string path)
     {
         var refused = Assert.IsType<CorrectedValueNotTracedException>(refusal);
         Assert.Equal(path, refused.Path);
-        Assert.DoesNotContain(Item(example).Values, value => value.Origin() == ReviewerOrigin);
+        Assert.DoesNotContain((await Item(example)).Values, value => value.Origin() == ReviewerOrigin);
     }
 
     [Then(@"^le journal de la revue ne garde aucune décision$")]
-    public void TheJournalKeepsNoDecision() => Assert.Empty(listDecisions.Handle(ListDecisionsQuery.On(Payments, Pastry)).Entries);
+    public async Task TheJournalKeepsNoDecision() => Assert.Empty((await listDecisions.HandleAsync(ListDecisionsQuery.On(Payments, Pastry), TestContext.Current.CancellationToken)).Entries);
 
     // S5_Un exemple accepté puis corrigé attend de nouveau une décision
     [Given(@"^Claire a accepté « ([^»]+) »$")]
-    public void ClaireAccepted(string example) => ClaireAccepts(example);
+    public async Task ClaireAccepted(string example) => await ClaireAccepts(example);
 
     private Task Correct(string path, string example, string value) =>
         correctItem.HandleAsync(new CorrectItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire"), new Correction(path, value)),
@@ -199,13 +199,13 @@ public sealed class ReviewDecisionsSteps
                 "boundary-values", null, [.. example.Values], []))]));
     }
 
-    private ProposalReviewViewModel Retrieve() => retrieveProposal.Handle(new RetrieveProposalQuery(Pastry, Payments));
+    private async Task<ProposalReviewViewModel> Retrieve() => await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Pastry, Payments), TestContext.Current.CancellationToken);
 
-    private ProposalReviewViewModel.Item Item(string example) => Retrieve().Items.First(item => item.Key == Key(example));
+    private async Task<ProposalReviewViewModel.Item> Item(string example) => (await Retrieve()).Items.First(item => item.Key == Key(example));
 
-    private DecisionEntry LatestEntry(string example)
+    private async Task<DecisionEntry> LatestEntry(string example)
     {
-        var entries = listDecisions.Handle(ListDecisionsQuery.On(Payments, Pastry)).Entries
+        var entries = (await listDecisions.HandleAsync(ListDecisionsQuery.On(Payments, Pastry), TestContext.Current.CancellationToken)).Entries
             .Where(entry => entry.Item == Key(example))
             .ToList();
         Assert.True(entries.Count > 0, "le journal garde une décision sur " + example);

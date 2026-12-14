@@ -90,15 +90,16 @@ public sealed class AiProviderAdministrationSteps
     public void NadiaReadsTheProviders() => providers = new ListAiProvidersUseCase(engine).List();
 
     [When(@"^un membre de ([a-z-]+) génère les exemples de son espace$")]
-    public void AMemberGenerates(string space)
+    public async Task AMemberGenerates(string space)
     {
         teamSpace = new TeamSpaceId(space);
-        generateExamples.Handle(new GenerateExamplesCommand(Proposal, teamSpace, AiContracts.Document(contract!)));
-        review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal, teamSpace, AiContracts.Document(contract!)), TestContext.Current.CancellationToken);
+        review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace), TestContext.Current.CancellationToken);
     }
 
     [When(@"^un membre de ([a-z-]+) ouvre les moteurs$")]
-    public void AMemberOpensTheEngines(string space) => engines = listAiEngines.List(new TeamSpaceId(space));
+    public async Task AMemberOpensTheEngines(string space) =>
+        engines = await listAiEngines.ListAsync(new TeamSpaceId(space), TestContext.Current.CancellationToken);
 
     [When(@"Nadia consulte l'usage des 30 derniers jours")]
     public void NadiaReadsTheUsage() =>
@@ -117,9 +118,9 @@ public sealed class AiProviderAdministrationSteps
     }
 
     [Then(@"^un membre de ([a-z-]+) peut choisir « ([^»]+) »$")]
-    public void AMemberMayChoose(string space, string provider)
+    public async Task AMemberMayChoose(string space, string provider)
     {
-        AMemberOpensTheEngines(space);
+        await AMemberOpensTheEngines(space);
         Assert.True(Offered().Contains(provider), space + " : " + string.Join(", ", Offered()));
     }
 
@@ -139,9 +140,9 @@ public sealed class AiProviderAdministrationSteps
     }
 
     [Then(@"^([a-z-]+) ne voit aucun moteur choisi$")]
-    public void TheSpaceSeesNoChosenEngine(string space)
+    public async Task TheSpaceSeesNoChosenEngine(string space)
     {
-        AMemberOpensTheEngines(space);
+        await AMemberOpensTheEngines(space);
         Assert.Null(engines!.Chosen);
     }
 

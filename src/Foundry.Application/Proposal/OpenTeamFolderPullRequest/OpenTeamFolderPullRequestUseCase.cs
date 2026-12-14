@@ -20,16 +20,17 @@ public sealed class OpenTeamFolderPullRequestUseCase(
     ITeamFolderWording wording,
     IPullRequestForgeGateway forge)
 {
-    public OpenedPullRequest Handle(OpenTeamFolderPullRequestCommand command)
+    public async ValueTask<OpenedPullRequest> HandleAsync(OpenTeamFolderPullRequestCommand command, CancellationToken cancellationToken)
     {
-        if (!reads.SettingsOf(command.TeamSpaceId).Reaches(command.Base.Repository, () => reads.BoundTo(command.TeamSpaceId)))
+        if (!(await reads.SettingsOfAsync(command.TeamSpaceId, cancellationToken)).Reaches(command.Base.Repository, () => reads.BoundTo(command.TeamSpaceId)))
         {
             throw new ForgeRepositoryNotFoundException(command.Base);
         }
 
         var repository = command.Base.Repository;
-        owners.OwnerOf(repository).RequireChangeBy(command.TeamSpaceId, repository);
-        var change = TeamFolderChanges.Prepare(sources, languages, wording, command.TeamSpaceId, command.Edit, command.Author);
-        return forge.Open(PullRequestDelivery.Of(command.Base, change.File, change.Description));
+        (await owners.OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
+        var change = TeamFolderChanges.Prepare(sources, wording, command.TeamSpaceId, command.Edit, command.Author,
+            await languages.OfAsync(command.TeamSpaceId, cancellationToken));
+        return await forge.OpenAsync(PullRequestDelivery.Of(command.Base, change.File, change.Description), cancellationToken);
     }
 }

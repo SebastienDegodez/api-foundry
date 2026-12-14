@@ -14,21 +14,21 @@ internal static class ProposalEndpoints
 {
     public static RouteGroupBuilder MapProposalReview(this RouteGroupBuilder proposals)
     {
-        proposals.MapGet("/{id}", (string id, HttpContext context, CallerTeamSpace caller, RetrieveProposalUseCase retrieve) =>
-            Review(retrieve, new ProposalId(id), ProposalCaller.Of(context, caller)));
-        proposals.MapPost("/{id}/items/accept", (string id, ItemDecision? decision, HttpContext context, CallerTeamSpace caller, AcceptItemUseCase accept, RetrieveProposalUseCase retrieve) =>
+        proposals.MapGet("/{id}", (string id, HttpContext context, CallerTeamSpace caller, RetrieveProposalUseCase retrieve, CancellationToken cancellation) =>
+            Review(retrieve, new ProposalId(id), ProposalCaller.Of(context, caller), cancellation));
+        proposals.MapPost("/{id}/items/accept", async (string id, ItemDecision? decision, HttpContext context, CallerTeamSpace caller, AcceptItemUseCase accept, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            accept.Handle(new AcceptItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer));
-            return Review(retrieve, new ProposalId(id), asking);
+            await accept.HandleAsync(new AcceptItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer), lifetime.ApplicationStopping);
+            return await Review(retrieve, new ProposalId(id), asking, context.RequestAborted);
         });
-        proposals.MapPost("/{id}/items/reject", (string id, ItemDecision? decision, HttpContext context, CallerTeamSpace caller, RejectItemUseCase reject, RetrieveProposalUseCase retrieve) =>
+        proposals.MapPost("/{id}/items/reject", async (string id, ItemDecision? decision, HttpContext context, CallerTeamSpace caller, RejectItemUseCase reject, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            reject.Handle(new RejectItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer, decision!.DecisionReason()));
-            return Review(retrieve, new ProposalId(id), asking);
+            await reject.HandleAsync(new RejectItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer, decision!.DecisionReason()), lifetime.ApplicationStopping);
+            return await Review(retrieve, new ProposalId(id), asking, context.RequestAborted);
         });
-        proposals.MapPost("/{id}/items/cancel-acceptance", (string id, ItemDecision? decision, HttpContext context, CallerTeamSpace caller,
+        proposals.MapPost("/{id}/items/cancel-acceptance", async (string id, ItemDecision? decision, HttpContext context, CallerTeamSpace caller,
             CancelAutomaticAcceptanceUseCase cancel, RetrieveProposalUseCase retrieve, RetrieveWithdrawalUseCase withdrawals) =>
         {
             var asking = ProposalCaller.Of(context, caller);
@@ -36,24 +36,24 @@ internal static class ProposalEndpoints
             cancel.Handle(new CancelAutomaticAcceptanceCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer,
                 withdrawalId));
             var withdrawal = withdrawals.Handle(new RetrieveWithdrawalQuery(asking.TeamSpace, withdrawalId));
-            return new CancellationView(Review(retrieve, new ProposalId(id), asking), withdrawal?.Value);
+            return new CancellationView(await Review(retrieve, new ProposalId(id), asking, context.RequestAborted), withdrawal?.Value);
         });
-        proposals.MapPost("/{id}/items/correct", async (string id, ItemCorrection? correction, HttpContext context, CallerTeamSpace caller, CorrectItemUseCase correct, RetrieveProposalUseCase retrieve) =>
+        proposals.MapPost("/{id}/items/correct", async (string id, ItemCorrection? correction, HttpContext context, CallerTeamSpace caller, CorrectItemUseCase correct, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
             var corrected = ItemCorrection.Of(correction);
-            await correct.HandleAsync(new CorrectItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(correction!.Item()), asking.Reviewer, corrected), context.RequestAborted);
-            return Review(retrieve, new ProposalId(id), asking);
+            await correct.HandleAsync(new CorrectItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(correction!.Item()), asking.Reviewer, corrected), lifetime.ApplicationStopping);
+            return await Review(retrieve, new ProposalId(id), asking, context.RequestAborted);
         });
-        proposals.MapPost("/{id}/approval", (string id, HttpContext context, CallerTeamSpace caller, ApproveProposalUseCase approve, RetrieveProposalUseCase retrieve) =>
+        proposals.MapPost("/{id}/approval", async (string id, HttpContext context, CallerTeamSpace caller, ApproveProposalUseCase approve, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            approve.Handle(new ApproveProposalCommand(new ProposalId(id), asking.TeamSpace));
-            return Review(retrieve, new ProposalId(id), asking);
+            await approve.HandleAsync(new ApproveProposalCommand(new ProposalId(id), asking.TeamSpace), lifetime.ApplicationStopping);
+            return await Review(retrieve, new ProposalId(id), asking, context.RequestAborted);
         });
-        proposals.MapGet("/{id}/archive", (string id, HttpContext context, CallerTeamSpace caller, DownloadExamplesArchiveUseCase download) =>
+        proposals.MapGet("/{id}/archive", async (string id, HttpContext context, CallerTeamSpace caller, DownloadExamplesArchiveUseCase download, CancellationToken cancellation) =>
         {
-            var archive = download.Handle(new DownloadExamplesArchiveQuery(new ProposalId(id), caller.Of(context)));
+            var archive = await download.HandleAsync(new DownloadExamplesArchiveQuery(new ProposalId(id), caller.Of(context)), cancellation);
             context.Response.Headers.ContentDisposition = "attachment; filename=\"" + archive.ArchiveName.Value + "\"";
             return Results.Bytes(archive.Content, "application/zip");
         });
@@ -67,19 +67,19 @@ internal static class ProposalEndpoints
             edit.Handle(new EditPullRequestDescriptionCommand(new ProposalId(id), teamSpace, written.Title!, written.Body!));
             return PullRequestDescriptionView.Of(prepare.Handle(new PreparePullRequestDescriptionQuery(new ProposalId(id), teamSpace)));
         });
-        proposals.MapGet("/{id}/preview", (string id, HttpContext context, CallerTeamSpace caller, PreviewDeliveryUseCase preview) =>
+        proposals.MapGet("/{id}/preview", async (string id, HttpContext context, CallerTeamSpace caller, PreviewDeliveryUseCase preview, CancellationToken cancellation) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            return DeliveryPreviewView.Of(preview.Handle(new PreviewDeliveryQuery(new ProposalId(id), asking.TeamSpace)), asking.Language);
+            return DeliveryPreviewView.Of(await preview.HandleAsync(new PreviewDeliveryQuery(new ProposalId(id), asking.TeamSpace), cancellation), asking.Language);
         });
-        proposals.MapGet("/{id}/checks", (string id, HttpContext context, CallerTeamSpace caller, CheckDeliveryUseCase checks) =>
+        proposals.MapGet("/{id}/checks", async (string id, HttpContext context, CallerTeamSpace caller, CheckDeliveryUseCase checks, CancellationToken cancellation) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            return DeliveryVerdictView.Of(checks.Handle(new CheckDeliveryQuery(id, asking.TeamSpace)), asking.Language);
+            return DeliveryVerdictView.Of(await checks.HandleAsync(new CheckDeliveryQuery(id, asking.TeamSpace), cancellation), asking.Language);
         });
         return proposals;
     }
 
-    internal static ProposalView Review(RetrieveProposalUseCase retrieve, ProposalId id, ProposalCaller asking) =>
-        ProposalView.Of(retrieve.Handle(new RetrieveProposalQuery(id, asking.TeamSpace)), asking.Language);
+    internal static async Task<ProposalView> Review(RetrieveProposalUseCase retrieve, ProposalId id, ProposalCaller asking, CancellationToken cancellationToken) =>
+        ProposalView.Of(await retrieve.HandleAsync(new RetrieveProposalQuery(id, asking.TeamSpace), cancellationToken), asking.Language);
 }

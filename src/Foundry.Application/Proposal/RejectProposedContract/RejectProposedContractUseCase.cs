@@ -12,12 +12,12 @@ namespace Foundry.Application.Proposal;
 public sealed class RejectProposedContractUseCase(
     IProposedContractRepository proposedContracts, IDecisionJournalGateway journal, IDecisionClock clock)
 {
-    public void Handle(RejectProposedContractCommand command)
+    public async Task HandleAsync(RejectProposedContractCommand command, CancellationToken cancellationToken)
     {
-        var contract = proposedContracts.Find(command.Id, command.TeamSpaceId)
+        var contract = await proposedContracts.FindAsync(command.Id, command.TeamSpaceId, cancellationToken)
             ?? throw new ProposedContractNotFoundException(command.Id);
         var stamp = new DecisionStamp(command.Reviewer, clock.Now());
-        journal.Record(command.TeamSpaceId, contract.Reject(command.Reason, stamp));
-        proposedContracts.Save(contract);
+        await journal.RecordAsync(command.TeamSpaceId, contract.Reject(command.Reason, stamp), cancellationToken);
+        await proposedContracts.SaveAsync(contract, cancellationToken);
     }
 }

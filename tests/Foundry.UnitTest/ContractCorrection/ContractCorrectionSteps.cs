@@ -179,11 +179,11 @@ public sealed class ContractCorrectionSteps
     public void MicrocksNoLongerDeliversTheContract() => sources.WithholdContracts();
 
     [When(@"^Inès demande la correction de « (.*)»$")]
-    public void InesAsksForTheCorrectionOf(string contract)
+    public async Task InesAsksForTheCorrectionOf(string contract)
     {
         try
         {
-            previewed = preview.Preview(new PreviewContractCorrectionQuery(PaymentsTeam, contract.Trim(), Ines));
+            previewed = await preview.PreviewAsync(new PreviewContractCorrectionQuery(PaymentsTeam, contract.Trim(), Ines), TestContext.Current.CancellationToken);
         }
         catch (Exception refused)
         {
@@ -192,10 +192,10 @@ public sealed class ContractCorrectionSteps
     }
 
     [Given(@"^Inès a prévisualisé la correction de « (.*)»$")]
-    public void InesPreviewedTheCorrectionOf(string contract) => InesAsksForTheCorrectionOf(contract);
+    public async Task InesPreviewedTheCorrectionOf(string contract) => await InesAsksForTheCorrectionOf(contract);
 
     [Given(@"^une ligne ajoutée à la fin de « openapi.yaml » depuis la prévisualisation$")]
-    public void ALineAddedSinceThePreview()
+    public async Task ALineAddedSinceThePreview()
     {
         var edited = WithBothDefects() + "# reviewed on main\n";
         sources.Commit(Location, edited, Outline(0, Adress, false));
@@ -203,18 +203,18 @@ public sealed class ContractCorrectionSteps
     }
 
     [When(@"^Inès ouvre la pull request de la correction de « (.*)»$")]
-    public void InesOpensThePullRequestOf(string contract)
+    public async Task InesOpensThePullRequestOf(string contract)
     {
-        InesAsksForTheCorrectionOf(contract);
-        InesOpensThePullRequestSheReviewed();
+        await InesAsksForTheCorrectionOf(contract);
+        await InesOpensThePullRequestSheReviewed();
     }
 
     [When(@"^Inès ouvre la pull request qu'elle a prévisualisée$")]
-    public void InesOpensThePullRequestSheReviewed()
+    public async Task InesOpensThePullRequestSheReviewed()
     {
         try
         {
-            opened = openPullRequest.Handle(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, Previewed.Contract, Previewed.Digest, Ines));
+            opened = await openPullRequest.HandleAsync(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, Previewed.Contract, Previewed.Digest, Ines), TestContext.Current.CancellationToken);
         }
         catch (Exception refused)
         {
@@ -223,10 +223,10 @@ public sealed class ContractCorrectionSteps
     }
 
     [When(@"^Karim de claims-team demande la correction de « (.*)»$")]
-    public void KarimAsksForTheCorrectionOf(string contract)
+    public async Task KarimAsksForTheCorrectionOf(string contract)
     {
         readBeforeKarim = sources.RepositoriesRead();
-        refusal = Assert.ThrowsAny<Exception>(() => preview.Preview(new PreviewContractCorrectionQuery(ClaimsTeam, contract.Trim(), Karim)));
+        refusal = await Assert.ThrowsAnyAsync<Exception>(() => preview.PreviewAsync(new PreviewContractCorrectionQuery(ClaimsTeam, contract.Trim(), Karim), TestContext.Current.CancellationToken).AsTask());
     }
 
     [Then(@"^le constat « audit\.references v1 » est corrigé en « #/components/schemas/Address » à la ligne 24$")]
@@ -382,12 +382,12 @@ public sealed class ContractCorrectionSteps
     public void TheJournalKeepsNoOpening() => Assert.Empty(journal.Deliveries(PaymentsTeam));
 
     [Then(@"^la forge reçoit, sur la branche main de payments/order-api, le seul fichier « openapi.yaml » corrigé, sur la branche de la prévisualisation$")]
-    public void TheForgeReceivesTheCorrectedFile()
+    public async Task TheForgeReceivesTheCorrectedFile()
     {
         var delivery = Assert.Single(sources.Opened());
         Assert.Equal(RepositoryBranch.Of(Forge.GitHub, OrderRepository.Value, "main"), delivery.Base());
         Assert.Equal([new ProposedFile(File, Corrected())], delivery.Files());
-        InesAsksForTheCorrectionOf("git:" + File);
+        await InesAsksForTheCorrectionOf("git:" + File);
         Assert.Equal(Previewed.Branch, delivery.Branch().Value);
         Assert.Equal(Previewed.Title, delivery.Description().Title.Value);
         Assert.Equal(["https://github.com/payments/order-api/pull/1", delivery.Branch().Value], [opened!.Address.ToString(), opened.Branch.Value]);
@@ -402,17 +402,17 @@ public sealed class ContractCorrectionSteps
         Assert.Equal("microcks:Order API-1.3.yaml", Assert.IsType<ContractNotInRepositoryException>(refusal).Contract);
 
     [Then(@"^la prévisualisation de « microcks:Order API-1.3.yaml » ne peut pas être livrée$")]
-    public void TheMicrocksPreviewIsNotDeliverable()
+    public async Task TheMicrocksPreviewIsNotDeliverable()
     {
-        InesAsksForTheCorrectionOf("microcks:Order API-1.3.yaml");
+        await InesAsksForTheCorrectionOf("microcks:Order API-1.3.yaml");
         Assert.Equal<object>([2L, false, "microcks", string.Empty], [Previewed.Corrected, Previewed.Deliverable, Previewed.Source, Previewed.Target.Repository]);
         Assert.Equal(Corrected(), Previewed.Revised);
     }
 
     [Then(@"^la prévisualisation de « git:openapi.yaml » corrige ses constats mais ne peut pas être livrée$")]
-    public void TheRepositoryPreviewIsNotDeliverable()
+    public async Task TheRepositoryPreviewIsNotDeliverable()
     {
-        InesAsksForTheCorrectionOf("git:openapi.yaml");
+        await InesAsksForTheCorrectionOf("git:openapi.yaml");
         Assert.Equal<object>([2L, false, "payments/order-api"], [Previewed.Corrected, Previewed.Deliverable, Previewed.Target.Repository]);
     }
 

@@ -70,10 +70,10 @@ public sealed class LanguagesSteps
     }
 
     [Given(@"^une proposition d'exemples du contrat « ([^»]+) » dans l'espace « ([^»]+) »$")]
-    public void AProposalOf(string contractName, string teamSpaceName)
+    public async Task AProposalOf(string contractName, string teamSpaceName)
     {
         PrepareContract(contractName);
-        Generate("proposal-1", new TeamSpaceId(teamSpaceName));
+        await Generate("proposal-1", new TeamSpaceId(teamSpaceName));
     }
 
     [Given(@"^Karim a choisi l'(anglais|français)$")]
@@ -108,20 +108,20 @@ public sealed class LanguagesSteps
     }
 
     [When(@"^le même message, « (\d+) exemples? en attente » à l'approbation, est affiché à chacun$")]
-    public void TheSameMessageIsShownToEach(int pendingCount)
+    public async Task TheSameMessageIsShownToEach(int pendingCount)
     {
         shownPendingCount = pendingCount;
         PrepareContract("API Pastry 2.0");
-        Generate("proposal-2", teamSpace);
+        await Generate("proposal-2", teamSpace);
         var operations = PastryOperations.Select(ContractMother.Operation).ToList();
         foreach (var operation in operations.Take(operations.Count - pendingCount))
         {
-            acceptItem.Handle(new AcceptItemCommand(new ProposalId("proposal-2"), teamSpace, new ReviewItemKey(operation, new ItemName("nominal")), new Reviewer("Claire")));
+            await acceptItem.HandleAsync(new AcceptItemCommand(new ProposalId("proposal-2"), teamSpace, new ReviewItemKey(operation, new ItemName("nominal")), new Reviewer("Claire")), TestContext.Current.CancellationToken);
         }
 
         try
         {
-            approveProposal.Handle(new ApproveProposalCommand(new ProposalId("proposal-2"), teamSpace));
+            await approveProposal.HandleAsync(new ApproveProposalCommand(new ProposalId("proposal-2"), teamSpace), TestContext.Current.CancellationToken);
         }
         catch (ApprovalRefusedException refused)
         {
@@ -151,14 +151,14 @@ public sealed class LanguagesSteps
     public void TheContract(string contractName) => PrepareContract(contractName);
 
     [When("Claire génère les exemples en anglais puis en français")]
-    public void ClaireGeneratesInEnglishThenFrench()
+    public async Task ClaireGeneratesInEnglishThenFrench()
     {
         // Generation takes no language: Claire's choice changes nothing it reads. LanguagesApiIT compares the files written
         // by the real writer.
         claire = Chosen("anglais");
-        generatedInEnglish = Generate("proposal-en");
+        generatedInEnglish = await Generate("proposal-en");
         claire = Chosen("français");
-        generatedInFrench = Generate("proposal-fr");
+        generatedInFrench = await Generate("proposal-fr");
     }
 
     [Then("les fichiers APIExamples sont identiques")]
@@ -170,10 +170,10 @@ public sealed class LanguagesSteps
         Assert.Equal(generatedInEnglish.Files, generatedInFrench.Files);
     }
 
-    private ProposalReviewViewModel Generate(string proposalId)
+    private async Task<ProposalReviewViewModel> Generate(string proposalId)
     {
-        Generate(proposalId, teamSpace);
-        return retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(proposalId), teamSpace));
+        await Generate(proposalId, teamSpace);
+        return await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposalId), teamSpace), TestContext.Current.CancellationToken);
     }
 
     private void PrepareContract(string contractName)
@@ -185,9 +185,9 @@ public sealed class LanguagesSteps
     private static Language Chosen(string language) => Language.PreferredAmong([LanguageTags[language]]);
 
     /// <summary>Generation needs the team's seed (story #32): every team space here has one.</summary>
-    private void Generate(string proposalId, TeamSpaceId teamSpaceId)
+    private async Task Generate(string proposalId, TeamSpaceId teamSpaceId)
     {
         teamFolder.Configure(teamSpaceId, "4211");
-        generateExamples.Handle(new GenerateExamplesCommand(proposalId, teamSpaceId, contract!));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(proposalId, teamSpaceId, contract!), TestContext.Current.CancellationToken);
     }
 }

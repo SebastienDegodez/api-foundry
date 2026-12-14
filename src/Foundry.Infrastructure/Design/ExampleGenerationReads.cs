@@ -19,6 +19,9 @@ public sealed class ExampleGenerationReads(
 {
     public GenerationSettings Settings(TeamSpaceId teamSpaceId) => settings.Of(teamSpaceId);
 
+    public ValueTask<GenerationSettings> SettingsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        settings.OfAsync(teamSpaceId, cancellationToken);
+
     public RestContract Read(ContractDocument document) => contractReader.Read(document);
 
     public IDrawSource Draws() => draws;

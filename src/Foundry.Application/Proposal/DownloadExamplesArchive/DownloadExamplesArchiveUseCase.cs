@@ -9,10 +9,10 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class DownloadExamplesArchiveUseCase(IProposalRepository proposals, IArchiveWriterGateway archiveWriter)
 {
-    public ExamplesArchiveViewModel Handle(DownloadExamplesArchiveQuery query)
+    public async ValueTask<ExamplesArchiveViewModel> HandleAsync(DownloadExamplesArchiveQuery query, CancellationToken cancellationToken)
     {
-        var snapshot = (proposals.Find(query.ProposalId, query.TeamSpaceId) ?? throw new ProposalNotFoundException(query.ProposalId)).ApprovedSnapshot();
+        var snapshot = (await proposals.FindAsync(query.ProposalId, query.TeamSpaceId, cancellationToken) ?? throw new ProposalNotFoundException(query.ProposalId)).ApprovedSnapshot();
         var files = snapshot.Files();
-        return new ExamplesArchiveViewModel(snapshot.ArchiveName(), new ValueList<string>(files.Paths()), archiveWriter.Pack(files));
+        return new ExamplesArchiveViewModel(snapshot.ArchiveName(), new ValueList<string>(files.Paths()), await archiveWriter.PackAsync(files, cancellationToken));
     }
 }

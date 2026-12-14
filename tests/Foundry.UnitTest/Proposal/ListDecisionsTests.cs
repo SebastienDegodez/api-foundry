@@ -13,13 +13,13 @@ public sealed class ListDecisionsTests
     private static readonly ProposalId Proposal = new("proposal-1");
 
     [Fact]
-    public void ListsTheMostRecentDecisionFirst()
+    public async Task ListsTheMostRecentDecisionFirst()
     {
         InMemoryDecisionJournal journal = new();
         journal.Record(Team, Decided("Order created", "Claire", "2026-11-16T10:42:00Z"));
         journal.Record(Team, Decided("Order paid", "Karim", "2026-11-16T10:43:00Z"));
 
-        var history = new ListDecisionsUseCase(journal, new InMemoryProposalRepository()).Handle(new ListDecisionsQuery(Team, null));
+        var history = await new ListDecisionsUseCase(journal, new InMemoryProposalRepository()).HandleAsync(new ListDecisionsQuery(Team, null), TestContext.Current.CancellationToken);
 
         Assert.Equal(["Order paid", "Order created"], history.Entries.Select(entry => entry.Item.ItemName.Value).ToList());
     }

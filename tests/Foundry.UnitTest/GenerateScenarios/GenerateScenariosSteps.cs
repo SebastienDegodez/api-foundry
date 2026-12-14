@@ -81,11 +81,11 @@ public sealed class GenerateScenariosSteps
     }
 
     [When(@"^Lina joint « ([^»]+) » à l'étape 2 puis génère$")]
-    public void LinaAttachesTheFileThenGenerates(string path)
+    public async Task LinaAttachesTheFileThenGenerates(string path)
     {
         summary = Attached(path);
-        propose.Handle(new GenerateExamplesFromScenariosCommand(Proposal.Value, LinasTeam, ClaimsContracts.Document, [files[path]]));
-        review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(Proposal, LinasTeam));
+        await propose.HandleAsync(new GenerateExamplesFromScenariosCommand(Proposal.Value, LinasTeam, ClaimsContracts.Document, [files[path]]), TestContext.Current.CancellationToken);
+        review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, LinasTeam), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^le fichier est accepté avec (\d+) scénarios reliés à (\d+) opérations$")]

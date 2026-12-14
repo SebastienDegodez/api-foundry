@@ -214,10 +214,10 @@ public sealed class HarImportSteps
     }
 
     [Then(@"^proposer les exemples d'API Pastry 2\.0 depuis payments-team est refusé : elle appartient à bakery-team$")]
-    public void ProposingIsRefusedOwnedByBakery()
+    public async Task ProposingIsRefusedOwnedByBakery()
     {
-        var refusal = Assert.Throws<ApiOwnedByAnotherTeamException>(
-            () => proposeTrafficExamples.Handle(new ProposeTrafficExamplesCommand("traffic-api-pastry", PaymentsTeam, ApiPastry)));
+        var refusal = await Assert.ThrowsAsync<ApiOwnedByAnotherTeamException>(
+            () => proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand("traffic-api-pastry", PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken));
         Assert.Equal(ApiPastry, refusal.Api);
         Assert.Equal([BakeryTeam], refusal.Owner.Teams);
     }

@@ -29,11 +29,11 @@ internal static class TeamSpaceEndpoints
         space.MapGet("/setup", async (HttpContext context, CallerTeamSpace caller, RetrieveTeamSetupUseCase setup, CancellationToken cancellation) =>
             SetupPage.Of(await setup.RetrieveAsync(caller.Of(context), cancellation), installation));
         // The answer is a read after the write: a concurrent write, or a team folder whose configuration cannot be read, shows what the read finds.
-        space.MapPut("/setup", async (HttpContext context, CallerTeamSpace caller, SetUpTeamSpaceUseCase setUp, RetrieveTeamSetupUseCase setup, SetupChoices? choices, CancellationToken cancellation) =>
+        space.MapPut("/setup", async (HttpContext context, CallerTeamSpace caller, SetUpTeamSpaceUseCase setUp, RetrieveTeamSetupUseCase setup, SetupChoices? choices, IHostApplicationLifetime lifetime) =>
         {
             var teamSpace = caller.Of(context);
-            await setUp.SetUpAsync(SetUp(teamSpace, context, choices ?? new SetupChoices(null, null, null, null, null)), cancellation);
-            return SetupPage.Of(await setup.RetrieveAsync(teamSpace, cancellation), installation);
+            await setUp.SetUpAsync(SetUp(teamSpace, context, choices ?? new SetupChoices(null, null, null, null, null)), lifetime.ApplicationStopping);
+            return SetupPage.Of(await setup.RetrieveAsync(teamSpace, context.RequestAborted), installation);
         });
         space.MapGet("/setup/contracts", (HttpContext context, CallerTeamSpace caller, FindRepositoryContractsUseCase find, string? forge, string? repository, string? files) =>
             find.Find(new FindRepositoryContractsQuery(caller.Of(context), Branch(forge, repository), new ContractFilePattern(files))));

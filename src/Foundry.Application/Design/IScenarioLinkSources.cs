@@ -16,4 +16,10 @@ public interface IScenarioLinkSources
 
     /// <summary>The scenarios of one feature file, in file order.</summary>
     IReadOnlyList<Scenario> Read(FeatureDocument feature);
+
+    /// <summary>The async twin of <see cref="Mappings"/>.</summary>
+    ValueTask<ScenarioMappings> MappingsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Read"/>.</summary>
+    ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken);
 }

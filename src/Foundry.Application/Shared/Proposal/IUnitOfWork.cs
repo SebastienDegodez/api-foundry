@@ -4,4 +4,7 @@ namespace Foundry.Application.Shared.Proposal;
 public interface IUnitOfWork
 {
     void Commit(Foundry.Domain.Proposal.Proposal proposal);
+
+    /// <summary>The asynchronous form of <see cref="Commit"/>.</summary>
+    ValueTask CommitAsync(Foundry.Domain.Proposal.Proposal proposal, CancellationToken cancellationToken);
 }

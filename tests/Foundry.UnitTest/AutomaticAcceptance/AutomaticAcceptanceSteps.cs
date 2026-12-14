@@ -114,16 +114,16 @@ public sealed class AutomaticAcceptanceSteps
 
     [Given(@"^Karim approuve la proposition de l'Order API$")]
     [When(@"^Karim approuve la proposition de l'Order API$")]
-    public void KarimApproves()
+    public async Task KarimApproves()
     {
-        new ApproveProposalUseCase(proposals, proposals, gate).Handle(new ApproveProposalCommand(proposal!, team!));
-        approvedFiles = Files(proposal!);
+        await new ApproveProposalUseCase(proposals, proposals, gate).HandleAsync(new ApproveProposalCommand(proposal!, team!), TestContext.Current.CancellationToken);
+        approvedFiles = await Files(proposal!);
     }
 
     [Given(@"^Karim accepte « ([^»]+) »$")]
-    public void KarimAccepts(string example) =>
-        new AcceptItemUseCase(proposals, proposals, journal, clock)
-            .Handle(new AcceptItemCommand(proposal!, team!, Key(example), new Reviewer("Karim")));
+    public async Task KarimAccepts(string example) =>
+        await new AcceptItemUseCase(proposals, proposals, journal, clock)
+            .HandleAsync(new AcceptItemCommand(proposal!, team!, Key(example), new Reviewer("Karim")), TestContext.Current.CancellationToken);
 
     [Given(@"^Karim annule la fusion automatique de « ([^»]+) »$")]
     [When(@"^Karim annule la fusion automatique de « ([^»]+) »$")]
@@ -143,20 +143,20 @@ public sealed class AutomaticAcceptanceSteps
     }
 
     [Then(@"^« ([^»]+) » est accepté automatiquement$")]
-    public void IsAcceptedAutomatically(string example) => Assert.Equal(Decision.AutomaticallyAccepted, Item(example).Decision);
+    public async Task IsAcceptedAutomatically(string example) => Assert.Equal(Decision.AutomaticallyAccepted, (await Item(example)).Decision);
 
     [Then(@"^« ([^»]+) » attend une décision$")]
-    public void AwaitsADecision(string example) => Assert.Equal(Decision.Pending, Item(example).Decision);
+    public async Task AwaitsADecision(string example) => Assert.Equal(Decision.Pending, (await Item(example)).Decision);
 
     [Then(@"^« ([^»]+) » reste accepté$")]
-    public void StaysAccepted(string example) => Assert.Equal(Decision.Accepted, Item(example).Decision);
+    public async Task StaysAccepted(string example) => Assert.Equal(Decision.Accepted, (await Item(example)).Decision);
 
     [Then(@"^« ([^»]+) » a le score (\d\.\d{2})$")]
-    public void TheScoreIs(string example, string score) =>
-        Assert.Equal(decimal.Parse(score, CultureInfo.InvariantCulture), Item(example).Confidence.Score());
+    public async Task TheScoreIs(string example, string score) =>
+        Assert.Equal(decimal.Parse(score, CultureInfo.InvariantCulture), (await Item(example)).Confidence.Score());
 
     [Then(@"^la proposition est approuvée$")]
-    public void TheProposalIsApproved() => Assert.True(Review(proposal!).Approved);
+    public async Task TheProposalIsApproved() => Assert.True((await Review(proposal!)).Approved);
 
     [Then(@"^le journal de « ([^»]+) » garde « ([^»]+) » accepté automatiquement par « ([^»]+) » à (\d{2}:\d{2}) pour « ([^»]+) »$")]
     public void TheJournalKeepsTheAcceptance(string teamSpace, string example, string reviewer, string time, string reason)
@@ -175,15 +175,15 @@ public sealed class AutomaticAcceptanceSteps
     public void TheJournalIsEmpty(string teamSpace) => Assert.Empty(journal.Decisions(new TeamSpaceId(teamSpace)));
 
     [Then(@"^la revue dit que la fusion automatique est autorisée et que le seuil est invalide$")]
-    public void TheReviewSaysAllowedButInvalid()
+    public async Task TheReviewSaysAllowedButInvalid()
     {
-        var review = Review(proposal!);
+        var review = await Review(proposal!);
         Assert.True(review.AutomaticAcceptance, "autorisée");
         Assert.True(review.ThresholdInvalid, "seuil invalide");
     }
 
     [Then(@"^la revue dit que la fusion automatique n'est pas autorisée$")]
-    public void TheReviewSaysNotAllowed() => Assert.False(Review(proposal!).AutomaticAcceptance);
+    public async Task TheReviewSaysNotAllowed() => Assert.False((await Review(proposal!)).AutomaticAcceptance);
 
     [Then(@"^aucune PR de retrait n'est proposée$")]
     public void NoWithdrawal()
@@ -210,35 +210,35 @@ public sealed class AutomaticAcceptanceSteps
     }
 
     [Then(@"^une PR de retrait est proposée dont les fichiers ne gardent que « ([^»]+) »$")]
-    public void AWithdrawalIsProposed(string kept)
+    public async Task AWithdrawalIsProposed(string kept)
     {
         Assert.Equal(new ProposalId("withdrawal-" + cancellations), withdrawal);
-        Assert.Equal([LineRejectionFilter.Line(Key(kept))], Files(withdrawal!));
+        Assert.Equal([LineRejectionFilter.Line(Key(kept))], await Files(withdrawal!));
     }
 
     [Given(@"^le journal de l'équipe refuse sa (\d+)e écriture$")]
     public void TheJournalRefuses(int write) => failing.Refuse(write);
 
     [Then(@"^« ([^»]+) » est retiré$")]
-    public void IsWithdrawn(string example) => Assert.Equal(Decision.Withdrawn, Item(example).Decision);
+    public async Task IsWithdrawn(string example) => Assert.Equal(Decision.Withdrawn, (await Item(example)).Decision);
 
     [Then(@"^la PR de retrait n'a aucun exemple à décider et note le retrait de « ([^»]+) »$")]
-    public void TheWithdrawalHasNoItem(string example)
+    public async Task TheWithdrawalHasNoItem(string example)
     {
-        var review = Review(withdrawal!);
+        var review = await Review(withdrawal!);
         Assert.Empty(review.Items);
         Assert.Equal(0, review.PendingCount);
         Assert.Equal(
             [new ProposalNote("AutomaticAcceptanceWithdrawn", new[] { Operation.Value, example, proposal!.Value }.ToValueList())],
             review.Notes);
-        Assert.Equal(Review(proposal).Subject, review.Subject);
+        Assert.Equal((await Review(proposal)).Subject, review.Subject);
     }
 
     [Then(@"^la proposition approuvée reste telle qu'elle a été approuvée$")]
-    public void TheApprovedProposalStays()
+    public async Task TheApprovedProposalStays()
     {
-        Assert.True(Review(proposal!).Approved);
-        Assert.Equal(approvedFiles, Files(proposal!));
+        Assert.True((await Review(proposal!)).Approved);
+        Assert.Equal(approvedFiles, await Files(proposal!));
         Assert.Equal(2, approvedFiles.Count);
     }
 
@@ -265,20 +265,20 @@ public sealed class AutomaticAcceptanceSteps
     private List<ProposalItemDecided> Entries(TeamSpaceId teamSpace, string example) =>
         [.. journal.Decisions(teamSpace).Where(decided => decided.Item.Key == Key(example))];
 
-    private List<string> Files(ProposalId id)
+    private async Task<List<string>> Files(ProposalId id)
     {
-        var review = Review(id);
+        var review = await Review(id);
         IEnumerable<ProposedFile> files = review.Approved && id == proposal
             ? proposals.Find(id, team!)!.ApprovedSnapshot().Files()
             : review.Files;
         return [.. files.SelectMany(file => LineRejectionFilter.Lines(file.Content))];
     }
 
-    private ProposalReviewViewModel Review(ProposalId id) =>
-        RetrieveProposalUseCase.WithAcceptance(proposals, rules).Handle(new RetrieveProposalQuery(id, team!));
+    private async Task<ProposalReviewViewModel> Review(ProposalId id) =>
+        await RetrieveProposalUseCase.WithAcceptance(proposals, rules).HandleAsync(new RetrieveProposalQuery(id, team!), TestContext.Current.CancellationToken);
 
-    private ProposalReviewViewModel.Item Item(string example) =>
-        Review(proposal!).Items.First(item => item.Key == Key(example));
+    private async Task<ProposalReviewViewModel.Item> Item(string example) =>
+        (await Review(proposal!)).Items.First(item => item.Key == Key(example));
 
     private static ReviewItemKey Key(string example) => new(Operation, new ItemName(example));
 

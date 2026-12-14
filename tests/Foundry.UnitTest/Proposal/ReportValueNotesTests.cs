@@ -35,11 +35,11 @@ public sealed class ReportValueNotesTests
     }
 
     [Fact]
-    public void ARejectedItemsNotesAreNotListed()
+    public async Task ARejectedItemsNotesAreNotListed()
     {
         Submit(Item("nominal", new NoteDraft("response.body.type", "RequiredValueToComplete")), Item("declared-error-404", new NoteDraft("response.body.code", "RequiredValueToComplete")));
-        new RejectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock()).Handle(
-            new RejectItemCommand(Proposal, Claims, new ReviewItemKey(OpenItems, new ItemName("nominal")), new Reviewer("Claire"), new DecisionReason("doublon")));
+        await new RejectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock()).HandleAsync(
+            new RejectItemCommand(Proposal, Claims, new ReviewItemKey(OpenItems, new ItemName("nominal")), new Reviewer("Claire"), new DecisionReason("doublon")), TestContext.Current.CancellationToken);
 
         var report = new ReportValueNotesUseCase(proposals).Handle(new ReportValueNotesQuery(Proposal, Claims));
 
