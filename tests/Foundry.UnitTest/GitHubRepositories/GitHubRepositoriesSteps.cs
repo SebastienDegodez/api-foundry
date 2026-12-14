@@ -111,10 +111,10 @@ public sealed class GitHubRepositoriesSteps
     }
 
     [When(@"^Karim déclare le fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt « ([^»]+) » comme source$")]
-    public void KarimDeclaresTheFile(string path, string branch, string repository)
+    public async Task KarimDeclaresTheFile(string path, string branch, string repository)
     {
         read = retrieveRepositoryContract.Handle(new RetrieveRepositoryContractQuery(Payments, ContractLocation.Of(Forge.GitHub, repository, branch, path)));
-        overview = inspectContract.Inspect(new InspectContractQuery(read));
+        overview = await inspectContract.HandleAsync(new InspectContractQuery(read), TestContext.Current.CancellationToken);
     }
 
     // S5_Claire, d'une autre équipe, ne lit pas le contrat du dépôt de l'équipe de Karim

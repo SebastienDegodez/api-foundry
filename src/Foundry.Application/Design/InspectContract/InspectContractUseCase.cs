@@ -9,10 +9,9 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class InspectContractUseCase(IContractReaderGateway contractReader)
 {
-    public ContractOverviewViewModel Inspect(InspectContractQuery query)
+    public async ValueTask<ContractOverviewViewModel> HandleAsync(InspectContractQuery query, CancellationToken cancellationToken)
     {
-        var contract = contractReader.Read(query.Contract);
-        var api = contract.Api;
-        return new ContractOverviewViewModel(api.Name.Value, api.Version.Value, [.. contract.OperationKeys()]);
+        var contract = await contractReader.ReadAsync(query.Contract, cancellationToken);
+        return ContractOverviewViewModel.Of(contract);
     }
 }

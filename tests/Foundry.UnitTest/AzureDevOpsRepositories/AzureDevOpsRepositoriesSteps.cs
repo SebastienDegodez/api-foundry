@@ -98,10 +98,10 @@ public sealed class AzureDevOpsRepositoriesSteps
     }
 
     [When("^Karim déclare comme source le fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt Azure DevOps « ([^»]+) »$")]
-    public void KarimDeclaresTheFile(string path, string branch, string repository)
+    public async Task KarimDeclaresTheFile(string path, string branch, string repository)
     {
         read = retrieveRepositoryContract.Handle(new RetrieveRepositoryContractQuery(Payments, ContractLocation.Of(Forge.AzureDevOps, repository, branch, path)));
-        overview = inspectContract.Inspect(new InspectContractQuery(read));
+        overview = await inspectContract.HandleAsync(new InspectContractQuery(read), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^Foundry affiche les (\d+) opérations d'Order API 1.3 lues dans le dépôt Azure DevOps$")]
