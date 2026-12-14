@@ -47,7 +47,7 @@ public sealed class AuditContractUseCaseTests
     }
 
     [Fact]
-    public void AContractKeyTheTeamSpaceHasNotAuditedIsNotFound()
+    public async Task AContractKeyTheTeamSpaceHasNotAuditedIsNotFound()
     {
         var audit = new AuditContractUseCase(new FixedOutline(PaymentApi), Ruleset.Foundry())
             .Audit(new ContractOrigin(SourceKind.Microcks, "Payment API-2.1.yaml"), "payment");
@@ -58,29 +58,29 @@ public sealed class AuditContractUseCaseTests
             new TeamDeclaredRepositories(new TeamSpaceContracts(new Setups(null))),
             new TeamPrimarySources(new TeamSpacePrimarySources(new GitSource()))));
 
-        Assert.Equal(audit, retrieve.Retrieve(Payments, "microcks:Payment API-2.1.yaml").Audit);
-        Assert.Throws<ContractAuditNotFoundException>(() => retrieve.Retrieve(Payments, "git:payment-api.yaml"));
+        Assert.Equal(audit, (await retrieve.RetrieveAsync(Payments, "microcks:Payment API-2.1.yaml", TestContext.Current.CancellationToken)).Audit);
+        await Assert.ThrowsAsync<ContractAuditNotFoundException>(async () => await retrieve.RetrieveAsync(Payments, "git:payment-api.yaml", TestContext.Current.CancellationToken));
     }
 
     // API ownership rule: a saved audit of the team's repository stays the team's only while the administrator's binding of
     // that repository admits it
     [Fact]
-    public void AGitAuditOfARepositoryNowBoundToAnotherTeamIsNoLongerShown()
+    public async Task AGitAuditOfARepositoryNowBoundToAnotherTeamIsNoLongerShown()
     {
         var audits = GitAuditReadFrom(PaymentRepository);
         var own = Owned(audits, Binding(Payments, "payments/*"));
         var moved = Owned(audits, Binding(Payments, "payments/*"), Binding(new TeamSpaceId("orders-team"), "payments/payment-api"));
 
-        Assert.Equal(["git:payment-api.yaml"], OwnedAuditLists.Overview(own, Payments, [], []).Contracts.Select(summary => summary.Key));
-        Assert.Equal("git:payment-api.yaml", OwnedAuditLists.One(own, Payments, "git:payment-api.yaml").Key());
-        Assert.Empty(OwnedAuditLists.Overview(moved, Payments, [], []).Contracts);
-        Assert.Throws<ContractAuditNotFoundException>(() => OwnedAuditLists.One(moved, Payments, "git:payment-api.yaml"));
+        Assert.Equal(["git:payment-api.yaml"], (await OwnedAuditLists.OverviewAsync(OwnedAuditReads.Of(own), Payments, [], [], TestContext.Current.CancellationToken)).Contracts.Select(summary => summary.Key));
+        Assert.Equal("git:payment-api.yaml", (await OwnedAuditLists.OneAsync(OwnedAuditReads.Of(own), Payments, "git:payment-api.yaml", TestContext.Current.CancellationToken)).Key());
+        Assert.Empty((await OwnedAuditLists.OverviewAsync(OwnedAuditReads.Of(moved), Payments, [], [], TestContext.Current.CancellationToken)).Contracts);
+        await Assert.ThrowsAsync<ContractAuditNotFoundException>(async () => await OwnedAuditLists.OneAsync(OwnedAuditReads.Of(moved), Payments, "git:payment-api.yaml", TestContext.Current.CancellationToken));
     }
 
     // §11 Isolation: a saved git audit is checked against the repository it was read from, never against the one the team
     // declares now; a team that declared another repository, not read yet, sees none of the former's audits, whoever owns it
     [Fact]
-    public void AGitAuditReadFromAnotherRepositoryThanTheDeclaredOneIsNotShown()
+    public async Task AGitAuditReadFromAnotherRepositoryThanTheDeclaredOneIsNotShown()
     {
         var former = new RepositoryName(Forge.GitHub, "orders/order-api");
         var ownsBoth = Owned(GitAuditReadFrom(former), Binding(Payments, "payments/*"), Binding(Payments, "orders/*"));
@@ -89,8 +89,8 @@ public sealed class AuditContractUseCaseTests
 
         foreach (var owned in new[] { ownsBoth, ownsOnlyTheDeclared, neverRead })
         {
-            Assert.Empty(OwnedAuditLists.Overview(owned, Payments, [], []).Contracts);
-            Assert.Throws<ContractAuditNotFoundException>(() => OwnedAuditLists.One(owned, Payments, "git:payment-api.yaml"));
+            Assert.Empty((await OwnedAuditLists.OverviewAsync(OwnedAuditReads.Of(owned), Payments, [], [], TestContext.Current.CancellationToken)).Contracts);
+            await Assert.ThrowsAsync<ContractAuditNotFoundException>(async () => await OwnedAuditLists.OneAsync(OwnedAuditReads.Of(owned), Payments, "git:payment-api.yaml", TestContext.Current.CancellationToken));
         }
     }
 
@@ -124,24 +124,26 @@ public sealed class AuditContractUseCaseTests
             throw new NotSupportedException();
 
         public AuditsKept Kept(TeamSpaceId teamSpaceId) => new(kept, readFrom);
+
+        public ValueTask ReplaceAsync(
+            TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public ValueTask<AuditsKept> KeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Kept(teamSpaceId));
     }
 
     private sealed class MicrocksWith(params ImportedApi[] apis) : IMicrocksContractsGateway
     {
         public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+            ValueTask.FromResult<ContractDocument?>(null);
 
         public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
-
-        public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(apis);
 
         /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
-
-        public IReadOnlyList<ImportedApi> ImportedApis() => apis;
-
-        public ContractDocument? ContractOf(ApiIdentity api) => null;
+        public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(apis);
     }
 
     private sealed class Bindings(params TeamBinding[] bindings) : IInstanceBindings

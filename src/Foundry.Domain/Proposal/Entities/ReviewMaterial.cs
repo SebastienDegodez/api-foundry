@@ -37,12 +37,6 @@ internal sealed class ReviewMaterial
         items.Correct(key, correction);
     }
 
-    internal IReadOnlyList<ProposalItemDecided> AcceptAutomatically(AcceptanceRule rule,
-        Func<ItemVerdict, ProposalItemDecided> record)
-    {
-        return items.AcceptAutomatically(rule, record);
-    }
-
     internal IReadOnlyList<ItemVerdict> AutomaticVerdicts(AcceptanceRule rule)
     {
         return items.AutomaticVerdicts(rule);

@@ -11,23 +11,10 @@ namespace Foundry.UnitTest.GeneratedDocuments;
 /// </summary>
 public sealed class YamlGeneratedDocumentsTests
 {
-
-
-    [Fact]
-    public async Task The_async_writer_writes_the_document_the_sync_writer_writes()
-    {
-        const string text = "openapi: 3.0.3";
-        var document = Mapping((text, new DocumentText(text)));
-
-        var written = await writer.WriteAsync(document, TestContext.Current.CancellationToken);
-
-        Assert.Equal(writer.Write(document), written);
-    }
-
     private readonly YamlGeneratedDocuments writer = new();
 
     [Fact]
-    public void WritesEachNodeInItsOrder()
+    public async Task WritesEachNodeInItsOrder()
     {
         var document = Mapping(
             ("openapi", new DocumentText("3.1.0")),
@@ -48,7 +35,7 @@ public sealed class YamlGeneratedDocumentsTests
                 - "null"
 
             """.ReplaceLineEndings("\n"),
-            writer.Write(document));
+            await writer.WriteAsync(document, TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -76,9 +63,9 @@ public sealed class YamlGeneratedDocumentsTests
     [InlineData("\tname")]
     [InlineData("a\u0085b")]
     [InlineData("a\u2028b")]
-    public void QuotesATextThatWouldReadAsAnotherType(string text)
+    public async Task QuotesATextThatWouldReadAsAnotherType(string text)
     {
-        var read = Read(writer.Write(Mapping((text, new DocumentText(text)))));
+        var read = Read(await writer.WriteAsync(Mapping((text, new DocumentText(text))), TestContext.Current.CancellationToken));
 
         var (key, value) = Assert.Single(read.Children);
         Assert.All([(YamlScalarNode)key, (YamlScalarNode)value], scalar =>
@@ -96,9 +83,9 @@ public sealed class YamlGeneratedDocumentsTests
     [InlineData("line\nbreak")]
     [InlineData("\"quoted\"")]
     [InlineData("Consolidated by Foundry (schema.inference v1, path.naming v2).")]
-    public void ATextReadsBackAsItself(string text)
+    public async Task ATextReadsBackAsItself(string text)
     {
-        var read = Read(writer.Write(Mapping((text, new DocumentText(text)))));
+        var read = Read(await writer.WriteAsync(Mapping((text, new DocumentText(text))), TestContext.Current.CancellationToken));
 
         var (key, value) = Assert.Single(read.Children);
         Assert.Equal((text, text), (((YamlScalarNode)key).Value, ((YamlScalarNode)value).Value));

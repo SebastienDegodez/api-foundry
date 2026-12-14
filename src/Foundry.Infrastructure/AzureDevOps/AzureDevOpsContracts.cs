@@ -23,31 +23,7 @@ internal sealed class AzureDevOpsContracts(AzureDevOpsApi api) : IRepositoryCont
 {
     public const int MaximumEntries = 10_000;
 
-    public ContractDocument? ContractAt(ContractLocation location)
-    {
-        try
-        {
-            return AzureDevOpsRepository.Of(location.Branch.Repository) is { } repository ? Read(repository, location) : null;
-        }
-        catch (AzureDevOpsUnreachableException unreachable)
-        {
-            throw new RepositoryUnavailableException(Forge.AzureDevOps, unreachable);
-        }
-    }
-
-    public RepositoryFiles? FilesOn(RepositoryBranch branch)
-    {
-        try
-        {
-            return AzureDevOpsRepository.Of(branch.Repository) is { } repository ? List(repository, branch) : null;
-        }
-        catch (AzureDevOpsUnreachableException unreachable)
-        {
-            throw new RepositoryUnavailableException(Forge.AzureDevOps, unreachable);
-        }
-    }
-
-    /// <summary>The asynchronous form of <see cref="ContractAt"/>: the same contract, read without blocking.</summary>
+    /// <summary>The contract at that location, read with the Azure DevOps token.</summary>
     public async ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken)
     {
         try
@@ -62,7 +38,7 @@ internal sealed class AzureDevOpsContracts(AzureDevOpsApi api) : IRepositoryCont
         }
     }
 
-    /// <summary>The asynchronous form of <see cref="FilesOn"/>: the same files, read without blocking.</summary>
+    /// <summary>The files of the branch.</summary>
     public async ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken)
     {
         try
@@ -76,9 +52,6 @@ internal sealed class AzureDevOpsContracts(AzureDevOpsApi api) : IRepositoryCont
             throw new RepositoryUnavailableException(Forge.AzureDevOps, unreachable);
         }
     }
-
-    private ContractDocument? Read(AzureDevOpsRepository repository, ContractLocation location) =>
-        ContractOf(location, api.Get(ItemPath(repository, location)));
 
     private static string ItemPath(AzureDevOpsRepository repository, ContractLocation location) =>
         repository.Path() + "/items?path=" + Uri.EscapeDataString("/" + location.Path.Value)
@@ -94,9 +67,6 @@ internal sealed class AzureDevOpsContracts(AzureDevOpsApi api) : IRepositoryCont
         var content = file.SucceededBody().Path("content");
         return content.IsTextual ? new ContractDocument(location.Path.Value, content.AsText()) : null;
     }
-
-    private RepositoryFiles? List(AzureDevOpsRepository repository, RepositoryBranch branch) =>
-        FilesOf(api.Get(ListingPath(repository, branch)));
 
     private static string ListingPath(AzureDevOpsRepository repository, RepositoryBranch branch) =>
         repository.Path()

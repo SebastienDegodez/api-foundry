@@ -64,15 +64,15 @@ public sealed class CatalogueSourcesAsyncTwinsTest
     }
 
     [Fact]
-    public async Task Owned_apis_answer_what_their_sync_members_answer()
+    public async Task Owned_apis_answer_what_their_ports_answer()
     {
         var token = TestContext.Current.CancellationToken;
         var owned = new OwnedApis(new Imported(), new Owners(), new InMemoryContractReader());
 
-        Assert.Equal(owned.Imported().Select(api => api.Api), (await owned.ImportedAsync(token)).Select(api => api.Api));
+        Assert.Equal([Shop], (await owned.ImportedAsync(token)).Select(api => api.Api));
         Assert.Equal([Shop], (await owned.ServedAsync(token)).Select(api => api.Api));
         Assert.Equal(await owned.OfImportedAsync(Shop, TestContext.Current.CancellationToken), await owned.OfImportedAsync(Shop, token));
-        Assert.Equal(owned.OfRepository(ShopRepository), await owned.OfRepositoryAsync(ShopRepository, token));
+        Assert.Equal(ApiOwner.Common(), await owned.OfRepositoryAsync(ShopRepository, token));
     }
 
     private static ProposedVersionSourcesReader Sources() => new(new NoPullRequests(), new NoVersions(), new NoImported(), new NoCompatibility());
@@ -84,7 +84,8 @@ public sealed class CatalogueSourcesAsyncTwinsTest
 
     private sealed class UnchangedAudit : IImportedContractAudits
     {
-        public ImportedContractAudit Audit(AuditImportedContractQuery query) => ImportedContractAudit.Unchanged;
+        public ValueTask<ImportedContractAudit> AuditAsync(AuditImportedContractQuery query, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ImportedContractAudit.Unchanged);
     }
 
     private sealed class NoPullRequests : IRepositoryPullRequestsGateway
@@ -109,35 +110,30 @@ public sealed class CatalogueSourcesAsyncTwinsTest
 
     private sealed class NoImported : IImportedContracts
     {
-        public ContractDocument InForce(ApiIdentity api) => new(api.Name.Value + ".yaml", "openapi: 3.0.3");
+        public ValueTask<ContractDocument> InForceAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(new ContractDocument(api.Name.Value + ".yaml", "openapi: 3.0.3"));
     }
 
     private sealed class NoCompatibility : IContractCompatibility
     {
-        public CatalogueCompatibility Classify(string current, string proposed) => new("diff.classifier v1", "none", current, proposed, []);
+        public ValueTask<CatalogueCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(new CatalogueCompatibility("diff.classifier v1", "none", current, proposed, []));
     }
 
     private sealed class Imported : IMicrocksContractsGateway
     {
         public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+            ValueTask.FromResult<ContractDocument?>(null);
 
         public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>([new ImportedApi(Shop, [ShopRepository], [])]);
 
         public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
-
-        public IReadOnlyList<ImportedApi> ImportedApis() => [new ImportedApi(Shop, [ShopRepository], [])];
-
-
-        public ContractDocument? ContractOf(ApiIdentity api) => null;
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>([new ImportedApi(Shop, [ShopRepository], [])]);
     }
 
     private sealed class Owners : IRepositoryOwners
     {
-        public ApiOwner OwnerOf(RepositoryName repository) => ApiOwner.Common();
-
-        public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) => ValueTask.FromResult(OwnerOf(repository));
+        public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) => ValueTask.FromResult(ApiOwner.Common());
     }
 }

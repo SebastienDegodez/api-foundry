@@ -60,7 +60,6 @@ public sealed class MicrocksContractsSteps
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new DisplayNameApiExamplesWriter(),
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         teamFolder.Configure(PaymentsTeam, "4211");
@@ -77,7 +76,7 @@ public sealed class MicrocksContractsSteps
     [When(@"^Karim choisit « ([^»]+) » parmi les API de Microcks comme contrat d'entrée$")]
     public async Task KarimChoosesAnImportedApi(string api)
     {
-        var listed = listImportedApis.List().Apis.Select(owned => owned.Api).FirstOrDefault(candidate => candidate.DisplayName() == api)
+        var listed = (await listImportedApis.ListAsync(TestContext.Current.CancellationToken)).Apis.Select(owned => owned.Api).FirstOrDefault(candidate => candidate.DisplayName() == api)
             ?? throw new Xunit.Sdk.XunitException(api + " est proposée parmi les API de Microcks");
         chosen = await retrieveImportedContract.RetrieveAsync(listed, TestContext.Current.CancellationToken);
         overview = await inspectContract.HandleAsync(new InspectContractQuery(chosen), TestContext.Current.CancellationToken);
@@ -96,7 +95,7 @@ public sealed class MicrocksContractsSteps
     [Then(@"la génération part du contrat d'Order API 1.3")]
     public async Task TheGenerationStartsFromTheChosenContract()
     {
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal, PaymentsTeam, chosen!), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(Proposal, PaymentsTeam, chosen!), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), PaymentsTeam), TestContext.Current.CancellationToken);
         Assert.Equal(OrderApi, review.Subject.Api);
         Assert.Equal(OrderOperations, review.Items.Select(item => item.Key.Operation).Distinct());
@@ -112,11 +111,11 @@ public sealed class MicrocksContractsSteps
     }
 
     [When(@"Karim liste les contrats")]
-    public void KarimListsTheContracts()
+    public async Task KarimListsTheContracts()
     {
         try
         {
-            listImportedApis.List();
+            await listImportedApis.ListAsync(TestContext.Current.CancellationToken);
         }
         catch (MicrocksUnavailableException refusal)
         {

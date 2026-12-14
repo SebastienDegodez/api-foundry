@@ -86,19 +86,19 @@ public sealed class SqliteStateDatabaseTests : IDisposable
     }
 
     [Fact]
-    public void Unreadable_rows_read_as_absent_and_are_told()
+    public async Task Unreadable_rows_read_as_absent_and_are_told()
     {
         var database = new SqliteStateDatabase(SqliteSchema.AppliedIn(folder) is var path ? Garbled(path) : path);
         var contract = new string('a', 64);
 
-        Assert.Null(new SqliteProposedContractStore(database, skipped.Add).Find(new Domain.Proposal.ProposedContractId(contract), Payments));
-        Assert.Empty(new SqliteProposalStore(database, skipped: skipped.Add).AllIn(Payments));
-        Assert.Empty(new SqliteDecisionJournal(database, skipped.Add).Decisions(Payments));
-        Assert.Empty(new SqliteContractChangeJournal(database, skipped.Add).Deliveries(Payments));
+        Assert.Null(await new SqliteProposedContractStore(database, skipped.Add).FindAsync(new Domain.Proposal.ProposedContractId(contract), Payments, TestContext.Current.CancellationToken));
+        Assert.Empty(await new SqliteProposalStore(database, skipped: skipped.Add).AllInAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Empty(await new SqliteDecisionJournal(database, skipped.Add).DecisionsAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Empty(await new SqliteContractChangeJournal(database, skipped.Add).DeliveriesAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Empty(new SqliteDeliveredExamplesJournal(database, skipped.Add).Journal(Payments).Entries());
-        Assert.Null(new SqliteMicrocksReadings(database, skipped.Add).Read(Payments));
+        Assert.Null(await new SqliteMicrocksReadings(database, skipped.Add).ReadAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Empty(new SqlitePathDecisionJournal(database, skipped.Add).Decisions(Payments));
-        Assert.Equal(new AuditsKept([], null), new SqliteContractAudits(database, skipped.Add).Kept(Payments));
+        Assert.Equal(new AuditsKept([], null), await new SqliteContractAudits(database, skipped.Add).KeptAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Equal(8, skipped.Count);
     }
 
@@ -115,7 +115,7 @@ public sealed class SqliteStateDatabaseTests : IDisposable
         await readings.WriteAsync(Payments, new MicrocksReading(at.AddDays(1), []), token);
 
         Assert.Equal(at.AddDays(1), (await readings.ReadAsync(Payments, token))!.ReadAt);
-        Assert.Equal(at.AddDays(1), readings.Read(Payments)!.ReadAt);
+        Assert.Equal(at.AddDays(1), (await readings.ReadAsync(Payments, TestContext.Current.CancellationToken))!.ReadAt);
         Assert.Null(await readings.ReadAsync(new TeamSpaceId("claims-team"), token));
         Assert.Empty(skipped);
         SqliteSchema.Execute(path, "UPDATE microcks_readings SET document = 'not json'");

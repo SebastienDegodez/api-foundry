@@ -73,16 +73,6 @@ public sealed class Proposal
         return new ProposalItemDecided(new DecidedItem(identity.Id, key), ruling);
     }
 
-    [MethodImpl(MethodImplOptions.Synchronized)]
-    public IReadOnlyList<ProposalItemDecided> AcceptAutomatically(AcceptanceRule rule, DateTimeOffset decidedAt,
-        AcceptanceSafeguards safeguards)
-    {
-        DecisionStamp stamp = new(Reviewer.TeamRule, decidedAt);
-        return reviewed.AcceptAutomatically(rule, safeguards.Deliverable,
-            verdict => Journaled(new ProposalItemDecided(new DecidedItem(identity.Id, verdict.Key),
-                new Ruling(verdict.Verdict, stamp)), safeguards.Journal));
-    }
-
     /// <summary>Whether the proposal awaits its approval: the team's rule decides nothing once it is approved.</summary>
     [MethodImpl(MethodImplOptions.Synchronized)]
     public bool AwaitsApproval()
@@ -142,23 +132,10 @@ public sealed class Proposal
         }
     }
 
-    private static ProposalItemDecided Journaled(ProposalItemDecided decided, Action<ProposalItemDecided> journal)
-    {
-        journal(decided);
-        return decided;
-    }
-
     [MethodImpl(MethodImplOptions.Synchronized)]
     public MergeStopCause? AutomaticMergeHold()
     {
         return reviewed.AutomaticMergeHold();
-    }
-
-    [MethodImpl(MethodImplOptions.Synchronized)]
-    public IReadOnlyList<ProposalItemDecided> JournalAutomaticMerge(Verdict verdict, DateTimeOffset decidedAt,
-        Action<ProposalItemDecided> journal)
-    {
-        return [.. AutomaticMergeDecisions(verdict, decidedAt).Select(decided => Journaled(decided, journal))];
     }
 
     /// <summary>The decisions an automatic merge journals, one per item, in the name of the rule. Nothing is recorded here.</summary>
@@ -189,16 +166,6 @@ public sealed class Proposal
     public IReadOnlyList<ExamplePullRequestOpened> ExamplesOpened(PullRequestOpening opening, ItemReviewers reviewers, ExampleStatuses statuses)
     {
         return [.. reviewed.DeliveredExamples(reviewers).Select(example => new ExamplePullRequestOpened(statuses.Answered(example), opening))];
-    }
-
-    [MethodImpl(MethodImplOptions.Synchronized)]
-    public CancelledAcceptance CancelAutomaticAcceptance(ReviewItemKey key, DecisionStamp stamp,
-        ProposalId withdrawalId, IRejectionFilter filter, Action<ProposalItemDecided> journal)
-    {
-        CancelledAcceptance cancelled = CancellationOf(key, stamp, withdrawalId, filter);
-        journal(cancelled.Decided);
-        reviewed.CancelAutomaticAcceptance(key);
-        return cancelled;
     }
 
     /// <summary>
@@ -258,12 +225,6 @@ public sealed class Proposal
         return reviewed.Judge(key, edit, conformance);
     }
 
-    [MethodImpl(MethodImplOptions.Synchronized)]
-    public void Approve(IRejectionFilter filter, IPullRequestWriter writer, IDeliveryChecks checks)
-    {
-        reviewed.Approve(filter, () => writer.Write(this), checks);
-    }
-
     /// <summary>
     /// The candidate an approval would freeze, refused while an item awaits a decision (P-I1). A caller reads its checks
     /// and hands that very instance back with the report to <see cref="Approve(DeliveryCandidate, CheckReport)"/> (P-I5).
@@ -285,13 +246,6 @@ public sealed class Proposal
     public bool IsApproved()
     {
         return reviewed.IsApproved();
-    }
-
-    [MethodImpl(MethodImplOptions.Synchronized)]
-    public ApprovedSnapshot ApprovedForDelivery(IRejectionFilter filter, IPullRequestWriter writer,
-        IDeliveryChecks checks)
-    {
-        return reviewed.ApprovedForDelivery(filter, () => writer.Write(this), checks);
     }
 
     [MethodImpl(MethodImplOptions.Synchronized)]

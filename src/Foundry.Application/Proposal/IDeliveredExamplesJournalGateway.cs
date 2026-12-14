@@ -10,14 +10,7 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public interface IDeliveredExamplesJournalGateway
 {
-    /// <summary>Keeps this opening in the team space's journal.</summary>
-    void Record(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened);
 
-    /// <summary>
-    /// Keeps how this pull request settled, unless the journal already holds a settlement of its address: the journal is
-    /// read and the line appended at once, so that two replicas never both keep one. Whether it was kept.
-    /// </summary>
-    bool Settle(TeamSpaceId teamSpaceId, PullRequestSettled settled);
 
     /// <summary>What the team space's journal holds.</summary>
     ExampleDeliveries Journal(TeamSpaceId teamSpaceId);

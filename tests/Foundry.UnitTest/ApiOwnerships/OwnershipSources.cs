@@ -80,9 +80,9 @@ internal sealed class OwnershipSources :
     public ValueTask RecordAsync(TeamSpaceId teamSpaceId, TeamSetup setup, CancellationToken cancellationToken) =>
         throw new NotSupportedException("no team space is set up in these scenarios");
 
-    public RepositoryFiles? FilesOn(RepositoryBranch branch) => null;
+    public static RepositoryFiles? FilesOn(RepositoryBranch branch) => null;
 
-    public ContractDocument? ContractAt(ContractLocation location) => null;
+    public static ContractDocument? ContractAt(ContractLocation location) => null;
 
     public void Replace(TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited)
     {
@@ -100,6 +100,16 @@ internal sealed class OwnershipSources :
 
     public AuditsKept Kept(TeamSpaceId teamSpaceId) =>
         new(audits.TryGetValue(teamSpaceId, out var space) ? [.. space.Values] : [], repositoriesRead.GetValueOrDefault(teamSpaceId));
+
+    public ValueTask ReplaceAsync(
+        TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited, CancellationToken cancellationToken)
+    {
+        Replace(teamSpaceId, source, readFrom, audited);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<AuditsKept> KeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Kept(teamSpaceId));
 
     private void Remember(TeamSpaceId teamSpaceId, RepositoryName? readFrom)
     {

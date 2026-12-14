@@ -31,21 +31,6 @@ internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGatew
     /// </summary>
     private static readonly string Absent = BlobId.Of(string.Empty).Value;
 
-    public OpenedPullRequest Open(PullRequestDelivery delivery)
-    {
-        try
-        {
-            ForgeKnown(delivery);
-            var installation = Installed(delivery, app.InstallationOn(delivery.Base().Repository));
-            var token = app.TokenFor(installation, delivery.Base().Repository, GitHubApp.WritePullRequest);
-            return new Writing(app.Api, token, delivery).Open();
-        }
-        catch (GitHubUnreachableException unreachable)
-        {
-            throw new ForgeUnavailableException(Forge.GitHub, unreachable);
-        }
-    }
-
     public async ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken)
     {
         try
@@ -80,27 +65,6 @@ internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGatew
     /// <summary>The writes of one delivery, in order, on one repository.</summary>
     private sealed record Writing(GitHubApi Api, InstallationToken Token, PullRequestDelivery Delivery)
     {
-        public OpenedPullRequest Open()
-        {
-            var @base = BaseCommit();
-            var baseTree = BaseTree(@base);
-            foreach (var file in Delivery.Expected())
-            {
-                Expect(baseTree, file);
-            }
-            var commit = Commit(Tree(baseTree), @base);
-            Branch(commit);
-            try
-            {
-                return Opened(Write("/pulls", PullRequest(), PullRequestsWrite), commit);
-            }
-            catch (Exception)
-            {
-                DeleteBranch();
-                throw;
-            }
-        }
-
         public async Task<OpenedPullRequest> OpenAsync(CancellationToken cancellation)
         {
             var @base = BaseCommitOf(await Api.GetAsync(BaseRefPath(), Token.Value, cancellation).ConfigureAwait(false));
@@ -134,8 +98,6 @@ internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGatew
 
         private string BaseRefPath() => Repository() + "/git/ref/heads/" + Delivery.Base().Branch.Value;
 
-        private string BaseCommit() => BaseCommitOf(Api.Get(BaseRefPath(), Token.Value));
-
         private string BaseCommitOf(GitHubAnswer head)
         {
             if (head.Is(404))
@@ -145,28 +107,12 @@ internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGatew
             return GitHubApp.Succeeded(head).Path("object").Path(Sha).AsText();
         }
 
-        private string BaseTree(string commit) => TreeOf(Api.Get(CommitPath(commit), Token.Value));
-
         private async Task<string> BaseTreeAsync(string commit, CancellationToken cancellation) =>
             TreeOf(await Api.GetAsync(CommitPath(commit), Token.Value, cancellation).ConfigureAwait(false));
 
         private string CommitPath(string commit) => Repository() + "/git/commits/" + commit;
 
         private static string TreeOf(GitHubAnswer answer) => GitHubApp.Succeeded(answer).Path("tree").Path(Sha).AsText();
-
-        /// <summary>
-        /// Refuses, before any write, a base whose tree does not hold this file with this content: the change was computed
-        /// from a copy the base has moved away from.
-        /// </summary>
-        private void Expect(string baseTree, BaseFile file)
-        {
-            string? blob = baseTree;
-            foreach (var name in file.Path.Split('/'))
-            {
-                blob = blob is null ? null : EntryOf(Api.Get(TreePath(blob), Token.Value), name);
-            }
-            Matches(blob, file);
-        }
 
         private async Task ExpectAsync(string baseTree, BaseFile file, CancellationToken cancellation)
         {
@@ -195,8 +141,6 @@ internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGatew
                 .Select(entry => entry.Path(Sha).AsText())
                 .FirstOrDefault();
 
-        private string Tree(string baseTree) => Write("/git/trees", TreeBody(baseTree), ContentsWrite).Path(Sha).AsText();
-
         private JsonObject TreeBody(string baseTree)
         {
             var files = new JsonArray([.. Delivery.Files().Select(file => new JsonObject
@@ -209,17 +153,12 @@ internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGatew
             return new JsonObject { ["base_tree"] = baseTree, ["tree"] = files };
         }
 
-        private string Commit(string tree, string parent) => Write("/git/commits", CommitBody(tree, parent), ContentsWrite).Path(Sha).AsText();
-
         private JsonObject CommitBody(string tree, string parent) => new()
         {
             ["message"] = Delivery.Description().Title.Value,
             ["tree"] = tree,
             ["parents"] = new JsonArray(parent),
         };
-
-        private void Branch(string commit) =>
-            BranchRefused(Api.Post(Repository() + "/git/refs", Token.Value, BranchBody(commit)));
 
         private JsonObject BranchBody(string commit) =>
             new() { ["ref"] = "refs/heads/" + Delivery.Branch().Value, [Sha] = commit };
@@ -240,19 +179,6 @@ internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGatew
                 throw new ForgeRulesRefusedException(Delivery.Branch());
             }
             RefusedWrite(created, ContentsWrite);
-        }
-
-        /// <summary>Best effort: the refusal of the pull request is what the person is told.</summary>
-        private void DeleteBranch()
-        {
-            try
-            {
-                Api.Delete(BranchPath(), Token.Value);
-            }
-            catch (GitHubUnreachableException)
-            {
-                // The branch stays; the refusal of the pull request is still told.
-            }
         }
 
         private async Task DeleteBranchAsync(CancellationToken cancellation)
@@ -276,9 +202,6 @@ internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGatew
             ["head"] = Delivery.Branch().Value,
             ["base"] = Delivery.Base().Branch.Value,
         };
-
-        private JsonTree Write(string path, JsonNode body, string permission) =>
-            RefusedWrite(Api.Post(Repository() + path, Token.Value, body), permission);
 
         private async Task<JsonTree> WriteAsync(string path, JsonNode body, string permission, CancellationToken cancellation) =>
             RefusedWrite(await Api.PostAsync(Repository() + path, Token.Value, body, cancellation).ConfigureAwait(false), permission);

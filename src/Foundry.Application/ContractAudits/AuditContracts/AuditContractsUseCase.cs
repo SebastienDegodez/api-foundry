@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Foundry.Application.Shared;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
@@ -22,21 +23,29 @@ public sealed class AuditContractsUseCase(
     IOwnedAuditSources owned,
     IContractAuditLog log)
 {
-    public AuditOverviewViewModel Audit(TeamSpaceId teamSpaceId)
+    public async Task<AuditOverviewViewModel> AuditAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         var ruleset = choices.Of(teamSpaceId).RulesetOf(teamSpaceId);
-        var contracts = teamContracts.Of(teamSpaceId);
+        var contracts = await teamContracts.OfAsync(teamSpaceId, cancellationToken);
         var now = clock.GetUtcNow();
         var unreadable = new List<string>();
         var audited = contracts.Contracts
             .Where(contract => contract.Owner.Admits(teamSpaceId))
             .SelectMany(contract => Audited(contract, ruleset, now, unreadable))
             .ToList();
-        foreach (var source in Answered(contracts))
+        var answered = Answered(contracts).ToList();
+        if (answered.Count > 0)
         {
-            audits.Replace(teamSpaceId, source, source == SourceKind.Git ? contracts.Repository : null, [.. audited.Where(audit => audit.Source() == source)]);
+            cancellationToken.ThrowIfCancellationRequested();
+            foreach (var source in answered)
+            {
+                // Each replace waits as long as the store may for its lock, so that neither the stop nor the other replace cuts it half way.
+                using var budget = new WriteBudget(WriteBudget.StoreWrite);
+                await audits.ReplaceAsync(
+                    teamSpaceId, source, source == SourceKind.Git ? contracts.Repository : null, [.. audited.Where(audit => audit.Source() == source)], budget.Token);
+            }
         }
-        return OwnedAuditLists.Overview(owned, teamSpaceId, contracts.Unreached, unreadable);
+        return await OwnedAuditLists.OverviewAsync(OwnedAuditReads.Of(owned), teamSpaceId, contracts.Unreached, unreadable, cancellationToken);
     }
 
     /// <summary>The sources that answered: their audits replace the previous ones; a source that did not answer keeps its last audits.</summary>

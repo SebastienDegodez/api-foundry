@@ -64,6 +64,7 @@ internal static class HttpApi
         _ = app.Services.GetRequiredService<IAiEngineGateway>();
         // A composition that misses what a generation needs (AI adapters and use cases, the gap filling log) stops the
         // start too, rather than the first generation.
+        _ = app.Services.GetRequiredService<FillExampleGapsUseCase>();
         _ = app.Services.GetRequiredService<ProposeContractExamplesUseCase>();
         // A staleness threshold of the catalogue that cannot be used stops the start, naming its setting, rather than the
         // first reading of the catalogue.

@@ -35,8 +35,8 @@ internal static class TeamSpaceEndpoints
             await setUp.SetUpAsync(SetUp(teamSpace, context, choices ?? new SetupChoices(null, null, null, null, null)), lifetime.ApplicationStopping);
             return SetupPage.Of(await setup.RetrieveAsync(teamSpace, context.RequestAborted), installation);
         });
-        space.MapGet("/setup/contracts", (HttpContext context, CallerTeamSpace caller, FindRepositoryContractsUseCase find, string? forge, string? repository, string? files) =>
-            find.Find(new FindRepositoryContractsQuery(caller.Of(context), Branch(forge, repository), new ContractFilePattern(files))));
+        space.MapGet("/setup/contracts", async (HttpContext context, CallerTeamSpace caller, FindRepositoryContractsUseCase find, string? forge, string? repository, string? files) =>
+            await find.FindAsync(new FindRepositoryContractsQuery(caller.Of(context), Branch(forge, repository), new ContractFilePattern(files)), context.RequestAborted));
         return api;
     }
 

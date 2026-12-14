@@ -16,7 +16,7 @@ internal sealed class ForgeHttp
 {
     /// <summary>
     /// Redirects are not followed: a token is never sent elsewhere. Shared by every gateway: the connection, like the
-    /// whole exchange, is bounded by the timeout of each <see cref="Send"/>.
+    /// whole exchange, is bounded by the timeout of each <see cref="SendAsync"/>.
     /// </summary>
     private static readonly HttpClient Client = new(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
 
@@ -51,20 +51,9 @@ internal sealed class ForgeHttp
     }
 
     /// <summary>
-    /// The status and the text of the answer; <see cref="HttpRequestException"/>, <see cref="OperationCanceledException"/>
-    /// (no answer within the timeout) or <see cref="IOException"/> when there is none.
-    /// </summary>
-    public (int Status, string Text) Send(HttpRequestMessage request)
-    {
-        using var deadline = new CancellationTokenSource(timeout);
-        using var response = Client.Send(request, HttpCompletionOption.ResponseContentRead, deadline.Token);
-        using var reader = new StreamReader(response.Content.ReadAsStream(deadline.Token), Charset(response.Content.Headers.ContentType));
-        return ((int)response.StatusCode, reader.ReadToEnd());
-    }
-
-    /// <summary>
-    /// The asynchronous form of <see cref="Send"/>: the same timeout bounds the exchange, the caller's token cancels it too,
-    /// and the body is read asynchronously in the same charset.
+    /// The status and the text of the answer: the timeout bounds the exchange, the caller's token cancels it too, and the body
+    /// is read in the charset it names. <see cref="HttpRequestException"/>, <see cref="OperationCanceledException"/> (no answer
+    /// within the timeout) or <see cref="IOException"/> when there is none.
     /// </summary>
     public async Task<(int Status, string Text)> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
     {

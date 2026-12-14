@@ -23,15 +23,15 @@ public sealed class ContractCorrectionAnswers(
     IContractOutlines outlines,
     IContractEditor editor) : IContractCorrections
 {
-    public ContractCorrectionViewModel Correct(CorrectContractQuery query)
+    public async ValueTask<ContractCorrectionViewModel> CorrectAsync(CorrectContractQuery query, CancellationToken cancellationToken)
     {
-        var audit = OwnedAuditLists.Primary(audits, query.TeamSpaceId, query.Contract).Audit;
+        var audit = (await OwnedAuditLists.PrimaryAsync(OwnedAuditReads.Of(audits), query.TeamSpaceId, query.Contract, cancellationToken)).Audit;
         var audited = audit.Contract;
-        var located = LocatedContract.Of(
+        var located = await LocatedContract.OfAsync(
             audited.Origin.Source.Identifier,
             audited.Origin.Artifact,
-            () => imported.TextOf(audited.Api),
-            () => teams.At(query.TeamSpaceId, audited.Origin.Artifact))
+            () => imported.TextOfAsync(audited.Api, cancellationToken),
+            () => teams.AtAsync(query.TeamSpaceId, audited.Origin.Artifact, cancellationToken))
             ?? throw new ContractNoLongerFoundException(query.Contract);
         var current = located.Content;
         var planned = new ContractCorrector(outlines.Outline(current)).Plan(audit.Report.Findings);

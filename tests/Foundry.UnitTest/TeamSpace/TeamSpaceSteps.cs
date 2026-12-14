@@ -48,7 +48,6 @@ public sealed class TeamSpaceSteps
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new ExamplesEchoWriter(),
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
@@ -159,6 +158,6 @@ public sealed class TeamSpaceSteps
     {
         var contract = ContractMother.Document(Pastry);
         contractReader.Prepare(contract.Name, ContractMother.RestContract(Pastry, [.. PastryOperations.Select(ContractMother.Operation)]));
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(proposalId, generatingSpace!, contract), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(proposalId, generatingSpace!, contract), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
     }
 }

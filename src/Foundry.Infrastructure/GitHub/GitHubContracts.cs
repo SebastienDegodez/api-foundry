@@ -19,45 +19,7 @@ internal sealed class GitHubContracts(GitHubApp app) : IRepositoryContractsGatew
     /// <summary>The most tree entries read from one answer: more are reported as truncated.</summary>
     public const int MaximumEntries = 10_000;
 
-    public ContractDocument? ContractAt(ContractLocation location)
-    {
-        try
-        {
-            if (location.Branch.Repository.Forge != Forge.GitHub || app.InstallationOn(location.Branch.Repository) is not { } installation)
-            {
-                return null;
-            }
-            return Read(location, app.TokenFor(installation, location.Branch.Repository, GitHubApp.ReadContents));
-        }
-        catch (GitHubUnreachableException unreachable)
-        {
-            throw new RepositoryUnavailableException(Forge.GitHub, unreachable);
-        }
-    }
-
-    /// <summary>
-    /// The files of the branch, as the App reads them with a token that may only read contents: the paths of the
-    /// <c>blob</c> entries of <c>GET /repos/{owner}/{repo}/git/trees/{branch}?recursive=1</c> (E5.6), at most
-    /// <see cref="MaximumEntries"/> entries read. GitHub's <c>truncated</c> flag, or reaching that bound, is reported rather
-    /// than hidden. A repository the App is not installed on, or a branch GitHub does not know, gives none.
-    /// </summary>
-    public RepositoryFiles? FilesOn(RepositoryBranch branch)
-    {
-        try
-        {
-            if (branch.Repository.Forge != Forge.GitHub || app.InstallationOn(branch.Repository) is not { } installation)
-            {
-                return null;
-            }
-            return Tree(branch, app.TokenFor(installation, branch.Repository, GitHubApp.ReadContents));
-        }
-        catch (GitHubUnreachableException unreachable)
-        {
-            throw new RepositoryUnavailableException(Forge.GitHub, unreachable);
-        }
-    }
-
-    /// <summary>The asynchronous form of <see cref="ContractAt"/>: the same contract, read without blocking.</summary>
+    /// <summary>The contract at that location, read as the App with a token that may only read contents.</summary>
     public async ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken)
     {
         try
@@ -76,7 +38,12 @@ internal sealed class GitHubContracts(GitHubApp app) : IRepositoryContractsGatew
         }
     }
 
-    /// <summary>The asynchronous form of <see cref="FilesOn"/>: the same files, read without blocking.</summary>
+    /// <summary>
+    /// The files of the branch, as the App reads them with a token that may only read contents: the paths of the
+    /// <c>blob</c> entries of <c>GET /repos/{owner}/{repo}/git/trees/{branch}?recursive=1</c> (E5.6), at most
+    /// <see cref="MaximumEntries"/> entries read. GitHub's <c>truncated</c> flag, or reaching that bound, is reported rather
+    /// than hidden. A repository the App is not installed on, or a branch GitHub does not know, gives none.
+    /// </summary>
     public async ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken)
     {
         try
@@ -94,9 +61,6 @@ internal sealed class GitHubContracts(GitHubApp app) : IRepositoryContractsGatew
             throw new RepositoryUnavailableException(Forge.GitHub, unreachable);
         }
     }
-
-    private RepositoryFiles? Tree(RepositoryBranch branch, InstallationToken token) =>
-        FilesOf(app.Api.Get(TreePath(branch), token.Value));
 
     private static string TreePath(RepositoryBranch branch) =>
         "/repos/" + branch.Repository.Value + "/git/trees/" + Uri.EscapeDataString(branch.Branch.Value) + "?recursive=1";
@@ -116,9 +80,6 @@ internal sealed class GitHubContracts(GitHubApp app) : IRepositoryContractsGatew
                 .Select(entry => entry.Path("path").AsText())],
             truncated);
     }
-
-    private ContractDocument? Read(ContractLocation location, InstallationToken token) =>
-        ContractOf(location, app.Api.Get(ContentsPath(location), token.Value));
 
     private static string ContentsPath(ContractLocation location) =>
         "/repos/" + location.Branch.Repository.Value + "/contents/" + location.Path.Value + "?ref=" + Uri.EscapeDataString(location.Branch.Branch.Value);

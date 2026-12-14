@@ -21,14 +21,14 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     [Fact]
-    public void KeepsAnOpeningAndItsSettlementAcrossARestartAndReadsOnlyItsOwnTeamSpace()
+    public async Task KeepsAnOpeningAndItsSettlementAcrossARestartAndReadsOnlyItsOwnTeamSpace()
     {
         var opened = Opened("482", "Claire", [OriginKind.Contract, OriginKind.Traffic]);
         var automatic = Opened("490", Reviewer.TeamRule.Name, []);
 
-        Journal().Record(Payments, opened);
-        Journal().Record(Payments, automatic);
-        Assert.True(Journal().Settle(Payments, Settled(Address, PullRequestState.Merged)));
+        await Journal().RecordAsync(Payments, opened, TestContext.Current.CancellationToken);
+        await Journal().RecordAsync(Payments, automatic, TestContext.Current.CancellationToken);
+        Assert.True(await Journal().SettleAsync(Payments, Settled(Address, PullRequestState.Merged), TestContext.Current.CancellationToken));
 
         Assert.Equal([new ExampleDelivery(opened, PullRequestState.Merged), new ExampleDelivery(automatic, PullRequestState.Opened)],
             Journal().Journal(Payments).Entries().OrderBy(entry => entry.Opened.Opening.PullRequest.Pin().Number));
@@ -55,22 +55,22 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
     }
 
     [Fact]
-    public void APullRequestSettlesOnceEvenWhenTwoReplicasSettleItAtOnce()
+    public async Task APullRequestSettlesOnceEvenWhenTwoReplicasSettleItAtOnce()
     {
-        Journal().Record(Payments, Opened("482", "Claire", []));
+        await Journal().RecordAsync(Payments, Opened("482", "Claire", []), TestContext.Current.CancellationToken);
 
         var kept = new bool[8];
-        Parallel.For(0, kept.Length, index => kept[index] = Journal().Settle(Payments,
-            Settled(Address, index % 2 == 0 ? PullRequestState.Merged : PullRequestState.Closed)));
+        await Parallel.ForAsync(0, kept.Length, async (index, _) => kept[index] = await Journal().SettleAsync(Payments,
+            Settled(Address, index % 2 == 0 ? PullRequestState.Merged : PullRequestState.Closed), TestContext.Current.CancellationToken));
 
         Assert.Single(kept, settled => settled);
         Assert.Equal(2, File.ReadAllLines(FileOf(Payments)).Length);
     }
 
     [Fact]
-    public void SkipsALineItCannotReadAndIgnoresUnknownFields()
+    public async Task SkipsALineItCannotReadAndIgnoresUnknownFields()
     {
-        Journal().Record(Payments, Opened("482", "Claire", []));
+        await Journal().RecordAsync(Payments, Opened("482", "Claire", []), TestContext.Current.CancellationToken);
         File.AppendAllText(FileOf(Payments), "{torn\n"
             + "{\"line\":\"reopened\",\"address\":\"" + Address + "\"}\n"
             + "{\"line\":\"settled\",\"address\":\"" + Address + "\",\"state\":\"reverted\",\"settledAt\":\"2026-12-11T09:00:00Z\"}\n"
@@ -85,16 +85,16 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
     }
 
     [Fact]
-    public void AnOriginOfALaterVersionReadsAsUnknown()
+    public async Task AnOriginOfALaterVersionReadsAsUnknown()
     {
-        Journal().Record(Payments, Opened("482", "Claire", [OriginKind.Traffic]));
+        await Journal().RecordAsync(Payments, Opened("482", "Claire", [OriginKind.Traffic]), TestContext.Current.CancellationToken);
         File.WriteAllText(FileOf(Payments), File.ReadAllText(FileOf(Payments)).Replace("\"traffic\"", "\"sensor\"", StringComparison.Ordinal));
 
         Assert.Equal([OriginKind.Unknown], Journal().Journal(Payments).Entries().Single().Opened.Example.Review.Production.Origins.Kinds);
     }
 
     [Fact]
-    public void KeepsTheInstantOfTheReviewAndTheStatusOfTheResponseAcrossARestart()
+    public async Task KeepsTheInstantOfTheReviewAndTheStatusOfTheResponseAcrossARestart()
     {
         var reviewedAt = DateTimeOffset.Parse("2026-12-08T09:12:00.250Z", CultureInfo.InvariantCulture);
         var plain = Opened("482", "Claire", []);
@@ -107,16 +107,16 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
             },
         };
 
-        Journal().Record(Payments, opened);
+        await Journal().RecordAsync(Payments, opened, TestContext.Current.CancellationToken);
 
         Assert.Equal(opened, Journal().Journal(Payments).Entries().Single().Opened);
         Assert.Contains("\"reviewedAt\":\"2026-12-08T09:12:00.25Z\"", File.ReadAllText(FileOf(Payments)), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ALineWrittenBeforeTheInstantOfTheReviewAndTheStatusWereKeptReadsWithNeither()
+    public async Task ALineWrittenBeforeTheInstantOfTheReviewAndTheStatusWereKeptReadsWithNeither()
     {
-        Journal().Record(Payments, Opened("482", "Claire", []));
+        await Journal().RecordAsync(Payments, Opened("482", "Claire", []), TestContext.Current.CancellationToken);
         Assert.DoesNotContain("reviewedAt", File.ReadAllText(FileOf(Payments)), StringComparison.Ordinal);
 
         var review = Journal().Journal(Payments).Entries().Single().Opened.Example.Review;
@@ -127,9 +127,9 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
     [Fact]
     // No value can reach a line: an opening holds none by construction. NFR-02 on the file is proven end to end by
     // DeliveredExamplesApiTest and scenario S2.
-    public void ALineKeepsTheKindsOfOriginAsCodes()
+    public async Task ALineKeepsTheKindsOfOriginAsCodes()
     {
-        Journal().Record(Payments, Opened("482", "Claire", [OriginKind.Traffic]));
+        await Journal().RecordAsync(Payments, Opened("482", "Claire", [OriginKind.Traffic]), TestContext.Current.CancellationToken);
 
         var line = File.ReadAllText(FileOf(Payments));
         Assert.Contains("\"origins\":[\"traffic\"]", line, StringComparison.Ordinal);
@@ -137,9 +137,9 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
     }
 
     [Fact]
-    public void AFolderThatNamesNoTeamSpaceIsSkippedAndTold()
+    public async Task AFolderThatNamesNoTeamSpaceIsSkippedAndTold()
     {
-        Journal().Record(Payments, Opened("482", "Claire", []));
+        await Journal().RecordAsync(Payments, Opened("482", "Claire", []), TestContext.Current.CancellationToken);
         Directory.CreateDirectory(Path.Combine(directory, "Not A Team"));
         File.WriteAllText(Path.Combine(directory, "Not A Team", "delivered-examples.jsonl"), "");
         Directory.CreateDirectory(Path.Combine(directory, "claims-team"));
@@ -168,18 +168,18 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
     [InlineData("Settle", "teamSpaceId")]
     [InlineData("Settle", "settled")]
     [InlineData("Journal", "teamSpaceId")]
-    public void EveryArgumentIsRequired(string member, string parameter)
+    public async Task EveryArgumentIsRequired(string member, string parameter)
     {
-        Action call = (member, parameter) switch
+        Func<Task> call = (member, parameter) switch
         {
-            ("Record", "teamSpaceId") => () => Journal().Record(null!, Opened("482", "Claire", [])),
-            ("Record", _) => () => Journal().Record(Payments, null!),
-            ("Settle", "teamSpaceId") => () => Journal().Settle(null!, Settled(Address, PullRequestState.Merged)),
-            ("Settle", _) => () => Journal().Settle(Payments, null!),
-            _ => () => Journal().Journal(null!),
+            ("Record", "teamSpaceId") => async () => await Journal().RecordAsync(null!, Opened("482", "Claire", []), TestContext.Current.CancellationToken),
+            ("Record", _) => async () => await Journal().RecordAsync(Payments, null!, TestContext.Current.CancellationToken),
+            ("Settle", "teamSpaceId") => async () => await Journal().SettleAsync(null!, Settled(Address, PullRequestState.Merged), TestContext.Current.CancellationToken),
+            ("Settle", _) => async () => await Journal().SettleAsync(Payments, null!, TestContext.Current.CancellationToken),
+            _ => () => Task.FromResult(Journal().Journal(null!)),
         };
 
-        Assert.Throws<ArgumentNullException>(parameter, call);
+        await Assert.ThrowsAsync<ArgumentNullException>(parameter, call);
     }
 
     private string FileOf(TeamSpaceId teamSpace) => Path.Combine(directory, teamSpace.Value, "delivered-examples.jsonl");

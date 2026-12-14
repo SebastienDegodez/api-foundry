@@ -21,7 +21,7 @@ public sealed class ScenarioLinkSourcesTests
     private const string Feature = "features/pastry.feature";
 
     [Fact]
-    public void AReferenceWrittenWithoutFeatureAndScenarioLinksNothingAndTheOthersStillLink()
+    public async Task AReferenceWrittenWithoutFeatureAndScenarioLinksNothingAndTheOthersStillLink()
     {
         var ordering = Scenario.Of(Feature, "Commander un éclair", [], [], ScenarioRows.None());
         var links = new TraceScenariosUseCase(
@@ -36,7 +36,7 @@ public sealed class ScenarioLinkSourcesTests
                     [])), new NoTeamTrafficMappings())),
                 new Reader(ordering)));
 
-        var coverage = links.Trace(new TraceScenariosQuery(Team, new ContractDocument("pastry-orders.yaml", "openapi"), [new FeatureDocument(Feature, "Feature: Pâtisseries")]));
+        var coverage = await links.TraceAsync(new TraceScenariosQuery(Team, new ContractDocument("pastry-orders.yaml", "openapi"), [new FeatureDocument(Feature, "Feature: Pâtisseries")]), TestContext.Current.CancellationToken);
 
         Assert.Equal([LinkOrigin.Reference], coverage.Links.Select(link => link.Origin()).ToList());
         Assert.Empty(coverage.OrphanReferences());

@@ -70,7 +70,7 @@ public sealed class ContractAuditHost : TeamSpaceHost
                 new(Payment, [new RepositoryName(Forge.GitHub, "claims/claims-api")], [], []),
             ];
 
-        public ContractDocument? ContractOf(ApiIdentity api) =>
+        public static ContractDocument? ContractOf(ApiIdentity api) =>
             api == Order ? new ContractDocument("Order API-1.3.yaml", OrderApi)
             : api == Payment ? new ContractDocument("Payment API-2.1.yaml", PaymentApi)
             : null;
@@ -89,7 +89,7 @@ public sealed class ContractAuditHost : TeamSpaceHost
         public ContractDocument? ContractAt(ContractLocation location) =>
             location.Branch.Repository == OrderRepository && location.Path.Value == "openapi.yaml" ? new ContractDocument("openapi.yaml", host.RepositoryContract) : null;
 
-        public RepositoryFiles? FilesOn(RepositoryBranch branch) =>
+        public static RepositoryFiles? FilesOn(RepositoryBranch branch) =>
             branch.Repository == OrderRepository ? new RepositoryFiles(["README.md", "openapi.yaml"], false) : null;
     }
 
@@ -106,8 +106,7 @@ public sealed class ContractAuditHost : TeamSpaceHost
     private sealed class OpeningForge : IPullRequestForgeGateway
     {
         public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Open(delivery));
+            ValueTask.FromResult(new OpenedPullRequest(new Uri(PullRequest), delivery.Branches.Head));
 
-        public OpenedPullRequest Open(PullRequestDelivery delivery) => new(new Uri(PullRequest), delivery.Branches.Head);
     }
 }

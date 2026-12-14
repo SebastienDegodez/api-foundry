@@ -11,5 +11,5 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 public sealed class TestDesignImportedContracts(RetrieveImportedContractUseCase imported) : IImportedContracts
 {
-    public ContractDocument InForce(ApiIdentity api) => imported.Retrieve(api);
+    public ValueTask<ContractDocument> InForceAsync(ApiIdentity api, CancellationToken cancellationToken) => imported.RetrieveAsync(api, cancellationToken);
 }

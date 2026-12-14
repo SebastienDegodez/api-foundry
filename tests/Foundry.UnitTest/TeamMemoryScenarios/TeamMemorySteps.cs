@@ -68,7 +68,6 @@ public sealed class TeamMemorySteps
             new TeamGenerationSettings(new TeamSpaceSettings(folder, new NoTeamAiChoices())),
             contractReader,
             new NameWriter(),
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
     }
@@ -136,7 +135,7 @@ public sealed class TeamMemorySteps
     [When(@"^Claire génère les exemples de l'API Customers$")]
     public async Task ClaireGeneratesTheExamplesOfApiCustomers()
     {
-        await generateExamples.HandleAsync(new GenerateExamplesCommand("memory-1", ClaireTeam, CustomerContracts.Document(CustomerContracts.Customers())), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery("memory-1", ClaireTeam, CustomerContracts.Document(CustomerContracts.Customers())), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId("memory-1"), ClaireTeam), TestContext.Current.CancellationToken);
     }
 
@@ -261,9 +260,8 @@ public sealed class TeamMemorySteps
     private sealed class FrenchPullRequests : IPullRequestLanguagesGateway
     {
         public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Of(teamSpaceId));
+            ValueTask.FromResult(Language.French);
 
-        public Language Of(TeamSpaceId teamSpaceId) => Language.French;
     }
 
     private sealed class FrenchTeamFolderWording : ITeamFolderWording

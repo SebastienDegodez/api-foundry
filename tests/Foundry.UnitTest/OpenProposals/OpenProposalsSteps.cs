@@ -39,7 +39,7 @@ public sealed class OpenProposalsSteps
     [Given(@"^l'espace « ([^»]+) » tient la proposition ouverte « ([^»]+) » de (\d+) exemples à (\d+) valeurs dont (\d+) accepté$")]
     public async Task AnOpenProposalWithAcceptedExamples(string space, string proposal, int examples, int values, int accepted)
     {
-        Submit(space, proposal, examples, values);
+        await Submit(space, proposal, examples, values);
         foreach (var index in Enumerable.Range(0, accepted))
         {
             await Accept(space, proposal, index);
@@ -47,23 +47,23 @@ public sealed class OpenProposalsSteps
     }
 
     [Given(@"^l'espace « ([^»]+) » tient la proposition ouverte « ([^»]+) » de (\d+) exemples à (\d+) valeurs$")]
-    public void AnOpenProposal(string space, string proposal, int examples, int values) => Submit(space, proposal, examples, values);
+    public async Task AnOpenProposal(string space, string proposal, int examples, int values) => await Submit(space, proposal, examples, values);
 
     [Given(@"^l'espace « ([^»]+) » tient la proposition ouverte « ([^»]+) » de (\d+) exemples à (\d+) valeurs dont (\d+) par l'IA$")]
-    public void AnOpenProposalWithAiValues(string space, string proposal, int examples, int values, int byAi) =>
-        Submit(space, proposal, examples, values, byAi);
+    public async Task AnOpenProposalWithAiValues(string space, string proposal, int examples, int values, int byAi) =>
+        await Submit(space, proposal, examples, values, byAi);
 
     [Given(@"^l'espace « ([^»]+) » tient la proposition approuvée « ([^»]+) » de (\d+) exemples à (\d+) valeurs dont (\d+) par l'IA$")]
     public async Task AnApprovedProposalWithAiValues(string space, string proposal, int examples, int values, int byAi)
     {
-        Submit(space, proposal, examples, values, byAi);
+        await Submit(space, proposal, examples, values, byAi);
         await Approve(space, proposal, examples);
     }
 
     [Given(@"^l'espace « ([^»]+) » tient la proposition approuvée « ([^»]+) » de (\d+) exemples à (\d+) valeurs$")]
     public async Task AnApprovedProposal(string space, string proposal, int examples, int values)
     {
-        Submit(space, proposal, examples, values);
+        await Submit(space, proposal, examples, values);
         await Approve(space, proposal, examples);
     }
 
@@ -103,16 +103,16 @@ public sealed class OpenProposalsSteps
         await approveProposal.HandleAsync(new ApproveProposalCommand(ProposalOf(proposal), new TeamSpaceId(space)), TestContext.Current.CancellationToken);
     }
 
-    private void Submit(string space, string proposal, int examples, int values, int byAi = 0)
+    private async Task Submit(string space, string proposal, int examples, int values, int byAi = 0)
     {
         var version = proposal[(proposal.LastIndexOf(' ') + 1)..];
         var api = proposal[..proposal.LastIndexOf(' ')];
         var stem = ProposalOf(proposal).Value;
-        submitProposal.Handle(new SubmitProposalCommand(stem, new TeamSpaceId(space), api, version, stem,
+        await submitProposal.HandleAsync(new SubmitProposalCommand(stem, new TeamSpaceId(space), api, version, stem,
             [new SubmittedFile("examples/" + stem + ".examples.yaml",
                 string.Join("\n", Enumerable.Range(0, examples).Select(index => LineRejectionFilter.Line(Key(index)))))],
             [.. Enumerable.Range(0, examples).Select(index => new ReviewItemDraft(Operation, Name(index), "nominal", null,
-                Values(values, byAi), []))]));
+                Values(values, byAi), []))]), TestContext.Current.CancellationToken);
     }
 
     private async Task Accept(string space, string proposal, int index) =>

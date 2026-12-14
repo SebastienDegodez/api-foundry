@@ -28,9 +28,9 @@ public sealed class AuditImportedContractFailuresTest
     [InlineData(Failure.NotOpenApi, ContractNotSupportedException.Reason)]
     [InlineData(Failure.RulesNotReadable, AuditRulesNotReadableException.Reason)]
     [InlineData(Failure.RulesInvalid, AuditRulesInvalidException.Reason)]
-    public void An_audit_that_cannot_be_made_answers_failed_with_the_code_of_its_reason(Failure failure, string reason)
+    public async Task An_audit_that_cannot_be_made_answers_failed_with_the_code_of_its_reason(Failure failure, string reason)
     {
-        var answer = Audits(failure).Audit(new AuditImportedContractQuery(AcmePayments, PaymentsTeam, null));
+        var answer = await Audits(failure).AuditAsync(new AuditImportedContractQuery(AcmePayments, PaymentsTeam, null), TestContext.Current.CancellationToken);
 
         Assert.Equal((ImportedContractAuditOutcome.Failed, reason), (answer.Outcome, answer.FailureReason));
     }
@@ -40,9 +40,10 @@ public sealed class AuditImportedContractFailuresTest
     [Theory]
     [InlineData(Failure.RulesNotReadable)]
     [InlineData(Failure.RulesInvalid)]
-    public void A_contract_of_the_print_last_audited_is_unchanged_whatever_the_rules_of_its_team(Failure failure)
+    public async Task A_contract_of_the_print_last_audited_is_unchanged_whatever_the_rules_of_its_team(Failure failure)
     {
-        var answer = Audits(failure).Audit(new AuditImportedContractQuery(AcmePayments, PaymentsTeam, ContractPrint.Of(FailingSources.Contract).Digest));
+        var answer = await Audits(failure).AuditAsync(
+            new AuditImportedContractQuery(AcmePayments, PaymentsTeam, ContractPrint.Of(FailingSources.Contract).Digest), TestContext.Current.CancellationToken);
 
         Assert.Equal((ImportedContractAuditOutcome.Unchanged, null), (answer.Outcome, answer.FailureReason));
     }
@@ -88,7 +89,7 @@ public sealed class AuditImportedContractFailuresTest
 
         /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
 
-        public IReadOnlyList<ImportedApi> ImportedApis() => [];
+        public static IReadOnlyList<ImportedApi> ImportedApis() => [];
 
         public ContractDocument? ContractOf(ApiIdentity api) => failure switch
         {

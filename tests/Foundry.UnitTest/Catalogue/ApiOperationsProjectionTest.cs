@@ -157,7 +157,7 @@ public sealed class ApiOperationsProjectionTest
 
         public void Answer(string name, string answer) => answers[name] = answer;
 
-        public IReadOnlyList<ImportedApi> ImportedApis() => [];
+        public static IReadOnlyList<ImportedApi> ImportedApis() => [];
 
 
         public ContractDocument? ContractOf(ApiIdentity api) => answers[api.Name.Value] switch

@@ -55,9 +55,9 @@ public sealed class GeneratedNominalExamplesTests
         """;
 
     [Fact]
-    public void TheNominalExampleHasTheRequiredNameAtEveryLevelOfAnAcyclicModel()
+    public async Task TheNominalExampleHasTheRequiredNameAtEveryLevelOfAnAcyclicModel()
     {
-        var contract = new OpenApiContractReader().Read(Contracts.Inline(Contract));
+        var contract = await new OpenApiContractReader().ReadAsync(Contracts.Inline(Contract), TestContext.Current.CancellationToken);
         var resolution = ValueResolution.Of(new Seed("4211"), ExamplesMode.RequiredOnly, ValueLanguage.French, new DigestDrawSource());
 
         var example = ExampleDesigner.Standard().Design(contract, resolution).Examples.Stream().Single();

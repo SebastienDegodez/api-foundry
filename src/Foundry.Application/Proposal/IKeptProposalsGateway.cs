@@ -8,14 +8,7 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public interface IKeptProposalsGateway
 {
-    /// <summary>The team spaces holding proposals, in a stable order.</summary>
-    IReadOnlyList<TeamSpaceId> TeamSpaces();
 
-    /// <summary>
-    /// Forgets the proposals of that team space first submitted strictly before that time; one submitted exactly at it is
-    /// kept. The decision journal keeps what was decided on them (§11 Audit).
-    /// </summary>
-    void ForgetSubmittedBefore(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept);
 
     /// <summary>The asynchronous form of <see cref="TeamSpaces"/>.</summary>
     ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken);

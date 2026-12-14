@@ -30,24 +30,11 @@ public sealed class FileContractChangeJournal : IContractChangeJournalGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Record(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(delivered);
-        journal.Append(teamSpaceId, LineOf(delivered));
-    }
-
     public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(delivered);
         await journal.AppendAsync(teamSpaceId, LineOf(delivered), cancellationToken);
-    }
-
-    public IReadOnlyList<ContractChangeDelivered> Deliveries(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        return DeliveredLines(teamSpaceId, journal.Lines(teamSpaceId));
     }
 
     public async ValueTask<IReadOnlyList<ContractChangeDelivered>> DeliveriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)

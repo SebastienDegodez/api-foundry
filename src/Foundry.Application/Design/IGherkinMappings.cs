@@ -10,8 +10,5 @@ namespace Foundry.Application.Design;
 /// </summary>
 public interface IGherkinMappings
 {
-    MappedScenarios Of(TeamSpaceId teamSpaceId);
-
-    /// <summary>The async twin of <see cref="Of"/>.</summary>
     ValueTask<MappedScenarios> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

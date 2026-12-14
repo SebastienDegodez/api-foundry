@@ -20,26 +20,24 @@ public sealed class DeliverySourcesAsyncTests
     [Theory]
     [InlineData(true, "Exemples pour API Pastry 2.0")]
     [InlineData(false, "Examples for API Pastry 2.0")]
-    public async Task TheWriterOfTheTwinWritesTheGeneratedTextInTheLanguageOfTheTeamSpace(bool french, string title)
+    public async Task TheWriterWritesTheGeneratedTextInTheLanguageOfTheTeamSpace(bool french, string title)
     {
         var sources = DeliveryGates.Sources(DeliveryGates.KeepFiles, french ? Language.French : Language.English, new ScriptedDeliveryChecks());
         var proposal = Submitted();
 
         var writer = await sources.WriterAsync(Payments, TestContext.Current.CancellationToken);
 
-        Assert.Equal(sources.Writer(Payments).Write(proposal), writer.Write(proposal));
         Assert.Equal(title, writer.Write(proposal).Title.Value);
     }
 
     [Fact]
-    public async Task TheDescriptionOfTheTwinIsTheOneOfTheSynchronousMember()
+    public async Task TheDescriptionIsWrittenInTheLanguageOfTheTeamSpace()
     {
         var sources = DeliveryGates.Sources(DeliveryGates.KeepFiles, Language.French, new ScriptedDeliveryChecks());
         var proposal = Submitted();
 
         var described = await sources.DescribeAsync(proposal, Payments, TestContext.Current.CancellationToken);
 
-        Assert.Equal(sources.Describe(proposal, Payments), described);
         Assert.Equal(Language.French, described.Language);
     }
 
@@ -98,7 +96,7 @@ public sealed class DeliverySourcesAsyncTests
         var unreadable = Sources(new UnreadableLanguages(new IOException("config.yaml is not YAML")));
         var approved = (await proposals.FindAsync(Id, Payments, token))!;
 
-        var snapshot = approved.ApprovedForDelivery(unreadable.Filter, await unreadable.WriterAsync(Payments, token), unreadable.Checks);
+        var snapshot = approved.ApprovedForDelivery(unreadable.Filter, await unreadable.WriterAsync(Payments, token), new ScriptedDeliveryChecks());
 
         Assert.Equal("Examples for API Pastry 2.0", snapshot.Content.Description.Title.Value);
     }
@@ -108,7 +106,7 @@ public sealed class DeliverySourcesAsyncTests
     {
         var proposals = await Accepted();
         var token = TestContext.Current.CancellationToken;
-        new EditPullRequestDescriptionUseCase(proposals, proposals).Handle(new EditPullRequestDescriptionCommand(Id, Payments, "Mine", "Written by a person"));
+        await new EditPullRequestDescriptionUseCase(proposals, proposals).HandleAsync(new EditPullRequestDescriptionCommand(Id, Payments, "Mine", "Written by a person"), TestContext.Current.CancellationToken);
         var unreadable = Sources(new UnreadableLanguages(new IOException("config.yaml is not YAML")));
 
         var verdict = await new CheckDeliveryUseCase(proposals, unreadable).HandleAsync(new CheckDeliveryQuery(Id.Value, Payments), token);
@@ -175,23 +173,17 @@ public sealed class DeliverySourcesAsyncTests
 
     private sealed class SameLanguageGateway : IPullRequestLanguagesGateway
     {
-        public Language Of(TeamSpaceId teamSpaceId) => Language.English;
-
         public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Language.English);
     }
 
     private sealed class UnreadableLanguages(Exception failure) : IPullRequestLanguagesGateway
     {
-        public Language Of(TeamSpaceId teamSpaceId) => throw failure;
-
         public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromException<Language>(failure);
     }
 
     private sealed class EmptyArchive : IArchiveWriterGateway
     {
-        public byte[] Pack(ProposedFiles files) => [1];
-
-        public ValueTask<byte[]> PackAsync(ProposedFiles files, CancellationToken cancellationToken) => ValueTask.FromResult(Pack(files));
+        public ValueTask<byte[]> PackAsync(ProposedFiles files, CancellationToken cancellationToken) => ValueTask.FromResult<byte[]>([1]);
     }
 
     private static CheckReport Report(DeliveryCandidate candidate) =>

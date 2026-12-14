@@ -158,9 +158,9 @@ public sealed class ContractCorrectionSteps
     }
 
     [Given(@"^l'audit des contrats de payments-team$")]
-    public void TheAuditOfPaymentsTeam()
+    public async Task TheAuditOfPaymentsTeam()
     {
-        auditContracts.Audit(PaymentsTeam);
+        await auditContracts.AuditAsync(PaymentsTeam, TestContext.Current.CancellationToken);
     }
 
     [Given(@"^deux lignes ajoutées en tête de « openapi.yaml » depuis l'audit$")]
@@ -481,9 +481,7 @@ public sealed class ContractCorrectionSteps
     private sealed class EnglishLanguages : IPullRequestLanguagesGateway
     {
         public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Of(teamSpaceId));
-
-        public Language Of(TeamSpaceId teamSpaceId) => Language.English;
+            ValueTask.FromResult(Language.English);
     }
 
     /// <summary>The words of the pull request, as the entry point's message files give them.</summary>

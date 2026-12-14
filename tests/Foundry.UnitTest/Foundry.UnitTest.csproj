@@ -29,6 +29,8 @@
     <!-- The storage of the state (#617): the scenarios start Foundry's state adapters from its settings, as the composition root does. -->
     <PackageReference Include="Microsoft.Extensions.Configuration" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <!-- A clock the budget tests advance instead of waiting for it. -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
   <!-- The storage of the state (#617): the SQLite schema of the chart's schema project, applied in place of its Atlas Job. -->
   <ItemGroup>

@@ -56,7 +56,6 @@ public sealed partial class LlmSimulationSteps
             new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), new NoTeamAiChoices())),
             contractReader,
             writer,
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
@@ -96,7 +95,7 @@ public sealed partial class LlmSimulationSteps
     {
         var document = contract!.Document();
         contractReader.Prepare(document.Name, contract.Build());
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal.Value, TeamSpace, document), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(Proposal.Value, TeamSpace, document), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
     }
 
     [Then(@"chaque opération du contrat compatible OpenAI reçoit un exemple nominal")]

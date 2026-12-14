@@ -65,7 +65,7 @@ public sealed class DeliveredExamplesSteps
         var retrieveAcceptance = new RetrieveAutomaticAcceptanceUseCase(new ConfigurationTexts(configurations));
         var rules = new Rules(teamSpace => Setting(retrieveAcceptance.Handle(new RetrieveAutomaticAcceptanceQuery(teamSpace))));
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, decisions, clock, Gate(), rules);
-        submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.Handle, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
+        submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
     }
 
     [Given(@"^([a-z-]+) livre les exemples d'([a-z-]+) par PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
@@ -122,10 +122,10 @@ public sealed class DeliveredExamplesSteps
 
     [Given(@"^Foundry a relevé l'état des PR encore ouvertes le (\d{4}-\d{2}-\d{2})$")]
     [When(@"^Foundry relève l'état des PR encore ouvertes le (\d{4}-\d{2}-\d{2})$")]
-    public void FoundryFollowsThePullRequests(string date)
+    public async Task FoundryFollowsThePullRequests(string date)
     {
         SetClocks(date);
-        new FollowOpenedPullRequestsUseCase(deliveries, forge, clock).Handle(new FollowOpenedPullRequestsCommand());
+        await new FollowOpenedPullRequestsUseCase(deliveries, forge, clock).HandleAsync(new FollowOpenedPullRequestsCommand(), TestContext.Current.CancellationToken);
     }
 
     [When(@"^Inès ouvre l'espace de ([a-z-]+) le (\d{4}-\d{2}-\d{2})$")]
