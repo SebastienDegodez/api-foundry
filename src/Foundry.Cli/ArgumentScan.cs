@@ -60,7 +60,8 @@ internal sealed class ArgumentScan
 
     /// <summary>
     /// The refusals that come once every token is read, unless the help or the version is asked: for each command, the deepest
-    /// first, the required options, then what nothing takes.
+    /// first, the required options (none when a flag that answers alone is given, <see cref="OptionModel.Alone"/>), then what
+    /// nothing takes.
     /// </summary>
     public string? Incomplete()
     {
@@ -70,7 +71,8 @@ internal sealed class ArgumentScan
         }
         foreach (var level in Enumerable.Reverse(levels))
         {
-            var missing = level.Node.Options.Where(option => option.Required && !level.Values.ContainsKey(option)).ToList();
+            var alone = level.Flags.Any(flag => flag.Key.Alone && flag.Value);
+            var missing = level.Node.Options.Where(option => option.Required && !alone && !level.Values.ContainsKey(option)).ToList();
             if (missing.Count > 0)
             {
                 Refusing = level.Node;

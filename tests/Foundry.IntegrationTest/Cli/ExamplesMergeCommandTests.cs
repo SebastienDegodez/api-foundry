@@ -1,3 +1,8 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Foundry.Cli;
+using Json.Schema;
+
 namespace Foundry.IntegrationTest.Cli;
 
 /// <summary>
@@ -32,17 +37,160 @@ public sealed class ExamplesMergeCommandTests : IDisposable
         Assert.True(run.ExitCode == 0, run.Described);
         var merged = await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken);
         Assert.StartsWith(person, merged, StringComparison.Ordinal);
-        Assert.Contains("\n    declared-error-404:\n", merged[person.Length..], StringComparison.Ordinal);
-        Assert.DoesNotContain("\n    nominal:\n", merged[person.Length..], StringComparison.Ordinal);
+        var added = merged[(person.Length - 1)..];
+        Assert.Contains("\n    declared-error-404:\n", added, StringComparison.Ordinal);
+        Assert.DoesNotContain("\n    nominal:\n", added, StringComparison.Ordinal);
         Assert.Contains("Written: " + target, run.Output, StringComparison.Ordinal);
     }
+
+    // S3 (AC-03): nothing new, the file is not rewritten and exit code 3 says so
+    [Fact]
+    public async Task Nothing_new_leaves_the_file_as_it_is_with_exit_code_3()
+    {
+        var api = Repository("customer-accounts-person-file", "customer-accounts");
+        var target = Path.Combine(api, "customer-accounts.examples.yaml");
+        File.Copy(Path.Combine(Data, "toolkit-parity", "customer-accounts-person-file", "expected.examples.yaml"), target, overwrite: true);
+        var before = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(target, before);
+
+        var run = await CliRun.Of("generate", "--contract", Path.Combine(api, "openapi.yaml"), "--team-space", TeamSpace, "--merge-into", target);
+
+        Assert.True(run.ExitCode == 3, run.Described);
+        Assert.Equal(before, File.GetLastWriteTimeUtc(target));
+        Assert.Contains("Nothing new: " + target + " is left as it is.", run.Output, StringComparison.Ordinal);
+    }
+
+    // S4 (AC-04) and S6 (AC-06) through the entry point: the file created is the one merge-examples.py gives, without its header
+    [Theory]
+    [InlineData("claims-and-contracts-new-file", "claims-and-contracts")]
+    [InlineData("pastry-person-file", "pastry")]
+    public async Task The_merged_file_is_the_one_the_toolkit_gives(string state, string name)
+    {
+        var api = Repository(state, name);
+        var target = Path.Combine(api, name + ".examples.yaml");
+
+        var run = await CliRun.Of("generate", "--contract", Path.Combine(api, "openapi.yaml"), "--team-space", TeamSpace, "--merge-into", target);
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Equal(
+            await File.ReadAllTextAsync(Path.Combine(Data, "toolkit-parity", state, "expected.examples.yaml"), TestContext.Current.CancellationToken),
+            await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken));
+    }
+
+    // S5 (AC-05): the report for a machine, valid against the schema the command line publishes; the text report unchanged
+    [Fact]
+    public async Task The_json_report_follows_its_published_schema_and_leaves_the_text_report_unchanged()
+    {
+        var api = Repository("customer-accounts-person-file", "customer-accounts");
+        var target = Path.Combine(api, "customer-accounts.examples.yaml");
+        var report = Path.Combine(workspace, "out", "report.json");
+        string[] arguments = ["generate", "--contract", Path.Combine(api, "openapi.yaml"), "--team-space", TeamSpace, "--output-directory", Path.Combine(workspace, "plain")];
+
+        var plain = await CliRun.Of(arguments);
+        var run = await Run([.. arguments, "--merge-into", target, "--report-json", report, "--technique", "nominal", "--technique", "declared-error"], "1.2.3+0123abc");
+        var schema = await Run(["generate", "--report-schema"], "1.2.3+0123abc");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Equal(Text(plain.Output), Text(run.Output));
+        Assert.True(schema.ExitCode == 0, schema.Described);
+        Assert.Equal(await File.ReadAllTextAsync(Path.Combine(CliRun.Workspace, "examples-merge", "generate-report.v1.json"), TestContext.Current.CancellationToken), schema.Output);
+        var json = JsonNode.Parse(await File.ReadAllTextAsync(report, TestContext.Current.CancellationToken))!;
+        var verdict = JsonSchema.FromText(schema.Output).Evaluate(JsonDocument.Parse(json.ToJsonString()).RootElement, new EvaluationOptions { OutputFormat = Json.Schema.OutputFormat.List });
+        Assert.True(verdict.IsValid, json.ToJsonString());
+        Assert.Equal(1, (int)json["schemaVersion"]!);
+        Assert.Equal("0123abc", (string)json["foundry"]!["commit"]!);
+        Assert.Equal(["nominal", "declared-error"], json["foundry"]!["techniques"]!.AsArray().Select(technique => (string)technique!));
+        Assert.Equal(target, (string)json["mergeInto"]!);
+        Assert.Equal([target], json["written"]!.AsArray().Select(file => (string)file!));
+        var operation = Assert.Single(json["operations"]!.AsArray())!;
+        Assert.Equal("GET /customers/by-siren/{siren}", (string)operation["key"]!);
+        Assert.Equal(["200", "404"], operation["declaredStatuses"]!.AsArray().Select(status => (string)status!));
+        Assert.Contains("nominal", operation["existingExamples"]!.AsArray().Select(name => (string)name!));
+        Assert.Equal(["declared-error-404"], operation["newExamples"]!.AsArray().Select(name => (string)name!));
+        Assert.Equal("nominal", (string)operation["skippedExamples"]![0]!["name"]!);
+        Assert.Equal("already-named", (string)operation["skippedExamples"]![0]!["reason"]!);
+        Assert.Equal(target, (string)operation["skippedExamples"]![0]!["file"]!);
+        Assert.Contains(json["values"]!.AsArray(), value => (string)value!["reason"]! == "RequiredValueToComplete" && (string)value["path"]! == "response.body.name");
+        Assert.Contains(json["checks"]!.AsArray(), check => (string)check!["check"]! == "bodies-conform" && (string)check["outcome"]! == "flagged" && check["findings"]!.AsArray().Count > 0);
+    }
+
+    // A check that fails writes nothing, but the report still says why
+    [Fact]
+    public async Task A_failed_check_merges_nothing_and_the_report_names_it()
+    {
+        var report = Path.Combine(workspace, "report.json");
+        var target = Path.Combine(workspace, "apis", "order-api", "order-api.examples.yaml");
+
+        var run = await CliRun.Of("generate", "--contract", TeamSpaces.Contract("order-api-1.0-secret"), "--team-space", TeamSpace, "--merge-into", target, "--report-json", report);
+
+        Assert.True(run.ExitCode == 2, run.Described);
+        Assert.False(File.Exists(target));
+        var json = JsonNode.Parse(await File.ReadAllTextAsync(report, TestContext.Current.CancellationToken))!;
+        Assert.Empty(json["written"]!.AsArray());
+        Assert.Empty(json["operations"]!.AsArray());
+        Assert.Contains(json["checks"]!.AsArray(), check => (string)check!["outcome"]! == "failed");
+    }
+
+    [Fact]
+    public async Task Without_merge_the_report_counts_every_proposed_example_as_new()
+    {
+        var report = Path.Combine(workspace, "report.json");
+
+        var run = await CliRun.Of("generate", "--contract", TeamSpaces.Contract("customer-accounts-1.0"), "--team-space", TeamSpace, "--output-directory", Path.Combine(workspace, "build"), "--report-json", report);
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var json = JsonNode.Parse(await File.ReadAllTextAsync(report, TestContext.Current.CancellationToken))!;
+        Assert.Null(json["mergeInto"]);
+        Assert.Equal([Path.Combine(workspace, "build", "examples", "customer-accounts-1.0.examples.yaml")], json["written"]!.AsArray().Select(file => (string)file!));
+        var operation = Assert.Single(json["operations"]!.AsArray())!;
+        Assert.Empty(operation["existingExamples"]!.AsArray());
+        Assert.Equal(["nominal", "declared-error-400"], operation["newExamples"]!.AsArray().Select(name => (string)name!));
+        Assert.Equal(["nominal", "declared-error"], json["foundry"]!["techniques"]!.AsArray().Select(technique => (string)technique!));
+        Assert.Contains(json["undeclaredErrors"]!.AsArray(), error => (string)error!["operation"]! == "GET /customers/by-siren/{siren}" && (string)error["status"]! == "404");
+    }
+
+    [Fact]
+    public async Task A_file_the_text_merge_cannot_handle_is_refused_and_left_as_it_is()
+    {
+        var api = Repository("customer-accounts-person-file", "customer-accounts");
+        var target = Path.Combine(api, "customer-accounts.examples.yaml");
+        const string Flow = "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata: {name: Customer accounts, version: \"1.0.0\"}\noperations: {\"GET /customers/by-siren/{siren}\": {nominal: {response: {status: \"200\"}}}}\n";
+        await File.WriteAllTextAsync(target, Flow, TestContext.Current.CancellationToken);
+
+        var run = await CliRun.Of("generate", "--contract", Path.Combine(api, "openapi.yaml"), "--team-space", TeamSpace, "--merge-into", target);
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Contains("cannot be merged as text", run.Errors, StringComparison.Ordinal);
+        Assert.Equal(Flow, await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Merging_into_a_zip_archive_is_a_usage_error()
+    {
+        var run = await CliRun.Of("generate", "--contract", TeamSpaces.Contract("order-api-1.0"), "--team-space", TeamSpace, "--merge-into", Path.Combine(workspace, "x.examples.yaml"), "--out", "zip");
+
+        Assert.True(run.ExitCode == 64, run.Described);
+        Assert.Contains("--merge-into adds the new examples to the examples file of the API", run.Errors, StringComparison.Ordinal);
+    }
+
+    private static async Task<CliRun> Run(string[] arguments, string version)
+    {
+        using var output = new StringWriter();
+        using var errors = new StringWriter();
+        var exitCode = await FoundryCli.RunAsync(arguments, output, errors, CliRun.English, CliRun.Workspace, version, TestContext.Current.CancellationToken);
+        return new CliRun(exitCode, output.ToString(), errors.ToString());
+    }
+
+    /// <summary>The lines of a text report but those that name the files written.</summary>
+    private static string[] Text(string output) => [.. output.Split('\n').Where(line => !line.StartsWith("Written: ", StringComparison.Ordinal))];
 
     /// <summary>A copy of the API's folder of a case of the POC, with its contract: the folder of the API.</summary>
     private string Repository(string state, string name)
     {
         var api = Path.Combine(workspace, "apis", name);
         Directory.CreateDirectory(api);
-        foreach (var file in Directory.GetFiles(Path.Combine(Data, "toolkit-parity", state, name)))
+        var files = Path.Combine(Data, "toolkit-parity", state, name);
+        foreach (var file in Directory.Exists(files) ? Directory.GetFiles(files) : [])
         {
             File.Copy(file, Path.Combine(api, Path.GetFileName(file)));
         }

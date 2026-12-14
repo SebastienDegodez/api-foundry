@@ -44,17 +44,17 @@ internal static class FoundryCli
             await errors.WriteAsync("Missing command: " + string.Join(", ", names[..^1]) + (names.Count > 1 ? " or " : string.Empty) + names[^1] + "\n" + UsageHelp.Of(Help(command, model, environment)));
             return ExitCode.Usage;
         }
-        return await ExecuteAsync(command, model, scan, output, errors, environment, workingDirectory, cancellation);
+        return await ExecuteAsync(command, model, scan, output, errors, environment, workingDirectory, version, cancellation);
     }
 
-    private static async Task<int> ExecuteAsync(CommandNode command, CommandModel model, ArgumentScan scan, TextWriter output, TextWriter errors, CliEnvironment environment, string workingDirectory, CancellationToken cancellation)
+    private static async Task<int> ExecuteAsync(CommandNode command, CommandModel model, ArgumentScan scan, TextWriter output, TextWriter errors, CliEnvironment environment, string workingDirectory, string version, CancellationToken cancellation)
     {
         if (cancellation.IsCancellationRequested)
         {
             return ExitCode.Interrupted;
         }
         var files = new CommandFiles(workingDirectory);
-        var run = Of(command, model, scan, output, errors, environment, files, workingDirectory);
+        var run = Of(command, model, scan, output, errors, environment, files, workingDirectory, version);
         try
         {
             return await run.RunAsync(cancellation);
@@ -75,8 +75,8 @@ internal static class FoundryCli
         }
     }
 
-    private static ICommandRun Of(CommandNode command, CommandModel model, ArgumentScan scan, TextWriter output, TextWriter errors, CliEnvironment environment, CommandFiles files, string workingDirectory) =>
-        command == model.Generate ? new GenerateCommand(output, errors, environment, workingDirectory, model, scan)
+    private static ICommandRun Of(CommandNode command, CommandModel model, ArgumentScan scan, TextWriter output, TextWriter errors, CliEnvironment environment, CommandFiles files, string workingDirectory, string version) =>
+        command == model.Generate ? new GenerateCommand(output, errors, environment, workingDirectory, model, scan, version)
         : command == model.Audit ? new AuditCommand(output, environment, workingDirectory, model, scan)
         : command == model.Traffic ? new TrafficCommand(output, environment, files, model, scan)
         : command == model.Divergences ? new DivergencesCommand(output, environment, files, model, scan)

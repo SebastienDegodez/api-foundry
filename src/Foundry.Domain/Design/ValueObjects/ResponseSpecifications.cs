@@ -26,6 +26,9 @@ public sealed class ResponseSpecifications
         this.headers = headers;
     }
 
+    /// <summary>The status of each declared response, in contract order.</summary>
+    internal ValueList<string> Statuses() => responses.Select(response => response.Status).ToValueList();
+
     /// <summary>
     /// The declared response a call answered with that status takes: the one of its code, else of its range (<c>4XX</c>),
     /// else <c>default</c>; none when the operation declares none of them (E2.9).

@@ -16,8 +16,9 @@ internal enum OptionKind
 /// </summary>
 internal sealed class OptionModel
 {
-    public OptionModel(string[] names, string? parameter, string descriptionKey, OptionKind kind, bool required, string[]? choices = null, bool repeatable = false)
+    public OptionModel(string[] names, string? parameter, string descriptionKey, OptionKind kind, bool required, string[]? choices = null, bool repeatable = false, bool alone = false)
     {
+        Alone = alone;
         Choices = choices;
         Repeatable = repeatable;
         Names = names;
@@ -45,6 +46,9 @@ internal sealed class OptionModel
 
     /// <summary>The only values the option takes, compared without regard to case; none when it takes any text.</summary>
     public string[]? Choices { get; }
+
+    /// <summary>Whether the flag answers on its own, as the help does: the command's required options are then not asked for.</summary>
+    public bool Alone { get; }
 
     /// <summary>Whether the option may be given several times, each time one more value.</summary>
     public bool Repeatable { get; }
@@ -149,7 +153,7 @@ internal sealed class CommandModel
         Technique = new OptionModel(["--technique"], "<code>", "option.technique", OptionKind.Text, false, repeatable: true);
         MergeInto = Text(["--merge-into"], "<file>", "option.merge-into");
         ReportJson = Text(["--report-json"], "<file>", "option.report-json");
-        ReportSchema = new OptionModel(["--report-schema"], null, "option.report-schema", OptionKind.Flag, false);
+        ReportSchema = new OptionModel(["--report-schema"], null, "option.report-schema", OptionKind.Flag, false, alone: true);
         ReviewPageUrl = Text(["--review-page-url"], Instance, "option.review-page-url");
         Generate = Add("generate", Root, "usage.description", [Contract, Out, OutputDirectory, MergeInto, ReportJson, ReportSchema, TeamSpace, Technique, AuditLanguage, ReviewPageUrl, MicrocksClientId, MicrocksClientSecretFile, MicrocksTokenUrl, MicrocksUrl]);
         Review = Add("review", Root, "foundry.review.usage.description", []);

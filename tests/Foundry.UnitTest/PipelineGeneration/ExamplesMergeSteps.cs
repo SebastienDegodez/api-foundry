@@ -185,7 +185,7 @@ public sealed class ExamplesMergeSteps
 
         public bool Has(string path) => files.ContainsKey(path);
 
-        public Task<IReadOnlyList<FolderFile>> ReadAsync(string directory, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<FolderFile>>([.. files.Where(file => Path.GetDirectoryName(file.Key) == directory).Select(file => new FolderFile(file.Key, file.Value))]);
+        public Task<IReadOnlyList<FolderFile>> ReadAsync(string file, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<FolderFile>>([.. files.Where(held => Path.GetDirectoryName(held.Key) == Path.GetDirectoryName(file)).Select(held => new FolderFile(held.Key, held.Value))]);
     }
 }
