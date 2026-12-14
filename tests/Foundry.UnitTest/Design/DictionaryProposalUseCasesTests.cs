@@ -25,7 +25,6 @@ public sealed class DictionaryProposalUseCasesTests
     private readonly InMemoryTeamFolder folder = new();
     private readonly Journal journal = new();
     private readonly ListDictionaryProposalsUseCase proposals;
-    private readonly DiscardObservedValueUseCase discard;
 
     public DictionaryProposalUseCasesTests()
     {
@@ -35,9 +34,8 @@ public sealed class DictionaryProposalUseCasesTests
         traffic.Answered(Values, "GET /orders/2", 200, 2, new Dictionary<string, string>(), """{"order":{"status":"DELAYED"}}""");
         var exchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var dictionaries = new TeamDictionaryFiles(new TeamSpaceSettings(folder, new NoTeamAiChoices()));
-        var discards = new TeamValueDiscards(new TeamSpaceDiscards(journal), new DiscardTeamValueUseCase(journal));
+        var discards = new TeamValueDiscards(new TeamSpaceDiscards(journal));
         proposals = new ListDictionaryProposalsUseCase(exchanges, dictionaries, discards);
-        discard = new DiscardObservedValueUseCase(exchanges, dictionaries, discards);
     }
 
     [Fact]
@@ -51,7 +49,7 @@ public sealed class DictionaryProposalUseCasesTests
     [Fact]
     public void A_value_another_team_space_or_nobody_proposes_is_not_found_and_nothing_is_journaled()
     {
-        Assert.Throws<ObservedValueNotFoundException>(() => discard.Handle(new DiscardObservedValueCommand(Claims, "order.status", "SHIPPED", "karim")));
+        Assert.Throws<ObservedValueNotFoundException>(() => proposals.Proposed(Claims, "order.status", "SHIPPED"));
         var unnamed = Assert.Throws<ObservedValueNotFoundException>(() => proposals.Proposed(Values, null, null));
         Assert.Equal(((string?)null, (string?)null), (unnamed.Field, unnamed.Value));
         var refusal = Assert.Throws<ObservedValueNotFoundException>(() => proposals.Proposed(Values, "order status", "SHIPPED"));

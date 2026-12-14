@@ -9,7 +9,7 @@ timeline
   title Dictionary values from traffic
   section Command
     ListDictionaryProposals : Query, raises no event
-    DiscardObservedValue : a person discards a proposed value for good
+    DiscardTeamValue : a person discards a proposed value for good, sent by the endpoint after the Proposed query answers it
     OpenTeamFolderPullRequest : a person promotes a proposed value by a pull request
   section Event
     LearnedValueDiscarded : appended to the team space's memory journal, beside the discards of the team memory
@@ -51,7 +51,7 @@ Context: Test design, then Team context. Trigger: a member clicks « Discard » 
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `DiscardObservedValue` | `TeamSpaceId: TeamSpaceId`, `Field: text`, `Value: text`, `Author: text` |
+| Trigger | Query | `ListDictionaryProposals.Proposed` (answers the value to discard) | `TeamSpaceId: TeamSpaceId`, `Field: text`, `Value: text` |
 | Then | Command | `DiscardTeamValue` (Team context, published) | `TeamSpaceId`, `Field`, `Value`, `Author` |
 | State change | Domain Event | `LearnedValueDiscarded` | `Value: LearnedValue (Field: MemoryField, Value: MemoryValue)`, `Author`, `At` |
 | Outcome | Read Model | `DictionaryProposalList` | without the discarded value |

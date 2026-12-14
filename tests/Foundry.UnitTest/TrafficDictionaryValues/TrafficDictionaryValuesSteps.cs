@@ -6,8 +6,8 @@ using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposals;
 // Bindings of traffic-dictionary-values.feature: the traffic of Claire's team kept by an in-memory exchange log and read
 // through Traffic observation's ListObservedExchanges, her team's dictionaries in an in-memory team folder, the proposals
-// read and discarded through the use cases of Test design (ListDictionaryProposals, DiscardObservedValue, the discard kept
-// by Team context's memory journal), and an accepted value previewed and opened through those of Proposal and decision
+// read through the use case of Test design (ListDictionaryProposals, whose Proposed query answers the value to discard), and
+// discarded through Team context's DiscardTeamValue, the discard kept by its memory journal, and an accepted value previewed and opened through those of Proposal and decision
 // (PreviewTeamFolderChange, OpenTeamFolderPullRequest) onto an in-memory forge, the edit built, as the web page builds it,
 // from the proposal Test design finds. Each observed value is the response body of one GET /orders/{id} call, the field
 // written as nested members. Scenario names start with their number (S1_, S2_).
@@ -41,7 +41,7 @@ public sealed class TrafficDictionaryValuesSteps
     private readonly RecordingForge forge = new();
     private readonly Dictionary<TeamSpaceId, string> repositories = new() { [ClaireTeam] = "payments/order-api" };
     private readonly ListDictionaryProposalsUseCase listProposals;
-    private readonly DiscardObservedValueUseCase discard;
+    private readonly DiscardTeamValueUseCase discard;
     private readonly PreviewTeamFolderChangeUseCase previewChange;
     private readonly OpenTeamFolderPullRequestUseCase openPullRequest;
     private readonly List<Exception> refusals = [];
@@ -58,9 +58,9 @@ public sealed class TrafficDictionaryValuesSteps
                 : AllowedRepositories.None()));
         var exchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var dictionaries = new TeamDictionaryFiles(new TeamSpaceSettings(folder, new NoTeamAiChoices()));
-        var discards = new TeamValueDiscards(new TeamSpaceDiscards(journal), new DiscardTeamValueUseCase(journal));
+        var discards = new TeamValueDiscards(new TeamSpaceDiscards(journal));
         listProposals = new ListDictionaryProposalsUseCase(exchanges, dictionaries, discards);
-        discard = new DiscardObservedValueUseCase(exchanges, dictionaries, discards);
+        discard = new DiscardTeamValueUseCase(journal);
         ITeamFolderRevisionSources revise = new TeamFolderRevisionSources(folder, folder, journal);
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
         openPullRequest = new OpenTeamFolderPullRequestUseCase(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), revise,
@@ -107,8 +107,11 @@ public sealed class TrafficDictionaryValuesSteps
             RepositoryBranch.Of(Forge.GitHub, repository, branch))));
 
     [When(@"^Claire écarte la valeur du trafic « ([^»]+) » de « ([^»]+) »$")]
-    public void ClaireDiscards(string value, string field) =>
-        discard.Handle(new DiscardObservedValueCommand(ClaireTeam, field, value, Claire.Name));
+    public void ClaireDiscards(string value, string field)
+    {
+        var proposed = listProposals.Proposed(ClaireTeam, field, value);
+        discard.Handle(new DiscardTeamValueCommand(ClaireTeam, proposed.Field, proposed.Value, Claire.Name));
+    }
 
     [Then(@"^« ([^»]+) » de « ([^»]+) » est proposé au dictionnaire « ([^»]+) » avec (\d+) observations$")]
     public void TheValueIsProposedToTheDictionary(string value, string field, string dictionary, int observations) =>

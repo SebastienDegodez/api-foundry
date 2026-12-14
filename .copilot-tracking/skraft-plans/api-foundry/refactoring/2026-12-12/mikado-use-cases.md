@@ -334,7 +334,7 @@ graph TD
   P1 -.requires.-> R
   E["[ ] {E} A command changes only its context; another context reacts by a domain event, or the entry point sequences the two<br/>discovered: ab04bc7<br/>error: src/Foundry.Infrastructure/Design/ProposalSubmissions.cs:10 and TeamValueDiscards.cs:12: a Design command writes into Proposal and Team context"]
   E2["[ ] {E2} Owner question 4: the Design generations become queries answering a draft; the Api and Foundry.Cli send SubmitProposalCommand with the ProposalId they create; IProposalSubmissions and ProposalSubmissions deleted. test: harness + generation features + Api tests<br/>discovered: ab04bc7<br/>error: src/Foundry.Infrastructure/Design/ProposalSubmissions.cs:10: takes SubmitProposalUseCase"]
-  E3["[ ] {E3} Owner question 4: DiscardObservedValue becomes a Design query; the endpoint sends Team context DiscardTeamValueCommand. test: harness + dictionary proposal features<br/>discovered: ab04bc7<br/>error: src/Foundry.Infrastructure/Design/TeamValueDiscards.cs:12: takes DiscardTeamValueUseCase"]
+  E3["[x] {E3} Owner question 4: DiscardObservedValue becomes a Design query; the endpoint sends Team context DiscardTeamValueCommand. test: harness + dictionary proposal features<br/>discovered: ab04bc7<br/>error: src/Foundry.Infrastructure/Design/TeamValueDiscards.cs:12: takes DiscardTeamValueUseCase"]
   E --> E2
   E --> E3
   E -.requires.-> U9h
