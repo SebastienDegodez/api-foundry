@@ -266,12 +266,18 @@ internal static class TeamSpaceRequests
     public static async Task<string> TextAsync(this HttpResponseMessage response) =>
         await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
-    /// <summary>A refusal: its status and its reason; its JSON, for its message.</summary>
+    /// <summary>
+    /// A refusal: an RFC 9457 problem with its status, a title, a detail and its reason; its JSON, for its parameters.
+    /// </summary>
     public static async Task<JsonElement> AssertRefusedAsync(this HttpResponseMessage response, System.Net.HttpStatusCode status, string reason)
     {
         Assert.Equal(status, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         var refusal = await response.JsonAsync();
-        Assert.Equal(reason, refusal.GetProperty("reason").GetString());
+        Assert.Equal(((int)status, reason), (refusal.GetProperty("status").GetInt32(), refusal.GetProperty("reason").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(refusal.GetProperty("title").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(refusal.GetProperty("detail").GetString()));
+        Assert.Equal(JsonValueKind.Array, refusal.GetProperty("parameters").ValueKind);
         return refusal;
     }
 

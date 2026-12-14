@@ -73,7 +73,7 @@ public sealed class ArazzoExamplesApiTest(FoundryHost host) : IClassFixture<Foun
         var (status, refusal, _) = await Complete(Form(Examples + "order-api-1.3.yaml", document, "hostile.arazzo.yaml"));
 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "ArazzoNotReadable"), (status, Proposals.Refusal(refusal)));
-        Assert.StartsWith("hostile.arazzo.yaml is not an Arazzo document Foundry can read: ", refusal.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("hostile.arazzo.yaml is not an Arazzo document Foundry can read: ", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]

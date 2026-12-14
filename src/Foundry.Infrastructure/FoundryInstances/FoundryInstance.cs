@@ -265,7 +265,7 @@ public sealed class FoundryInstance : IDisposable
     private static FoundryRefusedException Refused(Answer answer)
     {
         var refusal = Read(Encoding.UTF8.GetString(answer.Body));
-        return new FoundryRefusedException(answer.Status, refusal.Path("reason").AsText(string.Empty), refusal.Path("message").AsText(string.Empty));
+        return new FoundryRefusedException(answer.Status, refusal.Path("reason").AsText(string.Empty), refusal.Path("detail").AsText(string.Empty));
     }
 
     private static string Text(Answer answer) => Encoding.UTF8.GetString(answer.Body);

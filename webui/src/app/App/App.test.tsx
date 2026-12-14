@@ -102,7 +102,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (method === 'GET' && url.endsWith('/pull-request-description')) return { status: 200, body: { language: 'en', title: 'foundry: examples', body: 'Reviewed.', edited: false } };
   if (method === 'POST' && url.endsWith('/pull-request')) return { status: 201, body: { address: 'https://github.com/acme/payments/pull/7', branch: 'foundry/examples' } };
   if (method === 'GET' && /\/api\/proposals\/prop-9\/archive$/.test(url)) return { status: 200, body: {} };
-  if (method === 'GET' && url.endsWith('/api/proposals/unknown')) return { status: 404, body: { message: 'Unknown proposal', reason: 'NotFound', parameters: [] } };
+  if (method === 'GET' && url.endsWith('/api/proposals/unknown')) return { status: 404, body: { title: 'Refused', status: 404, detail: 'Unknown proposal', reason: 'NotFound', parameters: [] } };
   if (url.endsWith('/api/proposals/open')) return { status: 200, body: { openProposals: 2, pendingItems: 7 } };
   if (url.endsWith('/coverage')) {
     return { status: 200, body: { operationCount: 1, withNominal: 1, withError: 0, techniques: [], operations: [], scenarios: { traced: 0, total: 0 } } };
@@ -326,7 +326,7 @@ describe('App', () => {
   });
 
   it('shows a refusal of a zone of the Context in the shell, in the language of the labels', async () => {
-    teamFolder = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
+    teamFolder = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
     const { container } = await mount();
     fireEvent.click(tab('Context'));
     await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
@@ -381,7 +381,7 @@ describe('App', () => {
 
   it('opens « #admin » for an administrator who belongs to no team space without showing that refusal, nor reading the team folder of a linked proposal', async () => {
     window.history.replaceState(null, '', '/?proposal=prop-9#admin');
-    teamSpace = () => ({ status: 403, body: { message: 'No team space', reason: 'NoTeamSpace', parameters: [] } });
+    teamSpace = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'No team space', reason: 'NoTeamSpace', parameters: [] } });
     asked = [];
     const { container } = await mount();
     await waitFor(() => expect(asked.some(call => call.url.endsWith('/api/team-space'))).toBe(true));
@@ -392,7 +392,7 @@ describe('App', () => {
   });
 
   it('shows the refusal of a non administrator in the shell, in the language of the labels, with the usage still shown', async () => {
-    administrator = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: ['administrators'] } });
+    administrator = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: ['administrators'] } });
     const { container } = await mount();
     fireEvent.click(tab('AI providers'));
     await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: administrators'));
@@ -434,7 +434,7 @@ describe('App', () => {
     };
 
     it('drops a refusal of the shell in the very render that uses it', async () => {
-      teamFolder = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
+      teamFolder = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
       const view = await shown();
       fireEvent.click(tab('Settings'));
       await waitFor(() => expect(view.container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
@@ -461,7 +461,7 @@ describe('App', () => {
   });
 
   it('shows a refusal of the Settings in the shell, in the language of the labels', async () => {
-    teamFolder = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
+    teamFolder = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
     const { container } = await mount();
     fireEvent.click(tab('Settings'));
     await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
@@ -499,7 +499,7 @@ describe('App', () => {
     await mount();
     expect(tab('Contract vs traffic').querySelector('.count')).toBeNull();
     cleanup();
-    divergences = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: [] } });
+    divergences = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: [] } });
     await mount();
     expect(tab('Contract vs traffic').querySelector('.count')).toBeNull();
     cleanup();
@@ -523,7 +523,7 @@ describe('App', () => {
     await mount();
     expect(tab('Audit').querySelector('.count')).toBeNull();
     cleanup();
-    audits = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: [] } });
+    audits = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: [] } });
     await mount();
     expect(tab('Audit').querySelector('.count')).toBeNull();
   });
@@ -568,7 +568,7 @@ describe('App', () => {
   });
 
   it('shows a refusal of the Audit in the shell, in the language of the labels', async () => {
-    audits = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
+    audits = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
     const { container } = await mount();
     fireEvent.click(tab('Audit'));
     await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
@@ -778,7 +778,7 @@ describe('App', () => {
     });
 
     it('shows the refusal of the team folder next to « Open PR », in the language of the page', async () => {
-      teamFolder = () => ({ status: 403, body: { message: 'Pas à vous', reason: 'NotYours', parameters: ['acme'] } });
+      teamFolder = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Pas à vous', reason: 'NotYours', parameters: ['acme'] } });
       decided = true;
       const { container } = await review();
       await waitFor(() => expect(container.querySelector('#pull-request-unavailable')?.textContent).toBe('Not yours: acme'));
@@ -799,7 +799,7 @@ describe('App', () => {
   });
 
   it('writes the refusal of a generation in the language of the page, on the refusal line', async () => {
-    generation = () => ({ status: 403, body: { message: 'Pas à vous', reason: 'NotYours', parameters: ['Order API 1.3'] } });
+    generation = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Pas à vous', reason: 'NotYours', parameters: ['Order API 1.3'] } });
     const { container } = await mount();
     fireEvent.click(tab('Generate'));
     await waitFor(() => expect((container.querySelector('#microcks-api') as HTMLSelectElement).options).toHaveLength(2));

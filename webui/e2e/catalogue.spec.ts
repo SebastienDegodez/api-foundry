@@ -146,7 +146,8 @@ test.describe('the filters of the catalogue and its last verification', () => {
     await expect(verification(page)).toHaveText('verified 7 d ago');
     await expect(verification(page)).not.toHaveClass(/stale/);
 
-    await page.unrouteAll();
+    // The Generate screen, mounted hidden, reads the catalogue too: let a read still on its way end before the route goes.
+    await page.unrouteAll({ behavior: 'wait' });
     await openedLater(page, 7 * MINUTES_A_DAY + 60, true);
     await page.reload();
 
