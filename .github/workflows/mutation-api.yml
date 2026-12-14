@@ -25,7 +25,10 @@ name: Mutation from the API
 #   mutants it covers then count as killed).
 on:
   schedule:
-    - cron: "37 1 * * *" # every night, 01:37 UTC (off the hour: GitHub drops scheduled runs under the load at :00); skipped when no code changed
+    # Every night, off the hour: GitHub drops scheduled runs under load (it dropped the 01:37 run on 13 and 14 Dec 2026).
+    # The second time is a spare: once a run has saved a report of the same commit, the next run skips (job plan).
+    - cron: "37 1 * * *"
+    - cron: "43 4 * * *"
   workflow_dispatch: # a run now, even without a change
 
 permissions:
