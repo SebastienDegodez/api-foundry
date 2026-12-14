@@ -10,9 +10,9 @@ namespace Foundry.Application.Shared.TeamContext;
 /// </summary>
 public sealed class DiscardTeamValueUseCase(IMemoryJournalGateway journal)
 {
-    public void Handle(DiscardTeamValueCommand command)
+    public async Task HandleAsync(DiscardTeamValueCommand command, CancellationToken cancellationToken)
     {
         var discarded = LearnedValue.Named(command.Field, command.Value) ?? throw new LearnedValueNotFoundException(command.Field, command.Value);
-        journal.Record(command.TeamSpaceId, MemoryEntry.Discarded(discarded), command.Author);
+        await journal.RecordAsync(command.TeamSpaceId, MemoryEntry.Discarded(discarded), command.Author, cancellationToken);
     }
 }

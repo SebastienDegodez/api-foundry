@@ -111,7 +111,8 @@ public sealed class TeamSpaceSteps
     }
 
     [Then(@"^la graine retenue pour la génération est (\d+)$")]
-    public void TheSeedOfTheGenerationIs(string seed) => Assert.Equal(new Seed(seed), retrieveSeed.Retrieve(generatingSpace!).Seed);
+    public async Task TheSeedOfTheGenerationIs(string seed) =>
+        Assert.Equal(new Seed(seed), (await retrieveSeed.RetrieveAsync(generatingSpace!, TestContext.Current.CancellationToken)).Seed);
 
     // S3_Karim est refusé quand il génère sans graine dans la configuration
     [Given(@"^une configuration de « ([^»]+) » sans graine$")]

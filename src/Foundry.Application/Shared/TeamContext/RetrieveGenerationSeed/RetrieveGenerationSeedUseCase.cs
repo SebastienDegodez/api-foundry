@@ -8,5 +8,6 @@ namespace Foundry.Application.Shared.TeamContext;
 /// </summary>
 public sealed class RetrieveGenerationSeedUseCase(ITeamFolderGateway teamFolder)
 {
-    public GenerationSeed Retrieve(TeamSpaceId teamSpaceId) => new(teamFolder.Configuration(teamSpaceId).GenerationSeed());
+    public async Task<GenerationSeed> RetrieveAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        new((await teamFolder.ConfigurationAsync(teamSpaceId, cancellationToken)).GenerationSeed());
 }

@@ -26,11 +26,11 @@ internal static class TeamMemoryEndpoints
         });
         api.MapGet("/dictionary-proposals", (HttpContext context, CallerTeamSpace caller, ListDictionaryProposalsUseCase proposals) =>
             proposals.List(caller.Of(context)));
-        api.MapPost("/dictionary-proposals/discard", (FieldValueInput? input, HttpContext context, CallerTeamSpace caller, ListDictionaryProposalsUseCase proposals, DiscardTeamValueUseCase discard) =>
+        api.MapPost("/dictionary-proposals/discard", async (FieldValueInput? input, HttpContext context, CallerTeamSpace caller, ListDictionaryProposalsUseCase proposals, DiscardTeamValueUseCase discard, CancellationToken cancellation) =>
         {
             var teamSpace = caller.Of(context);
             var proposed = proposals.Proposed(teamSpace, input?.Field, input?.Value);
-            discard.Handle(new DiscardTeamValueCommand(teamSpace, proposed.Field, proposed.Value, Author(context)));
+            await discard.HandleAsync(new DiscardTeamValueCommand(teamSpace, proposed.Field, proposed.Value, Author(context)), cancellation);
             return proposals.List(teamSpace);
         });
         api.MapGet("/skills", (HttpContext context, CallerTeamSpace caller, ListTeamSkillsUseCase skills) =>
