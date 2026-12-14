@@ -27,12 +27,12 @@ public sealed class OpenPullRequestUseCase
     private readonly ITeamRepositoryReads reads;
     private readonly IRepositoryOwners owners;
     private readonly Action<ScheduleAutomaticMergeCommand> automaticMerge;
-    private readonly PullRequestTrace trace;
+    private readonly IPullRequestTrace trace;
     private readonly IPullRequestLog log;
 
     public OpenPullRequestUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, IDeliverySources deliveries,
         IPullRequestForgeGateway forge, ITeamRepositoryReads reads, IRepositoryOwners owners)
-        : this(proposals, unitOfWork, deliveries, forge, reads, owners, _ => { }, PullRequestTrace.Untraced())
+        : this(proposals, unitOfWork, deliveries, forge, reads, owners, _ => { }, new UntracedPullRequests())
     {
     }
 
@@ -42,7 +42,7 @@ public sealed class OpenPullRequestUseCase
     /// </summary>
     public OpenPullRequestUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, IDeliverySources deliveries,
         IPullRequestForgeGateway forge, ITeamRepositoryReads reads, IRepositoryOwners owners,
-        Action<ScheduleAutomaticMergeCommand> automaticMerge, PullRequestTrace trace)
+        Action<ScheduleAutomaticMergeCommand> automaticMerge, IPullRequestTrace trace)
         : this(proposals, unitOfWork, deliveries, forge, reads, owners, automaticMerge, trace, new NoPullRequestLog())
     {
     }
@@ -50,7 +50,7 @@ public sealed class OpenPullRequestUseCase
     /// <summary>The same use case, whose rule of automatic merge tells <paramref name="log"/> what it could not take.</summary>
     public OpenPullRequestUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, IDeliverySources deliveries,
         IPullRequestForgeGateway forge, ITeamRepositoryReads reads, IRepositoryOwners owners,
-        Action<ScheduleAutomaticMergeCommand> automaticMerge, PullRequestTrace trace, IPullRequestLog log)
+        Action<ScheduleAutomaticMergeCommand> automaticMerge, IPullRequestTrace trace, IPullRequestLog log)
     {
         this.proposals = proposals;
         this.unitOfWork = unitOfWork;

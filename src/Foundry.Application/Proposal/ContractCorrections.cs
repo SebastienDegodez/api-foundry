@@ -9,24 +9,26 @@ namespace Foundry.Application.Proposal;
 /// audit or to its traffic (E2.10, E2.13); its file gives the line differences and, when something is corrected, the
 /// branch; the title and body are written in the team space's pull request language. Nothing is written.
 /// </summary>
-public sealed class ContractCorrections(ClassifyCompatibilityUseCase classify, IPullRequestLanguagesGateway languages)
+internal static class ContractCorrections
 {
     /// <summary>The title and body of the pull request of a correction, in a language.</summary>
     public delegate PullRequestText Words(Language language, ContractCorrectionViewModel correction, ContractCompatibilityViewModel compatibility);
 
     /// <summary>
     /// A contract corrected by Contract governance, its compatibility with the current one (E1.14), its file revision and
-    /// its pull request text in the team space's language.
+    /// its pull request text in the team space's language. The compatibility and the language are read by the callers'
+    /// own ports, given here as functions.
     /// </summary>
-    public PreparedCorrection Prepared(TeamSpaceId teamSpaceId, ContractCorrectionViewModel correction, Words words)
+    public static PreparedCorrection Prepared(TeamSpaceId teamSpaceId, ContractCorrectionViewModel correction,
+        Func<string, string, ContractCompatibilityViewModel> classify, Func<TeamSpaceId, Language> languageOf, Words words)
     {
-        var compatibility = classify.Classify(correction.Current, correction.Revised);
+        var compatibility = classify(correction.Current, correction.Revised);
         return new PreparedCorrection(
             correction,
             compatibility,
             new DocumentPath(correction.Path),
             new FileRevision(correction.Current, correction.Revised),
-            words(languages.Of(teamSpaceId), correction, compatibility));
+            words(languageOf(teamSpaceId), correction, compatibility));
     }
 
     /// <summary>

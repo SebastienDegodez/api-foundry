@@ -71,7 +71,7 @@ public sealed class AutomaticMergeSteps
                 .Select(binding => binding.Scope))));
         owners = new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new InstanceBindings(() => new RepositoryOwners(bindings))));
         mergeJournal = new FlakyJournal(journal);
-        mergeAutomatically = new MergeAutomaticallyUseCase(proposals, merges, new MergeEligibility(rules, gate, reads, owners),
+        mergeAutomatically = new MergeAutomaticallyUseCase(proposals, merges, new MergeSourcesReader(rules, gate, reads, owners),
             forge, mergeJournal, clock, locks, retryLog);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals, journal, clock, filter, locks);
         withdrawals = new RetrieveWithdrawalUseCase(proposals);
@@ -217,7 +217,7 @@ public sealed class AutomaticMergeSteps
         }
 
         new OpenPullRequestUseCase(proposals, proposals, gate, forge, reads, owners, mergeAutomatically.Schedule,
-                new PullRequestTrace(journal, clock))
+                new PullRequestTraceWriter(journal, clock))
             .Handle(new OpenPullRequestCommand(Proposal, team!, RepositoryBranch.Of(Forge.GitHub, repository, "main"),
                 new Reviewer("Karim")));
     }

@@ -17,6 +17,7 @@ using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamContext;
+using Foundry.Infrastructure.Proposals;
 
 namespace Foundry.UnitTest.Proposal;
 
@@ -67,7 +68,7 @@ internal sealed class CorrectionWiring
             new PlainWording(),
             new ScriptedDeliveryChecks()).Preview(new PreviewContractCorrectionQuery(PaymentsTeam, contract, new Reviewer("ines")));
 
-    public OpenContractCorrectionPullRequestUseCase OpenPullRequest(ContractChangeTrace trace) =>
+    public OpenContractCorrectionPullRequestUseCase OpenPullRequest(IContractChangeTrace trace) =>
         new(
             correct,
             new ClassifyCompatibilityUseCase(sources),

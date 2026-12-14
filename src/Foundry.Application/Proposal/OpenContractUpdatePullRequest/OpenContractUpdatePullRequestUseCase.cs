@@ -14,9 +14,13 @@ namespace Foundry.Application.Proposal;
 public sealed class OpenContractUpdatePullRequestUseCase
 {
     private readonly UpdateContractToTrafficUseCase update;
+    private readonly ClassifyCompatibilityUseCase classify;
+    private readonly ITeamRepositoryReads reads;
+    private readonly IPullRequestLanguagesGateway languages;
     private readonly IContractUpdateWording wording;
-    private readonly ContractCorrections corrections;
-    private readonly CorrectionPullRequests pullRequests;
+    private readonly IPullRequestForgeGateway forge;
+    private readonly IDeliveryChecks checks;
+    private readonly IContractChangeTrace trace;
 
     public OpenContractUpdatePullRequestUseCase(
         UpdateContractToTrafficUseCase update,
@@ -26,24 +30,34 @@ public sealed class OpenContractUpdatePullRequestUseCase
         IContractUpdateWording wording,
         IPullRequestForgeGateway forge,
         IDeliveryChecks checks,
-        ContractChangeTrace trace)
+        IContractChangeTrace trace)
     {
         this.update = update;
+        this.classify = classify;
+        this.reads = reads;
+        this.languages = languages;
         this.wording = wording;
-        corrections = new ContractCorrections(classify, languages);
-        pullRequests = new CorrectionPullRequests(reads, forge, checks, trace);
+        this.forge = forge;
+        this.checks = checks;
+        this.trace = trace;
     }
 
     public OpenedPullRequest Handle(OpenContractUpdatePullRequestCommand command) =>
-        pullRequests.Open(
+        CorrectionPullRequests.Open(
             command.TeamSpaceId,
-            corrections.Prepared(
+            ContractCorrections.Prepared(
                 command.TeamSpaceId,
                 update.Update(new UpdateContractToTrafficQuery(command.TeamSpaceId, command.Api)),
+                classify.Classify,
+                languages.Of,
                 (language, correction, compatibility) => new PullRequestText(
                     wording.Title(language, correction.Path),
                     wording.Body(language, command.Author.Name, correction, compatibility))),
             command.Previewed,
             command.Author,
-            ContractChange.Update);
+            ContractChange.Update,
+            repository => reads.SettingsOf(command.TeamSpaceId).Reaches(repository, () => reads.BoundTo(command.TeamSpaceId)),
+            forge,
+            checks,
+            trace);
 }

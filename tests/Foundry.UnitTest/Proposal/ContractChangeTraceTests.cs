@@ -2,6 +2,7 @@ using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.DecisionJournal;
+using Foundry.Infrastructure.Proposals;
 
 namespace Foundry.UnitTest.Proposal;
 
@@ -18,7 +19,7 @@ public sealed class ContractChangeTraceTests
     public void AnOpeningTheJournalCannotKeepIsLoggedAsAPrintableLine()
     {
         RecordedWarnings log = new();
-        ContractChangeTrace trace = new(new FullJournal("journal\nfull"), new FixedDecisionClock(), log);
+        ContractChangeTraceWriter trace = new(new FullJournal("journal\nfull"), new FixedDecisionClock(), log);
 
         trace.Trace(PaymentsTeam, new Reviewer("ines"), new ChangedContract(ContractChange.Correction, new DocumentPath("api/openapi.yaml")), Opened);
 
@@ -28,7 +29,7 @@ public sealed class ContractChangeTraceTests
     [Fact]
     public void AnOpeningTheJournalCannotKeepIsForgottenWhenNoLogIsGiven()
     {
-        ContractChangeTrace trace = new(new FullJournal("journal full"), new FixedDecisionClock());
+        ContractChangeTraceWriter trace = new(new FullJournal("journal full"), new FixedDecisionClock());
 
         var untraced = Record.Exception(() => trace.Trace(PaymentsTeam, new Reviewer("ines"), new ChangedContract(ContractChange.Correction, new DocumentPath("openapi.yaml")), Opened));
 

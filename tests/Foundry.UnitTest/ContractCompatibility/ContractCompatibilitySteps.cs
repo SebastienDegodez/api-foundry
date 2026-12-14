@@ -29,6 +29,7 @@ using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.TeamContext;
 using Reqnroll;
 using static Foundry.UnitTest.ContractCompatibility.OrderShapes;
+using Foundry.Infrastructure.Proposals;
 
 namespace Foundry.UnitTest.ContractCompatibility;
 
@@ -92,7 +93,7 @@ public sealed class ContractCompatibilitySteps
             new CompatibilityWording(),
             sources,
             new ScriptedDeliveryChecks(),
-            new ContractChangeTrace(new InMemoryContractChangeJournal(), new FixedDecisionClock()));
+            new ContractChangeTraceWriter(new InMemoryContractChangeJournal(), new FixedDecisionClock()));
     }
 
     [Given(@"^Order API 1\.3\.0 dans « openapi\.yaml » du dépôt payments/order-api de payments-team, auditée$")]

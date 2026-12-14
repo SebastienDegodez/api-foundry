@@ -14,24 +14,22 @@ namespace Foundry.Application.Proposal;
 /// (<see cref="ContractCorrectionOutdatedException"/>) and change something (<see cref="ContractCorrectionEmptyException"/>);
 /// then the forge opens it, once the checks of E1.10 find no failure (<c>DeliveryBlockedException</c>, P-I5). Once opened,
 /// it is journaled in the name of the person who opened it, so that the overview lists it with the other deliveries
-/// (E1.13).
+/// (E1.13). The use case passes whether the team space reaches a repository, read from its own ports.
 /// </summary>
-internal sealed class CorrectionPullRequests(
-    ITeamRepositoryReads reads,
-    IPullRequestForgeGateway forge,
-    IDeliveryChecks checks,
-    ContractChangeTrace trace)
+internal static class CorrectionPullRequests
 {
-    public OpenedPullRequest Open(TeamSpaceId teamSpaceId, PreparedCorrection prepared, string previewed, Reviewer author, ContractChange kind)
+    public static OpenedPullRequest Open(TeamSpaceId teamSpaceId, PreparedCorrection prepared, string previewed, Reviewer author,
+        ContractChange kind, Func<RepositoryName, bool> reaches, IPullRequestForgeGateway forge, IDeliveryChecks checks,
+        IContractChangeTrace trace)
     {
         var contract = prepared.Correction.Contract;
         var @base = prepared.Correction.Branch ?? throw new ContractNotInRepositoryException(contract);
-        if (!reads.SettingsOf(teamSpaceId).Reaches(@base.Repository, () => reads.BoundTo(teamSpaceId)))
+        if (!reaches(@base.Repository))
         {
             throw new ForgeRepositoryNotFoundException(@base);
         }
 
-        if (ContractCorrections.Digest(prepared) != previewed)
+        if (Digest(prepared) != previewed)
         {
             throw new ContractCorrectionOutdatedException(contract);
         }

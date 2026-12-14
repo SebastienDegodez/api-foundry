@@ -37,6 +37,7 @@ using Foundry.UnitTest.TeamContext;
 using Reqnroll;
 using static Foundry.UnitTest.FieldDivergences.DivergenceTraffic;
 using ContractReferences = Foundry.Domain.Contract.ContractReferences;
+using Foundry.Infrastructure.Proposals;
 
 namespace Foundry.UnitTest.DivergenceFollowUps;
 
@@ -133,7 +134,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             new PlainWording(),
             sources,
             new ScriptedDeliveryChecks(),
-            new ContractChangeTrace(contractChanges, new FixedDecisionClock()));
+            new ContractChangeTraceWriter(contractChanges, new FixedDecisionClock()));
     }
 
     private ContractCorrectionPreviewViewModel Previewed => previewed ?? throw new Xunit.Sdk.XunitException("no preview: " + refusal);

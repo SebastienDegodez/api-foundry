@@ -179,7 +179,7 @@ public static class TrafficDesignServices
             provider.GetRequiredService<ITeamRepositoryReads>(), provider.GetRequiredService<IPullRequestLanguagesGateway>(),
             provider.GetRequiredService<IContractUpdateWording>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
             provider.GetRequiredService<IDeliveryChecks>(),
-            new ContractChangeTrace(
+            new ContractChangeTraceWriter(
                 provider.GetRequiredService<IContractChangeJournalGateway>(),
                 provider.GetRequiredService<IDecisionClock>())));
     }

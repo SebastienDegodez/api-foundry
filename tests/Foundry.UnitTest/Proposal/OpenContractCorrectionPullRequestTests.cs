@@ -6,6 +6,7 @@ using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.ContractCorrection;
 using static Foundry.UnitTest.ContractCorrection.CorrectedContracts;
+using Foundry.Infrastructure.Proposals;
 
 namespace Foundry.UnitTest.Proposal;
 
@@ -31,7 +32,7 @@ public sealed class OpenContractCorrectionPullRequestTests
         var wiring = new CorrectionWiring(sources);
         var previewed = wiring.Preview("git:" + File);
         FullJournal journal = new();
-        var openPullRequest = wiring.OpenPullRequest(new ContractChangeTrace(journal, new FixedDecisionClock()));
+        var openPullRequest = wiring.OpenPullRequest(new ContractChangeTraceWriter(journal, new FixedDecisionClock()));
 
         var opened = openPullRequest.Handle(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, previewed.Contract, previewed.Digest, new Reviewer("ines")));
 
@@ -50,7 +51,7 @@ public sealed class OpenContractCorrectionPullRequestTests
         sources.Commit(ContractLocation.Of(Forge.GitHub, OrderRepository.Value, "main", File), Corrected(), Outline(0, Address, true));
         var wiring = new CorrectionWiring(sources);
         var previewed = wiring.Preview("git:" + File);
-        var openPullRequest = wiring.OpenPullRequest(new ContractChangeTrace(new InMemoryContractChangeJournal(), new FixedDecisionClock()));
+        var openPullRequest = wiring.OpenPullRequest(new ContractChangeTraceWriter(new InMemoryContractChangeJournal(), new FixedDecisionClock()));
 
         Assert.Equal("git:" + File, Assert.Throws<ContractCorrectionEmptyException>(() => openPullRequest.Handle(
             new OpenContractCorrectionPullRequestCommand(PaymentsTeam, previewed.Contract, previewed.Digest, new Reviewer("ines")))).Contract);

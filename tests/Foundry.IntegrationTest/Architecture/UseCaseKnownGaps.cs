@@ -119,14 +119,8 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Catalogue.RestApiIndicators",
         "Foundry.Application.Design.AiGapFilling",
         "Foundry.Application.Design.PathDecisionRecorder",
-        "Foundry.Application.Proposal.ContractChangeTrace",
-        "Foundry.Application.Proposal.ContractCorrections",
         "Foundry.Application.Proposal.CorrectionPreviews",
-        "Foundry.Application.Proposal.CorrectionPullRequests",
-        "Foundry.Application.Proposal.MergeEligibility",
         "Foundry.Application.Proposal.PullRequestMarkdown",
-        "Foundry.Application.Proposal.PullRequestTrace",
-        "Foundry.Application.Proposal.TeamFolderChanges",
     ];
 
     /// <summary>The types of the source that wait for a task (<c>Task.Wait</c>, <c>Result</c>, a <c>GetResult</c> outside an await), measured.</summary>

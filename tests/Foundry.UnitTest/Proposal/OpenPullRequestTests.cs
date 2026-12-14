@@ -45,7 +45,7 @@ public sealed class OpenPullRequestTests
                 scheduled.Add(command);
                 throw new InvalidOperationException("rule\nforged line");
             },
-            new PullRequestTrace(journal, clock), log);
+            new PullRequestTraceWriter(journal, clock), log);
 
         var opened = openPullRequest.Handle(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
             new Reviewer("Lina")));
@@ -74,7 +74,7 @@ public sealed class OpenPullRequestTests
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new AnsweringForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
-            _ => { }, new PullRequestTrace(full, clock, log), log);
+            _ => { }, new PullRequestTraceWriter(full, clock, log), log);
 
         var opened = openPullRequest.Handle(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
             new Reviewer("Lina")));
@@ -102,7 +102,7 @@ public sealed class OpenPullRequestTests
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
-            _ => { }, new PullRequestTrace(journal, new FullDeliveries(), clock, log), log);
+            _ => { }, new PullRequestTraceWriter(journal, new FullDeliveries(), clock, log), log);
 
         var opened = openPullRequest.Handle(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
             new Reviewer("Lina")));
@@ -132,7 +132,7 @@ public sealed class OpenPullRequestTests
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
-            _ => { }, new PullRequestTrace(journal, deliveries, clock, log, new ApiExamplesStatuses()), log);
+            _ => { }, new PullRequestTraceWriter(journal, deliveries, clock, log, new ApiExamplesStatuses()), log);
 
         openPullRequest.Handle(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"), new Reviewer("Lina")));
 

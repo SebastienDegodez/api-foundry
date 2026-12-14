@@ -20,8 +20,6 @@ public sealed class OpenTeamFolderPullRequestUseCase(
     ITeamFolderWording wording,
     IPullRequestForgeGateway forge)
 {
-    private readonly TeamFolderChanges changes = new(sources, languages, wording);
-
     public OpenedPullRequest Handle(OpenTeamFolderPullRequestCommand command)
     {
         if (!reads.SettingsOf(command.TeamSpaceId).Reaches(command.Base.Repository, () => reads.BoundTo(command.TeamSpaceId)))
@@ -31,7 +29,7 @@ public sealed class OpenTeamFolderPullRequestUseCase(
 
         var repository = command.Base.Repository;
         owners.OwnerOf(repository).RequireChangeBy(command.TeamSpaceId, repository);
-        var change = changes.Prepare(command.TeamSpaceId, command.Edit, command.Author);
+        var change = TeamFolderChanges.Prepare(sources, languages, wording, command.TeamSpaceId, command.Edit, command.Author);
         return forge.Open(PullRequestDelivery.Of(command.Base, change.File, change.Description));
     }
 }

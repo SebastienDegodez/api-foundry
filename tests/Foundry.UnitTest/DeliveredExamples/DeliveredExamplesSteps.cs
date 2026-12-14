@@ -210,7 +210,7 @@ public sealed class DeliveredExamplesSteps
         forge.Next(address);
         new OpenPullRequestUseCase(proposals, proposals, Gate(), forge, AdminBindings.DeclaredAndBound(new Declared(@base!.Repository)),
                 new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), _ => { },
-                new PullRequestTrace(decisions, deliveries, clock, new SilentLog()))
+                new PullRequestTraceWriter(decisions, deliveries, clock, new SilentLog()))
             .Handle(new OpenPullRequestCommand(ProposalOf(Number(address.OriginalString)), team, @base, new Reviewer(Opener)));
     }
 

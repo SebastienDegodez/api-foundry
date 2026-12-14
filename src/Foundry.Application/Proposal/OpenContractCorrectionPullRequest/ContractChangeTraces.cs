@@ -6,28 +6,12 @@ namespace Foundry.Application.Proposal;
 /// <summary>
 /// Traces in the team space's contract changes journal the pull request a person opened to correct or update a contract
 /// file, in their name, with its address (E1.13, PRD §11 Audit). An entry the journal could not keep is logged, the
-/// opening stands.
+/// opening stands. The adapter of <see cref="IContractChangeTrace"/> holds the ports and calls this decision.
 /// </summary>
-public sealed class ContractChangeTrace
+public static class ContractChangeTraces
 {
-    private readonly IContractChangeJournalGateway journal;
-    private readonly IDecisionClock clock;
-    private readonly IContractChangeLog log;
-
-    public ContractChangeTrace(IContractChangeJournalGateway journal, IDecisionClock clock)
-        : this(journal, clock, new NoContractChangeLog())
-    {
-    }
-
-    /// <summary>A trace that tells <paramref name="log"/> each entry the journal could not keep.</summary>
-    public ContractChangeTrace(IContractChangeJournalGateway journal, IDecisionClock clock, IContractChangeLog log)
-    {
-        this.journal = journal;
-        this.clock = clock;
-        this.log = log;
-    }
-
-    internal void Trace(TeamSpaceId teamSpaceId, Reviewer author, ChangedContract changed, OpenedPullRequest opened)
+    public static void Trace(IContractChangeJournalGateway journal, IDecisionClock clock, IContractChangeLog log,
+        TeamSpaceId teamSpaceId, Reviewer author, ChangedContract changed, OpenedPullRequest opened)
     {
         ContractChangeDelivered delivered = new(
             changed,
