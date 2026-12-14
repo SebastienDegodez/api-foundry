@@ -25,6 +25,7 @@ using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Proposal;
+using Foundry.SharedKernel.Events;
 using Foundry.Infrastructure.Rejections;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
@@ -158,9 +159,12 @@ public static class ProposalServices
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IConfidenceThresholds>()));
         services.TryAddSingleton<AcceptItemUseCase>();
         services.TryAddSingleton<RejectItemUseCase>();
-        services.TryAddSingleton(provider => new CorrectItemUseCase(
+        services.TryAddSingleton<ICorrectionSources>(provider => new ProposalCorrectionSources(provider.GetRequiredService<IDecisionClock>(),
+            new ExampleEditing(provider.GetRequiredService<IValueConformance>(), provider.GetRequiredService<IExampleCorrector>())));
+        // Scoped: the publisher of the domain events is scoped, so that its handlers resolve in the request's scope.
+        services.TryAddScoped(provider => new CorrectItemUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournalGateway>(),
-            provider.GetRequiredService<IDecisionClock>(), new ExampleEditing(provider.GetRequiredService<IValueConformance>(), provider.GetRequiredService<IExampleCorrector>())));
+            provider.GetRequiredService<ICorrectionSources>(), provider.GetRequiredService<IDomainEventPublisher>()));
         services.TryAddSingleton(provider => new CancelAutomaticAcceptanceUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<IRejectionFilter>(), provider.GetRequiredService<ProposalLocks>()));

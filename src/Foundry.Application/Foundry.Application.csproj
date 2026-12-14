@@ -8,5 +8,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Foundry.Domain/Foundry.Domain.csproj" />
+    <ProjectReference Include="../Foundry.SharedKernel.Events/Foundry.SharedKernel.Events.csproj" />
   </ItemGroup>
 </Project>

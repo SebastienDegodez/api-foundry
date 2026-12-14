@@ -6,11 +6,13 @@ using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.Proposal;
 using Foundry.UnitTest.TeamMemoryScenarios;
 using Reqnroll;
 
@@ -42,8 +44,9 @@ public sealed class ExampleEditorSteps
     public ExampleEditorSteps()
     {
         validate = new ValidateEditedValueUseCase(proposals, contract);
-        correctItem = new CorrectItemUseCase(proposals, proposals, journal, clock, new ExampleEditing(contract, examples),
-            new RememberCorrectionUseCase(memory), new NoCorrectionLog());
+        correctItem = new CorrectItemUseCase(proposals, proposals, journal,
+            new CorrectionSourcesDouble(clock, new ExampleEditing(contract, examples)),
+            new CorrectionEvents(new RememberProposalCorrectionHandler(memory)));
         acceptItem = new AcceptItemUseCase(proposals, proposals, journal, clock);
         retrieveProposal = new RetrieveProposalUseCase(proposals);
         listDecisions = new ListDecisionsUseCase(journal, proposals);
@@ -87,9 +90,10 @@ public sealed class ExampleEditorSteps
     }
 
     [Then(@"^Claire accepte « ([^»]+) » corrigé avec « ([^»]+) » à « ([^»]+) »$")]
-    public void ClaireAcceptsTheCorrectedExample(string example, string path, string value)
+    public async Task ClaireAcceptsTheCorrectedExample(string example, string path, string value)
     {
-        correctItem.Handle(new CorrectItemCommand(Pastry, Payments, PriceAtMinimum, Claire, new Correction(path, value)));
+        await correctItem.HandleAsync(new CorrectItemCommand(Pastry, Payments, PriceAtMinimum, Claire, new Correction(path, value)),
+            TestContext.Current.CancellationToken);
         acceptItem.Handle(new AcceptItemCommand(Pastry, Payments, PriceAtMinimum, Claire));
 
         var item = Item();
@@ -116,10 +120,11 @@ public sealed class ExampleEditorSteps
     }
 
     [Then(@"^la correction de « ([^»]+) » à « ([^»]+) » est refusée hors contrat : « ([^»]+) » reste en attente sans décision au journal$")]
-    public void TheCorrectionIsRefusedOutOfContract(string path, string value, string example)
+    public async Task TheCorrectionIsRefusedOutOfContract(string path, string value, string example)
     {
-        var refused = Assert.Throws<CorrectedValueOutOfContractException>(() =>
-            correctItem.Handle(new CorrectItemCommand(Pastry, Payments, PriceAtMinimum, Claire, new Correction(path, value))));
+        var refused = await Assert.ThrowsAsync<CorrectedValueOutOfContractException>(() =>
+            correctItem.HandleAsync(new CorrectItemCommand(Pastry, Payments, PriceAtMinimum, Claire, new Correction(path, value)),
+                TestContext.Current.CancellationToken));
         Assert.Equal(path, refused.Path);
         Assert.Equal(findings, refused.Findings);
         Assert.Equal(Decision.Pending, Item().Decision);

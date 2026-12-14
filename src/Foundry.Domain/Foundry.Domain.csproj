@@ -6,6 +6,10 @@
     </ItemGroup>
     <Error Condition="'@(_DomainPackage)' != ''" Text="Foundry.Domain must reference no package; found: @(_DomainPackage)" />
   </Target>
+  <!-- The domain events of the shared kernel (an entity raises an event, the use case publishes it). -->
+  <ItemGroup>
+    <ProjectReference Include="../Foundry.SharedKernel.Events/Foundry.SharedKernel.Events.csproj" />
+  </ItemGroup>
   <!-- Object Calisthenics rules, checked by the compiler on the domain only. -->
   <ItemGroup>
     <ProjectReference Include="../Foundry.Analyzers/Foundry.Analyzers.csproj"

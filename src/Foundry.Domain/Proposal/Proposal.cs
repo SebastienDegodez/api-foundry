@@ -143,12 +143,12 @@ public sealed class Proposal
     }
 
     [MethodImpl(MethodImplOptions.Synchronized)]
-    public ProposalItemDecided Correct(ReviewItemKey key, Correction correction, DecisionStamp stamp,
+    public ItemCorrected Correct(ReviewItemKey key, Correction correction, DecisionStamp stamp,
         ExampleEditing editing)
     {
         Verdict corrected = reviewed.Correct(key, correction, editing.Conformance,
             files => editing.Corrector.Corrected(files, key, correction));
-        return new ProposalItemDecided(new DecidedItem(identity.Id, key), new Ruling(corrected, stamp));
+        return new ItemCorrected(new ProposalItemDecided(new DecidedItem(identity.Id, key), new Ruling(corrected, stamp)), correction);
     }
 
     [MethodImpl(MethodImplOptions.Synchronized)]
