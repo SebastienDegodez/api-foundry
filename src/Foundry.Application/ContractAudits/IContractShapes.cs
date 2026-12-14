@@ -1,7 +1,7 @@
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Domain.Contract;
 
-namespace Foundry.Application.Shared.Contract;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// Port of the shape of a contract text (E1.14): its version and the facts its consumers rely on, read in the text

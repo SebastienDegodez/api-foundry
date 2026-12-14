@@ -1,6 +1,6 @@
 using System.Collections;
 
-namespace Foundry.Domain.TeamSpace;
+namespace Foundry.Domain.TeamContext;
 
 /// <summary>The dictionaries of one team space, first-class collection.</summary>
 public sealed class DictionaryNames : IEnumerable<DictionaryName>

@@ -1,6 +1,6 @@
 using Foundry.Application.ContractAudits.Published;
 
-namespace Foundry.Application.Shared.Contract;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// What a contract text names (FR-301): its API, by its <c>info.title</c> (empty when it gives none), and each operation,

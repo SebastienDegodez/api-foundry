@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;

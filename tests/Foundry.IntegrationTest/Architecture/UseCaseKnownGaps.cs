@@ -9,8 +9,6 @@ internal static class UseCaseKnownGaps
 {
     public static readonly string[] TakingAUseCase =
     [
-        "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
-        "Foundry.Application.Proposal.DownloadContractLinksUseCase",
     ];
 
     public static readonly string[] OverTheParameterBound =
@@ -31,20 +29,16 @@ internal static class UseCaseKnownGaps
     /// <summary>The published shared code that still uses a feature folder (a prefix: the type and its nested types).</summary>
     public static readonly string[] SharedUsingAFeature =
     [
-        "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase",
     ];
 
     /// <summary>The adapters of Infrastructure that still depend on a use case (a type name: its nested types included). Each calls its upstream's published API instead.</summary>
     public static readonly string[] InfrastructureUsingAUseCase =
     [
-        "Foundry.Infrastructure.Catalogue.TestDesignImportedContracts",
     ];
 
     /// <summary>The types of a feature that reach another feature outside its <c>Published</c> namespace (a type name: its nested types included).</summary>
     public static readonly string[] FeaturesReachingAnotherFeature =
     [
-        "Foundry.Application.PipelineGeneration.PipelineGenerationViewModel",
-        "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
     ];
 
     /// <summary>The types of a <c>Published</c> namespace that break its contract today: none.</summary>
@@ -68,7 +62,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Design.CountObservedTrafficUseCase",
         "Foundry.Application.Design.SumTrafficCountsUseCase",
         "Foundry.Application.FirstLaunch.SetUpTeamSpaceUseCase",
-        "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
         "Foundry.Application.Proposal.FollowOpenedPullRequestsUseCase",
         "Foundry.Application.Proposal.ForgetExpiredProposalsUseCase",
         "Foundry.Application.Proposal.OpenContractCorrectionPullRequestUseCase",

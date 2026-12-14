@@ -2,7 +2,7 @@ using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Contract;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// One contract of a team space as its source holds it now (E1.9, E2.4): its text and, when it was read in the team's
