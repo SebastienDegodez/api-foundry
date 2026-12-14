@@ -114,10 +114,10 @@ public sealed partial class OperationConsumersSteps
     }
 
     [Given(@"^Foundry compte le trafic de recette de (\S+) toutes les (\d+) minutes depuis le " + Day + " à " + Time + "$")]
-    public void FoundryCountsSince(string owner, int minutes, string day, string time)
+    public async Task FoundryCountsSince(string owner, int minutes, string day, string time)
     {
         Assert.Equal((Team().Value, TimeSpan.FromMinutes(minutes)), (owner, CountingFoundry.Pass));
-        foundry.Start(At(day, time));
+        await foundry.Start(At(day, time));
     }
 
     /// <summary>

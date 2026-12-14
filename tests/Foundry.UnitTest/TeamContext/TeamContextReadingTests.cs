@@ -30,13 +30,28 @@ public sealed class TeamContextReadingTests
         TeamDictionary[] memory,
         DisabledAlgorithms disabled) : ITeamFolderGateway
     {
+        public ValueTask<TeamConfiguration> ConfigurationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Configuration(teamSpaceId));
+
         public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) => configuration;
+
+        public ValueTask<DictionaryNames> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Dictionaries(teamSpaceId));
 
         public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) => new(dictionaries.Select(dictionary => dictionary.Name));
 
+        public ValueTask<IReadOnlyList<TeamDictionary>> ReadDictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ReadDictionaries(teamSpaceId));
+
         public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) => dictionaries;
 
+        public ValueTask<IReadOnlyList<TeamDictionary>> ReadMemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ReadMemory(teamSpaceId));
+
         public IReadOnlyList<TeamDictionary> ReadMemory(TeamSpaceId teamSpaceId) => memory;
+
+        public ValueTask<global::Foundry.Domain.SharedKernel.DisabledAlgorithms> DisabledAlgorithmsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(DisabledAlgorithms(teamSpaceId));
 
         public DisabledAlgorithms DisabledAlgorithms(TeamSpaceId teamSpaceId) => disabled;
     }
@@ -44,20 +59,41 @@ public sealed class TeamContextReadingTests
     /// <summary>A folder that implements only the required members: memory and switched off algorithms are the defaults.</summary>
     private sealed class BareFolder(TeamConfiguration configuration) : ITeamFolderGateway
     {
+        public ValueTask<global::Foundry.Domain.SharedKernel.DisabledAlgorithms> DisabledAlgorithmsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(global::Foundry.Domain.SharedKernel.DisabledAlgorithms.None());
+
+        public ValueTask<IReadOnlyList<TeamDictionary>> ReadMemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<TeamDictionary>>([]);
+
+        public ValueTask<TeamConfiguration> ConfigurationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Configuration(teamSpaceId));
+
         public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) => configuration;
 
+        public ValueTask<DictionaryNames> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Dictionaries(teamSpaceId));
+
         public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) => DictionaryNames.None;
+
+        public ValueTask<IReadOnlyList<TeamDictionary>> ReadDictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ReadDictionaries(teamSpaceId));
 
         public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) => [];
     }
 
     private sealed class Choices(AiProvider? provider) : ITeamAiChoicesGateway
     {
+        public ValueTask<AiProvider?> AiProviderOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(AiProviderOf(teamSpaceId));
+
         public AiProvider? AiProviderOf(TeamSpaceId teamSpaceId) => provider;
     }
 
     private sealed class Files(SkillReading[] readings) : ITeamSkillFilesGateway
     {
+        public ValueTask<IReadOnlyList<SkillReading>> SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(SkillsOf(teamSpaceId));
+
         public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId) => readings;
     }
 }

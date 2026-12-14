@@ -9,14 +9,8 @@ namespace Foundry.Application.Catalogue;
 public interface ICatalogueStoreGateway
 {
     /// <summary>Replaces the internal view with the one this pass read.</summary>
-    void Write(InternalCatalogue catalogue);
-
-    /// <summary>The internal view of the last pass; none before the first one.</summary>
-    InternalCatalogue? Read();
-
-    /// <summary>The async twin of <see cref="Write"/>.</summary>
     Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken);
 
-    /// <summary>The async twin of <see cref="Read"/>.</summary>
+    /// <summary>The internal view of the last pass; none before the first one.</summary>
     Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken);
 }

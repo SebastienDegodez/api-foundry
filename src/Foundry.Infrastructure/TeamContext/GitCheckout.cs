@@ -33,6 +33,19 @@ internal static partial class GitCheckout
             : null);
     }
 
+    /// <summary>The async twin of <see cref="HeadOf"/>: the same version, the files read without blocking.</summary>
+    public static async ValueTask<SkillVersion> HeadOfAsync(string folder, CancellationToken cancellationToken)
+    {
+        var git = new DirectoryInfo(Path.Combine(folder, ".git"));
+        if (git.LinkTarget is not null || !git.Exists)
+        {
+            return SkillVersion.None();
+        }
+
+        var head = (await PatientFile.TextAsync(Path.Combine(git.FullName, "HEAD"), LargestRef, cancellationToken))?.Trim();
+        return SkillVersion.AtCommit(head is null ? null : await CommitOfAsync(git.FullName, head, cancellationToken));
+    }
+
     private static string? CommitOf(string git, string head)
     {
         if (!head.StartsWith(RefPrefix, StringComparison.Ordinal))
@@ -40,13 +53,29 @@ internal static partial class GitCheckout
             return head;
         }
 
-        var reference = head[RefPrefix.Length..].Trim();
-        if (!RefName().IsMatch(reference) || reference.Contains("..", StringComparison.Ordinal) || reference.Contains("//", StringComparison.Ordinal))
+        return ReferenceOf(head) is { } reference ? Loose(git, reference) ?? Packed(git, reference) : null;
+    }
+
+    /// <summary>The async twin of <see cref="CommitOf"/>: the same commit, the reference files read without blocking.</summary>
+    private static async Task<string?> CommitOfAsync(string git, string head, CancellationToken cancellationToken)
+    {
+        if (!head.StartsWith(RefPrefix, StringComparison.Ordinal))
         {
-            return null;
+            return head;
         }
 
-        return Loose(git, reference) ?? Packed(git, reference);
+        return ReferenceOf(head) is { } reference
+            ? await LooseAsync(git, reference, cancellationToken) ?? await PackedAsync(git, reference, cancellationToken)
+            : null;
+    }
+
+    /// <summary>The reference a symbolic HEAD names, when it is a well-formed one under <c>refs/</c>; none otherwise.</summary>
+    private static string? ReferenceOf(string head)
+    {
+        var reference = head[RefPrefix.Length..].Trim();
+        return !RefName().IsMatch(reference) || reference.Contains("..", StringComparison.Ordinal) || reference.Contains("//", StringComparison.Ordinal)
+            ? null
+            : reference;
     }
 
     private static string? Loose(string git, string reference)
@@ -55,8 +84,20 @@ internal static partial class GitCheckout
         return Inside(git, file) ? PatientFile.Text(file, LargestRef)?.Trim() : null;
     }
 
-    private static string? Packed(string git, string reference) =>
-        PatientFile.Text(Path.Combine(git, "packed-refs"), LargestPacked)?
+    private static async Task<string?> LooseAsync(string git, string reference, CancellationToken cancellationToken)
+    {
+        var file = Path.Combine(git, reference);
+        return Inside(git, file) ? (await PatientFile.TextAsync(file, LargestRef, cancellationToken))?.Trim() : null;
+    }
+
+    private static string? Packed(string git, string reference) => PackedCommit(PatientFile.Text(Path.Combine(git, "packed-refs"), LargestPacked), reference);
+
+    private static async Task<string?> PackedAsync(string git, string reference, CancellationToken cancellationToken) =>
+        PackedCommit(await PatientFile.TextAsync(Path.Combine(git, "packed-refs"), LargestPacked, cancellationToken), reference);
+
+    /// <summary>The commit a packed-refs text gives for this reference; none when it lists none.</summary>
+    private static string? PackedCommit(string? packedRefs, string reference) =>
+        packedRefs?
             .Split('\n')
             .Select(line => line.TrimEnd('\r'))
             .Where(line => line.EndsWith(" " + reference, StringComparison.Ordinal))

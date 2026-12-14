@@ -56,5 +56,8 @@ public sealed class TeamSpaceTransitionsTests
     private sealed class Files(List<ITeamTransitionFilesGateway.DeclaredTransition> transitions) : ITeamTransitionFilesGateway
     {
         public IReadOnlyList<ITeamTransitionFilesGateway.DeclaredTransition> Transitions(TeamSpaceId teamSpaceId) => transitions;
+
+        public ValueTask<IReadOnlyList<ITeamTransitionFilesGateway.DeclaredTransition>> TransitionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Transitions(teamSpaceId));
     }
 }

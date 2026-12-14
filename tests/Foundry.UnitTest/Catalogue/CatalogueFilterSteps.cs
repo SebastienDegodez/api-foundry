@@ -32,8 +32,8 @@ public sealed partial class CatalogueFilterSteps
     private CatalogueViewModel? opened;
 
     [Given(@"^le catalogue vérifié compte ces 4 API :$")]
-    public void TheVerifiedCatalogueHoldsTheseApis(DataTable apis) =>
-        store.Write(InternalCatalogue.Of(apis.Rows.Select(row => Entry(row["API"], row["version"], row["propriétaire"])).ToList(), PassClock.Now));
+    public async Task TheVerifiedCatalogueHoldsTheseApis(DataTable apis) =>
+        await store.WriteAsync(InternalCatalogue.Of(apis.Rows.Select(row => Entry(row["API"], row["version"], row["propriétaire"])).ToList(), PassClock.Now), TestContext.Current.CancellationToken);
 
     [Given(@"^Lucas est membre de (\S+) et de (\S+)$")]
     public void LucasBelongsTo(string first, string second) => teamsOf["Lucas"] = [new TeamSpaceId(first), new TeamSpaceId(second)];
@@ -46,9 +46,9 @@ public sealed partial class CatalogueFilterSteps
 
     /// <summary>The last pass of the projection, at the clock of the pass, then the clock of the instance that many minutes later.</summary>
     [Given(@"^la dernière vérification du catalogue date de (\d+) minutes$")]
-    public void TheLastVerificationIsMinutesOld(int minutes)
+    public async Task TheLastVerificationIsMinutesOld(int minutes)
     {
-        store.Write(store.Read() ?? InternalCatalogue.Of([], PassClock.Now));
+        await store.WriteAsync((await store.ReadAsync(TestContext.Current.CancellationToken)) ?? InternalCatalogue.Of([], PassClock.Now), TestContext.Current.CancellationToken);
         clock.Now = PassClock.Now + TimeSpan.FromMinutes(minutes);
     }
 

@@ -10,4 +10,7 @@ namespace Foundry.Application.Shared.TeamContext;
 public interface ITeamTrafficMappingsGateway
 {
     TrafficMappings Traffic(TeamSpaceId teamSpaceId);
+
+    /// <summary>The async twin of <see cref="Traffic"/>: the same flows, read without blocking.</summary>
+    ValueTask<TrafficMappings> TrafficAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

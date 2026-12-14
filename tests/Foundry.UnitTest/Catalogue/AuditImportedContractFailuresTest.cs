@@ -90,6 +90,9 @@ public sealed class AuditImportedContractFailuresTest
             _ => new ContractDocument("acme-payments.yaml", Contract),
         };
 
+        public ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Read(teamSpaceId));
+
         public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => failure switch
         {
             Failure.RulesNotReadable => throw new AuditRulesNotReadableException(),

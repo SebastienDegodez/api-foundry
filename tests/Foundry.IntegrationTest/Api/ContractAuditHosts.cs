@@ -82,6 +82,9 @@ public sealed class ContractAuditHost : TeamSpaceHost
     /// <summary>Every team space's settings name <c>payments/order-api</c> on GitHub.</summary>
     private sealed class NamedRepositories : ITeamRepositoriesGateway
     {
+        public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Repositories(teamSpaceId));
+
         public AllowedRepositories Repositories(TeamSpaceId teamSpaceId) => new([new RepositoryName(Forge.GitHub, "payments/order-api")]);
     }
 

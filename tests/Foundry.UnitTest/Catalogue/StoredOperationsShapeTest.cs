@@ -59,17 +59,17 @@ public sealed class StoredOperationsShapeTest : IDisposable
     }
 
     [Fact]
-    public void A_document_written_before_the_records_moved_is_read_whole()
+    public async Task A_document_written_before_the_records_moved_is_read_whole()
     {
         var folder = Path.Combine(directory, ".catalogue", "operations");
         Directory.CreateDirectory(folder);
         File.Copy(Fixture, Path.Combine(folder, FileName("acme-payments")));
 
-        var read = new FileApiOperationsStore(directory, skipped.Add).Read(Payments);
+        var read = (await new FileApiOperationsStore(directory, skipped.Add).ReadAsync(Payments, TestContext.Current.CancellationToken));
 
         Assert.Empty(skipped);
         Assert.NotNull(read);
-        Assert.Null(new FileApiOperationsStore(directory, skipped.Add).TrafficOf(Payments));
+        Assert.Null((await new FileApiOperationsStore(directory, skipped.Add).TrafficOfAsync(Payments, TestContext.Current.CancellationToken)));
         var refunds = Assert.Single(read.Operations, operation => operation.Key == "POST /refunds");
         Assert.Equal("refunds.create", refunds.Id);
         Assert.Equal("refunds.create", refunds.Name);
@@ -87,22 +87,22 @@ public sealed class StoredOperationsShapeTest : IDisposable
     }
 
     [Fact]
-    public void Writing_the_same_operations_gives_the_fixture_bytes()
+    public async Task Writing_the_same_operations_gives_the_fixture_bytes()
     {
-        new FileApiOperationsStore(directory, skipped.Add).Write(Payments, Described, Counted);
+        await new FileApiOperationsStore(directory, skipped.Add).WriteAsync(Payments, Described, Counted, TestContext.Current.CancellationToken);
 
         var written = File.ReadAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), Encoding.UTF8);
         Assert.Equal(WithTraffic, written);
     }
 
     [Fact]
-    public void A_document_written_before_the_callers_were_counted_reads_every_call_as_of_no_named_caller()
+    public async Task A_document_written_before_the_callers_were_counted_reads_every_call_as_of_no_named_caller()
     {
         var folder = Path.Combine(directory, ".catalogue", "operations");
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, FileName("acme-payments")), WithTrafficBeforeConsumers);
 
-        var refunds = new FileApiOperationsStore(directory, skipped.Add).TrafficOf(Payments)?.Of("POST /refunds");
+        var refunds = (await new FileApiOperationsStore(directory, skipped.Add).TrafficOfAsync(Payments, TestContext.Current.CancellationToken))?.Of("POST /refunds");
 
         Assert.Equal([], skipped);
         Assert.NotNull(refunds);
@@ -110,18 +110,18 @@ public sealed class StoredOperationsShapeTest : IDisposable
     }
 
     [Fact]
-    public void The_SQLite_row_holds_the_fixture_document()
+    public async Task The_SQLite_row_holds_the_fixture_document()
     {
         var database = new SqliteStateDatabase(SqliteSchema.AppliedIn(directory));
         var store = new SqliteApiOperationsStore(database, skipped.Add);
 
-        store.Write(Payments, Described, Counted);
+        await store.WriteAsync(Payments, Described, Counted, TestContext.Current.CancellationToken);
 
         using var connection = database.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT document FROM api_operations WHERE api = 'acme-payments'";
         Assert.Equal(WithTraffic, (string?)command.ExecuteScalar());
-        Assert.Equal(2, store.Read(Payments)?.Operations.Count);
+        Assert.Equal(2, (await store.ReadAsync(Payments, TestContext.Current.CancellationToken))?.Operations.Count);
         Assert.Empty(skipped);
     }
 

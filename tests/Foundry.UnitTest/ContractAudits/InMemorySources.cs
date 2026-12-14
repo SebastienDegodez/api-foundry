@@ -95,6 +95,9 @@ internal class InMemorySources :
         rules[teamSpaceId] = new AuditRuleChoices(version, [.. chosen.Sets, set], chosen.Levels);
     }
 
+    public ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Read(teamSpaceId));
+
     public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => rules.GetValueOrDefault(teamSpaceId);
 
     public void Unbind(TeamSpaceId teamSpaceId) => bindings.Remove(teamSpaceId);
@@ -152,6 +155,16 @@ internal class InMemorySources :
     public TeamSetup? Setup(TeamSpaceId teamSpaceId) => setups.GetValueOrDefault(teamSpaceId);
 
     public void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => setups[teamSpaceId] = setup;
+
+    public ValueTask<SetupState> StateAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(State(teamSpaceId));
+
+    public ValueTask<TeamSetup?> SetupAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Setup(teamSpaceId));
+
+    public ValueTask RecordAsync(TeamSpaceId teamSpaceId, TeamSetup setup, CancellationToken cancellationToken)
+    {
+        Record(teamSpaceId, setup);
+        return ValueTask.CompletedTask;
+    }
 
     public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) => new(bindings.GetValueOrDefault(teamSpaceId) ?? []);
 

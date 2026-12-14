@@ -25,6 +25,7 @@ public sealed class CatalogueSearchEntryTest
     public async Task Each_result_names_its_kind_its_API_with_its_owner_its_operation_and_its_field()
     {
         using var host = new SearchHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
 
         var found = await Body(client, "/api/portal/search?q=refund");
@@ -46,6 +47,7 @@ public sealed class CatalogueSearchEntryTest
     public async Task A_search_that_finds_nothing_answers_the_same_bytes(string address)
     {
         using var host = new SearchHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
 
         using var request = ContractApiTest.Request(HttpMethod.Get, address, "checkout-team");
@@ -77,18 +79,18 @@ public sealed class CatalogueSearchEntryTest
 
         private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-catalogue-search-");
 
-        public SearchHost()
+        public async Task SeedAsync(CancellationToken cancellationToken)
         {
-            new FileCatalogueStore(decisions.FullName).Write(InternalCatalogue.Of(CatalogueEntries.Of(
+            await new FileCatalogueStore(decisions.FullName).WriteAsync(InternalCatalogue.Of(CatalogueEntries.Of(
             [
                 new CatalogueEntry(new ServedApi(Payments, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(LastPass))),
                 new CatalogueEntry(new ServedApi(ApiIdentity.Of("ledger-export", "1.0.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Unknown(), new ImportDate(null))),
-            ], []), new CataloguePass(LastPass, VersionComparisons.None)));
-            new FileApiOperationsStore(decisions.FullName).Write(Payments, new CatalogueOperationDescription(
+            ], []), new CataloguePass(LastPass, VersionComparisons.None)), cancellationToken);
+            await new FileApiOperationsStore(decisions.FullName).WriteAsync(Payments, new CatalogueOperationDescription(
             [
                 new CatalogueOperation("GET /refunds/{refundId}", "refunds.get", null, [Field("refundId")]),
                 new CatalogueOperation("POST /refunds/{refundId}/cancel", "refunds.cancel", null, [Field("refundId"), Field("reason")]),
-            ]), new OperationsTraffic(LastPass, []));
+            ]), new OperationsTraffic(LastPass, []), cancellationToken);
         }
 
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>

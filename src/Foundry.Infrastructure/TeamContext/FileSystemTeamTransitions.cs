@@ -21,6 +21,10 @@ public sealed class FileSystemTeamTransitions(string directory) : ITeamTransitio
     public IReadOnlyList<ITeamTransitionFilesGateway.DeclaredTransition> Transitions(TeamSpaceId teamSpaceId) =>
         [.. files.Read(teamSpaceId, TransitionsFile).Field("transitions").Elements().Select(Transition)];
 
+    /// <summary>The async twin of <see cref="Transitions"/>: the same entries, the file read without blocking.</summary>
+    public async ValueTask<IReadOnlyList<ITeamTransitionFilesGateway.DeclaredTransition>> TransitionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        [.. (await files.ReadAsync(teamSpaceId, TransitionsFile, cancellationToken)).Field("transitions").Elements().Select(Transition)];
+
     private static ITeamTransitionFilesGateway.DeclaredTransition Transition(YamlNode entry) =>
         new(DeclarationFiles.Text(entry.Field("field")), DeclarationFiles.Text(entry.Field("from")), DeclarationFiles.Text(entry.Field("to")));
 }

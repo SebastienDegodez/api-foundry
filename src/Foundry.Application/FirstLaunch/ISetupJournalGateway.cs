@@ -7,4 +7,7 @@ namespace Foundry.Application.FirstLaunch;
 public interface ISetupJournalGateway
 {
     void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup);
+
+    /// <summary>The async twin of <see cref="Record"/>: the same line, appended without blocking.</summary>
+    ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken);
 }

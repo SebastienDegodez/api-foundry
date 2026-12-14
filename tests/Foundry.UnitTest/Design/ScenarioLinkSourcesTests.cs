@@ -57,6 +57,9 @@ public sealed class ScenarioLinkSourcesTests
 
     private sealed class Mappings(GherkinMappings mappings) : ITeamMappingsGateway
     {
+        public ValueTask<GherkinMappings> GherkinAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Gherkin(teamSpaceId));
+
         public GherkinMappings Gherkin(TeamSpaceId teamSpaceId) => mappings;
     }
 

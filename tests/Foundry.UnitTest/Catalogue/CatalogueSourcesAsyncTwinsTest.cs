@@ -12,8 +12,9 @@ using Foundry.UnitTest.NominalExamples;
 namespace Foundry.UnitTest.Catalogue;
 
 /// <summary>
-/// The async twins of the catalogue's remaining ports and of their adapters: each answers what its sync member answers, in the
-/// thread of the caller, with the token passed to the twin and never awaited underneath.
+/// The async members of the catalogue's remaining ports and of their adapters: each answers what its published query or its
+/// port answers, in the thread of the caller, with the token passed to the member and never awaited underneath. The
+/// synchronous members of these ports are gone: the fixtures answer empty or fixed values, asserted as such.
 /// </summary>
 public sealed class CatalogueSourcesAsyncTwinsTest
 {
@@ -27,7 +28,7 @@ public sealed class CatalogueSourcesAsyncTwinsTest
     {
         var gateway = new TestDesignOperationTraffic(new NoOperationCalls(), new StalenessThreshold(TimeSpan.FromDays(7)));
 
-        Assert.Equal(gateway.CountedUntil(Pass), await gateway.CountedUntilAsync(Pass, TestContext.Current.CancellationToken));
+        Assert.Empty(await gateway.CountedUntilAsync(Pass, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -36,7 +37,7 @@ public sealed class CatalogueSourcesAsyncTwinsTest
         var audits = new ContractGovernanceAudits(new UnchangedAudit());
 
         Assert.Equal(
-            audits.AuditOf(Shop, ApiOwner.Common(), "print"),
+            new CatalogueAuditSummary(CatalogueAuditOutcome.Unchanged, null, 0, 0, null),
             await audits.AuditOfAsync(Shop, ApiOwner.Common(), "print", TestContext.Current.CancellationToken));
     }
 
@@ -46,9 +47,9 @@ public sealed class CatalogueSourcesAsyncTwinsTest
         var token = TestContext.Current.CancellationToken;
         var sources = Sources();
 
-        Assert.Equal(sources.OpenOn(ShopRepository), await sources.OpenOnAsync(ShopRepository, token));
-        Assert.Equal(sources.ContractsOf(ShopRepository, Open), await sources.ContractsOfAsync(ShopRepository, Open, token));
-        Assert.Equal(sources.OutcomeOf(ShopRepository, 7), await sources.OutcomeOfAsync(ShopRepository, 7, token));
+        Assert.Empty(await sources.OpenOnAsync(ShopRepository, token));
+        Assert.Empty(await sources.ContractsOfAsync(ShopRepository, Open, token));
+        Assert.Null(await sources.OutcomeOfAsync(ShopRepository, 7, token));
     }
 
     [Fact]
@@ -57,9 +58,9 @@ public sealed class CatalogueSourcesAsyncTwinsTest
         var token = TestContext.Current.CancellationToken;
         var sources = Sources();
 
-        Assert.Equal(sources.Identify("openapi: 3.0.3"), await sources.IdentifyAsync("openapi: 3.0.3", token));
-        Assert.Equal(sources.InForce(Shop), await sources.InForceAsync(Shop, token));
-        Assert.Equal(sources.Classify("a", "b").Compatibility, (await sources.ClassifyAsync("a", "b", token)).Compatibility);
+        Assert.Null(await sources.IdentifyAsync("openapi: 3.0.3", token));
+        Assert.Equal(new ContractDocument("Shop API.yaml", "openapi: 3.0.3"), await sources.InForceAsync(Shop, token));
+        Assert.Equal("none", (await sources.ClassifyAsync("a", "b", token)).Compatibility);
     }
 
     [Fact]
@@ -69,7 +70,7 @@ public sealed class CatalogueSourcesAsyncTwinsTest
         var owned = new OwnedApis(new Imported(), new Owners(), new InMemoryContractReader());
 
         Assert.Equal(owned.Imported().Select(api => api.Api), (await owned.ImportedAsync(token)).Select(api => api.Api));
-        Assert.Equal(owned.Served().Select(api => api.Api), (await owned.ServedAsync(token)).Select(api => api.Api));
+        Assert.Equal([Shop], (await owned.ServedAsync(token)).Select(api => api.Api));
         Assert.Equal(owned.OfImported(Shop), await owned.OfImportedAsync(Shop, token));
         Assert.Equal(owned.OfRepository(ShopRepository), await owned.OfRepositoryAsync(ShopRepository, token));
     }

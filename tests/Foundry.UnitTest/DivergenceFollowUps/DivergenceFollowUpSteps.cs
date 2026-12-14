@@ -638,6 +638,9 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     /// <summary>The mapping orders-svc → Order API 1.3 of every team folder's <c>.foundry/mappings.yaml</c>.</summary>
     private sealed class OrdersMapping : ITeamTrafficMappingsGateway
     {
+        public ValueTask<TrafficMappings> TrafficAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Traffic(teamSpaceId));
+
         public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => new([new TrafficMapping("orders-svc", OrderApi)]);
     }
 
