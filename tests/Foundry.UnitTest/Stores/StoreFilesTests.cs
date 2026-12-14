@@ -46,5 +46,22 @@ public sealed class StoreFilesTests : IDisposable
         Assert.Equal([In("audits.json")], Directory.GetFileSystemEntries(directory));
     }
 
+    [Fact]
+    public async Task AFileHeldByAnotherReplicaBeyondThePatienceIsRefusedAsync()
+    {
+        using var held = new FileStream(In("decisions.jsonl"), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+
+        await Assert.ThrowsAsync<IOException>(() => StoreFiles.OpenAsync(In("decisions.jsonl"), FileMode.Open, FileAccess.Read, FileShare.Read, TestContext.Current.CancellationToken, TimeSpan.Zero));
+    }
+
+    [Fact]
+    public async Task AReplacementThatFailsAsyncLeavesNoTemporaryFileBehind()
+    {
+        Directory.CreateDirectory(In("audits.json"));
+
+        await Assert.ThrowsAnyAsync<IOException>(() => StoreFiles.ReplaceAsync(In("audits.json"), [1, 2, 3], TestContext.Current.CancellationToken));
+        Assert.Equal([In("audits.json")], Directory.GetFileSystemEntries(directory));
+    }
+
     private string In(string name) => Path.Combine(directory, name);
 }

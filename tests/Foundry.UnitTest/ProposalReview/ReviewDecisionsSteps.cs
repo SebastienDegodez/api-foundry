@@ -14,6 +14,7 @@ using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
 using Foundry.Infrastructure.Design;
+using Foundry.UnitTest.Proposal;
 
 namespace Foundry.UnitTest.ProposalReview;
 
@@ -48,8 +49,8 @@ public sealed class ReviewDecisionsSteps
         submitProposal = new SubmitProposalUseCase(proposals);
         acceptItem = new AcceptItemUseCase(proposals, proposals, journal, clock);
         rejectItem = new RejectItemUseCase(proposals, proposals, journal, clock);
-        correctItem = new CorrectItemUseCase(proposals, proposals, journal, clock,
-            new ExampleEditing(new NoFindings(), examples));
+        correctItem = new CorrectItemUseCase(proposals, proposals, journal,
+            new CorrectionSourcesDouble(clock, new ExampleEditing(new NoFindings(), examples)), new CorrectionEvents());
         approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Sources(examples, new ScriptedDeliveryChecks()));
         retrieveProposal = new RetrieveProposalUseCase(proposals);
         listDecisions = new ListDecisionsUseCase(journal, proposals);
@@ -94,12 +95,12 @@ public sealed class ReviewDecisionsSteps
         proposed.Single(entry => entry.Example == example).Values.Add(new ValueDraft(path, value, "contract"));
 
     [When(@"^Claire corrige « ([^»]+) » de « ([^»]+) » à « ([^»]+) » dans la revue$")]
-    public void ClaireCorrects(string path, string example, string value)
+    public async Task ClaireCorrects(string path, string example, string value)
     {
         Submitted();
         try
         {
-            Correct(path, example, value);
+            await Correct(path, example, value);
         }
         catch (Exception refused)
         {
@@ -125,10 +126,10 @@ public sealed class ReviewDecisionsSteps
 
     // S3_L'exemple corrigé est accepté et l'exemple rejeté avec son motif ne part pas
     [Given(@"^Claire a corrigé « ([^»]+) » de « ([^»]+) » à « ([^»]+) »$")]
-    public void ClaireCorrected(string path, string example, string value)
+    public async Task ClaireCorrected(string path, string example, string value)
     {
         Submitted();
-        Correct(path, example, value);
+        await Correct(path, example, value);
     }
 
     [When(@"^Claire rejette « ([^»]+) » dans la revue avec le motif « ([^»]+) »$")]
@@ -176,8 +177,9 @@ public sealed class ReviewDecisionsSteps
     [Given(@"^Claire a accepté « ([^»]+) »$")]
     public void ClaireAccepted(string example) => ClaireAccepts(example);
 
-    private void Correct(string path, string example, string value) =>
-        correctItem.Handle(new CorrectItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire"), new Correction(path, value)));
+    private Task Correct(string path, string example, string value) =>
+        correctItem.HandleAsync(new CorrectItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire"), new Correction(path, value)),
+            TestContext.Current.CancellationToken);
 
     private void Submitted()
     {

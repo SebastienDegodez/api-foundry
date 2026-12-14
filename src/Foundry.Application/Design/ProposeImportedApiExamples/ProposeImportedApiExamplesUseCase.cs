@@ -9,17 +9,14 @@ namespace Foundry.Application.Design;
 /// read from Microcks and generated from like an uploaded file (E1.1). <c>ImportedApiNotFoundException</c> when Microcks
 /// holds no such API.
 /// </summary>
-public sealed class ProposeImportedApiExamplesUseCase(
-    IOwnedApis ownership,
-    IMicrocksContractsGateway microcks,
-    GenerateExamplesUseCase generateExamples)
+public sealed class ProposeImportedApiExamplesUseCase(IExampleGenerationSources sources, IExampleGapFilling gaps, IProposalSubmissions submissions)
 {
     public void Handle(ProposeImportedApiExamplesCommand command)
     {
-        ownership.OfImported(command.Api).RequireChangeBy(command.TeamSpaceId, command.Api);
-        generateExamples.Generate(new GenerateExamplesCommand(
+        sources.Owned().OfImported(command.Api).RequireChangeBy(command.TeamSpaceId, command.Api);
+        ExampleGenerations.Generate(new GenerateExamplesCommand(
             command.ProposalId, command.TeamSpaceId,
-            ContractDocument.OfImported(command.Api, microcks.ContractOf(command.Api)),
-            command.Techniques, command.AiRegeneration));
+            ContractDocument.OfImported(command.Api, sources.Microcks().ContractOf(command.Api)),
+            command.Techniques, command.AiRegeneration), sources, gaps, submissions);
     }
 }

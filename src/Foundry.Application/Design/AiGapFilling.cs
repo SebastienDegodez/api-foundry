@@ -38,9 +38,9 @@ internal sealed partial class AiGapFilling(
     IAiUsageJournalGateway journal,
     ITeamSkills teamSkills,
     IAiOutputsGateway outputs,
-    IGapFillingLog log)
+    IGapFillingLog log) : IExampleGapFilling
 {
-    internal ExampleDesign Design(
+    public ExampleDesign Design(
         TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration)
     {
         var enabled = choices.Of(teamSpaceId).Provider is { } provider

@@ -1,4 +1,4 @@
-// Bindings of boundaries-partitions.feature: the generation scenarios enter through GenerateExamplesUseCase with the
+// Bindings of boundaries-partitions.feature: the generation scenarios enter through ProposeContractExamplesUseCase with the
 // catalogue Foundry loads at start-up (LoadAlgorithmCatalogUseCase), and read the examples written and the proposal under
 // review; the start-up scenario enters through LoadAlgorithmCatalogUseCase. Scenario names start with their number
 // (S1_…S6_).
@@ -62,7 +62,7 @@ public sealed class BoundariesPartitionsSteps
     public void ClaireGeneratesWith(string technique)
     {
         var catalog = new LoadAlgorithmCatalogUseCase(InMemoryAlgorithmDeclarations.OfTheCore()).Handle(new LoadAlgorithmCatalogQuery());
-        var generateExamples = new GenerateExamplesUseCase(
+        var generateExamples = ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), new NoTeamAiChoices())),
             contractReader,
             writer,
@@ -70,7 +70,7 @@ public sealed class BoundariesPartitionsSteps
             catalog,
             new SeededDrawSource());
         Assert.True(Techniques.TryGetValue(technique, out var selected), "technique connue des scénarios : " + technique);
-        generateExamples.Generate(new GenerateExamplesCommand(Proposal.Value, TeamSpace, ShopContractMother.Document, [selected!]));
+        generateExamples.Handle(new GenerateExamplesCommand(Proposal.Value, TeamSpace, ShopContractMother.Document, [selected!]));
     }
 
     [Then(@"^quatre exemples sont produits pour « ([^»]+) » :$")]

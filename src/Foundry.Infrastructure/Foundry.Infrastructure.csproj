@@ -11,6 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Foundry.Application/Foundry.Application.csproj" />
+    <ProjectReference Include="../Foundry.SharedKernel.Events/Foundry.SharedKernel.Events.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Reads OpenAPI as a YAML node tree that keeps lines (docs/architecture/aot-dependencies.md: Native AOT without warning). -->
@@ -29,6 +30,8 @@
     <!-- The composition of the adapters (AddFoundry… extensions) the entry points call: Program.cs stays minimal. -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
+    <!-- The log of a domain event handler that fails (the in-process publisher, AGENTS.md section 6): the source generator of LoggerMessage, Native AOT safe. -->
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
   <!-- The schemas the delivery checks read, where they are: Microcks' APIExamples v1alpha1 and the Arazzo 1.0 schema of the OpenAPI Initiative. -->
   <ItemGroup>

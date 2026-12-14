@@ -27,7 +27,7 @@ public sealed class NominalExamplesSteps
 
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
-    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeContractExamplesUseCase generateExamples;
     private readonly InspectContractUseCase inspectContract;
     private readonly AcceptItemUseCase acceptItem;
     private readonly ApproveProposalUseCase approveProposal;
@@ -45,7 +45,7 @@ public sealed class NominalExamplesSteps
 
     public NominalExamplesSteps()
     {
-        generateExamples = new GenerateExamplesUseCase(
+        generateExamples = ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), new NoTeamAiChoices())),
             contractReader,
             new FixedApiExamplesWriter(),
@@ -68,7 +68,7 @@ public sealed class NominalExamplesSteps
     }
 
     [When("Karim génère les exemples")]
-    public void KarimGeneratesTheExamples() => generateExamples.Generate(new GenerateExamplesCommand(ProposalName, TeamSpace, contract!));
+    public void KarimGeneratesTheExamples() => generateExamples.Handle(new GenerateExamplesCommand(ProposalName, TeamSpace, contract!));
 
     [Then("chaque opération reçoit un exemple nominal conforme à son schéma de réponse")]
     public void EachOperationReceivesOneNominalExample()
@@ -95,7 +95,7 @@ public sealed class NominalExamplesSteps
     {
         var rows = decisions.Rows.ToList();
         PrepareContract(contractName, [.. rows.Select(row => row["opération"])]);
-        generateExamples.Generate(new GenerateExamplesCommand(ProposalName, TeamSpace, contract!));
+        generateExamples.Handle(new GenerateExamplesCommand(ProposalName, TeamSpace, contract!));
         foreach (var operation in rows.Where(row => row["décision"] == "acceptée").Select(row => ContractMother.Operation(row["opération"])))
         {
             acceptItem.Handle(new AcceptItemCommand(ProposalId(), TeamSpace, new ReviewItemKey(operation, new ItemName(NominalItem)), new Reviewer("Claire")));

@@ -16,6 +16,7 @@ using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Ai;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.DomainEvents;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.TeamContext;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -34,6 +35,7 @@ internal static class HttpApi
         services.AddFoundryJson();
         services.AddFoundryContracts(configuration);
         services.TryAddSingleton<IGapFillingLog, LoggedGapFilling>();
+        services.AddFoundryDomainEvents();
         services.AddFoundryProposals(configuration);
         services.AddFoundryProposalPurge(configuration);
         services.AddFoundryPullRequestFollowUp(configuration);

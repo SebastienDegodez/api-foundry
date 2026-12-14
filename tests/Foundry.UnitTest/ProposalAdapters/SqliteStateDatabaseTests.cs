@@ -56,6 +56,35 @@ public sealed class SqliteStateDatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task The_asynchronous_version_read_and_open_reach_the_database_the_schema_applied()
+    {
+        var database = new SqliteStateDatabase(SqliteSchema.AppliedIn(folder));
+
+        Assert.Equal("3", await database.VersionAsync(TestContext.Current.CancellationToken));
+        await using var connection = await database.OpenAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(System.Data.ConnectionState.Open, connection.State);
+    }
+
+    [Fact]
+    public async Task An_asynchronous_write_in_a_transaction_is_committed_and_read_back()
+    {
+        var database = new SqliteStateDatabase(SqliteSchema.AppliedIn(folder));
+        await using var connection = await database.OpenAsync(TestContext.Current.CancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(TestContext.Current.CancellationToken);
+
+        await SqliteStateDatabase.WriteAsync((SqliteTransaction)transaction,
+            "INSERT INTO api_operations (api, version, document) VALUES (@name, @version, @document)",
+            TestContext.Current.CancellationToken,
+            ("@name", "pastry"), ("@version", "1"), ("@document", "{}"));
+        await transaction.CommitAsync(TestContext.Current.CancellationToken);
+
+        using var check = database.Open();
+        using var command = check.CreateCommand();
+        command.CommandText = "SELECT document FROM api_operations WHERE api = 'pastry'";
+        Assert.Equal("{}", command.ExecuteScalar());
+    }
+
+    [Fact]
     public void Unreadable_rows_read_as_absent_and_are_told()
     {
         var database = new SqliteStateDatabase(SqliteSchema.AppliedIn(folder) is var path ? Garbled(path) : path);

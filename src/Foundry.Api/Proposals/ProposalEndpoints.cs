@@ -38,11 +38,11 @@ internal static class ProposalEndpoints
             var withdrawal = withdrawals.Handle(new RetrieveWithdrawalQuery(asking.TeamSpace, withdrawalId));
             return new CancellationView(Review(retrieve, new ProposalId(id), asking), withdrawal?.Value);
         });
-        proposals.MapPost("/{id}/items/correct", (string id, ItemCorrection? correction, HttpContext context, CallerTeamSpace caller, CorrectItemUseCase correct, RetrieveProposalUseCase retrieve) =>
+        proposals.MapPost("/{id}/items/correct", async (string id, ItemCorrection? correction, HttpContext context, CallerTeamSpace caller, CorrectItemUseCase correct, RetrieveProposalUseCase retrieve) =>
         {
             var asking = ProposalCaller.Of(context, caller);
             var corrected = ItemCorrection.Of(correction);
-            correct.Handle(new CorrectItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(correction!.Item()), asking.Reviewer, corrected));
+            await correct.HandleAsync(new CorrectItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(correction!.Item()), asking.Reviewer, corrected), context.RequestAborted);
             return Review(retrieve, new ProposalId(id), asking);
         });
         proposals.MapPost("/{id}/approval", (string id, HttpContext context, CallerTeamSpace caller, ApproveProposalUseCase approve, RetrieveProposalUseCase retrieve) =>

@@ -120,10 +120,14 @@ internal static class Rules
         || Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
             .Any(name => !IsPublishable(name, root, domainRoot, feature));
 
+    /// <summary>The only type of the events kernel a published type may name: the event interface, never the publisher.</summary>
+    private const string DomainEventInterface = "Foundry.SharedKernel.Events.IDomainEvent";
+
     private static bool IsPublishable(string name, string root, string domainRoot, string feature) =>
         name.StartsWith("System.", StringComparison.Ordinal)
         || name.StartsWith(root + feature + ".Published.", StringComparison.Ordinal)
-        || name.StartsWith(domainRoot + "SharedKernel.", StringComparison.Ordinal);
+        || name.StartsWith(domainRoot + "SharedKernel.", StringComparison.Ordinal)
+        || name == DomainEventInterface;
 
     /// <summary>The feature whose <c>Published</c> namespace a full name lies in (<c>&lt;root&gt;&lt;Feature&gt;.Published.…</c>), or null.</summary>
     private static string? PublishedFeature(string fullName, string root) =>
@@ -542,29 +546,54 @@ internal static class Rules
 
     /// <summary>
     /// The types of the layers that use <paramref name="type"/> (a full name) and whose full name does not match
-    /// <paramref name="allowedNames"/>; the type and its nested types are left out.
+    /// <paramref name="allowedNames"/>; the type and its nested types are left out. A Cecil full name writes a nested type
+    /// after <c>/</c>, so a sibling whose name merely starts with the type's name is not left out.
     /// </summary>
     public static string[] UsedOnlyBy(IEnumerable<Layer> layers, string type, string allowedNames) =>
     [
         .. layers.SelectMany(layer => layer.BusinessTypes().And().HaveDependencyOn(type).GetTypes())
-            .Where(user => !user.FullName!.StartsWith(type, StringComparison.Ordinal)
+            .Where(user => !IsTypeOrNested(user.FullName!, type)
                 && !System.Text.RegularExpressions.Regex.IsMatch(user.FullName!, allowedNames))
             .Select(user => user.FullName!)
             .Order(StringComparer.Ordinal),
     ];
 
+    private static bool IsTypeOrNested(string fullName, string type) =>
+        fullName == type || fullName.StartsWith(type + "/", StringComparison.Ordinal);
+
+    /// <summary>The shared kernel project of the domain events: the layers that may use its language are named by <see cref="ReferrersOutside"/>.</summary>
+    public const string EventsProject = "Foundry.SharedKernel.Events";
+
     /// <summary>
     /// The project file references exactly the projects named (the dependency rule is the reference graph). A Roslyn
-    /// analyzer (<c>OutputItemType="Analyzer"</c>) runs in the compiler and adds no dependency: it is not a reference.
+    /// analyzer (<c>OutputItemType="Analyzer"</c>) runs in the compiler and adds no dependency: it is not a reference. The
+    /// shared kernel project of the events is left out here: <see cref="ReferrersOutside"/> decides who may reference it.
     /// </summary>
     public static string[] ReferenceMismatch(XDocument project, params string[] allowed)
     {
-        var references = project.Descendants("ProjectReference")
-            .Where(reference => (string?)reference.Attribute("OutputItemType") != "Analyzer")
-            .Select(reference => Path.GetFileNameWithoutExtension(((string)reference.Attribute("Include")!).Replace('\\', '/')))
-            .ToArray();
+        var references = ProjectReferences(project).Where(reference => reference != EventsProject).ToArray();
         return [.. references.Except(allowed).Concat(allowed.Except(references).Select(missing => "missing " + missing))];
     }
+
+    /// <summary>The projects a project file references, a Roslyn analyzer left out.</summary>
+    public static string[] ProjectReferences(XDocument project) =>
+    [
+        .. project.Descendants("ProjectReference")
+            .Where(reference => (string?)reference.Attribute("OutputItemType") != "Analyzer")
+            .Select(reference => Path.GetFileNameWithoutExtension(((string)reference.Attribute("Include")!).Replace('\\', '/'))),
+    ];
+
+    /// <summary>
+    /// The projects (name and project file) that reference <paramref name="shared"/> outside <paramref name="allowed"/>: the
+    /// layers that may use a shared kernel project are named, the entry points and the rest are not. Empty when the rule holds.
+    /// </summary>
+    public static string[] ReferrersOutside(IEnumerable<(string Project, XDocument Document)> projects, string shared, params string[] allowed) =>
+    [
+        .. projects
+            .Where(project => ProjectReferences(project.Document).Contains(shared))
+            .Select(project => project.Project)
+            .Except(allowed),
+    ];
 
     /// <summary>
     /// Outside systems an adapter reaches: HTTP, the file system, gRPC. An application interface that such an
@@ -621,7 +650,8 @@ internal static class Rules
     /// <c>Task.WaitAll</c>, <c>Task.WaitAny</c>, the <c>Result</c> of a task, or a <c>GetResult</c> of an awaiter that no
     /// <c>await</c> pays for (see <see cref="WaitsForATask"/>). Read from the IL, a property named <c>Result</c> is no false
     /// positive. Not scanned: the top-level statements of a <c>Program</c> (global namespace, outside the layer) and the
-    /// compiler-generated types, whose names start with <c>&lt;</c>.
+    /// compiler-generated types, whose names start with <c>&lt;</c>. Nor the compiler's entry wrapper of an async <c>Main</c>
+    /// (see <see cref="IsEntryPointWrapper"/>).
     /// </summary>
     public static string[] TypesBlockingOnATask(Layer layer, params string[] knownGaps) =>
     [
@@ -641,7 +671,7 @@ internal static class Rules
     /// </summary>
     private static bool WaitsForATask(TypeDefinition type)
     {
-        var calls = type.Methods.Where(method => method.HasBody)
+        var calls = type.Methods.Where(method => method.HasBody && !IsEntryPointWrapper(method))
             .SelectMany(method => method.Body.Instructions)
             .Select(instruction => instruction.Operand)
             .OfType<MethodReference>()
@@ -663,6 +693,13 @@ internal static class Rules
             .GroupBy(AwaiterOf)
             .Any(group => group.Count() > checks.GetValueOrDefault(group.Key));
     }
+
+    /// <summary>
+    /// The entry wrapper the compiler generates for a <c>Main</c> that returns a task: the process waits there for the task
+    /// <c>Main</c> returns, which is the one wait it must make. The name <c>&lt;Main&gt;</c> is no identifier of the source, so
+    /// no wait written in the source is spared.
+    /// </summary>
+    private static bool IsEntryPointWrapper(MethodDefinition method) => method.Name == "<Main>" && method.IsStatic;
 
     /// <summary>The awaiter type a call is made on, without the arity of its generic definition.</summary>
     private static string AwaiterOf(MethodReference call) => Unarity(call.DeclaringType.GetElementType().FullName);

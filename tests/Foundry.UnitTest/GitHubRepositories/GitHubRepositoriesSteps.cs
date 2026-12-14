@@ -49,13 +49,14 @@ public sealed class GitHubRepositoriesSteps
     private readonly InMemoryRepositoryContracts repositories = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryTeamFolder teamFolder = new();
+    private readonly ServedImports microcks = new();
     private readonly InMemoryProposalRepository proposals = new();
     private readonly InMemoryPullRequestForge forge = new();
     private readonly ScriptedDeliveryChecks checks = new();
     private readonly SubmitProposalUseCase submitProposal;
     private readonly RetrieveRepositoryContractUseCase retrieveRepositoryContract;
     private readonly InspectContractUseCase inspectContract;
-    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeContractExamplesUseCase generateExamples;
     private readonly AcceptItemUseCase acceptItem;
     private readonly EditPullRequestDescriptionUseCase editDescription;
     private readonly List<TeamBinding> bindings = [];
@@ -82,15 +83,20 @@ public sealed class GitHubRepositoriesSteps
         var access = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace => allowed.GetValueOrDefault(teamSpace, AllowedRepositories.None())));
         retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
         inspectContract = new InspectContractUseCase(contractReader);
-        generateExamples = new GenerateExamplesUseCase(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
+        generateExamples = ContractExampleProposals.Of(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
             new ProposalSubmissions(submitProposal), AlgorithmCatalog.Of([]), new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
         TeamSpaceRepositoryOwners owners = new(new ListedBindings(bindings));
         openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(owners));
         var repositoryOwners = new TeamRepositoryOwners(owners);
-        proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryOwners, access, repositories,
-            new ProposeContractExamplesUseCase(new OwnedApis(new UnavailableMicrocks(), repositoryOwners, contractReader), generateExamples));
+        var repositoryGeneration = new ExampleGenerationSourceReader(
+            new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader,
+                new DisplayNameWriter(), new SeededDrawSource(), AlgorithmCatalog.Of([])),
+            new ExampleOwnershipReads(new OwnedApis(microcks, repositoryOwners, contractReader), repositoryOwners, access, repositories, microcks),
+            new UnreadScenarioLinks());
+        proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryGeneration, new NoExampleGapFilling(),
+            new ProposalSubmissions(submitProposal));
         teamFolder.Configure(Payments, "4211");
     }
 
@@ -157,7 +163,7 @@ public sealed class GitHubRepositoriesSteps
     [Then("la génération part du contrat lu dans le dépôt")]
     public void TheGenerationStartsFromTheContractRead()
     {
-        generateExamples.Generate(new GenerateExamplesCommand(Proposal.Value, Payments, read!));
+        generateExamples.Handle(new GenerateExamplesCommand(Proposal.Value, Payments, read!));
         var review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(Proposal, Payments));
         Assert.Equal(OrderApi, review.Subject.Api);
         Assert.Equal(OrderOperations, review.Items.Select(item => item.Key.Operation).Distinct());
@@ -253,10 +259,23 @@ public sealed class GitHubRepositoriesSteps
             proposeRepositoryExamples.Handle(new ProposeRepositoryContractExamplesCommand(Proposal.Value, Payments,
                 ContractLocation.Of(Forge.GitHub, repository, branch, path), []));
         }
-        catch (RepositoryOwnedByAnotherTeamException refused)
+        catch (Exception refused) when (refused is RepositoryOwnedByAnotherTeamException or ApiOwnedByAnotherTeamException)
         {
             refusal = refused;
         }
+    }
+
+    // S10_Karim ne propose pas les exemples d'un contrat dont l'API importée dans Microcks appartient à une autre équipe
+    [Given("^Microcks importe Order API 1.3 depuis le dépôt « ([^»]+) »$")]
+    public void MicrocksImportsOrderApi(string repository) =>
+        microcks.Import(new ImportedApi(OrderApi, [new RepositoryName(Forge.GitHub, repository)], []));
+
+    [Then("^la demande est refusée : l'API « ([^»]+) » appartient à « ([^»]+) »$")]
+    public void TheRequestIsRefusedForTheApi(string api, string team)
+    {
+        var refused = Assert.IsType<ApiOwnedByAnotherTeamException>(refusal);
+        Assert.Equal(api, refused.Api.DisplayName());
+        Assert.Equal([new TeamSpaceId(team)], refused.Owner.Teams);
     }
 
     [Then("^la demande est refusée : le dépôt « ([^»]+) » appartient à « ([^»]+) »$")]
@@ -303,14 +322,17 @@ public sealed class GitHubRepositoriesSteps
         public RepositoryOwners Owners() => new(bindings);
     }
 
-    /// <summary>Microcks, never reached by these scenarios: a contract read in a repository has its owner from its repository.</summary>
-    private sealed class UnavailableMicrocks : IMicrocksContractsGateway
+    /// <summary>Microcks as the scenario imports the APIs: none until a scenario imports one, so the ownership admits the change.</summary>
+    private sealed class ServedImports : IMicrocksContractsGateway
     {
-        /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
-        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+        private readonly List<ImportedApi> imported = [];
 
-        public IReadOnlyList<ImportedApi> ImportedApis() => throw new MicrocksUnavailableException();
+        public void Import(ImportedApi api) => imported.Add(api);
 
-        public ContractDocument? ContractOf(ApiIdentity api) => throw new MicrocksUnavailableException();
+        public IReadOnlyList<ImportedApi> ImportedApis() => imported;
+
+        public IReadOnlyList<ImportedApi> ServedApis() => imported;
+
+        public ContractDocument? ContractOf(ApiIdentity api) => null;
     }
 }

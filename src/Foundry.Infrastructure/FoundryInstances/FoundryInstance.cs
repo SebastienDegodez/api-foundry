@@ -22,6 +22,7 @@ public sealed class FoundryInstance : IDisposable
 {
     private static readonly string[] Loopback = ["localhost", "127.0.0.1", "[::1]", "::1"];
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+    private const string PullRequestDescription = "/pull-request-description";
 
     private readonly HttpClient client;
     private readonly string baseAddress;
@@ -94,13 +95,13 @@ public sealed class FoundryInstance : IDisposable
     public JsonTree AutomaticMerge(string proposalId) => Json(Send(Get(ProposalPath(proposalId, "/automatic-merge"))));
 
     /// <summary>The pull request description of the proposal.</summary>
-    public JsonTree Description(string proposalId) => Json(Send(Get(ProposalPath(proposalId, "/pull-request-description"))));
+    public JsonTree Description(string proposalId) => Json(Send(Get(ProposalPath(proposalId, PullRequestDescription))));
 
     /// <summary>Replaces the pull request description; answers it once saved.</summary>
     public JsonTree Describe(string proposalId, string title, string body)
     {
         var text = Object([new("title", title), new("body", body)]);
-        var request = Request(HttpMethod.Put, ProposalPath(proposalId, "/pull-request-description"), "application/json");
+        var request = Request(HttpMethod.Put, ProposalPath(proposalId, PullRequestDescription), "application/json");
         request.Content = Content(Encoding.UTF8.GetBytes(text), "application/json");
         return Json(Send(request));
     }
@@ -149,6 +150,91 @@ public sealed class FoundryInstance : IDisposable
     /// <summary>Opens the pull request of the corrected contract, holding the patch whose preview had this digest (E1.15).</summary>
     public JsonTree OpenCorrection(string contract, string digest) =>
         Json(Send(Post("/api/audits/correction/pull-request?contract=" + Encoded(contract) + "&digest=" + Encoded(digest), null)));
+
+    /// <summary>The asynchronous form of <see cref="Proposal"/>: the same exchange, the token cancels it.</summary>
+    public async Task<JsonTree> ProposalAsync(string proposalId, CancellationToken cancellation) =>
+        Json(await SendAsync(Get(ProposalPath(proposalId, string.Empty)), cancellation));
+
+    /// <summary>The asynchronous form of <see cref="Decide"/>.</summary>
+    public async Task<JsonTree> DecideAsync(string proposalId, string decision, IReadOnlyList<KeyValuePair<string, string>> body, CancellationToken cancellation) =>
+        Json(await SendAsync(Posted(ProposalPath(proposalId, "/items/" + decision), body), cancellation));
+
+    /// <summary>The asynchronous form of <see cref="Approve"/>.</summary>
+    public async Task<JsonTree> ApproveAsync(string proposalId, CancellationToken cancellation) =>
+        Json(await SendAsync(Post(ProposalPath(proposalId, "/approval"), null), cancellation));
+
+    /// <summary>The asynchronous form of <see cref="Archive"/>.</summary>
+    public async Task<byte[]> ArchiveAsync(string proposalId, CancellationToken cancellation) =>
+        (await SendAsync(Get(ProposalPath(proposalId, "/archive"), "application/zip, application/json"), cancellation)).Body;
+
+    /// <summary>The asynchronous form of <see cref="Preview"/>.</summary>
+    public async Task<JsonTree> PreviewAsync(string proposalId, CancellationToken cancellation) =>
+        Json(await SendAsync(Get(ProposalPath(proposalId, "/preview")), cancellation));
+
+    /// <summary>The asynchronous form of <see cref="Checks"/>.</summary>
+    public async Task<JsonTree> ChecksAsync(string proposalId, CancellationToken cancellation) =>
+        Json(await SendAsync(Get(ProposalPath(proposalId, "/checks")), cancellation));
+
+    /// <summary>The asynchronous form of <see cref="AutomaticMerge"/>.</summary>
+    public async Task<JsonTree> AutomaticMergeAsync(string proposalId, CancellationToken cancellation) =>
+        Json(await SendAsync(Get(ProposalPath(proposalId, "/automatic-merge")), cancellation));
+
+    /// <summary>The asynchronous form of <see cref="Description"/>.</summary>
+    public async Task<JsonTree> DescriptionAsync(string proposalId, CancellationToken cancellation) =>
+        Json(await SendAsync(Get(ProposalPath(proposalId, PullRequestDescription)), cancellation));
+
+    /// <summary>The asynchronous form of <see cref="Describe"/>.</summary>
+    public async Task<JsonTree> DescribeAsync(string proposalId, string title, string body, CancellationToken cancellation)
+    {
+        var text = Object([new("title", title), new("body", body)]);
+        var request = Request(HttpMethod.Put, ProposalPath(proposalId, PullRequestDescription), "application/json");
+        request.Content = Content(Encoding.UTF8.GetBytes(text), "application/json");
+        return Json(await SendAsync(request, cancellation));
+    }
+
+    /// <summary>The asynchronous form of <see cref="OpenPullRequest"/>.</summary>
+    public async Task<JsonTree> OpenPullRequestAsync(string proposalId, string forge, string repository, string @base, CancellationToken cancellation) =>
+        Json(await SendAsync(Posted(ProposalPath(proposalId, "/pull-request"), [new("forge", forge), new("repository", repository), new("base", @base)]), cancellation));
+
+    /// <summary>The asynchronous form of <see cref="ImportHar"/>: the HAR file is still read synchronously, as <see cref="CommandFiles"/> reads it.</summary>
+    public async Task<JsonTree> ImportHarAsync(string har, CancellationToken cancellation)
+    {
+        var request = Request(HttpMethod.Post, "/api/traffic/har", "application/json");
+        request.Content = Content(files.ReadBytes(har), "application/json");
+        return Json(await SendAsync(request, cancellation));
+    }
+
+    /// <summary>The asynchronous form of <see cref="Divergences"/>.</summary>
+    public async Task<JsonTree> DivergencesAsync(CancellationToken cancellation) =>
+        Json(await SendAsync(Get("/api/traffic/divergences"), cancellation));
+
+    /// <summary>The asynchronous form of <see cref="TrafficWorkflows"/>.</summary>
+    public async Task<JsonTree> TrafficWorkflowsAsync(string contract, string? header, CancellationToken cancellation) =>
+        Json(await SendAsync(Multipart("/api/workflows/traffic", WorkflowParts(contract, header), "application/json"), cancellation));
+
+    /// <summary>The asynchronous form of <see cref="TrafficWorkflowFile"/>.</summary>
+    public async Task<string> TrafficWorkflowFileAsync(string contract, string? header, string workflow, string previewed, CancellationToken cancellation)
+    {
+        var parts = WorkflowParts(contract, header);
+        parts.Add(("workflow", Part.Text(workflow)));
+        parts.Add(("previewed", Part.Text(previewed)));
+        return Text(await SendAsync(Multipart("/api/workflows/traffic/file", parts, "application/yaml, application/json"), cancellation));
+    }
+
+    /// <summary>The asynchronous form of <see cref="ArazzoExamples"/>: the files are still read synchronously, as <see cref="CommandFiles"/> reads them.</summary>
+    public async Task<JsonTree> ArazzoExamplesAsync(string contract, string arazzo, CancellationToken cancellation)
+    {
+        List<(string, Part)> parts = [("contract", Part.File(contract, files.ReadBytes(contract))), ("arazzo", Part.File(arazzo, files.ReadBytes(arazzo)))];
+        return Json(await SendAsync(Multipart("/api/workflows/arazzo-examples", parts, "application/json"), cancellation));
+    }
+
+    /// <summary>The asynchronous form of <see cref="Correction"/>.</summary>
+    public async Task<JsonTree> CorrectionAsync(string contract, CancellationToken cancellation) =>
+        Json(await SendAsync(Get("/api/audits/correction?contract=" + Encoded(contract)), cancellation));
+
+    /// <summary>The asynchronous form of <see cref="OpenCorrection"/>.</summary>
+    public async Task<JsonTree> OpenCorrectionAsync(string contract, string digest, CancellationToken cancellation) =>
+        Json(await SendAsync(Post("/api/audits/correction/pull-request?contract=" + Encoded(contract) + "&digest=" + Encoded(digest), null), cancellation));
 
     public void Dispose() => client.Dispose();
 
@@ -253,6 +339,25 @@ public sealed class FoundryInstance : IDisposable
             return answer.Status is < 200 or >= 300 ? throw Refused(answer) : answer;
         }
         catch (Exception unreachable) when (unreachable is HttpRequestException or TaskCanceledException or OperationCanceledException or IOException or InvalidOperationException or NotSupportedException)
+        {
+            throw new FoundryUnreachableException(baseAddress, unreachable);
+        }
+        finally
+        {
+            request.Dispose();
+        }
+    }
+
+    /// <summary>The asynchronous form of <see cref="Send"/>: the caller's token cancels the exchange, the client timeout still bounds it.</summary>
+    private async Task<Answer> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
+    {
+        try
+        {
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseContentRead, cancellation);
+            var answer = new Answer((int)response.StatusCode, await response.Content.ReadAsByteArrayAsync(cancellation));
+            return answer.Status is < 200 or >= 300 ? throw Refused(answer) : answer;
+        }
+        catch (Exception unreachable) when ((unreachable is HttpRequestException or TaskCanceledException or OperationCanceledException or IOException or InvalidOperationException or NotSupportedException) && !cancellation.IsCancellationRequested)
         {
             throw new FoundryUnreachableException(baseAddress, unreachable);
         }

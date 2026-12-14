@@ -12,6 +12,7 @@ using Foundry.Domain.TeamContext;
 using Foundry.Domain.TeamSpace;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.Proposal;
 using Reqnroll;
 using Foundry.Infrastructure.Design;
 
@@ -42,8 +43,8 @@ public sealed class ConfidenceScoreSteps
         var retrieveThreshold = new RetrieveConfidenceThresholdUseCase(new ConfigurationTexts(configurations));
         retrieveProposal = new RetrieveProposalUseCase(proposals,
             new Thresholds(teamSpace => retrieveThreshold.Retrieve(teamSpace)));
-        correctItem = new CorrectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock(),
-            new ExampleEditing(new NoFindings(), new UnchangedFiles()));
+        correctItem = new CorrectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(),
+            new CorrectionSourcesDouble(new FixedDecisionClock(), new ExampleEditing(new NoFindings(), new UnchangedFiles())), new CorrectionEvents());
     }
 
     [Given(@"^la revue de « API Pastry 2.0 » propose « ([^»]+) » avec les valeurs :$")]
@@ -66,10 +67,11 @@ public sealed class ConfidenceScoreSteps
     public void ClaireSTeamWrites(string line) => configurations[Payments] = "seed: 4211\n" + line + "\n";
 
     [Given(@"^Claire a remplacé « ([^»]+) » de « ([^»]+) » par « ([^»]+) »$")]
-    public void ClaireCorrected(string path, string example, string value)
+    public async Task ClaireCorrected(string path, string example, string value)
     {
         Submitted();
-        correctItem.Handle(new CorrectItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire"), new Correction(path, value)));
+        await correctItem.HandleAsync(new CorrectItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire"), new Correction(path, value)),
+            TestContext.Current.CancellationToken);
     }
 
     [When(@"^Claire ouvre la revue$")]

@@ -142,7 +142,7 @@ public sealed class ProposalTests
         proposal.Decide(ReadPastry, ByClaire);
         ProposalItemDecided decided = proposal.Correct(ReadPastry, new Correction("request.body.price", "0.10"),
             ClaireAt1042, new ExampleEditing(Conforming, new Corrector((files, key, corrected) => new ProposedFiles(
-                [new ProposedFile("examples/api-pastry-2.0.examples.yaml", "price: 0.10")]))));
+                [new ProposedFile("examples/api-pastry-2.0.examples.yaml", "price: 0.10")])))).Decision;
         Assert.Equal(Verdict.Corrected(new DecisionReason("request.body.price: 0.01 → 0.10")), decided.Ruling.Verdict);
         Assert.Equal(1, proposal.PendingCount());
     }

@@ -211,6 +211,12 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public object Use() => new GuardedUseCase();
     }
 
+    /// <summary>Counter-example: a sibling whose name starts with the guarded use case's name, and that runs it.</summary>
+    internal sealed class GuardedUseCaseHelper
+    {
+        public object Use() => new GuardedUseCase();
+    }
+
     /// <summary>Counter-example: a type that runs the guarded use case around its guard.</summary>
     internal sealed class UnguardedCaller
     {
@@ -389,6 +395,18 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering.Pub
     /// <summary>Counter-example: a use case in a published namespace.</summary>
     internal sealed class ListOrdersUseCase;
 
+    /// <summary>Counter-example: a published type that reads another feature (its shipping type, not its published one).</summary>
+    internal sealed class ShippingHolder
+    {
+        public Application.Shipping.Shipment? Use() => null;
+    }
+
+    /// <summary>A published event: it implements the domain event of the shared kernel, allowed.</summary>
+    internal sealed class OrderPlaced : global::Foundry.SharedKernel.Events.IDomainEvent
+    {
+        public global::Foundry.SharedKernel.Events.IDomainEvent? Event() => this;
+    }
+
     /// <summary>A published type that holds a shared kernel type and a sibling published type: allowed.</summary>
     internal sealed class PricedOrderView
     {
@@ -396,6 +414,17 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering.Pub
 
         public OrderView? Order { get; set; }
     }
+
+    /// <summary>Counter-example: a published type that holds the event publisher of the kernel, not the event interface.</summary>
+    internal sealed class PublisherHolder
+    {
+        public global::Foundry.SharedKernel.Events.IDomainEventPublisher? Publisher() => null;
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Shipping
+{
+    internal sealed class Shipment;
 }
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Alpha
@@ -530,6 +559,12 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Waiting
     internal sealed class WaitingReader
     {
         public void Read() => System.Threading.Tasks.Task.CompletedTask.Wait();
+    }
+
+    /// <summary>Counter-example: a static method that waits in its source; only the compiler's <c>&lt;Main&gt;</c> wrapper is exempt.</summary>
+    internal sealed class WaitingEntry
+    {
+        public static int Run(string[] arguments) => System.Threading.Tasks.Task.FromResult(arguments.Length).GetAwaiter().GetResult();
     }
 }
 

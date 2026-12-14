@@ -224,7 +224,7 @@ A third edit, `MemoryPromotion` (the field and the value a person promotes, [tea
 
 A fourth edit, `DictionaryAddition` (a dictionary and a value, [dictionary values from traffic](../domain/event-model/traffic-dictionary-values/README.md), E4.7), adds a value observed in traffic as the last line of that dictionary of `.foundry/dictionaries/`; the entry point builds it only from the proposal Test design finds for the field and value the person promotes (`ListDictionaryProposals`, `ObservedValueNotFound` otherwise), so a value that is not proposed prepares no pull request; Team context revises the dictionary with the rules of a dictionary edit, and the no-secret check runs as for every team folder change.
 
-A correction (`CorrectItem`) teaches the team memory once it is journaled and committed, through Team context's published `RememberCorrection`: the path and the value written, and the reviewer; a correction that teaches nothing is never refused for it.
+A correction (`CorrectItem`) teaches the team memory once it is journaled and committed: it publishes `ProposalItemCorrected` (E4.2, `Foundry.Application.Proposal.Published`), raised from the domain event `ItemCorrected`, with the path and the value written, and the reviewer; Team context handles it, and neither a correction that teaches nothing nor a failing handler refuses the correction.
 
 ### Contract corrections
 

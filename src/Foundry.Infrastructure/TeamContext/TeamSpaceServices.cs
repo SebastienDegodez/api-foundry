@@ -2,6 +2,7 @@ using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Design;
 using Foundry.Application.FirstLaunch;
 using Foundry.Application.Proposal;
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Proposal;
@@ -13,6 +14,7 @@ using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.Traffic;
+using Foundry.SharedKernel.Events;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -80,6 +82,8 @@ public static class TeamSpaceServices
     private static void AddUseCases(IServiceCollection services)
     {
         services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
+        // E4.2: the team memory learns each correction of a proposal, through the domain event Proposal publishes after its commit.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<ProposalItemCorrected>, RememberProposalCorrectionHandler>());
         services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
@@ -109,7 +113,6 @@ public static class TeamSpaceServices
         services.TryAddSingleton<ListTeamSkillsUseCase>();
         services.TryAddSingleton<IObservedExchanges, ObservedTrafficExchanges>();
         services.TryAddSingleton<ListDictionaryProposalsUseCase>();
-        services.TryAddSingleton<DiscardObservedValueUseCase>();
 
         // The example editor's validation (E5.5).
         services.TryAddSingleton<ValidateEditedValueUseCase>();
