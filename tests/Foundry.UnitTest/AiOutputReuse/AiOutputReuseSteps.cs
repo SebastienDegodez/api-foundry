@@ -1,5 +1,5 @@
 // Bindings of ai-output-reuse.feature: Lina's team space with an in-memory team folder, AI choice, journal and AI outputs
-// (InMemoryAiOutputs), generating through GenerateExamplesUseCase with the AI simulated at its port (SimulatedAiEngine), and
+// (InMemoryAiOutputs), generating through ProposeContractExamplesUseCase with the AI simulated at its port (SimulatedAiEngine), and
 // reading each example's values and origins in the proposal review (RetrieveProposalUseCase). Each generation is a proposal
 // of its own. Scenario names start with their number (S1_…S7_).
 using System.Globalization;
@@ -29,7 +29,7 @@ public sealed class AiOutputReuseSteps : ITeamSkillFilesGateway
     private readonly InMemoryAiUsageJournal journal = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
-    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeContractExamplesUseCase generateExamples;
     private readonly RetrieveProposalUseCase retrieveProposal;
 
     private List<SkillReading> skills = [];
@@ -152,7 +152,7 @@ public sealed class AiOutputReuseSteps : ITeamSkillFilesGateway
     {
         generations++;
         var proposal = "ai-output-reuse-" + generations.ToString(CultureInfo.InvariantCulture);
-        generateExamples.Generate(new GenerateExamplesCommand(proposal, teamSpace!, ClaimsAiContracts.Document(contract!), [], regeneration));
+        generateExamples.Handle(new GenerateExamplesCommand(proposal, teamSpace!, ClaimsAiContracts.Document(contract!), [], regeneration));
         review = retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(proposal), teamSpace!));
     }
 

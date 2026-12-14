@@ -2,7 +2,7 @@
 // OpenAI-compatible endpoint for payments-team only, both simulated at the AI engine port (SimulatedAiEngine); each team
 // space names its AI in an in-memory team folder; Nadia reads the providers (ListAiProvidersUseCase) and the usage of the
 // last thirty days (ListAiUsageUseCase) from an in-memory journal; a member reads the engines of their space
-// (ListAiEnginesUseCase) and generates through GenerateExamplesUseCase. Scenario names start with their number (S1_…S6_).
+// (ListAiEnginesUseCase) and generates through ProposeContractExamplesUseCase. Scenario names start with their number (S1_…S6_).
 using Foundry.Application.TeamSpace;
 using System.Globalization;
 using Foundry.Application.Design;
@@ -34,7 +34,7 @@ public sealed class AiProviderAdministrationSteps
     private readonly InMemoryAiUsageJournal journal = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
-    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeContractExamplesUseCase generateExamples;
     private readonly ListAiEnginesUseCase listAiEngines;
 
     private RestContract? contract;
@@ -93,7 +93,7 @@ public sealed class AiProviderAdministrationSteps
     public void AMemberGenerates(string space)
     {
         teamSpace = new TeamSpaceId(space);
-        generateExamples.Generate(new GenerateExamplesCommand(Proposal, teamSpace, AiContracts.Document(contract!)));
+        generateExamples.Handle(new GenerateExamplesCommand(Proposal, teamSpace, AiContracts.Document(contract!)));
         review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace));
     }
 

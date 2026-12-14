@@ -41,7 +41,7 @@ public sealed class TeamMemorySteps
     private readonly OpenTeamFolderPullRequestUseCase openPullRequest;
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
-    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeContractExamplesUseCase generateExamples;
     private readonly List<Exception> refusals = [];
 
     private TeamMemoryOverviewViewModel? memory;
@@ -62,7 +62,7 @@ public sealed class TeamMemorySteps
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
         openPullRequest = new OpenTeamFolderPullRequestUseCase(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), revise,
             new FrenchPullRequests(), new FrenchTeamFolderWording(), forge);
-        generateExamples = new GenerateExamplesUseCase(
+        generateExamples = ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(folder, new NoTeamAiChoices())),
             contractReader,
             new NameWriter(),
@@ -128,7 +128,7 @@ public sealed class TeamMemorySteps
     [When(@"^Claire génère les exemples de l'API Customers$")]
     public void ClaireGeneratesTheExamplesOfApiCustomers()
     {
-        generateExamples.Generate(new GenerateExamplesCommand("memory-1", ClaireTeam, CustomerContracts.Document(CustomerContracts.Customers())));
+        generateExamples.Handle(new GenerateExamplesCommand("memory-1", ClaireTeam, CustomerContracts.Document(CustomerContracts.Customers())));
         review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(new ProposalId("memory-1"), ClaireTeam));
     }
 

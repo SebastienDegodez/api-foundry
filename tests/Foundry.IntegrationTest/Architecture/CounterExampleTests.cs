@@ -249,8 +249,10 @@ public sealed class CounterExampleTests
     {
         var violations = Rules.UsedOnlyBy([Application], Fixtures + ".Application.GuardedUseCase", Rules.GenerationEntries);
 
-        // The Propose* and the pipeline use cases pass; a class that merely bears the pipeline's old name fails too.
-        Assert.Equal([Fixtures + ".Application.GenerationPipeline", Fixtures + ".Application.UnguardedCaller"], violations);
+        // The Propose* and the pipeline use cases pass; a class that merely bears the pipeline's old name fails too, and so
+        // does a sibling whose name starts with the guarded use case's name.
+        Assert.Equal([Fixtures + ".Application.GenerationPipeline", Fixtures + ".Application.GuardedUseCaseHelper",
+            Fixtures + ".Application.UnguardedCaller"], violations);
     }
 
     [Fact]

@@ -1,5 +1,5 @@
 // Bindings of ai-gap-filling.feature: Karim's team space with an in-memory team folder and AI choice, generating through
-// GenerateExamplesUseCase with the AI simulated at its port (SimulatedAiEngine), reading each example's values and origins
+// ProposeContractExamplesUseCase with the AI simulated at its port (SimulatedAiEngine), reading each example's values and origins
 // in the proposal review (RetrieveProposalUseCase). The examples file writer lists, per example, its operation and name.
 // Scenario names start with their number (S1_…S3_). S2 previews the delivery (PreviewDeliveryUseCase): "Karim prévisualise
 // la livraison", "l'exemple de … est dans le fichier …" and "le fichier … porte la mention …".
@@ -29,7 +29,7 @@ public sealed class AiGapFillingSteps
     private readonly SimulatedAiEngine engine = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
-    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeContractExamplesUseCase generateExamples;
     private readonly RetrieveProposalUseCase retrieveProposal;
     private readonly PreviewDeliveryUseCase previewDelivery;
 
@@ -80,7 +80,7 @@ public sealed class AiGapFillingSteps
     [When(@"Karim génère les exemples de son espace")]
     public void KarimGenerates()
     {
-        generateExamples.Generate(new GenerateExamplesCommand(Proposal, teamSpace!, AiContracts.Document(contract!)));
+        generateExamples.Handle(new GenerateExamplesCommand(Proposal, teamSpace!, AiContracts.Document(contract!)));
         review = retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace!));
     }
 

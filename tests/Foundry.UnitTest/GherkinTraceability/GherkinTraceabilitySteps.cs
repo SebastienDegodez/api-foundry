@@ -34,7 +34,7 @@ public sealed class GherkinTraceabilitySteps
     private readonly InMemoryScenarioReader scenarioReader = new();
     private readonly InMemoryProposalRepository proposals = new();
     private readonly List<ExampleSet> writtenFiles = [];
-    private readonly GenerateExamplesFromScenariosUseCase generate;
+    private readonly ProposeScenarioExamplesUseCase propose;
     private readonly TraceScenariosUseCase trace;
     private readonly RetrieveProposalUseCase retrieveProposal;
     private readonly OrderedDictionary<string, FeatureDocument> features = [];
@@ -46,13 +46,14 @@ public sealed class GherkinTraceabilitySteps
     public GherkinTraceabilitySteps()
     {
         var scenarioLinks = new ScenarioLinkSourcesReader(new TeamGherkinMappings(new TeamSpaceMappings(mappings, new NoTeamTrafficMappings())), scenarioReader);
-        generate = new GenerateExamplesFromScenariosUseCase(
+        propose = ScenarioExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             scenarioLinks,
             new RecordingWriter(writtenFiles),
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
-            new SeededDrawSource());
+            new SeededDrawSource(),
+            new AdmittingOwnedApis());
         trace = new TraceScenariosUseCase(contractReader, scenarioLinks);
         retrieveProposal = new RetrieveProposalUseCase(proposals);
     }
@@ -81,7 +82,7 @@ public sealed class GherkinTraceabilitySteps
     public void ClaireGeneratesFromTheGherkin()
     {
         var documents = features.Values.ToList();
-        generate.Generate(new GenerateExamplesFromScenariosCommand(Proposal.Value, ClaireTeam, GherkinContracts.Document, [.. documents]));
+        propose.Handle(new GenerateExamplesFromScenariosCommand(Proposal.Value, ClaireTeam, GherkinContracts.Document, [.. documents]));
         review = retrieveProposal.Handle(new RetrieveProposalQuery(Proposal, ClaireTeam));
         coverage = trace.Trace(new TraceScenariosQuery(ClaireTeam, GherkinContracts.Document, [.. documents]));
     }

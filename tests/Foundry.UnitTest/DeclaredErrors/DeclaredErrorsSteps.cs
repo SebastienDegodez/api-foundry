@@ -1,4 +1,4 @@
-// Bindings of declared-errors.feature: every scenario enters through GenerateExamplesUseCase and reads the outcome in the
+// Bindings of declared-errors.feature: every scenario enters through ProposeContractExamplesUseCase and reads the outcome in the
 // proposal review (technique of each item, notices) and in the examples handed to the APIExamples writer (request values,
 // response status). Scenario names start with their number (S1_…S3_).
 using Foundry.Application.TeamSpace;
@@ -43,7 +43,7 @@ public sealed class DeclaredErrorsSteps
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
     private readonly RecordingApiExamplesWriter writer = new();
-    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeContractExamplesUseCase generateExamples;
     private readonly RetrieveProposalUseCase retrieveProposal;
 
     private ContractDocument? contract;
@@ -52,7 +52,7 @@ public sealed class DeclaredErrorsSteps
 
     public DeclaredErrorsSteps()
     {
-        generateExamples = new GenerateExamplesUseCase(
+        generateExamples = ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), new NoTeamAiChoices())),
             contractReader,
             writer,
@@ -69,7 +69,7 @@ public sealed class DeclaredErrorsSteps
 
     [When(@"Claire génère les exemples")]
     public void ClaireGeneratesTheExamples() =>
-        generateExamples.Generate(new GenerateExamplesCommand(Proposal.Value, TeamSpace, contract!));
+        generateExamples.Handle(new GenerateExamplesCommand(Proposal.Value, TeamSpace, contract!));
 
     [Then(@"^un exemple de « ([^»]+) » reproduit la réponse « non trouvée » avec une valeur absente du contrat$")]
     public void AnExampleReproducesTheNotFoundResponse(string operation)

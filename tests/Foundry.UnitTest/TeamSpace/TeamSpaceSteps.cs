@@ -31,7 +31,7 @@ public sealed class TeamSpaceSteps
     private readonly InMemoryProposalRepository proposals = new();
     private readonly RetrieveGenerationSeedUseCase retrieveSeed;
     private readonly ListDictionariesUseCase listDictionaries;
-    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeContractExamplesUseCase generateExamples;
     private readonly RetrieveProposalUseCase retrieveProposal;
 
     private ListDictionariesViewModel? listed;
@@ -44,7 +44,7 @@ public sealed class TeamSpaceSteps
     {
         retrieveSeed = new RetrieveGenerationSeedUseCase(teamFolder);
         listDictionaries = new ListDictionariesUseCase(teamFolder);
-        generateExamples = new GenerateExamplesUseCase(
+        generateExamples = ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new ExamplesEchoWriter(),
@@ -156,6 +156,6 @@ public sealed class TeamSpaceSteps
     {
         var contract = ContractMother.Document(Pastry);
         contractReader.Prepare(contract.Name, ContractMother.RestContract(Pastry, [.. PastryOperations.Select(ContractMother.Operation)]));
-        generateExamples.Generate(new GenerateExamplesCommand(proposalId, generatingSpace!, contract));
+        generateExamples.Handle(new GenerateExamplesCommand(proposalId, generatingSpace!, contract));
     }
 }

@@ -1,4 +1,4 @@
-// Bindings of llm-simulation.feature: every scenario enters through GenerateExamplesUseCase with an OpenAI-compatible
+// Bindings of llm-simulation.feature: every scenario enters through ProposeContractExamplesUseCase with an OpenAI-compatible
 // contract and reads the outcome in the examples handed to the APIExamples writer (request and response bodies, status) and
 // in the proposal review (technique of each item, notices). Scenario names start with their number (S1_…S3_).
 using Foundry.Application.TeamSpace;
@@ -44,7 +44,7 @@ public sealed partial class LlmSimulationSteps
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
     private readonly RecordingApiExamplesWriter writer = new();
-    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeContractExamplesUseCase generateExamples;
     private readonly RetrieveProposalUseCase retrieveProposal;
 
     private OpenAiCompatibleContract? contract;
@@ -52,7 +52,7 @@ public sealed partial class LlmSimulationSteps
 
     public LlmSimulationSteps()
     {
-        generateExamples = new GenerateExamplesUseCase(
+        generateExamples = ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), new NoTeamAiChoices())),
             contractReader,
             writer,
@@ -96,7 +96,7 @@ public sealed partial class LlmSimulationSteps
     {
         var document = contract!.Document();
         contractReader.Prepare(document.Name, contract.Build());
-        generateExamples.Generate(new GenerateExamplesCommand(Proposal.Value, TeamSpace, document));
+        generateExamples.Handle(new GenerateExamplesCommand(Proposal.Value, TeamSpace, document));
     }
 
     [Then(@"chaque opération du contrat compatible OpenAI reçoit un exemple nominal")]

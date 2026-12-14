@@ -112,7 +112,7 @@ public sealed class AiOutputReuseTests
             .WithOutputs(store)
             .LoggingTo(warnings)
             .Build()
-            .Generate(new GenerateExamplesCommand(Proposal, Claims, ClaimsAiContracts.Document(contract)));
+            .Handle(new GenerateExamplesCommand(Proposal, Claims, ClaimsAiContracts.Document(contract)));
     }
 
     private ValueProvenance Value(OperationKey operation, string field)

@@ -30,7 +30,7 @@ public sealed class LanguagesSteps
     private readonly InMemoryProposalRepository proposals = new();
     private readonly InMemoryPullRequestLanguages pullRequestLanguages = new();
     private readonly InMemoryTeamFolder teamFolder = new();
-    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeContractExamplesUseCase generateExamples;
     private readonly AcceptItemUseCase acceptItem;
     private readonly ApproveProposalUseCase approveProposal;
     private readonly RetrieveProposalUseCase retrieveProposal;
@@ -48,7 +48,7 @@ public sealed class LanguagesSteps
 
     public LanguagesSteps()
     {
-        generateExamples = new GenerateExamplesUseCase(
+        generateExamples = ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new FixedApiExamplesWriter(),
@@ -188,6 +188,6 @@ public sealed class LanguagesSteps
     private void Generate(string proposalId, TeamSpaceId teamSpaceId)
     {
         teamFolder.Configure(teamSpaceId, "4211");
-        generateExamples.Generate(new GenerateExamplesCommand(proposalId, teamSpaceId, contract!));
+        generateExamples.Handle(new GenerateExamplesCommand(proposalId, teamSpaceId, contract!));
     }
 }

@@ -10,7 +10,7 @@ using Foundry.Infrastructure.Design;
 namespace Foundry.UnitTest.Design;
 
 /// <summary>
-/// The one wiring of <see cref="GenerateExamplesUseCase"/> on an instance with AI engines (E4.5): the team folder, the
+/// The one wiring of <see cref="ProposeContractExamplesUseCase"/> on an instance with AI engines (E4.5): the team folder, the
 /// contract reader and the proposals of the scenario, the built-in catalogue and seeded draws; every AI collaborator a
 /// scenario does not give is the null one of production (no team skill, no written output, no log).
 /// </summary>
@@ -60,8 +60,8 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
         return this;
     }
 
-    internal GenerateExamplesUseCase Build() =>
-        new(
+    internal ProposeContractExamplesUseCase Build() =>
+        ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             writer,

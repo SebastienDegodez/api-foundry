@@ -211,6 +211,12 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public object Use() => new GuardedUseCase();
     }
 
+    /// <summary>Counter-example: a sibling whose name starts with the guarded use case's name, and that runs it.</summary>
+    internal sealed class GuardedUseCaseHelper
+    {
+        public object Use() => new GuardedUseCase();
+    }
+
     /// <summary>Counter-example: a type that runs the guarded use case around its guard.</summary>
     internal sealed class UnguardedCaller
     {
