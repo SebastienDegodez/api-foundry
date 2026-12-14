@@ -105,17 +105,14 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources,
                 sources, sources);
         var mappings = new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new OrdersMapping()));
-        var flows = new TrafficFlows(teamContracts, contractReader, sources, mappings);
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var divergences = new FieldDivergenceSourceReader(teamContracts, contractReader, sources, mappings, observedExchanges, doubles);
         decide = new DecideDivergenceUseCase(divergences, doubles, journal, doubles, bound);
         followUps = new ListDivergenceFollowUpsUseCase(divergences, doubles, journal, bound);
         proposeTest = new ProposeMicrocksTestUseCase(divergences, doubles);
-        var coverage = new ContractCoverage(
-            flows,
-            observedExchanges,
+        var coverage = new ContractCoverageSourceReader(
+            divergences,
             new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), new NoTeamAiChoices()))),
-            doubles,
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             new CoverageServers());
         var update = new UpdateContractToTrafficUseCase(

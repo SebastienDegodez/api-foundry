@@ -125,7 +125,6 @@ internal static class UseCaseKnownGaps
     [
         "Foundry.Application.Catalogue.RestApiIndicators",
         "Foundry.Application.Design.AiGapFilling",
-        "Foundry.Application.Design.ContractCoverage",
         "Foundry.Application.Design.PathDecisionRecorder",
         "Foundry.Application.Design.TrafficCalls",
         "Foundry.Application.Design.TrafficCandidates",

@@ -52,11 +52,12 @@ public sealed class ContractTrafficCoverageSteps
             sources,
             sources);
         var decisions = new NoPathDecisions();
-        coverage = new MeasureContractCoverageUseCase(new ContractCoverage(
-            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
-            observedExchanges,
+        var divergences = new FieldDivergenceSourceReader(
+            teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
+            observedExchanges, decisions);
+        coverage = new MeasureContractCoverageUseCase(new ContractCoverageSourceReader(
+            divergences,
             new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), new NoTeamAiChoices()))),
-            decisions,
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             servers));
     }

@@ -137,11 +137,12 @@ public sealed class MeasureContractCoverageTest
             sources,
             sources);
         var decisions = new NoPathDecisions();
-        return new MeasureContractCoverageUseCase(new ContractCoverage(
-            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
-            observedExchanges,
+        var divergences = new FieldDivergenceSourceReader(
+            teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
+            observedExchanges, decisions);
+        return new MeasureContractCoverageUseCase(new ContractCoverageSourceReader(
+            divergences,
             new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices()))),
-            decisions,
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             new CoverageServers()));
     }

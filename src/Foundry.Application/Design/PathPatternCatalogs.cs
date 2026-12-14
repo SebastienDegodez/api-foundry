@@ -24,13 +24,18 @@ internal static class PathPatternCatalogs
 
     /// <summary>The pattern each path of the team space takes: its paths, its contracts, its dictionaries, then its journal.</summary>
     internal static Func<ObservedPath, DecidedPattern> Decided(
-        IPathPatternSources sources, IPathDecisionJournalGateway journal, TeamSpaceId teamSpaceId)
+        IPathPatternSources sources, IPathDecisionJournalGateway journal, TeamSpaceId teamSpaceId) =>
+        Decided(sources, journal.Decisions, teamSpaceId);
+
+    /// <summary>The same pattern, the journal read through the decisions it answers (the team space's decisions, in order).</summary>
+    internal static Func<ObservedPath, DecidedPattern> Decided(
+        IPathPatternSources sources, Func<TeamSpaceId, IReadOnlyList<PathPatternDecided>> decisions, TeamSpaceId teamSpaceId)
     {
         var paths = sources.Paths(teamSpaceId);
         var read = TeamRestContracts.Of(sources.Contracts(teamSpaceId), sources.Read);
         var templates = ContractPathTemplates.Of(read.RestContracts());
         var dictionaries = Dictionaries(sources, teamSpaceId);
-        var decided = journal.Decisions(teamSpaceId);
+        var decided = decisions(teamSpaceId);
         return new PathPatternCatalog(templates, paths, dictionaries, decided).Decided();
     }
 

@@ -22,7 +22,7 @@ public sealed class RetrieveContractDeparturesUseCase(
     IFieldDivergenceSources sources,
     ITeamDivergenceSettingsGateway settings,
     IDivergenceDecisionJournalGateway journal,
-    ContractCoverage coverage,
+    IContractCoverageSources coverage,
     DivergenceDecisionsBound bound) : IContractDepartures
 {
     /// <summary>The operations an update adds at most.</summary>
@@ -57,8 +57,13 @@ public sealed class RetrieveContractDeparturesUseCase(
     private ContractDeparturesViewModel.Additions Additions(
         RetrieveContractDeparturesQuery query, FieldDivergenceListViewModel.ApiDivergences read)
     {
-        var undocumented = coverage
-            .Measure(new MeasureContractCoverageQuery(query.TeamSpaceId, ApiIdentity.Of(read.ApiName, read.ApiVersion)))
+        var patterns = new Lazy<Func<ObservedPath, DecidedPattern>>(
+            () => PathPatternCatalogs.Decided(coverage, coverage.Decisions, query.TeamSpaceId));
+        var undocumented = ContractCoverage
+            .Measure(
+                new MeasureContractCoverageQuery(query.TeamSpaceId, ApiIdentity.Of(read.ApiName, read.ApiVersion)),
+                coverage,
+                path => patterns.Value(path))
             .Apis
             .SelectMany(api => api.Undocumented())
             .ToList();

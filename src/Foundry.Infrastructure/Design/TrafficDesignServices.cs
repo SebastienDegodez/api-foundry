@@ -131,7 +131,7 @@ public static class TrafficDesignServices
         services.TryAddSingleton<ListPathPatternsUseCase>();
         services.TryAddSingleton<ConfirmPathPatternUseCase>();
         services.TryAddSingleton<CorrectPathPatternUseCase>();
-        services.TryAddSingleton<ContractCoverage>();
+        services.TryAddSingleton<IContractCoverageSources, ContractCoverageSourceReader>();
         services.TryAddSingleton<MeasureContractCoverageUseCase>();
 
         // The HAR import (E2.17), scoped to the hosts the team's contracts are served at.

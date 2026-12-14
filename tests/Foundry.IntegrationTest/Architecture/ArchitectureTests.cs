@@ -202,7 +202,8 @@ public sealed class ArchitectureTests
             "Foundry.Application.Shared.TeamContext.ITeamFolderRevisionSources",
             "Foundry.Application.Proposal.IDecisionJournalGateway",
             "Foundry.Application.Design.IDivergenceDecisionJournalGateway",
-            "Foundry.Application.Design.IPathDecisionJournalGateway"));
+            "Foundry.Application.Design.IPathDecisionJournalGateway",
+            "Foundry.Application.Design.IContractCoverageSources"));
 
     // ----- The core draws and formats nothing itself -----
 
