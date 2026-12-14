@@ -363,6 +363,9 @@ public sealed class AutomaticMergeSteps
     private sealed class Rules(Func<TeamSpaceId, AcceptanceSetting> of) : ITeamAcceptanceRules
     {
         public AcceptanceSetting Of(TeamSpaceId teamSpaceId) => of(teamSpaceId);
+
+        public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(of(teamSpaceId));
     }
 
     private sealed class TeamRepositories(Func<TeamSpaceId, AllowedRepositories> of) : ITeamRepositoriesGateway

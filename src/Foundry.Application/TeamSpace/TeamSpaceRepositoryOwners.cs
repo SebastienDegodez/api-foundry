@@ -13,4 +13,8 @@ public sealed class TeamSpaceRepositoryOwners(IInstanceBindings bindings) : ITea
 {
     public ApiOwner OwnerOf(RepositoryName? repository) =>
         repository is null ? ApiOwner.Common() : bindings.Owners().OwnerOf(repository);
+
+    /// <summary>The bindings are held in memory by the instance, so this twin reads them without waiting on anything.</summary>
+    public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName? repository, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(OwnerOf(repository));
 }

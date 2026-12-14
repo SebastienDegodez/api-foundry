@@ -10,4 +10,6 @@ namespace Foundry.Application.Design;
 public interface IDisabledAlgorithms
 {
     DisabledAlgorithms Of(TeamSpaceId teamSpaceId);
+
+    ValueTask<DisabledAlgorithms> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

@@ -151,6 +151,9 @@ public sealed class ConfidenceScoreSteps
             var read = setting(teamSpaceId);
             return new ReviewThreshold(read.Threshold.Value, read.Valid);
         }
+
+        public ValueTask<ReviewThreshold> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Of(teamSpaceId));
     }
 
     private sealed class NoFindings : IValueConformance

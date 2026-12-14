@@ -24,13 +24,45 @@ public sealed class TeamSpaceSettings(ITeamFolderGateway teamFolder, ITeamAiChoi
         return configuration.Seed is { } seed ? Settings(teamSpaceId, configuration, seed) : null;
     }
 
-    public IReadOnlyList<DictionaryValues> Dictionaries(TeamSpaceId teamSpaceId) =>
-        [.. teamFolder.ReadDictionaries(teamSpaceId)
-            .Select(dictionary => new DictionaryValues(dictionary.Name.Value, dictionary.Field, [.. dictionary.Values]))];
+    public IReadOnlyList<DictionaryValues> Dictionaries(TeamSpaceId teamSpaceId) => Published(teamFolder.ReadDictionaries(teamSpaceId));
 
     public AiChoice AiChoiceOf(TeamSpaceId teamSpaceId) => new(choices.AiProviderOf(teamSpaceId));
 
     public DisabledAlgorithms DisabledAlgorithmsOf(TeamSpaceId teamSpaceId) => teamFolder.DisabledAlgorithms(teamSpaceId);
+
+    public async ValueTask<GenerationSettings> GenerationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        var configuration = await teamFolder.ConfigurationAsync(teamSpaceId, cancellationToken);
+        return await SettingsAsync(teamSpaceId, configuration, configuration.GenerationSeed(), cancellationToken);
+    }
+
+    public async ValueTask<GenerationSettings?> GenerationIfSeededAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        var configuration = await teamFolder.ConfigurationAsync(teamSpaceId, cancellationToken);
+        return configuration.Seed is { } seed ? await SettingsAsync(teamSpaceId, configuration, seed, cancellationToken) : null;
+    }
+
+    public async ValueTask<IReadOnlyList<DictionaryValues>> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        Published(await teamFolder.ReadDictionariesAsync(teamSpaceId, cancellationToken));
+
+    public async ValueTask<AiChoice> AiChoiceOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        new(await choices.AiProviderOfAsync(teamSpaceId, cancellationToken));
+
+    public ValueTask<DisabledAlgorithms> DisabledAlgorithmsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        teamFolder.DisabledAlgorithmsAsync(teamSpaceId, cancellationToken);
+
+    private static IReadOnlyList<DictionaryValues> Published(IReadOnlyList<TeamDictionary> dictionaries) =>
+        [.. dictionaries.Select(dictionary => new DictionaryValues(dictionary.Name.Value, dictionary.Field, [.. dictionary.Values]))];
+
+    private async ValueTask<GenerationSettings> SettingsAsync(
+        TeamSpaceId teamSpaceId, TeamConfiguration configuration, Seed seed, CancellationToken cancellationToken) =>
+        new(
+            seed,
+            configuration.Examples,
+            configuration.PullRequestLanguage.Code,
+            Values(await teamFolder.ReadDictionariesAsync(teamSpaceId, cancellationToken)),
+            Values(await teamFolder.ReadMemoryAsync(teamSpaceId, cancellationToken)),
+            await teamFolder.DisabledAlgorithmsAsync(teamSpaceId, cancellationToken));
 
     private GenerationSettings Settings(TeamSpaceId teamSpaceId, TeamConfiguration configuration, Seed seed) =>
         new(

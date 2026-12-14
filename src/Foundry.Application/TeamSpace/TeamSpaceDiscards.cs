@@ -1,6 +1,7 @@
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
 
 namespace Foundry.Application.TeamSpace;
 
@@ -11,6 +12,11 @@ namespace Foundry.Application.TeamSpace;
 /// </summary>
 public sealed class TeamSpaceDiscards(IMemoryJournalGateway journal) : ITeamSpaceDiscards
 {
-    public IReadOnlyList<DiscardedValue> DiscardedOf(TeamSpaceId teamSpaceId) =>
-        [.. journal.Memory(teamSpaceId).Discarded().Select(value => new DiscardedValue(value.Field.Name, value.Value.Text))];
+    public IReadOnlyList<DiscardedValue> DiscardedOf(TeamSpaceId teamSpaceId) => Discarded(journal.Memory(teamSpaceId));
+
+    public async ValueTask<IReadOnlyList<DiscardedValue>> DiscardedOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        Discarded(await journal.MemoryAsync(teamSpaceId, cancellationToken));
+
+    private static IReadOnlyList<DiscardedValue> Discarded(TeamMemory memory) =>
+        [.. memory.Discarded().Select(value => new DiscardedValue(value.Field.Name, value.Value.Text))];
 }

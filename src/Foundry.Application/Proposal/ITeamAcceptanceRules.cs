@@ -14,9 +14,14 @@ public interface ITeamAcceptanceRules
     static readonly ITeamAcceptanceRules Denied = new DeniedTeamAcceptanceRules();
 
     AcceptanceSetting Of(TeamSpaceId teamSpaceId);
+
+    ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }
 
 internal sealed class DeniedTeamAcceptanceRules : ITeamAcceptanceRules
 {
     public AcceptanceSetting Of(TeamSpaceId teamSpaceId) => AcceptanceSetting.Denied;
+
+    public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(AcceptanceSetting.Denied);
 }

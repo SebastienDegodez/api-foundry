@@ -11,4 +11,7 @@ public interface ITeamSpaceLinks
 {
     /// <summary>The links the team space declares, in file order, each entry within the bounds of the file (E3.4).</summary>
     TeamLinks Links(TeamSpaceId teamSpaceId);
+
+    /// <summary>Async twin of <see cref="Links"/>.</summary>
+    ValueTask<TeamLinks> LinksAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

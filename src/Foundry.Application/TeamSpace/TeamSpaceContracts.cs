@@ -1,6 +1,7 @@
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
 
 namespace Foundry.Application.TeamSpace;
 
@@ -12,5 +13,11 @@ namespace Foundry.Application.TeamSpace;
 public sealed class TeamSpaceContracts(ITeamSetupsGateway setups) : ITeamSpaceContracts
 {
     public DeclaredContractFiles? DeclaredFilesOf(TeamSpaceId teamSpaceId) =>
-        setups.Setup(teamSpaceId) is { } setup ? new DeclaredContractFiles(setup.Contracts.Repository, setup.Contracts.Files) : null;
+        Declared(setups.Setup(teamSpaceId));
+
+    public async ValueTask<DeclaredContractFiles?> DeclaredFilesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        Declared(await setups.SetupAsync(teamSpaceId, cancellationToken));
+
+    private static DeclaredContractFiles? Declared(TeamSetup? setup) =>
+        setup is null ? null : new DeclaredContractFiles(setup.Contracts.Repository, setup.Contracts.Files);
 }

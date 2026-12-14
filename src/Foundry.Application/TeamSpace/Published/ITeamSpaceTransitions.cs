@@ -11,4 +11,7 @@ public interface ITeamSpaceTransitions
 {
     /// <summary>The transitions the team space declares, in file order, each entry within the bounds of the file (E3.5).</summary>
     TeamTransitions Transitions(TeamSpaceId teamSpaceId);
+
+    /// <summary>Async twin of <see cref="Transitions"/>.</summary>
+    ValueTask<TeamTransitions> TransitionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

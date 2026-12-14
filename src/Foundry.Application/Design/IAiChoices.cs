@@ -12,4 +12,6 @@ namespace Foundry.Application.Design;
 public interface IAiChoices
 {
     AiChoice Of(TeamSpaceId teamSpaceId);
+
+    ValueTask<AiChoice> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }
