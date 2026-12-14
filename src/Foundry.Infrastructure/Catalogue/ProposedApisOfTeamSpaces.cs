@@ -19,6 +19,9 @@ public sealed class ProposedApisOfTeamSpaces(IProposedApis proposed) : IProposed
                 [.. operation.Fields.Select(field => new ProposedFieldRecord(field.Place, field.Path, field.Required, field.Types))]))])),
     ];
 
+    /// <summary>Pure: the published query is read in memory, nothing is awaited.</summary>
+    public ValueTask<IReadOnlyList<ProposedApiRecord>> ProposedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Proposed());
+
     private static ProposalReviewState StateOf(ProposedApiState state) => state switch
     {
         ProposedApiState.Accepted => ProposalReviewState.Accepted,

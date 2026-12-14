@@ -128,5 +128,7 @@ public sealed class CatalogueWithoutContractTests
     private sealed class ProposedApis(IReadOnlyList<ProposedApiRecord> proposed) : IProposedApisGateway
     {
         public IReadOnlyList<ProposedApiRecord> Proposed() => proposed;
+
+        public ValueTask<IReadOnlyList<ProposedApiRecord>> ProposedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Proposed());
     }
 }

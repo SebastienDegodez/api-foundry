@@ -121,8 +121,19 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
 
     public InternalCatalogue? Read() => kept;
 
+    public Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken)
+    {
+        Write(catalogue);
+        return Task.CompletedTask;
+    }
+
+    public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(Read());
+
     /// <summary>No traffic counted: these scenarios compare versions, not traffic.</summary>
     public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [];
+
+    public ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(CountedUntil(pass));
 
     private ForgePullRequest Numbered(int number) => pullRequests.Single(pullRequest => pullRequest.Number == number);
 

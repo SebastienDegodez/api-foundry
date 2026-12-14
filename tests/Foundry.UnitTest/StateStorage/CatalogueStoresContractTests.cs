@@ -91,6 +91,27 @@ public abstract class CatalogueStoresContractTests : IDisposable
     }
 
     [Fact]
+    public async Task The_async_members_keep_and_read_the_catalogue_and_the_operations_as_the_sync_ones_do()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var catalogue = Catalogue(PassedAt, "acme-payments", "geo-referential");
+
+        var store = Start().Catalogue;
+        Assert.Null(await store.ReadAsync(token));
+        await store.WriteAsync(catalogue, token);
+        var read = await store.ReadAsync(token);
+        Assert.Equal(catalogue.Entries, read?.Entries);
+        Assert.Equal(PassedAt, read?.ProjectedAt);
+        Assert.Same(read, await store.ReadAsync(token));
+
+        await Start().Operations.WriteAsync(AcmePayments, Described, Counted, token);
+        Assert.Equal(Text(Described), Text(await Start().Operations.ReadAsync(AcmePayments, token)));
+        Assert.Equal(JsonSerializer.Serialize(Counted), JsonSerializer.Serialize(await Start().Operations.TrafficOfAsync(AcmePayments, token)));
+        Assert.Null(await Start().Operations.TrafficOfAsync(ApiIdentity.Of("acme-payments", "2.4.0"), token));
+        Assert.Null(await Start().Operations.ReadAsync(ApiIdentity.Of("acme-payments", "2.4.0"), token));
+    }
+
+    [Fact]
     public void The_operations_of_an_API_are_read_for_the_version_described_only_and_replaced_by_a_later_pass()
     {
         Start().Operations.Write(AcmePayments, Described, Counted);

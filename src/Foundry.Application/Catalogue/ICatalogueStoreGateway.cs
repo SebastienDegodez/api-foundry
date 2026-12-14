@@ -13,4 +13,10 @@ public interface ICatalogueStoreGateway
 
     /// <summary>The internal view of the last pass; none before the first one.</summary>
     InternalCatalogue? Read();
+
+    /// <summary>The async twin of <see cref="Write"/>.</summary>
+    Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Read"/>.</summary>
+    Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken);
 }

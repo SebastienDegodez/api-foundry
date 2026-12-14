@@ -104,5 +104,15 @@ public sealed class SearchCatalogueIndexTest
         }
 
         public OperationsTraffic? TrafficOf(ApiIdentity api) => null;
+
+        public Task WriteAsync(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, CancellationToken cancellationToken)
+        {
+            Write(api, operations, traffic);
+            return Task.CompletedTask;
+        }
+
+        public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult(Read(api));
+
+        public Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult(TrafficOf(api));
     }
 }

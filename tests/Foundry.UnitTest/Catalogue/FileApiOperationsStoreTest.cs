@@ -121,6 +121,18 @@ public sealed class FileApiOperationsStoreTest : IDisposable
         Assert.Single(skipped);
     }
 
+    [Theory]
+    [InlineData("{ not json")]
+    [InlineData("{\"name\":\"acme-payments\",\"version\":\"2.3.0\"}")]
+    public async Task A_document_that_cannot_be_read_counts_as_none_and_is_told_by_the_asynchronous_reading(string content)
+    {
+        Directory.CreateDirectory(Path.Combine(directory, ".catalogue", "operations"));
+        File.WriteAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), content);
+
+        Assert.Null(await Store().ReadAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Single(skipped);
+    }
+
     private static string FileName(string name) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(name))) + ".json";
 
     /// <summary>The description as text, its lists compared by their content.</summary>

@@ -179,6 +179,16 @@ public sealed class ApiOperationsProjectionTest
 
         public OperationsTraffic? TrafficOf(ApiIdentity api) => null;
 
+        public Task WriteAsync(ApiIdentity api, CatalogueOperationDescription described, OperationsTraffic traffic, CancellationToken cancellationToken)
+        {
+            Write(api, described, traffic);
+            return Task.CompletedTask;
+        }
+
+        public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult(Read(api));
+
+        public Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult(TrafficOf(api));
+
         public IReadOnlyList<ObservedApiTraffic> CountedUntil(DateTimeOffset pass) => [];
     }
 }

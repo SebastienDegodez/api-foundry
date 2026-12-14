@@ -170,5 +170,8 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
     private sealed class NoTrafficCounted : ITrafficDivergencesGateway
     {
         public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [];
+
+        public ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(CountedUntil(pass));
     }
 }

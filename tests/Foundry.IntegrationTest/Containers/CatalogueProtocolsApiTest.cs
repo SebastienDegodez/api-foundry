@@ -201,11 +201,16 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
     private sealed class NoTrafficCounted : ITrafficDivergencesGateway
     {
         public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [];
+
+        public ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(CountedUntil(pass));
     }
 
     /// <summary>No contract proposed from traffic: the catalogue lists the APIs of Microcks only.</summary>
     private sealed class NoProposedApis : IProposedApisGateway
     {
         public IReadOnlyList<ProposedApiRecord> Proposed() => [];
+
+        public ValueTask<IReadOnlyList<ProposedApiRecord>> ProposedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Proposed());
     }
 }
