@@ -14,12 +14,12 @@ namespace Foundry.Application.Proposal;
 /// that the team space allows, with at least one change (E2.4, §11 Isolation); its compatibility with the current contract
 /// (E1.14); and the checks of E1.10 on what the pull request would carry. Nothing is written.
 /// </summary>
-internal sealed class CorrectionPreviews(ITeamRepositoryReads reads, IAsyncDeliveryChecks checks)
+internal static class CorrectionPreviews
 {
     private static TargetViewModel NoTarget => new(string.Empty, string.Empty, string.Empty);
 
-    public async ValueTask<ContractCorrectionPreviewViewModel> PreviewAsync(TeamSpaceId teamSpaceId, PreparedCorrection prepared,
-        CancellationToken cancellationToken)
+    public static async ValueTask<ContractCorrectionPreviewViewModel> PreviewAsync(TeamSpaceId teamSpaceId, PreparedCorrection prepared,
+        IContractChangeSources sources, CancellationToken cancellationToken)
     {
         var correction = prepared.Correction;
         var differences = prepared.Revision.Differences();
@@ -33,7 +33,7 @@ internal sealed class CorrectionPreviews(ITeamRepositoryReads reads, IAsyncDeliv
             correction.Source,
             correction.Path,
             target,
-            await DeliverableAsync(teamSpaceId, correction, cancellationToken),
+            await DeliverableAsync(teamSpaceId, correction, sources.SettingsOfAsync, sources.BoundTo, cancellationToken),
             Branch(prepared),
             differences.Added(),
             differences.Removed(),
@@ -45,12 +45,14 @@ internal sealed class CorrectionPreviews(ITeamRepositoryReads reads, IAsyncDeliv
             correction.Revised,
             ContractCorrections.Digest(prepared),
             prepared.Compatibility,
-            DeliveryVerdict.Of(await checks.CheckAsync(prepared.Candidate(), cancellationToken)));
+            DeliveryVerdict.Of(await sources.CheckAsync(prepared.Candidate(), cancellationToken)));
     }
 
-    private async ValueTask<bool> DeliverableAsync(TeamSpaceId teamSpaceId, ContractCorrectionDraft correction, CancellationToken cancellationToken) =>
+    private static async ValueTask<bool> DeliverableAsync(TeamSpaceId teamSpaceId, ContractCorrectionDraft correction,
+        Func<TeamSpaceId, CancellationToken, ValueTask<AllowedRepositories>> settingsOf, Func<TeamSpaceId, BoundRepositories> boundTo,
+        CancellationToken cancellationToken) =>
         correction.Corrected() > 0 && correction.Branch is { } @base
-            && (await reads.SettingsOfAsync(teamSpaceId, cancellationToken)).Reaches(@base.Repository, () => reads.BoundTo(teamSpaceId));
+            && (await settingsOf(teamSpaceId, cancellationToken)).Reaches(@base.Repository, () => boundTo(teamSpaceId));
 
     private static string Branch(PreparedCorrection prepared) =>
         prepared.Correction.Corrected() == 0 ? string.Empty : new RevisedFile(prepared.Path, prepared.Revision).Branch().Value;

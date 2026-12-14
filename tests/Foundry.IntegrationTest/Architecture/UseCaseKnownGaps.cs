@@ -16,11 +16,7 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.AcceptAutomaticallyUseCase",
         "Foundry.Application.Proposal.CancelAutomaticAcceptanceUseCase",
         "Foundry.Application.Proposal.MergeAutomaticallyUseCase",
-        "Foundry.Application.Proposal.OpenContractCorrectionPullRequestUseCase",
-        "Foundry.Application.Proposal.OpenContractUpdatePullRequestUseCase",
         "Foundry.Application.Proposal.OpenPullRequestUseCase",
-        "Foundry.Application.Proposal.PreviewContractCorrectionUseCase",
-        "Foundry.Application.Proposal.PreviewContractUpdateUseCase",
     ];
 
     /// <summary>The published shared code that still uses a feature folder (a prefix: the type and its nested types).</summary>
@@ -92,10 +88,7 @@ internal static class UseCaseKnownGaps
     ];
 
     /// <summary>The application classes that hold a port without being a use case, a handler or a published implementation (a type name), measured.</summary>
-    public static readonly string[] ClassesHoldingAPort =
-    [
-        "Foundry.Application.Proposal.CorrectionPreviews",
-    ];
+    public static readonly string[] ClassesHoldingAPort = [];
 
     /// <summary>The types of the source that wait for a task (<c>Task.Wait</c>, <c>Result</c>, a <c>GetResult</c> outside an await), measured.</summary>
     public static readonly string[] BlockingOnATask = [];

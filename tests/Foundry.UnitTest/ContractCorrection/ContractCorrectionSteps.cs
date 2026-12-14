@@ -100,19 +100,13 @@ public sealed class ContractCorrectionSteps
             sources);
         preview = new PreviewContractCorrectionUseCase(
             new GovernedCorrections(correctContract),
-            new GovernedCompatibility(new ContractCompatibilities(sources)),
-            AdminBindings.DeclaredAndBound(sources),
-            new EnglishLanguages(),
-            new PlainWording(),
-            new RecordingChecks(this));
+            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new RecordingChecks(this)),
+            new PlainWording());
         openPullRequest = new OpenContractCorrectionPullRequestUseCase(
             new GovernedCorrections(correctContract),
-            new GovernedCompatibility(new ContractCompatibilities(sources)),
-            AdminBindings.DeclaredAndBound(sources),
-            new EnglishLanguages(),
+            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new RecordingChecks(this)),
             new PlainWording(),
             sources,
-            new RecordingChecks(this),
             new ContractChangeJournal(journal, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
     }
 
