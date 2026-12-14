@@ -1,4 +1,4 @@
-using Foundry.Application.Shared.Contract;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;

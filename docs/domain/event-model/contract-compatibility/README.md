@@ -20,7 +20,7 @@ timeline
 
 ## Classify a proposed contract
 
-Context: Contract governance. Trigger: Proposal and decision, through the open host service `Foundry.Application.Shared.Contract`, whenever it shows a contract Foundry proposes next to the contract it replaces.
+Context: Contract governance. Trigger: Proposal and decision, through the published queries of `Foundry.Application.ContractAudits.Published`, whenever it shows a contract Foundry proposes next to the contract it replaces.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

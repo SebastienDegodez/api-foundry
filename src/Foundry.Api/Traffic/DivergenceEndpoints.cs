@@ -114,7 +114,7 @@ internal sealed record ContractUpdatePreviewView(
     int AddedLines,
     int RemovedLines,
     IReadOnlyList<ContractUpdatePreviewView.CorrectionLineView> Diff,
-    IReadOnlyList<Foundry.Application.Shared.Contract.FindingCorrectionViewModel> Corrections,
+    IReadOnlyList<Foundry.Application.ContractAudits.Published.FindingCorrectionViewModel> Corrections,
     long Corrected,
     string Title,
     string Body,

@@ -1,3 +1,4 @@
+using Foundry.Application.ContractAudits.Published;
 using System.Security.Cryptography;
 using System.Text;
 using Foundry.Application.Proposal;

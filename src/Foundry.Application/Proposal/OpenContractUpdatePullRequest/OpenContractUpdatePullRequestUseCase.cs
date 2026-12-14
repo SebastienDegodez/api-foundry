@@ -1,4 +1,4 @@
-using Foundry.Application.Shared.Contract;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 
@@ -13,8 +13,8 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class OpenContractUpdatePullRequestUseCase
 {
-    private readonly UpdateContractToTrafficUseCase update;
-    private readonly ClassifyCompatibilityUseCase classify;
+    private readonly IContractUpdates update;
+    private readonly IContractCompatibilities compatibility;
     private readonly ITeamRepositoryReads reads;
     private readonly IPullRequestLanguagesGateway languages;
     private readonly IContractUpdateWording wording;
@@ -23,8 +23,8 @@ public sealed class OpenContractUpdatePullRequestUseCase
     private readonly IContractChangeJournal journal;
 
     public OpenContractUpdatePullRequestUseCase(
-        UpdateContractToTrafficUseCase update,
-        ClassifyCompatibilityUseCase classify,
+        IContractUpdates update,
+        IContractCompatibilities compatibility,
         ITeamRepositoryReads reads,
         IPullRequestLanguagesGateway languages,
         IContractUpdateWording wording,
@@ -33,7 +33,7 @@ public sealed class OpenContractUpdatePullRequestUseCase
         IContractChangeJournal journal)
     {
         this.update = update;
-        this.classify = classify;
+        this.compatibility = compatibility;
         this.reads = reads;
         this.languages = languages;
         this.wording = wording;
@@ -48,7 +48,7 @@ public sealed class OpenContractUpdatePullRequestUseCase
             ContractCorrections.Prepared(
                 command.TeamSpaceId,
                 update.Update(new UpdateContractToTrafficQuery(command.TeamSpaceId, command.Api)),
-                classify.Classify,
+                compatibility.Classify,
                 languages.Of,
                 (language, correction, compatibility) => new PullRequestText(
                     wording.Title(language, correction.Path),

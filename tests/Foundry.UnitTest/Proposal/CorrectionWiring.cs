@@ -29,7 +29,7 @@ internal sealed class CorrectionWiring
 {
     private static readonly TeamSpaceId PaymentsTeam = new("payments-team");
     private readonly CorrectionSources sources;
-    private readonly CorrectContractUseCase correct;
+    private readonly ContractCorrectionAnswers correct;
 
     public CorrectionWiring(CorrectionSources sources)
     {
@@ -50,7 +50,7 @@ internal sealed class CorrectionWiring
             sources,
             owned,
             sources).Audit(PaymentsTeam);
-        correct = new CorrectContractUseCase(
+        correct = new ContractCorrectionAnswers(
             owned,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
             new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
@@ -62,7 +62,7 @@ internal sealed class CorrectionWiring
     public ContractCorrectionPreviewViewModel Preview(string contract) =>
         new PreviewContractCorrectionUseCase(
             correct,
-            new ClassifyCompatibilityUseCase(sources),
+            new ContractCompatibilities(sources),
             AdminBindings.DeclaredAndBound(sources),
             new EnglishLanguages(),
             new PlainWording(),
@@ -71,7 +71,7 @@ internal sealed class CorrectionWiring
     public OpenContractCorrectionPullRequestUseCase OpenPullRequest(IContractChangeJournal journal) =>
         new(
             correct,
-            new ClassifyCompatibilityUseCase(sources),
+            new ContractCompatibilities(sources),
             AdminBindings.DeclaredAndBound(sources),
             new EnglishLanguages(),
             new PlainWording(),

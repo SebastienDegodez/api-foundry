@@ -1,3 +1,4 @@
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.Proposal;

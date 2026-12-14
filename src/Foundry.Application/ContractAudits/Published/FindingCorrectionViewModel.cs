@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.Contract;
+namespace Foundry.Application.ContractAudits.Published;
 
 /// <summary>
 /// What became of one finding (E1.9): its rule (<c>audit.references</c>) and citation (<c>audit.references v1</c>), its

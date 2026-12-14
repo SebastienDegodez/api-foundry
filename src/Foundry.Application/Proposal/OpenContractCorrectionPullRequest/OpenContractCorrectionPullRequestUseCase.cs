@@ -1,4 +1,4 @@
-using Foundry.Application.Shared.Contract;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 
@@ -17,8 +17,8 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class OpenContractCorrectionPullRequestUseCase
 {
-    private readonly CorrectContractUseCase correct;
-    private readonly ClassifyCompatibilityUseCase classify;
+    private readonly IContractCorrections correct;
+    private readonly IContractCompatibilities compatibility;
     private readonly ITeamRepositoryReads reads;
     private readonly IPullRequestLanguagesGateway languages;
     private readonly IContractCorrectionWording wording;
@@ -27,8 +27,8 @@ public sealed class OpenContractCorrectionPullRequestUseCase
     private readonly IContractChangeJournal journal;
 
     public OpenContractCorrectionPullRequestUseCase(
-        CorrectContractUseCase correct,
-        ClassifyCompatibilityUseCase classify,
+        IContractCorrections correct,
+        IContractCompatibilities compatibility,
         ITeamRepositoryReads reads,
         IPullRequestLanguagesGateway languages,
         IContractCorrectionWording wording,
@@ -37,7 +37,7 @@ public sealed class OpenContractCorrectionPullRequestUseCase
         IContractChangeJournal journal)
     {
         this.correct = correct;
-        this.classify = classify;
+        this.compatibility = compatibility;
         this.reads = reads;
         this.languages = languages;
         this.wording = wording;
@@ -52,7 +52,7 @@ public sealed class OpenContractCorrectionPullRequestUseCase
             ContractCorrections.Prepared(
                 command.TeamSpaceId,
                 correct.Correct(new CorrectContractQuery(command.TeamSpaceId, command.Contract)),
-                classify.Classify,
+                compatibility.Classify,
                 languages.Of,
                 (language, correction, compatibility) => new PullRequestText(
                     wording.Title(language, correction.Path),

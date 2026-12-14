@@ -1,3 +1,5 @@
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Shared.Proposal;
@@ -167,15 +169,15 @@ public static class TrafficDesignServices
     private static void AddContractUpdate(IServiceCollection services)
     {
         services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
-        services.TryAddSingleton<ClassifyCompatibilityUseCase>();
+        services.TryAddSingleton<IContractCompatibilities, ContractCompatibilities>();
         services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
         services.TryAddSingleton<IDesignTeamContracts, TeamContractsOfDesign>();
         services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();
         services.TryAddSingleton<IDesignImportedContractTexts, ImportedContractTextsOfDesign>();
-        services.TryAddSingleton<UpdateContractToTrafficUseCase>();
         services.TryAddSingleton<PreviewContractUpdateUseCase>();
+        services.TryAddSingleton<IContractUpdates, ContractUpdateAnswers>();
         services.TryAddSingleton(provider => new OpenContractUpdatePullRequestUseCase(
-            provider.GetRequiredService<UpdateContractToTrafficUseCase>(), provider.GetRequiredService<ClassifyCompatibilityUseCase>(),
+            provider.GetRequiredService<IContractUpdates>(), provider.GetRequiredService<IContractCompatibilities>(),
             provider.GetRequiredService<ITeamRepositoryReads>(), provider.GetRequiredService<IPullRequestLanguagesGateway>(),
             provider.GetRequiredService<IContractUpdateWording>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
             provider.GetRequiredService<IDeliveryChecks>(),

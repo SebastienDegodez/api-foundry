@@ -6,7 +6,7 @@ using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-compatibility.feature: the scenarios audit the contracts of payments-team with
 // AuditContractsUseCase, then enter through PreviewContractCorrectionUseCase of Proposal and decision, wired to Contract
-// governance's CorrectContractUseCase and ClassifyCompatibilityUseCase as a composition root wires them; every gateway is
+// governance's ContractCorrectionAnswers and ContractCompatibilities as a composition root wires them; every gateway is
 // the in-memory CorrectionSources, whose editor answers the version of Order API a scenario says Foundry proposes and
 // whose shape reader answers the shapes of OrderShapes. S8 opens the pull request of the preview through
 // OpenContractCorrectionPullRequestUseCase, on the forge double of CorrectionSources.
@@ -73,7 +73,7 @@ public sealed class ContractCompatibilitySteps
             sources,
             owned,
             sources);
-        var correctContract = new CorrectContractUseCase(
+        var correctContract = new ContractCorrectionAnswers(
             owned,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
             new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
@@ -82,14 +82,14 @@ public sealed class ContractCompatibilitySteps
             sources);
         preview = new PreviewContractCorrectionUseCase(
             correctContract,
-            new ClassifyCompatibilityUseCase(sources),
+            new ContractCompatibilities(sources),
             AdminBindings.DeclaredAndBound(sources),
             new EnglishLanguages(),
             new CompatibilityWording(),
             new ScriptedDeliveryChecks());
         openPullRequest = new OpenContractCorrectionPullRequestUseCase(
             correctContract,
-            new ClassifyCompatibilityUseCase(sources),
+            new ContractCompatibilities(sources),
             AdminBindings.DeclaredAndBound(sources),
             new EnglishLanguages(),
             new CompatibilityWording(),
