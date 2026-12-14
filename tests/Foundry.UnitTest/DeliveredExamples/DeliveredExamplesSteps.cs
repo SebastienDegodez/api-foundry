@@ -317,6 +317,12 @@ public sealed class DeliveredExamplesSteps
 
     private sealed class TeamRetentions : ITeamTrafficSettingsGateway
     {
+        public ValueTask<TrafficSettings> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(SettingsOf(teamSpaceId));
+
+        public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ReceptionOf(teamSpaceId));
+
         private readonly Dictionary<TeamSpaceId, int> days = [];
 
         public void Set(TeamSpaceId teamSpace, int retentionDays) => days[teamSpace] = retentionDays;

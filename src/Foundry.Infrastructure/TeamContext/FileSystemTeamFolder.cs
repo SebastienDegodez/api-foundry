@@ -339,7 +339,25 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
             return TrafficSettings.Standard();
         }
 
-        var traffic = TeamYaml.ReadFirstDocument(own).Field("traffic");
+        return TrafficSettingsOf(TeamYaml.ReadFirstDocument(own));
+    }
+
+    /// <summary>The async twin of <see cref="SettingsOf"/>: the same settings, the configuration read without blocking.</summary>
+    public async ValueTask<TrafficSettings> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        if (OwnConfiguration(teamSpaceId, file) is not { } own)
+        {
+            return TrafficSettings.Standard();
+        }
+
+        return TrafficSettingsOf(await TeamYaml.ReadFirstDocumentAsync(own, cancellationToken));
+    }
+
+    private static TrafficSettings TrafficSettingsOf(YamlNode? document)
+    {
+        var traffic = document.Field("traffic");
         var aliases = traffic.Field("bodyAliases");
         return new TrafficSettings(
             BodyAttributes.WithAliases(Texts(aliases.Field("request")), Texts(aliases.Field("response"))),
@@ -361,8 +379,24 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
             return ReceptionSwitch.On;
         }
 
-        return TeamYaml.ReadFirstDocument(own).Field("traffic").Field("enabled").Boolean() == false ? ReceptionSwitch.Off : ReceptionSwitch.On;
+        return ReceptionFrom(TeamYaml.ReadFirstDocument(own));
     }
+
+    /// <summary>The async twin of <see cref="ReceptionOf"/>: the same switch, the configuration read without blocking.</summary>
+    public async ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        if (OwnConfiguration(teamSpaceId, file) is not { } own)
+        {
+            return ReceptionSwitch.On;
+        }
+
+        return ReceptionFrom(await TeamYaml.ReadFirstDocumentAsync(own, cancellationToken));
+    }
+
+    private static ReceptionSwitch ReceptionFrom(YamlNode? document) =>
+        document.Field("traffic").Field("enabled").Boolean() == false ? ReceptionSwitch.Off : ReceptionSwitch.On;
 
     /// <summary>
     /// The repositories its <c>config.yaml</c> allows, by forge (E1.1, E1.5, §11 Isolation):

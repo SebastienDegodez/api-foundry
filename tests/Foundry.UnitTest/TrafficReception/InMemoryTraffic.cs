@@ -15,6 +15,39 @@ namespace Foundry.UnitTest.TrafficReception;
 /// </summary>
 internal sealed class InMemoryTraffic : TimeProvider, ITrafficTokensGateway, ITeamTrafficSettingsGateway, ITraceReaderGateway, IExchangeLog
 {
+    public ValueTask<TeamSpaceId?> TeamSpaceOfAsync(TrafficToken token, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(TeamSpaceOf(token));
+
+    public ValueTask<TrafficToken?> TokenOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(TokenOf(teamSpaceId));
+
+    public ValueTask<IReadOnlyList<Span>> SpansAsync(TraceEncoding encoding, ReadOnlyMemory<byte> payload, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Spans(encoding, payload));
+
+    public ValueTask AppendAsync(TeamSpaceId teamSpaceId, ReceivedTraffic traffic, CancellationToken cancellationToken)
+    {
+        Append(teamSpaceId, traffic);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<TrafficHistory> HistoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(History(teamSpaceId));
+
+    public ValueTask ForgetBeforeAsync(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept, CancellationToken cancellationToken)
+    {
+        ForgetBefore(teamSpaceId, oldestKept);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult(TeamSpaces());
+
+    public ValueTask<TrafficSettings> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(SettingsOf(teamSpaceId));
+
+    public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(ReceptionOf(teamSpaceId));
+
     public static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-12-03T14:02:00Z", CultureInfo.InvariantCulture);
 
     private readonly Dictionary<TrafficToken, TeamSpaceId> tokens = [];

@@ -457,6 +457,12 @@ public sealed partial class StateStorageSteps : IDisposable
     /// <summary>No team space has settings: each keeps its proposals for the default retention, seven days.</summary>
     private sealed class Retentions : ITeamTrafficSettingsGateway
     {
+        public ValueTask<TrafficSettings> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(SettingsOf(teamSpaceId));
+
+        public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ReceptionOf(teamSpaceId));
+
         public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => TrafficSettings.Standard();
 
         public ReceptionSwitch ReceptionOf(TeamSpaceId teamSpaceId) => ReceptionSwitch.On;

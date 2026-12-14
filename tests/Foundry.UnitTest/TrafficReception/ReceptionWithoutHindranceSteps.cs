@@ -34,7 +34,7 @@ public sealed class ReceptionWithoutHindranceSteps
     private InMemoryTrafficQueue? queue;
     private IngestTracesUseCase? ingestTraces;
     private KeepQueuedTracesUseCase? keepQueuedTraces;
-    private Func<QueuedTraces>? lastExport;
+    private Func<Task<QueuedTraces>>? lastExport;
     private IReadOnlyList<Span> lastSpans = [];
     private TeamSpaceId? lastTeam;
 
@@ -46,7 +46,7 @@ public sealed class ReceptionWithoutHindranceSteps
 
     private InMemoryTrafficQueue Queue => queue ?? throw new InvalidOperationException("No reception queue");
 
-    private Func<QueuedTraces> LastExport => lastExport ?? throw new InvalidOperationException("No export");
+    private Func<Task<QueuedTraces>> LastExport => lastExport ?? throw new InvalidOperationException("No export");
 
     [Given(@"^l'administrateur a délivré le jeton « (\S+) » à payments-team et « (\S+) » à claims-team$")]
     public void TheAdministratorIssuedTheTokens(string paymentsToken, string claimsToken)
@@ -64,9 +64,9 @@ public sealed class ReceptionWithoutHindranceSteps
     }
 
     [Given(@"^la file de réception tient déjà (-?\d+) spans de (\S+)$")]
-    public void TheQueueAlreadyHolds(int spans, string team)
+    public async Task TheQueueAlreadyHolds(int spans, string team)
     {
-        Export(new TeamSpaceId(team), TraceEncoding.Protobuf, EclairReads(spans))();
+        await Export(new TeamSpaceId(team), TraceEncoding.Protobuf, EclairReads(spans))();
         Assert.Equal(new SpanCount(spans), Queue.All());
     }
 
@@ -74,17 +74,17 @@ public sealed class ReceptionWithoutHindranceSteps
     public void PaymentsTeamSwitchedItsReceptionOff() => traffic.SwitchOff(PaymentsTeam);
 
     [When(@"le Collector de payments-team exporte une lecture d'Eclair en protobuf, puis la même en JSON")]
-    public void TheCollectorExportsTheSameReadInBothEncodings()
+    public async Task TheCollectorExportsTheSameReadInBothEncodings()
     {
-        Export(PaymentsTeam, TraceEncoding.Protobuf, EclairReads(1))();
-        Export(PaymentsTeam, TraceEncoding.Json, EclairReads(1))();
+        await Export(PaymentsTeam, TraceEncoding.Protobuf, EclairReads(1))();
+        await Export(PaymentsTeam, TraceEncoding.Json, EclairReads(1))();
     }
 
     [When(@"le Collector de payments-team exporte une lecture d'Eclair en JSON annoncée comme du protobuf")]
     public void TheCollectorExportsJsonAnnouncedAsProtobuf()
     {
         var json = traffic.Payload(TraceEncoding.Json, EclairReads(1));
-        lastExport = () => Ingest().Ingest(Tokens[PaymentsTeam], TraceEncoding.Protobuf, () => json);
+        lastExport = () => Ingest().IngestAsync(Tokens[PaymentsTeam], TraceEncoding.Protobuf, () => json, TestContext.Current.CancellationToken).AsTask();
     }
 
     [When(@"le Collector de payments-team exporte une lecture d'Eclair en protobuf")]
@@ -95,14 +95,14 @@ public sealed class ReceptionWithoutHindranceSteps
         Export(new TeamSpaceId(team), TraceEncoding.Protobuf, EclairReads(reads));
 
     [When(@"le Collector de payments-team rejoue le même export")]
-    public void TheCollectorReplaysTheSameExport() =>
+    public Task TheCollectorReplaysTheSameExport() =>
         Export(lastTeam ?? throw new InvalidOperationException("No export"), TraceEncoding.Protobuf, lastSpans)();
 
     [When(@"Foundry garde les exports de la file")]
-    public void FoundryKeepsTheQueuedExports()
+    public async Task FoundryKeepsTheQueuedExports()
     {
         var keep = keepQueuedTraces ?? throw new InvalidOperationException("No reception queue");
-        while (keep.Keep() is not null)
+        while (await keep.KeepAsync(TestContext.Current.CancellationToken) is not null)
         {
         }
     }
@@ -118,21 +118,21 @@ public sealed class ReceptionWithoutHindranceSteps
     }
 
     [Then(@"l'export est refusé comme illisible")]
-    public void TheExportIsRefusedAsNotReadable() => Assert.Throws<TracesNotReadableException>(() => LastExport());
+    public Task TheExportIsRefusedAsNotReadable() => Assert.ThrowsAsync<TracesNotReadableException>(() => LastExport());
 
     [Then(@"^l'export est refusé temporairement, avec un délai de reprise de (-?\d+) seconde(?:s)?$")]
-    public void TheExportIsRefusedForNow(int seconds)
+    public async Task TheExportIsRefusedForNow(int seconds)
     {
         var before = Queue.All();
-        Assert.Throws<TrafficQueueFullException>(() => LastExport());
+        await Assert.ThrowsAsync<TrafficQueueFullException>(() => LastExport());
         Assert.Equal(TimeSpan.FromSeconds(seconds), TrafficQueueFullException.RetryAfter);
         Assert.Equal(before, Queue.All());
     }
 
     [Then(@"^l'export est refusé : la réception de payments-team est coupée, avec un délai de reprise de (-?\d+) secondes$")]
-    public void TheExportIsRefusedSwitchedOff(int seconds)
+    public async Task TheExportIsRefusedSwitchedOff(int seconds)
     {
-        var refusal = Assert.Throws<TrafficReceptionSwitchedOffException>(() => LastExport());
+        var refusal = await Assert.ThrowsAsync<TrafficReceptionSwitchedOffException>(() => LastExport());
         Assert.Equal(PaymentsTeam, refusal.TeamSpaceId);
         Assert.Equal(TimeSpan.FromSeconds(seconds), TrafficReceptionSwitchedOffException.RetryAfter);
     }
@@ -141,11 +141,11 @@ public sealed class ReceptionWithoutHindranceSteps
     public void TheExportWasNotRead() => Assert.Equal(0, traffic.Read);
 
     [Then(@"l'export est mis en file")]
-    public void TheExportIsQueued()
+    public async Task TheExportIsQueued()
     {
         var team = lastTeam ?? throw new InvalidOperationException("No export");
         var before = Queue.Of(team);
-        var queued = LastExport();
+        var queued = await LastExport();
         var spans = new SpanCount(lastSpans.Count);
         Assert.Equal((team, spans, before.Plus(spans)), (queued.TeamSpaceId, queued.Spans.Count(), Queue.Of(team)));
     }
@@ -163,19 +163,19 @@ public sealed class ReceptionWithoutHindranceSteps
     public void TeamSeesExchanges(string team, int count) => Assert.Equal(count, ExchangesOf(new TeamSpaceId(team)).Count);
 
     [Then(@"le récepteur de payments-team se montre coupé")]
-    public void TheListenerShowsItSwitchedOff()
+    public async Task TheListenerShowsItSwitchedOff()
     {
-        Assert.True(summarizeReception.Summarize(PaymentsTeam).SwitchedOff);
-        Assert.False(summarizeReception.Summarize(ClaimsTeam).SwitchedOff);
+        Assert.True((await summarizeReception.SummarizeAsync(PaymentsTeam, TestContext.Current.CancellationToken)).SwitchedOff);
+        Assert.False((await summarizeReception.SummarizeAsync(ClaimsTeam, TestContext.Current.CancellationToken)).SwitchedOff);
     }
 
     /// <summary>Prepares the export of these spans by the team's Collector; the scenario sends it, or expects it refused, through <see cref="lastExport"/>.</summary>
-    private Func<QueuedTraces> Export(TeamSpaceId team, TraceEncoding encoding, IReadOnlyList<Span> spans)
+    private Func<Task<QueuedTraces>> Export(TeamSpaceId team, TraceEncoding encoding, IReadOnlyList<Span> spans)
     {
         var payload = traffic.Payload(encoding, spans);
         lastTeam = team;
         lastSpans = spans;
-        lastExport = () => Ingest().Ingest(Tokens[team], encoding, () => payload);
+        lastExport = () => Ingest().IngestAsync(Tokens[team], encoding, () => payload, TestContext.Current.CancellationToken).AsTask();
         return lastExport;
     }
 

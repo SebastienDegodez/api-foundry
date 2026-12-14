@@ -12,4 +12,7 @@ public interface IRecordingReaderGateway
 {
     /// <summary>The recording these bytes hold: the caller bounds them.</summary>
     Recording Recording(ReadOnlyMemory<byte> file);
+
+    /// <summary>The async twin of <see cref="Recording"/>: the same recording, read without blocking a thread.</summary>
+    ValueTask<Recording> RecordingAsync(ReadOnlyMemory<byte> file, CancellationToken cancellationToken);
 }

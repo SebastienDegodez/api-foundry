@@ -14,4 +14,10 @@ public interface ITrafficTokensGateway
 
     /// <summary>The token issued to the team space, if any.</summary>
     TrafficToken? TokenOf(TeamSpaceId teamSpaceId);
+
+    /// <summary>The async twin of <see cref="TeamSpaceOf"/>.</summary>
+    ValueTask<TeamSpaceId?> TeamSpaceOfAsync(TrafficToken token, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="TokenOf"/>.</summary>
+    ValueTask<TrafficToken?> TokenOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }
