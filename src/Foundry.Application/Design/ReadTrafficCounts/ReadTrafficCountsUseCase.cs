@@ -16,12 +16,13 @@ public sealed class ReadTrafficCountsUseCase(
     ITeamContractSources teamContracts,
     IContractReaderGateway contractReader)
 {
-    public TrafficCountsViewModel Handle(ReadTrafficCountsQuery query)
+    public async ValueTask<TrafficCountsViewModel> HandleAsync(ReadTrafficCountsQuery query, CancellationToken cancellationToken)
     {
         var teamSpaceId = query.TeamSpaceId;
-        var sum = summed.Read(teamSpaceId);
+        var sum = await summed.ReadAsync(teamSpaceId, cancellationToken);
         var shown = new HashSet<ApiIdentity>();
-        ValueList<ApiCountsView> apis = [.. TeamRestContracts.Of(teamContracts.Of(teamSpaceId), contractReader.Read).Contracts
+        var read = await TeamRestContracts.OfAsync(await teamContracts.OfAsync(teamSpaceId, cancellationToken), contractReader.ReadAsync, cancellationToken);
+        ValueList<ApiCountsView> apis = [.. read.Contracts
             .Where(contract => contract.Owner.Admits(teamSpaceId))
             .Where(contract => shown.Add(contract.Contract.Api))
             .Select(contract => Api(contract.Contract, sum?.Of(contract.Contract.Api)))];

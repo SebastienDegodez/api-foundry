@@ -240,9 +240,9 @@ public sealed class FlowBindingSteps
     }
 
     [Then(@"^le trafic non rattaché de payments-team ne dit d'aucune ligne qu'elle nomme une API inconnue$")]
-    public void NoUnmatchedFlowNamesAnUnknownApi()
+    public async Task NoUnmatchedFlowNamesAnUnknownApi()
     {
-        Assert.Empty(Bindings().Unmatched.Select(flow => flow.UnknownApi).OfType<string>());
+        Assert.Empty((await Bindings()).Unmatched.Select(flow => flow.UnknownApi).OfType<string>());
     }
 
     [Given(@"^la configuration de payments-team qui désigne Microcks source primaire$")]
@@ -300,9 +300,9 @@ public sealed class FlowBindingSteps
     }
 
     [Then(@"^le flux « ([^»]+) » est rattaché à (.+) (\d+\.\d+) par (son service\.name|un label Microcks|une correspondance de l'équipe), avec (\d+) échanges$")]
-    public void TheFlowIsBound(string service, string name, string version, string rule, int exchanges)
+    public async Task TheFlowIsBound(string service, string name, string version, string rule, int exchanges)
     {
-        Assert.Equal([new BoundFlowView(service.Trim(), Rules[rule], exchanges)], Api(Bindings(), name, version).Flows);
+        Assert.Equal([new BoundFlowView(service.Trim(), Rules[rule], exchanges)], Api((await Bindings()), name, version).Flows);
     }
 
     [When(@"^le Collector de payments-team exporte (\d+) lectures? « GET ([^»]+) » sans service\.name$")]
@@ -312,38 +312,38 @@ public sealed class FlowBindingSteps
     }
 
     [Then(@"^le trafic de payments-team ne donne aucun candidat$")]
-    public void NoCandidate()
+    public async Task NoCandidate()
     {
-        Assert.Empty(listTrafficCandidates.List(PaymentsTeam).Apis);
+        Assert.Empty((await listTrafficCandidates.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Apis);
     }
 
     [Then(@"^le trafic non rattaché de payments-team compte (\d+) échanges sans service\.name$")]
-    public void UnnamedExchangesAreCounted(int exchanges)
+    public async Task UnnamedExchangesAreCounted(int exchanges)
     {
-        Assert.Equal(exchanges, Bindings().Unnamed);
+        Assert.Equal(exchanges, (await Bindings()).Unnamed);
     }
 
     [Then(@"^le trafic non rattaché de payments-team est vide$")]
-    public void NoUnmatchedTraffic()
+    public async Task NoUnmatchedTraffic()
     {
-        var bindings = Bindings();
+        var bindings = await Bindings();
         Assert.Equal(0, bindings.Unmatched.Count + bindings.Unlisted + bindings.Unnamed);
     }
 
     [Then(@"^les candidats du trafic de payments-team ne concernent que (.+) (\d+\.\d+), avec (\d+) candidats?$")]
-    public void TheCandidatesConcernOnly(string name, string version, int candidates)
+    public async Task TheCandidatesConcernOnly(string name, string version, int candidates)
     {
         Assert.Equal(
             [ApiIdentity.Of(name, version) + " " + candidates],
-            listTrafficCandidates.List(PaymentsTeam).Apis.Select(api => api.Api + " " + api.Examples().Stream().LongCount()));
+            (await listTrafficCandidates.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Apis.Select(api => api.Api + " " + api.Examples().Stream().LongCount()));
     }
 
     [Then(@"^(.+) (\d+\.\d+) annonce les correspondances « ([^»]+) » et « ([^»]+) »$")]
-    public void TheApiAnnouncesItsCorrespondences(string name, string version, string first, string second)
+    public async Task TheApiAnnouncesItsCorrespondences(string name, string version, string first, string second)
     {
         Assert.Equal(
             [first.Trim(), second.Trim()],
-            Api(Bindings(), name, version).Correspondences.Select(correspondence => correspondence.Rule + ":" + correspondence.Name));
+            Api((await Bindings()), name, version).Correspondences.Select(correspondence => correspondence.Rule + ":" + correspondence.Name));
     }
 
     [Then(@"^la correction est refusée : « ([^»]+) » est une source secondaire, sa source primaire est « ([^»]+) »$")]
@@ -395,35 +395,35 @@ public sealed class FlowBindingSteps
     }
 
     [Then(@"^le trafic non rattaché de payments-team liste « ([^»]+) » sur l'hôte « ([^»]+) », avec (\d+) échanges$")]
-    public void TheUnmatchedTrafficListsTheFlow(string service, string host, int exchanges)
+    public async Task TheUnmatchedTrafficListsTheFlow(string service, string host, int exchanges)
     {
-        Assert.Equal([new UnmatchedFlowView(service.Trim(), host.Trim(), exchanges, null)], Bindings().Unmatched);
+        Assert.Equal([new UnmatchedFlowView(service.Trim(), host.Trim(), exchanges, null)], (await Bindings()).Unmatched);
     }
 
     [Then(@"^aucun flux n'est rattaché$")]
-    public void NoFlowIsBound()
+    public async Task NoFlowIsBound()
     {
-        Assert.Empty(Bindings().Apis.SelectMany(api => api.Flows).Select(flow => flow.Service));
+        Assert.Empty((await Bindings()).Apis.SelectMany(api => api.Flows).Select(flow => flow.Service));
     }
 
     [Then(@"^le trafic non rattaché de payments-team liste « ([^»]+) » et « ([^»]+) »$")]
-    public void TheUnmatchedTrafficListsBoth(string first, string second)
+    public async Task TheUnmatchedTrafficListsBoth(string first, string second)
     {
-        Assert.Equal([first.Trim(), second.Trim()], Bindings().Unmatched.Select(flow => flow.Service));
+        Assert.Equal([first.Trim(), second.Trim()], (await Bindings()).Unmatched.Select(flow => flow.Service));
     }
 
     [Then(@"^(.+) (\d+\.\d+) n'est pas parmi les contrats que payments-team voit rattachés$")]
-    public void TheApiIsNotAmongTheBoundContracts(string name, string version)
+    public async Task TheApiIsNotAmongTheBoundContracts(string name, string version)
     {
-        var bindings = Bindings();
+        var bindings = await Bindings();
         Assert.False(bindings.Apis.Count == 0, "the team's own and common contracts are listed");
         Assert.DoesNotContain(name + " " + version, bindings.Apis.Select(api => api.ApiName + " " + api.ApiVersion));
     }
 
     [Then(@"^le trafic non rattaché de payments-team liste (\d+) flux, de « ([^»]+) » à « ([^»]+) », et en compte (\d+) de plus$")]
-    public void TheUnmatchedTrafficIsBounded(int count, string first, string last, int more)
+    public async Task TheUnmatchedTrafficIsBounded(int count, string first, string last, int more)
     {
-        var bindings = Bindings();
+        var bindings = await Bindings();
         IReadOnlyList<string> services = [.. bindings.Unmatched.Select(flow => flow.Service)];
         Assert.Equal(
             [count, first.Trim(), last.Trim(), more],
@@ -431,24 +431,24 @@ public sealed class FlowBindingSteps
     }
 
     [Then(@"^le trafic non rattaché de payments-team dit que la ligne de « ([^»]+) » nomme (.+), une API inconnue$")]
-    public void TheUnmatchedFlowNamesAnUnknownApi(string service, string api)
+    public async Task TheUnmatchedFlowNamesAnUnknownApi(string service, string api)
     {
         Assert.Equal(
             [api.Trim()],
-            Bindings().Unmatched.Where(flow => flow.Service == service.Trim()).Select(flow => flow.UnknownApi));
+            (await Bindings()).Unmatched.Where(flow => flow.Service == service.Trim()).Select(flow => flow.UnknownApi));
     }
 
     [Then(@"^(.+) (\d+\.\d+) liste (\d+) flux rattachés, de « ([^»]+) » à « ([^»]+) », et en compte (\d+) de plus$")]
-    public void TheBoundFlowsAreBounded(string name, string version, int count, string first, string last, int more)
+    public async Task TheBoundFlowsAreBounded(string name, string version, int count, string first, string last, int more)
     {
-        var api = Api(Bindings(), name, version);
+        var api = Api((await Bindings()), name, version);
         IReadOnlyList<string> services = [.. api.Flows.Select(flow => flow.Service)];
         Assert.Equal(
             [count, first.Trim(), last.Trim(), more],
             new object[] { services.Count, services.Count == 0 ? string.Empty : services[0], services.Count == 0 ? string.Empty : services[^1], api.Unlisted });
     }
 
-    private TrafficFlowBindingsViewModel Bindings() => bindTrafficFlows.Bind(PaymentsTeam);
+    private async Task<TrafficFlowBindingsViewModel> Bindings() => await bindTrafficFlows.BindAsync(PaymentsTeam, TestContext.Current.CancellationToken);
 
     private static ApiCorrespondenceView Api(TrafficFlowBindingsViewModel bindings, string name, string version) =>
         bindings.Apis.FirstOrDefault(api => api.ApiName == name.Trim() && api.ApiVersion == version)

@@ -101,15 +101,15 @@ public sealed partial class TrafficWorkflowsSteps
     public void TraceSessions(int count, DataTable operations) => traffic.Sessions(PaymentsTeam, count, string.Empty, Column(operations));
 
     [When(@"^Claire construit les workflows depuis le trafic corrélé par « ([^»]+) », trace_id en secours$")]
-    public void Build(string header)
+    public async Task Build(string header)
     {
         correlation = new CorrelationView(header, true);
-        previewed = preview.Preview(new PreviewTrafficWorkflowsQuery(PaymentsTeam, Contract, correlation));
+        previewed = await preview.PreviewAsync(new PreviewTrafficWorkflowsQuery(PaymentsTeam, Contract, correlation), TestContext.Current.CancellationToken);
     }
 
     [When(@"^Claire télécharge le workflow « ([^»]+) » qu'elle a prévisualisé depuis le trafic$")]
-    public void DownloadPreviewed(string workflowId) =>
-        downloaded = download.Download(new DownloadTrafficWorkflowQuery(PaymentsTeam, Contract, correlation!, workflowId, Delivery().Digest));
+    public async Task DownloadPreviewed(string workflowId) =>
+        downloaded = await download.DownloadAsync(new DownloadTrafficWorkflowQuery(PaymentsTeam, Contract, correlation!, workflowId, Delivery().Digest), TestContext.Current.CancellationToken);
 
     [Then(@"^un workflow de (\d+) étapes est proposé depuis le trafic, dans le fichier « ([^»]+) »$")]
     public void Proposed(int steps, string file)

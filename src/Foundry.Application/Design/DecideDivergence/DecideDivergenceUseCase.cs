@@ -21,25 +21,26 @@ public sealed class DecideDivergenceUseCase(
     TimeProvider clock,
     DivergenceDecisionsBound bound)
 {
-    public void Handle(DecideDivergenceCommand command)
+    public async Task HandleAsync(DecideDivergenceCommand command, CancellationToken cancellationToken)
     {
         var choice = DivergenceChoiceExtensions.Named(command.Choice) ?? throw new DivergenceChoiceUnknownException();
         var teamSpaceId = command.TeamSpaceId;
-        var divergence = Seen(Followed(teamSpaceId), command.Divergence);
+        var divergence = Seen(await FollowedAsync(teamSpaceId, cancellationToken), command.Divergence);
         var verdict = new DivergenceVerdict(divergence.Subject, choice);
-        journal.Record(
+        await journal.RecordAsync(
             teamSpaceId,
             new DivergenceDecided(verdict, new DivergenceStamp(command.Decider, clock.GetUtcNow())),
             bound.Most,
-            held => Admits(held, verdict, bound.Most));
+            held => Admits(held, verdict, bound.Most),
+            cancellationToken);
     }
 
     /// <summary>The divergences the team space sees now, read as the follow-ups read them: listing, settings, journal.</summary>
-    private FollowedDivergenceViews.Followed Followed(TeamSpaceId teamSpaceId)
+    private async ValueTask<FollowedDivergenceViews.Followed> FollowedAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
-        var listed = FieldDivergenceLists.Listed(sources, teamSpaceId);
-        var handling = settings.HandlingOf(teamSpaceId);
-        var decisions = new DivergenceDecisions(journal.Decisions(teamSpaceId, bound.Most));
+        var listed = await TrafficReads.Of(sources).ListedAsync(teamSpaceId, cancellationToken);
+        var handling = await settings.HandlingOfAsync(teamSpaceId, cancellationToken);
+        var decisions = new DivergenceDecisions(await journal.DecisionsAsync(teamSpaceId, bound.Most, cancellationToken));
         return FollowedDivergenceViews.Of(listed, new DivergenceFollowUps(handling, decisions));
     }
 

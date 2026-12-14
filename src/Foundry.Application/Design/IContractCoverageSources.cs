@@ -26,6 +26,15 @@ public interface IContractCoverageSources : ITrafficDesignSources
     /// <summary>The window the traffic of the team space covers.</summary>
     ObservationWindow Window(TeamSpaceId teamSpaceId);
 
+    /// <summary>Async twin of <see cref="Paths"/>.</summary>
+    ValueTask<IReadOnlyList<ObservedPath>> PathsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>Async twin of <see cref="Dictionaries"/>.</summary>
+    ValueTask<IReadOnlyList<DictionaryValues>> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>Async twin of <see cref="Window"/>.</summary>
+    ValueTask<ObservationWindow> WindowAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
     /// <summary>The query parameters the contract declares as API keys; they carry a credential.</summary>
     IReadOnlyList<string> QueryKeysOf(ContractDocument document);
 }

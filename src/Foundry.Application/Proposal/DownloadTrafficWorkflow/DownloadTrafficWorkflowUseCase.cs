@@ -11,9 +11,9 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class DownloadTrafficWorkflowUseCase(ITrafficWorkflowComposition composition, IDeliveryChecks checks)
 {
-    public ScenarioWorkflowFile Download(DownloadTrafficWorkflowQuery query)
+    public async ValueTask<ScenarioWorkflowFile> DownloadAsync(DownloadTrafficWorkflowQuery query, CancellationToken cancellationToken)
     {
-        var workflow = composition.Traffic(query.TeamSpaceId, query.Contract, query.Correlation).Workflows
+        var workflow = (await composition.TrafficAsync(query.TeamSpaceId, query.Contract, query.Correlation, cancellationToken)).Workflows
             .Select(view => view.Workflow)
             .Where(view => view.WorkflowId == query.WorkflowId)
             .Where(view => view.Built)

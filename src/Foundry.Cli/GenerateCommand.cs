@@ -20,10 +20,8 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
     /// <summary>The words of this command, in the person's language: <c>--language</c>, else <c>LANG</c>.</summary>
     public MessageBundle Messages => MessageBundle.ForCommandLine(environment.Language(scan.Value(model.AuditLanguage)));
 
-    /// <summary>The use cases this command calls are synchronous until their own leaves: there is no async call for the token to reach.</summary>
-    public Task<int> RunAsync(CancellationToken cancellation) => Task.FromResult(Run());
-
-    private int Run()
+    /// <summary>The Ctrl+C token reaches the read of the contract in Microcks; the pipeline is synchronous until its own leaf (YPg).</summary>
+    public async Task<int> RunAsync(CancellationToken cancellation)
     {
         // The addresses and the team space are checked before the contract is read, then the techniques.
         var reviewPage = new ReviewPage(Address("--review-page-url", environment.Value(scan.Value(model.ReviewPageUrl), "FOUNDRY_REVIEW_PAGE_URL") ?? DefaultReviewPage));
@@ -32,7 +30,7 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
         var folder = TeamSpaceFolder.Of(scan.Value(model.TeamSpace) ?? ".", workingDirectory);
         var techniques = scan.Values(model.Technique).Select(Technique.WithText).ToList();
         var format = Enum.Parse<OutputFormat>(scan.Value(model.Out) ?? "files", ignoreCase: true);
-        var document = ContractSources.Of(scan.Value(model.Contract)!, new ContractFiles(workingDirectory), () => new RetrieveImportedContractUseCase(connection.Contracts())).Read();
+        var document = await ContractSources.Of(scan.Value(model.Contract)!, new ContractFiles(workingDirectory), () => new RetrieveImportedContractUseCase(connection.Contracts())).ReadAsync(cancellation);
 
         var pipeline = new GenerationPipeline(folder, reviewPage);
         var result = pipeline.Run(document, techniques);

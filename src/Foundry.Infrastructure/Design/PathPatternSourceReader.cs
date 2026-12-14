@@ -24,4 +24,16 @@ internal sealed class PathPatternSourceReader(
         [.. observedExchanges.List(teamSpaceId).Select(exchange => new ObservedPath(exchange.Path))];
 
     public IReadOnlyList<DictionaryValues> Dictionaries(TeamSpaceId teamSpaceId) => dictionaries.Of(teamSpaceId);
+
+    public ValueTask<TeamContracts> ContractsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        teamContracts.OfAsync(teamSpaceId, cancellationToken);
+
+    public ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken) =>
+        contractReader.ReadAsync(document, cancellationToken);
+
+    public async ValueTask<IReadOnlyList<ObservedPath>> PathsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        [.. (await observedExchanges.ListAsync(teamSpaceId, cancellationToken)).Select(exchange => new ObservedPath(exchange.Path))];
+
+    public ValueTask<IReadOnlyList<DictionaryValues>> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        dictionaries.OfAsync(teamSpaceId, cancellationToken);
 }

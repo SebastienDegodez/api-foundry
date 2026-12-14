@@ -138,7 +138,7 @@ public sealed partial class StateStorageSteps
         "les changements de contrat" => Json(await new ListContractChangesUseCase(stores.ContractChanges).HandleAsync(new ListContractChangesQuery(teamSpace), TestContext.Current.CancellationToken)),
         "les exemples livrés" => Json(await new ListDeliveredExamplesUseCase(stores.DeliveredExamples, stores.MicrocksReadings, TimeSpan.FromHours(1), clock)
             .HandleAsync(new ListDeliveredExamplesQuery(teamSpace), TestContext.Current.CancellationToken)),
-        "les décisions de chemins" => PathDecisionsReading(PathPatternsOver(stores.PathDecisions).List(teamSpace)),
+        "les décisions de chemins" => PathDecisionsReading(await PathPatternsOver(stores.PathDecisions).ListAsync(teamSpace, TestContext.Current.CancellationToken)),
         _ => AuditsReading(stores.Audits, teamSpace),
     };
 

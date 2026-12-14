@@ -27,7 +27,7 @@ public sealed class ProposeTrafficExamplesUseCase(
 
     public async Task HandleAsync(ProposeTrafficExamplesCommand command, CancellationToken cancellationToken)
     {
-        var api = TrafficCandidates.Of(sources, command.TeamSpaceId).Apis.FirstOrDefault(found => found.Api.Equals(command.Api))
+        var api = TrafficCandidates.Of(await TrafficReads.Of(sources).ObservedAsync(command.TeamSpaceId, cancellationToken)).Apis.FirstOrDefault(found => found.Api.Equals(command.Api))
             ?? throw new TrafficCandidatesNotFoundException(command.Api);
         api.Owner.RequireChangeBy(command.TeamSpaceId, api.Api);
         var observed = api.Cases;

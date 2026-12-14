@@ -76,24 +76,24 @@ public sealed class ProposedContractsSteps
     }
 
     [Given(@"^le flux (payment-webhooks) de ([a-z-]+), sans contrat, avec (\d+) appels de recette sur (\d+) opérations : (.+)$")]
-    public void TheRecordedFlowWithOperations(string flowName, string teamSpace, int calls, int count, string listed)
+    public async Task TheRecordedFlowWithOperations(string flowName, string teamSpace, int calls, int count, string listed)
     {
         var session = RecordedTraffic.Of(flowName);
         Assert.Equal(calls, session.Count);
         operations = [.. listed.Split(['«', '»'], StringSplitOptions.TrimEntries).Where((_, index) => index % 2 == 1)];
         Assert.Equal(count, operations.Count);
         Assert.Equal(operations.Order(StringComparer.Ordinal), session.Operations().Order(StringComparer.Ordinal));
-        Receive(flowName, teamSpace, session);
+        await Receive(flowName, teamSpace, session);
     }
 
     [Given(@"^le flux (payment-webhooks) de ([a-z-]+), sans contrat, dont les appels portent (\w+) « ([^»]+) » et (\w+) « ([^»]+) »$")]
-    public void TheRecordedFlowCarrying(string flowName, string teamSpace, string firstField, string firstValue, string secondField, string secondValue)
+    public async Task TheRecordedFlowCarrying(string flowName, string teamSpace, string firstField, string firstValue, string secondField, string secondValue)
     {
         var session = RecordedTraffic.Of(flowName);
         Assert.Contains(Carried(firstField, firstValue), session.Text, StringComparison.Ordinal);
         Assert.Contains(Carried(secondField, secondValue), session.Text, StringComparison.Ordinal);
         operations = session.Operations();
-        Receive(flowName, teamSpace, session);
+        await Receive(flowName, teamSpace, session);
     }
 
     [Given(@"^son contrat proposé enregistré le " + Date + " à " + Time + "(?:, en attente de relecture)?$")]
@@ -108,7 +108,7 @@ public sealed class ProposedContractsSteps
     {
         var session = RecordedTraffic.Of(flowName);
         operations = session.Operations();
-        Receive(flowName, team.Value, session);
+        await Receive(flowName, team.Value, session);
         await Propose();
     }
 
@@ -194,22 +194,22 @@ public sealed class ProposedContractsSteps
     }
 
     [Then(@"^le flux ([a-z-]+) reste sans contrat$")]
-    public void TheFlowStaysWithoutContract(string flowName)
+    public async Task TheFlowStaysWithoutContract(string flowName)
     {
-        var bindings = foundry.BindFlows.Bind(team);
+        var bindings = await foundry.BindFlows.BindAsync(team, TestContext.Current.CancellationToken);
         Assert.Contains(bindings.Unmatched, unmatched => unmatched.Service == flowName);
         Assert.DoesNotContain(bindings.Apis.SelectMany(api => api.Flows), bound => bound.Service == flowName);
     }
 
     /// <summary>The traffic of that flow received by the team space, and each of its paths confirmed as its own pattern.</summary>
-    private void Receive(string flowName, string teamSpace, RecordedTraffic session)
+    private async Task Receive(string flowName, string teamSpace, RecordedTraffic session)
     {
         team = new TeamSpaceId(teamSpace);
         flow = flowName;
         traffic.Append(team, session.Received(traffic.GetUtcNow()));
         foreach (var path in operations.Select(operation => operation[(operation.IndexOf(' ', StringComparison.Ordinal) + 1)..]).Distinct())
         {
-            foundry.Confirm.Handle(new ConfirmPathPatternCommand(team, new PathPatternId(path), InesDecides));
+            await foundry.Confirm.HandleAsync(new ConfirmPathPatternCommand(team, new PathPatternId(path), InesDecides), TestContext.Current.CancellationToken);
         }
     }
 

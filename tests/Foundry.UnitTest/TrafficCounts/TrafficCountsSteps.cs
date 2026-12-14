@@ -151,11 +151,11 @@ public sealed partial class TrafficCountsSteps
     public async Task InesOpensTheTeamSpaceAt(string day, string time)
     {
         await foundry.AdvanceTo(At(day, time));
-        InesOpensTheTeamSpace();
+        await InesOpensTheTeamSpace();
     }
 
     [When(@"^Inès ouvre l'espace d'équipe de payments-team$")]
-    public void InesOpensTheTeamSpace() => shown = foundry.Read(PaymentsTeam);
+    public async Task InesOpensTheTeamSpace() => shown = await foundry.Read(PaymentsTeam);
 
     [Then(@"^elle voit pour refunds\.create (\d[\d ]*) appels, reason présent dans (\d[\d ]*) appels et (\d+) écart cassant \((\d+) appels\)$")]
     public void SheSeesTheCountsOfRefunds(string calls, string withReason, int breaking, int breakingCalls) =>

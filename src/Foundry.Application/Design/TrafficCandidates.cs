@@ -12,7 +12,7 @@ namespace Foundry.Application.Design;
 /// API (<see cref="TrafficFlows"/>, E2.4) reach that API only; those of an imported HAR file, every API their path
 /// matches; those of an unmatched flow or exported without a service, none until a person binds them: another team's
 /// API, which no flow is bound to, gets candidates from HAR files only. An API its repository holds is read from there first; a contract Foundry cannot read is left out.
-/// Reads only: the reads come through <see cref="ITrafficDesignSources"/>, holds no port.
+/// Reads only: what was read comes in (<see cref="TrafficCalls.Observed"/>), holds no port.
 /// </summary>
 internal static class TrafficCandidates
 {
@@ -20,9 +20,8 @@ internal static class TrafficCandidates
     /// The candidates of every API of the team space that some exchange matches, in the order of its contracts, and the
     /// sources that did not answer. A path a person kept fixed matches only an operation of that exact path (E2.12).
     /// </summary>
-    internal static TrafficCandidateList Of(ITrafficDesignSources sources, TeamSpaceId teamSpaceId)
+    internal static TrafficCandidateList Of(TrafficCalls.Observed observed)
     {
-        var observed = TrafficCalls.Of(sources, teamSpaceId);
         var byApi = new OrderedDictionary<ApiIdentity, ApiTrafficCandidates>();
         foreach (var candidates in observed.Read.Contracts.Select(contract => new ApiTrafficCandidates(
             contract.Contract.Api,

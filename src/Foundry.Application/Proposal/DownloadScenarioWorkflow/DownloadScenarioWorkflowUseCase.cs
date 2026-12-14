@@ -11,9 +11,9 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class DownloadScenarioWorkflowUseCase(IScenarioWorkflowComposition composition, IDeliveryChecks checks)
 {
-    public ScenarioWorkflowFile Download(DownloadScenarioWorkflowQuery query)
+    public async ValueTask<ScenarioWorkflowFile> DownloadAsync(DownloadScenarioWorkflowQuery query, CancellationToken cancellationToken)
     {
-        var workflow = composition.Scenario(query.TeamSpaceId, query.Contract, query.Features).Workflows
+        var workflow = (await composition.ScenarioAsync(query.TeamSpaceId, query.Contract, query.Features, cancellationToken)).Workflows
             .Where(view => view.WorkflowId == query.WorkflowId)
             .Where(view => view.Built)
             .Where(view => ContentDigest.Of(view.Document).Value == query.Previewed)

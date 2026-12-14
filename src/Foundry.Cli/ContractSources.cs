@@ -10,19 +10,19 @@ namespace Foundry.Cli;
 /// <summary>Where <c>--contract</c> reads the input contract (E1.1): one implementation per scheme, so a new source is one more class.</summary>
 internal interface IContractSource
 {
-    ContractDocument Read();
+    ValueTask<ContractDocument> ReadAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>A contract file on disk, named after its file name.</summary>
 internal sealed class FileContractSource(string file, ContractFiles files) : IContractSource
 {
-    public ContractDocument Read() => files.Read(file);
+    public ValueTask<ContractDocument> ReadAsync(CancellationToken cancellationToken) => ValueTask.FromResult(files.Read(file));
 }
 
 /// <summary>The contract of an API Microcks already imported, read with the same query as the web page (<c>microcks:&lt;API name&gt;:&lt;version&gt;</c>).</summary>
 internal sealed class MicrocksContractSource(ApiIdentity api, RetrieveImportedContractUseCase retrieve) : IContractSource
 {
-    public ContractDocument Read() => retrieve.Retrieve(api);
+    public ValueTask<ContractDocument> ReadAsync(CancellationToken cancellationToken) => retrieve.RetrieveAsync(api, cancellationToken);
 }
 
 /// <summary>

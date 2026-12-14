@@ -34,7 +34,7 @@ internal static class ScenarioWorkflowEndpoints
             var read = await Features(form, context.RequestAborted);
             var teamSpace = caller.Of(context);
             var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);
-            var previewed = preview.Preview(new PreviewScenarioWorkflowsQuery(teamSpace, contract, [.. read.Documents]));
+            var previewed = await preview.PreviewAsync(new PreviewScenarioWorkflowsQuery(teamSpace, contract, [.. read.Documents]), context.RequestAborted);
             return Results.Ok(previewed with
             {
                 Workflows = previewed.Workflows with { Unread = Unread(previewed.Workflows.Unread, read.Unread) },
@@ -50,8 +50,8 @@ internal static class ScenarioWorkflowEndpoints
             var teamSpace = caller.Of(context);
             var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);
             var features = (await Features(form, context.RequestAborted)).Documents;
-            var file = download.Download(new DownloadScenarioWorkflowQuery(teamSpace, contract, [.. features],
-                TrafficContractEndpoints.Required(form.Field("workflow"), "workflow"), TrafficContractEndpoints.Required(form.Field("previewed"), "previewed")));
+            var file = await download.DownloadAsync(new DownloadScenarioWorkflowQuery(teamSpace, contract, [.. features],
+                TrafficContractEndpoints.Required(form.Field("workflow"), "workflow"), TrafficContractEndpoints.Required(form.Field("previewed"), "previewed")), context.RequestAborted);
             return TrafficContractEndpoints.Attachment(context, file.Name, file.Content);
         }).WithUploadLimits();
         workflows.MapPost("/contract", async (HttpContext context, CallerTeamSpace caller, DownloadContractLinksUseCase download) =>
@@ -64,8 +64,8 @@ internal static class ScenarioWorkflowEndpoints
             var teamSpace = caller.Of(context);
             var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);
             var features = (await Features(form, context.RequestAborted)).Documents;
-            var file = download.Download(new DownloadContractLinksQuery(teamSpace, contract, [.. features],
-                TrafficContractEndpoints.Required(form.Field("previewed"), "previewed")));
+            var file = await download.DownloadAsync(new DownloadContractLinksQuery(teamSpace, contract, [.. features],
+                TrafficContractEndpoints.Required(form.Field("previewed"), "previewed")), context.RequestAborted);
             return TrafficContractEndpoints.Attachment(context, file.Name, file.Content);
         }).WithUploadLimits();
         return api;

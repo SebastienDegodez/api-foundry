@@ -18,14 +18,14 @@ public sealed class CorrectPathPatternUseCase
         recorder = new PathDecisionRecorder(sources, journal, clock);
     }
 
-    public void Handle(CorrectPathPatternCommand command)
+    public async Task HandleAsync(CorrectPathPatternCommand command, CancellationToken cancellationToken)
     {
-        var now = recorder.Now(command.TeamSpaceId);
+        var now = await recorder.NowAsync(command.TeamSpaceId, cancellationToken);
         var proposed = PathDecisionRecorder.Listed(now, command.Proposed.Text).Pattern;
         var correction = PathDecisions.Correction(proposed, PathPattern.Parse(command.Corrected, NamingOrigin.Person()));
         if (correction is not null)
         {
-            recorder.Record(command.TeamSpaceId, now, correction, command.Decider);
+            await recorder.RecordAsync(command.TeamSpaceId, now, correction, command.Decider, cancellationToken);
         }
     }
 }

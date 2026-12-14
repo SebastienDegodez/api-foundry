@@ -20,6 +20,13 @@ internal sealed class ScenarioWorkflowComposition(IDesignScenarioWorkflows scena
             new PublishedContractDocument(contract.Name, contract.Content),
             features.Select(feature => new PublishedFeatureDocument(feature.Path, feature.Content)).ToValueList()));
 
+    public async ValueTask<ScenarioWorkflows> ScenarioAsync(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> features, CancellationToken cancellationToken) =>
+        ToScenario(await scenarios.ScenarioWorkflowsOfAsync(
+            teamSpaceId,
+            new PublishedContractDocument(contract.Name, contract.Content),
+            features.Select(feature => new PublishedFeatureDocument(feature.Path, feature.Content)).ToValueList(),
+            cancellationToken));
+
     private static ScenarioWorkflows ToScenario(PublishedScenarioWorkflows published) => new(
         published.Workflows.Select(view => PublishedWorkflowTranslation.ToWorkflow(view)).ToValueList(),
         published.Unread.Select(PublishedWorkflowTranslation.ToUnread).ToValueList(),

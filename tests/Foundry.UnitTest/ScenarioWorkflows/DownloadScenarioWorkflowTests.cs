@@ -11,7 +11,7 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 public sealed class DownloadScenarioWorkflowTests
 {
     [Fact]
-    public void AWorkflowTheChecksRefuseIsNeverDownloaded()
+    public async Task AWorkflowTheChecksRefuseIsNeverDownloaded()
     {
         ScenarioWorkflowsSteps claire = new();
         claire.OrderApi(Table(["opération", "operationId", "succès", "exemples", "links"],
@@ -32,14 +32,14 @@ public sealed class DownloadScenarioWorkflowTests
             ["Claire relit le paiement", "GET /payments/{paymentId}"]));
         claire.Scenario("features/order-flow.feature", "Payer une commande", Table(["Claire crée une commande"],
             ["Claire paie la commande"], ["Claire relit la commande au statut PAID"], ["Claire relit le paiement"]));
-        claire.Build();
+        await claire.Build();
         Assert.Null(claire.Refusal);
-        claire.DownloadPreviewed("Payer une commande");
+        await claire.DownloadPreviewed("Payer une commande");
         Assert.Null(claire.Refusal);
 
         claire.TheChecksFind(DeliveryCheck.ArazzoValid,
             new CheckFinding(FindingReason.SchemaViolation, "payer-une-commande.arazzo.yaml", "unknown property"));
-        claire.DownloadPreviewed("Payer une commande");
+        await claire.DownloadPreviewed("Payer une commande");
 
         Assert.IsType<DeliveryBlockedException>(claire.Refusal);
     }

@@ -1,6 +1,7 @@
 using Foundry.Application.Design.Published;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -31,22 +32,61 @@ public sealed class TrafficWorkflowsOfDesign(
             new ContractDocument(contract.Name, contract.Content),
             new CorrelationView(correlation.Header, correlation.TraceFallback)));
 
+    public async ValueTask<PublishedTrafficWorkflows> TrafficWorkflowsOfAsync(
+        TeamSpaceId teamSpaceId, PublishedContractDocument contract, PublishedCorrelation correlation, CancellationToken cancellationToken) =>
+        Published(await ComposeAsync(
+            teamSpaceId,
+            new ContractDocument(contract.Name, contract.Content),
+            new CorrelationView(correlation.Header, correlation.TraceFallback),
+            cancellationToken));
+
     private TrafficWorkflows Compose(TeamSpaceId teamSpaceId, ContractDocument contract, CorrelationView correlation)
     {
         rights.RequireChangeOf(teamSpaceId, contract);
         var rule = new CorrelationRule(CorrelationHeader.Of(correlation.Header), TraceFallbackExtensions.Of(correlation.TraceFallback));
         var contractModel = contracts.Read(contract);
         var exchanges = team.Exchanges(teamSpaceId);
-        var journeys = JourneyFinder.Find(
-            contractModel.Operations,
-            rule,
-            [.. exchanges.Where(exchange => exchange.Status / 100 == 2).Select(exchange => Call(exchange, rule))]);
-        var linked = new LinkedContract(
-            contractModel,
-            TeamDeclaredLinks.Of(team.DeclaredLinks(teamSpaceId), contractModel).And(WorkflowLinkSources.Deduced(contractModel, exchanges).AsProducerLinks()));
-        return new TrafficWorkflows(
-            WorkflowComposer.Compose(journeys, linked).Select(journey => View(journey, rule, contractModel)).ToValueList(),
-            journeys.Omissions.Omissions.Select(omission => new ScenarioWorkflows.UnreadView(omission.Kind, omission.Count)).ToValueList());
+        var declaredLinks = team.DeclaredLinks(teamSpaceId);
+        var composition = Composition.Of(rule, contractModel, exchanges, declaredLinks);
+        return View(composition, journey => writer.Write(WorkflowDocument.Of(journey.Workflow, contractModel.Source, WorkflowMark.Journey(journey.Journey, rule)).Mapping));
+    }
+
+    private async ValueTask<TrafficWorkflows> ComposeAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CorrelationView correlation, CancellationToken cancellationToken)
+    {
+        await rights.RequireChangeOfAsync(teamSpaceId, contract, cancellationToken);
+        var rule = new CorrelationRule(CorrelationHeader.Of(correlation.Header), TraceFallbackExtensions.Of(correlation.TraceFallback));
+        var contractModel = await contracts.ReadAsync(contract, cancellationToken);
+        var exchanges = await team.ExchangesAsync(teamSpaceId, cancellationToken);
+        var declaredLinks = await team.DeclaredLinksAsync(teamSpaceId, cancellationToken);
+        var composition = Composition.Of(rule, contractModel, exchanges, declaredLinks);
+        var written = new Dictionary<JourneyWorkflow, string>(ReferenceEqualityComparer.Instance);
+        foreach (var journey in composition.Journeys.Where(journey => journey.Workflow.Built()))
+        {
+            written[journey] = await writer.WriteAsync(WorkflowDocument.Of(journey.Workflow, contractModel.Source, WorkflowMark.Journey(journey.Journey, rule)).Mapping, cancellationToken);
+        }
+
+        return View(composition, journey => written[journey]);
+    }
+
+    private static TrafficWorkflows View(Composition composition, Func<JourneyWorkflow, string> document) =>
+        new(
+            composition.Journeys.Select(journey => View(journey, composition, document)).ToValueList(),
+            composition.Found.Omissions.Omissions.Select(omission => new ScenarioWorkflows.UnreadView(omission.Kind, omission.Count)).ToValueList());
+
+    /// <summary>What the inputs compose, before any view: the journeys the traffic correlates and their workflows.</summary>
+    private sealed record Composition(CorrelationRule Rule, WorkflowContract Contract, Journeys Found, IReadOnlyList<JourneyWorkflow> Journeys)
+    {
+        public static Composition Of(CorrelationRule rule, WorkflowContract contract, IReadOnlyList<ObservedExchange> exchanges, TeamLinks declaredLinks)
+        {
+            var journeys = JourneyFinder.Find(
+                contract.Operations,
+                rule,
+                [.. exchanges.Where(exchange => exchange.Status / 100 == 2).Select(exchange => Call(exchange, rule))]);
+            var linked = new LinkedContract(
+                contract,
+                TeamDeclaredLinks.Of(declaredLinks, contract).And(WorkflowLinkSources.Deduced(contract, exchanges).AsProducerLinks()));
+            return new Composition(rule, contract, journeys, WorkflowComposer.Compose(journeys, linked));
+        }
     }
 
     private static CorrelatedCall Call(ObservedExchange exchange, CorrelationRule rule)
@@ -57,7 +97,7 @@ public sealed class TrafficWorkflowsOfDesign(
             new CallMarks(exchange.RequestHeaders.GetValueOrDefault(header) ?? exchange.ResponseHeaders.GetValueOrDefault(header), exchange.TraceId));
     }
 
-    private TrafficWorkflows.TrafficWorkflowView View(JourneyWorkflow journey, CorrelationRule rule, WorkflowContract contract)
+    private static TrafficWorkflows.TrafficWorkflowView View(JourneyWorkflow journey, Composition composition, Func<JourneyWorkflow, string> document)
     {
         var proposed = journey.Journey.Proposed.Tally;
         return new TrafficWorkflows.TrafficWorkflowView(
@@ -65,10 +105,10 @@ public sealed class TrafficWorkflowsOfDesign(
                 journey.Workflow,
                 journey.Workflow.Heading.Id.Value,
                 string.Empty,
-                () => writer.Write(WorkflowDocument.Of(journey.Workflow, contract.Source, WorkflowMark.Journey(journey.Journey, rule)).Mapping),
+                () => document(journey),
                 Traffic),
             new TrafficWorkflows.JourneyView(
-                WorkflowMark.Correlation(journey.Journey, rule),
+                WorkflowMark.Correlation(journey.Journey, composition.Rule),
                 journey.Journey.NeedsReview(),
                 proposed.Sessions(),
                 proposed.Trace,

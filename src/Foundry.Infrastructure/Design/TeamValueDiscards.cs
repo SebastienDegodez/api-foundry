@@ -11,4 +11,7 @@ namespace Foundry.Infrastructure.Design;
 public sealed class TeamValueDiscards(ITeamSpaceDiscards discards) : ITeamValueDiscards
 {
     public IReadOnlyList<DiscardedValue> Discarded(TeamSpaceId teamSpaceId) => discards.DiscardedOf(teamSpaceId);
+
+    public ValueTask<IReadOnlyList<DiscardedValue>> DiscardedAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        discards.DiscardedOfAsync(teamSpaceId, cancellationToken);
 }

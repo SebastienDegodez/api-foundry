@@ -115,13 +115,13 @@ internal sealed class CountingFoundry
     public async Task Restart(DateTimeOffset at)
     {
         await AdvanceTo(at);
-        Started.Count();
+        await Started.Count();
         await Start(at);
     }
 
     /// <summary>The team space opens its traffic counts.</summary>
-    public TrafficCountsViewModel Read(TeamSpaceId teamSpaceId) =>
-        new ReadTrafficCountsUseCase(Volume, teamContracts, contractReader).Handle(new ReadTrafficCountsQuery(teamSpaceId));
+    public async Task<TrafficCountsViewModel> Read(TeamSpaceId teamSpaceId) =>
+        await new ReadTrafficCountsUseCase(Volume, teamContracts, contractReader).HandleAsync(new ReadTrafficCountsQuery(teamSpaceId), TestContext.Current.CancellationToken);
 
     private Task Project() => new SumTrafficCountsUseCase(Volume, Settings, Volume, Clock).HandleAsync(new SumTrafficCountsCommand(), TestContext.Current.CancellationToken);
 
@@ -147,11 +147,11 @@ internal sealed class CountingFoundry
 
         public ReplicaTraffic Traffic { get; }
 
-        public void Count() => count.Handle(new CountObservedTrafficCommand(name));
+        public async Task Count() => await count.HandleAsync(new CountObservedTrafficCommand(name), TestContext.Current.CancellationToken);
 
         public async Task CountThenForget()
         {
-            Count();
+            await Count();
             await forget.ForgetAsync(TestContext.Current.CancellationToken);
         }
     }

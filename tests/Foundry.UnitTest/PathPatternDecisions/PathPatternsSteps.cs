@@ -86,15 +86,15 @@ public sealed partial class PathPatternsSteps
         traffic.Receive(PaymentsTeam, Enumerable.Repeat(method + " " + path, count));
 
     [When(@"^Karim ouvre les motifs proposés$")]
-    public void KarimOpensTheProposedPatterns() => Patterns();
+    public async Task KarimOpensTheProposedPatterns() => await Patterns();
 
     [When(@"^Karim confirme le motif « (\S+) »$")]
-    public void KarimConfirms(string pattern) =>
-        confirmPathPattern.Handle(new ConfirmPathPatternCommand(PaymentsTeam, new PathPatternId(pattern), Karim));
+    public async Task KarimConfirms(string pattern) =>
+        await confirmPathPattern.HandleAsync(new ConfirmPathPatternCommand(PaymentsTeam, new PathPatternId(pattern), Karim), TestContext.Current.CancellationToken);
 
     [When(@"^Karim corrige le motif « (\S+) » en « (\S+) »$")]
-    public void KarimCorrects(string pattern, string corrected) =>
-        correctPathPattern.Handle(new CorrectPathPatternCommand(PaymentsTeam, new PathPatternId(pattern), corrected, Karim));
+    public async Task KarimCorrects(string pattern, string corrected) =>
+        await correctPathPattern.HandleAsync(new CorrectPathPatternCommand(PaymentsTeam, new PathPatternId(pattern), corrected, Karim), TestContext.Current.CancellationToken);
 
     [Given(@"^le journal des motifs de payments-team garde déjà (\d+) décisions$")]
     public void TheJournalAlreadyKeeps(int count)
@@ -113,67 +113,67 @@ public sealed partial class PathPatternsSteps
         traffic.Receive(PaymentsTeam, Enumerable.Range(0, count).Select(number => "GET /" + Letters(number)));
 
     [When(@"^Karim tente de confirmer le motif « (\S+) »$")]
-    public void KarimTriesToConfirm(string pattern) => Refused(() => KarimConfirms(pattern));
+    public async Task KarimTriesToConfirm(string pattern) => await Refused(() => KarimConfirms(pattern));
 
     [When(@"^Karim tente de corriger le motif « (\S+) » en « (\S+) »$")]
-    public void KarimTriesToCorrect(string pattern, string corrected) => Refused(() => KarimCorrects(pattern, corrected));
+    public async Task KarimTriesToCorrect(string pattern, string corrected) => await Refused(() => KarimCorrects(pattern, corrected));
 
     [Then(@"^le journal des motifs compte (\d+) décisions?$")]
-    public void TheJournalCounts(int count) => Assert.Equal(count, Patterns().Decisions.Count);
+    public async Task TheJournalCounts(int count) => Assert.Equal(count, (await Patterns()).Decisions.Count);
 
     [Then(@"^(\d+) motifs sont listés et (\d+) autres sont comptés$")]
-    public void PatternsListedAndCounted(int listed, int hidden)
+    public async Task PatternsListedAndCounted(int listed, int hidden)
     {
-        var list = Patterns();
+        var list = await Patterns();
         Assert.Equal([listed, hidden], new[] { list.Patterns.Count, list.Hidden });
     }
 
     [Then(@"^le motif « (\S+) » est proposé à confirmer, pour (\d+) appels?$")]
     [Given(@"^le motif « (\S+) » est proposé à confirmer, pour (\d+) appels?$")]
-    public void ThePatternIsProposed(string pattern, int calls) => AssertPattern(pattern, PatternStatus.Proposed, calls);
+    public async Task ThePatternIsProposed(string pattern, int calls) => await AssertPattern(pattern, PatternStatus.Proposed, calls);
 
     [Then(@"^le motif « (\S+) » est confirmé, pour (\d+) appels?$")]
-    public void ThePatternIsConfirmed(string pattern, int calls) => AssertPattern(pattern, PatternStatus.Confirmed, calls);
+    public async Task ThePatternIsConfirmed(string pattern, int calls) => await AssertPattern(pattern, PatternStatus.Confirmed, calls);
 
     [Then(@"^le motif « (\S+) » est corrigé, pour (\d+) appels?$")]
-    public void ThePatternIsCorrected(string pattern, int calls) => AssertPattern(pattern, PatternStatus.Corrected, calls);
+    public async Task ThePatternIsCorrected(string pattern, int calls) => await AssertPattern(pattern, PatternStatus.Corrected, calls);
 
     [Then(@"^le paramètre (\S+) de « (\S+) » vient du contrat « ([^»]+) »$")]
-    public void TheParameterComesFromTheContract(string name, string pattern, string api) =>
-        AssertOrigin(name, pattern, NamingSource.Contract, api.Trim());
+    public async Task TheParameterComesFromTheContract(string name, string pattern, string api) =>
+        await AssertOrigin(name, pattern, NamingSource.Contract, api.Trim());
 
     [Then(@"^le paramètre (\S+) de « (\S+) » vient du segment précédent « (\S+) »$")]
-    public void TheParameterComesFromThePreviousSegment(string name, string pattern, string segment) =>
-        AssertOrigin(name, pattern, NamingSource.PreviousSegment, segment);
+    public async Task TheParameterComesFromThePreviousSegment(string name, string pattern, string segment) =>
+        await AssertOrigin(name, pattern, NamingSource.PreviousSegment, segment);
 
     [Then(@"^le paramètre (\S+) de « (\S+) » vient du dictionnaire « (\S+) »$")]
-    public void TheParameterComesFromTheDictionary(string name, string pattern, string dictionary) =>
-        AssertOrigin(name, pattern, NamingSource.Dictionary, dictionary);
+    public async Task TheParameterComesFromTheDictionary(string name, string pattern, string dictionary) =>
+        await AssertOrigin(name, pattern, NamingSource.Dictionary, dictionary);
 
     [Then(@"^les motifs citent l'algorithme « ([^»]+) »$")]
-    public void ThePatternsCiteTheAlgorithm(string algorithm) => Assert.Equal(algorithm.Trim(), Patterns().Algorithm.Text());
+    public async Task ThePatternsCiteTheAlgorithm(string algorithm) => Assert.Equal(algorithm.Trim(), (await Patterns()).Algorithm.Text());
 
     [Then(@"^aucun motif ne porte de nom générique$")]
-    public void NoPatternHasAGenericName()
+    public async Task NoPatternHasAGenericName()
     {
-        IReadOnlyList<string> texts = [.. Patterns().Patterns.Select(found => found.Pattern.Text())];
+        IReadOnlyList<string> texts = [.. (await Patterns()).Patterns.Select(found => found.Pattern.Text())];
         Assert.DoesNotContain(texts, text => Generic().IsMatch(text));
         Assert.All(texts, text => Assert.Contains('{', text));
     }
 
     [Then(@"^le journal des motifs trace la correction de « (\S+) » en « (\S+) » par Karim$")]
-    public void TheJournalTracesTheCorrection(string pattern, string corrected)
+    public async Task TheJournalTracesTheCorrection(string pattern, string corrected)
     {
-        var latest = Patterns().Decisions[0];
+        var latest = (await Patterns()).Decisions[0];
         var correction = Assert.IsType<PathCorrection>(latest.Decision);
         Assert.Equal([pattern, corrected], new[] { correction.Proposed.Text(), correction.Corrected.Text() });
         Assert.Equal(Karim, latest.Stamp.Decider);
     }
 
     [Then(@"^le journal des motifs trace la confirmation de « (\S+) » puis sa correction, la plus récente en premier$")]
-    public void TheJournalTracesTheConfirmationThenTheCorrection(string pattern)
+    public async Task TheJournalTracesTheConfirmationThenTheCorrection(string pattern)
     {
-        var journal = Patterns().Decisions;
+        var journal = (await Patterns()).Decisions;
         Assert.Equal(2, journal.Count);
         Assert.Equal(pattern, Assert.IsType<PathCorrection>(journal[0].Decision).Proposed.Text());
         Assert.Equal(pattern, Assert.IsType<PathConfirmation>(journal[1].Decision).Pattern.Text());
@@ -181,10 +181,10 @@ public sealed partial class PathPatternsSteps
     }
 
     [Then(@"^les candidats d'Order API 1\.3 ne viennent que de « (\S+) »$")]
-    public void TheCandidatesOfOrderApiComeOnlyFrom(string path)
+    public async Task TheCandidatesOfOrderApiComeOnlyFrom(string path)
     {
         var values = new List<string>();
-        foreach (var example in listTrafficCandidates.List(PaymentsTeam).Apis.Where(api => api.Api.Equals(OrderApi)).SelectMany(api => api.Examples().Stream()))
+        foreach (var example in (await listTrafficCandidates.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Apis.Where(api => api.Api.Equals(OrderApi)).SelectMany(api => api.Examples().Stream()))
         {
             example.Exchange().Request.Parameters.ForEach((_, value) => values.Add(value.Json));
         }
@@ -195,7 +195,7 @@ public sealed partial class PathPatternsSteps
     public void TheDecisionIsRefused(string reason) => Assert.Equal(reason, refusal?.Message ?? "accepted");
 
     [Then(@"^le journal des motifs est vide$")]
-    public void TheJournalIsEmpty() => Assert.Empty(Patterns().Decisions);
+    public async Task TheJournalIsEmpty() => Assert.Empty((await Patterns()).Decisions);
 
     /// <summary>A word without digit for each number, so that every path is fixed: <c>shape-bc</c> for 12.</summary>
     private static string Letters(int number) =>
@@ -204,11 +204,11 @@ public sealed partial class PathPatternsSteps
     [GeneratedRegex(@"\{(param|parameter|arg|argument|var|variable|p)\d*\}", RegexOptions.IgnoreCase)]
     private static partial Regex Generic();
 
-    private void Refused(Action decision)
+    private async Task Refused(Func<Task> decision)
     {
         try
         {
-            decision();
+            await decision();
         }
         catch (Exception refused) when (refused is not OutOfMemoryException)
         {
@@ -216,25 +216,25 @@ public sealed partial class PathPatternsSteps
         }
     }
 
-    private PathPatternListViewModel Patterns() => listPathPatterns.List(PaymentsTeam);
+    private async Task<PathPatternListViewModel> Patterns() => await listPathPatterns.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken);
 
-    private ObservedPathPattern Pattern(string text)
+    private async Task<ObservedPathPattern> Pattern(string text)
     {
-        var patterns = Patterns().Patterns;
+        var patterns = (await Patterns()).Patterns;
         var found = patterns.Where(candidate => candidate.Pattern.Text() == text).ToList();
         Assert.True(found.Count == 1, text + " among " + string.Join(", ", patterns.Select(pattern => pattern.Pattern.Text())));
         return found[0];
     }
 
-    private void AssertPattern(string text, PatternStatus status, int calls)
+    private async Task AssertPattern(string text, PatternStatus status, int calls)
     {
-        var found = Pattern(text);
+        var found = await Pattern(text);
         Assert.Equal((status, calls), (found.Status, found.Calls));
     }
 
-    private void AssertOrigin(string name, string text, NamingSource source, string detail)
+    private async Task AssertOrigin(string name, string text, NamingSource source, string detail)
     {
-        var named = Pattern(text).Pattern.NamedSegments().First(segment => segment.Name.Value == name);
+        var named = (await Pattern(text)).Pattern.NamedSegments().First(segment => segment.Name.Value == name);
         Assert.Equal((source, detail), (named.Origin.Source, named.Origin.Detail));
     }
 

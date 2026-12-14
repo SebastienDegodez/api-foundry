@@ -11,4 +11,7 @@ namespace Foundry.Application.Design;
 public interface ITrafficMappings
 {
     MappedFlows Of(TeamSpaceId teamSpaceId);
+
+    /// <summary>Async twin of <see cref="Of"/>.</summary>
+    ValueTask<MappedFlows> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

@@ -84,7 +84,7 @@ public sealed class ProposedContractsTests
 
         var again = (await Preview()).Proposal;
         Receive(Call.Post(Settlements, "{\"iban\":\"FR7630006000011234567890189\"}", "{\"status\":\"received\"}"));
-        Confirm(Settlements);
+        await Confirm(Settlements);
         var changed = (await Preview()).Proposal!;
 
         Assert.Equal(first, again);
@@ -98,7 +98,7 @@ public sealed class ProposedContractsTests
     {
         Receive(Call.Get(Health, "{\"status\":\"UP\"}"));
         var unconfirmed = await Preview();
-        Confirm(Health);
+        await Confirm(Health);
         checks.Finds(DeliveryCheck.OpenapiValid, new CheckFinding(FindingReason.OpenApiInvalid, Flow + ".openapi.yaml", "paths"));
         var blocked = await Preview();
 
@@ -111,7 +111,7 @@ public sealed class ProposedContractsTests
     {
         Receive(Call.Post(Settlements, "{\"iban\":\"FR7630006000011234567890189\",\"merchantName\":\"Boulangerie Martin\"}", "{\"status\":\"received\"}"));
         Receive(Call.Post(Settlements, "{\"iban\":\"FR7630006000011234567890189\"}", "{\"status\":\"received\"}"));
-        Confirm(Settlements);
+        await Confirm(Settlements);
 
         var read = await Retrieve(Payments, (await Preview()).Proposal!);
 
@@ -130,13 +130,13 @@ public sealed class ProposedContractsTests
     private async Task<string> ProposeTheHealthCheckContract()
     {
         Receive(Call.Get(Health, "{\"status\":\"UP\"}"));
-        Confirm(Health);
+        await Confirm(Health);
         return (await Preview()).Proposal!;
     }
 
     private void Receive(Call call) => traffic.Export(Payments, Flow, [call]);
 
-    private void Confirm(string path) => design.Confirm.Handle(new ConfirmPathPatternCommand(Payments, new PathPatternId(path), InesConfirms));
+    private async Task Confirm(string path) => await design.Confirm.HandleAsync(new ConfirmPathPatternCommand(Payments, new PathPatternId(path), InesConfirms), TestContext.Current.CancellationToken);
 
     private ValueTask<TrafficContractPreview> Preview() =>
         new PreviewTrafficContractUseCase(design.Consolidate, checks, proposedContracts, clock).PreviewAsync(new PreviewTrafficContractQuery(Payments, Flow), TestContext.Current.CancellationToken);

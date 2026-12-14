@@ -50,44 +50,44 @@ public sealed class TrafficWorkflowEdgesTests
     }
 
     [Fact]
-    public void AHeaderTheResponseCarriesCorrelatesAndAFailedCallIsNoStep()
+    public async Task AHeaderTheResponseCarriesCorrelatesAndAFailedCallIsNoStep()
     {
         Export(
             Call("GET", "/orders/A", 500, "http.request.header.x-correlation-id", "j-1"),
             Call("POST", "/orders", 201, "http.response.header.x-correlation-id", "j-1"),
             Call("GET", "/orders/A", 200, "http.response.header.x-correlation-id", "j-1"));
 
-        var workflow = Build(new CorrelationView("", false)).Workflows[0];
+        var workflow = (await BuildAsync(new CorrelationView("", false))).Workflows[0];
 
         Assert.Equal(["POST /orders", "GET /orders/{orderId}"], workflow.Workflow.Steps.Select(step => step.Operation));
         Assert.Equal("x-correlation-id", workflow.Journey.Correlation);
     }
 
     [Fact]
-    public void TheHeaderOfTheRequestCorrelatesBeforeTheOneOfItsResponse()
+    public async Task TheHeaderOfTheRequestCorrelatesBeforeTheOneOfItsResponse()
     {
         Export(
             Call("POST", "/orders", 201, new() { ["http.request.header.x-correlation-id"] = "j-1", ["http.response.header.x-correlation-id"] = "j-2" }),
             Call("GET", "/orders/A", 200, new() { ["http.request.header.x-correlation-id"] = "j-1" }));
 
-        var workflows = Build(new CorrelationView("", false));
+        var workflows = await BuildAsync(new CorrelationView("", false));
 
         Assert.Equal(["POST /orders", "GET /orders/{orderId}"], workflows.Workflows.Single().Workflow.Steps.Select(step => step.Operation));
         Assert.Empty(workflows.Unread);
     }
 
     [Fact]
-    public void AWorkflowFromTrafficCitesNoFeature()
+    public async Task AWorkflowFromTrafficCitesNoFeature()
     {
         Export(
             Call("POST", "/orders", 201, "http.request.header.x-correlation-id", "j-1"),
             Call("GET", "/orders/A", 200, "http.request.header.x-correlation-id", "j-1"));
 
-        Assert.Equal(string.Empty, Build(new CorrelationView("", false)).Workflows.Single().Workflow.Feature);
+        Assert.Equal(string.Empty, (await BuildAsync(new CorrelationView("", false))).Workflows.Single().Workflow.Feature);
     }
 
     [Fact]
-    public void TheWorkflowsOfTheTrafficOfAContractAnotherTeamOwnsAreRefused()
+    public async Task TheWorkflowsOfTheTrafficOfAContractAnotherTeamOwnsAreRefused()
     {
         var orderApi = ApiIdentity.Of("Order API", "1.3");
         sources.ImportApi(orderApi, Contract.Name, Contract.Content, new ContractOutline(orderApi, new OutlineBody(
@@ -98,49 +98,49 @@ public sealed class TrafficWorkflowEdgesTests
             Call("POST", "/orders", 201, "http.request.header.x-correlation-id", "j-1"),
             Call("GET", "/orders/A", 200, "http.request.header.x-correlation-id", "j-1"));
 
-        var refusal = Assert.Throws<ApiOwnedByAnotherTeamException>(() => Build(new CorrelationView("", false)));
+        var refusal = await Assert.ThrowsAsync<ApiOwnedByAnotherTeamException>(async () => await BuildAsync(new CorrelationView("", false)));
         Assert.Equal(orderApi, refusal.Api);
     }
 
     [Fact]
-    public void TheCallsNothingCorrelatesAreCountedAndAnInvalidHeaderIsRefused()
+    public async Task TheCallsNothingCorrelatesAreCountedAndAnInvalidHeaderIsRefused()
     {
         Export(
             Call("POST", "/orders", 201, "http.request.header.x-other", "j-1"),
             Call("GET", "/orders/A", 200, "http.request.header.x-other", "j-1"));
 
-        Assert.Equal([new Application.Shared.Design.ScenarioWorkflows.UnreadView("uncorrelated", 2)], Build(new CorrelationView("", false)).Unread);
-        Assert.Throws<CorrelationHeaderInvalidException>(() => Build(new CorrelationView("x correlation", true)));
+        Assert.Equal([new Application.Shared.Design.ScenarioWorkflows.UnreadView("uncorrelated", 2)], (await BuildAsync(new CorrelationView("", false))).Unread);
+        await Assert.ThrowsAsync<CorrelationHeaderInvalidException>(async () => await BuildAsync(new CorrelationView("x correlation", true)));
     }
 
     [Fact]
-    public void ADownloadOfAWorkflowNoPreviewGaveIsOutdated()
+    public async Task ADownloadOfAWorkflowNoPreviewGaveIsOutdated()
     {
         var download = new DownloadTrafficWorkflowUseCase(composition, new ScriptedDeliveryChecks());
 
-        var outdated = Assert.Throws<ScenarioWorkflowOutdatedException>(() => download.Download(
-            new DownloadTrafficWorkflowQuery(Team, Contract, new CorrelationView("", true), "traffic-createorder", new string('0', 64))));
+        var outdated = await Assert.ThrowsAsync<ScenarioWorkflowOutdatedException>(async () => await download.DownloadAsync(
+            new DownloadTrafficWorkflowQuery(Team, Contract, new CorrelationView("", true), "traffic-createorder", new string('0', 64)), TestContext.Current.CancellationToken));
         Assert.Equal("traffic-createorder", outdated.WorkflowId);
     }
 
     [Fact]
-    public void ADownloadOfAPreviewedWorkflowTheChecksBlockIsRefused()
+    public async Task ADownloadOfAPreviewedWorkflowTheChecksBlockIsRefused()
     {
         Export(
             Call("POST", "/orders", 201, "http.request.header.x-correlation-id", "j-1"),
             Call("GET", "/orders/A", 200, "http.request.header.x-correlation-id", "j-1"));
         var correlation = new CorrelationView("x-correlation-id", true);
-        var workflow = Build(correlation).Workflows[0].Workflow;
+        var workflow = (await BuildAsync(correlation)).Workflows[0].Workflow;
         var checks = new ScriptedDeliveryChecks();
         checks.Finds(DeliveryCheck.ArazzoValid, new CheckFinding(FindingReason.SchemaViolation, workflow.File, "steps"));
 
-        var blocked = Assert.Throws<DeliveryBlockedException>(() => new DownloadTrafficWorkflowUseCase(composition, checks).Download(
-            new DownloadTrafficWorkflowQuery(Team, Contract, correlation, workflow.WorkflowId, ContentDigest.Of(workflow.Document).Value)));
+        var blocked = await Assert.ThrowsAsync<DeliveryBlockedException>(async () => await new DownloadTrafficWorkflowUseCase(composition, checks).DownloadAsync(
+            new DownloadTrafficWorkflowQuery(Team, Contract, correlation, workflow.WorkflowId, ContentDigest.Of(workflow.Document).Value), TestContext.Current.CancellationToken));
         Assert.Equal([DeliveryCheck.ArazzoValid], blocked.Failed().Select(result => result.Check));
     }
 
-    private Application.Shared.Design.TrafficWorkflows Build(CorrelationView correlation) =>
-        composition.Traffic(Team, Contract, correlation);
+    private async Task<Application.Shared.Design.TrafficWorkflows> BuildAsync(CorrelationView correlation) =>
+        await composition.TrafficAsync(Team, Contract, correlation, TestContext.Current.CancellationToken);
 
     private void Export(params Span[] spans) =>
         traffic.Append(Team, new ReceivedTraffic(DateTimeOffset.Parse("2026-12-04T09:00:00Z", CultureInfo.InvariantCulture), new Spans(spans).Receive(BodyAttributes.Standard())));

@@ -10,11 +10,11 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class ProposeMicrocksTestUseCase(ITrafficDesignSources sources, IMicrocksServicesGateway services)
 {
-    public MicrocksTestProposalViewModel Handle(ProposeMicrocksTestQuery query)
+    public async ValueTask<MicrocksTestProposalViewModel> HandleAsync(ProposeMicrocksTestQuery query, CancellationToken cancellationToken)
     {
         var api = query.Api;
         var operation = query.Operation.Value;
-        var diverges = FieldDivergenceLists.Listed(sources, query.TeamSpaceId).Apis
+        var diverges = (await TrafficReads.Of(sources).ListedAsync(query.TeamSpaceId, cancellationToken)).Apis
             .Where(listed => listed.ApiName == api.Name.Value && listed.ApiVersion == api.Version.Value)
             .SelectMany(listed => listed.Operations)
             .Any(listed => listed.Operation == operation);
@@ -23,7 +23,7 @@ public sealed class ProposeMicrocksTestUseCase(ITrafficDesignSources sources, IM
             throw new DivergenceNotFoundException(operation);
         }
 
-        var service = services.ServiceOf(api) ?? throw new MicrocksServiceNotFoundException(api.DisplayName());
+        var service = await services.ServiceOfAsync(api, cancellationToken) ?? throw new MicrocksServiceNotFoundException(api.DisplayName());
         return new MicrocksTestProposalViewModel(
             api.Name.Value, api.Version.Value, operation, service.Identifier, service.TestLauncher.ToString(), false);
     }

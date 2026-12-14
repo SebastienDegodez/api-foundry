@@ -12,8 +12,8 @@ internal static class TrafficCountsEndpoints
 {
     public static RouteGroupBuilder MapTrafficCounts(this RouteGroupBuilder api)
     {
-        api.MapGet("/traffic/counts", (HttpContext context, CallerTeamSpace caller, ReadTrafficCountsUseCase read) =>
-            read.Handle(new ReadTrafficCountsQuery(caller.Of(context))));
+        api.MapGet("/traffic/counts", async (HttpContext context, CallerTeamSpace caller, ReadTrafficCountsUseCase read, CancellationToken cancellation) =>
+            await read.HandleAsync(new ReadTrafficCountsQuery(caller.Of(context)), cancellation));
         return api;
     }
 }

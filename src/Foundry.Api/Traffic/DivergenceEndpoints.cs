@@ -24,23 +24,24 @@ internal static class DivergenceEndpoints
     public static RouteGroupBuilder MapDivergences(this RouteGroupBuilder api)
     {
         var divergences = api.MapGroup("/traffic/divergences");
-        divergences.MapGet("", (HttpContext context, CallerTeamSpace caller, ListFieldDivergencesUseCase list) =>
-            list.Handle(new ListFieldDivergencesQuery(caller.Of(context))));
-        divergences.MapGet("/follow-ups", (HttpContext context, CallerTeamSpace caller, ListDivergenceFollowUpsUseCase followUps) =>
-            FollowUpsView.Of(followUps.Handle(new ListDivergenceFollowUpsQuery(caller.Of(context)))));
-        divergences.MapPost("/decisions", (DivergenceDecisionRequest? request, HttpContext context, CallerTeamSpace caller, DecideDivergenceUseCase decide,
-            ReadDivergenceFollowUpUseCase readFollowUp) =>
+        divergences.MapGet("", async (HttpContext context, CallerTeamSpace caller, ListFieldDivergencesUseCase list, CancellationToken cancellation) =>
+            await list.HandleAsync(new ListFieldDivergencesQuery(caller.Of(context)), cancellation));
+        divergences.MapGet("/follow-ups", async (HttpContext context, CallerTeamSpace caller, ListDivergenceFollowUpsUseCase followUps, CancellationToken cancellation) =>
+            FollowUpsView.Of(await followUps.HandleAsync(new ListDivergenceFollowUpsQuery(caller.Of(context)), cancellation)));
+        divergences.MapPost("/decisions", async (DivergenceDecisionRequest? request, HttpContext context, CallerTeamSpace caller, DecideDivergenceUseCase decide,
+            ReadDivergenceFollowUpUseCase readFollowUp, IHostApplicationLifetime lifetime) =>
         {
             var named = request is { ApiName: not null, ApiVersion: not null, Operation: not null, Part: not null, Location: not null, Field: not null, Rule: not null, Choice: not null }
                 ? request
                 : throw new MalformedRequestException("apiName, apiVersion, operation, part, location, field, rule and choice are required");
             var asking = ProposalCaller.Of(context, caller);
             var divergence = new DivergenceId(named.ApiName!, named.ApiVersion!, named.Operation!, named.Part!, named.Location!, named.Field!, named.Rule!);
-            decide.Handle(new DecideDivergenceCommand(asking.TeamSpace, divergence, named.Choice!, new Decider(asking.Reviewer.Name)));
-            return FollowUpView.Of(readFollowUp.Handle(new ReadDivergenceFollowUpQuery(asking.TeamSpace, divergence)));
+            await decide.HandleAsync(new DecideDivergenceCommand(asking.TeamSpace, divergence, named.Choice!, new Decider(asking.Reviewer.Name)), lifetime.ApplicationStopping);
+            return FollowUpView.Of(await readFollowUp.HandleAsync(new ReadDivergenceFollowUpQuery(asking.TeamSpace, divergence), context.RequestAborted));
         });
-        divergences.MapGet("/test-proposal", (string? api, string? version, string? operation, HttpContext context, CallerTeamSpace caller, ProposeMicrocksTestUseCase propose) =>
-            propose.Handle(new ProposeMicrocksTestQuery(caller.Of(context), Api(api, version), new OperationKey(operation ?? "null"))));
+        divergences.MapGet("/test-proposal", async (string? api, string? version, string? operation, HttpContext context, CallerTeamSpace caller,
+            ProposeMicrocksTestUseCase propose, CancellationToken cancellation) =>
+            await propose.HandleAsync(new ProposeMicrocksTestQuery(caller.Of(context), Api(api, version), new OperationKey(operation ?? "null")), cancellation));
         divergences.MapGet("/contract-update", async (string? api, string? version, HttpContext context, CallerTeamSpace caller, PreviewContractUpdateUseCase preview, CancellationToken cancellation) =>
         {
             var asking = ProposalCaller.Of(context, caller);

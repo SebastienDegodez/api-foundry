@@ -17,26 +17,26 @@ internal static class PathPatternEndpoints
     public static RouteGroupBuilder MapPathPatterns(this RouteGroupBuilder api)
     {
         var patterns = api.MapGroup("/traffic/path-patterns");
-        patterns.MapGet("", (HttpContext context, CallerTeamSpace caller, ListPathPatternsUseCase list) =>
-            PathPatternsView.Of(list.List(caller.Of(context))));
-        patterns.MapPost("/confirmation", (PathPatternRequest? request, HttpContext context, CallerTeamSpace caller, ConfirmPathPatternUseCase confirm,
-            ListPathPatternsUseCase list) =>
+        patterns.MapGet("", async (HttpContext context, CallerTeamSpace caller, ListPathPatternsUseCase list, CancellationToken cancellation) =>
+            PathPatternsView.Of(await list.ListAsync(caller.Of(context), cancellation)));
+        patterns.MapPost("/confirmation", async (PathPatternRequest? request, HttpContext context, CallerTeamSpace caller, ConfirmPathPatternUseCase confirm,
+            ListPathPatternsUseCase list, IHostApplicationLifetime lifetime) =>
         {
             var pattern = request?.Pattern ?? throw new MalformedRequestException("pattern is required");
             var asking = ProposalCaller.Of(context, caller);
-            confirm.Handle(new ConfirmPathPatternCommand(asking.TeamSpace, new PathPatternId(pattern), new Decider(asking.Reviewer.Name)));
-            return PathPatternsView.Of(list.List(asking.TeamSpace));
+            await confirm.HandleAsync(new ConfirmPathPatternCommand(asking.TeamSpace, new PathPatternId(pattern), new Decider(asking.Reviewer.Name)), lifetime.ApplicationStopping);
+            return PathPatternsView.Of(await list.ListAsync(asking.TeamSpace, context.RequestAborted));
         });
-        patterns.MapPost("/correction", (PathPatternRequest? request, HttpContext context, CallerTeamSpace caller, CorrectPathPatternUseCase correct,
-            ListPathPatternsUseCase list) =>
+        patterns.MapPost("/correction", async (PathPatternRequest? request, HttpContext context, CallerTeamSpace caller, CorrectPathPatternUseCase correct,
+            ListPathPatternsUseCase list, IHostApplicationLifetime lifetime) =>
         {
             var named = request is { Pattern: not null, Corrected: not null } ? request : throw new MalformedRequestException("pattern and corrected are required");
             var asking = ProposalCaller.Of(context, caller);
-            correct.Handle(new CorrectPathPatternCommand(asking.TeamSpace, new PathPatternId(named.Pattern!), named.Corrected!.Trim(), new Decider(asking.Reviewer.Name)));
-            return PathPatternsView.Of(list.List(asking.TeamSpace));
+            await correct.HandleAsync(new CorrectPathPatternCommand(asking.TeamSpace, new PathPatternId(named.Pattern!), named.Corrected!.Trim(), new Decider(asking.Reviewer.Name)), lifetime.ApplicationStopping);
+            return PathPatternsView.Of(await list.ListAsync(asking.TeamSpace, context.RequestAborted));
         });
-        api.MapGet("/traffic/coverage", (HttpContext context, CallerTeamSpace caller, MeasureContractCoverageUseCase measure) =>
-            measure.Handle(new MeasureContractCoverageQuery(caller.Of(context))));
+        api.MapGet("/traffic/coverage", async (HttpContext context, CallerTeamSpace caller, MeasureContractCoverageUseCase measure, CancellationToken cancellation) =>
+            await measure.HandleAsync(new MeasureContractCoverageQuery(caller.Of(context)), cancellation));
         return api;
     }
 }

@@ -20,17 +20,15 @@ internal sealed class AuditCommand(TextWriter output, CliEnvironment environment
     /// <summary>The words of this command, in the person's language.</summary>
     public MessageBundle Messages => MessageBundle.ForCommandLine(environment.Language(scan.Value(model.AuditLanguage)));
 
-    /// <summary>The use cases this command calls are synchronous until their own leaves: there is no async call for the token to reach.</summary>
-    public Task<int> RunAsync(CancellationToken cancellation) => Task.FromResult(Run());
-
-    private int Run()
+    /// <summary>The Ctrl+C token reaches the read of the contract in Microcks; the audit is synchronous until its own leaf.</summary>
+    public async Task<int> RunAsync(CancellationToken cancellation)
     {
         var contract = scan.Value(model.Contract)!;
         var sarif = scan.Value(model.Sarif);
         var microcks = new MicrocksOptions(scan.Value(model.MicrocksUrl), scan.Value(model.MicrocksClientId), scan.Value(model.MicrocksClientSecretFile), scan.Value(model.MicrocksTokenUrl));
         var files = new ContractFiles(workingDirectory);
         var connection = MicrocksConnection.Of(environment, microcks);
-        var document = ContractSources.Of(contract, files, () => new RetrieveImportedContractUseCase(connection.Contracts())).Read();
+        var document = await ContractSources.Of(contract, files, () => new RetrieveImportedContractUseCase(connection.Contracts())).ReadAsync(cancellation);
         var audit = new AuditContractUseCase(new YamlContractOutlines(), Ruleset.Foundry()).Audit(Origin(contract, document), document.Content);
         var messages = Messages;
         new AuditConsoleReport(messages).Lines(audit).ToList().ForEach(line => output.Write(line + "\n"));

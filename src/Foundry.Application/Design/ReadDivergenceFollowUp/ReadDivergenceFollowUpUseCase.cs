@@ -15,11 +15,11 @@ public sealed class ReadDivergenceFollowUpUseCase(
     IDivergenceDecisionJournalGateway journal,
     DivergenceDecisionsBound bound)
 {
-    public FollowUpViewModel Handle(ReadDivergenceFollowUpQuery query)
+    public async ValueTask<FollowUpViewModel> HandleAsync(ReadDivergenceFollowUpQuery query, CancellationToken cancellationToken)
     {
-        var listed = FieldDivergenceLists.Listed(sources, query.TeamSpaceId);
-        var handling = settings.HandlingOf(query.TeamSpaceId);
-        var decisions = new DivergenceDecisions(journal.Decisions(query.TeamSpaceId, bound.Most));
+        var listed = await TrafficReads.Of(sources).ListedAsync(query.TeamSpaceId, cancellationToken);
+        var handling = await settings.HandlingOfAsync(query.TeamSpaceId, cancellationToken);
+        var decisions = new DivergenceDecisions(await journal.DecisionsAsync(query.TeamSpaceId, bound.Most, cancellationToken));
         var team = FollowedDivergenceViews.Of(listed, new DivergenceFollowUps(handling, decisions));
         return team.Find(query.Divergence)?.View() ?? throw new DivergenceNotFoundException(query.Divergence.Operation);
     }

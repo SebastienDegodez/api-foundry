@@ -19,9 +19,9 @@ public sealed class PreviewScenarioWorkflowsUseCase(
     IDeliveryChecks checks,
     IContractLinkProposals links)
 {
-    public ScenarioWorkflowsPreview Preview(PreviewScenarioWorkflowsQuery query)
+    public async ValueTask<ScenarioWorkflowsPreview> PreviewAsync(PreviewScenarioWorkflowsQuery query, CancellationToken cancellationToken)
     {
-        var workflows = Workflows(query.TeamSpaceId, query.Contract, query.Features);
+        var workflows = await WorkflowsAsync(query.TeamSpaceId, query.Contract, query.Features, cancellationToken);
         var built = workflows.Workflows.Where(workflow => workflow.Built).ToList();
         var reports = checks.CheckEach([.. built.Select(workflow => new WorkflowDelivery(workflow, query.Contract).Candidate())]);
         return new ScenarioWorkflowsPreview(
@@ -30,8 +30,8 @@ public sealed class PreviewScenarioWorkflowsUseCase(
             Patch(query.Contract, workflows.DeducedLinks).Preview);
     }
 
-    internal ScenarioWorkflows Workflows(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> features) =>
-        composition.Scenario(teamSpaceId, contract, features);
+    internal ValueTask<ScenarioWorkflows> WorkflowsAsync(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> features, CancellationToken cancellationToken) =>
+        composition.ScenarioAsync(teamSpaceId, contract, features, cancellationToken);
 
     /// <summary>The links added to the contract; none when no link is deduced.</summary>
     internal ContractLinksPatch Patch(ContractDocument contract, IReadOnlyList<ScenarioWorkflows.DeducedLinkView> deduced)
