@@ -22,7 +22,6 @@ using System.Text.Json.Nodes;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
@@ -99,7 +98,7 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
                 new ProposedVersionSourcesReader(
                     sources,
                     new ContractGovernanceVersions(new ContractIdentities(shapes)),
-                    new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
+                    new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
                     new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 sources),
             sources,

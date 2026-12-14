@@ -1,3 +1,5 @@
+using Foundry.Application.Shared;
+
 namespace Foundry.Application.Design;
 
 /// <summary>
@@ -8,6 +10,7 @@ namespace Foundry.Application.Design;
 public static class ExampleGapFillings
 {
     public static IExampleGapFilling WithAi(
-        IAiChoices choices, IAiEngineGateway engine, IAiUsageJournalGateway journal, ITeamSkills skills, IAiOutputsGateway outputs, IGapFillingLog log) =>
-        new AiGapFilling(choices, engine, journal, skills, outputs, log);
+        IAiChoices choices, IAiEngineGateway engine, IAiUsageJournalGateway journal, ITeamSkills skills, IAiOutputsGateway outputs, IGapFillingLog log,
+        StoreWriteBudget? budget = null) =>
+        new AiGapFilling(choices, engine, journal, skills, outputs, log) { Budget = budget ?? StoreWriteBudget.Default };
 }

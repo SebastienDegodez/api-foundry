@@ -86,7 +86,7 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
     public async Task No_private_record_of_payments_team_is_in_any_answer_of_the_catalogue_to_checkout_team()
     {
         var token = TestContext.Current.CancellationToken;
-        HoldThePrivateRecordsOfPaymentsTeam();
+        await HoldThePrivateRecordsOfPaymentsTeam();
         Copy(Simulation("reference/catalogue-without-contract/labelling-team"), Path.Combine(decisions, "labelling-team"));
         Assert.All(Rejection, text => Assert.Contains(text, File.ReadAllText(Directory.GetFiles(Path.Combine(decisions, "labelling-team", "proposed-contracts")).Single()), StringComparison.Ordinal));
         Assert.All(Private, text => Assert.Contains(PrivateTexts(), held => held.Contains(text, StringComparison.Ordinal)));
@@ -195,22 +195,22 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
     /// The team folders of the tests, with a dictionary of payments-team; its memory note, the audit of acme-payments with
     /// its ruleset and a rejection reason in the folder of its decisions, each written by the adapter that keeps it.
     /// </summary>
-    private void HoldThePrivateRecordsOfPaymentsTeam()
+    private async Task HoldThePrivateRecordsOfPaymentsTeam()
     {
         Copy(SharedInfrastructure.Simulation("team-spaces"), teamSpaces);
         File.WriteAllText(
             Path.Combine(teamSpaces, PaymentsTeam.Value, ".foundry", "dictionaries", "montants.yaml"),
             "montantTTC:\n  - montant toutes taxes comprises\ncodeAntiFraudeR12:\n  - règle antifraude R12\n");
-        new FileMemoryJournal(decisions).Record(
-            PaymentsTeam, MemoryEntry.Confirmed(LearnedValue.Named("note", "ne jamais exposer l'IBAN")!, "proposal-1"), "ines");
-        new FileDecisionJournal(decisions).Record(PaymentsTeam, new ProposalItemDecided(
+        await new FileMemoryJournal(decisions).RecordAsync(
+            PaymentsTeam, MemoryEntry.Confirmed(LearnedValue.Named("note", "ne jamais exposer l'IBAN")!, "proposal-1"), "ines", TestContext.Current.CancellationToken);
+        await new FileDecisionJournal(decisions).RecordAsync(PaymentsTeam, new ProposalItemDecided(
             new DecidedItem(new ProposalId("proposal-1"), new ReviewItemKey(new OperationKey("refunds.create"), new ItemName("refund-1"))),
-            new Ruling(new Verdict(VerdictKind.Rejected, new DecisionReason("valeur fictive non représentative")), new DecisionStamp(new Reviewer("ines"), Pass))));
-        var ruleset = new TeamAuditRuleChoices(new TeamSpaceAuditRules(new FileSystemTeamAuditRules(teamSpaces)))
-            .Of(PaymentsTeam).RulesetOf(PaymentsTeam);
+            new Ruling(new Verdict(VerdictKind.Rejected, new DecisionReason("valeur fictive non représentative")), new DecisionStamp(new Reviewer("ines"), Pass))), TestContext.Current.CancellationToken);
+        var ruleset = (await new TeamAuditRuleChoices(new TeamSpaceAuditRules(new FileSystemTeamAuditRules(teamSpaces)))
+            .OfAsync(PaymentsTeam, TestContext.Current.CancellationToken)).RulesetOf(PaymentsTeam);
         var audit = new AuditContractUseCase(new YamlContractOutlines(), ruleset)
             .Audit(new ContractOrigin(SourceKind.Microcks, "acme-payments-2.3.0.yaml"), File.ReadAllText(Contract("acme-payments-2.3.0-audited.yaml")));
-        new FileContractAudits(decisions).Replace(PaymentsTeam, SourceKind.Microcks, null, [new ContractAudited(audit, Pass)]);
+        await new FileContractAudits(decisions).ReplaceAsync(PaymentsTeam, SourceKind.Microcks, null, [new ContractAudited(audit, Pass)], TestContext.Current.CancellationToken);
     }
 
     /// <summary>Every text the space of payments-team holds: its files as written, and the texts of its JSON documents unescaped.</summary>

@@ -22,7 +22,7 @@ public sealed partial class YamlGeneratedDocuments : IGeneratedDocumentWriterGat
         "null", "true", "false", "yes", "no", "on", "off", "y", "n",
     };
 
-    public string Write(DocumentMapping document)
+    private static string Write(DocumentMapping document)
     {
         using var text = new StringWriter(CultureInfo.InvariantCulture) { NewLine = "\n" };
         var emitter = new Emitter(text, new EmitterSettings(2, int.MaxValue, false, 1024, newLine: "\n"));
@@ -96,6 +96,6 @@ public sealed partial class YamlGeneratedDocuments : IGeneratedDocumentWriterGat
     [GeneratedRegex(@"\A[0-9]+\.[0-9]+\.[0-9]+\z", RegexOptions.CultureInvariant)]
     private static partial Regex Version();
 
-    /// <summary>The async twin of <see cref="Write"/>: the same YAML text, serialised in memory.</summary>
+    /// <summary>The YAML text of the document, serialised in memory.</summary>
     public ValueTask<string> WriteAsync(DocumentMapping document, CancellationToken cancellationToken) => ValueTask.FromResult(Write(document));
 }

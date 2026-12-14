@@ -18,8 +18,6 @@ internal sealed class ExampleGenerationSourceReader(IExampleGenerationReads read
     public ValueTask<GenerationSettings> SettingsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         reads.SettingsAsync(teamSpaceId, cancellationToken);
 
-    public RestContract Read(ContractDocument document) => reads.Read(document);
-
     public IDrawSource Draws() => reads.Draws();
 
     public AlgorithmCatalog Catalog() => reads.Catalog();
@@ -35,10 +33,6 @@ internal sealed class ExampleGenerationSourceReader(IExampleGenerationReads read
     public IRepositoryContractsGateway Repositories() => ownership.Repositories();
 
     public IMicrocksContractsGateway Microcks() => ownership.Microcks();
-
-    public ScenarioMappings Mappings(TeamSpaceId teamSpaceId) => scenarios.Mappings(teamSpaceId);
-
-    public IReadOnlyList<Scenario> Read(FeatureDocument feature) => scenarios.Read(feature);
 
     public ValueTask<ScenarioMappings> MappingsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         scenarios.MappingsAsync(teamSpaceId, cancellationToken);

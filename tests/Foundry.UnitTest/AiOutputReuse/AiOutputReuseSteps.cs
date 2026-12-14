@@ -29,7 +29,7 @@ public sealed class AiOutputReuseSteps : ITeamSkillFilesGateway
     private readonly InMemoryAiUsageJournal journal = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
-    private readonly ProposeContractExamplesUseCase generateExamples;
+    private readonly AiGeneration generateExamples;
     private readonly RetrieveProposalUseCase retrieveProposal;
 
     private List<SkillReading> skills = [];
@@ -40,7 +40,7 @@ public sealed class AiOutputReuseSteps : ITeamSkillFilesGateway
 
     public AiOutputReuseSteps()
     {
-        generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
+        generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader)
             .WithAi(aiChoices, engine, journal)
             .WithSkills(this)
             .WithOutputs(new InMemoryAiOutputs())
@@ -49,8 +49,6 @@ public sealed class AiOutputReuseSteps : ITeamSkillFilesGateway
     }
 
     /// <summary>The skills of every team space are the ones the steps said.</summary>
-    IReadOnlyList<SkillReading> ITeamSkillFilesGateway.SkillsOf(TeamSpaceId teamSpaceId) => skills;
-
     ValueTask<IReadOnlyList<SkillReading>> ITeamSkillFilesGateway.SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         ValueTask.FromResult<IReadOnlyList<SkillReading>>(skills);
 
@@ -155,7 +153,7 @@ public sealed class AiOutputReuseSteps : ITeamSkillFilesGateway
     {
         generations++;
         var proposal = "ai-output-reuse-" + generations.ToString(CultureInfo.InvariantCulture);
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(proposal, teamSpace!, ClaimsAiContracts.Document(contract!), [], regeneration), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(proposal, teamSpace!, ClaimsAiContracts.Document(contract!)), regeneration, TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         review = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposal), teamSpace!), TestContext.Current.CancellationToken);
     }
 

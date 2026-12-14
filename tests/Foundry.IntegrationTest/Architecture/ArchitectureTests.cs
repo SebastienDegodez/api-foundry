@@ -86,8 +86,7 @@ public sealed class ArchitectureTests
             UseCaseKnownGaps.FeaturesReachingAnotherFeature));
 
     /// <summary>
-    /// The published shared code uses no feature folder, except a feature's Published namespace. One known gap remains, the
-    /// transition coverage report (ReportTransitionCoverageUseCase), to route through the published API of its feature.
+    /// The published shared code uses no feature folder, except a feature's Published namespace.
     /// </summary>
     [Fact]
     public void Application_shared_uses_no_feature() =>
@@ -138,6 +137,15 @@ public sealed class ArchitectureTests
         Assert.Empty(Rules.CommandHandlersBreakingCqs(Layer.Application, UseCaseKnownGaps.CommandHandlersBreakingCqs));
 
     /// <summary>
+    /// A use case that handles a query holds no writing port, an interface whose members write (<c>UpdateAsync</c>,
+    /// <c>RecordAsync</c>…): a query changes nothing (CQS), the command that writes is sent first and the query reads what it kept. Known gaps, the
+    /// read use cases that hold a gateway whose members also write: to split into a read port and a write port.
+    /// </summary>
+    [Fact]
+    public void Query_handlers_hold_no_writing_port() =>
+        Assert.Empty(Rules.QueryHandlersHoldingAWritingPort(Layer.Application, UseCaseKnownGaps.QueryHandlersHoldingAWritingPort));
+
+    /// <summary>
     /// An application class that is neither a use case, a domain event handler nor a published implementation holds no port
     /// (a gateway or a repository): the decision it makes belongs to the domain, the port is held by the use case that
     /// reaches the outside. Known gaps, to move the decision into the domain feature by feature.
@@ -159,6 +167,7 @@ public sealed class ArchitectureTests
             .. Rules.StaleGaps(gaps => Rules.UseCasesOverTheParameterBound(Layer.Application, 5, gaps), UseCaseKnownGaps.OverTheParameterBound),
             .. Rules.StaleGaps(SharedUsingAFeature, UseCaseKnownGaps.SharedUsingAFeature),
             .. Rules.StaleGaps(gaps => Rules.CommandHandlersBreakingCqs(Layer.Application, gaps), UseCaseKnownGaps.CommandHandlersBreakingCqs),
+            .. Rules.StaleGaps(gaps => Rules.QueryHandlersHoldingAWritingPort(Layer.Application, gaps), UseCaseKnownGaps.QueryHandlersHoldingAWritingPort),
             .. Rules.StaleGaps(gaps => Rules.ClassesHoldingAPort(Layer.Application, "Foundry.Application.", "Foundry.Domain.", gaps),
                 UseCaseKnownGaps.ClassesHoldingAPort),
             .. Rules.StaleGaps(gaps => Rules.DomainServicesReferencingAPort(Layer.Domain, Rules.PortNames, DomainServices, gaps),
@@ -179,12 +188,11 @@ public sealed class ArchitectureTests
         Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application.", "Shared", exemptPublished: true, knownGaps);
 
     /// <summary>
-    /// A bounded context of the domain uses only itself and the shared kernel . Known gap, outside the Test design
-    /// core: TeamContext uses <c>TeamSpace.DictionaryName(s)</c>, a team context type placed in TeamSpace.
+    /// A bounded context of the domain uses only itself and the shared kernel.
     /// </summary>
     [Fact]
     public void Domain_contexts_use_no_other_context_but_the_shared_kernel() =>
-        Assert.Empty(Rules.FeaturesAreIndependent(Layer.Domain, "Foundry.Domain.", "SharedKernel", ("TeamContext", "TeamSpace")));
+        Assert.Empty(Rules.FeaturesAreIndependent(Layer.Domain, "Foundry.Domain.", "SharedKernel"));
 
     [Fact]
     public void Domain_shared_kernel_uses_no_context() =>
@@ -192,9 +200,9 @@ public sealed class ArchitectureTests
 
     /// <summary>
     /// The example generations (<c>ExampleGenerations</c> and <c>ScenarioExampleGenerations</c>, statics over the sources ports) check no right themselves (§11
-    /// Isolation): the <c>Propose*</c> use cases check the API ownership or the repository owner first, so they are the
+    /// Isolation): the <c>Propose*</c> use cases and <c>FillExampleGapsUseCase</c> check the API ownership or the repository owner first, so they are the
     /// only ones to run it, and no adapter or entry point reaches it around them. The one other is
-    /// <c>RunPipelineGenerationUseCase</c> (<c>foundry generate</c>, E1.6): it checks no ownership because it runs on the
+    /// <c>GeneratePipelineExamplesUseCase</c> (<c>foundry generate</c>, E1.6): it checks no ownership because it runs on the
     /// local team folder of the person who runs it. The composition root of the proposals (<c>ProposalServices</c>) builds
     /// the ports for them and runs nothing.
     /// </summary>

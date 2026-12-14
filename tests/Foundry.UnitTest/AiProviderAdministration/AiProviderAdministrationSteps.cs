@@ -34,7 +34,7 @@ public sealed class AiProviderAdministrationSteps
     private readonly InMemoryAiUsageJournal journal = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
-    private readonly ProposeContractExamplesUseCase generateExamples;
+    private readonly AiGeneration generateExamples;
     private readonly ListAiEnginesUseCase listAiEngines;
 
     private RestContract? contract;
@@ -47,7 +47,7 @@ public sealed class AiProviderAdministrationSteps
     public AiProviderAdministrationSteps()
     {
         var settings = new TeamSpaceSettings(new InMemoryTeamFolder(), aiChoices);
-        generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
+        generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader)
             .WithAi(new TeamAiChoices(settings), engine, journal)
             .Build();
         listAiEngines = new ListAiEnginesUseCase(engine, new TeamAiChoices(settings));
@@ -93,7 +93,7 @@ public sealed class AiProviderAdministrationSteps
     public async Task AMemberGenerates(string space)
     {
         teamSpace = new TeamSpaceId(space);
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal, teamSpace, AiContracts.Document(contract!)), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(Proposal, teamSpace, AiContracts.Document(contract!)), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace), TestContext.Current.CancellationToken);
     }
 
@@ -102,8 +102,8 @@ public sealed class AiProviderAdministrationSteps
         engines = await listAiEngines.ListAsync(new TeamSpaceId(space), TestContext.Current.CancellationToken);
 
     [When(@"Nadia consulte l'usage des 30 derniers jours")]
-    public void NadiaReadsTheUsage() =>
-        usage = new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(InMemoryAiUsageJournal.Start.AddDays(-30)));
+    public async Task NadiaReadsTheUsage() =>
+        usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(InMemoryAiUsageJournal.Start.AddDays(-30)), TestContext.Current.CancellationToken);
 
     [Then(@"^« ([^»]+) » est activé pour tous les espaces$")]
     public void TheProviderIsEnabledForEverySpace(string provider) =>

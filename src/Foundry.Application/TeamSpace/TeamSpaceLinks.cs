@@ -17,8 +17,6 @@ public sealed class TeamSpaceLinks(ITeamLinkFilesGateway files) : ITeamSpaceLink
     internal const int MostParameters = 20;
     internal const int LongestText = 300;
 
-    public TeamLinks Links(TeamSpaceId teamSpaceId) => Published(files.Links(teamSpaceId));
-
     public async ValueTask<TeamLinks> LinksAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         Published(await files.LinksAsync(teamSpaceId, cancellationToken));
 

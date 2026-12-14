@@ -15,7 +15,6 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
-using Foundry.Domain.TeamSpace;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
@@ -65,7 +64,7 @@ public sealed class AutomaticMergeSteps
     {
         gate = DeliveryGates.Sources(filter, checks);
         var retrieveAcceptance = new RetrieveAutomaticAcceptanceUseCase(new ConfigurationTexts(configurations));
-        rules = new Rules(teamSpace => Setting(retrieveAcceptance.Handle(new RetrieveAutomaticAcceptanceQuery(teamSpace))));
+        rules = new Rules(async (teamSpace, token) => Setting(await retrieveAcceptance.HandleAsync(new RetrieveAutomaticAcceptanceQuery(teamSpace), token)));
         reads = new TeamRepositoryReads(
             new TeamRepositories(teamSpace => new AllowedRepositories(Repositories(configurations.GetValueOrDefault(teamSpace, "")))),
             new TeamBindings(teamSpace => new BoundRepositories(bindings.Where(binding => binding.TeamSpace == teamSpace)
@@ -77,7 +76,7 @@ public sealed class AutomaticMergeSteps
         cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals, journal, clock, filter, locks);
         withdrawals = new RetrieveWithdrawalUseCase(proposals);
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, journal, clock, gate, rules);
-        submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.Handle, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
+        submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
     }
 
     [Given(@"^l'heure de la fusion est (\d{2}:\d{2})$")]
@@ -375,12 +374,10 @@ public sealed class AutomaticMergeSteps
     }
 
     /// <summary>The team's rule, read again on every question.</summary>
-    private sealed class Rules(Func<TeamSpaceId, AcceptanceSetting> of) : ITeamAcceptanceRules
+    private sealed class Rules(Func<TeamSpaceId, CancellationToken, ValueTask<AcceptanceSetting>> of) : ITeamAcceptanceRules
     {
-        public AcceptanceSetting Of(TeamSpaceId teamSpaceId) => of(teamSpaceId);
-
         public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(of(teamSpaceId));
+            of(teamSpaceId, cancellationToken);
     }
 
     private sealed class TeamRepositories(Func<TeamSpaceId, AllowedRepositories> of) : ITeamRepositoriesGateway
@@ -411,23 +408,16 @@ public sealed class AutomaticMergeSteps
         /// <summary>Cancelled right after the first entry is kept: the stop of a shutdown that comes between two writes.</summary>
         public CancellationTokenSource? StopsAfterTheFirstWrite { get; set; }
 
-        public void Record(TeamSpaceId teamSpaceId, ProposalItemDecided decided)
+        public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             writes++;
             if (writes == Failing)
             {
                 throw new InvalidOperationException("the journal could not be written");
             }
 
-            journal.Record(teamSpaceId, decided);
-        }
-
-        public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => journal.Decisions(teamSpaceId);
-
-        public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            Record(teamSpaceId, decided);
+            await journal.RecordAsync(teamSpaceId, decided, cancellationToken);
             if (StopsAfterTheFirstWrite is { } stop)
             {
                 StopsAfterTheFirstWrite = null;
@@ -436,7 +426,7 @@ public sealed class AutomaticMergeSteps
         }
 
         public ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Decisions(teamSpaceId));
+            journal.DecisionsAsync(teamSpaceId, cancellationToken);
     }
 
     /// <summary>
@@ -480,9 +470,7 @@ public sealed class AutomaticMergeSteps
     private sealed class ConfigurationTexts(Dictionary<TeamSpaceId, string> texts) : ITeamFolderFilesGateway
     {
         public ValueTask<string?> DictionaryTextAsync(TeamSpaceId teamSpaceId, DictionaryName dictionary, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(DictionaryText(teamSpaceId, dictionary));
-
-        public string? DictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary) => null;
+            ValueTask.FromResult<string?>(null);
 
         public ValueTask<string?> ConfigurationTextOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(ConfigurationTextOf(teamSpaceId));
@@ -490,9 +478,7 @@ public sealed class AutomaticMergeSteps
         public string? ConfigurationTextOf(TeamSpaceId teamSpaceId) => texts.GetValueOrDefault(teamSpaceId);
 
         public ValueTask<bool> ConfigurationUnreadableAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ConfigurationUnreadable(teamSpaceId));
-
-        public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
+            ValueTask.FromResult<bool>(false);
 
         public ValueTask<TeamDictionary> ReadDictionaryAsync(DictionaryName dictionary, string text, CancellationToken cancellationToken) =>
             ValueTask.FromResult(ReadDictionary(dictionary, text));
@@ -501,13 +487,9 @@ public sealed class AutomaticMergeSteps
             throw new NotSupportedException("no dictionary is read to merge automatically");
 
         public ValueTask<string?> MemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName file, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(MemoryText(teamSpaceId, file));
-
-        public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+            ValueTask.FromResult<string?>(null);
 
         public ValueTask<ConfiguredSettings> ReadConfigurationAsync(string text, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReadConfiguration(text));
-
-        public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
+            ValueTask.FromResult<ConfiguredSettings>(ConfiguredSettings.Unread());
     }
 }

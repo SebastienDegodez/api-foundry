@@ -2,7 +2,6 @@ using System.Diagnostics;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
-using Foundry.Domain.TeamSpace;
 using Foundry.Infrastructure.TeamContext;
 
 namespace Foundry.UnitTest.TeamContext;
@@ -19,7 +18,7 @@ public sealed class FileSystemTeamDeclarationsTest : IDisposable
     private readonly string directory = Directory.CreateTempSubdirectory("team-spaces").FullName;
 
     [Fact]
-    public void Reads_each_link_with_its_parameters_in_file_order()
+    public async Task Reads_each_link_with_its_parameters_in_file_order()
     {
         Write("links.yaml", """
             links:
@@ -35,7 +34,7 @@ public sealed class FileSystemTeamDeclarationsTest : IDisposable
               - operation: POST /carts
             """);
 
-        var links = Links().Links(Payments);
+        var links = await Links().LinksAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.Equal(3, links.Count);
         Assert.Equal(("POST /orders/{orderId}/payments", "GET /payments/{paymentId}"), (links[0].Operation, links[0].Target));
@@ -47,49 +46,49 @@ public sealed class FileSystemTeamDeclarationsTest : IDisposable
     }
 
     [Fact]
-    public void No_file_a_broken_one_a_too_large_one_or_one_linked_reads_as_no_link()
+    public async Task No_file_a_broken_one_a_too_large_one_or_one_linked_reads_as_no_link()
     {
-        Assert.Empty(Links().Links(Payments));
+        Assert.Empty(await Links().LinksAsync(Payments, TestContext.Current.CancellationToken));
 
         Write("links.yaml", "links: [\n");
-        Assert.Empty(Links().Links(Payments));
+        Assert.Empty(await Links().LinksAsync(Payments, TestContext.Current.CancellationToken));
 
         const string One = "links:\n  - {operation: POST /a, target: GET /b, parameters: {p: e}}\n#";
         Write("links.yaml", One + new string('x', 1_048_576 - One.Length));
-        Assert.Single(Links().Links(Payments));
+        Assert.Single(await Links().LinksAsync(Payments, TestContext.Current.CancellationToken));
         Write("links.yaml", One + new string('x', 1_048_577 - One.Length));
-        Assert.Empty(Links().Links(Payments));
+        Assert.Empty(await Links().LinksAsync(Payments, TestContext.Current.CancellationToken));
 
         var outside = Path.Combine(directory, "links.yaml");
         File.WriteAllText(outside, "links:\n  - operation: POST /a\n    target: GET /b\n    parameters:\n      p: e\n");
         var file = Path.Combine(Dictionaries(), "links.yaml");
         File.Delete(file);
         File.CreateSymbolicLink(file, outside);
-        Assert.Empty(Links().Links(Payments));
+        Assert.Empty(await Links().LinksAsync(Payments, TestContext.Current.CancellationToken));
 
         var inside = Path.Combine(Dictionaries(), "declared.txt");
         File.Copy(outside, inside);
         File.Delete(file);
         File.CreateSymbolicLink(file, inside);
-        Assert.Empty(Links().Links(Payments));
+        Assert.Empty(await Links().LinksAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task A_named_pipe_or_a_folder_reads_as_no_link_at_once()
     {
         Directory.CreateDirectory(Path.Combine(Dictionaries(), "links.yaml"));
-        Assert.Empty(Links().Links(Payments));
+        Assert.Empty(await Links().LinksAsync(Payments, TestContext.Current.CancellationToken));
         Directory.Delete(Path.Combine(Dictionaries(), "links.yaml"));
         Assert.SkipUnless(Mkfifo(Path.Combine(Dictionaries(), "links.yaml")) == 0, "mkfifo is available");
 
-        var links = await Task.Run(() => Links().Links(Payments), TestContext.Current.CancellationToken)
+        var links = await Task.Run(async () => await Links().LinksAsync(Payments, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken)
             .WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
 
         Assert.Empty(links);
     }
 
     [Fact]
-    public void Reads_each_transition_in_file_order()
+    public async Task Reads_each_transition_in_file_order()
     {
         Write("transitions.yaml", """
             transitions:
@@ -104,37 +103,37 @@ public sealed class FileSystemTeamDeclarationsTest : IDisposable
 
         Assert.Equal(
             [new("status", "PENDING", "PAID"), new("status", "", "12"), new("status", "", "")],
-            Transitions().Transitions(Payments));
+            await Transitions().TransitionsAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void No_file_a_broken_one_a_too_large_one_a_linked_one_or_a_folder_reads_as_no_transition()
+    public async Task No_file_a_broken_one_a_too_large_one_a_linked_one_or_a_folder_reads_as_no_transition()
     {
-        Assert.Empty(Transitions().Transitions(Payments));
+        Assert.Empty(await Transitions().TransitionsAsync(Payments, TestContext.Current.CancellationToken));
 
         Write("transitions.yaml", "transitions: [\n");
-        Assert.Empty(Transitions().Transitions(Payments));
+        Assert.Empty(await Transitions().TransitionsAsync(Payments, TestContext.Current.CancellationToken));
 
         const string One = "transitions:\n  - {field: status, from: PENDING, to: PAID}\n#";
         Write("transitions.yaml", One + new string('x', 1_048_576 - One.Length));
-        Assert.Single(Transitions().Transitions(Payments));
+        Assert.Single(await Transitions().TransitionsAsync(Payments, TestContext.Current.CancellationToken));
         Write("transitions.yaml", One + new string('x', 1_048_577 - One.Length));
-        Assert.Empty(Transitions().Transitions(Payments));
+        Assert.Empty(await Transitions().TransitionsAsync(Payments, TestContext.Current.CancellationToken));
 
         var outside = Path.Combine(directory, "transitions.yaml");
         File.WriteAllText(outside, "transitions:\n  - {field: status, from: PENDING, to: PAID}\n");
         var file = Path.Combine(Dictionaries(), "transitions.yaml");
         File.Delete(file);
         File.CreateSymbolicLink(file, outside);
-        Assert.Empty(Transitions().Transitions(Payments));
+        Assert.Empty(await Transitions().TransitionsAsync(Payments, TestContext.Current.CancellationToken));
 
         File.Delete(file);
         Directory.CreateDirectory(file);
-        Assert.Empty(Transitions().Transitions(Payments));
+        Assert.Empty(await Transitions().TransitionsAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void A_folder_whose_real_path_leaves_the_team_space_reads_as_no_transition_nor_link()
+    public async Task A_folder_whose_real_path_leaves_the_team_space_reads_as_no_transition_nor_link()
     {
         var elsewhere = Directory.CreateDirectory(Path.Combine(directory, "elsewhere")).FullName;
         File.WriteAllText(Path.Combine(elsewhere, "transitions.yaml"), "transitions:\n  - {field: status, from: PENDING, to: PAID}\n");
@@ -142,21 +141,21 @@ public sealed class FileSystemTeamDeclarationsTest : IDisposable
         var foundry = Directory.CreateDirectory(Path.Combine(directory, "payments-team", ".foundry")).FullName;
         Directory.CreateSymbolicLink(Path.Combine(foundry, "dictionaries"), elsewhere);
 
-        Assert.Empty(Transitions().Transitions(Payments));
-        Assert.Empty(Links().Links(Payments));
+        Assert.Empty(await Transitions().TransitionsAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Empty(await Links().LinksAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void Each_team_space_reads_its_own_declarations_only()
+    public async Task Each_team_space_reads_its_own_declarations_only()
     {
         Write("transitions.yaml", "transitions:\n  - {field: status, from: PENDING, to: PAID}\n");
 
-        Assert.Single(Transitions().Transitions(Payments));
-        Assert.Empty(Transitions().Transitions(new TeamSpaceId("claims-team")));
+        Assert.Single(await Transitions().TransitionsAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Empty(await Transitions().TransitionsAsync(new TeamSpaceId("claims-team"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void The_links_and_the_transitions_are_no_value_dictionary()
+    public async Task The_links_and_the_transitions_are_no_value_dictionary()
     {
         Write("links.yaml", "links: []\n");
         Write("transitions.yaml", "transitions: []\n");
@@ -164,19 +163,19 @@ public sealed class FileSystemTeamDeclarationsTest : IDisposable
 
         var folder = new FileSystemTeamFolder(directory);
 
-        Assert.Equal([new DictionaryName("cities.csv")], folder.Dictionaries(Payments));
-        Assert.Null(folder.DictionaryText(Payments, new DictionaryName("links.yaml")));
-        Assert.Null(folder.DictionaryText(Payments, new DictionaryName("transitions.yaml")));
+        Assert.Equal([new DictionaryName("cities.csv")], await folder.DictionariesAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Null(await folder.DictionaryTextAsync(Payments, new DictionaryName("links.yaml"), TestContext.Current.CancellationToken));
+        Assert.Null(await folder.DictionaryTextAsync(Payments, new DictionaryName("transitions.yaml"), TestContext.Current.CancellationToken));
     }
 
     [Theory]
     [InlineData("Links")]
     [InlineData("Transitions")]
-    public void A_team_space_is_required(string member)
+    public async Task A_team_space_is_required(string member)
     {
-        Action call = member == "Links" ? () => Links().Links(null!) : () => Transitions().Transitions(null!);
+        Func<Task> call = member == "Links" ? async () => await Links().LinksAsync(null!, TestContext.Current.CancellationToken) : async () => await Transitions().TransitionsAsync(null!, TestContext.Current.CancellationToken);
 
-        Assert.Throws<ArgumentNullException>("teamSpaceId", call);
+        await Assert.ThrowsAsync<ArgumentNullException>("teamSpaceId", call);
     }
 
     [Fact]

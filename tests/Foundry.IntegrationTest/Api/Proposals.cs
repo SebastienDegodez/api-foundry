@@ -32,24 +32,24 @@ internal static class Proposals
         + "      responses:\n        '200': {description: the order}\n        '404': {description: no such order}\n";
 
     /// <summary>A new proposal of payments-team in the host's store; its id.</summary>
-    public static string Seed(IServiceProvider services, string teamSpace = TeamSpace) => Seed(services, Guid.NewGuid().ToString(), teamSpace);
+    public static Task<string> Seed(IServiceProvider services, string teamSpace = TeamSpace) => Seed(services, Guid.NewGuid().ToString(), teamSpace);
 
     /// <summary>The same proposal under this id.</summary>
-    public static string Seed(IServiceProvider services, string proposalId, string teamSpace) => Seed(services, proposalId, teamSpace, null);
+    public static Task<string> Seed(IServiceProvider services, string proposalId, string teamSpace) => Seed(services, proposalId, teamSpace, null);
 
     /// <summary>A new proposal of payments-team designed from <see cref="Contract"/>; its id.</summary>
-    public static string SeedWithContract(IServiceProvider services) =>
+    public static Task<string> SeedWithContract(IServiceProvider services) =>
         Seed(services, Guid.NewGuid().ToString(), TeamSpace, new SourceContract("order-api-1.3.yaml", Contract));
 
     /// <summary>A new proposal of payments-team whose nominal item holds one value from each of these origins, in their order; its id.</summary>
-    public static string SeedWithOrigins(IServiceProvider services, IReadOnlyList<string> origins) =>
+    public static Task<string> SeedWithOrigins(IServiceProvider services, IReadOnlyList<string> origins) =>
         Seed(services, Guid.NewGuid().ToString(), TeamSpace, null,
             [.. origins.Select((origin, rank) => new ValueProvenance("request.parameters.v" + rank, "value " + rank, origin))]);
 
-    private static string Seed(IServiceProvider services, string proposalId, string teamSpace, SourceContract? contract) =>
+    private static Task<string> Seed(IServiceProvider services, string proposalId, string teamSpace, SourceContract? contract) =>
         Seed(services, proposalId, teamSpace, contract, [new ValueProvenance("request.parameters.id", "42", "contract")]);
 
-    private static string Seed(IServiceProvider services, string proposalId, string teamSpace, SourceContract? contract, ValueProvenance[] values)
+    private static async Task<string> Seed(IServiceProvider services, string proposalId, string teamSpace, SourceContract? contract, ValueProvenance[] values)
     {
         var id = new ProposalId(proposalId);
         var content = new ProposedContent(
@@ -57,13 +57,13 @@ internal static class Proposals
             new ProposedFiles([new ProposedFile(ExamplesPath, Examples)]),
             new CoverageReport([]));
         var key = new OperationKey(Operation);
-        services.GetRequiredService<IProposalRepository>().Save(DomainProposal.Submit(id, new TeamSpaceId(teamSpace), new ProposedDelivery(content, contract),
+        await services.GetRequiredService<IProposalRepository>().SaveAsync(DomainProposal.Submit(id, new TeamSpaceId(teamSpace), new ProposedDelivery(content, contract),
             [
                 ReviewItem.Pending(new ReviewItemKey(key, new ItemName(Nominal)),
                     new Provenance("nominal", null, new ItemValues([.. values], []))),
                 ReviewItem.Pending(new ReviewItemKey(key, new ItemName(Declared)), new Provenance("declared-error")),
             ],
-            [], []));
+            [], []), TestContext.Current.CancellationToken);
         return id.Value;
     }
 

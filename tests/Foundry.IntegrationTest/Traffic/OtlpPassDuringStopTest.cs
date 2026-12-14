@@ -123,8 +123,6 @@ public sealed class OtlpPassDuringStopTest
     /// </summary>
     private sealed class CountedPasses(IObservedExchanges inner, PassTrail trail) : IObservedExchanges
     {
-        public IReadOnlyList<ObservedExchange> List(TeamSpaceId teamSpaceId) => inner.List(teamSpaceId);
-
         public ValueTask<IReadOnlyList<ObservedExchange>> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             inner.ListAsync(teamSpaceId, cancellationToken);
 

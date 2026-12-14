@@ -8,8 +8,6 @@ namespace Foundry.Application.Shared.Design;
 /// </summary>
 public interface IContractReaderGateway
 {
-    RestContract Read(ContractDocument document);
-
-    /// <summary>The async twin of <see cref="Read"/>: the same contract, read without blocking.</summary>
+    /// <summary>The contract the document holds.</summary>
     ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken);
 }

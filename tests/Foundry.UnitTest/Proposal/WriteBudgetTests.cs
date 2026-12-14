@@ -47,7 +47,7 @@ public sealed class WriteBudgetTests
     [Fact]
     public async Task AStopAfterTheFirstAcceptanceIsJournaledStillJournalsTheOthersAndSavesAll()
     {
-        Stand stand = Stand.Of(First, Second);
+        Stand stand = await Stand.Of(First, Second);
         using CancellationTokenSource stop = new();
         stand.Journal.StopsAfterTheFirstWrite = stop;
 
@@ -61,7 +61,7 @@ public sealed class WriteBudgetTests
     [Fact]
     public async Task AStopBeforeTheFirstAcceptanceIsJournaledWritesNothing()
     {
-        Stand stand = Stand.Of(First, Second);
+        Stand stand = await Stand.Of(First, Second);
         using CancellationTokenSource stop = new();
         await stop.CancelAsync();
 
@@ -75,7 +75,7 @@ public sealed class WriteBudgetTests
     [Fact]
     public async Task AStopAfterTheCancellationIsJournaledStillSavesTheCancellation()
     {
-        Stand stand = Stand.Of(First, Second);
+        Stand stand = await Stand.Of(First, Second);
         await stand.Accept().HandleAsync(new AcceptAutomaticallyCommand(Submitted, Payments), TestContext.Current.CancellationToken);
         using CancellationTokenSource stop = new();
         stand.Journal.StopsAfterTheFirstWrite = stop;
@@ -90,7 +90,7 @@ public sealed class WriteBudgetTests
     [Fact]
     public async Task AStopBeforeTheCancellationIsJournaledWritesNothing()
     {
-        Stand stand = Stand.Of(First, Second);
+        Stand stand = await Stand.Of(First, Second);
         await stand.Accept().HandleAsync(new AcceptAutomaticallyCommand(Submitted, Payments), TestContext.Current.CancellationToken);
         int journaled = stand.Kept.Decisions(Payments).Count;
         using CancellationTokenSource stop = new();
@@ -136,7 +136,7 @@ public sealed class WriteBudgetTests
     [Fact]
     public async Task TheCommitOfTheAcceptancesHasABudgetOfItsOwnWhenTheJournalSpentTheirs()
     {
-        Stand stand = Stand.Of(First, Second);
+        Stand stand = await Stand.Of(First, Second);
         stand.Journal.WaitsForTheBudgetOnWrite = 2;
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stand.Accept(TimeSpan.FromMilliseconds(50))
@@ -148,7 +148,7 @@ public sealed class WriteBudgetTests
     [Fact]
     public async Task AFailingCommitNeverHidesTheFailureOfTheJournal()
     {
-        Stand stand = Stand.Of(First, Second);
+        Stand stand = await Stand.Of(First, Second);
         stand.Journal.FailsOnWrite = 2;
         stand.Commits.FailsOnce(Submitted.Value);
 
@@ -175,7 +175,7 @@ public sealed class WriteBudgetTests
 
         public static async Task<Stand> ApprovedAsync()
         {
-            Stand stand = Of(First, Second);
+            Stand stand = await Of(First, Second);
             await stand.Accept().HandleAsync(new AcceptAutomaticallyCommand(Submitted, Payments), TestContext.Current.CancellationToken);
             await new ApproveProposalUseCase(stand.Proposals, stand.Proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()))
                 .HandleAsync(new ApproveProposalCommand(Submitted, Payments), TestContext.Current.CancellationToken);
@@ -191,15 +191,15 @@ public sealed class WriteBudgetTests
 
         public List<string> Order { get; }
 
-        public static Stand Of(params ReviewItemKey[] items)
+        public static async Task<Stand> Of(params ReviewItemKey[] items)
         {
             InMemoryDecisionJournal kept = new();
             InMemoryProposalRepository proposals = new();
-            new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Submitted.Value, Payments, "Order API", "1.3", "order-api-1.3",
+            await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Submitted.Value, Payments, "Order API", "1.3", "order-api-1.3",
                 [new SubmittedFile("examples/order-api-1.3.examples.yaml",
                     string.Join("\n", items.Select(item => LineRejectionFilter.Line(item))))],
                 [.. items.Select(item => new ReviewItemDraft(Operation, item.ItemName.Value, "nominal", null,
-                    [.. Enumerable.Range(0, 4).Select(index => new ValueDraft("response.body.v" + index, "\"v" + index + "\"", "contract"))], []))]));
+                    [.. Enumerable.Range(0, 4).Select(index => new ValueDraft("response.body.v" + index, "\"v" + index + "\"", "contract"))], []))]), TestContext.Current.CancellationToken);
             return new Stand(new RecordingJournal(kept), kept, proposals, []);
         }
 
@@ -213,10 +213,8 @@ public sealed class WriteBudgetTests
 
     private sealed class Allowing : ITeamAcceptanceRules
     {
-        public AcceptanceSetting Of(TeamSpaceId teamSpaceId) => new(true, new ReviewThreshold(0.9m, true));
-
         public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Of(teamSpaceId));
+            ValueTask.FromResult<AcceptanceSetting>(new(true, new ReviewThreshold(0.9m, true)));
     }
 
     /// <summary>The journal, which refuses a write once the token is cancelled and cancels a stop after its first write.</summary>
@@ -231,10 +229,6 @@ public sealed class WriteBudgetTests
 
         /// <summary>The number of the write that fails, 0 for none.</summary>
         public int FailsOnWrite { get; set; }
-
-        public void Record(TeamSpaceId teamSpaceId, ProposalItemDecided decided) => kept.Record(teamSpaceId, decided);
-
-        public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => kept.Decisions(teamSpaceId);
 
         public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
         {
@@ -268,12 +262,6 @@ public sealed class WriteBudgetTests
 
         /// <summary>The next commit of that proposal fails, after it is told; the ones that follow succeed.</summary>
         public void FailsOnce(string identifier) => failing.Add(identifier);
-
-        public void Commit(Foundry.Domain.Proposal.Proposal proposal)
-        {
-            order.Add(Identifier(proposal));
-            proposals.Commit(proposal);
-        }
 
         public ValueTask CommitAsync(Foundry.Domain.Proposal.Proposal proposal, CancellationToken cancellationToken)
         {

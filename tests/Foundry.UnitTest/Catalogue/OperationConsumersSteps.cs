@@ -18,7 +18,6 @@ using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
@@ -82,7 +81,7 @@ public sealed partial class OperationConsumersSteps
                 new ProposedVersionSourcesReader(
                     sources,
                     new ContractGovernanceVersions(new ContractIdentities(shapes)),
-                    new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
+                    new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
                     new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 sources),
             sources,
@@ -95,7 +94,7 @@ public sealed partial class OperationConsumersSteps
     /// flow of the service that serves it in recette bound to it (E2.4).
     /// </summary>
     [Given(@"^le contrat d'(\S+) v(\S+), de (\S+), servi en recette par le service (\S+)$")]
-    public void TheContractServedInRecette(string name, string version, string owner, string service)
+    public async Task TheContractServedInRecette(string name, string version, string owner, string service)
     {
         api = ApiIdentity.Of(name, version);
         team = new TeamSpaceId(owner);
@@ -108,7 +107,7 @@ public sealed partial class OperationConsumersSteps
         sources.Hold(api, new ContractDocument(file, text));
         contract = new ContractOperationsDescriptions(new YamlContractDescriptions()).Operations(text);
         foundry.ImportApi(
-            api, new OpenApiContractReader().Read(new ContractDocument(file, text)), team,
+            api, await new OpenApiContractReader().ReadAsync(new ContractDocument(file, text), TestContext.Current.CancellationToken), team,
             new RepositoryName(Forge.GitHub, repository), new RepositoryScope(Forge.GitHub, repository));
         foundry.BindFlow(api, service);
     }
@@ -250,11 +249,11 @@ public sealed partial class OperationConsumersSteps
     /// numbers only (NFR-02). The persisted document itself is proved by the tests of its file and SQLite adapters.
     /// </summary>
     [Then(@"^ni (\S+), ni (\S+), ni « ([^»]+) » n'apparaissent dans ce que le portail envoie à Inès, ni dans les comptes gardés$")]
-    public void NoValueNorPrivateContextIsShownOrKept(string amount, string iban, string dictionary)
+    public async Task NoValueNorPrivateContextIsShownOrKept(string amount, string iban, string dictionary)
     {
         Assert.Equal([amount, iban, dictionary], [.. carried, .. privateTexts]);
         // The counts as the team space reads them, and as Test design gives them to the catalogue.
-        var published = new OperationTrafficOfDesign(foundry.Volume).CountSince(At("2026-12-01", "08:00"));
+        var published = await new OperationTrafficOfDesign(foundry.Volume).CountSinceAsync(At("2026-12-01", "08:00"), TestContext.Current.CancellationToken);
         Assert.NotEmpty(published);
         var kept = new List<string> { JsonSerializer.Serialize(foundry.Read(Team())), JsonSerializer.Serialize(published) };
         var sent = Texts(JsonSerializer.SerializeToNode(Page()));

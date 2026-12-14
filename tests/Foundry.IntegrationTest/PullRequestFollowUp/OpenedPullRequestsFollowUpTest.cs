@@ -32,7 +32,7 @@ public sealed class OpenedPullRequestsFollowUpTest : IDisposable
         return followUp;
     }
 
-    private OpenedPullRequestsFollowUp FollowUp(TimeSpan interval) => new(() =>
+    private OpenedPullRequestsFollowUp FollowUp(TimeSpan interval) => new(_ =>
     {
         Interlocked.Increment(ref count);
         try
@@ -43,6 +43,8 @@ public sealed class OpenedPullRequestsFollowUpTest : IDisposable
         {
             rounds.Release();
         }
+
+        return Task.CompletedTask;
     }, interval, time, logger);
 
     [Fact]

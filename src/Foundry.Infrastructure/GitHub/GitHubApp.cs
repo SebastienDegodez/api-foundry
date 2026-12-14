@@ -28,17 +28,10 @@ internal sealed class GitHubApp(GitHubApi api, GitHubAppKey key, TimeProvider cl
     /// The App's installation on this repository; none when the App is not installed on it (GitHub answers 404).
     /// <see cref="GitHubUnreachableException"/> when GitHub answers anything else than a success.
     /// </summary>
-    public Installation? InstallationOn(RepositoryName repository) => InstallationOf(api.Get(InstallationPath(repository), AppToken()));
-
-    /// <summary>The asynchronous form of <see cref="InstallationOn"/>: the same installation, read without blocking.</summary>
     public async Task<Installation?> InstallationOnAsync(RepositoryName repository, CancellationToken cancellation) =>
         InstallationOf(await api.GetAsync(InstallationPath(repository), AppToken(), cancellation).ConfigureAwait(false));
 
     /// <summary>A token of this installation, limited to this repository and to these permissions.</summary>
-    public InstallationToken TokenFor(Installation installation, RepositoryName repository, IReadOnlyList<KeyValuePair<string, string>> permissions) =>
-        TokenOf(api.Post(TokenPath(installation), AppToken(), TokenRequest(repository, permissions)));
-
-    /// <summary>The asynchronous form of <see cref="TokenFor"/>: the same token, requested without blocking.</summary>
     public async Task<InstallationToken> TokenForAsync(
         Installation installation,
         RepositoryName repository,

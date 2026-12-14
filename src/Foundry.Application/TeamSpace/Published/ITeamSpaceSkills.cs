@@ -9,9 +9,6 @@ namespace Foundry.Application.TeamSpace.Published;
 /// </summary>
 public interface ITeamSpaceSkills
 {
-    /// <summary>The skills and agents of the team space and the refused files, from one read of the skill files (E4.1).</summary>
-    PublishedSkills SkillsOf(TeamSpaceId teamSpaceId);
-
-    /// <summary>Async twin of <see cref="SkillsOf"/>.</summary>
+    /// <summary>Read without blocking.</summary>
     ValueTask<PublishedSkills> SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

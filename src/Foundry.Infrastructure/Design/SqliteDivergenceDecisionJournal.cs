@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Dapper;
 using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -58,13 +57,6 @@ public sealed class SqliteDivergenceDecisionJournal : IDivergenceDecisionJournal
         return true;
     }
 
-    public IReadOnlyList<DivergenceDecided> Decisions(TeamSpaceId teamSpaceId, int limit)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        using var connection = database.Open();
-        return Decided(connection.Query<DivergenceRow>(DecisionsQuery, new { team = teamSpaceId.Value }), limit);
-    }
-
     public async ValueTask<IReadOnlyList<DivergenceDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, int limit, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -72,7 +64,7 @@ public sealed class SqliteDivergenceDecisionJournal : IDivergenceDecisionJournal
         return Decided(await SqliteStateDatabase.RowsAsync(connection, null, DecisionsQuery, RowOf, cancellationToken, ("@team", teamSpaceId.Value)), limit);
     }
 
-    /// <summary>The parameters of the insert of one decision: the same for the synchronous and the asynchronous appends.</summary>
+    /// <summary>The parameters of the insert of one decision.</summary>
     private static (string Name, object Value)[] Parameters(TeamSpaceId teamSpaceId, DivergenceLine line) =>
     [
         ("@team", teamSpaceId.Value), ("@api", line.Api!), ("@version", line.Version!), ("@operation", line.Operation!), ("@part", line.Part!),

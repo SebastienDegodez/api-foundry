@@ -11,6 +11,6 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class ImportedContractTextsOfDesign(IMicrocksContractsGateway microcks) : IDesignImportedContractTexts
 {
-    public PublishedImportedContractText? TextOf(ApiIdentity api) =>
-        microcks.ContractOf(api) is { } contract ? new PublishedImportedContractText(contract.Name, contract.Content) : null;
+    public async ValueTask<PublishedImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        await microcks.ContractOfAsync(api, cancellationToken) is { } contract ? new PublishedImportedContractText(contract.Name, contract.Content) : null;
 }

@@ -4,7 +4,6 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
-using Foundry.Domain.TeamSpace;
 
 namespace Foundry.UnitTest.PathPatternDecisions;
 
@@ -22,7 +21,7 @@ internal sealed class InMemoryPathDecisions : TimeProvider, IPathDecisionJournal
     }
 
     public ValueTask<IReadOnlyList<PathPatternDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Decisions(teamSpaceId));
+        ValueTask.FromResult<IReadOnlyList<PathPatternDecided>>([.. journal.GetValueOrDefault(teamSpaceId) ?? []]);
     public ValueTask<global::Foundry.Domain.SharedKernel.DisabledAlgorithms> DisabledAlgorithmsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         ValueTask.FromResult(global::Foundry.Domain.SharedKernel.DisabledAlgorithms.None());
 
@@ -36,8 +35,6 @@ internal sealed class InMemoryPathDecisions : TimeProvider, IPathDecisionJournal
     public void AddDictionary(TeamSpaceId teamSpaceId, TeamDictionary dictionary) => Of(dictionaries, teamSpaceId).Add(dictionary);
 
     public void Record(TeamSpaceId teamSpaceId, PathPatternDecided decided) => Of(journal, teamSpaceId).Add(decided);
-
-    public IReadOnlyList<PathPatternDecided> Decisions(TeamSpaceId teamSpaceId) => [.. journal.GetValueOrDefault(teamSpaceId) ?? []];
 
     public override DateTimeOffset GetUtcNow() => now = now.AddMinutes(1);
 

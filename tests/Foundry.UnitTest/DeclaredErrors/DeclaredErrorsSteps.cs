@@ -56,7 +56,6 @@ public sealed class DeclaredErrorsSteps
             new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), new NoTeamAiChoices())),
             contractReader,
             writer,
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
@@ -69,7 +68,7 @@ public sealed class DeclaredErrorsSteps
 
     [When(@"Claire génère les exemples")]
     public async Task ClaireGeneratesTheExamples() =>
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal.Value, TeamSpace, contract!), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(Proposal.Value, TeamSpace, contract!), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
 
     [Then(@"^un exemple de « ([^»]+) » reproduit la réponse « non trouvée » avec une valeur absente du contrat$")]
     public void AnExampleReproducesTheNotFoundResponse(string operation)

@@ -32,12 +32,6 @@ internal sealed class AzureDevOpsApi
         this.token = token;
     }
 
-    public AzureDevOpsAnswer Get(string path) => Send(HttpMethod.Get, path, null);
-
-    public AzureDevOpsAnswer Post(string path, JsonNode body) => Send(HttpMethod.Post, path, body);
-
-    public AzureDevOpsAnswer Patch(string path, JsonNode body) => Send(HttpMethod.Patch, path, body);
-
     public Task<AzureDevOpsAnswer> GetAsync(string path, CancellationToken cancellation) =>
         SendAsync(HttpMethod.Get, path, null, cancellation);
 
@@ -46,20 +40,6 @@ internal sealed class AzureDevOpsApi
 
     public Task<AzureDevOpsAnswer> PatchAsync(string path, JsonNode body, CancellationToken cancellation) =>
         SendAsync(HttpMethod.Patch, path, body, cancellation);
-
-    private AzureDevOpsAnswer Send(HttpMethod method, string path, JsonNode? body)
-    {
-        using var request = Request(method, path, body);
-        try
-        {
-            var (status, text) = http.Send(request);
-            return new AzureDevOpsAnswer(status, Body(text));
-        }
-        catch (Exception unreachable) when (ForgeHttp.Unanswered(unreachable))
-        {
-            throw new AzureDevOpsUnreachableException(unreachable);
-        }
-    }
 
     private async Task<AzureDevOpsAnswer> SendAsync(HttpMethod method, string path, JsonNode? body, CancellationToken cancellation)
     {

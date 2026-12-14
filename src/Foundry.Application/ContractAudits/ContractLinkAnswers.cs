@@ -13,7 +13,13 @@ namespace Foundry.Application.ContractAudits;
 /// </summary>
 public sealed class ContractLinkAnswers(IContractEditor editor) : IContractLinks
 {
-    public ContractLinksProposal Propose(ProposeContractLinksQuery query)
+    public ValueTask<ContractLinksProposal> ProposeAsync(ProposeContractLinksQuery query, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult(Proposed(query));
+    }
+
+    private ContractLinksProposal Proposed(ProposeContractLinksQuery query)
     {
         var additions = query.Links.Select(Addition).Cast<IContractEdit>().ToList();
         try

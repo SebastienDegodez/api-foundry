@@ -12,10 +12,16 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class MergedExampleList(IDeliveredExamplesJournalGateway journal) : IMergedExamples
 {
-    public IReadOnlyList<MergedExampleFact> Merged() =>
-    [
-        .. MergedExample.LastOfEach(journal.TeamSpaces().SelectMany(team => journal.Journal(team).Merged())).Select(ViewOf),
-    ];
+    public async ValueTask<IReadOnlyList<MergedExampleFact>> MergedAsync(CancellationToken cancellationToken)
+    {
+        var merged = new List<MergedExample>();
+        foreach (var team in await journal.TeamSpacesAsync(cancellationToken))
+        {
+            merged.AddRange((await journal.JournalAsync(team, cancellationToken)).Merged());
+        }
+
+        return [.. MergedExample.LastOfEach(merged).Select(ViewOf)];
+    }
 
     private static MergedExampleFact ViewOf(MergedExample merged)
     {

@@ -10,12 +10,10 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 public sealed class ProposalMergedExamples(IMergedExamples merged) : IMergedExamplesGateway
 {
-    /// <summary>Pure: the published query is read in memory, nothing is awaited.</summary>
-    public ValueTask<IReadOnlyList<MergedApiExample>> MergedAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<MergedApiExample>>(
-        [
-            .. merged.Merged().Select(example => new MergedApiExample(
-                example.Api, example.Operation, example.Example, example.Technique, example.Status, example.Origins,
-                example.ReviewedBy, example.ReviewedAt, example.MergedAt)),
-        ]);
+    public async ValueTask<IReadOnlyList<MergedApiExample>> MergedAsync(CancellationToken cancellationToken) =>
+    [
+        .. (await merged.MergedAsync(cancellationToken)).Select(example => new MergedApiExample(
+            example.Api, example.Operation, example.Example, example.Technique, example.Status, example.Origins,
+            example.ReviewedBy, example.ReviewedAt, example.MergedAt)),
+    ];
 }

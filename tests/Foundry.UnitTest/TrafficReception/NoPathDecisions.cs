@@ -12,9 +12,7 @@ internal sealed class NoPathDecisions : IPathDecisionJournalGateway
         throw new NotSupportedException("the traffic reception scenarios take no path decision");
 
     public ValueTask<IReadOnlyList<PathPatternDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Decisions(teamSpaceId));
+        ValueTask.FromResult<IReadOnlyList<PathPatternDecided>>([]);
     private void Record(TeamSpaceId teamSpaceId, PathPatternDecided decided) =>
         throw new NotSupportedException("the traffic reception scenarios take no path decision");
-
-    public IReadOnlyList<PathPatternDecided> Decisions(TeamSpaceId teamSpaceId) => [];
 }

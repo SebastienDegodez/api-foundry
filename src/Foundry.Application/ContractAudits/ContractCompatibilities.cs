@@ -1,5 +1,4 @@
 using Foundry.Application.ContractAudits.Published;
-using Foundry.Application.Shared.Contract;
 
 namespace Foundry.Application.ContractAudits;
 
@@ -11,6 +10,9 @@ namespace Foundry.Application.ContractAudits;
 /// </summary>
 public sealed class ContractCompatibilities(IContractShapes shapes) : IContractCompatibilities
 {
-    public ContractCompatibilityViewModel Classify(string current, string proposed) =>
-        ContractCompatibilityViews.Classify(shapes, current, proposed);
+    public ValueTask<ContractCompatibilityViewModel> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult(ContractCompatibilityViews.Classify(shapes, current, proposed));
+    }
 }
