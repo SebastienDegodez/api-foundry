@@ -62,7 +62,7 @@ Trigger: a member of the team space cancels the automatic acceptance of one item
 | Trigger | Command | `CancelAutomaticAcceptance` | `ProposalId`, `TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer`, `Withdrawal: ProposalId` (given by the entry point) |
 | State change | Domain Event | `ProposalItemDecided` | `Decision` = `AcceptanceCancelled`, `Reviewer` = the person, `Reason` = the withdrawal proposal once approved, empty before |
 | State change | Domain Event | `ProposalSubmitted` | the withdrawal proposal, only when the proposal was approved |
-| Outcome | Read Model | `CancelledAcceptance` | `Withdrawal: ProposalId?` |
+| Outcome | Query | `RetrieveWithdrawal`, read back by the entry point after the command | `Withdrawal: ProposalId?` (nothing when no withdrawal was committed) |
 
 Rules:
 

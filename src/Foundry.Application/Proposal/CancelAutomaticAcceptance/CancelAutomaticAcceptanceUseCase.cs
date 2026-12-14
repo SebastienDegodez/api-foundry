@@ -9,7 +9,8 @@ namespace Foundry.Application.Proposal;
 /// lock; then the withdrawal proposal, when the proposal was already approved, and the proposal are committed, under the
 /// lock the automatic merge of the same proposal takes too, so neither interleaves with the other. An item already
 /// withdrawn is refused with <see cref="AutomaticAcceptanceNotFoundException"/>, so one acceptance is never withdrawn
-/// twice. Nothing is written to any repository: a person delivers the withdrawal.
+/// twice. Nothing is written to any repository: a person delivers the withdrawal. The entry point reads the withdrawal
+/// back with <see cref="RetrieveWithdrawalUseCase"/>.
 /// </summary>
 public sealed class CancelAutomaticAcceptanceUseCase
 {
@@ -41,13 +42,13 @@ public sealed class CancelAutomaticAcceptanceUseCase
         this.filter = filter;
     }
 
-    /// <summary>Cancels the automatic acceptance; returns the withdrawal proposal, when the proposal was already approved.</summary>
-    public ProposalId? Handle(CancelAutomaticAcceptanceCommand command)
+    /// <summary>Cancels the automatic acceptance; commits the withdrawal proposal under the given identifier, when the proposal was already approved.</summary>
+    public void Handle(CancelAutomaticAcceptanceCommand command)
     {
-        return locks.Under(command.ProposalId, command.TeamSpaceId, () => Cancel(command));
+        locks.Run(command.ProposalId, command.TeamSpaceId, () => Cancel(command));
     }
 
-    private ProposalId? Cancel(CancelAutomaticAcceptanceCommand command)
+    private void Cancel(CancelAutomaticAcceptanceCommand command)
     {
         var proposal = proposals.Find(command.ProposalId, command.TeamSpaceId)
             ?? throw new ProposalNotFoundException(command.ProposalId);
@@ -60,6 +61,5 @@ public sealed class CancelAutomaticAcceptanceUseCase
         }
 
         unitOfWork.Commit(proposal);
-        return cancelled.Withdrawal is null ? null : command.WithdrawalId;
     }
 }

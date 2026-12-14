@@ -338,10 +338,12 @@ graph TD
   F1 -.requires.-> E2
   K["[ ] {K} A command receives its identifier and returns nothing; the entry point reads the result by a query<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/Proposal/OpenPullRequest/OpenPullRequestUseCase.cs:65: returns OpenedPullRequest"]
   K1["[x] {K1} Design: ConfirmPathPattern, CorrectPathPattern, DecideDivergence, GenerateArazzoExamples return nothing. test: harness + Api tests<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/Design/ConfirmPathPattern/ConfirmPathPatternUseCase.cs:19: returns PathPatternListViewModel"]
-  K2["[ ] {K2} Proposal: OpenPullRequest, OpenContractCorrectionPullRequest, OpenContractUpdatePullRequest, OpenTeamFolderPullRequest record the forge reference on the aggregate; Accept and RejectProposedContract, CancelAutomaticAcceptance return nothing. test: harness + Api tests<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/Proposal/OpenPullRequest/OpenPullRequestUseCase.cs:65: returns OpenedPullRequest"]
+  K2["[ ] {K2} Proposal: OpenPullRequest, OpenContractCorrectionPullRequest, OpenContractUpdatePullRequest, OpenTeamFolderPullRequest record the forge reference on the aggregate and return nothing; waiting for an owner decision on persisting the forge reference. test: harness + Api tests<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/Proposal/OpenPullRequest/OpenPullRequestUseCase.cs:65: returns OpenedPullRequest"]
+  K2a["[x] {K2a} Proposal: AcceptProposedContract, RejectProposedContract and CancelAutomaticAcceptance return nothing; the entry point reads the result back with RetrieveProposedContract, or RetrieveWithdrawal for the withdrawal. test: harness + Api tests<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/Proposal/AcceptProposedContract/AcceptProposedContractUseCase.cs:14: returns ProposedContractViewModel"]
   K3["[x] {K3} Team context: SetUpTeamSpace returns nothing. test: harness + Api tests; SetUpTeamSpaceCommand keeps TeamSpaceId as its only identifier, so the use case stays in the CQS gaps until K decides whether the team space counts as the setup's identifier<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/FirstLaunch/SetUpTeamSpace/SetUpTeamSpaceUseCase.cs:15: returns SetupOverviewViewModel"]
   K --> K1
   K --> K2
+  K --> K2a
   K --> K3
   K -.requires.-> T6
   K1 -.requires.-> R4a
@@ -371,7 +373,7 @@ graph TD
   S5 -.requires.-> C4b
   S6 -.requires.-> C5
   S6 -.requires.-> E2
-  class T,T1,T2,T3,T4,T5,T6,T7,C1,C2a,C2a1,C2b,C2c,C2d,C3a,C3b,C3c,C3d,C4a,C4b,C4c,C5,R,R1a,R1b,R2a,R2b,R3a,R3b,R3c,R4a,R4b,R4c,R5a,R5b,R5c,R6,R7a,R7b,R7c,E,E2,E3,K,K1,K2,K3,M,M1,X,X1,X2 observed
+  class T,T1,T2,T3,T4,T5,T6,T7,C1,C2a,C2a1,C2b,C2c,C2d,C3a,C3b,C3c,C3d,C4a,C4b,C4c,C5,R,R1a,R1b,R2a,R2b,R3a,R3b,R3c,R4a,R4b,R4c,R5a,R5b,R5c,R6,R7a,R7b,R7c,E,E2,E3,K,K1,K2,K2a,K3,M,M1,X,X1,X2 observed
   class A1,M2,R3a0,U7a,U7b,U7c,U7d,U7e,U8a,U8b obsolete
   Y["[ ] {Y} Async: I/O is async end to end with the CancellationToken of the entry point; the Domain stays synchronous and pure; not a prerequisite of the other waves; a port created by another leaf is born async with a CancellationToken last<br/>discovered: 28e0438<br/>error: src/Foundry.Application and src/Foundry.Domain: 135 port interfaces, none returns a Task; 110 adapters, 152 use cases, 99 Api endpoints synchronous; no Ctrl+C token in src/Foundry.Cli/Program.cs:9"]
   YT1["[x] {YT1} Tests only: no blocking wait in src, read in the IL through Mono.Cecil (calls to Task.Wait, Task of T get_Result, TaskAwaiter GetResult), so a property named Result is not a false positive; known gaps the four files below; counter-example fixture that calls GetAwaiter().GetResult(). test: harness<br/>discovered: 28e0438<br/>error: src/Foundry.Infrastructure/Proposal/FileProposalStore.cs:351, TeamContext/DeclarationFiles.cs:41-42, Ai/CopilotCliEngine.cs:123, Ai/OpenAiCompatibleEngine.cs:121 and 257: GetAwaiter().GetResult()"]

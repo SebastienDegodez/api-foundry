@@ -171,6 +171,7 @@ public static class ProposalServices
             provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<ListProposedContractsUseCase>();
         services.TryAddSingleton<RetrieveProposedContractUseCase>();
+        services.TryAddSingleton<RetrieveWithdrawalUseCase>();
         services.TryAddSingleton<AcceptProposedContractUseCase>();
         services.TryAddSingleton<RejectProposedContractUseCase>();
         services.TryAddSingleton<RetrieveSourceContractUseCase>();

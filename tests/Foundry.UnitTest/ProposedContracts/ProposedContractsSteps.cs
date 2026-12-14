@@ -123,14 +123,14 @@ public sealed class ProposedContractsSteps
     public void InesAccepts(string date, string time)
     {
         clock.Set(At(date, time));
-        foundry.Accept.Handle(new AcceptProposedContractCommand(team, ProposedId(flow!), Ines));
+        foundry.Accept.Handle(new AcceptProposedContractCommand(team, new ProposedContractId(ProposedId(flow!)), Ines));
     }
 
     [When(@"^Inès le rejette le " + Date + " à " + Time + "$")]
     public void InesRejects(string date, string time)
     {
         clock.Set(At(date, time));
-        foundry.Reject.Handle(new RejectProposedContractCommand(team, ProposedId(flow!), Ines, DecisionReason.None()));
+        foundry.Reject.Handle(new RejectProposedContractCommand(team, new ProposedContractId(ProposedId(flow!)), Ines, DecisionReason.None()));
     }
 
     [Then(@"^le contrat proposé de ([a-z-]+) est listé avec ses (\d+) opérations et « ([^»]+) »$")]

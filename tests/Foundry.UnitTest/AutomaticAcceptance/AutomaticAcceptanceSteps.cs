@@ -39,6 +39,7 @@ public sealed class AutomaticAcceptanceSteps
     private readonly Journal failing;
     private readonly SubmitProposalUseCase submitProposal;
     private readonly CancelAutomaticAcceptanceUseCase cancel;
+    private readonly RetrieveWithdrawalUseCase withdrawals;
     private readonly Dictionary<string, Example> proposed = [];
     private readonly List<string> extraLines = [];
 
@@ -58,6 +59,7 @@ public sealed class AutomaticAcceptanceSteps
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, failing, clock, gate, rules);
         submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.Handle, ISubmissionLog.Silent);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals, journal, clock, filter);
+        withdrawals = new RetrieveWithdrawalUseCase(proposals);
     }
 
     [Given(@"^il est (\d{2}:\d{2})$")]
@@ -130,8 +132,9 @@ public sealed class AutomaticAcceptanceSteps
         try
         {
             cancellations++;
-            withdrawal = cancel.Handle(new CancelAutomaticAcceptanceCommand(proposal!, team!, Key(example), new Reviewer("Karim"),
-                new ProposalId("withdrawal-" + cancellations)));
+            var withdrawalId = new ProposalId("withdrawal-" + cancellations);
+            cancel.Handle(new CancelAutomaticAcceptanceCommand(proposal!, team!, Key(example), new Reviewer("Karim"), withdrawalId));
+            withdrawal = withdrawals.Handle(new RetrieveWithdrawalQuery(team!, withdrawalId));
         }
         catch (AutomaticAcceptanceNotFoundException refused)
         {

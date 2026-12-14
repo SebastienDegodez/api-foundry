@@ -50,6 +50,7 @@ public sealed class AutomaticMergeSteps
     private readonly FlakyJournal mergeJournal;
     private readonly MergeAutomaticallyUseCase mergeAutomatically;
     private readonly CancelAutomaticAcceptanceUseCase cancel;
+    private readonly RetrieveWithdrawalUseCase withdrawals;
     private readonly ConcurrentQueue<string> happenings = new();
     private readonly RetryLog retryLog = new();
     private readonly SubmitProposalUseCase submitProposal;
@@ -73,6 +74,7 @@ public sealed class AutomaticMergeSteps
         mergeAutomatically = new MergeAutomaticallyUseCase(proposals, merges, new MergeEligibility(rules, gate, reads, owners),
             forge, mergeJournal, clock, locks, retryLog);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals, journal, clock, filter, locks);
+        withdrawals = new RetrieveWithdrawalUseCase(proposals);
         submitProposal = new SubmitProposalUseCase(proposals,
             new AcceptAutomaticallyUseCase(proposals, proposals, journal, clock, gate, rules).Handle, ISubmissionLog.Silent);
     }
@@ -232,9 +234,12 @@ public sealed class AutomaticMergeSteps
         checks.Finds(DeliveryCheck.ApiExamplesValid, new CheckFinding(FindingReason.SchemaViolation, File, "unknown property comment"));
 
     [When(@"^Karim annule l'acceptation fusionnée de « ([^»]+) »$")]
-    public void KarimCancels(string example) =>
-        withdrawal = cancel.Handle(new CancelAutomaticAcceptanceCommand(Proposal, team!, Key(example), new Reviewer("Karim"),
-            new ProposalId("withdrawal-1")));
+    public void KarimCancels(string example)
+    {
+        var withdrawalId = new ProposalId("withdrawal-1");
+        cancel.Handle(new CancelAutomaticAcceptanceCommand(Proposal, team!, Key(example), new Reviewer("Karim"), withdrawalId));
+        withdrawal = withdrawals.Handle(new RetrieveWithdrawalQuery(team!, withdrawalId));
+    }
 
     /// <summary>What the operator log said was left to the next retry: for the paths no scenario reads (MergeAutomaticallyTests).</summary>
     internal IReadOnlyList<string> LeftToTheNextRetry => retryLog.Proposals;
