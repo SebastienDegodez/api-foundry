@@ -129,13 +129,12 @@ public sealed class ArazzoExamplesSteps
             workflowContracts,
             contractReader,
             new WrittenExamples(this),
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             draws);
         var reading = new ReadArazzoExamplesUseCase(settings, arazzo, workflowContracts, contractReader, draws);
         try
         {
-            await generation.GenerateAsync(new GenerateArazzoExamplesCommand(Proposal, PaymentsTeam, Contract, document), TestContext.Current.CancellationToken);
-            completed = reading.Handle(new ReadArazzoExamplesQuery(PaymentsTeam, Contract, document));
+            await generation.GenerateAsync(new GenerateArazzoExamplesQuery(Proposal, PaymentsTeam, Contract, document), TestContext.Current.CancellationToken).SubmittedIfDrafted(proposals, TestContext.Current.CancellationToken);
+            completed = await reading.HandleAsync(new ReadArazzoExamplesQuery(PaymentsTeam, Contract, document), TestContext.Current.CancellationToken);
         }
         catch (ApiOwnedByAnotherTeamException refused)
         {

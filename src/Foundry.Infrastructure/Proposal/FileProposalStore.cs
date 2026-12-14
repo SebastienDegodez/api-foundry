@@ -14,8 +14,8 @@ namespace Foundry.Infrastructure.Proposal;
 /// serves the same ones (EP-008-S06, PRD §11 Scalability): one JSON document per proposal in
 /// <c>&lt;directory&gt;/&lt;team space&gt;/proposals/&lt;SHA-256 of its id&gt;.json</c>, with the time it was first saved.
 /// <para>
-/// Every <see cref="Find"/> reads the document and rebuilds a proposal of its own (never a shared live aggregate) and
-/// remembers the digest of what it read. A <see cref="Save"/>, under a lock of that proposal (the gate of <see cref="StoreFiles.InProcess"/> in this
+/// Every <see cref="FindAsync"/> reads the document and rebuilds a proposal of its own (never a shared live aggregate) and
+/// remembers the digest of what it read. A <see cref="SaveAsync"/>, under a lock of that proposal (the gate of <see cref="StoreFiles.InProcess"/> in this
 /// process, an exclusive <see cref="FileShare.None"/> lock file for the other replicas), refuses with
 /// <see cref="ProposalChangedMeanwhileException"/> a proposal whose document changed or disappeared since it was loaded:
 /// two requests on one proposal serialise and the later one is told, never silently overwriting the first. A proposal
@@ -24,7 +24,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// oversized, not JSON, or invalid, or a link, reads as absent and is reported to <c>skipped</c>. A team space reads
 /// only its own proposals (P-I4, §11 Isolation).
 /// </para>
-/// <see cref="ForgetSubmittedBefore"/> forgets, one proposal at a time under that same lock, the proposals first
+/// <see cref="ForgetSubmittedBeforeAsync"/> forgets, one proposal at a time under that same lock, the proposals first
 /// submitted before a time (the retention, PRD §11 Données, H3): the document goes and its <c>.lock</c> file stays (a lock
 /// file removed while held would let two replicas hold two files of one name), a failure on one document is reported to
 /// <c>skipped</c> and the next is tried, a link is never followed nor removed, and nothing outside <c>&lt;directory&gt;/&lt;team space&gt;/proposals</c> is touched.
@@ -65,34 +65,10 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         this.skipped = skipped ?? (_ => { });
     }
 
-    public Domain.Proposal.Proposal? Find(ProposalId id, TeamSpaceId teamSpaceId)
-    {
-        var proposal = Load(DocumentOf(teamSpaceId, id))?.Proposal;
-        return proposal is not null && proposal.IsIdentifiedBy(id, teamSpaceId) ? proposal : null;
-    }
-
     public async ValueTask<Domain.Proposal.Proposal?> FindAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         var proposal = (await LoadAsync(DocumentOf(teamSpaceId, id), cancellationToken).ConfigureAwait(false))?.Proposal;
         return proposal is not null && proposal.IsIdentifiedBy(id, teamSpaceId) ? proposal : null;
-    }
-
-    public void Save(Domain.Proposal.Proposal proposal)
-    {
-        var (stored, document, loaded) = Prepared(proposal);
-        var gate = StoreFiles.InProcess(document);
-        gate.Wait();
-        try
-        {
-            using var exclusive = Exclusive(document + ".lock");
-            var written = Written(stored, document, loaded, Read(document));
-            Replace(document, written);
-            LoadedFrom.AddOrUpdate(proposal, Digest(written));
-        }
-        finally
-        {
-            gate.Release();
-        }
     }
 
     public async ValueTask SaveAsync(Domain.Proposal.Proposal proposal, CancellationToken cancellationToken)
@@ -150,12 +126,6 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         return written;
     }
 
-    public IReadOnlyList<Domain.Proposal.Proposal> AllIn(TeamSpaceId teamSpaceId)
-    {
-        var loaded = Documents(teamSpaceId).Select(Load).OfType<Loaded>();
-        return Ordered(loaded, teamSpaceId);
-    }
-
     public async ValueTask<IReadOnlyList<Domain.Proposal.Proposal>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         var loaded = new List<Loaded>();
@@ -186,33 +156,12 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         return [.. Directory.EnumerateFiles(proposals, "*" + Suffix).Order(StringComparer.Ordinal)];
     }
 
-    public IReadOnlyList<TeamSpaceId> TeamSpaces()
-    {
-        if (!Directory.Exists(directory) || IsLink(directory))
-        {
-            return [];
-        }
-
-        return [.. Directory.EnumerateDirectories(directory).Order(StringComparer.Ordinal)
-            .Where(team => !IsLink(team) && HoldsProposals(team))
-            .Select(TeamSpaceOf).OfType<TeamSpaceId>()];
-    }
-
     /// <summary>
     /// Forgets the proposals of that team space first submitted strictly before <paramref name="oldestKept"/> (one submitted
     /// exactly then is kept). The submission time is the one stored with the document; a document that cannot be read
     /// expires by its last write time, as a proposal would, so that nothing unreadable stays for ever. A document another
     /// request saves again meanwhile is read again under its lock: only what is still expired goes.
     /// </summary>
-    public void ForgetSubmittedBefore(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept)
-    {
-        foreach (var document in ExpirableDocuments(teamSpaceId))
-        {
-            ForgetIfExpired(document, oldestKept);
-        }
-    }
-
-    /// <summary>The asynchronous form of <see cref="ForgetSubmittedBefore"/>: the locks and the reads are waited for asynchronously.</summary>
     public async ValueTask ForgetSubmittedBeforeAsync(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept, CancellationToken cancellationToken)
     {
         foreach (var document in ExpirableDocuments(teamSpaceId))
@@ -221,7 +170,18 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         }
     }
 
-    public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
+    public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!Directory.Exists(directory) || IsLink(directory))
+        {
+            return ValueTask.FromResult<IReadOnlyList<TeamSpaceId>>([]);
+        }
+
+        return ValueTask.FromResult<IReadOnlyList<TeamSpaceId>>([.. Directory.EnumerateDirectories(directory).Order(StringComparer.Ordinal)
+            .Where(team => !IsLink(team) && HoldsProposals(team))
+            .Select(TeamSpaceOf).OfType<TeamSpaceId>()]);
+    }
 
     /// <summary>The documents of the team space a forget looks at, in ordinal order; none when its folders are missing or a link.</summary>
     private List<string> ExpirableDocuments(TeamSpaceId teamSpaceId)
@@ -234,48 +194,6 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         }
 
         return [.. Directory.EnumerateFiles(proposals, "*" + Suffix).Order(StringComparer.Ordinal)];
-    }
-
-    /// <summary>
-    /// One document: a failure (lock not obtained in time, a file the system refuses, a link met) is reported to
-    /// <c>skipped</c> and leaves the document for the next round, the next document is still tried.
-    /// </summary>
-    private void ForgetIfExpired(string document, DateTimeOffset oldestKept)
-    {
-        try
-        {
-            ForgetUnderLock(document, oldestKept);
-        }
-        catch (Exception failed) when (!IsFatal(failed))
-        {
-            skipped(Printable.Of($"Did not forget the proposal {document}: {failed.Message}"));
-        }
-    }
-
-    private void ForgetUnderLock(string document, DateTimeOffset oldestKept)
-    {
-        if (!File.Exists(document) || IsLinked(document))
-        {
-            return; // gone already, or a link: no lock file is created for it
-        }
-
-        var gate = StoreFiles.InProcess(document);
-        gate.Wait();
-        try
-        {
-            using var exclusive = Exclusive(document + ".lock");
-            if (SubmittedAt(document) is { } submitted && submitted < oldestKept)
-            {
-                File.Delete(document);
-                StoreFiles.Forget(document);
-                // The lock file stays, and is never removed while held: a replica waiting on the old file and one creating
-                // a new file of the same name would both think they hold the lock.
-            }
-        }
-        finally
-        {
-            gate.Release();
-        }
     }
 
     private async Task ForgetIfExpiredAsync(string document, DateTimeOffset oldestKept, CancellationToken cancellationToken)
@@ -314,7 +232,7 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         }
     }
 
-    /// <summary>The asynchronous form of <see cref="SubmittedAt"/>.</summary>
+    /// <summary>The time the document was first submitted; none when it is unreadable.</summary>
     private async Task<DateTimeOffset?> SubmittedAtAsync(string document, CancellationToken cancellationToken)
     {
         if (!File.Exists(document) || IsLinked(document))
@@ -323,21 +241,6 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         }
 
         var stored = Parsed(document, await ReadAsync(document, cancellationToken).ConfigureAwait(false));
-        return stored is null ? File.GetLastWriteTimeUtc(document) : stored.Submitted();
-    }
-
-    /// <summary>
-    /// When the document was first saved; its last write time when it is no proposal this store can read; none when it is
-    /// gone or a link. Read under the lock of the document.
-    /// </summary>
-    private DateTimeOffset? SubmittedAt(string document)
-    {
-        if (!File.Exists(document) || IsLinked(document))
-        {
-            return null;
-        }
-
-        var stored = Parsed(document, Read(document));
         return stored is null ? File.GetLastWriteTimeUtc(document) : stored.Submitted();
     }
 
@@ -365,8 +268,6 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         skipped(Printable.Of($"Skipped {team}, which names no team space"));
         return null;
     }
-
-    private Loaded? Load(string document) => Recalled(document, Read(document));
 
     private async Task<Loaded?> LoadAsync(string document, CancellationToken cancellationToken) =>
         Recalled(document, await ReadAsync(document, cancellationToken).ConfigureAwait(false));
@@ -417,34 +318,7 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         }
     }
 
-    /// <summary>The bytes of a regular document at most <see cref="MaximumDocumentBytes"/> long; null when absent, a link or too large.</summary>
-    private byte[]? Read(string document)
-    {
-        if (!IsReadable(document))
-        {
-            return null;
-        }
-
-        try
-        {
-            using var stream = new FileStream(document, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            if (stream.Length > MaximumDocumentBytes)
-            {
-                skipped($"Skipped the proposal {document}: it is larger than {MaximumDocumentBytes} bytes");
-                return null;
-            }
-
-            using var buffer = new MemoryStream();
-            stream.CopyTo(buffer);
-            return buffer.ToArray();
-        }
-        catch (FileNotFoundException)
-        {
-            return null;
-        }
-    }
-
-    /// <summary>The asynchronous form of <see cref="Read"/>: the document is read without blocking the thread.</summary>
+    /// <summary>The bytes of the document, read without blocking the thread; none when it is absent or unreadable.</summary>
     private async Task<byte[]?> ReadAsync(string document, CancellationToken cancellationToken)
     {
         if (!IsReadable(document))
@@ -475,49 +349,7 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         File.Exists(document) && !IsLink(document) && !IsLink(Path.GetDirectoryName(document)!)
         && !IsLink(Path.GetDirectoryName(Path.GetDirectoryName(document)!)!);
 
-    private static void Replace(string document, byte[] content)
-    {
-        var written = document + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            using (var stream = new FileStream(written, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                stream.Write(content);
-                stream.Flush(flushToDisk: true);
-            }
-
-            File.Move(written, document, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(written);
-        }
-    }
-
-    /// <summary>The exclusive lock the other replicas honour: a file nobody else may open meanwhile, locked by byte range too.</summary>
-    /// <remarks>The wait between tries and the patience go through the store's <see cref="TimeProvider"/>.</remarks>
-    private FileStream Exclusive(string lockFile)
-    {
-        var started = time.GetTimestamp();
-        while (true)
-        {
-            RefuseLinks(lockFile); // again at each try: a folder may be swapped for a link while we wait
-            var held = TryHold(lockFile);
-            if (held is not null)
-            {
-                return held;
-            }
-
-            if (time.GetElapsedTime(started) >= lockPatience)
-            {
-                throw new IOException($"Could not lock {lockFile} within {lockPatience}: another replica holds it");
-            }
-
-            Task.Delay(LockRetry, time).GetAwaiter().GetResult();
-        }
-    }
-
-    /// <summary>The asynchronous form of <see cref="Exclusive"/>: the wait between tries is an asynchronous delay that honours the token.</summary>
+    /// <summary>Holds the lock file: the wait between tries is an asynchronous delay that honours the token.</summary>
     private async Task<FileStream> ExclusiveAsync(string lockFile, CancellationToken cancellationToken)
     {
         var started = time.GetTimestamp();

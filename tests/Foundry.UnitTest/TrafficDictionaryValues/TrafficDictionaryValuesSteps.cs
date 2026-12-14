@@ -19,7 +19,6 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
-using Foundry.Domain.TeamSpace;
 using Foundry.UnitTest.TeamContext;
 using Foundry.UnitTest.TeamFolderEditing;
 using Foundry.UnitTest.TeamMemoryScenarios;
@@ -221,9 +220,8 @@ public sealed class TrafficDictionaryValuesSteps
     private sealed class FrenchPullRequests : IPullRequestLanguagesGateway
     {
         public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Of(teamSpaceId));
+            ValueTask.FromResult(Language.French);
 
-        public Language Of(TeamSpaceId teamSpaceId) => Language.French;
     }
 
     private sealed class FrenchTeamFolderWording : ITeamFolderWording

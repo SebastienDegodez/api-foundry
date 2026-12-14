@@ -82,10 +82,6 @@ public sealed class PullRequestFollowUpCompositionTest
 
     private sealed class NoJournal : IDeliveredExamplesJournalGateway
     {
-        public void Record(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened) => throw new NotSupportedException();
-
-        public bool Settle(TeamSpaceId teamSpaceId, PullRequestSettled settled) => throw new NotSupportedException();
-
         public ExampleDeliveries Journal(TeamSpaceId teamSpaceId) => throw new NotSupportedException();
 
         public IReadOnlyList<TeamSpaceId> TeamSpaces() => throw new NotSupportedException();
@@ -104,11 +100,7 @@ public sealed class PullRequestFollowUpCompositionTest
         public ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
             ValueTask.FromException<ForgePullRequestStatus>(new NotSupportedException());
 
-        public ForgePullRequestStatus StatusOf(PullRequestLocation pullRequest) => throw new NotSupportedException();
-
         public ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
             ValueTask.FromException<ForgeMergeResult>(new NotSupportedException());
-
-        public ForgeMergeResult Merge(PullRequestLocation pullRequest) => throw new NotSupportedException();
     }
 }

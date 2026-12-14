@@ -9,8 +9,6 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public interface IRepositoryOwners
 {
-    ApiOwner OwnerOf(RepositoryName repository);
-
-    /// <summary>Async twin of <see cref="OwnerOf"/>.</summary>
+    /// <summary>The owner of that repository: the team spaces bound to it, common when none.</summary>
     ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken);
 }

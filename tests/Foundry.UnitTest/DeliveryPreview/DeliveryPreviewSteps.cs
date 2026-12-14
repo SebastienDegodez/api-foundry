@@ -89,12 +89,12 @@ public sealed class DeliveryPreviewSteps
 
     // S1_Claire voit les fichiers, le diff, la raison et l'algorithme de chaque changement
     [Given(@"^une génération terminée pour « ([^»]+) » qui ajoute le fichier « ([^»]+) » de (\d+) lignes avec les exemples :$")]
-    public void AFinishedGeneration(string api, string path, int lineCount, DataTable examples)
+    public async Task AFinishedGeneration(string api, string path, int lineCount, DataTable examples)
     {
         fileLines = [.. Enumerable.Range(1, lineCount).Select(line => "# ligne " + line + " de " + api)];
         drafts = [.. examples.Rows.Select(row => new ReviewItemDraft(new OperationKey(row["opération"]), row["exemple"],
             row["technique"], Algorithm(row["algorithme"])))];
-        Submit(path, string.Join("\n", fileLines) + "\n");
+        await Submit(path, string.Join("\n", fileLines) + "\n");
     }
 
     [When(@"Claire ouvre la prévisualisation")]
@@ -137,7 +137,7 @@ public sealed class DeliveryPreviewSteps
         // The schema check of the real gateway reports the property it does not know.
         checks.Finds(DeliveryCheck.ApiExamplesValid, new CheckFinding(FindingReason.UnknownProperty, path, property));
         drafts = [new ReviewItemDraft(new OperationKey("GET /pastry"), "nominal", "nominal")];
-        Submit(path, content);
+        await Submit(path, content);
         await AcceptEveryItem();
     }
 
@@ -177,11 +177,11 @@ public sealed class DeliveryPreviewSteps
 
     // S3_Claire lit une description de PR groupée par gravité et la modifie
     [Given(@"^une proposition avec un changement cassant et trois compatibles :$")]
-    public void AProposalWithOneBreakingAndThreeCompatibleChanges(DataTable changes)
+    public async Task AProposalWithOneBreakingAndThreeCompatibleChanges(DataTable changes)
     {
         drafts = [.. changes.Rows.Select(row => new ReviewItemDraft(new OperationKey(row["opération"]), row["exemple"], "nominal",
             null, [], [], null, SeverityTexts[Severities[row["gravité"]]]))];
-        Submit(ExamplesFile, "kind: APIExamples\n");
+        await Submit(ExamplesFile, "kind: APIExamples\n");
     }
 
     [When(@"Claire ouvre la description de PR")]
@@ -211,8 +211,8 @@ public sealed class DeliveryPreviewSteps
     [Then(@"la description est modifiable avant validation")]
     public async Task TheDescriptionCanBeEditedBeforeApproval()
     {
-        editDescription.Handle(new EditPullRequestDescriptionCommand(Proposal, Payments, "foundry: exemples API Pastry 2.0",
-            "Relu par Claire : un changement cassant, trois compatibles."));
+        await editDescription.HandleAsync(new EditPullRequestDescriptionCommand(Proposal, Payments, "foundry: exemples API Pastry 2.0",
+            "Relu par Claire : un changement cassant, trois compatibles."), TestContext.Current.CancellationToken);
 
         var edited = await prepareDescription.HandleAsync(new PreparePullRequestDescriptionQuery(Proposal, Payments), TestContext.Current.CancellationToken);
         Assert.Equal(new PullRequestText("foundry: exemples API Pastry 2.0", "Relu par Claire : un changement cassant, trois compatibles."),
@@ -225,7 +225,7 @@ public sealed class DeliveryPreviewSteps
     public async Task APreviewOpenOnAReviewedProposal(string api)
     {
         drafts = [new ReviewItemDraft(new OperationKey("GET /pastry"), "nominal", "nominal")];
-        Submit(ExamplesFile, "kind: APIExamples\nmetadata:\n  name: " + api + "\n");
+        await Submit(ExamplesFile, "kind: APIExamples\nmetadata:\n  name: " + api + "\n");
         await AcceptEveryItem();
         commitsBeforePreview = committed.Count;
         preview = await previewDelivery.HandleAsync(new PreviewDeliveryQuery(Proposal, Payments), TestContext.Current.CancellationToken);
@@ -248,9 +248,9 @@ public sealed class DeliveryPreviewSteps
         Assert.Empty(packed);
     }
 
-    private void Submit(string path, string content) =>
-        submitProposal.Handle(new SubmitProposalCommand(Proposal.Value, Payments, "API Pastry", "2.0", "api-pastry-2.0",
-            [new SubmittedFile(path, content)], [.. drafts], [], [], [], PastryContract));
+    private async Task Submit(string path, string content) =>
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Proposal.Value, Payments, "API Pastry", "2.0", "api-pastry-2.0",
+            [new SubmittedFile(path, content)], [.. drafts], [], [], [], PastryContract), TestContext.Current.CancellationToken);
 
     private async Task AcceptEveryItem()
     {
@@ -298,8 +298,6 @@ public sealed class DeliveryPreviewSteps
     private sealed class French : IPullRequestLanguagesGateway
     {
         public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Of(teamSpaceId));
-
-        public Language Of(TeamSpaceId teamSpaceId) => Language.French;
+            ValueTask.FromResult(Language.French);
     }
 }

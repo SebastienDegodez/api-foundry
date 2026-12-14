@@ -10,30 +10,15 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public interface IDeliveredExamplesJournalGateway
 {
-    /// <summary>Keeps this opening in the team space's journal.</summary>
-    void Record(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened);
-
-    /// <summary>
-    /// Keeps how this pull request settled, unless the journal already holds a settlement of its address: the journal is
-    /// read and the line appended at once, so that two replicas never both keep one. Whether it was kept.
-    /// </summary>
-    bool Settle(TeamSpaceId teamSpaceId, PullRequestSettled settled);
-
-    /// <summary>What the team space's journal holds.</summary>
-    ExampleDeliveries Journal(TeamSpaceId teamSpaceId);
-
-    /// <summary>The team spaces that hold a journal.</summary>
-    IReadOnlyList<TeamSpaceId> TeamSpaces();
-
-    /// <summary>The asynchronous form of <see cref="Record"/>.</summary>
+    /// <summary>Keeps what the pull request opened delivers.</summary>
     ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken);
 
-    /// <summary>The asynchronous form of <see cref="Settle"/>: whether the settlement was kept.</summary>
+    /// <summary>Keeps how the pull request settled: whether the settlement was kept.</summary>
     ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken);
 
-    /// <summary>The asynchronous form of <see cref="Journal"/>.</summary>
+    /// <summary>What the team space's journal holds.</summary>
     ValueTask<ExampleDeliveries> JournalAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
-    /// <summary>The asynchronous form of <see cref="TeamSpaces"/>.</summary>
+    /// <summary>The team spaces that hold a journal.</summary>
     ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken);
 }

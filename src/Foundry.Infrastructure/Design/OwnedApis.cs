@@ -10,18 +10,11 @@ namespace Foundry.Infrastructure.Design;
 /// </summary>
 internal sealed class OwnedApis(IMicrocksContractsGateway microcks, IRepositoryOwners owners, IContractReaderGateway reader) : IOwnedApis
 {
-    /// <summary>Every API imported into Microcks, with its owner, its import date and its bound repositories.</summary>
-    public IReadOnlyList<OwnedApi> Imported() => [.. microcks.ImportedApis().Select(Owned)];
-
-    public ApiOwner OfRepository(RepositoryName repository) => owners.OwnerOf(repository);
-
     public async ValueTask RequireChangeOfAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CancellationToken cancellationToken)
     {
         var api = (await reader.ReadAsync(contract, cancellationToken)).Api;
         await OwnedApi.RequireChangeOfAsync(teamSpaceId, api, known => OfImportedAsync(known, cancellationToken));
     }
-
-    private OwnedApi Owned(ImportedApi imported) => OwnedApi.Of(imported, owners.OwnerOf);
 
     public async ValueTask<IReadOnlyList<OwnedApi>> ImportedAsync(CancellationToken cancellationToken) =>
         await OwnedAsync(await microcks.ImportedApisAsync(cancellationToken), cancellationToken);

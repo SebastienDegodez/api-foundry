@@ -84,7 +84,7 @@ public sealed class StreamingNotDescribedTests
     private static ExampleDesign Design(params ContractOperation[] operations) =>
         ExampleDesigner.Standard().Design(
             new RestContract(ApiIdentity.Of("OpenAI-compatible API", "1.0.0"),
-                new ContractPaths(new ContractOperations(operations), new UnresolvedReferences([]))),
+                new ContractPaths(new ContractOperations(operations))),
             ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete, ValueLanguage.French, new SeededDrawSource()));
 
     private static List<string> Names(ExampleDesign design, OperationKey operation) =>

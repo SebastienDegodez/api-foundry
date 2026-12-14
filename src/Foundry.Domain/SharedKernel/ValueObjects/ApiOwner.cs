@@ -59,8 +59,8 @@ public sealed record ApiOwner
     public bool Admits(TeamSpaceId teamSpaceId) => IsCommon() || (IsKnown() && Teams.Contains(teamSpaceId));
 
     /// <summary>
-    /// Refuses a change of this API by a team it does not admit: with <see cref="ApiOwnerUnknown"/> when the owner is
-    /// unknown, with <see cref="ApiOwnedByAnotherTeam"/> otherwise.
+    /// Refuses a change of this API by a team it does not admit: with <see cref="ApiOwnerUnknownException"/> when the owner is
+    /// unknown, with <see cref="ApiOwnedByAnotherTeamException"/> otherwise.
     /// </summary>
     public void RequireChangeBy(TeamSpaceId teamSpaceId, ApiIdentity api)
     {
@@ -75,7 +75,7 @@ public sealed record ApiOwner
     }
 
     /// <summary>
-    /// Refuses, with <see cref="RepositoryOwnedByAnotherTeam"/>, a change in this repository (a proposal of its contract,
+    /// Refuses, with <see cref="RepositoryOwnedByAnotherTeamException"/>, a change in this repository (a proposal of its contract,
     /// a pull request onto it) by a team it does not admit.
     /// </summary>
     public void RequireChangeBy(TeamSpaceId teamSpaceId, RepositoryName repository)

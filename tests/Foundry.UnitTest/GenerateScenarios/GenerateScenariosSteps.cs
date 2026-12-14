@@ -41,7 +41,7 @@ public sealed class GenerateScenariosSteps
 
     private ScenarioFileSummary? summary;
     private ProposalReviewViewModel? review;
-    private Action? attaching;
+    private Func<Task>? attaching;
 
     public GenerateScenariosSteps()
     {
@@ -55,7 +55,6 @@ public sealed class GenerateScenariosSteps
             contractReader,
             scenarioLinks,
             new ApiDisplayNameWriter(),
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             new SeededDrawSource(),
             new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(microcks)), contractReader));
     }
@@ -83,8 +82,8 @@ public sealed class GenerateScenariosSteps
     [When(@"^Lina joint « ([^»]+) » à l'étape 2 puis génère$")]
     public async Task LinaAttachesTheFileThenGenerates(string path)
     {
-        summary = Attached(path);
-        await propose.HandleAsync(new GenerateExamplesFromScenariosCommand(Proposal.Value, LinasTeam, ClaimsContracts.Document, [files[path]]), TestContext.Current.CancellationToken);
+        summary = await Attached(path);
+        await propose.HandleAsync(new GenerateExamplesFromScenariosQuery(Proposal.Value, LinasTeam, ClaimsContracts.Document, [files[path]]), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, LinasTeam), TestContext.Current.CancellationToken);
     }
 
@@ -108,33 +107,31 @@ public sealed class GenerateScenariosSteps
         files[path] = new FeatureDocument(path, "openapi: 3.0.3\ninfo:\n  title: Claims API\n");
 
     [When(@"^Lina joint « ([^»]+) » à l'étape 2$")]
-    public void LinaAttachesTheFile(string path) => attaching = () => Attached(path);
+    public void LinaAttachesTheFile(string path) => attaching = async () => await Attached(path);
 
     [Then(@"^le fichier est refusé faute de scénario Gherkin lisible, le refus nommant « ([^»]+) »$")]
-    public void TheFileIsRefused(string path)
+    public async Task TheFileIsRefused(string path)
     {
-        var refusal = Assert.Throws<ScenarioFileWithoutScenarioException>(() => attaching!());
+        var refusal = await Assert.ThrowsAsync<ScenarioFileWithoutScenarioException>(() => attaching!());
         Assert.Equal(path, refusal.Path);
     }
 
-    private ScenarioFileSummary Attached(string path) =>
-        check.Check(new CheckScenarioFileQuery(LinasTeam, ClaimsContracts.Document, files[path]));
+    private async Task<ScenarioFileSummary> Attached(string path) =>
+        await check.CheckAsync(new CheckScenarioFileQuery(LinasTeam, ClaimsContracts.Document, files[path]), TestContext.Current.CancellationToken);
 
     /// <summary>The team has no mapping.</summary>
     private sealed class NoMappings : ITeamMappingsGateway
     {
         public ValueTask<GherkinMappings> GherkinAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Gherkin(teamSpaceId));
-
-        public GherkinMappings Gherkin(TeamSpaceId teamSpaceId) => GherkinMappings.None();
+            ValueTask.FromResult<GherkinMappings>(GherkinMappings.None());
     }
 
     /// <summary>The scenarios of a file, none when the scenario gave none.</summary>
     private sealed class PreparedScenarios(Dictionary<string, List<Scenario>> scenarios) : IScenarioReaderGateway
     {
 
-        public ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken) => ValueTask.FromResult(Read(feature));
-        public IReadOnlyList<Scenario> Read(FeatureDocument feature) => scenarios.GetValueOrDefault(feature.Path) ?? [];
+        public ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<Scenario>>(scenarios.GetValueOrDefault(feature.Path) ?? []);
     }
 
     /// <summary>The examples writer: answers the API's display name.</summary>

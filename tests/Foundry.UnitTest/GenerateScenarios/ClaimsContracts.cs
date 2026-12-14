@@ -34,8 +34,7 @@ internal static class ClaimsContracts
         return new RestContract(
             ApiIdentity.Of("Claims API", "0.9"),
             new ContractPaths(
-                new ContractOperations([.. businessNames.Select(name => OperationOf(Operation(name), claim))]),
-                new UnresolvedReferences([])));
+                new ContractOperations([.. businessNames.Select(name => OperationOf(Operation(name), claim))])));
     }
 
     private static ContractOperation OperationOf(OperationKey key, SchemaSpecification claim)

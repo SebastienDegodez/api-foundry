@@ -18,18 +18,6 @@ internal sealed class TrafficDesignSourceReader(
     IObservedExchanges observedExchanges,
     IPathDecisionJournalGateway pathDecisions) : ITrafficDesignSources
 {
-    public TeamContracts Contracts(TeamSpaceId teamSpaceId) => teamContracts.Of(teamSpaceId);
-
-    public RestContract Read(ContractDocument document) => contractReader.Read(document);
-
-    public IReadOnlyList<ImportedApi> ImportedApis() => microcks.ImportedApis();
-
-    public MappedFlows Mappings(TeamSpaceId teamSpaceId) => mappings.Of(teamSpaceId);
-
-    public IReadOnlyList<ObservedExchange> Exchanges(TeamSpaceId teamSpaceId) => observedExchanges.List(teamSpaceId);
-
-    public IReadOnlyList<PathPatternDecided> Decisions(TeamSpaceId teamSpaceId) => pathDecisions.Decisions(teamSpaceId);
-
     public ValueTask<TeamContracts> ContractsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         teamContracts.OfAsync(teamSpaceId, cancellationToken);
 

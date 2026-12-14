@@ -256,6 +256,64 @@ internal static class Rules
         .Where(method => method.DeclaringType == useCase && TakesACommand(method))
         .Any(method => ReturnsAValue(method) || !CarriesAnIdentifier(method.GetParameters()[0].ParameterType));
 
+    /// <summary>The verbs a member of a writing port starts with: the member changes what the port reaches (CQS: a query changes nothing).</summary>
+    private static readonly string[] WritingVerbs =
+    [
+        "Add", "Append", "Commit", "Create", "Delete", "Discard", "Fill", "Forget", "Insert", "Merge", "Open", "Publish", "Put",
+        "Record", "Remove", "Replace", "Save", "Send", "Set", "Store", "Submit", "Update", "Write",
+    ];
+
+    /// <summary>
+    /// The use cases of the layer that handle a query (a public method that takes a type named <c>*Query</c>, alone or then a
+    /// cancellation token) and hold a writing port in a field or a constructor parameter. A writing port is an interface of
+    /// the layer with a member, declared or inherited, that returns nothing or a kept flag and is named after a write verb
+    /// (<see cref="WritingVerbs"/>, as the whole name or followed by an upper-case letter, <c>Async</c> ignored):
+    /// <c>UpdateAsync</c>, <c>RecordAsync</c>, <c>SaveOutputs</c>, never <c>Writer()</c>, <c>Settings</c> or a <c>WriteAsync</c> that
+    /// returns the text it serialised. A query changes nothing: the command that writes is sent first, the query
+    /// reads what it kept. A port a query holds is read through its own members only, not through those of the ports it returns.
+    /// </summary>
+    public static string[] QueryHandlersHoldingAWritingPort(Layer layer, params string[] knownGaps) =>
+    [
+        .. UseCases(layer)
+            .Where(useCase => HandlesAQuery(useCase))
+            .Where(useCase => HeldPortTypes(useCase).Any(port => IsAWritingPort(port, layer)))
+            .Select(useCase => useCase.FullName!)
+            .Where(name => !knownGaps.Contains(name))
+            .Order(StringComparer.Ordinal),
+    ];
+
+    private static bool HandlesAQuery(Type useCase) => useCase
+        .GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
+        .Any(method => method.DeclaringType == useCase && method.GetParameters() switch
+        {
+            [{ ParameterType: var query }] => IsAQuery(query),
+            [{ ParameterType: var query }, { ParameterType: var token }] => IsAQuery(query) && token == typeof(CancellationToken),
+            _ => false,
+        });
+
+    private static bool IsAQuery(Type type) => type.Name.EndsWith("Query", StringComparison.Ordinal);
+
+    private static IEnumerable<Type> HeldPortTypes(Type useCase) => useCase
+        .GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
+        .Select(field => field.FieldType)
+        .Concat(Constructors(useCase).SelectMany(parameters => parameters.Select(parameter => parameter.ParameterType)));
+
+    private static bool IsAWritingPort(Type type, Layer layer) =>
+        type.IsInterface && type.Namespace is { } name && name.StartsWith(layer.Namespace, StringComparison.Ordinal)
+        && type.GetInterfaces().Prepend(type).SelectMany(port => port.GetMethods()).Any(IsAWritingMember);
+
+    private static bool IsAWritingMember(System.Reflection.MethodInfo method)
+    {
+        var verb = method.Name.EndsWith("Async", StringComparison.Ordinal) ? method.Name[..^"Async".Length] : method.Name;
+        return ReturnsNothingOrAKeptFlag(method)
+            && WritingVerbs.Any(writing => verb == writing || (verb.StartsWith(writing, StringComparison.Ordinal) && char.IsUpper(verb[writing.Length])));
+    }
+
+    /// <summary>A write returns nothing, or whether it was kept: a member that returns the text it serialised (<c>WriteAsync</c> of a writer) writes nothing.</summary>
+    private static bool ReturnsNothingOrAKeptFlag(System.Reflection.MethodInfo method) =>
+        method.ReturnType == typeof(void) || method.ReturnType == typeof(Task) || method.ReturnType == typeof(ValueTask)
+        || method.ReturnType == typeof(Task<bool>) || method.ReturnType == typeof(ValueTask<bool>);
+
     /// <summary>A handler takes the command alone, or the command then a cancellation token (an async handler).</summary>
     private static bool TakesACommand(System.Reflection.MethodInfo method) => method.GetParameters() switch
     {
@@ -555,8 +613,8 @@ internal static class Rules
             .Order(StringComparer.Ordinal)];
     }
 
-    /// <summary>The use cases that may run the example generation: the <c>Propose*</c> ones, which check a right first, and the pipeline of <c>foundry generate</c>, which runs on the local team folder.</summary>
-    public const string GenerationEntries = @"\.(Propose[A-Za-z]*|RunPipelineGeneration)UseCase$";
+    /// <summary>The use cases that may run the example generation: the <c>Propose*</c> ones and <c>FillExampleGaps</c>, which check a right first, and the pipeline generation of <c>foundry generate</c>, which runs on the local team folder.</summary>
+    public const string GenerationEntries = @"\.(Propose[A-Za-z]*|FillExampleGaps|GeneratePipelineExamples)UseCase$";
 
     /// <summary>
     /// The types of the layers that use <paramref name="type"/> (a full name) and whose full name does not match

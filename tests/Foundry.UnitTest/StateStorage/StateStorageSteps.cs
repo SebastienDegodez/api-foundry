@@ -100,7 +100,7 @@ public sealed partial class StateStorageSteps : IDisposable
     public async Task AProposedContractAcceptedByInes(string flowName, string teamSpace, string date, string time)
     {
         team = new TeamSpaceId(teamSpace);
-        flow = Propose(foundry!, flowName);
+        flow = await Propose(foundry!, flowName);
         decisionClock.Set(At(date, time));
         await foundry!.Accept.HandleAsync(new AcceptProposedContractCommand(team, new ProposedContractId(flow), Ines), TestContext.Current.CancellationToken);
     }
@@ -154,12 +154,12 @@ public sealed partial class StateStorageSteps : IDisposable
         {
             settings = SettingsOf(mode, mode == "sqlite" ? NewDatabase(applied: true) : null);
             foundry = Start();
-            SubmitAt("p-" + firstTime.Replace(":", "", StringComparison.Ordinal), At(firstDate, firstTime));
-            SubmitAt("p-" + secondTime.Replace(":", "", StringComparison.Ordinal), At(secondDate, secondTime));
-            var accepted = Propose(foundry, acceptedFlow);
+            await SubmitAt("p-" + firstTime.Replace(":", "", StringComparison.Ordinal), At(firstDate, firstTime));
+            await SubmitAt("p-" + secondTime.Replace(":", "", StringComparison.Ordinal), At(secondDate, secondTime));
+            var accepted = await Propose(foundry, acceptedFlow);
             decisionClock.Set(At(acceptedDate, acceptedTime));
             await foundry.Accept.HandleAsync(new AcceptProposedContractCommand(team, new ProposedContractId(accepted), Ines), TestContext.Current.CancellationToken);
-            var rejected = Propose(foundry, rejectedFlow);
+            var rejected = await Propose(foundry, rejectedFlow);
             decisionClock.Set(At(rejectedDate, rejectedTime));
             await foundry.Reject.HandleAsync(new RejectProposedContractCommand(team, new ProposedContractId(rejected), Ines, new DecisionReason("legacy")), TestContext.Current.CancellationToken);
         }
@@ -204,12 +204,12 @@ public sealed partial class StateStorageSteps : IDisposable
     }
 
     [Given(@"^une instance en mode « (file) » dont le répertoire des décisions garde un contrat proposé de ([a-z-]+) de ([a-z-]+)$")]
-    public void AFileInstanceKeepingAProposedContract(string mode, string flowName, string teamSpace)
+    public async Task AFileInstanceKeepingAProposedContract(string mode, string flowName, string teamSpace)
     {
         team = new TeamSpaceId(teamSpace);
         settings = SettingsOf(mode, database: null);
         foundry = Start();
-        flow = Propose(foundry, flowName);
+        flow = await Propose(foundry, flowName);
         keptFile = Assert.Single(Directory.GetFiles(Path.Combine(DecisionsDirectory, teamSpace, "proposed-contracts"), "*.json"));
         keptBytes = File.ReadAllBytes(keptFile);
     }
@@ -236,11 +236,11 @@ public sealed partial class StateStorageSteps : IDisposable
     }
 
     [Given(@"^une proposition de ([a-z-]+) soumise le " + Date + " à " + Time + " et une autre le " + Date + " à " + Time + "$")]
-    public void TwoProposals(string teamSpace, string firstDate, string firstTime, string secondDate, string secondTime)
+    public async Task TwoProposals(string teamSpace, string firstDate, string firstTime, string secondDate, string secondTime)
     {
         team = new TeamSpaceId(teamSpace);
-        SubmitAt(ProposalNamed(firstDate, firstTime), At(firstDate, firstTime));
-        SubmitAt(ProposalNamed(secondDate, secondTime), At(secondDate, secondTime));
+        await SubmitAt(ProposalNamed(firstDate, firstTime), At(firstDate, firstTime));
+        await SubmitAt(ProposalNamed(secondDate, secondTime), At(secondDate, secondTime));
     }
 
     [When(@"^la purge passe le " + Date + " à " + Time + "$")]
@@ -331,7 +331,7 @@ public sealed partial class StateStorageSteps : IDisposable
     }
 
     /// <summary>The contract proposed from the traffic of that flow, kept: its id is the digest of its document.</summary>
-    private string Propose(Foundry started, string flowName)
+    private async Task<string> Propose(Foundry started, string flowName)
     {
         var document = "openapi: 3.0.3\ninfo: {title: " + flowName + ", version: 1.0.0}\npaths:\n  /webhooks/settlements:\n    post: {}\n";
         var id = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(document)));
@@ -340,14 +340,14 @@ public sealed partial class StateStorageSteps : IDisposable
             new ContractStructure(new ProposedOperations([new ProposedOperation(
                 new OperationRoute(new RouteMethod("POST"), new RoutePath("/webhooks/settlements")),
                 new OperationEvidence(new CallsSeen(12), new ProposedFields([])))]), new DocumentText(document)));
-        started.ProposedContracts.Save(ProposedContract.Propose(new ProposedContractId(id), team, content, ProposedAt));
+        await started.ProposedContracts.SaveAsync(ProposedContract.Propose(new ProposedContractId(id), team, content, ProposedAt), TestContext.Current.CancellationToken);
         return id;
     }
 
-    private void SubmitAt(string id, DateTimeOffset submittedAt)
+    private async Task SubmitAt(string id, DateTimeOffset submittedAt)
     {
         clock.Set(submittedAt);
-        foundry!.Proposals.Save(Aggregate.Submit(
+        await foundry!.Proposals.SaveAsync(Aggregate.Submit(
             new ProposalId(id),
             team,
             new ProposedContent(
@@ -356,14 +356,14 @@ public sealed partial class StateStorageSteps : IDisposable
                 new CoverageReport([])),
             [ReviewItem.Pending(new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal")), new Provenance("nominal"))],
             [],
-            []));
+            []), TestContext.Current.CancellationToken);
     }
 
     /// <summary>What a team space reads of its state: its proposals in order, its proposed contracts and its decisions.</summary>
     private static async Task<string> Reading(Foundry started, TeamSpaceId teamSpace)
     {
         List<string> proposals = [];
-        foreach (var id in started.Proposals.AllIn(teamSpace).Select(proposal => IdOf(proposal)))
+        foreach (var id in (await started.Proposals.AllInAsync(teamSpace, TestContext.Current.CancellationToken)).Select(proposal => IdOf(proposal)))
         {
             proposals.Add(JsonSerializer.Serialize(await started.Retrieve.HandleAsync(new RetrieveProposalQuery(id, teamSpace), TestContext.Current.CancellationToken)));
         }
@@ -462,7 +462,7 @@ public sealed partial class StateStorageSteps : IDisposable
         public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(ReceptionOf(teamSpaceId));
 
-        public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => TrafficSettings.Standard();
+        private static TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => TrafficSettings.Standard();
 
         public ReceptionSwitch ReceptionOf(TeamSpaceId teamSpaceId) => ReceptionSwitch.On;
     }

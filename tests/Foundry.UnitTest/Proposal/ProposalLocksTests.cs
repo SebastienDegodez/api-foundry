@@ -14,23 +14,14 @@ public sealed class ProposalLocksTests
     private static readonly TeamSpaceId Payments = new("payments-team");
 
     [Fact]
-    public void KeepsALockOnlyWhileItIsHeld()
-    {
-        ProposalLocks locks = new();
-
-        int inside = locks.Under(Proposal, Payments, () => locks.Under(Proposal, Payments, locks.Held));
-
-        Assert.Equal(1, inside);
-        Assert.Equal(0, locks.Held());
-    }
-
-    [Fact]
-    public void TwoInstancesDoNotShareTheReentrancyOfAFlow()
+    public async Task TwoInstancesDoNotShareTheReentrancyOfAFlow()
     {
         ProposalLocks first = new();
         ProposalLocks second = new();
+        CancellationToken token = TestContext.Current.CancellationToken;
 
-        int heldBySecond = first.Under(Proposal, Payments, () => second.Under(Proposal, Payments, second.Held));
+        int heldBySecond = await first.UnderAsync(Proposal, Payments,
+            () => second.UnderAsync(Proposal, Payments, () => Task.FromResult(second.Held()), token), token);
 
         Assert.Equal(1, heldBySecond);
         Assert.Equal(0, first.Held());
@@ -38,24 +29,15 @@ public sealed class ProposalLocksTests
     }
 
     [Fact]
-    public void ReleasesTheLockOfAWorkThatFailed()
+    public async Task RunsTheWorksOfOneProposalOneAfterTheOtherThenForgetsIt()
     {
         ProposalLocks locks = new();
-
-        Assert.Throws<InvalidOperationException>(() => locks.Run(Proposal, Payments, () => throw new InvalidOperationException("failed")));
-
-        Assert.Equal(0, locks.Held());
-    }
-
-    [Fact]
-    public void RunsTheWorksOfOneProposalOneAfterTheOtherThenForgetsIt()
-    {
-        ProposalLocks locks = new();
-        using ManualResetEventSlim holding = new();
-        using ManualResetEventSlim release = new();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        TaskCompletionSource holding = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         int together = 0;
         int most = 0;
-        void Work()
+        Task Work()
         {
             int now = Interlocked.Increment(ref together);
             int seen;
@@ -65,25 +47,25 @@ public sealed class ProposalLocksTests
             }
             while (now > seen && Interlocked.CompareExchange(ref most, now, seen) != seen);
             Interlocked.Decrement(ref together);
+            return Task.CompletedTask;
         }
 
-        Thread first = Started(() => locks.Run(Proposal, Payments, () =>
+        Task first = locks.RunAsync(Proposal, Payments, async () =>
         {
-            Work();
-            holding.Set();
-            release.Wait(TimeSpan.FromSeconds(5));
-        }));
-        holding.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-        Thread second = Started(() => locks.Run(Proposal, Payments, Work));
-        Thread other = Started(() => locks.Run(new ProposalId("other"), Payments, Work));
-        other.Join(5000);
-        bool otherWaited = other.IsAlive;
-        bool secondWaits = second.IsAlive;
-        release.Set();
-        first.Join(5000);
-        second.Join(5000);
+            await Work();
+            holding.SetResult();
+            await release.Task;
+        }, token);
+        await holding.Task;
+        Task second = locks.RunAsync(Proposal, Payments, Work, token);
+        Task other = locks.RunAsync(new ProposalId("other"), Payments, Work, token);
+        await other.WaitAsync(TimeSpan.FromSeconds(5), token);
+        await Task.Delay(100, token);
+        bool secondWaits = !second.IsCompleted;
+        release.SetResult();
+        await Task.WhenAll(first, second);
 
-        Assert.False(otherWaited);
+        Assert.True(other.IsCompletedSuccessfully);
         Assert.True(secondWaits);
         Assert.Equal(1, most);
         Assert.Equal(0, locks.Held());
@@ -106,7 +88,7 @@ public sealed class ProposalLocksTests
         ProposalLocks locks = new();
 
         int inside = await locks.UnderAsync(Proposal, Payments,
-            () => Task.FromResult(locks.Under(Proposal, Payments, locks.Held)), TestContext.Current.CancellationToken);
+            () => locks.UnderAsync(Proposal, Payments, () => Task.FromResult(locks.Held()), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
 
         Assert.Equal(1, inside);
         Assert.Equal(0, locks.Held());
@@ -144,41 +126,5 @@ public sealed class ProposalLocksTests
         await first;
 
         Assert.Equal(0, locks.Held());
-    }
-
-    [Fact]
-    public async Task AnAsynchronousWorkWaitsForASynchronousOneOfTheSameProposal()
-    {
-        ProposalLocks locks = new();
-        using ManualResetEventSlim holding = new();
-        using ManualResetEventSlim release = new();
-        Thread first = Started(() => locks.Run(Proposal, Payments, () =>
-        {
-            holding.Set();
-            release.Wait(TimeSpan.FromSeconds(5));
-        }));
-        holding.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-        bool ran = false;
-        Task second = locks.RunAsync(Proposal, Payments, () =>
-        {
-            ran = true;
-            return Task.CompletedTask;
-        }, TestContext.Current.CancellationToken);
-        await Task.Delay(100, TestContext.Current.CancellationToken);
-        bool ranWhileHeld = ran;
-        release.Set();
-        await second;
-        first.Join(5000);
-
-        Assert.False(ranWhileHeld);
-        Assert.True(ran);
-        Assert.Equal(0, locks.Held());
-    }
-
-    private static Thread Started(Action work)
-    {
-        Thread thread = new(() => work());
-        thread.Start();
-        return thread;
     }
 }

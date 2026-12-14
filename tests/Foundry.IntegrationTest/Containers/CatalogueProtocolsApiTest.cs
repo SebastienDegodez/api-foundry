@@ -3,7 +3,6 @@ using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
@@ -127,7 +126,7 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
                     new ProposedVersionSourcesReader(
                         noForge,
                         new ContractGovernanceVersions(new ContractIdentities(shapes)),
-                        new TestDesignImportedContracts(new RetrieveImportedContractUseCase(contracts)),
+                        new TestDesignImportedContracts(new ImportedContractTextsOfDesign(contracts)),
                         new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                     new NoTrafficCounted()),
                 store, clock, new NoProposedApis())

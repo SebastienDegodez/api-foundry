@@ -27,19 +27,7 @@ public sealed class RetrieveContractDeparturesUseCase(
     /// <summary>The operations an update adds at most.</summary>
     public const int MostAdditions = 100;
 
-    public ContractDeparturesViewModel Retrieve(RetrieveContractDeparturesQuery query)
-    {
-        var listed = FieldDivergenceLists.Listed(coverage, query.TeamSpaceId);
-        var handling = settings.HandlingOf(query.TeamSpaceId);
-        var decisions = new DivergenceDecisions(journal.Decisions(query.TeamSpaceId, bound.Most));
-        var plan = Planned(query, listed, handling, decisions);
-        return plan.Answer(plan.AddsOperations ? Additions(query, plan.Read) : ContractDeparturesViewModel.Additions.None());
-    }
-
-    /// <summary>
-    /// The async twin of <see cref="Retrieve"/>: the same reads, awaited; the traffic is read once, for the divergences and
-    /// for the coverage that measures the same copy.
-    /// </summary>
+    /// <summary>The traffic is read once, for the divergences and for the coverage that measures the same copy.</summary>
     public async ValueTask<ContractDeparturesViewModel> RetrieveAsync(RetrieveContractDeparturesQuery query, CancellationToken cancellationToken)
     {
         var observed = await TrafficReads.Of(coverage).ObservedAsync(query.TeamSpaceId, cancellationToken);
@@ -72,25 +60,8 @@ public sealed class RetrieveContractDeparturesUseCase(
     }
 
     /// <summary>
-    /// The coverage of that API only, which measures the copy its divergences were read on: both read the repository's
-    /// copy first and keep one per API.
-    /// </summary>
-    private ContractDeparturesViewModel.Additions Additions(
-        RetrieveContractDeparturesQuery query, FieldDivergenceListViewModel.ApiDivergences read)
-    {
-        var patterns = new Lazy<Func<ObservedPath, DecidedPattern>>(
-            () => PathPatternCatalogs.Decided(
-                coverage.Contracts, coverage.Read, coverage.Paths, coverage.Dictionaries, coverage.Decisions, query.TeamSpaceId));
-        return Added(ContractCoverage
-            .Measure(
-                new MeasureContractCoverageQuery(query.TeamSpaceId, ApiIdentity.Of(read.ApiName, read.ApiVersion)),
-                coverage,
-                path => patterns.Value(path)));
-    }
-
-    /// <summary>
-    /// The async twin of <see cref="Additions"/>: the patterns of the paths are read only when a bound call matches no
-    /// operation (<see cref="DeferredPatterns"/>), the coverage measured again with them.
+    /// The coverage of that API only, which measures the copy its divergences were read on: the patterns of the paths are read
+    /// only when a bound call matches no operation (<see cref="DeferredPatterns"/>), the coverage measured again with them.
     /// </summary>
     private async ValueTask<ContractDeparturesViewModel.Additions> AdditionsAsync(
         RetrieveContractDeparturesQuery query, FieldDivergenceListViewModel.ApiDivergences read, TrafficCalls.Observed observed,

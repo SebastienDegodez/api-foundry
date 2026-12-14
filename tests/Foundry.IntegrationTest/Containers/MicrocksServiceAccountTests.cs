@@ -35,12 +35,12 @@ public sealed class MicrocksServiceAccountTests(SharedInfrastructure infrastruct
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
         var issuedBefore = await EventsAsync(Issued, cancellation);
 
-        reader.ImportedApis();
-        reader.ImportedApis();
+        await reader.ImportedApisAsync(cancellation);
+        await reader.ImportedApisAsync(cancellation);
         Assert.Equal(issuedBefore + 1, await EventsAsync(Issued, cancellation));
 
         await Task.Delay(TokenLifespan + TimeSpan.FromSeconds(1), cancellation);
-        reader.ImportedApis();
+        await reader.ImportedApisAsync(cancellation);
         Assert.Equal(issuedBefore + 2, await EventsAsync(Issued, cancellation));
     }
 
@@ -51,7 +51,7 @@ public sealed class MicrocksServiceAccountTests(SharedInfrastructure infrastruct
         var microcks = (await infrastructure.ProtectedMicrocksAsync(cancellation)).GetHttpEndpoint();
         var refusedBefore = await EventsAsync(Refused, cancellation);
 
-        Assert.Throws<MicrocksUnavailableException>(() => Reader(microcks, "not-the-secret").ImportedApis());
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(() => Reader(microcks, "not-the-secret").ImportedApisAsync(cancellation).AsTask());
 
         Assert.Equal(refusedBefore + 1, await EventsAsync(Refused, cancellation));
     }
@@ -67,7 +67,7 @@ public sealed class MicrocksServiceAccountTests(SharedInfrastructure infrastruct
             await File.WriteAllTextAsync(file, "not-the-secret\n", cancellation);
             var account = MicrocksServiceAccount.WithSecretFile(TokenEndpoint(), Client, file);
 
-            Assert.Throws<MicrocksUnavailableException>(() => new MicrocksRestContracts(microcks, Timeout, account).ImportedApis());
+            await Assert.ThrowsAsync<MicrocksUnavailableException>(() => new MicrocksRestContracts(microcks, Timeout, account).ImportedApisAsync(cancellation).AsTask());
         }
         finally
         {

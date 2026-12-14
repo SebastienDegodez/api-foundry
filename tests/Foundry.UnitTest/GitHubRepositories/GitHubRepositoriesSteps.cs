@@ -84,7 +84,7 @@ public sealed class GitHubRepositoriesSteps
         retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = ContractExampleProposals.Of(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
-            new ProposalSubmissions(submitProposal), AlgorithmCatalog.Of([]), new SeededDrawSource());
+            AlgorithmCatalog.Of([]), new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
         TeamSpaceRepositoryOwners owners = new(new ListedBindings(bindings));
@@ -95,8 +95,7 @@ public sealed class GitHubRepositoriesSteps
                 new DisplayNameWriter(), new SeededDrawSource(), AlgorithmCatalog.Of([])),
             new ExampleOwnershipReads(new OwnedApis(microcks, repositoryOwners, contractReader), repositoryOwners, access, repositories, microcks),
             new UnreadScenarioLinks());
-        proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryGeneration, new NoExampleGapFilling(),
-            new ProposalSubmissions(submitProposal));
+        proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryGeneration, new NoGapAnswers());
         teamFolder.Configure(Payments, "4211");
     }
 
@@ -113,18 +112,18 @@ public sealed class GitHubRepositoriesSteps
     [When(@"^Karim déclare le fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt « ([^»]+) » comme source$")]
     public async Task KarimDeclaresTheFile(string path, string branch, string repository)
     {
-        read = retrieveRepositoryContract.Handle(new RetrieveRepositoryContractQuery(Payments, ContractLocation.Of(Forge.GitHub, repository, branch, path)));
+        read = await retrieveRepositoryContract.HandleAsync(new RetrieveRepositoryContractQuery(Payments, ContractLocation.Of(Forge.GitHub, repository, branch, path)), TestContext.Current.CancellationToken);
         overview = await inspectContract.HandleAsync(new InspectContractQuery(read), TestContext.Current.CancellationToken);
     }
 
     // S5_Claire, d'une autre équipe, ne lit pas le contrat du dépôt de l'équipe de Karim
     [When(@"^Claire, de l'équipe « ([^»]+) », déclare le fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt « ([^»]+) » comme source$")]
-    public void AnotherTeamDeclaresTheFile(string team, string path, string branch, string repository)
+    public async Task AnotherTeamDeclaresTheFile(string team, string path, string branch, string repository)
     {
         try
         {
-            read = retrieveRepositoryContract.Handle(new RetrieveRepositoryContractQuery(new TeamSpaceId(team),
-                ContractLocation.Of(Forge.GitHub, repository, branch, path)));
+            read = await retrieveRepositoryContract.HandleAsync(new RetrieveRepositoryContractQuery(new TeamSpaceId(team),
+                ContractLocation.Of(Forge.GitHub, repository, branch, path)), TestContext.Current.CancellationToken);
         }
         catch (RepositoryContractNotFoundException notFound)
         {
@@ -163,7 +162,7 @@ public sealed class GitHubRepositoriesSteps
     [Then("la génération part du contrat lu dans le dépôt")]
     public async Task TheGenerationStartsFromTheContractRead()
     {
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal.Value, Payments, read!), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(Proposal.Value, Payments, read!), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken);
         Assert.Equal(OrderApi, review.Subject.Api);
         Assert.Equal(OrderOperations, review.Items.Select(item => item.Key.Operation).Distinct());
@@ -174,8 +173,8 @@ public sealed class GitHubRepositoriesSteps
     public async Task AReviewedProposalWithGreenChecks() => await SubmitAndReview("apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\n");
 
     [Given("^la description de PR relue « ([^»]+) » avec le texte « ([^»]+) »$")]
-    public void TheReviewedDescription(string title, string body) =>
-        editDescription.Handle(new EditPullRequestDescriptionCommand(Proposal, Payments, title, body));
+    public async Task TheReviewedDescription(string title, string body) =>
+        await editDescription.HandleAsync(new EditPullRequestDescriptionCommand(Proposal, Payments, title, body), TestContext.Current.CancellationToken);
 
     [When("^Karim (?:ouvre|tente d'ouvrir) la PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
     public async Task KarimOpensThePullRequest(string @base, string repository)
@@ -256,8 +255,9 @@ public sealed class GitHubRepositoriesSteps
     {
         try
         {
-            await proposeRepositoryExamples.HandleAsync(new ProposeRepositoryContractExamplesCommand(Proposal.Value, Payments,
-                ContractLocation.Of(Forge.GitHub, repository, branch, path), []), TestContext.Current.CancellationToken);
+            await proposeRepositoryExamples.HandleAsync(new ProposeRepositoryContractExamplesQuery(Proposal.Value, Payments,
+                ContractLocation.Of(Forge.GitHub, repository, branch, path), []), TestContext.Current.CancellationToken)
+                .SubmittedIn(proposals, TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is RepositoryOwnedByAnotherTeamException or ApiOwnedByAnotherTeamException)
         {
@@ -302,8 +302,8 @@ public sealed class GitHubRepositoriesSteps
 
     private async Task SubmitAndReview(string examples)
     {
-        submitProposal.Handle(new SubmitProposalCommand(Proposal.Value, Payments, "Order API", "1.3", "order-api-1.3",
-            [new SubmittedFile(ExamplesFile, examples)], [Nominal], [], [], [], OrderContract));
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Proposal.Value, Payments, "Order API", "1.3", "order-api-1.3",
+            [new SubmittedFile(ExamplesFile, examples)], [Nominal], [], [], [], OrderContract), TestContext.Current.CancellationToken);
         await acceptItem.HandleAsync(new AcceptItemCommand(Proposal, Payments, new ReviewItemKey(Nominal.Operation, new ItemName(Nominal.ItemName)),
             new Reviewer("Karim")), TestContext.Current.CancellationToken);
     }
@@ -327,10 +327,10 @@ public sealed class GitHubRepositoriesSteps
     private sealed class ServedImports : IMicrocksContractsGateway
     {
         public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+            ValueTask.FromResult<ContractDocument?>(null);
 
         public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(imported);
 
         public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
             ValueTask.FromResult<IReadOnlyList<ImportedApi>>(imported);
@@ -339,9 +339,5 @@ public sealed class GitHubRepositoriesSteps
 
         public void Import(ImportedApi api) => imported.Add(api);
 
-        public IReadOnlyList<ImportedApi> ImportedApis() => imported;
-
-
-        public ContractDocument? ContractOf(ApiIdentity api) => null;
     }
 }

@@ -24,10 +24,10 @@ public sealed class FileSetupJournalTest : IDisposable
     private FileSetupJournal Journal() => new(directory, new FixedTime(Noon));
 
     [Fact]
-    public void Each_first_launch_appends_who_when_and_what_to_its_team_space_journal()
+    public async Task Each_first_launch_appends_who_when_and_what_to_its_team_space_journal()
     {
-        Journal().Record(Payments, new SetupAuthor("nadia"), Setup(null));
-        Journal().Record(Payments, new SetupAuthor("omar"), Setup(MicrocksLink.Of("https://microcks.preprod.local", "foundry-reader")));
+        await Journal().RecordAsync(Payments, new SetupAuthor("nadia"), Setup(null), TestContext.Current.CancellationToken);
+        await Journal().RecordAsync(Payments, new SetupAuthor("omar"), Setup(MicrocksLink.Of("https://microcks.preprod.local", "foundry-reader")), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             [
@@ -49,14 +49,14 @@ public sealed class FileSetupJournalTest : IDisposable
     }
 
     [Fact]
-    public void A_journal_linked_outside_the_store_is_refused_and_nothing_is_written_there()
+    public async Task A_journal_linked_outside_the_store_is_refused_and_nothing_is_written_there()
     {
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
         try
         {
             Directory.CreateSymbolicLink(Path.Combine(directory, Payments.Value), outside);
 
-            Assert.Throws<IOException>(() => Journal().Record(Payments, new SetupAuthor("nadia"), Setup(null)));
+            await Assert.ThrowsAsync<IOException>(async () => await Journal().RecordAsync(Payments, new SetupAuthor("nadia"), Setup(null), TestContext.Current.CancellationToken));
             Assert.Empty(Directory.EnumerateFileSystemEntries(outside));
         }
         finally
@@ -66,9 +66,12 @@ public sealed class FileSetupJournalTest : IDisposable
     }
 
     [Fact]
-    public void Concurrent_first_launches_are_all_kept_one_whole_line_each()
+    public async Task Concurrent_first_launches_are_all_kept_one_whole_line_each()
     {
-        Parallel.For(0, 40, index => Journal().Record(Payments, new SetupAuthor("person-" + index), Setup(null)));
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, 40),
+            TestContext.Current.CancellationToken,
+            async (index, token) => await Journal().RecordAsync(Payments, new SetupAuthor("person-" + index), Setup(null), token));
 
         var lines = File.ReadAllLines(FileOf(Payments));
         Assert.Equal(40, lines.Length);

@@ -1,8 +1,8 @@
 namespace Foundry.Domain.Proposal;
 
 /// <summary>
-/// The title of a pull request, within GitHub's limits (E1.10): not blank (<see cref="PullRequestTitleMissing"/>),
-/// one line of at most 256 characters (<see cref="PullRequestTitleInvalid"/>).
+/// The title of a pull request, within GitHub's limits (E1.10): not blank (<see cref="PullRequestTitleMissingException"/>),
+/// one line of at most 256 characters (<see cref="PullRequestTitleInvalidException"/>).
 /// </summary>
 public sealed record PullRequestTitle(string Value)
 {

@@ -20,7 +20,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Traffic;
@@ -81,7 +80,6 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     private ProposeMicrocksTestUseCase proposeTest;
     private PreviewContractUpdateUseCase preview;
     private OpenContractUpdatePullRequestUseCase openPullRequest;
-    private RetrieveContractDeparturesUseCase departures;
 
     private DivergenceFollowUpsViewModel? listed;
     private FollowUpViewModel? decided;
@@ -102,7 +100,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     /// <summary>The use cases, wired as the composition root wires them, with the journal's bound of the scenario.</summary>
-    [MemberNotNull(nameof(decide), nameof(followUps), nameof(readFollowUp), nameof(proposeTest), nameof(preview), nameof(openPullRequest), nameof(departures))]
+    [MemberNotNull(nameof(decide), nameof(followUps), nameof(readFollowUp), nameof(proposeTest), nameof(preview), nameof(openPullRequest))]
     private void Wire()
     {
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
@@ -121,7 +119,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), new NoTeamAiChoices()))),
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             new CoverageServers());
-        departures = new RetrieveContractDeparturesUseCase(coverage, doubles, journal, bound);
+        var departures = new RetrieveContractDeparturesUseCase(coverage, doubles, journal, bound);
         var update = new ContractUpdateAnswers(
             departures,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
@@ -248,12 +246,12 @@ public sealed class DivergenceFollowUpSteps : IDisposable
                 new DivergenceSubject(ApiIdentity.Of("Claims API", "2.0"), new DivergencePoint(new OperationKey("POST /claims"), Key("201 · status", "value-outside-enum"))),
                 DivergenceChoice.ContractOutdated),
             new DivergenceStamp(Ines, DateTimeOffset.Parse("2026-12-01T09:00:00Z", CultureInfo.InvariantCulture)));
-        for (var held = Journal(PaymentsTeam).Count; held < count; held++)
+        for (var held = (await Journal(PaymentsTeam)).Count; held < count; held++)
         {
             Assert.True(await journal.RecordAsync(PaymentsTeam, other, int.MaxValue, _ => true, TestContext.Current.CancellationToken));
         }
 
-        journaledBefore = Journal(PaymentsTeam).Count;
+        journaledBefore = (await Journal(PaymentsTeam)).Count;
         Assert.Equal(count, journaledBefore);
     }
 
@@ -277,7 +275,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     [When(@"^Karim, de shop-team, juge le contrat en retard sur l'écart « ([^»]+) » de « ([^»]+) » d'Order API 1\.3$")]
     public async Task KarimJudges(string place, string operation)
     {
-        journaledBefore = Journal(ShopTeam).Count + Journal(PaymentsTeam).Count;
+        journaledBefore = (await Journal(ShopTeam)).Count + (await Journal(PaymentsTeam)).Count;
         await Decide(ShopTeam, place, operation, "contract-outdated", Karim);
     }
 
@@ -311,9 +309,9 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     public async Task FoundryDetects() => listed = await followUps.HandleAsync(new ListDivergenceFollowUpsQuery(PaymentsTeam), TestContext.Current.CancellationToken);
 
     [Then(@"^le journal de payments-team trace « ([^»]+) » sur « ([^»]+) » de « ([^»]+) », décidé par Inès$")]
-    public void TheJournalTraces(string choice, string place, string operation)
+    public async Task TheJournalTraces(string choice, string place, string operation)
     {
-        var journaled = Journal(PaymentsTeam);
+        var journaled = await Journal(PaymentsTeam);
         Assert.NotEmpty(journaled);
         var last = journaled[^1];
         Assert.Equal(
@@ -464,23 +462,23 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     [Then(@"^la prévisualisation de la PR d'Order API 1\.3, sans que personne n'ait jugé, corrige (\d+) écarts?$")]
     public async Task ThePreviewWithoutJudgement(int corrected)
     {
-        Assert.Empty(Journal(PaymentsTeam));
+        Assert.Empty(await Journal(PaymentsTeam));
         previewed = await Preview(PaymentsTeam);
         Assert.Equal(corrected, Previewed.Corrected);
     }
 
     [Then(@"^le journal de payments-team tient (\d+) décisions?$")]
-    public void TheJournalHolds(int count)
+    public async Task TheJournalHolds(int count)
     {
-        Assert.Equal(count, Journal(PaymentsTeam).Count);
+        Assert.Equal(count, (await Journal(PaymentsTeam)).Count);
         Assert.NotNull(decided);
     }
 
     [Then(@"^la décision est refusée : « ([^»]+) », rien n'est écrit$")]
-    public void TheDecisionIsRefused(string reason)
+    public async Task TheDecisionIsRefused(string reason)
     {
         AssertRefused(reason, decisionRefusal);
-        Assert.Equal(journaledBefore, Journal(ShopTeam).Count + Journal(PaymentsTeam).Count);
+        Assert.Equal(journaledBefore, (await Journal(ShopTeam)).Count + (await Journal(PaymentsTeam)).Count);
     }
 
     [Then(@"^la demande est refusée : « ([^»]+) »$")]
@@ -495,10 +493,10 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     }
 
     [Then(@"^le statut de 80 caractères ne figure ni dans le journal ni dans la prévisualisation$")]
-    public void TheLongStatusIsNowhere()
+    public async Task TheLongStatusIsNowhere()
     {
-        Assert.NotEmpty(Journal(PaymentsTeam));
-        Assert.DoesNotContain(Journal(PaymentsTeam), decided => decided.ToString().Contains(LongStatus, StringComparison.Ordinal));
+        Assert.NotEmpty(await Journal(PaymentsTeam));
+        Assert.DoesNotContain(await Journal(PaymentsTeam), decided => decided.ToString().Contains(LongStatus, StringComparison.Ordinal));
         Assert.DoesNotContain(
             Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories),
             file => System.IO.File.ReadAllText(file).Contains(LongStatus, StringComparison.Ordinal));
@@ -587,33 +585,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
 
     private async ValueTask<ContractCorrectionPreviewViewModel> Preview(TeamSpaceId teamSpaceId)
     {
-        await AssertTheAsyncDeparturesAreTheSynchronousOnes(teamSpaceId);
         return await preview.PreviewAsync(new PreviewContractUpdateQuery(teamSpaceId, OrderApi, new Reviewer("ines")), TestContext.Current.CancellationToken);
-    }
-
-    /// <summary>The async twin of the departures answers what the synchronous member answers, or refuses what it refuses.</summary>
-    private async Task AssertTheAsyncDeparturesAreTheSynchronousOnes(TeamSpaceId teamSpaceId)
-    {
-        var query = new RetrieveContractDeparturesQuery(teamSpaceId, OrderApi);
-        (ContractDeparturesViewModel? answer, Exception? refused) synchronous = (null, null);
-        try
-        {
-            synchronous.answer = departures.Retrieve(query);
-        }
-        catch (DivergenceNotFoundException refusedSynchronously)
-        {
-            synchronous.refused = refusedSynchronously;
-        }
-
-        try
-        {
-            var asynchronous = await departures.RetrieveAsync(query, TestContext.Current.CancellationToken);
-            Assert.Equal(synchronous.answer, asynchronous);
-        }
-        catch (DivergenceNotFoundException refusedAsynchronously)
-        {
-            Assert.Equal(synchronous.refused?.Message, refusedAsynchronously.Message);
-        }
     }
 
     private async Task<T?> RefusedAsync<T>(Func<ValueTask<T>> asked)
@@ -651,9 +623,9 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     private IReadOnlyList<IContractEdit> Edits() => [.. sources.Edits().SelectMany(edits => edits)];
 
     /// <summary>The decisions of the team space, read back from its journal file, every line read.</summary>
-    private IReadOnlyList<DivergenceDecided> Journal(TeamSpaceId teamSpaceId)
+    private async Task<IReadOnlyList<DivergenceDecided>> Journal(TeamSpaceId teamSpaceId)
     {
-        var decisions = journal.Decisions(teamSpaceId, int.MaxValue);
+        var decisions = await journal.DecisionsAsync(teamSpaceId, int.MaxValue, TestContext.Current.CancellationToken);
         Assert.Empty(skipped);
         return decisions;
     }
@@ -677,9 +649,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     private sealed class EnglishLanguages : IPullRequestLanguagesGateway
     {
         public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Of(teamSpaceId));
-
-        public Language Of(TeamSpaceId teamSpaceId) => Language.English;
+            ValueTask.FromResult(Language.English);
     }
 
     /// <summary>The words of the pull request, as the entry point's message files give them.</summary>

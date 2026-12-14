@@ -11,11 +11,9 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 public sealed class TestDesignOperationTraffic(IDesignOperationTraffic count, StalenessThreshold threshold) : IOperationTrafficGateway
 {
-    /// <summary>Pure translation of the published query, which answers in the thread of the caller: nothing is awaited here.</summary>
-    public ValueTask<IReadOnlyList<ObservedApiTraffic>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<ObservedApiTraffic>>(
+    public async ValueTask<IReadOnlyList<ObservedApiTraffic>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
         [
-            .. count.CountSince(threshold.StartOfWindowEndingAt(pass)).Select(api => new ObservedApiTraffic(api.Api,
+            .. (await count.CountSinceAsync(threshold.StartOfWindowEndingAt(pass), cancellationToken)).Select(api => new ObservedApiTraffic(api.Api,
             [
                 .. api.Operations.Select(operation => new ObservedOperationTraffic(
                     operation.Operation, operation.Calls, [.. operation.Fields.Select(field => new ObservedFieldTraffic(field.Field, field.Calls))])
@@ -23,5 +21,5 @@ public sealed class TestDesignOperationTraffic(IDesignOperationTraffic count, St
                     Callers = [.. operation.Callers.Select(caller => new ObservedCallerTraffic(caller.Caller, caller.Calls))],
                 }),
             ])),
-        ]);
+        ];
 }

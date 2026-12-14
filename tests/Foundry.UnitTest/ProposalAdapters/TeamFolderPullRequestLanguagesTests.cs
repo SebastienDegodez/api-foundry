@@ -15,26 +15,26 @@ public sealed class TeamFolderPullRequestLanguagesTests : IDisposable
     [InlineData("prLanguage: fr\n", "fr")]
     [InlineData("prLanguage: en\n", "en")]
     [InlineData("seed: 42\nprLanguage: fr\n", "fr")]
-    public void TheConfiguredLanguageIsTheTeamsOwn(string configuration, string tag)
+    public async Task TheConfiguredLanguageIsTheTeamsOwn(string configuration, string tag)
     {
         Write(configuration);
 
-        Assert.Equal(tag, Languages().Of(Payments).Tag);
+        Assert.Equal(tag, (await Languages().OfAsync(Payments, TestContext.Current.CancellationToken)).Tag);
     }
 
     [Theory]
     [InlineData("seed: 42\n")]
     [InlineData("")]
-    public void ATeamThatNamesNoLanguageWritesEnglish(string configuration)
+    public async Task ATeamThatNamesNoLanguageWritesEnglish(string configuration)
     {
         Write(configuration);
 
-        Assert.Same(Language.English, Languages().Of(Payments));
+        Assert.Same(Language.English, await Languages().OfAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void ATeamWithoutFolderWritesEnglish() =>
-        Assert.Same(Language.English, Languages().Of(new TeamSpaceId("unknown-team")));
+    public async Task ATeamWithoutFolderWritesEnglish() =>
+        Assert.Same(Language.English, await Languages().OfAsync(new TeamSpaceId("unknown-team"), TestContext.Current.CancellationToken));
 
     [Theory]
     [InlineData("prLanguage: fr\n", "fr")]

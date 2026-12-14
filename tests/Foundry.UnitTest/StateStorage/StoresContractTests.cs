@@ -37,17 +37,17 @@ public abstract class StoresContractTests : IDisposable
     protected abstract Dictionary<string, string?> Settings();
 
     [Fact]
-    public void Contract_changes_are_read_in_the_order_they_were_kept_by_their_team_space_only()
+    public async Task Contract_changes_are_read_in_the_order_they_were_kept_by_their_team_space_only()
     {
         var stores = Start();
         var correction = Change(ContractChange.Correction, "482", Noon);
         var update = Change(ContractChange.Update, "497", Noon.AddMinutes(-5));
-        stores.ContractChanges.Record(Payments, correction);
-        stores.ContractChanges.Record(Claims, Change(ContractChange.Update, "12", Noon));
-        stores.ContractChanges.Record(Payments, update);
+        await stores.ContractChanges.RecordAsync(Payments, correction, TestContext.Current.CancellationToken);
+        await stores.ContractChanges.RecordAsync(Claims, Change(ContractChange.Update, "12", Noon), TestContext.Current.CancellationToken);
+        await stores.ContractChanges.RecordAsync(Payments, update, TestContext.Current.CancellationToken);
 
-        Assert.Equal([correction, update], Start().ContractChanges.Deliveries(Payments));
-        Assert.Empty(Start().ContractChanges.Deliveries(new TeamSpaceId("orders-team")));
+        Assert.Equal([correction, update], await Start().ContractChanges.DeliveriesAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Empty(await Start().ContractChanges.DeliveriesAsync(new TeamSpaceId("orders-team"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -89,39 +89,39 @@ public abstract class StoresContractTests : IDisposable
 
     // Two openings at the same time: the entries keep the order the journal kept them in.
     [Fact]
-    public void Delivered_examples_keep_their_openings_and_one_settlement_per_pull_request_by_team_space()
+    public async Task Delivered_examples_keep_their_openings_and_one_settlement_per_pull_request_by_team_space()
     {
         var stores = Start();
         var first = Opened("remboursement-partiel-25-eur", "482", Noon);
         var second = Opened("refus-devise-inconnue", "497", Noon);
-        stores.DeliveredExamples.Record(Payments, first);
-        stores.DeliveredExamples.Record(Payments, second);
-        stores.DeliveredExamples.Record(Claims, Opened("sinistre-declare", "12", Noon));
+        await stores.DeliveredExamples.RecordAsync(Payments, first, TestContext.Current.CancellationToken);
+        await stores.DeliveredExamples.RecordAsync(Payments, second, TestContext.Current.CancellationToken);
+        await stores.DeliveredExamples.RecordAsync(Claims, Opened("sinistre-declare", "12", Noon), TestContext.Current.CancellationToken);
         var merged = Settled("497", PullRequestState.Merged, Noon.AddHours(1));
 
-        Assert.True(stores.DeliveredExamples.Settle(Payments, merged));
-        Assert.False(Start().DeliveredExamples.Settle(Payments, Settled("497", PullRequestState.Closed, Noon.AddHours(2))));
-        Assert.True(stores.DeliveredExamples.Settle(Claims, Settled("497", PullRequestState.Closed, Noon.AddHours(2))));
+        Assert.True(await stores.DeliveredExamples.SettleAsync(Payments, merged, TestContext.Current.CancellationToken));
+        Assert.False(await Start().DeliveredExamples.SettleAsync(Payments, Settled("497", PullRequestState.Closed, Noon.AddHours(2)), TestContext.Current.CancellationToken));
+        Assert.True(await stores.DeliveredExamples.SettleAsync(Claims, Settled("497", PullRequestState.Closed, Noon.AddHours(2)), TestContext.Current.CancellationToken));
 
         Assert.Equal([new ExampleDelivery(first, PullRequestState.Opened), new ExampleDelivery(second, PullRequestState.Merged)],
-            Start().DeliveredExamples.Journal(Payments).Entries());
-        Assert.Equal([Claims, Payments], Start().DeliveredExamples.TeamSpaces());
+            (await Start().DeliveredExamples.JournalAsync(Payments, TestContext.Current.CancellationToken)).Entries());
+        Assert.Equal([Claims, Payments], await Start().DeliveredExamples.TeamSpacesAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void The_last_reading_of_Microcks_replaces_the_former_one_of_its_team_space_only()
+    public async Task The_last_reading_of_Microcks_replaces_the_former_one_of_its_team_space_only()
     {
         var stores = Start();
-        Assert.Null(stores.MicrocksReadings.Read(Payments));
-        stores.MicrocksReadings.Write(Payments, Reading(Noon, MicrocksImport.NotImported, null));
-        stores.MicrocksReadings.Write(Claims, Reading(Noon, MicrocksImport.Imported, null));
+        Assert.Null(await stores.MicrocksReadings.ReadAsync(Payments, TestContext.Current.CancellationToken));
+        await stores.MicrocksReadings.WriteAsync(Payments, Reading(Noon, MicrocksImport.NotImported, null), TestContext.Current.CancellationToken);
+        await stores.MicrocksReadings.WriteAsync(Claims, Reading(Noon, MicrocksImport.Imported, null), TestContext.Current.CancellationToken);
 
-        stores.MicrocksReadings.Write(Payments, Reading(Noon.AddMinutes(10), MicrocksImport.NotYetInLaterVersion, new LastTest(TestOutcome.Failed, Noon)));
+        await stores.MicrocksReadings.WriteAsync(Payments, Reading(Noon.AddMinutes(10), MicrocksImport.NotYetInLaterVersion, new LastTest(TestOutcome.Failed, Noon)), TestContext.Current.CancellationToken);
 
-        var read = Start().MicrocksReadings.Read(Payments)!;
+        var read = (await Start().MicrocksReadings.ReadAsync(Payments, TestContext.Current.CancellationToken))!;
         Assert.Equal(Noon.AddMinutes(10), read.ReadAt);
         Assert.Equal(Reading(Noon.AddMinutes(10), MicrocksImport.NotYetInLaterVersion, new LastTest(TestOutcome.Failed, Noon)).Examples, read.Examples);
-        Assert.Equal(MicrocksImport.Imported, Assert.Single(Start().MicrocksReadings.Read(Claims)!.Examples).State.Import.Kind);
+        Assert.Equal(MicrocksImport.Imported, Assert.Single((await Start().MicrocksReadings.ReadAsync(Claims, TestContext.Current.CancellationToken))!.Examples).State.Import.Kind);
     }
 
     [Fact]
@@ -134,32 +134,32 @@ public abstract class StoresContractTests : IDisposable
         await stores.PathDecisions.RecordAsync(Claims, Decided(new PathConfirmation(Pattern("/claims/{claimId}")), "Inès", Noon), TestContext.Current.CancellationToken);
         await stores.PathDecisions.RecordAsync(Payments, corrected, TestContext.Current.CancellationToken);
 
-        var read = Start().PathDecisions.Decisions(Payments);
+        var read = await Start().PathDecisions.DecisionsAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.Equal([(confirmed.Stamp, "/payments/{paymentId}"), (corrected.Stamp, "/refunds/{id} /refunds/{refundId}")],
             read.Select(decided => (decided.Stamp, Text(decided.Decision))));
     }
 
     [Fact]
-    public void Audits_are_replaced_by_source_and_keep_the_repository_until_git_answers_again()
+    public async Task Audits_are_replaced_by_source_and_keep_the_repository_until_git_answers_again()
     {
         var stores = Start();
-        stores.Audits.Replace(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")]);
-        stores.Audits.Replace(Payments, SourceKind.Microcks, null, [Audited(SourceKind.Microcks, "Order API-1.0.yaml")]);
-        stores.Audits.Replace(Claims, SourceKind.File, null, [Audited(SourceKind.File, "claims.yaml")]);
+        await stores.Audits.ReplaceAsync(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")], TestContext.Current.CancellationToken);
+        await stores.Audits.ReplaceAsync(Payments, SourceKind.Microcks, null, [Audited(SourceKind.Microcks, "Order API-1.0.yaml")], TestContext.Current.CancellationToken);
+        await stores.Audits.ReplaceAsync(Claims, SourceKind.File, null, [Audited(SourceKind.File, "claims.yaml")], TestContext.Current.CancellationToken);
 
-        Assert.Equal(Former, Start().Audits.Kept(Payments).ReadFrom);
-        Assert.Equal(["git:order.yaml", "microcks:Order API-1.0.yaml"], Keys(Payments));
+        Assert.Equal(Former, (await Start().Audits.KeptAsync(Payments, TestContext.Current.CancellationToken)).ReadFrom);
+        Assert.Equal(["git:order.yaml", "microcks:Order API-1.0.yaml"], await KeysAsync(Payments));
 
         var payment = Audited(SourceKind.Git, "acme-payments.yaml");
-        Start().Audits.Replace(Payments, SourceKind.Git, Declared, [payment]);
+        await Start().Audits.ReplaceAsync(Payments, SourceKind.Git, Declared, [payment], TestContext.Current.CancellationToken);
 
-        var kept = Start().Audits.Kept(Payments);
+        var kept = await Start().Audits.KeptAsync(Payments, TestContext.Current.CancellationToken);
         Assert.Equal(Declared, kept.ReadFrom);
-        Assert.Equal(["microcks:Order API-1.0.yaml", "git:acme-payments.yaml"], Keys(Payments));
+        Assert.Equal(["microcks:Order API-1.0.yaml", "git:acme-payments.yaml"], await KeysAsync(Payments));
         Assert.Equal(payment, kept.Audits[^1]);
-        Assert.Equal(["file:claims.yaml"], Keys(Claims));
-        Assert.Equal(new AuditsKept([], null), Start().Audits.Kept(new TeamSpaceId("orders-team")));
+        Assert.Equal(["file:claims.yaml"], await KeysAsync(Claims));
+        Assert.Equal(new AuditsKept([], null), await Start().Audits.KeptAsync(new TeamSpaceId("orders-team"), TestContext.Current.CancellationToken));
     }
 
     public void Dispose()
@@ -179,7 +179,8 @@ public abstract class StoresContractTests : IDisposable
             provider.GetRequiredService<IContractAuditsGateway>());
     }
 
-    private List<string> Keys(TeamSpaceId teamSpace) => [.. Start().Audits.Kept(teamSpace).Audits.Select(audit => audit.Key())];
+    private async Task<List<string>> KeysAsync(TeamSpaceId teamSpace) =>
+        [.. (await Start().Audits.KeptAsync(teamSpace, TestContext.Current.CancellationToken)).Audits.Select(audit => audit.Key())];
 
     private static ContractChangeDelivered Change(ContractChange change, string number, DateTimeOffset at) =>
         new(new ChangedContract(change, new DocumentPath("apis/acme-payments.yaml")),

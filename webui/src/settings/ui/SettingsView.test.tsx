@@ -46,7 +46,7 @@ const viewModel = (overrides: Partial<SettingsViewModel> = {}): SettingsViewMode
 afterEach(cleanup);
 
 describe('SettingsView', () => {
-  it('writes the header and the five zones with the ids and classes of the Svelte screen', () => {
+  it('writes the header and the five zones with their ids and classes', () => {
     const { container } = render(<SettingsView viewModel={viewModel()} />);
     expect(container.querySelector('section#settings.settings')?.getAttribute('aria-labelledby')).toBe('settings-title');
     expect(container.querySelector('h2#settings-title')?.textContent).toBe('[ui.settings.heading]');

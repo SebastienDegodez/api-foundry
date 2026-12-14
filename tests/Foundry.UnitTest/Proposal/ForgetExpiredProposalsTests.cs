@@ -30,25 +30,25 @@ public sealed class ForgetExpiredProposalsTests
     [Fact]
     public async Task AProposalOlderThanTheRetentionIsForgottenAndARecentOneIsKept()
     {
-        SubmitAt("old", Payments, Now.AddDays(-8));
-        SubmitAt("recent", Payments, Now.AddDays(-6));
+        await SubmitAt("old", Payments, Now.AddDays(-8));
+        await SubmitAt("recent", Payments, Now.AddDays(-6));
 
         await Forget();
 
-        Assert.Null(store.Find(new ProposalId("old"), Payments));
-        Assert.NotNull(store.Find(new ProposalId("recent"), Payments));
+        Assert.Null(await store.FindAsync(new ProposalId("old"), Payments, TestContext.Current.CancellationToken));
+        Assert.NotNull(await store.FindAsync(new ProposalId("recent"), Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task AProposalSubmittedExactlyAtTheCutoffIsKeptAndOneASecondBeforeIsForgotten()
     {
-        SubmitAt("at-cutoff", Payments, Now.AddDays(-7));
-        SubmitAt("just-before", Payments, Now.AddDays(-7).AddSeconds(-1));
+        await SubmitAt("at-cutoff", Payments, Now.AddDays(-7));
+        await SubmitAt("just-before", Payments, Now.AddDays(-7).AddSeconds(-1));
 
         await Forget();
 
-        Assert.NotNull(store.Find(new ProposalId("at-cutoff"), Payments));
-        Assert.Null(store.Find(new ProposalId("just-before"), Payments));
+        Assert.NotNull(await store.FindAsync(new ProposalId("at-cutoff"), Payments, TestContext.Current.CancellationToken));
+        Assert.Null(await store.FindAsync(new ProposalId("just-before"), Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -56,51 +56,51 @@ public sealed class ForgetExpiredProposalsTests
     {
         retentions.Set(Payments, 7);
         retentions.Set(Claims, 2);
-        SubmitAt("p-3-days", Payments, Now.AddDays(-3));
-        SubmitAt("c-3-days", Claims, Now.AddDays(-3));
-        SubmitAt("p-8-days", Payments, Now.AddDays(-8));
+        await SubmitAt("p-3-days", Payments, Now.AddDays(-3));
+        await SubmitAt("c-3-days", Claims, Now.AddDays(-3));
+        await SubmitAt("p-8-days", Payments, Now.AddDays(-8));
 
         await Forget();
 
-        Assert.NotNull(store.Find(new ProposalId("p-3-days"), Payments));
-        Assert.Null(store.Find(new ProposalId("c-3-days"), Claims));
-        Assert.Null(store.Find(new ProposalId("p-8-days"), Payments));
+        Assert.NotNull(await store.FindAsync(new ProposalId("p-3-days"), Payments, TestContext.Current.CancellationToken));
+        Assert.Null(await store.FindAsync(new ProposalId("c-3-days"), Claims, TestContext.Current.CancellationToken));
+        Assert.Null(await store.FindAsync(new ProposalId("p-8-days"), Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task ATeamSpaceWithoutSettingsKeepsItsProposalsSevenDays()
     {
-        SubmitAt("six-days", Lonely, Now.AddDays(-6));
-        SubmitAt("eight-days", Lonely, Now.AddDays(-8));
+        await SubmitAt("six-days", Lonely, Now.AddDays(-6));
+        await SubmitAt("eight-days", Lonely, Now.AddDays(-8));
 
         await Forget();
 
-        Assert.Equal([new ProposalId("six-days")], IdsOf(Lonely));
+        Assert.Equal([new ProposalId("six-days")], await IdsOf(Lonely));
     }
 
     [Fact]
     public async Task ASavedAgainProposalKeepsItsFirstSubmissionSoItsRetentionDoesNotRestart()
     {
-        SubmitAt("old", Payments, Now.AddDays(-8));
+        await SubmitAt("old", Payments, Now.AddDays(-8));
         clock.Set(Now);
-        store.Save(store.Find(new ProposalId("old"), Payments)!);
+        await store.SaveAsync((await store.FindAsync(new ProposalId("old"), Payments, TestContext.Current.CancellationToken))!, TestContext.Current.CancellationToken);
 
         await Forget();
 
-        Assert.Null(store.Find(new ProposalId("old"), Payments));
+        Assert.Null(await store.FindAsync(new ProposalId("old"), Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task ATeamSpaceWhoseRetentionCannotBeReadDoesNotKeepTheOthersFromForgetting()
     {
         retentions.Unreadable(Claims);
-        SubmitAt("c-old", Claims, Now.AddDays(-30));
-        SubmitAt("p-old", Payments, Now.AddDays(-30));
+        await SubmitAt("c-old", Claims, Now.AddDays(-30));
+        await SubmitAt("p-old", Payments, Now.AddDays(-30));
 
         await Forget();
 
-        Assert.NotNull(store.Find(new ProposalId("c-old"), Claims));
-        Assert.Null(store.Find(new ProposalId("p-old"), Payments));
+        Assert.NotNull(await store.FindAsync(new ProposalId("c-old"), Claims, TestContext.Current.CancellationToken));
+        Assert.Null(await store.FindAsync(new ProposalId("p-old"), Payments, TestContext.Current.CancellationToken));
         Assert.Equal(["claims-team: unreadable .foundry/config.yaml"], logged);
     }
 
@@ -108,7 +108,7 @@ public sealed class ForgetExpiredProposalsTests
     public async Task AFailureIsLoggedOnOneLineWhateverItsMessageHolds()
     {
         retentions.Unreadable(Claims, "line one\nforged line");
-        SubmitAt("c-old", Claims, Now.AddDays(-30));
+        await SubmitAt("c-old", Claims, Now.AddDays(-30));
 
         await Forget();
 
@@ -120,18 +120,18 @@ public sealed class ForgetExpiredProposalsTests
     {
         await Forget();
 
-        Assert.Empty(store.TeamSpaces());
+        Assert.Empty(await store.TeamSpacesAsync(TestContext.Current.CancellationToken));
         Assert.Empty(logged);
     }
 
     [Fact]
     public async Task ATeamSpaceWhoseProposalsAreAllForgottenHoldsNoneAnyMore()
     {
-        SubmitAt("old", Payments, Now.AddDays(-9));
+        await SubmitAt("old", Payments, Now.AddDays(-9));
 
         await Forget();
 
-        Assert.Empty(store.TeamSpaces());
+        Assert.Empty(await store.TeamSpacesAsync(TestContext.Current.CancellationToken));
     }
 
     private async Task Forget()
@@ -141,14 +141,14 @@ public sealed class ForgetExpiredProposalsTests
             .HandleAsync(new ForgetExpiredProposalsCommand(), TestContext.Current.CancellationToken);
     }
 
-    private void SubmitAt(string id, TeamSpaceId teamSpace, DateTimeOffset submittedAt)
+    private async Task SubmitAt(string id, TeamSpaceId teamSpace, DateTimeOffset submittedAt)
     {
         clock.Set(submittedAt);
-        store.Save(Submitted(id, teamSpace));
+        await store.SaveAsync(Submitted(id, teamSpace), TestContext.Current.CancellationToken);
     }
 
-    private List<ProposalId> IdsOf(TeamSpaceId teamSpace) =>
-        [.. store.AllIn(teamSpace).Select(proposal => IdentityOf(proposal))];
+    private async Task<List<ProposalId>> IdsOf(TeamSpaceId teamSpace) =>
+        [.. (await store.AllInAsync(teamSpace, TestContext.Current.CancellationToken)).Select(proposal => IdentityOf(proposal))];
 
     private static ProposalId IdentityOf(Aggregate proposal)
     {
@@ -184,7 +184,7 @@ public sealed class ForgetExpiredProposalsTests
             ValueTask.FromResult(SettingsOf(teamSpaceId));
 
         public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReceptionOf(teamSpaceId));
+            ValueTask.FromResult<ReceptionSwitch>(ReceptionSwitch.On);
 
         private readonly Dictionary<TeamSpaceId, int> days = [];
         private readonly Dictionary<TeamSpaceId, string> unreadable = [];
@@ -194,7 +194,7 @@ public sealed class ForgetExpiredProposalsTests
         public void Unreadable(TeamSpaceId teamSpace, string message = "unreadable .foundry/config.yaml") =>
             unreadable[teamSpace] = message;
 
-        public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId)
+        private TrafficSettings SettingsOf(TeamSpaceId teamSpaceId)
         {
             if (unreadable.TryGetValue(teamSpaceId, out var message))
             {
@@ -205,8 +205,6 @@ public sealed class ForgetExpiredProposalsTests
                 ? new TrafficSettings(BodyAttributes.Standard(), RetentionPeriod.OfDays(kept))
                 : TrafficSettings.Standard();
         }
-
-        public ReceptionSwitch ReceptionOf(TeamSpaceId teamSpaceId) => ReceptionSwitch.On;
     }
 
     private sealed class CollectedLog(List<string> lines) : IProposalRetentionLog

@@ -40,31 +40,31 @@ internal static class StoresInSqliteChecks
 
             var change = new ContractChangeDelivered(new ChangedContract(ContractChange.Correction, new DocumentPath("apis/acme-payments.yaml")),
                 new ContractChangeDelivered.DeliveredBy(new PullRequestAddress(address), stamp));
-            new SqliteContractChangeJournal(database).Record(team, change);
-            Assert.That(new SqliteContractChangeJournal(database).Deliveries(team).SequenceEqual([change]), "the SQLite journal did not give the contract change back");
+            await new SqliteContractChangeJournal(database).RecordAsync(team, change, SpikeToken.Token);
+            Assert.That((await new SqliteContractChangeJournal(database).DeliveriesAsync(team, SpikeToken.Token)).SequenceEqual([change]), "the SQLite journal did not give the contract change back");
 
             var subject = new ExampleSubject(ApiIdentity.Of("acme-payments", "2.3.0"), new ReviewItemKey(new OperationKey("refunds.create"), new ItemName("nominal")));
             var examples = new SqliteDeliveredExamplesJournal(database);
-            examples.Record(team, new ExamplePullRequestOpened(
+            await examples.RecordAsync(team, new ExamplePullRequestOpened(
                 new DeliveredExample(subject, new ExampleReview(new ExampleProduction("traffic", new ValueOrigins(new[] { OriginKind.Traffic }.ToValueList())), new Reviewer("Inès"))),
                 new PullRequestOpening(new PullRequestLocation(
                     new PullRequestBranches(RepositoryBranch.Of(Forge.GitHub, "paiements/acme-payments", "main"), new BranchName("foundry/examples")),
-                    new Uri(address), new PullRequestPin("482", new MergeCommit("4f2a9c1"))), DateTimeOffset.UnixEpoch)));
+                    new Uri(address), new PullRequestPin("482", new MergeCommit("4f2a9c1"))), DateTimeOffset.UnixEpoch)), SpikeToken.Token);
             var settled = new PullRequestSettled(new PullRequestAddress(address), new PullRequestSettlement(PullRequestState.Merged, DateTimeOffset.UnixEpoch));
-            Assert.That(examples.Settle(team, settled) && !examples.Settle(team, settled), "the SQLite journal did not keep one settlement of the pull request");
-            Assert.That(examples.Journal(team).Entries() is [{ State: PullRequestState.Merged }] && examples.TeamSpaces().SequenceEqual([team]),
+            Assert.That(await examples.SettleAsync(team, settled, SpikeToken.Token) && !await examples.SettleAsync(team, settled, SpikeToken.Token), "the SQLite journal did not keep one settlement of the pull request");
+            Assert.That((await examples.JournalAsync(team, SpikeToken.Token)).Entries() is [{ State: PullRequestState.Merged }] && (await examples.TeamSpacesAsync(SpikeToken.Token)).SequenceEqual([team]),
                 "the SQLite journal did not give the delivered example back");
 
             var readings = new SqliteMicrocksReadings(database);
-            readings.Write(team, new MicrocksReading(DateTimeOffset.UnixEpoch, [new ExampleReading(subject, new ExampleInMicrocks(new ImportState(MicrocksImport.Imported, null), null))]));
-            readings.Write(team, new MicrocksReading(DateTimeOffset.UnixEpoch.AddMinutes(1), []));
-            Assert.That(readings.Read(team) is { Examples.Count: 0 } read && read.ReadAt == DateTimeOffset.UnixEpoch.AddMinutes(1),
+            await readings.WriteAsync(team, new MicrocksReading(DateTimeOffset.UnixEpoch, [new ExampleReading(subject, new ExampleInMicrocks(new ImportState(MicrocksImport.Imported, null), null))]), SpikeToken.Token);
+            await readings.WriteAsync(team, new MicrocksReading(DateTimeOffset.UnixEpoch.AddMinutes(1), []), SpikeToken.Token);
+            Assert.That(await readings.ReadAsync(team, SpikeToken.Token) is { Examples.Count: 0 } read && read.ReadAt == DateTimeOffset.UnixEpoch.AddMinutes(1),
                 "the SQLite store did not replace the reading of Microcks");
 
             var decided = new PathPatternDecided(new PathConfirmation(PathPattern.Parse("/payments/{paymentId}", NamingOrigin.Person())),
                 new PathDecisionStamp(new Decider("Inès"), DateTimeOffset.UnixEpoch));
             await new SqlitePathDecisionJournal(database).RecordAsync(team, decided, SpikeToken.Token);
-            Assert.That(new SqlitePathDecisionJournal(database).Decisions(team) is [{ Decision: PathConfirmation confirmed }] && confirmed.Pattern.Text() == "/payments/{paymentId}",
+            Assert.That(await new SqlitePathDecisionJournal(database).DecisionsAsync(team, SpikeToken.Token) is [{ Decision: PathConfirmation confirmed }] && confirmed.Pattern.Text() == "/payments/{paymentId}",
                 "the SQLite journal did not give the path decision back");
 
             var outline = new YamlContractOutlines().Outline("openapi: 3.0.3\ninfo:\n  title: acme-payments\n  version: '2.3.0'\npaths:\n  /payments:\n"
@@ -72,8 +72,8 @@ internal static class StoresInSqliteChecks
             var audited = new ContractAudited(new ContractAudit(new AuditedContract(outline.Api, new ContractOrigin(SourceKind.Git, "acme-payments.yaml")),
                 Ruleset.Foundry().Audit(outline)), DateTimeOffset.UnixEpoch);
             var repository = new RepositoryName(Forge.GitHub, "paiements/acme-payments");
-            new SqliteContractAudits(database).Replace(team, SourceKind.Git, repository, [audited]);
-            Assert.That(new SqliteContractAudits(database).Kept(team) is { Audits: [var kept], ReadFrom: var from } && kept == audited && from == repository,
+            await new SqliteContractAudits(database).ReplaceAsync(team, SourceKind.Git, repository, [audited], SpikeToken.Token);
+            Assert.That(await new SqliteContractAudits(database).KeptAsync(team, SpikeToken.Token) is { Audits: [var kept], ReadFrom: var from } && kept == audited && from == repository,
                 "the SQLite store did not give the audit back");
         }
         finally

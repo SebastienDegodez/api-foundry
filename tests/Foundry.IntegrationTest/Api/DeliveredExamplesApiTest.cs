@@ -97,7 +97,7 @@ public sealed class DeliveredExamplesApiTest(SharedInfrastructure infrastructure
     /// <summary>The proposal saved as a generation submits it, its example accepted by Claire, its pull request opened.</summary>
     private static async Task<string> PullRequestOpened(DeliveredExamplesHost host)
     {
-        var id = Seed(host.Services);
+        var id = await Seed(host.Services);
         var (accepted, _) = await Send(host, HttpMethod.Post, $"/api/proposals/{id}/items/accept",
             new { operation = Operation, itemName = Example }, subject: "Claire");
         var (opened, refusal) = await Send(host, HttpMethod.Post, $"/api/proposals/{id}/pull-request", new { repository = Repository, @base = "main" });
@@ -117,21 +117,21 @@ public sealed class DeliveredExamplesApiTest(SharedInfrastructure infrastructure
         }
     }
 
-    private static string Seed(IServiceProvider services)
+    private static async Task<string> Seed(IServiceProvider services)
     {
         var id = new ProposalId(Guid.NewGuid().ToString());
         var content = new ProposedContent(
             new ProposalSubject(ApiIdentity.Of("acme-payments", "2.3.0"), new FileStem("acme-payments-2.3.0")),
             new ProposedFiles([new ProposedFile(ExamplesPath, Examples)]),
             new CoverageReport([]));
-        services.GetRequiredService<IProposalRepository>().Save(DomainProposal.Submit(id, new TeamSpaceId(TeamSpace),
+        await services.GetRequiredService<IProposalRepository>().SaveAsync(DomainProposal.Submit(id, new TeamSpaceId(TeamSpace),
             new ProposedDelivery(content, new SourceContract("acme-payments-2.3.0.yaml", Contract)),
             [
                 ReviewItem.Pending(new ReviewItemKey(new OperationKey(Operation), new ItemName(Example)),
                     new Provenance("boundary-values", null, new ItemValues(
                         [new ValueProvenance("request.body.amount", "2500", "traffic"), new ValueProvenance("request.body.payment", "\"pay_31Fz9c\"", "traffic")], []))),
             ],
-            [], []));
+            [], []), TestContext.Current.CancellationToken);
         return id.Value;
     }
 

@@ -29,7 +29,7 @@ public sealed class AiGapFillingSteps
     private readonly SimulatedAiEngine engine = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
-    private readonly ProposeContractExamplesUseCase generateExamples;
+    private readonly AiGeneration generateExamples;
     private readonly RetrieveProposalUseCase retrieveProposal;
     private readonly PreviewDeliveryUseCase previewDelivery;
 
@@ -40,7 +40,7 @@ public sealed class AiGapFillingSteps
 
     public AiGapFillingSteps()
     {
-        generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
+        generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader)
             .WritingWith(new ListingWriter())
             .WithAi(aiChoices, engine, new InMemoryAiUsageJournal())
             .Build();
@@ -80,7 +80,7 @@ public sealed class AiGapFillingSteps
     [When(@"Karim génère les exemples de son espace")]
     public async Task KarimGenerates()
     {
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal, teamSpace!, AiContracts.Document(contract!)), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(Proposal, teamSpace!, AiContracts.Document(contract!)), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         review = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace!), TestContext.Current.CancellationToken);
     }
 

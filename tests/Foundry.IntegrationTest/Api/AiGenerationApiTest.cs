@@ -69,7 +69,7 @@ public sealed class AiGenerationApiTest(AiGenerationApiTest.AiGenerationHost hos
             .Select(value => value.GetProperty("origin").GetString());
         Assert.Contains(origins, origin => origin is not null && origin.StartsWith("ai openai", StringComparison.Ordinal));
         var journal = host.Services.GetRequiredService<IAiUsageJournalGateway>();
-        Assert.Equal([new TeamSpaceId("openai-team")], journal.TeamSpaces());
+        Assert.Equal([new TeamSpaceId("openai-team")], await journal.TeamSpacesAsync(TestContext.Current.CancellationToken));
     }
 
     /// <summary>A host enabling an engine for openai-team only, answering a price, recording what it is asked.</summary>
