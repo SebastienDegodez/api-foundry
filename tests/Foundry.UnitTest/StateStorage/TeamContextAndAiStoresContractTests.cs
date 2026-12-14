@@ -58,6 +58,34 @@ public abstract class TeamContextAndAiStoresContractTests : IDisposable
     }
 
     [Fact]
+    public async Task The_async_twins_keep_and_read_the_same_memory_as_the_sync_ones()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var eur = LearnedValue.Named("currency", "EUR")!;
+        var gbp = LearnedValue.Named("currency", "GBP")!;
+        await Start().Memory.RecordAsync(Payments, MemoryEntry.Confirmed(eur, "p-1"), "Inès", token);
+        Start().Memory.Record(Payments, MemoryEntry.Confirmed(gbp, "p-2"), "Malik");
+        await Start().Memory.RecordAsync(Payments, MemoryEntry.Discarded(gbp), "Inès", token);
+        await Start().Memory.RecordAsync(Claims, MemoryEntry.Confirmed(eur, "c-1"), "Inès", token);
+
+        var memory = await Start().Memory.MemoryAsync(Payments, token);
+
+        Assert.Equal([MemoryEntry.Discarded(gbp), MemoryEntry.Confirmed(eur, "p-1"), MemoryEntry.Confirmed(gbp, "p-2")], memory.Entries);
+        Assert.Equal(memory.Entries, Start().Memory.Memory(Payments).Entries);
+        Assert.Empty((await Start().Memory.MemoryAsync(new TeamSpaceId("orders-team"), token)).Entries);
+    }
+
+    [Fact]
+    public async Task A_first_launch_recorded_asynchronously_is_kept_as_the_same_line()
+    {
+        await Start().Setups.RecordAsync(Payments, new SetupAuthor("nadia"), Setup(null), TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            ["""{"setAt":"2026-01-06T12:00:00Z","author":"nadia","repository":"payments/order-api","contractFiles":"**/openapi.yaml","delivery":"zip","microcks":"skipped"}"""],
+            SetupLines(Payments));
+    }
+
+    [Fact]
     public void A_first_launch_is_kept_as_the_same_line_who_when_and_what_by_team_space()
     {
         Start().Setups.Record(Payments, new SetupAuthor("nadia"), Setup(null));

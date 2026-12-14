@@ -15,6 +15,8 @@ namespace Foundry.Infrastructure.TeamContext;
 /// </summary>
 public sealed class SqliteSetupJournal : ISetupJournalGateway
 {
+    private const string Insert = "INSERT INTO team_setups (team_space, line) VALUES (@team, @line)";
+
     private readonly SqliteStateDatabase database;
     private readonly TimeProvider time;
 
@@ -29,11 +31,29 @@ public sealed class SqliteSetupJournal : ISetupJournalGateway
     public void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
+        string line = LineOf(author, setup);
+        using var connection = database.Open();
+        connection.Execute(Insert, new { team = teamSpaceId.Value, line });
+    }
+
+    /// <summary>The async twin of <see cref="Record"/>: the same row, through the ADO.NET asynchronous API (Dapper.AOT does not take a command definition with a token).</summary>
+    public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var line = LineOf(author, setup);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = Insert;
+        command.Parameters.AddWithValue("@team", teamSpaceId.Value);
+        command.Parameters.AddWithValue("@line", line);
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    // Typed: Dapper.AOT does not see the JSON source generator's types, and would leave an untyped value to reflection.
+    private string LineOf(SetupAuthor author, TeamSetup setup)
+    {
         ArgumentNullException.ThrowIfNull(author);
         ArgumentNullException.ThrowIfNull(setup);
-        // Typed: Dapper.AOT does not see the JSON source generator's types, and would leave an untyped value to reflection.
-        string line = JsonSerializer.Serialize(SetupLine.Of(time.GetUtcNow(), author, setup), SetupLineJson.Default.SetupLine);
-        using var connection = database.Open();
-        connection.Execute("INSERT INTO team_setups (team_space, line) VALUES (@team, @line)", new { team = teamSpaceId.Value, line });
+        return JsonSerializer.Serialize(SetupLine.Of(time.GetUtcNow(), author, setup), SetupLineJson.Default.SetupLine);
     }
 }

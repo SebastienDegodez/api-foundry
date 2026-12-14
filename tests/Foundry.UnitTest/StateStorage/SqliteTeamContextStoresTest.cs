@@ -53,6 +53,35 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
     }
 
     [Fact]
+    public async Task An_async_discard_fills_the_room_of_the_discards_to_its_last_byte_and_one_beyond_is_refused()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var memory = new SqliteMemoryJournal(database, new Fixed(Noon), skipped.Add);
+        await memory.RecordAsync(Payments, MemoryEntry.Discarded(Gbp), "Inès", token);
+        var line = Count("SELECT sum(length(CAST(line AS BLOB)) + 1) FROM team_memory");
+        Filler(discarded: 1, FileMemoryJournal.MostDiscards - 2 * line);
+
+        await memory.RecordAsync(Payments, MemoryEntry.Discarded(Eur), "Inès", token);
+        var refused = await Assert.ThrowsAsync<TeamMemoryFullException>(async () => await memory.RecordAsync(Payments, MemoryEntry.Discarded(LearnedValue.Named("currency", "USD")!), "Inès", token));
+
+        Assert.Equal(Payments, refused.TeamSpaceId);
+        Assert.Equal((long)FileMemoryJournal.MostDiscards, Count("SELECT sum(length(CAST(line AS BLOB)) + 1) FROM team_memory"));
+        Assert.Equal([MemoryEntry.Discarded(Gbp), MemoryEntry.Discarded(Eur)], (await memory.MemoryAsync(Payments, token)).Entries);
+    }
+
+    [Fact]
+    public async Task Only_the_confirmations_of_the_last_bytes_are_read_asynchronously()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var memory = new SqliteMemoryJournal(database, new Fixed(Noon), skipped.Add);
+        await memory.RecordAsync(Payments, MemoryEntry.Confirmed(Eur, "p-1"), "Inès", token);
+        Filler(discarded: 0, FileMemoryJournal.Tail - 200);
+        await memory.RecordAsync(Payments, MemoryEntry.Confirmed(Gbp, "p-2"), "Inès", token);
+
+        Assert.Equal([MemoryEntry.Confirmed(Gbp, "p-2")], (await memory.MemoryAsync(Payments, token)).Entries);
+    }
+
+    [Fact]
     public void A_discard_fills_the_room_of_the_discards_to_its_last_byte_and_one_beyond_is_refused()
     {
         var memory = new SqliteMemoryJournal(database, new Fixed(Noon), skipped.Add);

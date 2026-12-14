@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Dapper;
@@ -5,6 +6,7 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.Stores;
+using Microsoft.Data.Sqlite;
 
 namespace Foundry.Infrastructure.TeamContext;
 
@@ -28,6 +30,10 @@ public sealed class SqliteMemoryJournal : IMemoryJournalGateway
         + "WHERE team_space = @team AND discarded = 1) WHERE size <= @most ORDER BY position";
 
     /// <summary>The confirmations of a team space whose lines, counted from the last, fit in the bound.</summary>
+    /// <summary>The bytes the discards of a team space hold, each line counted with its end of line.</summary>
+    private const string HeldDiscards =
+        "SELECT COALESCE(SUM(length(CAST(line AS BLOB)) + 1), 0) FROM team_memory WHERE team_space = @team AND discarded = 1";
+
     private const string LastConfirmations =
         "SELECT line FROM (SELECT position, line, SUM(length(CAST(line AS BLOB)) + 1) OVER (ORDER BY position DESC) AS size FROM team_memory "
         + "WHERE team_space = @team AND discarded = 0) WHERE size <= @most ORDER BY position";
@@ -50,7 +56,7 @@ public sealed class SqliteMemoryJournal : IMemoryJournalGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(entry);
-        string line = JsonSerializer.Serialize(MemoryLine.Of(entry, author, time.GetUtcNow()), MemoryLineJson.Default.MemoryLine);
+        string line = LineOf(entry, author);
         using var connection = database.Open();
         if (entry.Verdict != MemoryVerdict.Discarded)
         {
@@ -59,13 +65,8 @@ public sealed class SqliteMemoryJournal : IMemoryJournalGateway
         }
 
         using var transaction = connection.BeginTransaction();
-        var held = connection.QuerySingle<long>(
-            "SELECT COALESCE(SUM(length(CAST(line AS BLOB)) + 1), 0) FROM team_memory WHERE team_space = @team AND discarded = 1",
-            new { team = teamSpaceId.Value }, transaction);
-        if (held + Encoding.UTF8.GetByteCount(line) + 1 > FileMemoryJournal.MostDiscards)
-        {
-            throw new TeamMemoryFullException(teamSpaceId);
-        }
+        var held = connection.QuerySingle<long>(HeldDiscards, new { team = teamSpaceId.Value }, transaction);
+        RefuseBeyondTheRoom(teamSpaceId, held, line);
 
         SqliteStateDatabase.Write(transaction, Insert, ("@team", teamSpaceId.Value), ("@discarded", 1), ("@line", line));
         transaction.Commit();
@@ -77,8 +78,75 @@ public sealed class SqliteMemoryJournal : IMemoryJournalGateway
         using var connection = database.Open();
         var discarded = connection.Query<string>(FirstDiscards, new { team = teamSpaceId.Value, most = FileMemoryJournal.MostDiscards });
         var confirmed = connection.Query<string>(LastConfirmations, new { team = teamSpaceId.Value, most = FileMemoryJournal.Tail });
-        return new TeamMemory(new ValueList<MemoryEntry>([.. discarded.Concat(confirmed).Select(Entry).OfType<MemoryEntry>()]));
+        return MemoryOf(discarded.Concat(confirmed));
     }
+
+    /// <summary>
+    /// The async twin of <see cref="Record"/>: the same row, through the ADO.NET asynchronous API (Dapper.AOT does not take
+    /// a command definition with a token); a discard measures its room and is added in one transaction.
+    /// </summary>
+    public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, MemoryEntry entry, string author, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(entry);
+        var line = LineOf(entry, author);
+        var discarded = entry.Verdict == MemoryVerdict.Discarded;
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        if (discarded)
+        {
+            await using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = HeldDiscards;
+            command.Parameters.AddWithValue("@team", teamSpaceId.Value);
+            RefuseBeyondTheRoom(teamSpaceId, Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture), line);
+        }
+
+        await SqliteStateDatabase.WriteAsync(transaction, Insert, cancellationToken,
+            ("@team", teamSpaceId.Value), ("@discarded", discarded ? 1 : 0), ("@line", line)).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The async twin of <see cref="Memory"/>: the same rows, read through the ADO.NET asynchronous API.</summary>
+    public async ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var discarded = await LinesAsync(connection, FirstDiscards, teamSpaceId, FileMemoryJournal.MostDiscards, cancellationToken).ConfigureAwait(false);
+        var confirmed = await LinesAsync(connection, LastConfirmations, teamSpaceId, FileMemoryJournal.Tail, cancellationToken).ConfigureAwait(false);
+        return MemoryOf(discarded.Concat(confirmed));
+    }
+
+    private static async Task<List<string>> LinesAsync(SqliteConnection connection, string query, TeamSpaceId teamSpaceId, long most, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = query;
+        command.Parameters.AddWithValue("@team", teamSpaceId.Value);
+        command.Parameters.AddWithValue("@most", most);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        var lines = new List<string>();
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            lines.Add(reader.GetString(0));
+        }
+
+        return lines;
+    }
+
+    private static void RefuseBeyondTheRoom(TeamSpaceId teamSpaceId, long held, string line)
+    {
+        if (held + Encoding.UTF8.GetByteCount(line) + 1 > FileMemoryJournal.MostDiscards)
+        {
+            throw new TeamMemoryFullException(teamSpaceId);
+        }
+    }
+
+    // Typed: Dapper.AOT does not see the JSON source generator's types, and would leave an untyped value to reflection.
+    private string LineOf(MemoryEntry entry, string author) =>
+        JsonSerializer.Serialize(MemoryLine.Of(entry, author, time.GetUtcNow()), MemoryLineJson.Default.MemoryLine);
+
+    private TeamMemory MemoryOf(IEnumerable<string> lines) =>
+        new(new ValueList<MemoryEntry>([.. lines.Select(Entry).OfType<MemoryEntry>()]));
 
     private MemoryEntry? Entry(string line)
     {

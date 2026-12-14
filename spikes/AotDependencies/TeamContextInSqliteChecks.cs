@@ -12,13 +12,13 @@ namespace AotDependencies;
 
 /// <summary>
 /// The SQLite adapters of the team context and the AI, natively (#617): the chart's schema applied to a new database,
-/// then a confirmation and a discard of the team memory (the discard measured and added in a transaction), a first launch,
-/// two AI calls and AI outputs written and read back through Foundry's own adapters, whose commands and rows Dapper.AOT
-/// maps at build time.
+/// then a confirmation and a discard of the team memory (the discard measured and added in a transaction), a discard
+/// through the asynchronous twins, two first launches (one asynchronous), two AI calls and AI outputs written and read
+/// back through Foundry's own adapters, whose commands and rows Dapper.AOT maps at build time.
 /// </summary>
 internal static class TeamContextInSqliteChecks
 {
-    public static Task Run(string root)
+    public static async Task Run(string root)
     {
         var folder = Directory.CreateTempSubdirectory("foundry-sqlite-team-context-").FullName;
         try
@@ -41,10 +41,16 @@ internal static class TeamContextInSqliteChecks
             memory.Record(team, MemoryEntry.Discarded(LearnedValue.Named("currency", "GBP")!), "Inès");
             Assert.That(memory.Memory(team).Entries is [{ Verdict: MemoryVerdict.Discarded }, { Verdict: MemoryVerdict.Confirmed } confirmed] && confirmed.Value == eur,
                 "the SQLite journal did not give the team memory back");
+            await memory.RecordAsync(team, MemoryEntry.Discarded(LearnedValue.Named("currency", "USD")!), "Inès", CancellationToken.None);
+            Assert.That((await memory.MemoryAsync(team, CancellationToken.None)).Entries.Count == 3,
+                "the SQLite journal did not give the team memory back asynchronously");
 
-            new SqliteSetupJournal(database).Record(team, new SetupAuthor("nadia"), new TeamSetup(
+            var setup = new TeamSetup(
                 new ContractSource(new RepositoryName(Forge.GitHub, "payments/order-api"), new ContractFilePattern("**/openapi.yaml")),
-                new DeliveryPlan(DeliveryChannel.Zip, null)));
+                new DeliveryPlan(DeliveryChannel.Zip, null));
+            var setups = new SqliteSetupJournal(database);
+            setups.Record(team, new SetupAuthor("nadia"), setup);
+            await setups.RecordAsync(team, new SetupAuthor("omar"), setup, CancellationToken.None);
 
             var openAi = new AiProvider("openai");
             var journal = new SqliteAiUsageJournal(database);
@@ -69,7 +75,5 @@ internal static class TeamContextInSqliteChecks
             SqliteConnection.ClearAllPools();
             Directory.Delete(folder, recursive: true);
         }
-
-        return Task.CompletedTask;
     }
 }
