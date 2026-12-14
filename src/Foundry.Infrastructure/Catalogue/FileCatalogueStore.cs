@@ -70,6 +70,35 @@ public sealed class FileCatalogueStore : ICatalogueStoreGateway
         return Kept() ?? ReadAgain();
     }
 
+    /// <summary>
+    /// The async twin of <see cref="Write"/>: the same document under the same gate of the process, which is awaited rather
+    /// than blocked on, and written with the asynchronous streams.
+    /// </summary>
+    public async Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(catalogue);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var gate = StoreFiles.InProcess(file);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            StoreFiles.RefuseLinks(file);
+            await StoreFiles.ReplaceAsync(file, JsonSerializer.SerializeToUtf8Bytes(StoredCatalogue.Of(catalogue), StoredCatalogueJson.Default.StoredCatalogue), cancellationToken);
+            kept = null;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>The async twin of <see cref="Read"/>: the same copy in memory, the file read without blocking.</summary>
+    public async Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken)
+    {
+        StoreFiles.RefuseLinks(file);
+        return Kept() ?? await ReadAgainAsync(cancellationToken);
+    }
+
     /// <summary>The copy in memory while it is that of the file and younger than <see cref="KeptAtMost"/>; none otherwise.</summary>
     private InternalCatalogue? Kept()
     {
@@ -98,6 +127,31 @@ public sealed class FileCatalogueStore : ICatalogueStoreGateway
         }
     }
 
+    /// <summary>The async twin of <see cref="ReadAgain"/>: the same lock of the process, awaited rather than blocked on.</summary>
+    private async Task<InternalCatalogue?> ReadAgainAsync(CancellationToken cancellationToken)
+    {
+        var gate = StoreFiles.InProcess(file);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            StoreFiles.RefuseLinks(file);
+            return Kept() ?? await ReadAndKeepAsync(cancellationToken);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private async Task<InternalCatalogue?> ReadAndKeepAsync(CancellationToken cancellationToken)
+    {
+        var readAt = clock.GetTimestamp();
+        var fingerprint = DocumentFingerprint.Of(file);
+        var catalogue = fingerprint is null ? null : await ParsedAsync(file, cancellationToken);
+        kept = fingerprint is not null && catalogue is not null ? new KeptDocument(fingerprint, catalogue, readAt) : null;
+        return catalogue;
+    }
+
     private InternalCatalogue? ReadAndKeep()
     {
         var readAt = clock.GetTimestamp();
@@ -114,6 +168,24 @@ public sealed class FileCatalogueStore : ICatalogueStoreGateway
             return JsonSerializer.Deserialize(File.ReadAllBytes(document), StoredCatalogueJson.Default.StoredCatalogue)?.Catalogue();
         }
         catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
+        {
+            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
+            skipped($"Ignored the unreadable catalogue {document}: {unreadable.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The async twin of <see cref="Parsed"/>: the same document, read without blocking. A cancellation is not an unreadable
+    /// document: it goes up to the caller.
+    /// </summary>
+    private async Task<InternalCatalogue?> ParsedAsync(string document, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize(await File.ReadAllBytesAsync(document, cancellationToken), StoredCatalogueJson.Default.StoredCatalogue)?.Catalogue();
+        }
+        catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable) && unreadable is not OperationCanceledException)
         {
             // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
             skipped($"Ignored the unreadable catalogue {document}: {unreadable.Message}");

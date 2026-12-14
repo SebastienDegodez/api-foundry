@@ -12,15 +12,15 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public sealed class ProjectApiExamplesUseCase(ICatalogueStoreGateway catalogue, IMergedExamplesGateway examples)
 {
-    public void Handle(ProjectApiExamplesCommand command)
+    public async Task HandleAsync(ProjectApiExamplesCommand command, CancellationToken cancellationToken)
     {
-        if (catalogue.Read() is not { } kept)
+        if (await catalogue.ReadAsync(cancellationToken) is not { } kept)
         {
             return;
         }
 
-        var merged = examples.Merged().ToLookup(example => example.Api);
-        catalogue.Write(kept.WithEach(entry => entry.ExaminedAs(ApiExamples.Of(merged[entry.Api.Identity].Select(Delivered)))));
+        var merged = (await examples.MergedAsync(cancellationToken)).ToLookup(example => example.Api);
+        await catalogue.WriteAsync(kept.WithEach(entry => entry.ExaminedAs(ApiExamples.Of(merged[entry.Api.Identity].Select(Delivered)))), cancellationToken);
     }
 
     private static DeliveredApiExample Delivered(MergedApiExample merged) => new(

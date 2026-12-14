@@ -10,4 +10,7 @@ public interface IOperationTrafficGateway
 {
     /// <summary>The calls counted of each API in the window that ends at <paramref name="pass"/>; an API with no call counted is not listed.</summary>
     IReadOnlyList<ObservedApiTraffic> CountedUntil(DateTimeOffset pass);
+
+    /// <summary>The async twin of <see cref="CountedUntil"/>.</summary>
+    ValueTask<IReadOnlyList<ObservedApiTraffic>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken);
 }

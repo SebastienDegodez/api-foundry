@@ -25,31 +25,31 @@ internal static class CatalogueEndpoints
 {
     public static RouteGroupBuilder MapCatalogue(this RouteGroupBuilder api)
     {
-        api.MapGet("/portal/catalogue", (string? scope, string? protocol, string? state, HttpContext context, CallerTeamSpace caller, ReadCatalogueUseCase read) =>
-            CatalogueView.Of(read.Handle(new ReadCatalogueQuery(
-                new CatalogueFilter(ScopeOf(scope, () => caller.TeamsOf(context.User)), ProtocolOf(protocol)), StateOf(state)))));
+        api.MapGet("/portal/catalogue", async (string? scope, string? protocol, string? state, HttpContext context, CallerTeamSpace caller, ReadCatalogueUseCase read, CancellationToken cancellationToken) =>
+            CatalogueView.Of(await read.HandleAsync(new ReadCatalogueQuery(
+                new CatalogueFilter(ScopeOf(scope, () => caller.TeamsOf(context.User)), ProtocolOf(protocol)), StateOf(state)), cancellationToken)));
         // EP-003-S02: the « Changements » page of an API, as the last pass kept it (FR-301, NFR-03).
-        api.MapGet("/portal/apis/{name}/changes", (string name, ReadApiChangesUseCase read) =>
-            ApiChangesView.Of(read.Handle(new ReadApiChangesQuery(new ApiName(name)))));
+        api.MapGet("/portal/apis/{name}/changes", async (string name, ReadApiChangesUseCase read, CancellationToken cancellationToken) =>
+            ApiChangesView.Of(await read.HandleAsync(new ReadApiChangesQuery(new ApiName(name)), cancellationToken)));
         // EP-001-S04: the page of an API and of one of its operations, as the last pass kept them (FR-103, FR-105, NFR-03).
-        api.MapGet("/portal/apis/{name}/operations", (string name, ReadApiOperationUseCase read) =>
-            ApiOperationView.Of(read.Handle(new ReadApiOperationQuery(new ApiName(name), null))));
+        api.MapGet("/portal/apis/{name}/operations", async (string name, ReadApiOperationUseCase read, CancellationToken cancellationToken) =>
+            ApiOperationView.Of(await read.HandleAsync(new ReadApiOperationQuery(new ApiName(name), null), cancellationToken)));
         // An operation without operationId is named by its verb and path (« GET /health »): the server leaves the « %2F » of
         // its path escaped in the segment, and it is read back here.
-        api.MapGet("/portal/apis/{name}/operations/{operation}", (string name, string operation, ReadApiOperationUseCase read) =>
-            ApiOperationView.Of(read.Handle(new ReadApiOperationQuery(new ApiName(name), OperationOf(operation)))));
+        api.MapGet("/portal/apis/{name}/operations/{operation}", async (string name, string operation, ReadApiOperationUseCase read, CancellationToken cancellationToken) =>
+            ApiOperationView.Of(await read.HandleAsync(new ReadApiOperationQuery(new ApiName(name), OperationOf(operation)), cancellationToken)));
         // EP-002-S01: the context of an operation for an agent, the page of the operation as the last pass kept it, written
         // in Markdown in the language of the request (FR-201, NFR-05): the same document as the page, read once.
-        api.MapGet("/portal/apis/{name}/operations/{operation}/context.md", (string name, string operation, HttpRequest request, ReadApiOperationUseCase read, WriteOperationContextUseCase write) =>
+        api.MapGet("/portal/apis/{name}/operations/{operation}/context.md", async (string name, string operation, HttpRequest request, ReadApiOperationUseCase read, WriteOperationContextUseCase write, CancellationToken cancellationToken) =>
             Results.Text(
-                write.Handle(new WriteOperationContextQuery(read.Handle(new ReadApiOperationQuery(new ApiName(name), OperationOf(operation))), RequestLanguage.Of(request))),
+                write.Handle(new WriteOperationContextQuery(await read.HandleAsync(new ReadApiOperationQuery(new ApiName(name), OperationOf(operation)), cancellationToken), RequestLanguage.Of(request))),
                 "text/markdown; charset=utf-8"));
         // EP-001-S05: the APIs, operations and fields whose name a word typed starts, as the last pass kept them (FR-106, NFR-02).
-        api.MapGet("/portal/search", (string? q, SearchCatalogueUseCase search) =>
-            CatalogueSearchView.Of(search.Handle(new SearchCatalogueQuery(q ?? string.Empty))));
+        api.MapGet("/portal/search", async (string? q, SearchCatalogueUseCase search, CancellationToken cancellationToken) =>
+            CatalogueSearchView.Of(await search.HandleAsync(new SearchCatalogueQuery(q ?? string.Empty), cancellationToken)));
         // EP-001-S15: the proposed contract of an API without contract, as the last pass kept it (FR-107, NFR-02).
-        api.MapGet("/portal/apis/{name}/proposed-contract", (string name, ReadProposedContractUseCase read) =>
-            ProposedContractPageView.Of(read.Handle(new ReadProposedContractQuery(new ApiName(name)))));
+        api.MapGet("/portal/apis/{name}/proposed-contract", async (string name, ReadProposedContractUseCase read, CancellationToken cancellationToken) =>
+            ProposedContractPageView.Of(await read.HandleAsync(new ReadProposedContractQuery(new ApiName(name)), cancellationToken)));
         return api;
     }
 

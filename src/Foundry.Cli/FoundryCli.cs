@@ -15,10 +15,10 @@ namespace Foundry.Cli;
 internal static class FoundryCli
 {
     /// <summary>Runs one command and answers its exit code.</summary>
-    public static int Run(string[] arguments, TextWriter output, TextWriter errors, IReadOnlyDictionary<string, string> variables, string workingDirectory, CancellationToken cancellation) =>
-        Run(arguments, output, errors, variables, workingDirectory, Version(), cancellation);
+    public static Task<int> RunAsync(string[] arguments, TextWriter output, TextWriter errors, IReadOnlyDictionary<string, string> variables, string workingDirectory, CancellationToken cancellation) =>
+        RunAsync(arguments, output, errors, variables, workingDirectory, Version(), cancellation);
 
-    public static int Run(string[] arguments, TextWriter output, TextWriter errors, IReadOnlyDictionary<string, string> variables, string workingDirectory, string version, CancellationToken cancellation)
+    public static async Task<int> RunAsync(string[] arguments, TextWriter output, TextWriter errors, IReadOnlyDictionary<string, string> variables, string workingDirectory, string version, CancellationToken cancellation)
     {
         var environment = new CliEnvironment(variables);
         var model = new CommandModel();
@@ -29,25 +29,25 @@ internal static class FoundryCli
         var refusal = scan.Refusal ?? scan.Incomplete();
         if (refusal is not null)
         {
-            errors.Write(refusal + "\n" + UsageHelp.Of(Help(scan.Refusing, model, environment)));
+            await errors.WriteAsync(refusal + "\n" + UsageHelp.Of(Help(scan.Refusing, model, environment)));
             return ExitCode.Usage;
         }
         if (scan.Request is var (node, help))
         {
             // The usage of the command that was asked for it; only the version of the root has a text, the build's.
-            output.Write(help ? UsageHelp.Of(Help(node, model, environment)) : node == model.Root ? version + "\n" : string.Empty);
+            await output.WriteAsync(help ? UsageHelp.Of(Help(node, model, environment)) : node == model.Root ? version + "\n" : string.Empty);
             return ExitCode.Valid;
         }
         if (command.Children.Count > 0)
         {
             var names = command.Children.Select(child => child.Name).ToList();
-            errors.Write("Missing command: " + string.Join(", ", names[..^1]) + (names.Count > 1 ? " or " : string.Empty) + names[^1] + "\n" + UsageHelp.Of(Help(command, model, environment)));
+            await errors.WriteAsync("Missing command: " + string.Join(", ", names[..^1]) + (names.Count > 1 ? " or " : string.Empty) + names[^1] + "\n" + UsageHelp.Of(Help(command, model, environment)));
             return ExitCode.Usage;
         }
-        return Execute(command, model, scan, output, errors, environment, workingDirectory, cancellation);
+        return await ExecuteAsync(command, model, scan, output, errors, environment, workingDirectory, cancellation);
     }
 
-    private static int Execute(CommandNode command, CommandModel model, ArgumentScan scan, TextWriter output, TextWriter errors, CliEnvironment environment, string workingDirectory, CancellationToken cancellation)
+    private static async Task<int> ExecuteAsync(CommandNode command, CommandModel model, ArgumentScan scan, TextWriter output, TextWriter errors, CliEnvironment environment, string workingDirectory, CancellationToken cancellation)
     {
         if (cancellation.IsCancellationRequested)
         {
@@ -57,7 +57,7 @@ internal static class FoundryCli
         var run = Of(command, model, scan, output, errors, environment, files, workingDirectory);
         try
         {
-            return run.Run(cancellation);
+            return await run.RunAsync(cancellation);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {

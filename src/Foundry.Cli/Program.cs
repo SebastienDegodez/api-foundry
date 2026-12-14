@@ -22,7 +22,7 @@ public static class Program
         Console.CancelKeyPress += cancel;
         try
         {
-            return await Task.Run(() => FoundryCli.Run(args, output, errors, Variables(), Directory.GetCurrentDirectory(), interrupt.Token));
+            return await FoundryCli.RunAsync(args, output, errors, Variables(), Directory.GetCurrentDirectory(), interrupt.Token);
         }
         finally
         {

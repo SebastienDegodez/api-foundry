@@ -28,16 +28,17 @@ public sealed class ProjectCatalogueUseCase(
     TimeProvider clock,
     IProposedApisGateway proposedApis)
 {
-    public void Handle(ProjectCatalogueCommand command)
+    public async Task HandleAsync(ProjectCatalogueCommand command, CancellationToken cancellationToken)
     {
-        var last = store.Read();
-        var owned = ownership.Served();
+        var last = await store.ReadAsync(cancellationToken);
+        var owned = await ownership.ServedAsync(cancellationToken);
         var entries = CatalogueEntries.MostRecentOf(owned.Select(api =>
             new CatalogueEntry(new ServedApi(api.Api, ProtocolOf(api.Protocol)), new ApiImport(api.Owner, new ImportDate(api.ImportedAt)))));
         var now = clock.GetUtcNow();
-        var measured = CatalogueEntries.Of(indicators.Measured(entries, last, now), FirstVersionsOf(entries));
-        var comparisons = indicators.Compared(entries, owned, last, now);
-        store.Write(InternalCatalogue.Of(measured.With(proposedApis.Proposed().Select(WithoutContract)), new CataloguePass(now, comparisons)));
+        var measured = CatalogueEntries.Of(await indicators.MeasuredAsync(entries, last, now, cancellationToken), FirstVersionsOf(entries));
+        var comparisons = await indicators.ComparedAsync(entries, owned, last, now, cancellationToken);
+        var proposed = await proposedApis.ProposedAsync(cancellationToken);
+        await store.WriteAsync(InternalCatalogue.Of(measured.With(proposed.Select(WithoutContract)), new CataloguePass(now, comparisons)), cancellationToken);
     }
 
     /// <summary>The protocol of the catalogue under which Microcks serves an API.</summary>

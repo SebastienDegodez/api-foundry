@@ -30,6 +30,32 @@ public sealed class TrafficObservations(IExchangeLog log, ITeamTrafficSettingsGa
     public ObservationWindow Window(TeamSpaceId teamSpaceId) =>
         new(settings.SettingsOf(teamSpaceId).Retention.Window(clock.GetUtcNow(), log.CompleteSince(teamSpaceId)));
 
+    public async ValueTask<IReadOnlyList<ObservedExchange>> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        [.. (await ReceivedAfterAsync(teamSpaceId, null, cancellationToken)).Select(received => received.Exchange)];
+
+    public async ValueTask<IReadOnlyList<ReceivedExchange>> ReceivedAfterAsync(
+        TeamSpaceId teamSpaceId, DateTimeOffset? lastCounted, CancellationToken cancellationToken)
+    {
+        var history = await log.HistoryAsync(teamSpaceId, cancellationToken);
+        var oldestKept = await OldestKeptAsync(teamSpaceId, cancellationToken);
+        return history
+            .KeptSince(oldestKept)
+            .ReceivedAfter(lastCounted)
+            .ExchangesReceived((receivedAt, exchange) => new ReceivedExchange(receivedAt, Observed(exchange)));
+    }
+
+    public async ValueTask<DateTimeOffset> OldestKeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        (await settings.SettingsOfAsync(teamSpaceId, cancellationToken)).Retention.OldestKept(clock.GetUtcNow());
+
+    public ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => log.TeamSpacesAsync(cancellationToken);
+
+    public async ValueTask<ObservationWindow> WindowAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        var retention = (await settings.SettingsOfAsync(teamSpaceId, cancellationToken)).Retention;
+        var completeSince = await log.CompleteSinceAsync(teamSpaceId, cancellationToken);
+        return new ObservationWindow(retention.Window(clock.GetUtcNow(), completeSince));
+    }
+
     private static ObservedExchange Observed(Exchange exchange)
     {
         var line = exchange.Request.Line;

@@ -16,4 +16,7 @@ public sealed class ProposalMergedExamples(IMergedExamples merged) : IMergedExam
             example.Api, example.Operation, example.Example, example.Technique, example.Status, example.Origins,
             example.ReviewedBy, example.ReviewedAt, example.MergedAt)),
     ];
+
+    /// <summary>Pure: the published query is read in memory, nothing is awaited.</summary>
+    public ValueTask<IReadOnlyList<MergedApiExample>> MergedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Merged());
 }

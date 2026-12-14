@@ -37,6 +37,41 @@ public sealed class VersionComparisonsTests
     }
 
     [Fact]
+    public void A_version_with_the_shape_in_force_is_decided_to_propose_nothing_whatever_was_kept()
+    {
+        var decision = Previous.ProposedBy(Proposing.Key).Decide(AcmePayments, new ComparisonPrint(Proposed, Proposed), Head);
+
+        Assert.False(decision.ToCompare);
+        Assert.Null(decision.Kept);
+    }
+
+    [Fact]
+    public void A_version_a_comparison_made_stands_for_is_decided_kept_with_its_date_read_at_the_new_head()
+    {
+        var pushed = new PullRequestHead(Head.Address, new CommitId("e4f5a6b"));
+
+        var decision = Previous.ProposedBy(Proposing.Key).Decide(AcmePayments, Print, pushed);
+
+        Assert.False(decision.ToCompare);
+        Assert.Equal(Compared.MovedTo(pushed), decision.Kept);
+    }
+
+    [Fact]
+    public void A_version_no_comparison_made_stands_for_is_decided_to_compare()
+    {
+        var decision = Previous.ProposedBy(Proposing.Key).Decide(AcmePayments, new ComparisonPrint(new OperationsPrint("in-force-reimported"), Proposed), Head);
+
+        Assert.True(decision.ToCompare);
+        Assert.Null(decision.Kept);
+    }
+
+    [Fact]
+    public void A_version_of_another_API_than_the_one_compared_is_decided_to_compare()
+    {
+        Assert.True(Previous.ProposedBy(Proposing.Key).Decide(new ApiName("geo-referential"), Print, Head).ToCompare);
+    }
+
+    [Fact]
     public void A_pull_request_whose_outcome_the_forge_cannot_tell_keeps_its_comparisons()
     {
         Assert.Equal([Compared], Previous.NoLongerOpenOn(PaymentsContracts, [], _ => PullRequestEnd.Unknown));

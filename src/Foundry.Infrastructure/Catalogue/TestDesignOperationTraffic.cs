@@ -22,4 +22,8 @@ public sealed class TestDesignOperationTraffic(IDesignOperationTraffic count, St
             }),
         ])),
     ];
+
+    /// <summary>Pure translation of the published query, which answers in the thread of the caller: nothing is awaited here.</summary>
+    public ValueTask<IReadOnlyList<ObservedApiTraffic>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(CountedUntil(pass));
 }

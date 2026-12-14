@@ -13,17 +13,22 @@ public sealed class CatalogueProjectionLock
     private const string FileName = "projection.lock";
 
     private readonly string? file;
-    private readonly Lock process = new();
+
+    // The gate of the process is one of StoreFiles.InProcess, never disposed: a semaphore without a wait handle owns no resource,
+    // and a lock with no file takes a key of its own, so that two such locks never exclude each other.
+    private readonly string gateKey;
 
     /// <param name="directory">The folder shared by the replicas (<c>foundry.decisions.directory</c>).</param>
     public CatalogueProjectionLock(string directory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         file = Path.Combine(Path.GetFullPath(directory), FileCatalogueStore.Folder, FileName);
+        gateKey = file;
     }
 
     private CatalogueProjectionLock()
     {
+        gateKey = $"{nameof(CatalogueProjectionLock)}:{Guid.NewGuid():N}";
     }
 
     /// <summary>The lock of an instance whose state one replica alone writes: a pass of another thread is skipped, no file is touched.</summary>
@@ -35,34 +40,36 @@ public sealed class CatalogueProjectionLock
         ArgumentNullException.ThrowIfNull(pass);
         if (file is null)
         {
-            return InProcess(process, pass);
+            return TryInGate(StoreFiles.InProcess(gateKey), () =>
+            {
+                pass();
+                return true;
+            });
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        return TryInGate(StoreFiles.InProcess(file), () => RunUnderFileLock(file, pass));
+        return TryInGate(StoreFiles.InProcess(gateKey), () => RunUnderFileLock(file, pass));
     }
 
-    private static bool InProcess(Lock held, Action pass) => InProcess(held, () =>
+    /// <summary>
+    /// The asynchronous form of <see cref="Alone"/>: the same rule, a pass that finds the lock held is skipped, never waited
+    /// for, and the file lock is taken asynchronously. The gate of the process is a semaphore, held across the awaits of the
+    /// pass; the token cancels the taking of the lock and is the one the pass runs with.
+    /// </summary>
+    public async Task<bool> AloneAsync(Func<CancellationToken, Task> pass, CancellationToken cancellationToken)
     {
-        pass();
-        return true;
-    });
-
-    private static bool InProcess(Lock held, Func<bool> pass)
-    {
-        if (!held.TryEnter())
+        ArgumentNullException.ThrowIfNull(pass);
+        if (file is null)
         {
-            return false;
+            return await TryInGateAsync(StoreFiles.InProcess(gateKey), async () =>
+            {
+                await pass(cancellationToken);
+                return true;
+            }, cancellationToken);
         }
 
-        try
-        {
-            return pass();
-        }
-        finally
-        {
-            held.Exit();
-        }
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        return await TryInGateAsync(StoreFiles.InProcess(gateKey), () => RunUnderFileLockAsync(file, pass, cancellationToken), cancellationToken);
     }
 
     private static bool TryInGate(SemaphoreSlim gate, Func<bool> pass)
@@ -75,6 +82,23 @@ public sealed class CatalogueProjectionLock
         try
         {
             return pass();
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private static async Task<bool> TryInGateAsync(SemaphoreSlim gate, Func<Task<bool>> pass, CancellationToken cancellationToken)
+    {
+        if (!await gate.WaitAsync(0, cancellationToken))
+        {
+            return false;
+        }
+
+        try
+        {
+            return await pass();
         }
         finally
         {
@@ -99,6 +123,28 @@ public sealed class CatalogueProjectionLock
         using (exclusive)
         {
             pass();
+        }
+
+        return true;
+    }
+
+    private static async Task<bool> RunUnderFileLockAsync(string file, Func<CancellationToken, Task> pass, CancellationToken cancellationToken)
+    {
+        StoreFiles.RefuseLinks(file);
+        FileStream exclusive;
+        try
+        {
+            exclusive = await StoreFiles.OpenAsync(file, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, cancellationToken, TimeSpan.Zero);
+        }
+        catch (IOException)
+        {
+            // Another replica holds it.
+            return false;
+        }
+
+        await using (exclusive)
+        {
+            await pass(cancellationToken);
         }
 
         return true;

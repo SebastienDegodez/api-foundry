@@ -82,10 +82,13 @@ public sealed class CatalogueSteps
         sources.ImportOtherService(ApiIdentity.Of(name, version), At(day, time));
 
     [Given(@"^une passe du catalogue faite après (?:cet import|ces imports)$")]
-    public void APassOfTheCatalogue() => project.Handle(new ProjectCatalogueCommand());
+    public Task APassOfTheCatalogue() => project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
 
     [When(@"^Karim ouvre le catalogue$")]
-    public void KarimOpensTheCatalogue() => opened = read.Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)));
+    public async Task KarimOpensTheCatalogue()
+    {
+        opened = (await read.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken));
+    }
 
     [Then(@"^le catalogue liste ces API :$")]
     public void TheCatalogueListsTheseApis(DataTable expected) =>

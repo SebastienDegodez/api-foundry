@@ -12,18 +12,18 @@ internal sealed record CliRun(int ExitCode, string Output, string Errors)
     public static string Workspace { get; } = Path.Combine(AppContext.BaseDirectory, "Cli");
 
     /// <summary>Runs <c>foundry &lt;arguments&gt;</c> in the workspace, in English.</summary>
-    public static CliRun Of(params string[] arguments) => In(English, arguments);
+    public static Task<CliRun> Of(params string[] arguments) => In(English, arguments);
 
     /// <summary>Runs <c>foundry &lt;arguments&gt;</c> in the workspace with these environment variables.</summary>
-    public static CliRun In(IReadOnlyDictionary<string, string> variables, params string[] arguments) =>
+    public static Task<CliRun> In(IReadOnlyDictionary<string, string> variables, params string[] arguments) =>
         In(Workspace, variables, arguments);
 
     /// <summary>Runs <c>foundry &lt;arguments&gt;</c> in this working directory with these environment variables.</summary>
-    public static CliRun In(string workingDirectory, IReadOnlyDictionary<string, string> variables, params string[] arguments)
+    public static async Task<CliRun> In(string workingDirectory, IReadOnlyDictionary<string, string> variables, params string[] arguments)
     {
         using var output = new StringWriter();
         using var errors = new StringWriter();
-        var exitCode = FoundryCli.Run(arguments, output, errors, variables, workingDirectory, CancellationToken.None);
+        var exitCode = await FoundryCli.RunAsync(arguments, output, errors, variables, workingDirectory, TestContext.Current.CancellationToken);
         return new CliRun(exitCode, output.ToString(), errors.ToString());
     }
 

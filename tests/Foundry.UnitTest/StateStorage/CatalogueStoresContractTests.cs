@@ -91,6 +91,27 @@ public abstract class CatalogueStoresContractTests : IDisposable
     }
 
     [Fact]
+    public async Task The_async_members_keep_and_read_the_catalogue_and_the_operations_as_the_sync_ones_do()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var catalogue = Catalogue(PassedAt, "acme-payments", "geo-referential");
+
+        var store = Start().Catalogue;
+        Assert.Null(await store.ReadAsync(token));
+        await store.WriteAsync(catalogue, token);
+        var read = await store.ReadAsync(token);
+        Assert.Equal(catalogue.Entries, read?.Entries);
+        Assert.Equal(PassedAt, read?.ProjectedAt);
+        Assert.Same(read, await store.ReadAsync(token));
+
+        await Start().Operations.WriteAsync(AcmePayments, Described, Counted, token);
+        Assert.Equal(Text(Described), Text(await Start().Operations.ReadAsync(AcmePayments, token)));
+        Assert.Equal(JsonSerializer.Serialize(Counted), JsonSerializer.Serialize(await Start().Operations.TrafficOfAsync(AcmePayments, token)));
+        Assert.Null(await Start().Operations.TrafficOfAsync(ApiIdentity.Of("acme-payments", "2.4.0"), token));
+        Assert.Null(await Start().Operations.ReadAsync(ApiIdentity.Of("acme-payments", "2.4.0"), token));
+    }
+
+    [Fact]
     public void The_operations_of_an_API_are_read_for_the_version_described_only_and_replaced_by_a_later_pass()
     {
         Start().Operations.Write(AcmePayments, Described, Counted);
@@ -240,6 +261,63 @@ public abstract class CatalogueStoresContractTests : IDisposable
         Assert.False(second);
         Assert.True(await first);
         Assert.True(projection.Alone(() => { }));
+    }
+
+    [Fact]
+    public async Task One_asynchronous_pass_of_the_projection_runs_at_a_time()
+    {
+        var projection = Start().Projection;
+        var running = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
+        var first = projection.AloneAsync(async stopping =>
+        {
+            running.SetResult();
+            await release.Task.WaitAsync(stopping);
+        }, TestContext.Current.CancellationToken);
+        await running.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        var second = await projection.AloneAsync(_ => Task.CompletedTask, TestContext.Current.CancellationToken);
+        var synchronous = projection.Alone(() => { });
+        release.SetResult();
+
+        Assert.False(second);
+        Assert.False(synchronous);
+        Assert.True(await first);
+        Assert.True(await projection.AloneAsync(_ => Task.CompletedTask, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_cancelled_token_stops_the_asynchronous_pass_before_it_runs()
+    {
+        var projection = Start().Projection;
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+        var ran = false;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => projection.AloneAsync(_ =>
+        {
+            ran = true;
+            return Task.CompletedTask;
+        }, cancelled.Token));
+
+        Assert.False(ran);
+        Assert.True(await projection.AloneAsync(_ => Task.CompletedTask, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task The_token_of_the_projection_reaches_the_asynchronous_pass_and_its_cancellation_releases_the_lock()
+    {
+        var projection = Start().Projection;
+        using var stopping = new CancellationTokenSource();
+
+        var pass = projection.AloneAsync(async token =>
+        {
+            await stopping.CancelAsync();
+            await Task.Delay(Timeout.Infinite, token);
+        }, stopping.Token);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pass);
+        Assert.True(await projection.AloneAsync(_ => Task.CompletedTask, TestContext.Current.CancellationToken));
     }
 
     public void Dispose()

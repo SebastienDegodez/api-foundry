@@ -21,6 +21,13 @@ internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts,
     public CatalogueOperationDescription? Operations(string content) =>
         descriptions.Operations(content) is { } described ? Described(described) : null;
 
+    /// <summary>Pure: the published query is read in memory, nothing is awaited.</summary>
+    public ValueTask<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult(TextOf(api));
+
+    /// <summary>Pure: the published query is read in memory, nothing is awaited.</summary>
+    public ValueTask<CatalogueOperationDescription?> OperationsAsync(string content, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Operations(content));
+
     private static CatalogueOperationDescription Described(ContractDescription described) =>
         new([.. described.Operations.Select(Operation)]);
 

@@ -18,7 +18,7 @@ public sealed class CatalogueProjectionTest : IDisposable
 
     public void Dispose() => passes.Dispose();
 
-    private CatalogueProjection Projection(TimeSpan interval) => new(() =>
+    private CatalogueProjection Projection(TimeSpan interval) => new(_ =>
     {
         Interlocked.Increment(ref passCount);
         try
@@ -29,6 +29,8 @@ public sealed class CatalogueProjectionTest : IDisposable
         {
             passes.Release();
         }
+
+        return Task.CompletedTask;
     }, interval, time, logger);
 
     [Fact]
@@ -84,15 +86,19 @@ public sealed class CatalogueProjectionTest : IDisposable
     }
 
     [Fact]
-    public void Each_step_of_a_pass_runs_after_a_failing_one_and_every_failure_is_logged()
+    public async Task Each_step_of_a_pass_runs_after_a_failing_one_and_every_failure_is_logged()
     {
         var ran = new List<string>();
         using var projection = new CatalogueProjection(CatalogueComposition.StepsOf(
-            () => { ran.Add("catalogue"); throw new InvalidOperationException("Microcks does not answer"); },
-            () => { ran.Add("counts"); throw new IOException("The traffic counts cannot be read"); },
-            () => ran.Add("examples")), Interval, time, logger);
+            _ => { ran.Add("catalogue"); throw new InvalidOperationException("Microcks does not answer"); },
+            _ => { ran.Add("counts"); throw new IOException("The traffic counts cannot be read"); },
+            _ =>
+            {
+                ran.Add("examples");
+                return Task.CompletedTask;
+            }), Interval, time, logger);
 
-        projection.Project();
+        await projection.ProjectAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(["catalogue", "counts", "examples"], ran);
         Assert.Collection(logger.Entries,
@@ -102,14 +108,36 @@ public sealed class CatalogueProjectionTest : IDisposable
     }
 
     [Fact]
-    public void A_pass_whose_steps_all_succeed_logs_nothing()
+    public async Task A_pass_whose_steps_all_succeed_logs_nothing()
     {
         var ran = 0;
-        using var projection = new CatalogueProjection(CatalogueComposition.StepsOf(() => ran++, () => ran++), Interval, time, logger);
+        Task Counted(CancellationToken stopping)
+        {
+            ran++;
+            return Task.CompletedTask;
+        }
 
-        projection.Project();
+        using var projection = new CatalogueProjection(CatalogueComposition.StepsOf(Counted, Counted), Interval, time, logger);
+
+        await projection.ProjectAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal((2, 0), (ran, logger.Entries.Count));
+    }
+
+    [Fact]
+    public async Task A_stop_of_the_host_during_a_pass_is_no_failure_of_the_pass()
+    {
+        using var stopping = new CancellationTokenSource();
+        await stopping.CancelAsync();
+        using var projection = new CatalogueProjection(CatalogueComposition.StepsOf(token =>
+        {
+            token.ThrowIfCancellationRequested();
+            return Task.CompletedTask;
+        }), Interval, time, logger);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => projection.ProjectAsync(stopping.Token));
+
+        Assert.Empty(logger.Entries);
     }
 
     private async Task WaitingOnItsTimer()

@@ -27,4 +27,16 @@ internal sealed class OwnedApis(IMicrocksContractsGateway microcks, IRepositoryO
     }
 
     private OwnedApi Owned(ImportedApi imported) => OwnedApi.Of(imported, owners.OwnerOf);
+
+    // The twins answer what the sync members answer, in the thread of the caller: Microcks and the owners are read by their
+    // sync ports, which the adapter never awaits (an adapter never blocks on a task).
+
+    public ValueTask<IReadOnlyList<OwnedApi>> ImportedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Imported());
+
+    public ValueTask<IReadOnlyList<OwnedApi>> ServedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Served());
+
+    public ValueTask<ApiOwner> OfImportedAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult(OfImported(api));
+
+    public ValueTask<ApiOwner> OfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(OfRepository(repository));
 }

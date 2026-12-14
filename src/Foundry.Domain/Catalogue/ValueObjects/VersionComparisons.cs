@@ -57,13 +57,25 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
     /// </summary>
     public VersionComparison? KeptOrComparedAgain(ApiName api, ComparisonPrint print, PullRequestHead head, Func<VersionComparison> compare)
     {
+        var decision = Decide(api, print, head);
+        return decision.ToCompare ? compare() : decision.Kept;
+    }
+
+    /// <summary>
+    /// What these comparisons decide about a version of this API proposed at this head (NFR-03): nothing when it has the
+    /// shape and the version in force; the comparison that compared these prints, with its date, read at this head; otherwise
+    /// to compare. The rule of <see cref="KeptOrComparedAgain"/>, without making the comparison.
+    /// </summary>
+    public ComparisonDecision Decide(ApiName api, ComparisonPrint print, PullRequestHead head)
+    {
         if (print.ProposesNothing())
         {
-            return null;
+            return ComparisonDecision.Nothing;
         }
 
-        var same = Of(api).FirstOrDefault(comparison => comparison.HasCompared(print));
-        return same?.MovedTo(head) ?? compare();
+        return Of(api).FirstOrDefault(comparison => comparison.HasCompared(print))?.MovedTo(head) is { } kept
+            ? ComparisonDecision.Standing(kept)
+            : ComparisonDecision.Compare;
     }
 
     /// <summary>The comparisons of this repository while its forge does not answer: kept as they are.</summary>
