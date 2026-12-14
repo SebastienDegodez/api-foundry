@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { needRows, protocolRows } from './generationNeeds';
+import { needRows, protocolTable } from './generationNeeds';
 import type { Label } from '../../shared/kernel/labels';
 import type { CatalogueApi } from '../../shared/kernel/foundry';
 
@@ -18,58 +18,58 @@ describe('zones 2 and 3 of Generate', () => {
       'ui.generate.needs.orGherkin', 'ui.generate.needs.no']);
   });
 
-  it('list the protocols in the order of E1.11, REST first, A2A later', () => {
-    const rows = protocolRows(label, READING, {});
-    expect(rows.map((row) => row.protocol)).toEqual(['REST', 'GRAPHQL', 'EVENT', 'GRPC', 'A2A']);
-    expect(rows[0]).toMatchObject({ contract: 'OpenAPI 3.x', workflows: 'Arazzo', phase: 'T1', later: false,
-      fromTraffic: { yes: true, text: 'ui.generate.protocols.yes', detail: 'ui.generate.protocols.detail.restBodies' } });
-    expect(rows[1]?.contract).toBe('ui.generate.protocols.graphqlSchema');
-    expect(rows[2]?.fromTraffic).toEqual({ yes: false, text: 'ui.generate.protocols.setAside', detail: '' });
-    expect(rows[4]).toMatchObject({ workflows: '—', phase: 'ui.generate.protocols.later', later: true });
-  });
-
-  it('show no API before the catalogue answers, and say so', () => {
-    const rows = protocolRows(label, READING, {});
-    expect(rows[0]?.apis).toMatchObject({ names: [], status: 'ui.generate.protocols.apis.reading', paged: false });
+  it('say so before the catalogue answers, with no row', () => {
+    expect(protocolTable(label, READING, 0)).toMatchObject({ rows: [], status: 'ui.generate.protocols.apis.reading', paged: false });
   });
 
   it('say the catalogue is unreadable when Foundry refused it', () => {
-    const rows = protocolRows(label, { state: 'unread' }, {});
-    expect(rows[0]?.apis).toMatchObject({ names: [], status: 'ui.generate.protocols.apis.unread' });
+    expect(protocolTable(label, { state: 'unread' }, 0)).toMatchObject({ rows: [], status: 'ui.generate.protocols.apis.unread' });
   });
 
   it('say the catalogue was never read before its first pass', () => {
-    const rows = protocolRows(label, read([], null), {});
-    expect(rows[0]?.apis).toMatchObject({ names: [], status: 'ui.generate.protocols.apis.notYet' });
+    expect(protocolTable(label, read([], null), 0)).toMatchObject({ rows: [], status: 'ui.generate.protocols.apis.notYet' });
   });
 
-  it('list the APIs Microcks serves under each protocol, by name, never an API seen only in the traffic', () => {
-    const rows = protocolRows(label, read([
-      api('Order API', '1.3', 'REST'), api('API Pastry', '2.0', 'REST'), api('Catalog', '2.0', 'GRAPHQL'),
+  it('say Microcks serves no API when the catalogue holds none', () => {
+    expect(protocolTable(label, read([]), 0)).toMatchObject({ rows: [], status: 'ui.generate.protocols.apis.none' });
+  });
+
+  it('give each API of Microcks its own row with its protocol, REST first as E1.11 orders them, never an API seen only in the traffic', () => {
+    const table = protocolTable(label, read([
+      api('Order Events', '1.0', 'EVENT'), api('Order API', '1.3', 'REST'), api('Catalog', '2.0', 'GRAPHQL'), api('API Pastry', '2.0', 'REST'),
       { ...api('greenhouse-lab', '0.1.0', 'REST'), proposedContract: { state: 'inReview', at: '2026-12-13T20:54:00Z' } }
-    ]), {});
-    expect(rows[0]?.apis).toMatchObject({ names: ['API Pastry 2.0', 'Order API 1.3'], status: '', paged: false });
-    expect(rows[1]?.apis.names).toEqual(['Catalog 2.0']);
-    expect(rows[2]?.apis).toMatchObject({ names: [], status: 'ui.generate.protocols.apis.none' });
+    ]), 0);
+    expect(table.status).toBe('');
+    expect(table.rows.map(row => [row.api, row.protocol])).toEqual([
+      ['API Pastry 2.0', 'REST'], ['Order API 1.3', 'REST'], ['Catalog 2.0', 'GRAPHQL'], ['Order Events 1.0', 'EVENT']
+    ]);
+    expect(table.rows[0]).toMatchObject({ key: 'API Pastry 2.0', tone: 'rest', contract: 'OpenAPI 3.x',
+      fromContract: { yes: true, text: 'ui.generate.protocols.yes', detail: '' },
+      fromTraffic: { yes: true, text: 'ui.generate.protocols.yes', detail: 'ui.generate.protocols.detail.restBodies' },
+      workflow: { yes: true, text: 'ui.generate.protocols.yes' } });
+    const openApiOnly = { yes: false, text: 'ui.generate.protocols.no', detail: 'ui.generate.protocols.detail.openApiOnly' };
+    expect(table.rows[2]).toMatchObject({ contract: 'ui.generate.protocols.graphqlSchema', fromContract: openApiOnly, fromTraffic: openApiOnly,
+      workflow: { yes: false, text: 'ui.generate.protocols.no' } });
+    expect(table.rows[3]).toMatchObject({ fromContract: openApiOnly,
+      fromTraffic: { yes: false, text: 'ui.generate.protocols.setAside', detail: '' } });
   });
 
-  it('say Foundry does not read the gRPC and A2A APIs of Microcks yet', () => {
-    const rows = protocolRows(label, read([api('Pricing', '1.0', 'GRPC')]), {});
-    expect(rows[3]?.apis).toMatchObject({ names: [], status: 'ui.generate.protocols.apis.notListed' });
-    expect(rows[4]?.apis.status).toBe('ui.generate.protocols.apis.notListed');
+  it('show no row for a protocol the table does not know', () => {
+    expect(protocolTable(label, read([api('Pricing', '1.0', 'SOAP')]), 0)).toMatchObject({ rows: [], status: 'ui.generate.protocols.apis.none' });
   });
 
-  it('page the APIs of a protocol five at a time, the page kept inside its bounds', () => {
+  it('page the whole table five rows at a time, the page kept inside its bounds', () => {
     const twelve = Array.from({ length: 12 }, (_, index) => api(`API ${String(index + 1).padStart(2, '0')}`, '1.0', 'REST'));
-    const first = protocolRows(label, read(twelve), {})[0]?.apis;
+    const first = protocolTable(label, read(twelve), 0);
     expect(first).toMatchObject({ paged: true, page: 0, pages: 3, previous: false, next: true,
       range: 'ui.generate.protocols.apis.range(1,5,12)' });
-    expect(first?.names).toEqual(['API 01 1.0', 'API 02 1.0', 'API 03 1.0', 'API 04 1.0', 'API 05 1.0']);
-    const last = protocolRows(label, read(twelve), { REST: 2 })[0]?.apis;
-    expect(last).toMatchObject({ page: 2, previous: true, next: false, range: 'ui.generate.protocols.apis.range(11,12,12)',
-      names: ['API 11 1.0', 'API 12 1.0'] });
-    expect(protocolRows(label, read(twelve), { REST: 9 })[0]?.apis.page).toBe(2);
-    expect(protocolRows(label, read(twelve), { REST: -3 })[0]?.apis.page).toBe(0);
+    expect(first.rows.map(row => row.api)).toEqual(['API 01 1.0', 'API 02 1.0', 'API 03 1.0', 'API 04 1.0', 'API 05 1.0']);
+    const last = protocolTable(label, read(twelve), 2);
+    expect(last).toMatchObject({ page: 2, previous: true, next: false, range: 'ui.generate.protocols.apis.range(11,12,12)' });
+    expect(last.rows.map(row => row.api)).toEqual(['API 11 1.0', 'API 12 1.0']);
+    expect(protocolTable(label, read(twelve), 9).page).toBe(2);
+    expect(protocolTable(label, read(twelve), -3).page).toBe(0);
+    expect(protocolTable(label, read(twelve.slice(0, 5)), 0)).toMatchObject({ paged: false, pages: 1 });
   });
 });
 

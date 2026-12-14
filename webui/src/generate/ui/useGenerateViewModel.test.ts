@@ -448,7 +448,7 @@ describe('useGenerateViewModel', () => {
     });
   });
 
-  describe('the APIs of each protocol', () => {
+  describe('the table of the APIs and their protocols', () => {
     const rest = (count: number) => Array.from({ length: count }, (_, index) =>
       ({ name: `API ${String(index + 1).padStart(2, '0')}`, version: '1.0', protocol: 'REST', owner: { kind: 'common' as const, teams: [] } }));
     const catalogue = (count: number) => async () =>
@@ -457,26 +457,26 @@ describe('useGenerateViewModel', () => {
     it('are read from the whole catalogue, every team’s', async () => {
       const read = vi.fn(catalogue(2));
       const hook = setup({ catalogue: read });
-      await waitFor(() => expect(hook.result.current.protocols[0]?.apis.names).toEqual(['API 01 1.0', 'API 02 1.0']));
+      await waitFor(() => expect(hook.result.current.protocols.rows.map(row => row.api)).toEqual(['API 01 1.0', 'API 02 1.0']));
       expect(read).toHaveBeenCalledWith({ scope: 'all', protocol: null });
     });
 
     it('are said unreadable when Foundry refuses the catalogue, the rest of the screen left as it is', async () => {
       const hook = setup({ catalogue: async () => { throw new FoundryRefusal('Down', 'MicrocksDown', ['x']); } });
-      await waitFor(() => expect(hook.result.current.protocols[0]?.apis.status).toBe('ui.generate.protocols.apis.unread'));
+      await waitFor(() => expect(hook.result.current.protocols.status).toBe('ui.generate.protocols.apis.unread'));
       await apisListed(hook);
       expect(hook.onRefusal).not.toHaveBeenCalled();
     });
 
     it('turn a page at a time, never past the last one', async () => {
       const hook = setup({ catalogue: catalogue(7) });
-      await waitFor(() => expect(hook.result.current.protocols[0]?.apis.next).toBe(true));
-      act(() => hook.result.current.turnProtocolPage('REST', 1));
-      expect(hook.result.current.protocols[0]?.apis.names).toEqual(['API 06 1.0', 'API 07 1.0']);
-      act(() => hook.result.current.turnProtocolPage('REST', 1));
-      expect(hook.result.current.protocols[0]?.apis.page).toBe(1);
-      act(() => hook.result.current.turnProtocolPage('REST', -1));
-      expect(hook.result.current.protocols[0]?.apis.page).toBe(0);
+      await waitFor(() => expect(hook.result.current.protocols.next).toBe(true));
+      act(() => hook.result.current.turnProtocolPage(1));
+      expect(hook.result.current.protocols.rows.map(row => row.api)).toEqual(['API 06 1.0', 'API 07 1.0']);
+      act(() => hook.result.current.turnProtocolPage(1));
+      expect(hook.result.current.protocols.page).toBe(1);
+      act(() => hook.result.current.turnProtocolPage(-1));
+      expect(hook.result.current.protocols.page).toBe(0);
     });
   });
 });
