@@ -80,7 +80,7 @@ public sealed class AzureDevOpsRepositoriesSteps
         retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = ContractExampleProposals.Of(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
-            new ProposalSubmissions(submitProposal), AlgorithmCatalog.Of([]), new SeededDrawSource());
+            AlgorithmCatalog.Of([]), new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
         openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())));
@@ -117,7 +117,7 @@ public sealed class AzureDevOpsRepositoriesSteps
     [Then("la génération part du contrat lu dans le dépôt Azure DevOps")]
     public async Task TheGenerationStartsFromTheContractRead()
     {
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal.Value, Payments, read!), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(Proposal.Value, Payments, read!), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken);
         Assert.Equal(OrderApi, review.Subject.Api);
         Assert.Equal(OrderOperations, review.Items.Select(item => item.Key.Operation).Distinct());

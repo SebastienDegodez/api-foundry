@@ -106,13 +106,14 @@ public sealed class AiOutputReuseTests
     private async Task Generate(RestContract contract, IAiOutputsGateway store, IAiUsageJournalGateway journal)
     {
         contractReader.Prepare(ClaimsAiContracts.Document(contract).Name, contract);
-        await new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
+        await new GenerateExamplesBuilder(teamFolder, contractReader)
             .WithAi(aiChoices, engine, journal)
             .WithSkills(new Skills(() => skills))
             .WithOutputs(store)
             .LoggingTo(warnings)
             .Build()
-            .HandleAsync(new GenerateExamplesCommand(Proposal, Claims, ClaimsAiContracts.Document(contract)), TestContext.Current.CancellationToken);
+            .HandleAsync(new GenerateExamplesQuery(Proposal, Claims, ClaimsAiContracts.Document(contract)), TestContext.Current.CancellationToken)
+            .SubmittedIn(proposals, TestContext.Current.CancellationToken);
     }
 
     private async Task<ValueProvenance> Value(OperationKey operation, string field)

@@ -17,7 +17,6 @@ internal static class UseCaseKnownGaps
     [
         "Foundry.Application.ContractAudits.AuditContractsUseCase",
         "Foundry.Application.Design.GenerateArazzoExamplesUseCase",
-        "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
         "Foundry.Application.Proposal.AcceptAutomaticallyUseCase",
         "Foundry.Application.Proposal.CancelAutomaticAcceptanceUseCase",
         "Foundry.Application.Proposal.MergeAutomaticallyUseCase",
@@ -39,7 +38,6 @@ internal static class UseCaseKnownGaps
     public static readonly string[] InfrastructureUsingAUseCase =
     [
         "Foundry.Infrastructure.Catalogue.TestDesignImportedContracts",
-        "Foundry.Infrastructure.Design.ProposalSubmissions",
     ];
 
     /// <summary>The types of a feature that reach another feature outside its <c>Published</c> namespace (a type name: its nested types included).</summary>
@@ -68,11 +66,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Catalogue.ProjectApiOperationsUseCase",
         "Foundry.Application.Catalogue.ProjectCatalogueUseCase",
         "Foundry.Application.Design.CountObservedTrafficUseCase",
-        "Foundry.Application.Design.ProposeContractExamplesUseCase",
-        "Foundry.Application.Design.ProposeImportedApiExamplesUseCase",
-        "Foundry.Application.Design.ProposeRepositoryContractExamplesUseCase",
-        "Foundry.Application.Design.ProposeScenarioExamplesUseCase",
-        "Foundry.Application.Design.ProposeTrafficExamplesUseCase",
         "Foundry.Application.Design.SumTrafficCountsUseCase",
         "Foundry.Application.FirstLaunch.SetUpTeamSpaceUseCase",
         "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",

@@ -48,6 +48,7 @@ public sealed class HarImportSteps
     private readonly ITrafficDesignSources trafficSources;
     private readonly ListTrafficCandidatesUseCase listTrafficCandidates;
     private readonly ProposeTrafficExamplesUseCase proposeTrafficExamples;
+    private readonly InMemoryProposalRepository proposals = new();
 
     private RecordedSession? session;
     private Func<Task<HarImportReport>>? importing;
@@ -62,7 +63,7 @@ public sealed class HarImportSteps
         trafficSources = TrafficProposalWiring.Sources(contracts, contractReader, traffic);
         listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficSources);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
-            trafficSources, new WrittenExamples(), new ProposalSubmissions(new SubmitProposalUseCase(new InMemoryProposalRepository())),
+            trafficSources, new WrittenExamples(),
             new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource());
     }
 
@@ -217,7 +218,7 @@ public sealed class HarImportSteps
     public async Task ProposingIsRefusedOwnedByBakery()
     {
         var refusal = await Assert.ThrowsAsync<ApiOwnedByAnotherTeamException>(
-            () => proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand("traffic-api-pastry", PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken));
+            () => proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesQuery("traffic-api-pastry", PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken));
         Assert.Equal(ApiPastry, refusal.Api);
         Assert.Equal([BakeryTeam], refusal.Owner.Teams);
     }

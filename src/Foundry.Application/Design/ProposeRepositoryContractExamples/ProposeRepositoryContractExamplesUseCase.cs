@@ -4,23 +4,23 @@ using Foundry.Domain.Design;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// Handles <see cref="ProposeRepositoryContractExamplesCommand"/> (E1.1) under the API ownership rule: the contract is read
+/// Handles <see cref="ProposeRepositoryContractExamplesQuery"/> (E1.1), answering the draft of the proposal, under the API ownership rule: the contract is read
 /// as the team may read it (a repository its settings do not list is refused as absent, see
 /// <see cref="ContractDocument.OfRepository"/>), then a repository an administrator bound to another team is refused with
 /// <c>RepositoryOwnedByAnotherTeam</c>, whatever the team's own settings list; the contract is then checked against the owner
 /// Microcks gives the API (<c>ApiOwnedByAnotherTeam</c>), and the examples are proposed otherwise.
 /// </summary>
-public sealed class ProposeRepositoryContractExamplesUseCase(IExampleGenerationSources sources, IExampleGapFilling gaps, IProposalSubmissions submissions)
+public sealed class ProposeRepositoryContractExamplesUseCase(IExampleGenerationSources sources, IExampleGapFilling gaps)
 {
-    public async Task HandleAsync(ProposeRepositoryContractExamplesCommand command, CancellationToken cancellationToken)
+    public async ValueTask<ProposedExamples> HandleAsync(ProposeRepositoryContractExamplesQuery query, CancellationToken cancellationToken)
     {
-        var repository = command.Location.Branch.Repository;
-        var reaches = (await sources.TeamReads().SettingsOfAsync(command.TeamSpaceId, cancellationToken))
-            .Reaches(repository, () => sources.TeamReads().BoundTo(command.TeamSpaceId));
-        var contract = ContractDocument.OfRepository(command.Location, reaches ? await sources.Repositories().ContractAtAsync(command.Location, cancellationToken) : null);
-        (await sources.Owners().OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
-        await sources.Owned().RequireChangeOfAsync(command.TeamSpaceId, contract, cancellationToken);
-        var generate = new GenerateExamplesCommand(command.ProposalId, command.TeamSpaceId, contract, command.Techniques, command.AiRegeneration);
+        var repository = query.Location.Branch.Repository;
+        var reaches = (await sources.TeamReads().SettingsOfAsync(query.TeamSpaceId, cancellationToken))
+            .Reaches(repository, () => sources.TeamReads().BoundTo(query.TeamSpaceId));
+        var contract = ContractDocument.OfRepository(query.Location, reaches ? await sources.Repositories().ContractAtAsync(query.Location, cancellationToken) : null);
+        (await sources.Owners().OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(query.TeamSpaceId, repository);
+        await sources.Owned().RequireChangeOfAsync(query.TeamSpaceId, contract, cancellationToken);
+        var generate = new GenerateExamplesQuery(query.ProposalId, query.TeamSpaceId, contract, query.Techniques, query.AiRegeneration);
         var settings = await sources.SettingsAsync(generate.TeamSpaceId, cancellationToken);
         var read = await sources.ReadAsync(generate.Contract, cancellationToken);
         var draws = sources.Draws();
@@ -35,6 +35,6 @@ public sealed class ProposeRepositoryContractExamplesUseCase(IExampleGenerationS
         var slug = ApiSlug.Of(read.Api);
         var files = await ExampleGenerations.FilesAsync(
             (examples, token) => sources.Writer().WriteAsync(read.Api, examples, token), slug, design.Examples, cancellationToken);
-        await submissions.SubmitAsync(ExampleGenerations.Submission(generate, read, slug, design, dictionaries, files), cancellationToken);
+        return new ProposedExamples(ExampleGenerations.Submission(generate, read, slug, design, dictionaries, files));
     }
 }

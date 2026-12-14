@@ -4,10 +4,10 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// Command: propose the examples of the contract a repository branch holds (E1.1), with these techniques, as the proposal
-/// of this identifier.
+/// Query: the draft proposal of the examples of the contract a repository branch holds (E1.1), with these techniques, for
+/// the proposal of this identifier.
 /// </summary>
-public sealed record ProposeRepositoryContractExamplesCommand(
+public sealed record ProposeRepositoryContractExamplesQuery(
     string ProposalId,
     TeamSpaceId TeamSpaceId,
     ContractLocation Location,
@@ -15,7 +15,7 @@ public sealed record ProposeRepositoryContractExamplesCommand(
     AiRegeneration AiRegeneration)
 {
     /// <summary>The written AI outputs taken again (E1.7).</summary>
-    public ProposeRepositoryContractExamplesCommand(string proposalId, TeamSpaceId teamSpaceId, ContractLocation location, ValueList<Technique> techniques)
+    public ProposeRepositoryContractExamplesQuery(string proposalId, TeamSpaceId teamSpaceId, ContractLocation location, ValueList<Technique> techniques)
         : this(proposalId, teamSpaceId, location, techniques, AiRegeneration.NotRequested)
     {
     }

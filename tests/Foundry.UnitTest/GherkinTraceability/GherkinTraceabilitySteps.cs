@@ -51,7 +51,6 @@ public sealed class GherkinTraceabilitySteps
             contractReader,
             scenarioLinks,
             new RecordingWriter(writtenFiles),
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             new SeededDrawSource(),
             new AdmittingOwnedApis());
         trace = new TraceScenariosUseCase(contractReader, scenarioLinks);
@@ -82,7 +81,7 @@ public sealed class GherkinTraceabilitySteps
     public async Task ClaireGeneratesFromTheGherkin()
     {
         var documents = features.Values.ToList();
-        await propose.HandleAsync(new GenerateExamplesFromScenariosCommand(Proposal.Value, ClaireTeam, GherkinContracts.Document, [.. documents]), TestContext.Current.CancellationToken);
+        await propose.HandleAsync(new GenerateExamplesFromScenariosQuery(Proposal.Value, ClaireTeam, GherkinContracts.Document, [.. documents]), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         review = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Proposal, ClaireTeam), TestContext.Current.CancellationToken);
         coverage = await trace.TraceAsync(new TraceScenariosQuery(ClaireTeam, GherkinContracts.Document, [.. documents]), TestContext.Current.CancellationToken);
     }

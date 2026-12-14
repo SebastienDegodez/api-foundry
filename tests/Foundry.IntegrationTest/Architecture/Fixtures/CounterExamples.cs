@@ -142,8 +142,8 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public object Use() => new GuardedUseCase();
     }
 
-    /// <summary>The pipeline use case, the one other entry the rule allows.</summary>
-    internal sealed class RunPipelineGenerationUseCase
+    /// <summary>The pipeline generation use case, the one other entry the rule allows.</summary>
+    internal sealed class GeneratePipelineExamplesUseCase
     {
         public object Use() => new GuardedUseCase();
     }

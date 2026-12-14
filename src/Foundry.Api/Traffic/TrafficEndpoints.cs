@@ -3,6 +3,7 @@ using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -37,14 +38,15 @@ internal static class TrafficEndpoints
             return TrafficCandidatesView.Of(await candidates.ListAsync(teamSpace, cancellation), teamSpace);
         });
         traffic.MapPost("/candidates", async (CandidatesRequest? request, HttpContext context, CallerTeamSpace caller, ProposeTrafficExamplesUseCase propose,
-            RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
+            SubmitProposalUseCase submit, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var api = request is { ApiName: { } name, ApiVersion: { } version }
                 ? ApiIdentity.Of(name, version)
                 : throw new MalformedRequestException("apiName and apiVersion are required");
             var asking = ProposalCaller.Of(context, caller);
             var id = Guid.NewGuid().ToString();
-            await propose.HandleAsync(new ProposeTrafficExamplesCommand(id, asking.TeamSpace, api), lifetime.ApplicationStopping);
+            var draft = await propose.HandleAsync(new ProposeTrafficExamplesQuery(id, asking.TeamSpace, api), lifetime.ApplicationStopping);
+            await submit.HandleAsync(draft.Submission, lifetime.ApplicationStopping);
             return TypedResults.Created("/api/proposals/" + id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
         });
         return api;

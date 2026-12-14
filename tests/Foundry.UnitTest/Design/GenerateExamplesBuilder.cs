@@ -14,7 +14,7 @@ namespace Foundry.UnitTest.Design;
 /// contract reader and the proposals of the scenario, the built-in catalogue and seeded draws; every AI collaborator a
 /// scenario does not give is the null one of production (no team skill, no written output, no log).
 /// </summary>
-internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, IContractReaderGateway contractReader, IUnitOfWork proposals)
+internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, IContractReaderGateway contractReader)
 {
     private IApiExamplesWriterGateway writer = new EmptyApiExamplesWriter();
     private IAiChoices? aiChoices;
@@ -65,7 +65,6 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             writer,
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource(),
             aiChoices ?? throw new InvalidOperationException("a generation with AI needs the AI choices of the team spaces"),

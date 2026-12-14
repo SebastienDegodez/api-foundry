@@ -55,7 +55,6 @@ public sealed class GenerateScenariosSteps
             contractReader,
             scenarioLinks,
             new ApiDisplayNameWriter(),
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             new SeededDrawSource(),
             new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(microcks)), contractReader));
     }
@@ -84,7 +83,7 @@ public sealed class GenerateScenariosSteps
     public async Task LinaAttachesTheFileThenGenerates(string path)
     {
         summary = await Attached(path);
-        await propose.HandleAsync(new GenerateExamplesFromScenariosCommand(Proposal.Value, LinasTeam, ClaimsContracts.Document, [files[path]]), TestContext.Current.CancellationToken);
+        await propose.HandleAsync(new GenerateExamplesFromScenariosQuery(Proposal.Value, LinasTeam, ClaimsContracts.Document, [files[path]]), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, LinasTeam), TestContext.Current.CancellationToken);
     }
 

@@ -46,7 +46,7 @@ public sealed class TeamSkillsSteps
 
     public TeamSkillsSteps()
     {
-        generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
+        generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader)
             .WithAi(aiChoices, engine, journal)
             .WithSkills(skillFiles)
             .Build();
@@ -110,7 +110,7 @@ public sealed class TeamSkillsSteps
     {
         generations++;
         var proposal = Proposal + generations.ToString(CultureInfo.InvariantCulture);
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(proposal, teamSpace!, OrderContracts.Document(contract!)), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(proposal, teamSpace!, OrderContracts.Document(contract!)), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         review = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposal), teamSpace!), TestContext.Current.CancellationToken);
     }
 

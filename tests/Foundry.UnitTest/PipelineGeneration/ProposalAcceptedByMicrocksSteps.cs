@@ -10,6 +10,7 @@ using Foundry.Infrastructure.ContractAudits;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
 using Foundry.Application.Design;
+using Foundry.UnitTest.Design;
 using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
@@ -278,15 +279,19 @@ public sealed class ProposalAcceptedByMicrocksSteps
         }
     }
 
-    private Task<PipelineGenerationViewModel> Generate()
+    private async Task<PipelineGenerationViewModel> Generate()
     {
         var proposals = new InMemoryProposalRepository();
         var checks = new ParsedDeliveryChecks();
+        var reads = new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
+            new OpenApiContractReader(), new Writer(writtenInstead), new DigestDrawSource(), AlgorithmCatalog.Of(new NoAlgorithms().Declared()));
+        var proposalName = "proposal-" + runs.Count;
+        await new GeneratePipelineExamplesUseCase(reads)
+            .GenerateAsync(new GenerateExamplesQuery(proposalName, TeamSpace, Contract()), TestContext.Current.CancellationToken)
+            .SubmittedIn(proposals, TestContext.Current.CancellationToken);
         var run = new RunPipelineGenerationUseCase(
-            new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
-                new OpenApiContractReader(), new Writer(writtenInstead), new DigestDrawSource(), AlgorithmCatalog.Of(new NoAlgorithms().Declared())),
-            proposals, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), DeliveryGates.Sources(DeliveryGates.KeepFiles, checks), new FixedArchiveWriter(), new YamlContractOutlines());
-        return run.RunAsync(new RunPipelineGenerationCommand("proposal-" + runs.Count, TeamSpace, Contract(), []), TestContext.Current.CancellationToken);
+            reads, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, checks), new FixedArchiveWriter(), new YamlContractOutlines());
+        return await run.RunAsync(new RunPipelineGenerationCommand(proposalName, TeamSpace, Contract()), TestContext.Current.CancellationToken);
     }
 
     private ContractDocument Contract() => new("openapi.yaml", File.ReadAllText(ContractPath()));

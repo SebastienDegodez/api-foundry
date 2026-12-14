@@ -252,10 +252,10 @@ public sealed class CounterExampleTests
         Assert.Equal(
             [
                 Fixtures + ".Application.ChainingUseCase",
+                Fixtures + ".Application.GeneratePipelineExamplesUseCase",
                 Fixtures + ".Application.HidingUseCase",
                 Fixtures + ".Application.NewingInAMethodUseCase",
                 Fixtures + ".Application.ProposeGuardedUseCase",
-                Fixtures + ".Application.RunPipelineGenerationUseCase",
             ],
             Rules.UseCasesTakingAUseCase(Application).Order(StringComparer.Ordinal));
 

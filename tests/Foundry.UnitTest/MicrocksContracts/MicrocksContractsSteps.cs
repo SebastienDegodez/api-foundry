@@ -60,7 +60,6 @@ public sealed class MicrocksContractsSteps
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new DisplayNameApiExamplesWriter(),
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         teamFolder.Configure(PaymentsTeam, "4211");
@@ -96,7 +95,7 @@ public sealed class MicrocksContractsSteps
     [Then(@"la génération part du contrat d'Order API 1.3")]
     public async Task TheGenerationStartsFromTheChosenContract()
     {
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal, PaymentsTeam, chosen!), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(Proposal, PaymentsTeam, chosen!), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), PaymentsTeam), TestContext.Current.CancellationToken);
         Assert.Equal(OrderApi, review.Subject.Api);
         Assert.Equal(OrderOperations, review.Items.Select(item => item.Key.Operation).Distinct());

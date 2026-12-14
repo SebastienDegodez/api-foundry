@@ -1,3 +1,4 @@
+using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
@@ -20,12 +21,15 @@ namespace Foundry.Cli;
 
 /// <summary>
 /// The composition root of one pipeline run: the adapters of the infrastructure wired with constructors to the use cases the
-/// page calls, then to <see cref="RunPipelineGenerationUseCase"/>, which chains them (E1.6). The proposal lives in memory
-/// for the run.
+/// page calls: it asks <see cref="GeneratePipelineExamplesUseCase"/> for the draft of the proposal, submits it with
+/// <see cref="SubmitProposalUseCase"/>, then <see cref="RunPipelineGenerationUseCase"/> reports on it (E1.6). The proposal
+/// lives in memory for the run.
 /// </summary>
 internal sealed class GenerationPipeline
 {
     private readonly TeamSpaceFolder folder;
+    private readonly GeneratePipelineExamplesUseCase generate;
+    private readonly SubmitProposalUseCase submit;
     private readonly RunPipelineGenerationUseCase run;
 
     public GenerationPipeline(TeamSpaceFolder folder, ReviewPage reviewPage)
@@ -38,15 +42,21 @@ internal sealed class GenerationPipeline
             new TeamFolderPullRequestLanguages(teamFolder), new MessagesPullRequestWording(), reviewPage);
         var generation = new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, teamFolder)), contractReader,
             new YamlApiExamplesWriter(), new DigestDrawSource(), AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
+        generate = new GeneratePipelineExamplesUseCase(generation);
+        submit = new SubmitProposalUseCase(proposals);
         run = new RunPipelineGenerationUseCase(
             generation,
             proposals,
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             deliveries,
             new ZipArchiveWriter(),
             new YamlContractOutlines());
     }
 
-    public Task<PipelineGenerationViewModel> RunAsync(ContractDocument contract, IReadOnlyList<Technique> techniques, CancellationToken cancellationToken) =>
-        run.RunAsync(new RunPipelineGenerationCommand(Guid.NewGuid().ToString(), folder.TeamSpace, contract, techniques), cancellationToken);
+    public async Task<PipelineGenerationViewModel> RunAsync(ContractDocument contract, IReadOnlyList<Technique> techniques, CancellationToken cancellationToken)
+    {
+        var proposalId = Guid.NewGuid().ToString();
+        var draft = await generate.GenerateAsync(new GenerateExamplesQuery(proposalId, folder.TeamSpace, contract, techniques), cancellationToken);
+        await submit.HandleAsync(draft.Submission, cancellationToken);
+        return await run.RunAsync(new RunPipelineGenerationCommand(proposalId, folder.TeamSpace, contract), cancellationToken);
+    }
 }

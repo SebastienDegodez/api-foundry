@@ -3,6 +3,7 @@ using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 
 namespace Foundry.Api.Workflows;
@@ -18,7 +19,7 @@ internal static class ArazzoExamplesEndpoints
     public static RouteGroupBuilder MapArazzoExamples(this RouteGroupBuilder api)
     {
         api.MapPost("/workflows/arazzo-examples", async (HttpContext context, CallerTeamSpace caller, GenerateArazzoExamplesUseCase generate,
-            ReadArazzoExamplesUseCase read, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
+            SubmitProposalUseCase submit, ReadArazzoExamplesUseCase read, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             if (await MultipartUpload.FormOf(context.Request) is not { } form)
             {
@@ -29,7 +30,11 @@ internal static class ArazzoExamplesEndpoints
             var id = new ProposalId(Guid.NewGuid().ToString());
             var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);
             var arazzo = await ArazzoUpload.DocumentAsync(form.Files.GetFile("arazzo"), context.RequestAborted);
-            await generate.GenerateAsync(new GenerateArazzoExamplesCommand(id, asking.TeamSpace, contract, arazzo), lifetime.ApplicationStopping);
+            if (await generate.GenerateAsync(new GenerateArazzoExamplesQuery(id, asking.TeamSpace, contract, arazzo), lifetime.ApplicationStopping) is { } draft)
+            {
+                await submit.HandleAsync(draft.Submission, lifetime.ApplicationStopping);
+            }
+
             var examples = await read.HandleAsync(new ReadArazzoExamplesQuery(asking.TeamSpace, contract, arazzo), context.RequestAborted);
             var submitted = await Submitted(retrieve, id, asking, context.RequestAborted);
             return submitted is null
@@ -40,8 +45,8 @@ internal static class ArazzoExamplesEndpoints
     }
 
     /// <summary>
-    /// The proposal the command submitted, none when it submitted none: the command answers nothing, so the proposal it
-    /// would have written is looked up under the identifier it was given.
+    /// The proposal the endpoint submitted, none when the generation drafted none: the proposal it would have written is looked
+    /// up under the identifier it was given.
     /// </summary>
     private static async Task<ProposalView?> Submitted(RetrieveProposalUseCase retrieve, ProposalId id, ProposalCaller asking, CancellationToken cancellationToken)
     {

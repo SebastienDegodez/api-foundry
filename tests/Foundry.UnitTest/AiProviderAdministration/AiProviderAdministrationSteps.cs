@@ -47,7 +47,7 @@ public sealed class AiProviderAdministrationSteps
     public AiProviderAdministrationSteps()
     {
         var settings = new TeamSpaceSettings(new InMemoryTeamFolder(), aiChoices);
-        generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
+        generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader)
             .WithAi(new TeamAiChoices(settings), engine, journal)
             .Build();
         listAiEngines = new ListAiEnginesUseCase(engine, new TeamAiChoices(settings));
@@ -93,7 +93,7 @@ public sealed class AiProviderAdministrationSteps
     public async Task AMemberGenerates(string space)
     {
         teamSpace = new TeamSpaceId(space);
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal, teamSpace, AiContracts.Document(contract!)), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(Proposal, teamSpace, AiContracts.Document(contract!)), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace), TestContext.Current.CancellationToken);
     }
 
