@@ -89,7 +89,7 @@ public sealed class GitHubRepositoriesSteps
         TeamSpaceRepositoryOwners owners = new(new ListedBindings(bindings));
         openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(owners));
         var repositoryOwners = new TeamRepositoryOwners(owners);
-        proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryOwners, retrieveRepositoryContract,
+        proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryOwners, access, repositories,
             new ProposeContractExamplesUseCase(new OwnedApis(new UnavailableMicrocks(), repositoryOwners, contractReader), generateExamples));
         teamFolder.Configure(Payments, "4211");
     }

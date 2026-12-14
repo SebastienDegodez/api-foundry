@@ -11,4 +11,12 @@ public sealed record ContractDocument(string Name, string Content)
     /// </summary>
     public static ContractDocument OfImported(ApiIdentity api, ContractDocument? held) =>
         held ?? throw new ImportedApiNotFoundException(api);
+
+    /// <summary>
+    /// The contract a repository branch holds at <paramref name="location"/>, read unchanged (E1.1); a branch holding none
+    /// there is refused with <see cref="RepositoryContractNotFoundException"/>. The caller passes none when the team space's
+    /// settings do not reach the repository, so the refusal is the same as for an absent file.
+    /// </summary>
+    public static ContractDocument OfRepository(ContractLocation location, ContractDocument? held) =>
+        held ?? throw new RepositoryContractNotFoundException(location);
 }
