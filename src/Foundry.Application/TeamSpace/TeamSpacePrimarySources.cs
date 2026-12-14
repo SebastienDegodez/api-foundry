@@ -10,8 +10,6 @@ namespace Foundry.Application.TeamSpace;
 /// </summary>
 public sealed class TeamSpacePrimarySources(ITeamContractSourcesGateway sources) : ITeamSpacePrimarySources
 {
-    public PrimarySource PrimarySourceOf(TeamSpaceId teamSpaceId) => sources.PrimarySource(teamSpaceId);
-
     public ValueTask<PrimarySource> PrimarySourceOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         sources.PrimarySourceAsync(teamSpaceId, cancellationToken);
 }

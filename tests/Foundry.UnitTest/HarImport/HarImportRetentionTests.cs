@@ -37,6 +37,6 @@ public sealed class HarImportRetentionTests
 
     private sealed class PastryHosts : IApiHosts
     {
-        public ServedHosts ServedTo(TeamSpaceId teamSpaceId) => ServedHosts.Named([Host]);
+        public ValueTask<ServedHosts> ServedToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(ServedHosts.Named([Host]));
     }
 }

@@ -101,12 +101,12 @@ public sealed class TeamYamlTest
         Assert.NotNull(Read("x: [" + string.Join(", ", Enumerable.Repeat("[]", TeamYaml.MostNesting + 6)) + "]\n"));
 
     [Fact]
-    public void A_folder_is_refused_as_an_input_output_error()
+    public async Task A_folder_is_refused_as_an_input_output_error()
     {
         var folder = Directory.CreateTempSubdirectory("team-yaml-").FullName;
         try
         {
-            Assert.Throws<IOException>(() => TeamYaml.ReadFirstDocument(folder));
+            await Assert.ThrowsAsync<IOException>(() => TeamYaml.ReadFirstDocumentAsync(folder, TestContext.Current.CancellationToken));
         }
         finally
         {
@@ -122,26 +122,7 @@ public sealed class TeamYamlTest
     }
 
     [Fact]
-    public void Utf8_bytes_are_read_with_or_without_a_byte_order_mark_and_others_are_refused()
-    {
-        var file = Path.GetTempFileName();
-        try
-        {
-            File.WriteAllBytes(file, [.. "traffic:\n  enabled: false\nx: "u8, 0xC3, 0x28, (byte)'\n']);
-
-            Assert.Throws<IOException>(() => TeamYaml.ReadFirstDocument(file));
-
-            File.WriteAllBytes(file, [0xEF, 0xBB, 0xBF, .. "traffic:\n  enabled: false\n"u8]);
-            Assert.False(TeamYaml.ReadFirstDocument(file).Field("traffic").Field("enabled").Boolean());
-        }
-        finally
-        {
-            File.Delete(file);
-        }
-    }
-
-    [Fact]
-    public async Task The_async_read_gives_the_root_and_refuses_a_missing_file_an_oversize_one_and_bytes_that_are_not_utf8()
+    public async Task The_read_gives_the_root_with_or_without_a_byte_order_mark_and_refuses_a_missing_file_an_oversize_one_and_bytes_that_are_not_utf8()
     {
         var cancellation = TestContext.Current.CancellationToken;
         var file = Path.GetTempFileName();
@@ -155,6 +136,9 @@ public sealed class TeamYamlTest
 
             File.WriteAllBytes(file, [.. "x: "u8, 0xC3, 0x28, (byte)'\n']);
             await Assert.ThrowsAsync<IOException>(() => TeamYaml.ReadFirstDocumentAsync(file, cancellation));
+
+            File.WriteAllBytes(file, [0xEF, 0xBB, 0xBF, .. "traffic:\n  enabled: false\n"u8]);
+            Assert.False((await TeamYaml.ReadFirstDocumentAsync(file, cancellation)).Field("traffic").Field("enabled").Boolean());
         }
         finally
         {

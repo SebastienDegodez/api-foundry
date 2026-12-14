@@ -13,9 +13,9 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class RetrieveRepositoryContractUseCase(IRepositoryContractsGateway repositories, ITeamRepositoryReads reads)
 {
-    public ContractDocument Handle(RetrieveRepositoryContractQuery query)
+    public async ValueTask<ContractDocument> HandleAsync(RetrieveRepositoryContractQuery query, CancellationToken cancellationToken)
     {
-        var reaches = reads.SettingsOf(query.TeamSpaceId).Reaches(query.Location.Branch.Repository, () => reads.BoundTo(query.TeamSpaceId));
-        return ContractDocument.OfRepository(query.Location, reaches ? repositories.ContractAt(query.Location) : null);
+        var reaches = (await reads.SettingsOfAsync(query.TeamSpaceId, cancellationToken)).Reaches(query.Location.Branch.Repository, () => reads.BoundTo(query.TeamSpaceId));
+        return ContractDocument.OfRepository(query.Location, reaches ? await repositories.ContractAtAsync(query.Location, cancellationToken) : null);
     }
 }

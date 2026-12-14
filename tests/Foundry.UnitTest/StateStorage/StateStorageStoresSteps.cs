@@ -45,30 +45,30 @@ public sealed partial class StateStorageSteps
 
     [Given(Prefix + "la correction du contrat (\\S+) livrée par (\\S+) dans la PR ([0-9]+) le " + Date + " à " + Time
         + " et sa mise à jour livrée par (\\S+) dans la PR ([0-9]+) le " + Date + " à " + Time + "$")]
-    public void TheSameContractChanges(string teamSpace, string fileMode, string sqliteMode, string file, string corrector, string correction,
+    public async Task TheSameContractChanges(string teamSpace, string fileMode, string sqliteMode, string file, string corrector, string correction,
         string correctedDate, string correctedTime, string updater, string update, string updatedDate, string updatedTime)
     {
         foreach (var stores in BothModes(teamSpace, fileMode, sqliteMode))
         {
-            stores.ContractChanges.Record(team, Change(ContractChange.Correction, file, correction, corrector, At(correctedDate, correctedTime)));
-            stores.ContractChanges.Record(team, Change(ContractChange.Update, file, update, updater, At(updatedDate, updatedTime)));
+            await stores.ContractChanges.RecordAsync(team, Change(ContractChange.Correction, file, correction, corrector, At(correctedDate, correctedTime)), TestContext.Current.CancellationToken);
+            await stores.ContractChanges.RecordAsync(team, Change(ContractChange.Update, file, update, updater, At(updatedDate, updatedTime)), TestContext.Current.CancellationToken);
         }
     }
 
     [Given(Prefix + "l'exemple ([a-z0-9-]+) de l'opération (\\S+) d'([a-z-]+) ([0-9.]+) relu par (\\S+), livré par la PR ([0-9]+) ouverte le " + Date + " à " + Time
         + " et fusionnée le " + Date + " à " + Time + ", importé dans Microcks à la lecture du " + Date + " à " + Time + "$")]
-    public void TheSameDeliveredExample(string teamSpace, string fileMode, string sqliteMode, string example, string operation, string api, string version,
+    public async Task TheSameDeliveredExample(string teamSpace, string fileMode, string sqliteMode, string example, string operation, string api, string version,
         string reviewer, string number, string openedDate, string openedTime, string mergedDate, string mergedTime, string readDate, string readTime)
     {
         var subject = new ExampleSubject(ApiIdentity.Of(api, version), new ReviewItemKey(new OperationKey(operation), new ItemName(example)));
         foreach (var stores in BothModes(teamSpace, fileMode, sqliteMode))
         {
-            stores.DeliveredExamples.Record(team, Opened(subject, reviewer, number, At(openedDate, openedTime)));
-            stores.DeliveredExamples.Settle(team, new PullRequestSettled(new PullRequestAddress(PullRequestOf(number)),
-                new PullRequestSettlement(PullRequestState.Merged, At(mergedDate, mergedTime))));
+            await stores.DeliveredExamples.RecordAsync(team, Opened(subject, reviewer, number, At(openedDate, openedTime)), TestContext.Current.CancellationToken);
+            await stores.DeliveredExamples.SettleAsync(team, new PullRequestSettled(new PullRequestAddress(PullRequestOf(number)),
+                new PullRequestSettlement(PullRequestState.Merged, At(mergedDate, mergedTime))), TestContext.Current.CancellationToken);
             var readAt = At(readDate, readTime);
-            stores.MicrocksReadings.Write(team, new MicrocksReading(readAt,
-                [new ExampleReading(subject, new ExampleInMicrocks(new ImportState(MicrocksImport.Imported, null), new LastTest(TestOutcome.Passed, readAt)))]));
+            await stores.MicrocksReadings.WriteAsync(team, new MicrocksReading(readAt,
+                [new ExampleReading(subject, new ExampleInMicrocks(new ImportState(MicrocksImport.Imported, null), new LastTest(TestOutcome.Passed, readAt)))]), TestContext.Current.CancellationToken);
         }
     }
 
@@ -86,7 +86,7 @@ public sealed partial class StateStorageSteps
     }
 
     [Given(Prefix + "l'audit du " + Date + " à " + Time + " du fichier (\\S+) d'([a-z-]+) ([0-9.]+), avec les constats des règles de Foundry$")]
-    public void TheSameAudit(string teamSpace, string fileMode, string sqliteMode, string date, string time, string file, string api, string version)
+    public async Task TheSameAudit(string teamSpace, string fileMode, string sqliteMode, string date, string time, string file, string api, string version)
     {
         var outline = new YamlContractOutlines().Outline(AuditedDocument);
         var audited = new ContractAudited(
@@ -95,7 +95,7 @@ public sealed partial class StateStorageSteps
         Assert.NotEmpty(audited.Audit.Report.Findings.Values);
         foreach (var stores in BothModes(teamSpace, fileMode, sqliteMode))
         {
-            stores.Audits.Replace(team, SourceKind.File, null, [audited]);
+            await stores.Audits.ReplaceAsync(team, SourceKind.File, null, [audited], TestContext.Current.CancellationToken);
         }
     }
 
@@ -139,7 +139,7 @@ public sealed partial class StateStorageSteps
         "les exemples livrés" => Json(await new ListDeliveredExamplesUseCase(stores.DeliveredExamples, stores.MicrocksReadings, TimeSpan.FromHours(1), clock)
             .HandleAsync(new ListDeliveredExamplesQuery(teamSpace), TestContext.Current.CancellationToken)),
         "les décisions de chemins" => PathDecisionsReading(await PathPatternsOver(stores.PathDecisions).ListAsync(teamSpace, TestContext.Current.CancellationToken)),
-        _ => AuditsReading(stores.Audits, teamSpace),
+        _ => await AuditsReading(stores.Audits, teamSpace),
     };
 
     private static ListPathPatternsUseCase PathPatternsOver(IPathDecisionJournalGateway journal)
@@ -164,15 +164,15 @@ public sealed partial class StateStorageSteps
         } + " by " + decided.Stamp.Decider.Name + " at " + decided.Stamp.DecidedAt.ToString("O", CultureInfo.InvariantCulture)));
 
     /// <summary>The audits listed, then each one retrieved whole, with its findings.</summary>
-    private static string AuditsReading(IContractAuditsGateway audits, TeamSpaceId teamSpace)
+    private static async Task<string> AuditsReading(IContractAuditsGateway audits, TeamSpaceId teamSpace)
     {
         var sources = new InMemorySources();
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var owned = new OwnedAuditSourceReader(audits, ownership,
             new TeamDeclaredRepositories(new TeamSpaceContracts(sources)), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
-        var listed = new ListContractAuditsUseCase(owned).List(teamSpace);
+        var listed = await new ListContractAuditsUseCase(owned).ListAsync(teamSpace, TestContext.Current.CancellationToken);
         var retrieve = new RetrieveContractAuditUseCase(owned);
-        return Json(listed) + '\n' + string.Join('\n', listed.Contracts.Select(contract => Json(retrieve.Retrieve(teamSpace, contract.Key))));
+        return Json(listed) + '\n' + string.Join('\n', await Task.WhenAll(listed.Contracts.Select(async contract => Json(await retrieve.RetrieveAsync(teamSpace, contract.Key, TestContext.Current.CancellationToken)))));
     }
 
     private static ContractChangeDelivered Change(ContractChange change, string file, string number, string author, DateTimeOffset at) =>

@@ -86,7 +86,7 @@ internal static class AiAdapterChecks
             var call = new AiCalled(OpenAi, "gpt-4o-mini", "gap-filling", "POST /pastry request.body.price (price)", new AiScore(1, 1));
             Assert.That(await journal.RecordAsync(team, call, SpikeToken.Token), "the call was not kept");
             var read = new List<AiCallEntry>();
-            Assert.That(journal.Read(team, DateTimeOffset.MinValue, read.Add) && read.Single().Call == call && journal.TeamSpaces().Single() == team, "the call was not read back");
+            Assert.That(await journal.ReadAsync(team, DateTimeOffset.MinValue, read.Add, SpikeToken.Token) && read.Single().Call == call && (await journal.TeamSpacesAsync(SpikeToken.Token)).Single() == team, "the call was not read back");
         }
         finally
         {

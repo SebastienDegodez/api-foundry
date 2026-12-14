@@ -12,6 +12,14 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class ProposedApiList(IProposedContractSpacesGateway spaces, IProposedContractRepository contracts) : IProposedApis
 {
-    public IReadOnlyList<ProposedApi> Proposed() =>
-        [.. spaces.TeamSpaces().SelectMany(contracts.AllIn).Select(ProposedApiReading.Of)];
+    public async ValueTask<IReadOnlyList<ProposedApi>> ProposedAsync(CancellationToken cancellationToken)
+    {
+        var proposed = new List<ProposedApi>();
+        foreach (var teamSpace in await spaces.TeamSpacesAsync(cancellationToken))
+        {
+            proposed.AddRange((await contracts.AllInAsync(teamSpace, cancellationToken)).Select(ProposedApiReading.Of));
+        }
+
+        return proposed;
+    }
 }

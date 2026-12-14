@@ -266,5 +266,5 @@ public sealed class ScenarioExampleDesignerTests
     private static RestContract Contract(params ContractOperation[] operations) =>
         new(
             ApiIdentity.Of("Pastry Orders", "1.0"),
-            new ContractPaths(new ContractOperations(operations), new UnresolvedReferences([])));
+            new ContractPaths(new ContractOperations(operations)));
 }

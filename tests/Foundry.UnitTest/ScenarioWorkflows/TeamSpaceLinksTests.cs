@@ -14,7 +14,7 @@ public sealed class TeamSpaceLinksTests
     private static readonly TeamSpaceId Team = new("payments-team");
 
     [Fact]
-    public void AnEntryMissingAPartOrOverTheBoundsIsSkippedAlone()
+    public async Task AnEntryMissingAPartOrOverTheBoundsIsSkippedAlone()
     {
         var longest = new string('x', 300);
         List<ITeamLinkFilesGateway.DeclaredLink> links =
@@ -39,11 +39,11 @@ public sealed class TeamSpaceLinksTests
 
         Assert.Equal(
             ["POST /a 1", longest + " 1", "POST /a 20"],
-            Read(links).Select(link => link.Operation + " " + link.Parameters.Count).ToList());
+            (await Read(links)).Select(link => link.Operation + " " + link.Parameters.Count).ToList());
     }
 
-    private static List<TeamLinks.TeamLinkView> Read(List<ITeamLinkFilesGateway.DeclaredLink> links) =>
-        [.. new TeamSpaceLinks(new Files(links)).Links(Team).Links];
+    private static async Task<List<TeamLinks.TeamLinkView>> Read(List<ITeamLinkFilesGateway.DeclaredLink> links) =>
+        [.. (await new TeamSpaceLinks(new Files(links)).LinksAsync(Team, TestContext.Current.CancellationToken)).Links];
 
     private static ITeamLinkFilesGateway.DeclaredLink Link(string? operation, string? target, params string?[] parameters)
     {
@@ -69,9 +69,7 @@ public sealed class TeamSpaceLinksTests
 
     private sealed class Files(List<ITeamLinkFilesGateway.DeclaredLink> links) : ITeamLinkFilesGateway
     {
-        public IReadOnlyList<ITeamLinkFilesGateway.DeclaredLink> Links(TeamSpaceId teamSpaceId) => teamSpaceId == Team ? links : [];
-
         public ValueTask<IReadOnlyList<ITeamLinkFilesGateway.DeclaredLink>> LinksAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Links(teamSpaceId));
+            ValueTask.FromResult<IReadOnlyList<ITeamLinkFilesGateway.DeclaredLink>>(teamSpaceId == Team ? links : []);
     }
 }

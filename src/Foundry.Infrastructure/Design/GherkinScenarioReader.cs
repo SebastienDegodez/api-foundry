@@ -14,7 +14,7 @@ namespace Foundry.Infrastructure.Design;
 /// </summary>
 public sealed class GherkinScenarioReader : IScenarioReaderGateway
 {
-    public IReadOnlyList<Scenario> Read(FeatureDocument feature)
+    private static IReadOnlyList<Scenario> Read(FeatureDocument feature)
     {
         ArgumentNullException.ThrowIfNull(feature);
         if (Parsed(feature.Content)?.Feature is not { } parsed)
@@ -85,6 +85,6 @@ public sealed class GherkinScenarioReader : IScenarioReaderGateway
             new([.. rule.Tags.Concat(Tags)], [.. Steps.Concat(Background(rule.Children))]);
     }
 
-    /// <summary>The async twin of <see cref="Read"/>: the same scenarios, parsed in memory.</summary>
+    /// <summary>The scenarios of the feature document, parsed in memory, in file order.</summary>
     public ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken) => ValueTask.FromResult(Read(feature));
 }

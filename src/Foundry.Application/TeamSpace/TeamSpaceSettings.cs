@@ -12,24 +12,6 @@ namespace Foundry.Application.TeamSpace;
 /// </summary>
 public sealed class TeamSpaceSettings(ITeamFolderGateway teamFolder, ITeamAiChoicesGateway choices) : ITeamSpaceSettings
 {
-    public GenerationSettings Generation(TeamSpaceId teamSpaceId)
-    {
-        var configuration = teamFolder.Configuration(teamSpaceId);
-        return Settings(teamSpaceId, configuration, configuration.GenerationSeed());
-    }
-
-    public GenerationSettings? GenerationIfSeeded(TeamSpaceId teamSpaceId)
-    {
-        var configuration = teamFolder.Configuration(teamSpaceId);
-        return configuration.Seed is { } seed ? Settings(teamSpaceId, configuration, seed) : null;
-    }
-
-    public IReadOnlyList<DictionaryValues> Dictionaries(TeamSpaceId teamSpaceId) => Published(teamFolder.ReadDictionaries(teamSpaceId));
-
-    public AiChoice AiChoiceOf(TeamSpaceId teamSpaceId) => new(choices.AiProviderOf(teamSpaceId));
-
-    public DisabledAlgorithms DisabledAlgorithmsOf(TeamSpaceId teamSpaceId) => teamFolder.DisabledAlgorithms(teamSpaceId);
-
     public async ValueTask<GenerationSettings> GenerationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         var configuration = await teamFolder.ConfigurationAsync(teamSpaceId, cancellationToken);
@@ -63,15 +45,6 @@ public sealed class TeamSpaceSettings(ITeamFolderGateway teamFolder, ITeamAiChoi
             Values(await teamFolder.ReadDictionariesAsync(teamSpaceId, cancellationToken)),
             Values(await teamFolder.ReadMemoryAsync(teamSpaceId, cancellationToken)),
             await teamFolder.DisabledAlgorithmsAsync(teamSpaceId, cancellationToken));
-
-    private GenerationSettings Settings(TeamSpaceId teamSpaceId, TeamConfiguration configuration, Seed seed) =>
-        new(
-            seed,
-            configuration.Examples,
-            configuration.PullRequestLanguage.Code,
-            Values(teamFolder.ReadDictionaries(teamSpaceId)),
-            Values(teamFolder.ReadMemory(teamSpaceId)),
-            teamFolder.DisabledAlgorithms(teamSpaceId));
 
     private static ValueList<DictionaryValues> Values(IEnumerable<TeamDictionary> files) =>
         new(files.Select(dictionary => new DictionaryValues(dictionary.Name.Value, dictionary.Field, new ValueList<string>(dictionary.Values))));

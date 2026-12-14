@@ -9,8 +9,8 @@ namespace Foundry.UnitTest.TeamContext;
 public sealed class TeamSpaceRepositoryOwnersTests
 {
     [Fact]
-    public void NoRepositoryIsCommonWithoutReadingTheBindings() =>
-        Assert.Equal(ApiOwner.Common(), new TeamSpaceRepositoryOwners(new Unread()).OwnerOf(null));
+    public async Task NoRepositoryIsCommonWithoutReadingTheBindings() =>
+        Assert.Equal(ApiOwner.Common(), await new TeamSpaceRepositoryOwners(new Unread()).OwnerOfAsync(null, TestContext.Current.CancellationToken));
 
     private sealed class Unread : IInstanceBindings
     {

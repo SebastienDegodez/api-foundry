@@ -10,8 +10,6 @@ namespace Foundry.Infrastructure.Design;
 /// </summary>
 public sealed class TeamGenerationSettings(ITeamSpaceSettings settings) : IGenerationSettings
 {
-    public GenerationSettings Of(TeamSpaceId teamSpaceId) => settings.Generation(teamSpaceId);
-
     public ValueTask<GenerationSettings> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         settings.GenerationAsync(teamSpaceId, cancellationToken);
 

@@ -59,8 +59,8 @@ audit payment-api-2.1 payment-api-2.1-audit/payment-api.yaml fr_FR.UTF-8
 LC_ALL= LANG=en_US.UTF-8 "$out/Foundry.Cli/foundry" audit --help | diff "$root/tests/Resources/cli/golden/cli/audit-help.en.txt" -
 echo "Native foundry audit: golden console, SARIF and help identical"
 
-# The commands of the Foundry instance (EP-015-S02) must work natively too: their help and a usage refusal are those of the
-# Java command line, and a Foundry instance nobody listens to is refused with exit code 1, through the native HTTP client.
+# The commands of the Foundry instance (EP-015-S02) must work natively too: their help and a usage refusal match the golden
+# files, and a Foundry instance nobody listens to is refused with exit code 1, through the native HTTP client.
 echo "Running the Foundry instance commands"
 cli="$out/Foundry.Cli/foundry"
 for command in "review" "review accept" "traffic" "divergences" "workflows" "correction" "pr"; do

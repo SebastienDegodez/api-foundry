@@ -40,25 +40,29 @@ public sealed class TeamContextConsumerPortsAsyncTest : IDisposable
     }
 
     [Fact]
-    public async Task The_automatic_acceptance_read_asynchronously_is_the_one_read_synchronously()
+    public async Task The_automatic_acceptance_is_read_asynchronously_from_the_configuration()
     {
         Write("autoAccept: true\nautoMerge: true\nconfidenceThreshold: 0.9\n");
         var query = new RetrieveAutomaticAcceptanceQuery(Payments);
         var acceptance = new RetrieveAutomaticAcceptanceUseCase(new FileSystemTeamFolder(directory));
 
-        Assert.Equal(acceptance.Handle(query), await acceptance.HandleAsync(query, Token));
+        var setting = await acceptance.HandleAsync(query, Token);
+
+        Assert.Equal((true, true, 0.9m, true), (setting.Allowed, setting.MergeAllowed, setting.Threshold.Threshold.Value, setting.Threshold.Valid));
     }
 
     [Theory]
-    [InlineData("")]
-    [InlineData("confidenceThreshold: 0.9\n")]
-    [InlineData("confidenceThreshold: not-a-number\n")]
-    public async Task The_confidence_threshold_read_asynchronously_is_the_one_read_synchronously(string configuration)
+    [InlineData("", 0.80, true)]
+    [InlineData("confidenceThreshold: 0.9\n", 0.90, true)]
+    [InlineData("confidenceThreshold: not-a-number\n", 0.80, false)]
+    public async Task The_confidence_threshold_is_read_asynchronously_from_the_configuration(string configuration, double expected, bool valid)
     {
         Write(configuration);
         var threshold = new RetrieveConfidenceThresholdUseCase(new FileSystemTeamFolder(directory));
 
-        Assert.Equal(threshold.Retrieve(Payments), await threshold.RetrieveAsync(Payments, Token));
+        var setting = await threshold.RetrieveAsync(Payments, Token);
+
+        Assert.Equal(((decimal)expected, valid), (setting.Threshold.Value, setting.Valid));
     }
 
     [Fact]
@@ -72,7 +76,7 @@ public sealed class TeamContextConsumerPortsAsyncTest : IDisposable
         var acceptance = await new RetrieveAutomaticAcceptanceUseCase(files)
             .HandleAsync(new RetrieveAutomaticAcceptanceQuery(Payments), Token);
 
-        Assert.Equal(new RetrieveConfidenceThresholdUseCase(files).Retrieve(Payments), threshold);
+        Assert.False(threshold.Valid);
         Assert.False(acceptance.Threshold.Valid);
     }
 

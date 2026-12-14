@@ -8,15 +8,9 @@ namespace Foundry.Application.TeamSpace.Published;
 /// </summary>
 public interface ITeamSpaceMappings
 {
-    /// <summary>The scenario references and the step patterns of the team space, each with its operation, in file order (E1.3).</summary>
-    MappedScenarios GherkinOf(TeamSpaceId teamSpaceId);
-
-    /// <summary>The flows the team space binds to an API, in file order (E2.4, PRD §14).</summary>
-    MappedFlows TrafficOf(TeamSpaceId teamSpaceId);
-
-    /// <summary>Async twin of <see cref="GherkinOf"/>.</summary>
+    /// <summary>Read without blocking.</summary>
     ValueTask<MappedScenarios> GherkinOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
-    /// <summary>Async twin of <see cref="TrafficOf"/>.</summary>
+    /// <summary>Read without blocking.</summary>
     ValueTask<MappedFlows> TrafficOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

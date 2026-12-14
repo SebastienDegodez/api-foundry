@@ -3,6 +3,7 @@ using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.TeamContext;
+using DomainProposal = Foundry.Domain.Proposal.Proposal;
 
 namespace Foundry.Application.Proposal;
 
@@ -81,7 +82,7 @@ public sealed class OpenPullRequestUseCase
         using WriteBudget budget = new(ForgeWrites);
         PullRequestDelivery delivery = PullRequestDelivery.Of(command.Base, command.ProposalId, snapshot);
         OpenedPullRequest opened = await forge.OpenAsync(delivery, budget.Token);
-        PullRequestTraces.Trace(journals, log, proposal, command, opened, delivery.Branches, snapshot.Files());
+        await TraceAsync(proposal, command, (opened, delivery.Branches, snapshot.Files()), budget.Token);
         if (opened.Pin is { } pin)
         {
             await ScheduleAutomaticMergeAsync(new ScheduleAutomaticMergeCommand(command.ProposalId, command.TeamSpaceId,
@@ -89,6 +90,58 @@ public sealed class OpenPullRequestUseCase
         }
 
         return opened;
+    }
+
+    /// <summary>
+    /// Journals the opening for every item of the frozen snapshot, in the name of the person who opened it, then keeps each
+    /// example it delivers in the delivered examples journal, with the person who accepted it (FR-104); an entry a journal
+    /// could not keep is logged, the opening stands. A pull request the forge did not pin cannot be followed: its examples
+    /// are not kept, and that is logged.
+    /// </summary>
+    private async Task TraceAsync(DomainProposal proposal, OpenPullRequestCommand command, (OpenedPullRequest Opened, PullRequestBranches Branches, ProposedFiles Files) delivery,
+        CancellationToken cancellationToken)
+    {
+        DateTimeOffset now = journals.Now();
+        try
+        {
+            foreach (ProposalItemDecided decided in proposal.JournalPullRequest(PullRequestTraces.RulingOf(command, delivery.Opened, now)))
+            {
+                await journals.RecordAsync(command.TeamSpaceId, decided, cancellationToken);
+            }
+        }
+#pragma warning disable CA1031 // The journal, whatever the reason it fails, never fails an opened pull request.
+        catch (Exception failed) when (failed is not OutOfMemoryException)
+#pragma warning restore CA1031
+        {
+            log.JournalNotKept(command.ProposalId.Value, failed.Message);
+        }
+
+        if (PullRequestTraces.OpeningOf(delivery.Opened, delivery.Branches, now) is not { } opening)
+        {
+            log.DeliveredExamplesNotPinned(command.ProposalId.Value);
+            return;
+        }
+
+        await KeepDeliveredExamplesAsync(proposal, command, opening, delivery.Files, cancellationToken);
+    }
+
+    private async Task KeepDeliveredExamplesAsync(DomainProposal proposal, OpenPullRequestCommand command, PullRequestOpening opening, ProposedFiles files,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var decisions = await journals.DecisionsAsync(command.TeamSpaceId, cancellationToken);
+            foreach (ExamplePullRequestOpened opened in PullRequestTraces.Delivered(proposal, command, opening, decisions, journals.StatusesOf(files)))
+            {
+                await journals.DeliverAsync(command.TeamSpaceId, opened, cancellationToken);
+            }
+        }
+#pragma warning disable CA1031 // The journal, whatever the reason it fails, never fails an opened pull request.
+        catch (Exception failed) when (failed is not OutOfMemoryException)
+#pragma warning restore CA1031
+        {
+            log.DeliveredExamplesNotKept(command.ProposalId.Value, failed.Message);
+        }
     }
 
     private async Task ScheduleAutomaticMergeAsync(ScheduleAutomaticMergeCommand command, CancellationToken cancellationToken)

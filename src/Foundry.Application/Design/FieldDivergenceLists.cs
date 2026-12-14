@@ -10,25 +10,13 @@ namespace Foundry.Application.Design;
 /// needs them reads them: the calls <see cref="TrafficCalls"/> gives the team space, the contracts it owns or shares, then
 /// <see cref="FieldDivergences"/> built from plain values and the view of each API it lists. A call whose reading fails is
 /// counted unread and a contract whose comparison fails otherwise is left out, never failing the list (§11 Données).
-/// Reads only; holds no port: the reads come through <see cref="ITrafficDesignSources"/>.
+/// Reads only; holds no port: the reads come through <see cref="TrafficReads"/>.
 /// </summary>
 internal static class FieldDivergenceLists
 {
     private static readonly ValueList<RuleView> Catalogue = DivergenceRule.Values
         .Select(rule => new RuleView(rule.Identifier(), rule.Impact.Identifier(), rule.Level.Identifier()))
         .ToValueList();
-
-    /// <summary>
-    /// The divergences the team space lists: its exchanges read first, then its contracts, its table, the path decisions last.
-    /// </summary>
-    internal static FieldDivergenceListViewModel Listed(ITrafficDesignSources sources, TeamSpaceId teamSpaceId)
-    {
-        var exchanges = sources.Exchanges(teamSpaceId);
-        var read = TeamRestContracts.Of(sources.Contracts(teamSpaceId), sources.Read);
-        var table = TrafficFlows.TableOf(
-            teamSpaceId, read, TrafficFlows.LabelsOf(sources.ImportedApis), sources.Mappings(teamSpaceId).Flows);
-        return Listed(teamSpaceId, TrafficCalls.Assemble(read, table, exchanges, sources.Decisions(teamSpaceId)));
-    }
 
     /// <summary>The divergences the team space lists from what it observed, read already.</summary>
     internal static FieldDivergenceListViewModel Listed(TeamSpaceId teamSpaceId, TrafficCalls.Observed observed)

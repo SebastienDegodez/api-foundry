@@ -1,5 +1,4 @@
 using Foundry.Domain.Proposal;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Proposal;
 
@@ -10,19 +9,23 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 internal static class ContractChangeTraces
 {
-    internal static void Trace(IContractChangeJournal journal, TeamSpaceId teamSpaceId, Reviewer author, ChangedContract changed,
-        OpenedPullRequest opened)
+    /// <summary>
+    /// Keeps the delivery through <paramref name="record"/> (the journal of the team space, awaited by the use case) and tells
+    /// <paramref name="notKept"/> what it could not keep; the functions are the journal's own, so no port is held here.
+    /// </summary>
+    internal static async Task TraceAsync(Func<ContractChangeDelivered, ValueTask> record, Action<string, string?> notKept, DateTimeOffset now,
+        Reviewer author, ChangedContract changed, OpenedPullRequest opened)
     {
         ContractChangeDelivered delivered = new(
             changed,
-            new ContractChangeDelivered.DeliveredBy(new PullRequestAddress(opened.Address.ToString()), new DecisionStamp(author, journal.Now())));
+            new ContractChangeDelivered.DeliveredBy(new PullRequestAddress(opened.Address.ToString()), new DecisionStamp(author, now)));
         try
         {
-            journal.Record(teamSpaceId, delivered);
+            await record(delivered);
         }
         catch (Exception failed) when (failed is not OutOfMemoryException)
         {
-            journal.NotKept(changed.File.Value, failed.Message);
+            notKept(changed.File.Value, failed.Message);
         }
     }
 }

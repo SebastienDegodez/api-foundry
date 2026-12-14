@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
@@ -20,10 +19,10 @@ public sealed class ListContractSourcesUseCase(
     IPrimarySources primary,
     IContractShapes shapes)
 {
-    public ContractSourceListViewModel List(TeamSpaceId teamSpaceId)
+    public async Task<ContractSourceListViewModel> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
-        var listed = contracts.Of(teamSpaceId);
-        var designated = primary.Of(teamSpaceId).Identifier;
+        var listed = await contracts.OfAsync(teamSpaceId, cancellationToken);
+        var designated = (await primary.OfAsync(teamSpaceId, cancellationToken)).Identifier;
         var byApi = new OrderedDictionary<ApiIdentity, List<Copy>>();
         foreach (var copy in listed.Contracts.Where(contract => contract.Owner.Admits(teamSpaceId)).Select(Outlined).OfType<Copy>())
         {

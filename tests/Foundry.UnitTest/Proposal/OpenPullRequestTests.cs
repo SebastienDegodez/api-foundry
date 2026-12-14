@@ -32,9 +32,9 @@ public sealed class OpenPullRequestTests
         InMemoryProposalRepository proposals = new();
         InMemoryDecisionJournal journal = new();
         FixedDecisionClock clock = new();
-        new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\n")],
-            [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]));
+            [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]), TestContext.Current.CancellationToken);
         await new AcceptItemUseCase(proposals, proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
         List<ScheduleAutomaticMergeCommand> scheduled = [];
         RecordedWarnings log = new();
@@ -65,9 +65,9 @@ public sealed class OpenPullRequestTests
     {
         InMemoryProposalRepository proposals = new();
         FixedDecisionClock clock = new();
-        new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\n")],
-            [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]));
+            [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]), TestContext.Current.CancellationToken);
         await new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), clock)
             .HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
         FullJournal full = new();
@@ -95,9 +95,9 @@ public sealed class OpenPullRequestTests
         InMemoryProposalRepository proposals = new();
         InMemoryDecisionJournal journal = new();
         FixedDecisionClock clock = new();
-        new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\n")],
-            [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]));
+            [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]), TestContext.Current.CancellationToken);
         await new AcceptItemUseCase(proposals, proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
@@ -122,9 +122,9 @@ public sealed class OpenPullRequestTests
         InMemoryDecisionJournal journal = new();
         InMemoryDeliveredExamplesJournal deliveries = new();
         FixedDecisionClock clock = new();
-        new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\noperations:\n  POST /claims:\n    claim 1:\n      response:\n        status: 422\n")],
-            [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "declared-error")]));
+            [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "declared-error")]), TestContext.Current.CancellationToken);
         await new AcceptItemUseCase(proposals, proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Hugo")), TestContext.Current.CancellationToken);
         var acceptedAt = DateTimeOffset.Parse("2026-11-17T10:30:00Z", System.Globalization.CultureInfo.InvariantCulture);
         clock.Set(acceptedAt);
@@ -157,10 +157,8 @@ public sealed class OpenPullRequestTests
     private sealed class AnsweringForge : IPullRequestForgeGateway
     {
         public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Open(delivery));
+            ValueTask.FromResult(new OpenedPullRequest(new Uri("https://github.com/" + delivery.Base().Repository.Value + "/pull/42"), delivery.Branch()));
 
-        public OpenedPullRequest Open(Foundry.Domain.Proposal.PullRequestDelivery delivery) =>
-            new(new Uri("https://github.com/" + delivery.Base().Repository.Value + "/pull/42"), delivery.Branch());
     }
 
     private sealed class FullJournal : IDecisionJournalGateway
@@ -172,8 +170,6 @@ public sealed class OpenPullRequestTests
             Asked.Add(decided);
             throw new InvalidOperationException("journal full");
         }
-
-        public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => [];
 
         public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
         {
@@ -187,20 +183,8 @@ public sealed class OpenPullRequestTests
 
     private sealed class FullDeliveries : IDeliveredExamplesJournalGateway
     {
-        public void Record(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened) =>
-            throw new InvalidOperationException("delivered examples journal full");
-
-        public bool Settle(TeamSpaceId teamSpaceId, PullRequestSettled settled) => false;
-
-        public ExampleDeliveries Journal(TeamSpaceId teamSpaceId) => new([], []);
-
-        public IReadOnlyList<TeamSpaceId> TeamSpaces() => [];
-
-        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken)
-        {
-            Record(teamSpaceId, opened);
-            return ValueTask.CompletedTask;
-        }
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken) =>
+            ValueTask.FromException(new InvalidOperationException("delivered examples journal full"));
 
         public ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken) =>
             ValueTask.FromResult(false);
@@ -215,14 +199,12 @@ public sealed class OpenPullRequestTests
     private sealed class PinningForge : IPullRequestForgeGateway
     {
         public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Open(delivery));
+            ValueTask.FromResult(new OpenedPullRequest(new Uri("https://github.com/" + delivery.Base().Repository.Value + "/pull/7"), delivery.Branch(),
+                new PullRequestPin("7", new MergeCommit("abc123"))));
 
-        public OpenedPullRequest Open(Foundry.Domain.Proposal.PullRequestDelivery delivery) =>
-            new(new Uri("https://github.com/" + delivery.Base().Repository.Value + "/pull/7"), delivery.Branch(),
-                new PullRequestPin("7", new MergeCommit("abc123")));
     }
 
-    private sealed class Declared : ITeamRepositoriesGateway
+    private sealed class Declared : IInMemoryRepositories
     {
         public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(Repositories(teamSpaceId));

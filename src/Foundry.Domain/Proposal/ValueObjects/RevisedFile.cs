@@ -5,7 +5,7 @@ namespace Foundry.Domain.Proposal;
 
 /// <summary>
 /// A file of the team folder revised by an edit, at its repository path (E5.3): what the pull request of a team
-/// folder change carries. A revision that changes nothing is refused with <see cref="TeamFolderUnchanged"/>.
+/// folder change carries. A revision that changes nothing is refused with <see cref="TeamFolderUnchangedException"/>.
 /// </summary>
 public sealed partial record RevisedFile(DocumentPath Path, FileRevision Revision)
 {

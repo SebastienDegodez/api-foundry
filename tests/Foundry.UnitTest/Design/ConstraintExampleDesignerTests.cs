@@ -204,7 +204,7 @@ public sealed class ConstraintExampleDesignerTests
         new(request, new ResponseSpecifications([.. statuses.Select(status => ContentResponse.Of(status, null))]));
 
     private static RestContract Contract(params ContractOperation[] operations) =>
-        new(ApiIdentity.Of("Shop API", "1.0"), new ContractPaths(new ContractOperations(operations), new UnresolvedReferences([])));
+        new(ApiIdentity.Of("Shop API", "1.0"), new ContractPaths(new ContractOperations(operations)));
 
     private static List<string> Lines(ExampleDesign design) =>
         [.. design.Examples.Stream().Select(example =>

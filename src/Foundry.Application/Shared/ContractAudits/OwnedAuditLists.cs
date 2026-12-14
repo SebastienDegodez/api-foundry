@@ -6,87 +6,94 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Shared.ContractAudits;
 
 /// <summary>
-/// The audits a team space may see (API ownership rule, §11 Isolation), read through <see cref="IOwnedAuditSources"/> in the
+/// The audits a team space may see (API ownership rule, §11 Isolation), read through <see cref="OwnedAuditReads"/> in the
 /// order the audits have always read them. <see cref="AuditVisibility"/> decides; this pure static holds the reads, the
 /// tolerance of a Microcks that does not answer and the refusals as not found. Shared by the audit use cases.
 /// </summary>
 internal static class OwnedAuditLists
 {
     /// <summary>The audits the team space sees, the common APIs among them and the sources not reached.</summary>
-    public static AuditOverviewViewModel Overview(
-        IOwnedAuditSources sources,
+    public static async ValueTask<AuditOverviewViewModel> OverviewAsync(
+        OwnedAuditReads sources,
         TeamSpaceId teamSpaceId,
         IReadOnlyList<string> unreached,
-        IReadOnlyList<string> unreadable)
+        IReadOnlyList<string> unreadable,
+        CancellationToken cancellationToken)
     {
         var visibility = new AuditVisibility(teamSpaceId);
-        var owners = Owners(sources);
+        var owners = await OwnersAsync(sources, cancellationToken);
         return AuditOverviewViewModel.Of(
-            Shown(sources, teamSpaceId, visibility, owners),
+            await ShownAsync(sources, teamSpaceId, visibility, owners, cancellationToken),
             unreached,
             unreadable,
             owners is null ? new HashSet<ApiIdentity>() : Common(owners),
-            sources.PrimarySourceOf(teamSpaceId));
+            await sources.PrimarySourceOfAsync(teamSpaceId, cancellationToken));
     }
 
     /// <summary>The audit of this contract; refused as not found when the team space may not see it.</summary>
-    public static ContractAudited One(IOwnedAuditSources sources, TeamSpaceId teamSpaceId, string contract) =>
-        OneWith(sources, new AuditVisibility(teamSpaceId), teamSpaceId, contract);
+    public static ValueTask<ContractAudited> OneAsync(
+        OwnedAuditReads sources, TeamSpaceId teamSpaceId, string contract, CancellationToken cancellationToken) =>
+        OneWithAsync(sources, new AuditVisibility(teamSpaceId), teamSpaceId, contract, cancellationToken);
 
     /// <summary>The audit of this contract when it is the primary copy; refused when it is the secondary one.</summary>
-    public static ContractAudited Primary(IOwnedAuditSources sources, TeamSpaceId teamSpaceId, string contract)
+    public static async ValueTask<ContractAudited> PrimaryAsync(
+        OwnedAuditReads sources, TeamSpaceId teamSpaceId, string contract, CancellationToken cancellationToken)
     {
         var visibility = new AuditVisibility(teamSpaceId);
-        var audited = OneWith(sources, visibility, teamSpaceId, contract);
-        var shown = Shown(sources, teamSpaceId, visibility, Owners(sources));
-        return SourceRoles.Of(shown, sources.PrimarySourceOf(teamSpaceId)).Of(audited) == SourceRoles.Secondary
+        var audited = await OneWithAsync(sources, visibility, teamSpaceId, contract, cancellationToken);
+        var shown = await ShownAsync(sources, teamSpaceId, visibility, await OwnersAsync(sources, cancellationToken), cancellationToken);
+        return SourceRoles.Of(shown, await sources.PrimarySourceOfAsync(teamSpaceId, cancellationToken)).Of(audited) == SourceRoles.Secondary
             ? throw new ContractIsSecondarySourceException(contract, SourceRoles.PrimaryKeyOf(audited, shown))
             : audited;
     }
 
-    private static ContractAudited OneWith(
-        IOwnedAuditSources sources,
+    private static async ValueTask<ContractAudited> OneWithAsync(
+        OwnedAuditReads sources,
         AuditVisibility visibility,
         TeamSpaceId teamSpaceId,
-        string contract)
+        string contract,
+        CancellationToken cancellationToken)
     {
-        var kept = sources.Kept(teamSpaceId);
+        var kept = await sources.KeptAsync(teamSpaceId, cancellationToken);
         var audited = kept.Audits.FirstOrDefault(audit => audit.Key() == contract) ?? throw new ContractAuditNotFoundException(contract);
         var admitted = AuditVisibility.Admits(
             audited,
-            AuditVisibility.ReadsRepository(audited) && RepositoryAdmits(sources, visibility, teamSpaceId, kept),
-            AuditVisibility.ReadsOwner(audited) && OwnerAdmits(sources, visibility, audited));
+            AuditVisibility.ReadsRepository(audited) && await RepositoryAdmitsAsync(sources, visibility, teamSpaceId, kept, cancellationToken),
+            AuditVisibility.ReadsOwner(audited) && await OwnerAdmitsAsync(sources, visibility, audited, cancellationToken));
         return admitted ? audited : throw new ContractAuditNotFoundException(contract);
     }
 
-    private static List<ContractAudited> Shown(
-        IOwnedAuditSources sources,
+    private static async ValueTask<List<ContractAudited>> ShownAsync(
+        OwnedAuditReads sources,
         TeamSpaceId teamSpaceId,
         AuditVisibility visibility,
-        Dictionary<ApiIdentity, ApiOwner>? owners)
+        Dictionary<ApiIdentity, ApiOwner>? owners,
+        CancellationToken cancellationToken)
     {
-        var snapshot = sources.Kept(teamSpaceId);
-        var repository = RepositoryAdmits(sources, visibility, teamSpaceId, snapshot);
+        var snapshot = await sources.KeptAsync(teamSpaceId, cancellationToken);
+        var repository = await RepositoryAdmitsAsync(sources, visibility, teamSpaceId, snapshot, cancellationToken);
         return visibility.Shown(snapshot.Audits, repository, owners);
     }
 
-    private static bool RepositoryAdmits(
-        IOwnedAuditSources sources,
+    private static async ValueTask<bool> RepositoryAdmitsAsync(
+        OwnedAuditReads sources,
         AuditVisibility visibility,
         TeamSpaceId teamSpaceId,
-        AuditsKept kept) =>
+        AuditsKept kept,
+        CancellationToken cancellationToken) =>
         kept.ReadFrom is { } read
-        && AuditVisibility.Declares(sources.DeclaredRepository(teamSpaceId), read)
-        && visibility.OwnerAdmits(sources.OwnerOfRepository(read));
+        && AuditVisibility.Declares(await sources.DeclaredRepositoryAsync(teamSpaceId, cancellationToken), read)
+        && visibility.OwnerAdmits(await sources.OwnerOfRepositoryAsync(read, cancellationToken));
 
-    private static bool OwnerAdmits(IOwnedAuditSources sources, AuditVisibility visibility, ContractAudited audited) =>
-        visibility.OwnerAdmits(OwnerOf(sources, audited));
+    private static async ValueTask<bool> OwnerAdmitsAsync(
+        OwnedAuditReads sources, AuditVisibility visibility, ContractAudited audited, CancellationToken cancellationToken) =>
+        visibility.OwnerAdmits(await OwnerOfAsync(sources, audited, cancellationToken));
 
-    private static ApiOwner OwnerOf(IOwnedAuditSources sources, ContractAudited audited)
+    private static async ValueTask<ApiOwner> OwnerOfAsync(OwnedAuditReads sources, ContractAudited audited, CancellationToken cancellationToken)
     {
         try
         {
-            return OwnedApi.OfImported(sources.ImportedApis(), audited.Audit.Contract.Api);
+            return OwnedApi.OfImported((IEnumerable<OwnedApi>)await sources.ImportedApisAsync(cancellationToken), audited.Audit.Contract.Api);
         }
         catch (ImportedApiNotFoundException)
         {
@@ -98,12 +105,12 @@ internal static class OwnedAuditLists
         [.. owners.Where(owner => owner.Value.IsCommon()).Select(owner => owner.Key)];
 
     /// <summary>The owner of each imported API; none when Microcks does not answer.</summary>
-    private static Dictionary<ApiIdentity, ApiOwner>? Owners(IOwnedAuditSources sources)
+    private static async ValueTask<Dictionary<ApiIdentity, ApiOwner>?> OwnersAsync(OwnedAuditReads sources, CancellationToken cancellationToken)
     {
         try
         {
             var owners = new Dictionary<ApiIdentity, ApiOwner>();
-            sources.ImportedApis().ToList().ForEach(owned => owners.TryAdd(owned.Api, owned.Owner));
+            (await sources.ImportedApisAsync(cancellationToken)).ToList().ForEach(owned => owners.TryAdd(owned.Api, owned.Owner));
             return owners;
         }
         catch (MicrocksUnavailableException)

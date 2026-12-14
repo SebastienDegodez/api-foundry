@@ -19,21 +19,21 @@ public sealed class FileContractChangeJournalTests : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     [Fact]
-    public void KeepsADeliveryAcrossARestartAndReadsOnlyItsOwnTeamSpace()
+    public async Task KeepsADeliveryAcrossARestartAndReadsOnlyItsOwnTeamSpace()
     {
         var delivered = Delivered(ContractChange.Update, "https://github.com/payments/order-api/pull/44", "2026-12-04T10:00:00Z");
         var later = Delivered(ContractChange.Correction, "https://github.com/payments/order-api/pull/45", "2026-12-05T09:30:00.123Z");
 
-        Journal().Record(Payments, delivered);
-        Journal().Record(Payments, later);
+        await Journal().RecordAsync(Payments, delivered, TestContext.Current.CancellationToken);
+        await Journal().RecordAsync(Payments, later, TestContext.Current.CancellationToken);
 
-        Assert.Equal([delivered, later], Journal().Deliveries(Payments));
-        Assert.Empty(Journal().Deliveries(new TeamSpaceId("claims-team")));
+        Assert.Equal([delivered, later], await Journal().DeliveriesAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Empty(await Journal().DeliveriesAsync(new TeamSpaceId("claims-team"), TestContext.Current.CancellationToken));
         Assert.True(File.Exists(Path.Combine(directory, "payments-team", "contract-changes.jsonl")));
     }
 
     [Fact]
-    public void SkipsALineItCannotReadAndIgnoresUnknownFields()
+    public async Task SkipsALineItCannotReadAndIgnoresUnknownFields()
     {
         var file = Path.Combine(directory, Payments.Value, "contract-changes.jsonl");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
@@ -45,7 +45,7 @@ public sealed class FileContractChangeJournalTests : IDisposable
             + "{\"change\":\"correction\",\"file\":\"openapi.yaml\",\"address\":\"https://github.com/o/r/pull/1\","
             + "\"reviewer\":\"ines\",\"deliveredAt\":\"2026-12-04T10:00:00Z\",\"later\":1}\n");
 
-        var read = Journal().Deliveries(Payments);
+        var read = await Journal().DeliveriesAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.Equal(["https://github.com/o/r/pull/1"], read.Select(delivered => delivered.Delivered.Address.Value));
         Assert.Equal(4, skipped.Count);
@@ -66,29 +66,29 @@ public sealed class FileContractChangeJournalTests : IDisposable
     }
 
     [Fact]
-    public void ALineTornByACrashIsClosedBeforeTheNextDelivery()
+    public async Task ALineTornByACrashIsClosedBeforeTheNextDelivery()
     {
         var file = Path.Combine(directory, Payments.Value, "contract-changes.jsonl");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, "{\"change\":\"correction\",\"file\":");
         var delivered = Delivered(ContractChange.Update, "https://github.com/payments/order-api/pull/44", "2026-12-04T10:00:00Z");
 
-        Journal().Record(Payments, delivered);
+        await Journal().RecordAsync(Payments, delivered, TestContext.Current.CancellationToken);
 
-        Assert.Equal([delivered], Journal().Deliveries(Payments));
+        Assert.Equal([delivered], await Journal().DeliveriesAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Equal(2, File.ReadAllLines(file).Length);
     }
 
     [Fact]
-    public void AJournalThatCannotBeReadIsRefused()
+    public async Task AJournalThatCannotBeReadIsRefused()
     {
         Directory.CreateDirectory(Path.Combine(directory, Payments.Value, "contract-changes.jsonl"));
 
-        Assert.ThrowsAny<Exception>(() => Journal().Deliveries(Payments));
+        await Assert.ThrowsAnyAsync<Exception>(async () => await Journal().DeliveriesAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AJournalLinkedOutsideTheStoreIsRefused()
+    public async Task AJournalLinkedOutsideTheStoreIsRefused()
     {
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
         try
@@ -96,7 +96,7 @@ public sealed class FileContractChangeJournalTests : IDisposable
             Directory.CreateSymbolicLink(Path.Combine(directory, Payments.Value), outside);
             var delivered = Delivered(ContractChange.Update, "https://github.com/payments/order-api/pull/44", "2026-12-04T10:00:00Z");
 
-            Assert.Throws<IOException>(() => Journal().Record(Payments, delivered));
+            await Assert.ThrowsAsync<IOException>(async () => await Journal().RecordAsync(Payments, delivered, TestContext.Current.CancellationToken));
             Assert.Empty(Directory.EnumerateFileSystemEntries(outside));
         }
         finally
@@ -106,12 +106,12 @@ public sealed class FileContractChangeJournalTests : IDisposable
     }
 
     [Fact]
-    public void ConcurrentDeliveriesAreAllKept()
+    public async Task ConcurrentDeliveriesAreAllKept()
     {
-        Parallel.For(0, 40, index => Journal().Record(Payments,
-            Delivered(ContractChange.Update, "https://github.com/payments/order-api/pull/" + index, "2026-12-04T10:00:00Z")));
+        await Parallel.ForAsync(0, 40, async (index, _) => await Journal().RecordAsync(Payments,
+            Delivered(ContractChange.Update, "https://github.com/payments/order-api/pull/" + index, "2026-12-04T10:00:00Z"), TestContext.Current.CancellationToken));
 
-        Assert.Equal(40, Journal().Deliveries(Payments).Select(delivered => delivered.Delivered.Address).Distinct().Count());
+        Assert.Equal(40, (await Journal().DeliveriesAsync(Payments, TestContext.Current.CancellationToken)).Select(delivered => delivered.Delivered.Address).Distinct().Count());
         Assert.Empty(skipped);
     }
 
@@ -127,17 +127,17 @@ public sealed class FileContractChangeJournalTests : IDisposable
     [InlineData("Record", "teamSpaceId")]
     [InlineData("Record", "delivered")]
     [InlineData("Deliveries", "teamSpaceId")]
-    public void EveryArgumentIsRequired(string member, string parameter)
+    public async Task EveryArgumentIsRequired(string member, string parameter)
     {
-        Action call = (member, parameter) switch
+        Func<Task> call = (member, parameter) switch
         {
-            ("Record", "teamSpaceId") => () => Journal().Record(null!,
-                Delivered(ContractChange.Update, "https://github.com/payments/order-api/pull/44", "2026-12-04T10:00:00Z")),
-            ("Record", _) => () => Journal().Record(Payments, null!),
-            _ => () => Journal().Deliveries(null!),
+            ("Record", "teamSpaceId") => async () => await Journal().RecordAsync(null!,
+                Delivered(ContractChange.Update, "https://github.com/payments/order-api/pull/44", "2026-12-04T10:00:00Z"), TestContext.Current.CancellationToken),
+            ("Record", _) => async () => await Journal().RecordAsync(Payments, null!, TestContext.Current.CancellationToken),
+            _ => async () => await Journal().DeliveriesAsync(null!, TestContext.Current.CancellationToken),
         };
 
-        Assert.Throws<ArgumentNullException>(parameter, call);
+        await Assert.ThrowsAsync<ArgumentNullException>(parameter, call);
     }
 
     private FileContractChangeJournal Journal() => new(directory, message => { lock (skipped) { skipped.Add(message); } });

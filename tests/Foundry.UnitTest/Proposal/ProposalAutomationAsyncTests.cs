@@ -19,10 +19,10 @@ public sealed class ProposalAutomationAsyncTests
     private static readonly ProposalId Submitted = new("order-api-1.3");
 
     [Fact]
-    public async Task TheAsynchronousSubmissionFollowsTheAsynchronousRuleAndTheSynchronousOneTheSynchronousRule()
+    public async Task TheSubmissionFollowsTheRuleOfTheTeamOnceItIsCommitted()
     {
         List<string> followed = [];
-        SubmitProposalUseCase submit = new(new InMemoryProposalRepository(), _ => followed.Add("sync"),
+        SubmitProposalUseCase submit = new(new InMemoryProposalRepository(),
             (_, _) =>
             {
                 followed.Add("async");
@@ -30,9 +30,8 @@ public sealed class ProposalAutomationAsyncTests
             }, ISubmissionLog.Silent);
 
         await submit.HandleAsync(Command(), TestContext.Current.CancellationToken);
-        submit.Handle(Command());
 
-        Assert.Equal(["async", "sync"], followed);
+        Assert.Equal(["async"], followed);
     }
 
     [Fact]
@@ -40,7 +39,7 @@ public sealed class ProposalAutomationAsyncTests
     {
         InMemoryProposalRepository proposals = new();
         CollectedSubmissionLog log = new();
-        SubmitProposalUseCase submit = new(proposals, _ => { },
+        SubmitProposalUseCase submit = new(proposals,
             (_, _) => throw new InvalidOperationException("journal full"), log);
 
         await submit.HandleAsync(Command(), TestContext.Current.CancellationToken);
@@ -55,7 +54,7 @@ public sealed class ProposalAutomationAsyncTests
         using CancellationTokenSource cancelled = new();
         CollectedSubmissionLog log = new();
         InMemoryProposalRepository proposals = new();
-        SubmitProposalUseCase submit = new(proposals, _ => { }, async (_, token) =>
+        SubmitProposalUseCase submit = new(proposals, async (_, token) =>
         {
             await cancelled.CancelAsync();
             token.ThrowIfCancellationRequested();
@@ -102,7 +101,7 @@ public sealed class ProposalAutomationAsyncTests
     public async Task TheWithdrawalIsReadBackOnlyWhenTheCancellationCommittedIt()
     {
         InMemoryProposalRepository proposals = new();
-        new SubmitProposalUseCase(proposals).Handle(Command());
+        await new SubmitProposalUseCase(proposals).HandleAsync(Command(), TestContext.Current.CancellationToken);
         RetrieveWithdrawalUseCase retrieve = new(proposals);
         CancellationToken token = TestContext.Current.CancellationToken;
 

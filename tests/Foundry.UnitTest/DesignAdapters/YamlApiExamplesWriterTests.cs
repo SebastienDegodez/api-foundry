@@ -33,7 +33,7 @@ public sealed class YamlApiExamplesWriterTests
     [Fact]
     public async Task TheExamplesOfTheReferenceContractAreTheReferenceFile()
     {
-        var contract = new OpenApiContractReader().Read(Contracts.Document("reference/delivery-checks/api-pastry-2.0.yaml"));
+        var contract = await new OpenApiContractReader().ReadAsync(Contracts.Document("reference/delivery-checks/api-pastry-2.0.yaml"), TestContext.Current.CancellationToken);
         var resolution = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete, ValueLanguage.French, new DigestDrawSource());
 
         var written = await writer.WriteAsync(contract.Api, ExampleDesigner.Standard().Design(contract, resolution).Examples, TestContext.Current.CancellationToken);

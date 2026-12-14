@@ -10,8 +10,6 @@ namespace Foundry.Infrastructure.Design;
 /// </summary>
 public sealed class TeamDictionaryFiles(ITeamSpaceSettings settings) : ITeamDictionaries
 {
-    public IReadOnlyList<DictionaryValues> Of(TeamSpaceId teamSpaceId) => settings.Dictionaries(teamSpaceId);
-
     public ValueTask<IReadOnlyList<DictionaryValues>> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         settings.DictionariesAsync(teamSpaceId, cancellationToken);
 }

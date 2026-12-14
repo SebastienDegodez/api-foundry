@@ -42,40 +42,25 @@ internal static class TraceDoubles
     {
         public DateTimeOffset Now() => TimeProvider.System.GetUtcNow();
 
-        public void Record(TeamSpaceId teamSpaceId, ProposalItemDecided decided)
-        {
-            // kept nowhere
-        }
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken) => ValueTask.CompletedTask; // kept nowhere
 
-        public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => [];
+        public ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ProposalItemDecided>>([]);
 
         public ExampleStatuses StatusesOf(ProposedFiles files) => ExampleStatuses.None;
 
-        public void Deliver(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened)
-        {
-            // kept nowhere
-        }
+        public ValueTask DeliverAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken) => ValueTask.CompletedTask; // kept nowhere
     }
 
     /// <summary>A delivered examples journal that keeps nothing: the trace only records in it, never reads it.</summary>
     private sealed class NowhereDeliveries : IDeliveredExamplesJournalGateway
     {
-        public void Record(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened)
-        {
-            // kept nowhere
-        }
-
-        public bool Settle(TeamSpaceId teamSpaceId, PullRequestSettled settled) => throw NotAsked();
-
         public ExampleDeliveries Journal(TeamSpaceId teamSpaceId) => throw NotAsked();
 
         public IReadOnlyList<TeamSpaceId> TeamSpaces() => throw NotAsked();
 
-        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken)
-        {
-            Record(teamSpaceId, opened);
-            return ValueTask.CompletedTask;
-        }
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken) =>
+            ValueTask.CompletedTask; // kept nowhere
 
         public ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken) => throw NotAsked();
 

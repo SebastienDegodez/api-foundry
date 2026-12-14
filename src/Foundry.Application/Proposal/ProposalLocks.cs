@@ -26,25 +26,7 @@ public sealed class ProposalLocks
     private readonly Dictionary<string, HeldLock> locks = [];
 
     /// <summary>
-    /// Runs this under the lock of that proposal of that team space. The flow that holds the lock takes it again without
-    /// waiting, as a monitor does, whether it runs synchronously or awaits.
-    /// </summary>
-    public T Under<T>(ProposalId proposal, TeamSpaceId teamSpace, Func<T> work)
-    {
-        string key = KeyOf(proposal, teamSpace);
-        if (HeldByThisFlow(key))
-        {
-            return work();
-        }
-
-        HeldLock held = Taken(key);
-        held.Gate.Wait();
-        return Worked(key, held, work);
-    }
-
-    /// <summary>
-    /// Runs this under the lock of that proposal of that team space, awaiting the lock and the work: the same lock as
-    /// <see cref="Under{T}"/>, so a synchronous and an asynchronous holder never interleave.
+    /// Runs this under the lock of that proposal of that team space, awaiting the lock and the work.
     /// </summary>
     public async Task<T> UnderAsync<T>(ProposalId proposal, TeamSpaceId teamSpace, Func<Task<T>> work, CancellationToken cancellationToken)
     {
@@ -66,22 +48,6 @@ public sealed class ProposalLocks
         }
 
         return await WorkedAsync(key, held, work);
-    }
-
-    private T Worked<T>(string key, HeldLock held, Func<T> work)
-    {
-        IReadOnlyList<string> before = holding.Value ?? [];
-        holding.Value = [.. before, key];
-        try
-        {
-            return work();
-        }
-        finally
-        {
-            holding.Value = before;
-            held.Gate.Release();
-            Released(key, held);
-        }
     }
 
     private async Task<T> WorkedAsync<T>(string key, HeldLock held, Func<Task<T>> work)
@@ -114,17 +80,6 @@ public sealed class ProposalLocks
     private static string KeyOf(ProposalId proposal, TeamSpaceId teamSpace) => teamSpace.Value + "\n" + proposal.Value;
 
     private bool HeldByThisFlow(string key) => holding.Value?.Contains(key) == true;
-
-    /// <summary>Runs this under the lock of that proposal of that team space.</summary>
-    public void Run(ProposalId proposal, TeamSpaceId teamSpace, Action work)
-    {
-        Under(proposal, teamSpace, () =>
-        {
-            work();
-            // Stryker disable once Boolean : Run ignores the value Under returns
-            return true;
-        });
-    }
 
     /// <summary>How many proposals keep a lock now: those held or awaited.</summary>
     internal int Held()

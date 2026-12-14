@@ -18,13 +18,6 @@ public sealed class DeliverySources(IRejectionFilter filter, IAsyncDeliveryCheck
 
     public IRejectionFilter Filter => filter;
 
-    public IDeliveryChecks Checks => checks;
-
-    public IPullRequestWriter Writer(TeamSpaceId teamSpace) => new GeneratedPullRequestText(languages, teamSpace, markdown);
-
-    public PullRequestDescription Describe(DomainProposal proposal, TeamSpaceId teamSpace) =>
-        PullRequestTexts.Describe(proposal, languages.Of, teamSpace, markdown);
-
     public ValueTask<CheckReport> CheckAsync(DeliveryCandidate candidate, CancellationToken cancellationToken) =>
         checks.CheckAsync(candidate, cancellationToken);
 

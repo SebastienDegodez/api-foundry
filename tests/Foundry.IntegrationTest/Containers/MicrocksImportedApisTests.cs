@@ -19,16 +19,16 @@ public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructur
     private static readonly HttpClient Http = new();
 
     [Fact]
-    public async Task The_asynchronous_reads_answer_what_the_synchronous_ones_do()
+    public async Task The_asynchronous_reads_answer_the_imported_services()
     {
         var token = TestContext.Current.CancellationToken;
         var api = ApiIdentity.Of("Order API", "1.3");
         infrastructure.Microcks.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/order-api-1.3.yaml"));
         var reader = new MicrocksRestContracts(infrastructure.Microcks.GetHttpEndpoint(), Timeout, MicrocksServiceAccount.Anonymous());
 
-        Assert.Equal(reader.ImportedApis().Select(imported => imported.Api), (await reader.ImportedApisAsync(token)).Select(imported => imported.Api));
+        Assert.Contains(api, (await reader.ImportedApisAsync(token)).Select(imported => imported.Api));
         Assert.Equal((await reader.ServedApisAsync(TestContext.Current.CancellationToken)).Select(imported => imported.Api), (await reader.ServedApisAsync(token)).Select(imported => imported.Api));
-        Assert.Equal(reader.ContractOf(api), await reader.ContractOfAsync(api, token));
+        Assert.NotNull(await reader.ContractOfAsync(api, token));
         Assert.Equal(await reader.ServiceOfAsync(api, TestContext.Current.CancellationToken), await reader.ServiceOfAsync(api, token));
     }
 
@@ -42,8 +42,8 @@ public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructur
         var servicesBefore = await Http.GetStringAsync(new Uri(url, "api/services?page=0&size=200"), token);
         var reader = new MicrocksRestContracts(url, Timeout, MicrocksServiceAccount.Anonymous());
 
-        Assert.Contains(ApiIdentity.Of("Order API", "1.3"), reader.ImportedApis().Select(imported => imported.Api));
-        var contract = reader.ContractOf(ApiIdentity.Of("Order API", "1.3"));
+        Assert.Contains(ApiIdentity.Of("Order API", "1.3"), (await reader.ImportedApisAsync(token)).Select(imported => imported.Api));
+        var contract = await reader.ContractOfAsync(ApiIdentity.Of("Order API", "1.3"), token);
 
         Assert.Equal(await File.ReadAllTextAsync(order, token), contract?.Content);
         Assert.Equal(servicesBefore, await Http.GetStringAsync(new Uri(url, "api/services?page=0&size=200"), token));
@@ -51,24 +51,26 @@ public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructur
 
     // The import date of the catalogue (EP-001-S01, FR-102): the date Microcks gives the service at its import.
     [Fact]
-    public void An_API_carries_the_date_Microcks_imported_it()
+    public async Task An_API_carries_the_date_Microcks_imported_it()
     {
+        var token = TestContext.Current.CancellationToken;
         var before = DateTimeOffset.UtcNow.AddSeconds(-5);
         infrastructure.Microcks.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/order-api-1.3.yaml"));
         var reader = new MicrocksRestContracts(infrastructure.Microcks.GetHttpEndpoint(), Timeout, MicrocksServiceAccount.Anonymous());
 
-        var importedAt = reader.ImportedApis().Single(imported => imported.Api == ApiIdentity.Of("Order API", "1.3")).ImportedAt;
+        var importedAt = (await reader.ImportedApisAsync(token)).Single(imported => imported.Api == ApiIdentity.Of("Order API", "1.3")).ImportedAt;
 
         Assert.InRange(importedAt ?? DateTimeOffset.MinValue, before, DateTimeOffset.UtcNow.AddSeconds(5));
     }
 
     [Fact]
-    public void A_Microcks_that_does_not_answer_is_unavailable()
+    public async Task A_Microcks_that_does_not_answer_is_unavailable()
     {
+        var token = TestContext.Current.CancellationToken;
         var reader = new MicrocksRestContracts(new Uri("http://localhost:1"), TimeSpan.FromSeconds(2), MicrocksServiceAccount.Anonymous());
 
-        Assert.Throws<MicrocksUnavailableException>(() => reader.ImportedApis());
-        Assert.Throws<MicrocksUnavailableException>(() => reader.ContractOf(ApiIdentity.Of("Order API", "1.3")));
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(() => reader.ImportedApisAsync(token).AsTask());
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(() => reader.ContractOfAsync(ApiIdentity.Of("Order API", "1.3"), token).AsTask());
     }
 
     [Fact]
@@ -82,7 +84,7 @@ public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructur
         await new MicrocksImporters(url).DeclareAsync("https://github.com/payments/ownership-order-api/raw/main/ownership-order-api.yaml", "Ownership Order API", "1.0", cancellation: token);
         var reader = new MicrocksRestContracts(url, Timeout, MicrocksServiceAccount.Anonymous());
 
-        var imported = reader.ImportedApis().Single(candidate => candidate.Api == ApiIdentity.Of("Ownership Order API", "1.0"));
+        var imported = (await reader.ImportedApisAsync(token)).Single(candidate => candidate.Api == ApiIdentity.Of("Ownership Order API", "1.0"));
 
         Assert.Equal([new RepositoryName(Forge.GitHub, "payments/ownership-order-api")], imported.Repositories);
         Assert.Empty(imported.UnlinkedRepositories);
@@ -103,7 +105,7 @@ public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructur
         var warnings = new List<string>();
         var reader = new MicrocksRestContracts(url, Timeout, MicrocksServiceAccount.Anonymous(), new ImporterRepositories(new Uri(GitHub), new Uri("https://dev.azure.com")), new Warnings(warnings));
 
-        var imported = reader.ImportedApis().Single(candidate => candidate.Api == ApiIdentity.Of("Unlinked Claims API", "0.9"));
+        var imported = (await reader.ImportedApisAsync(token)).Single(candidate => candidate.Api == ApiIdentity.Of("Unlinked Claims API", "0.9"));
 
         Assert.Empty(imported.Repositories);
         Assert.Equal([new RepositoryName(Forge.GitHub, "payments/unlinked-claims-api")], imported.UnlinkedRepositories);
@@ -121,7 +123,7 @@ public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructur
         await new MicrocksImporters(url).CreateAsync(importer, "Draft Claims API importer", token);
         var reader = new MicrocksRestContracts(url, Timeout, MicrocksServiceAccount.Anonymous(), new ImporterRepositories(new Uri(GitHub), new Uri("https://dev.azure.com")), new Warnings([]));
 
-        var imported = reader.ImportedApis().Single(candidate => candidate.Api == ApiIdentity.Of("Draft Claims API", "1.0"));
+        var imported = (await reader.ImportedApisAsync(token)).Single(candidate => candidate.Api == ApiIdentity.Of("Draft Claims API", "1.0"));
 
         Assert.Empty(imported.Repositories);
         Assert.Empty(imported.UnlinkedRepositories);
@@ -144,7 +146,7 @@ public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructur
         await importers.DeclareAsync("https://github.com/extras/shop-api/raw/main/shop-api-metadata.yaml", "Shop API", "1.0", mainArtifact: false, cancellation: token);
         await importers.DeclareAsync("https://raw.githubusercontent.com/payments/order-api/main/order-api.yaml", "Order API", "1.3", active: false, cancellation: token);
 
-        var imported = new MicrocksRestContracts(url, Timeout, MicrocksServiceAccount.Anonymous()).ImportedApis();
+        var imported = await new MicrocksRestContracts(url, Timeout, MicrocksServiceAccount.Anonymous()).ImportedApisAsync(token);
         var shop = imported.Single(api => api.Api == ApiIdentity.Of("Shop API", "1.0"));
         var order = imported.Single(api => api.Api == ApiIdentity.Of("Order API", "1.3"));
 
@@ -178,7 +180,7 @@ public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructur
         Assert.Equal(importer + " cannot be downloaded", job.GetProperty("lastImportError").GetString());
         Assert.True(job.GetProperty("mainArtifact").GetBoolean());
         Assert.True(job.GetProperty("active").GetBoolean());
-        var imported = Reader(url).ImportedApis();
+        var imported = await Reader(url).ImportedApisAsync(token);
         var claims = imported.Single(api => api.Api == ApiIdentity.Of("Dropped Claims API", "0.9"));
         Assert.Empty(claims.Repositories);
         Assert.Equal([new RepositoryName(Forge.GitHub, "payments/dropped-claims-api")], claims.UnlinkedRepositories);
@@ -214,7 +216,7 @@ public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructur
         await importers.ImportAgainAsync(importer, token);
 
         Assert.False(string.IsNullOrWhiteSpace((await importers.JobAsync(importer, token)).GetProperty("lastImportError").GetString()));
-        Assert.DoesNotContain(Reader(url).ImportedApis(), api => api.UnlinkedRepositories.Contains(ghost));
+        Assert.DoesNotContain(await Reader(url).ImportedApisAsync(token), api => api.UnlinkedRepositories.Contains(ghost));
     }
 
     // Fail closed (API ownership rule): stopping a failed importer does not make its API common.
@@ -237,7 +239,7 @@ public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructur
         Assert.False(string.IsNullOrWhiteSpace(job.GetProperty("lastImportError").GetString()));
         Assert.Equal(
             [new RepositoryName(Forge.GitHub, "payments/paused-api")],
-            Reader(url).ImportedApis().Single(api => api.Api == ApiIdentity.Of("Paused API", "1.0")).UnlinkedRepositories);
+            (await Reader(url).ImportedApisAsync(token)).Single(api => api.Api == ApiIdentity.Of("Paused API", "1.0")).UnlinkedRepositories);
     }
 
     [Fact]
@@ -254,7 +256,7 @@ public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructur
         await importers.DeclareAsync(failed, "Handover API", "1.0", cancellation: token);
         await importers.ImportAgainAsync(failed, token);
 
-        var handover = Reader(url).ImportedApis().Single(api => api.Api == ApiIdentity.Of("Handover API", "1.0"));
+        var handover = (await Reader(url).ImportedApisAsync(token)).Single(api => api.Api == ApiIdentity.Of("Handover API", "1.0"));
 
         Assert.Empty(handover.Repositories);
         Assert.Equal(
@@ -276,7 +278,7 @@ public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructur
         await importers.DeclareAsync(failed, "Handoff API", "1.0", cancellation: token);
         await importers.ImportAgainAsync(failed, token);
 
-        var handoff = Reader(url).ImportedApis().Single(api => api.Api == ApiIdentity.Of("Handoff API", "1.0"));
+        var handoff = (await Reader(url).ImportedApisAsync(token)).Single(api => api.Api == ApiIdentity.Of("Handoff API", "1.0"));
 
         Assert.Empty(handoff.Repositories);
         Assert.Equal(

@@ -10,7 +10,5 @@ namespace Foundry.Infrastructure.Design;
 /// </summary>
 public sealed class TeamGherkinMappings(ITeamSpaceMappings mappings) : IGherkinMappings
 {
-    public MappedScenarios Of(TeamSpaceId teamSpaceId) => mappings.GherkinOf(teamSpaceId);
-
     public ValueTask<MappedScenarios> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => mappings.GherkinOfAsync(teamSpaceId, cancellationToken);
 }

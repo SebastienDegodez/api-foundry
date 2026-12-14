@@ -9,11 +9,11 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class EditPullRequestDescriptionUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork)
 {
-    public void Handle(EditPullRequestDescriptionCommand command)
+    public async Task HandleAsync(EditPullRequestDescriptionCommand command, CancellationToken cancellationToken)
     {
-        var proposal = proposals.Find(command.ProposalId, command.TeamSpaceId)
+        var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken)
             ?? throw new ProposalNotFoundException(command.ProposalId);
         proposal.EditPullRequestDescription(new PullRequestText(command.Title, command.Body));
-        unitOfWork.Commit(proposal);
+        await unitOfWork.CommitAsync(proposal, cancellationToken);
     }
 }

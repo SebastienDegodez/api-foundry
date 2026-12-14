@@ -33,13 +33,6 @@ public sealed class SqliteMicrocksReadings : IMicrocksReadingStoreGateway
 
     private const string ReadQuery = "SELECT document FROM microcks_readings WHERE team_space = @team";
 
-    public void Write(TeamSpaceId teamSpaceId, MicrocksReading reading)
-    {
-        var document = Document(teamSpaceId, reading);
-        using var connection = database.Open();
-        connection.Execute(WriteQuery, new { team = teamSpaceId.Value, document });
-    }
-
     public async ValueTask WriteAsync(TeamSpaceId teamSpaceId, MicrocksReading reading, CancellationToken cancellationToken)
     {
         var document = Document(teamSpaceId, reading);
@@ -53,13 +46,6 @@ public sealed class SqliteMicrocksReadings : IMicrocksReadingStoreGateway
         ArgumentNullException.ThrowIfNull(reading);
         // Typed: Dapper.AOT does not see the JSON source generator's types, and would leave an untyped value to reflection.
         return JsonSerializer.Serialize(StoredReading.Of(reading), StoredReadingJson.Default.StoredReading);
-    }
-
-    public MicrocksReading? Read(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        using var connection = database.Open();
-        return Recalled(connection.QuerySingleOrDefault<string>(ReadQuery, new { team = teamSpaceId.Value }));
     }
 
     public async ValueTask<MicrocksReading?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)

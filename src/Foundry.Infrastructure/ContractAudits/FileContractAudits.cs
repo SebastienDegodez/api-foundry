@@ -34,7 +34,8 @@ public sealed class FileContractAudits : IContractAuditsGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Replace(TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited)
+    public async ValueTask ReplaceAsync(
+        TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(source);
@@ -42,12 +43,14 @@ public sealed class FileContractAudits : IContractAuditsGateway
         var file = FileOf(teamSpaceId);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         var gate = StoreFiles.InProcess(file);
-        gate.Wait();
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            using var exclusive = StoreFiles.Open(Path.Combine(Path.GetDirectoryName(file)!, LockName), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
-            var next = Replaced(Read(file), source, readFrom, audited);
-            StoreFiles.Replace(file, JsonSerializer.SerializeToUtf8Bytes(StoredAudits.Of(next), StoredAuditsJson.Default.StoredAudits));
+            await using var exclusive = await StoreFiles.OpenAsync(
+                Path.Combine(Path.GetDirectoryName(file)!, LockName), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, cancellationToken).ConfigureAwait(false);
+            var next = Replaced(await ReadAsync(file, cancellationToken).ConfigureAwait(false), source, readFrom, audited);
+            await StoreFiles.ReplaceAsync(file, JsonSerializer.SerializeToUtf8Bytes(StoredAudits.Of(next), StoredAuditsJson.Default.StoredAudits), cancellationToken)
+                .ConfigureAwait(false);
         }
         finally
         {
@@ -55,15 +58,15 @@ public sealed class FileContractAudits : IContractAuditsGateway
         }
     }
 
-    public AuditsKept Kept(TeamSpaceId teamSpaceId)
+    public async ValueTask<AuditsKept> KeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         var file = FileOf(teamSpaceId);
         var gate = StoreFiles.InProcess(file);
-        gate.Wait();
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return Read(file);
+            return await ReadAsync(file, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -86,7 +89,8 @@ public sealed class FileContractAudits : IContractAuditsGateway
         return new AuditsKept([.. byKey.Values], source == SourceKind.Git ? readFrom : kept.ReadFrom);
     }
 
-    private AuditsKept Read(string file)
+    /// <summary>The document is read without blocking the thread.</summary>
+    private async ValueTask<AuditsKept> ReadAsync(string file, CancellationToken cancellationToken)
     {
         StoreFiles.RefuseLinks(file);
         if (!File.Exists(file) && !Directory.Exists(file))
@@ -97,13 +101,19 @@ public sealed class FileContractAudits : IContractAuditsGateway
         byte[] content;
         try
         {
-            content = File.ReadAllBytes(file);
+            content = await File.ReadAllBytesAsync(file, cancellationToken).ConfigureAwait(false);
         }
         catch (FileNotFoundException)
         {
             return StoredAudits.None;
         }
 
+        return Recalled(file, content);
+    }
+
+    /// <summary>The audits a document keeps; none when it cannot be read, told to <c>skipped</c>.</summary>
+    private AuditsKept Recalled(string file, byte[] content)
+    {
         try
         {
             return JsonSerializer.Deserialize(content, StoredAuditsJson.Default.StoredAudits)?.Kept() ?? StoredAudits.None;

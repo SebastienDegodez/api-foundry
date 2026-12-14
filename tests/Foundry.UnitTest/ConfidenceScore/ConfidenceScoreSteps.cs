@@ -9,7 +9,6 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
-using Foundry.Domain.TeamSpace;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.Proposal;
@@ -42,7 +41,7 @@ public sealed class ConfidenceScoreSteps
         submitProposal = new SubmitProposalUseCase(proposals);
         var retrieveThreshold = new RetrieveConfidenceThresholdUseCase(new ConfigurationTexts(configurations));
         retrieveProposal = new RetrieveProposalUseCase(proposals,
-            new Thresholds(teamSpace => retrieveThreshold.Retrieve(teamSpace)));
+            new Thresholds(async (teamSpace, token) => await retrieveThreshold.RetrieveAsync(teamSpace, token)));
         correctItem = new CorrectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(),
             new CorrectionSourcesDouble(new FixedDecisionClock(), new ExampleEditing(new NoFindings(), new UnchangedFiles())), new CorrectionEvents());
     }
@@ -69,7 +68,7 @@ public sealed class ConfidenceScoreSteps
     [Given(@"^Claire a remplacé « ([^»]+) » de « ([^»]+) » par « ([^»]+) »$")]
     public async Task ClaireCorrected(string path, string example, string value)
     {
-        Submitted();
+        await Submitted();
         await correctItem.HandleAsync(new CorrectItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire"), new Correction(path, value)),
             TestContext.Current.CancellationToken);
     }
@@ -77,7 +76,7 @@ public sealed class ConfidenceScoreSteps
     [When(@"^Claire ouvre la revue$")]
     public async Task ClaireOpensTheReview()
     {
-        Submitted();
+        await Submitted();
         review = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Pastry, Payments), TestContext.Current.CancellationToken);
     }
 
@@ -126,7 +125,7 @@ public sealed class ConfidenceScoreSteps
 
     private static string Plain(decimal? value) => value!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    private void Submitted()
+    private async Task Submitted()
     {
         if (submittedAlready)
         {
@@ -134,9 +133,9 @@ public sealed class ConfidenceScoreSteps
         }
 
         submittedAlready = true;
-        submitProposal.Handle(new SubmitProposalCommand(Pastry.Value, Payments, "API Pastry", "2.0", Pastry.Value,
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Pastry.Value, Payments, "API Pastry", "2.0", Pastry.Value,
             [new SubmittedFile("examples/" + Pastry.Value + ".examples.yaml", "")],
-            [.. proposed.Select(example => new ReviewItemDraft(Operation, example.Key, "boundary-values", null, [.. example.Value], []))]));
+            [.. proposed.Select(example => new ReviewItemDraft(Operation, example.Key, "boundary-values", null, [.. example.Value], []))]), TestContext.Current.CancellationToken);
     }
 
     private ProposalReviewViewModel.Item Item(string example) =>
@@ -144,16 +143,13 @@ public sealed class ConfidenceScoreSteps
 
     private static ReviewItemKey Key(string example) => new(Operation, new ItemName(example));
 
-    private sealed class Thresholds(Func<TeamSpaceId, ConfidenceThresholdSetting> setting) : IConfidenceThresholds
+    private sealed class Thresholds(Func<TeamSpaceId, CancellationToken, ValueTask<ConfidenceThresholdSetting>> setting) : IConfidenceThresholds
     {
-        public ReviewThreshold Of(TeamSpaceId teamSpaceId)
+        public async ValueTask<ReviewThreshold> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
         {
-            var read = setting(teamSpaceId);
+            var read = await setting(teamSpaceId, cancellationToken);
             return new ReviewThreshold(read.Threshold.Value, read.Valid);
         }
-
-        public ValueTask<ReviewThreshold> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Of(teamSpaceId));
     }
 
     private sealed class NoFindings : IValueConformance
@@ -170,9 +166,7 @@ public sealed class ConfidenceScoreSteps
     private sealed class ConfigurationTexts(Dictionary<TeamSpaceId, string> texts) : ITeamFolderFilesGateway
     {
         public ValueTask<string?> DictionaryTextAsync(TeamSpaceId teamSpaceId, DictionaryName dictionary, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(DictionaryText(teamSpaceId, dictionary));
-
-        public string? DictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary) => null;
+            ValueTask.FromResult<string?>(null);
 
         public ValueTask<string?> ConfigurationTextOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(ConfigurationTextOf(teamSpaceId));
@@ -192,13 +186,9 @@ public sealed class ConfidenceScoreSteps
             throw new NotSupportedException("no dictionary is read to score a review");
 
         public ValueTask<string?> MemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName file, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(MemoryText(teamSpaceId, file));
-
-        public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+            ValueTask.FromResult<string?>(null);
 
         public ValueTask<ConfiguredSettings> ReadConfigurationAsync(string text, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReadConfiguration(text));
-
-        public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
+            ValueTask.FromResult<ConfiguredSettings>(ConfiguredSettings.Unread());
     }
 }

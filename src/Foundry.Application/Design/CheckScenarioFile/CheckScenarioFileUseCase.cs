@@ -11,12 +11,12 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class CheckScenarioFileUseCase(IContractReaderGateway contractReader, IScenarioLinkSources scenarioSources)
 {
-    public ScenarioFileSummary Check(CheckScenarioFileQuery query)
+    public async ValueTask<ScenarioFileSummary> CheckAsync(CheckScenarioFileQuery query, CancellationToken cancellationToken)
     {
         var feature = ScenarioFileBounds.Bounded(query.Feature);
-        var contract = contractReader.Read(query.Contract);
-        var mappings = scenarioSources.Mappings(query.TeamSpaceId);
-        var coverage = ScenarioLinker.Link([.. scenarioSources.Read(feature)], mappings, contract.OperationKeys());
+        var contract = await contractReader.ReadAsync(query.Contract, cancellationToken);
+        var mappings = await scenarioSources.MappingsAsync(query.TeamSpaceId, cancellationToken);
+        var coverage = ScenarioLinker.Link([.. await scenarioSources.ReadAsync(feature, cancellationToken)], mappings, contract.OperationKeys());
         var scenarios = coverage.Scenarios().Count;
         return scenarios == 0
             ? throw new ScenarioFileWithoutScenarioException(feature.Path)

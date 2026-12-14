@@ -32,6 +32,7 @@ public static class AiServices
     public static IServiceCollection AddFoundryAi(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton<IAiEngineGateway>(_ => Engines(configuration));
+        services.TryAddSingleton<AiStartCheck>();
         services.TryAddSingleton<IAiUsageJournalGateway>(provider =>
             new FileAiUsageJournal(StoreServices.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
         services.TryAddSingleton<IAiOutputsGateway>(_ => new FileAiOutputs(StoreServices.DecisionsDirectoryOf(configuration)));

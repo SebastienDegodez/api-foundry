@@ -35,24 +35,11 @@ public sealed class FileDecisionJournal : IDecisionJournalGateway
         this.skipped = skipped ?? (_ => { });
     }
 
-    public void Record(TeamSpaceId teamSpaceId, ProposalItemDecided decided)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(decided);
-        journal.Append(teamSpaceId, LineOf(decided));
-    }
-
     public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(decided);
         await journal.AppendAsync(teamSpaceId, LineOf(decided), cancellationToken);
-    }
-
-    public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        return DecidedLines(teamSpaceId, journal.Lines(teamSpaceId));
     }
 
     public async ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)

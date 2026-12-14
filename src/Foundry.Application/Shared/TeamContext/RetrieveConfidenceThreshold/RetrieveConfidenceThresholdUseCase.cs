@@ -12,29 +12,6 @@ namespace Foundry.Application.Shared.TeamContext;
 /// </summary>
 public sealed class RetrieveConfidenceThresholdUseCase(ITeamFolderFilesGateway files)
 {
-    public ConfidenceThresholdSetting Retrieve(TeamSpaceId teamSpaceId)
-    {
-        try
-        {
-            RequireReadable(teamSpaceId);
-            // Stryker disable once String : a text without a confidenceThreshold line reads Unset, as the empty text does
-            var configuration = new ConfigurationText(files.ConfigurationTextOf(teamSpaceId) ?? "");
-            return ConfidenceThresholdSetting.Of(configuration.ThresholdReading());
-        }
-        catch (TeamFolderUnreadableException)
-        {
-            return ConfidenceThresholdSetting.Of(ConfidenceThresholdReading.NotValid());
-        }
-    }
-
-    private void RequireReadable(TeamSpaceId teamSpaceId)
-    {
-        if (files.ConfigurationUnreadable(teamSpaceId))
-        {
-            throw new TeamFolderUnreadableException();
-        }
-    }
-
     public async ValueTask<ConfidenceThresholdSetting> RetrieveAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         try
