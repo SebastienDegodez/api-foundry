@@ -100,7 +100,7 @@ Trigger: Test design asks Traffic observation for the exchanges it keeps, throug
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ListObservedExchanges` (`Foundry.Application.Shared.Traffic`) | `TeamSpaceId: TeamSpaceId` |
+| Trigger | Query | `ListObservedExchanges` (`Foundry.Application.Traffic`) | `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | list of `ObservedExchange` | `Method`, `Path: text`, `Query: optional text`, `Status: number`, `RequestHeaders`, `ResponseHeaders: map of text`, `RequestBody`, `ResponseBody: optional text`, `Service`, `Host: optional text` (its flow, [Flow binding](../flow-binding/README.md)) |
 
 Rules: only the exchanges within the retention, in the order received; plain records, no type of `Foundry.Domain.Traffic` (§11 Isolation: only the caller's team space).

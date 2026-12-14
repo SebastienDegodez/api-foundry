@@ -1,6 +1,4 @@
-using Foundry.Domain.Design;
-
-namespace Foundry.Application.Design;
+namespace Foundry.Domain.Design;
 
 /// <summary>Refusal: no contract file at that location (E1.1).</summary>
 public sealed class RepositoryContractNotFoundException(ContractLocation location) : Exception(Reason)

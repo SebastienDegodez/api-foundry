@@ -6,7 +6,6 @@ using Foundry.Infrastructure.Traffic;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
-using Foundry.Application.Shared.Traffic;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;

@@ -74,7 +74,7 @@ public sealed partial class ApiOwnershipSteps
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
-        proposeExamples = new ProposeImportedApiExamplesUseCase(ownership, new RetrieveImportedContractUseCase(sources), generateExamples);
+        proposeExamples = new ProposeImportedApiExamplesUseCase(ownership, sources, generateExamples);
         rights = ownership;
         proposeFileExamples = new ProposeContractExamplesUseCase(rights, generateExamples);
         proposeScenarioExamples = new ProposeScenarioExamplesUseCase(

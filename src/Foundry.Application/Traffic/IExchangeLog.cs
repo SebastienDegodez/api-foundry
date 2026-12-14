@@ -1,7 +1,7 @@
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
 
-namespace Foundry.Application.Shared.Traffic;
+namespace Foundry.Application.Traffic;
 
 /// <summary>
 /// Port: the traffic each team space received, append-only and kept apart per team space (§11 Isolation); never written

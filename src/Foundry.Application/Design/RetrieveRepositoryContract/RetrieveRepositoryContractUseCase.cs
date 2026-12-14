@@ -15,11 +15,7 @@ public sealed class RetrieveRepositoryContractUseCase(IRepositoryContractsGatewa
 {
     public ContractDocument Handle(RetrieveRepositoryContractQuery query)
     {
-        if (!reads.SettingsOf(query.TeamSpaceId).Reaches(query.Location.Branch.Repository, () => reads.BoundTo(query.TeamSpaceId)))
-        {
-            throw new RepositoryContractNotFoundException(query.Location);
-        }
-
-        return repositories.ContractAt(query.Location) ?? throw new RepositoryContractNotFoundException(query.Location);
+        var reaches = reads.SettingsOf(query.TeamSpaceId).Reaches(query.Location.Branch.Repository, () => reads.BoundTo(query.TeamSpaceId));
+        return ContractDocument.OfRepository(query.Location, reaches ? repositories.ContractAt(query.Location) : null);
     }
 }

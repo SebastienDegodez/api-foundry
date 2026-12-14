@@ -23,7 +23,6 @@ using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
-using Foundry.Application.Shared.Traffic;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;

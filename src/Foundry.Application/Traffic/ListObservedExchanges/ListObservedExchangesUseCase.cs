@@ -1,7 +1,7 @@
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Traffic;
+namespace Foundry.Application.Traffic;
 
 /// <summary>
 /// Open host service of Traffic observation: the exchanges this team space received and still keeps, in arrival order

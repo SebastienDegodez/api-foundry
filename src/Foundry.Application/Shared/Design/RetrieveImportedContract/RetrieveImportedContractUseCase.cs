@@ -9,6 +9,5 @@ namespace Foundry.Application.Shared.Design;
 /// </summary>
 public sealed class RetrieveImportedContractUseCase(IMicrocksContractsGateway microcks)
 {
-    public ContractDocument Retrieve(ApiIdentity api) =>
-        microcks.ContractOf(api) ?? throw new ImportedApiNotFoundException(api);
+    public ContractDocument Retrieve(ApiIdentity api) => ContractDocument.OfImported(api, microcks.ContractOf(api));
 }

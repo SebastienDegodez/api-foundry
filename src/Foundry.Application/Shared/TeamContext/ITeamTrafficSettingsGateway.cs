@@ -1,7 +1,7 @@
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
 
-namespace Foundry.Application.Shared.Traffic;
+namespace Foundry.Application.Shared.TeamContext;
 
 /// <summary>
 /// Port: what the team's <c>.foundry/config.yaml</c> sets for its traffic: its body aliases (E2.2), its retention (§11

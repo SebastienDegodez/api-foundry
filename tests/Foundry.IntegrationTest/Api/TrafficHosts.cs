@@ -1,6 +1,6 @@
 using System.Globalization;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.Traffic;
+using Foundry.Application.Traffic;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;

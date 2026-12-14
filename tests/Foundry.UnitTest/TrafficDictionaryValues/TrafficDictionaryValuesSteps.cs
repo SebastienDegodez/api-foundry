@@ -15,7 +15,6 @@ using System.Text.Json.Nodes;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.TeamContext;
-using Foundry.Application.Shared.Traffic;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -57,12 +56,11 @@ public sealed class TrafficDictionaryValuesSteps
             repositories.TryGetValue(teamSpace, out var repository)
                 ? new AllowedRepositories([new RepositoryName(Forge.GitHub, repository)])
                 : AllowedRepositories.None()));
+        var exchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
+        var dictionaries = new TeamDictionaryFiles(new TeamSpaceSettings(folder, new NoTeamAiChoices()));
         var discards = new TeamValueDiscards(new TeamSpaceDiscards(journal), new DiscardTeamValueUseCase(journal));
-        listProposals = new ListDictionaryProposalsUseCase(
-            new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)),
-            new TeamDictionaryFiles(new TeamSpaceSettings(folder, new NoTeamAiChoices())),
-            discards);
-        discard = new DiscardObservedValueUseCase(listProposals, discards);
+        listProposals = new ListDictionaryProposalsUseCase(exchanges, dictionaries, discards);
+        discard = new DiscardObservedValueUseCase(exchanges, dictionaries, discards);
         ITeamFolderRevisionSources revise = new TeamFolderRevisionSources(folder, folder, journal);
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
         openPullRequest = new OpenTeamFolderPullRequestUseCase(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), revise,
