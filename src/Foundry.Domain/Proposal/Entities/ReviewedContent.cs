@@ -153,13 +153,34 @@ internal sealed class ReviewedContent
 
     internal void Approve(IRejectionFilter filter, Func<PullRequestText> generated, IDeliveryChecks checks)
     {
+        RequireNoPending();
+        approval.Approve(filter, material.Rejected(), generated, checks);
+    }
+
+    internal DeliveryCandidate ApprovalCandidate(IRejectionFilter filter, Func<PullRequestText> generated)
+    {
+        RequireNoPending();
+        return approval.Candidate(filter, material.Rejected(), generated);
+    }
+
+    internal void Approve(DeliveryCandidate candidate, CheckReport report)
+    {
+        RequireNoPending();
+        approval.Approve(candidate, report);
+    }
+
+    internal bool IsApproved()
+    {
+        return approval.IsApproved();
+    }
+
+    private void RequireNoPending()
+    {
         int pending = material.PendingCount();
         if (pending > 0)
         {
             throw new ApprovalRefusedException(pending);
         }
-
-        approval.Approve(filter, material.Rejected(), generated, checks);
     }
 
     internal ApprovedSnapshot ApprovedForDelivery(IRejectionFilter filter, Func<PullRequestText> generated,
