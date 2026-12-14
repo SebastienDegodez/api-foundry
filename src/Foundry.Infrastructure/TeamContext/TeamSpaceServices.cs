@@ -76,9 +76,7 @@ public static class TeamSpaceServices
         services.TryAddSingleton<FindRepositoryContractsUseCase>();
 
         // Team folder and its pull requests (E5.3, E4.2, E4.7, PRD §19).
-        services.TryAddSingleton(provider => new ReviseTeamFolder(
-            provider.GetRequiredService<ITeamFolderFilesGateway>(), provider.GetRequiredService<ITeamFolderGateway>(),
-            provider.GetRequiredService<IMemoryJournalGateway>()));
+        services.TryAddSingleton<ITeamFolderRevisionSources, TeamFolderRevisionSources>();
         services.TryAddSingleton<RetrieveTeamFolderUseCase>();
         services.TryAddSingleton<RetrieveSpaceSettingsUseCase>();
         services.TryAddSingleton<PreviewTeamFolderChangeUseCase>();

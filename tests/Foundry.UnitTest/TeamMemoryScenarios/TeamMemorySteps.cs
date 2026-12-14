@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Infrastructure.Proposals;
 // Bindings of team-memory.feature: Claire's corrections entering Team context through its published RememberCorrection, her
@@ -57,7 +58,7 @@ public sealed class TeamMemorySteps
         remember = new RememberCorrectionUseCase(journal);
         retrieveMemory = new RetrieveTeamMemoryUseCase(journal, folder);
         discard = new DiscardLearnedValueUseCase(journal, folder);
-        ReviseTeamFolder revise = new(folder, folder, journal);
+        ITeamFolderRevisionSources revise = new TeamFolderRevisionSources(folder, folder, journal);
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
         openPullRequest = new OpenTeamFolderPullRequestUseCase(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), revise,
             new FrenchPullRequests(), new FrenchTeamFolderWording(), forge);

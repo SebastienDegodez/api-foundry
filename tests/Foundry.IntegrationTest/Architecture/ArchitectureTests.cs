@@ -70,9 +70,8 @@ public sealed class ArchitectureTests
             UseCaseKnownGaps.FeaturesReachingAnotherFeature));
 
     /// <summary>
-    /// The published shared code uses no feature folder, except a feature's Published namespace. Known gaps, outside the Test design core and left to their
-    /// owners: the scenario and traffic workflows, with the feature reader and the view builder taken out of them, read ports
-    /// kept in Design (IScenarioReaderGateway, IWorkflowContractsGateway, IGeneratedDocumentWriterGateway).
+    /// The published shared code uses no feature folder, except a feature's Published namespace. One known gap remains, the
+    /// transition coverage report (ReportTransitionCoverageUseCase), to route through the published API of its feature.
     /// </summary>
     [Fact]
     public void Application_shared_uses_no_feature() =>
@@ -200,6 +199,7 @@ public sealed class ArchitectureTests
             "Foundry.Application.Shared.TeamContext.ITeamFolderGateway",
             "Foundry.Application.Shared.TeamContext.ITeamFolderFilesGateway",
             "Foundry.Application.Shared.TeamContext.IMemoryJournalGateway",
+            "Foundry.Application.Shared.TeamContext.ITeamFolderRevisionSources",
             "Foundry.Application.Proposal.IDecisionJournalGateway",
             "Foundry.Application.Design.IDivergenceDecisionJournalGateway",
             "Foundry.Application.Design.IPathDecisionJournalGateway"));

@@ -8,9 +8,9 @@ namespace Foundry.Application.Design;
 /// </summary>
 public static class ScenarioFileBounds
 {
-    public const int MostFiles = 20;
+    public const int MostFiles = ScenarioFeatureReads.MostFeatures;
 
-    public const int LongestFile = 256 * 1024;
+    public const int LongestFile = ScenarioFeatureReads.LongestFeature;
 
     /// <summary>The files, when there are not too many and none is too long.</summary>
     public static IReadOnlyList<FeatureDocument> Bounded(IReadOnlyList<FeatureDocument> features)

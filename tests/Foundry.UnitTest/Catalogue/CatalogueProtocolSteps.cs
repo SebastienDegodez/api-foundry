@@ -159,7 +159,7 @@ public sealed partial class CatalogueProtocolSteps
             new RestApiIndicators(
                 new ContractGovernanceAudits(audits),
                 new ProposedVersionSourcesReader(
-                    new PullRequestContracts(sources),
+                    sources,
                     new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
                     new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
                     new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),

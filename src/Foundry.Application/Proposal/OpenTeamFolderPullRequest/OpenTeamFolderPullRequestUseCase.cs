@@ -15,12 +15,12 @@ namespace Foundry.Application.Proposal;
 public sealed class OpenTeamFolderPullRequestUseCase(
     ITeamRepositoryReads reads,
     IRepositoryOwners owners,
-    ReviseTeamFolder revise,
+    ITeamFolderRevisionSources sources,
     IPullRequestLanguagesGateway languages,
     ITeamFolderWording wording,
     IPullRequestForgeGateway forge)
 {
-    private readonly TeamFolderChanges changes = new(revise, languages, wording);
+    private readonly TeamFolderChanges changes = new(sources, languages, wording);
 
     public OpenedPullRequest Handle(OpenTeamFolderPullRequestCommand command)
     {

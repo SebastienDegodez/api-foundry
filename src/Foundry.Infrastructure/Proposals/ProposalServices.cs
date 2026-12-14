@@ -202,7 +202,7 @@ public static class ProposalServices
             provider.GetRequiredService<IAiChoices>(), provider.GetRequiredService<IAiEngineGateway>(),
             provider.GetRequiredService<IAiUsageJournalGateway>(), provider.GetRequiredService<ITeamSkills>(),
             provider.GetRequiredService<IAiOutputsGateway>(), provider.GetRequiredService<IGapFillingLog>()));
-        services.TryAddSingleton<ScenarioLinks>();
+        services.TryAddSingleton<IScenarioLinkSources, ScenarioLinkSourcesReader>();
         services.TryAddSingleton<GenerateExamplesFromScenariosUseCase>();
         services.TryAddSingleton<ProposeContractExamplesUseCase>();
         services.TryAddSingleton<ProposeScenarioExamplesUseCase>();

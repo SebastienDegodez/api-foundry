@@ -83,7 +83,7 @@ Context: Proposal and decision, the circuit of [Team folder editing](../team-fol
 | --- | --- | --- | --- |
 | Trigger | Query | `PreviewTeamFolderChange` | `TeamSpaceId`, `Edit: MemoryPromotion (Field: text, Value: text)`, `Author: Reviewer` |
 | Trigger | Command | `OpenTeamFolderPullRequest` | `TeamSpaceId`, `Edit: MemoryPromotion`, `Author: Reviewer`, `Base: RepositoryBranch` |
-| Then | Query | `ReviseTeamFolder` (memory) | to Team context: `TeamSpaceId`, `Field`, `Value` |
+| Then | Query | `TeamFolderRevisions` (memory) | to Team context: `TeamSpaceId`, `Field`, `Value` |
 | Then | Gateway | `IPullRequestForgeGateway` | the one revised memory file, as in [Open the pull request of a change](../team-folder-editing/README.md#open-the-pull-request-of-a-change) |
 | Outcome | Read Model | `TeamFolderChangePreview`, `OpenedPullRequest` | `Path` = `.foundry/memory/customers.yaml`, one added line `  - CUS-20931` |
 

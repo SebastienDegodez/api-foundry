@@ -168,7 +168,7 @@ public sealed partial class StateStorageSteps
     {
         var sources = new InMemorySources();
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
-        var owned = new OwnedAudits(audits, ownership,
+        var owned = new OwnedAuditSourceReader(audits, ownership,
             new TeamDeclaredRepositories(new TeamSpaceContracts(sources)), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         var listed = new ListContractAuditsUseCase(owned).List(teamSpace);
         var retrieve = new RetrieveContractAuditUseCase(owned);
