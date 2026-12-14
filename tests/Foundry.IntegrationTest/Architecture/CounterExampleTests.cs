@@ -53,6 +53,18 @@ public sealed class CounterExampleTests
         Assert.Equal(["missing Foundry.Application"], Rules.ReferenceMismatch(project, "Foundry.Application"));
     }
 
+    [Fact]
+    public void Shared_kernel_events_rule_fails_on_a_reference_from_an_entry_point()
+    {
+        var api = XDocument.Parse("""
+            <Project><ItemGroup>
+              <ProjectReference Include="..\Foundry.SharedKernel.Events\Foundry.SharedKernel.Events.csproj" />
+            </ItemGroup></Project>
+            """);
+
+        Assert.Equal(["Foundry.Api"], Rules.ReferrersOutside([("Foundry.Api", api)], Rules.EventsProject, "Foundry.Infrastructure"));
+    }
+
     // ----- Allow-list -----
 
     [Theory]

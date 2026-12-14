@@ -16,12 +16,28 @@ public sealed class ArchitectureTests
     [InlineData("Foundry.Infrastructure", "Foundry.Application")]
     [InlineData("Foundry.Api", "Foundry.Infrastructure")]
     [InlineData("Foundry.Cli", "Foundry.Infrastructure")]
+    [InlineData(Rules.EventsProject)]
     public void Project_references_only_its_inner_neighbour(string project, params string[] allowed)
     {
         var mismatch = Rules.ReferenceMismatch(XDocument.Load(ProjectFile(project)), allowed);
 
         Assert.True(mismatch.Length == 0, Rules.Violations(project + " references only " + string.Join(", ", allowed), mismatch));
     }
+
+    /// <summary>
+    /// The shared kernel of the domain events (<c>Foundry.SharedKernel.Events</c>) is a language with no dependency: its
+    /// interfaces, no more. Only the inner layers that publish or handle events reference it (Domain, Application and
+    /// Infrastructure); an entry point reaches it through Infrastructure only.
+    /// </summary>
+    [Fact]
+    public void Shared_kernel_events_are_referenced_by_the_inner_layers_only() =>
+        Assert.Empty(Rules.ReferrersOutside(
+            ProjectsOfTheEvents.Select(project => (project, XDocument.Load(ProjectFile(project)))),
+            Rules.EventsProject, InnerLayersOfTheEvents));
+
+    private static readonly string[] InnerLayersOfTheEvents = ["Foundry.Domain", "Foundry.Application", "Foundry.Infrastructure"];
+
+    private static readonly string[] ProjectsOfTheEvents = [.. InnerLayersOfTheEvents, "Foundry.Api", "Foundry.Cli"];
 
     // ----- Domain and Application: allow-list, then the reasons -----
 

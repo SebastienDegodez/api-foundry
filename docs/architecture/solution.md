@@ -1,7 +1,7 @@
 # The .NET solution
 
 `Foundry.slnx`, at the repository root, holds the layers `Foundry.Domain` (no package), `Foundry.Application`,
-`Foundry.Infrastructure`, and two Native AOT entry points, `Foundry.Api` and `Foundry.Cli`, which reference Infrastructure only (Skraft V2 clean-architecture-dotnet). `Foundry.Analyzers` holds the Roslyn analyzers of the domain. The overview is [ARCHITECTURE.md](../../ARCHITECTURE.md); this page holds the details.
+`Foundry.Infrastructure`, and two Native AOT entry points, `Foundry.Api` and `Foundry.Cli`, which reference Infrastructure only (Skraft V2 clean-architecture-dotnet). `Foundry.Analyzers` holds the Roslyn analyzers of the domain. `Foundry.SharedKernel.Events` holds the domain events (`IDomainEvent`, `IDomainEventHandler<TEvent>`, `IDomainEventPublisher`) with no dependency: Domain, Application and Infrastructure may reference it, the entry points do not. The in-process publisher is `Foundry.Infrastructure/DomainEvents/InProcessDomainEventPublisher`, registered by `AddFoundryDomainEvents` (explicit registration, no scan: Native AOT); a handler that fails is logged and the command is kept. Its tests are `Foundry.UnitTest/DomainEvents`. The overview is [ARCHITECTURE.md](../../ARCHITECTURE.md); this page holds the details.
 
 | Goal | Command (from the repository root) |
 | --- | --- |

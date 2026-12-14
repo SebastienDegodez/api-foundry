@@ -557,18 +557,39 @@ internal static class Rules
     private static bool IsTypeOrNested(string fullName, string type) =>
         fullName == type || fullName.StartsWith(type + "/", StringComparison.Ordinal);
 
+    /// <summary>The shared kernel project of the domain events: the layers that may use its language are named by <see cref="ReferrersOutside"/>.</summary>
+    public const string EventsProject = "Foundry.SharedKernel.Events";
+
     /// <summary>
     /// The project file references exactly the projects named (the dependency rule is the reference graph). A Roslyn
-    /// analyzer (<c>OutputItemType="Analyzer"</c>) runs in the compiler and adds no dependency: it is not a reference.
+    /// analyzer (<c>OutputItemType="Analyzer"</c>) runs in the compiler and adds no dependency: it is not a reference. The
+    /// shared kernel project of the events is left out here: <see cref="ReferrersOutside"/> decides who may reference it.
     /// </summary>
     public static string[] ReferenceMismatch(XDocument project, params string[] allowed)
     {
-        var references = project.Descendants("ProjectReference")
-            .Where(reference => (string?)reference.Attribute("OutputItemType") != "Analyzer")
-            .Select(reference => Path.GetFileNameWithoutExtension(((string)reference.Attribute("Include")!).Replace('\\', '/')))
-            .ToArray();
+        var references = ProjectReferences(project).Where(reference => reference != EventsProject).ToArray();
         return [.. references.Except(allowed).Concat(allowed.Except(references).Select(missing => "missing " + missing))];
     }
+
+    /// <summary>The projects a project file references, a Roslyn analyzer left out.</summary>
+    public static string[] ProjectReferences(XDocument project) =>
+    [
+        .. project.Descendants("ProjectReference")
+            .Where(reference => (string?)reference.Attribute("OutputItemType") != "Analyzer")
+            .Select(reference => Path.GetFileNameWithoutExtension(((string)reference.Attribute("Include")!).Replace('\\', '/'))),
+    ];
+
+    /// <summary>
+    /// The projects (name and project file) that reference <paramref name="shared"/> outside <paramref name="allowed"/>: the
+    /// layers that may use a shared kernel project are named, the entry points and the rest are not. Empty when the rule holds.
+    /// </summary>
+    public static string[] ReferrersOutside(IEnumerable<(string Project, XDocument Document)> projects, string shared, params string[] allowed) =>
+    [
+        .. projects
+            .Where(project => ProjectReferences(project.Document).Contains(shared))
+            .Select(project => project.Project)
+            .Except(allowed),
+    ];
 
     /// <summary>
     /// Outside systems an adapter reaches: HTTP, the file system, gRPC. An application interface that such an
