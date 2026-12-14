@@ -136,7 +136,7 @@ Observed: `name`, `version`, `owner`, `proposedContract` (`state`, `at`) and `op
 
 ## Audit an imported contract
 
-Context: Contract governance (published in `Foundry.Application.Shared.ContractAudits`), reading Test design (published in `Foundry.Application.Shared.Design`). Trigger: the pass of the catalogue, once per entry kept whose owner is known. Writes nothing: no `<team>/audits.json`, no event.
+Context: Contract governance (published in `Foundry.Application.ContractAudits.Published`), reading Test design (published in `Foundry.Application.Shared.Design`). Trigger: the pass of the catalogue, once per entry kept whose owner is known. Writes nothing: no `<team>/audits.json`, no event.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

@@ -1,7 +1,9 @@
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.TeamSpace;
 // Bindings of api-operation-page.feature: the page of an operation of the portal, at the use-case level (EP-001-S04,
 // FR-103, FR-105, NFR-03). A pass of the projection (ProjectCatalogueUseCase, then ProjectApiOperationsUseCase) lists each
-// API and keeps the operations its contract describes (DescribeContractOperationsUseCase, Contract governance); Karim reads
+// API and keeps the operations its contract describes (ContractOperationsDescriptions, Contract governance); Karim reads
 // the page of an operation (ReadApiOperationUseCase). By the test placement rules of the repository (AGENTS.md:
 // Foundry.UnitTest runs no container), Microcks, the bindings of the instance and the stores of the catalogue are the
 // in-memory doubles of CatalogueSources: Microcks holds, for each API imported, the text of its contract from
@@ -88,20 +90,20 @@ public sealed class ApiOperationPageSteps
         project = new ProjectCatalogueUseCase(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
-                new ContractGovernanceAudits(new AuditImportedContractUseCase(
+                new ContractGovernanceAudits(new ImportedContractAudits(
                     new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                         new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)))),
                 new ProposedVersionSourcesReader(
                     sources,
-                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new ContractGovernanceVersions(new ContractIdentities(shapes)),
                     new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
-                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                    new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 sources),
             sources,
             passClock,
             NoProposedApis.Instance);
         projectOperations = new ProjectApiOperationsUseCase(
-            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), sources, sources);
+            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())), sources, sources);
     }
 
     [Given(@"^le contrat d'(\S+) (\S+), de (\S+), dont \S+ porte .+$")]

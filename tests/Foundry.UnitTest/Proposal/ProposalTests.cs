@@ -680,7 +680,7 @@ public sealed class ProposalTests
     }
 
     [Fact]
-    public void JournalsThePullRequestOpenedForEveryItemOfTheFrozenSnapshotWithoutChangingThem()
+    public void ThePullRequestDecisionsCoverEveryItemOfTheFrozenSnapshotWithoutChangingThem()
     {
         ReviewItemKey withdrawn = Key("GET /withdrawn");
         Aggregate proposal = Submit(Valued(withdrawn, ["contract"], []), Pending(ReadPastry), Pending(ListPastries));
@@ -689,12 +689,11 @@ public sealed class ProposalTests
         proposal.AcceptAutomatically(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), Deliverable);
         proposal.Approve(KeepFiles, PullRequestWriter, AllPassed);
         proposal.CancelAutomaticAcceptance(withdrawn, ClaireAt1042, new ProposalId("withdrawal"), KeepFiles, NoJournal);
-        List<ProposalItemDecided> journaled = [];
         Ruling opened = new(Verdict.PullRequestOpened(new DecisionReason("https://github.com/o/r/pull/42")), ClaireAt1042);
-        IReadOnlyList<ProposalItemDecided> entries = proposal.JournalPullRequest(opened, journaled.Add);
+        IReadOnlyList<ProposalItemDecided> entries = proposal.JournalPullRequest(opened);
         Assert.Equal([new ProposalItemDecided(new DecidedItem(ProposalIdentifier, withdrawn), opened),
             new ProposalItemDecided(new DecidedItem(ProposalIdentifier, ListPastries), opened)], entries);
-        Assert.Equal(entries, journaled);
+        Assert.Equal(entries, proposal.JournalPullRequest(opened));
         Assert.Equal(VerdictKind.PullRequestOpened, opened.Verdict.Decision);
         Assert.Equal(Decision.Accepted, VerdictKind.PullRequestOpened.ItemDecision());
         Assert.Equal(0, proposal.PendingCount());

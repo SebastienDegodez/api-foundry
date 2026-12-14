@@ -1,6 +1,7 @@
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-correction.feature: the scenarios audit the contracts of payments-team with AuditContractsUseCase,
@@ -9,6 +10,7 @@ using Foundry.Infrastructure.Design;
 // context's published queries as a composition root wires them; every gateway is the in-memory CorrectionSources (the forge
 // included) and the journal is the in-memory InMemoryContractChangeJournal. The scenarios that open the pull request of the
 // correction enter through OpenContractCorrectionPullRequestUseCase.
+using Foundry.Infrastructure.Proposals;
 using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
@@ -25,6 +27,7 @@ using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.ContractAudits;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.DeliveryPreview;
+using Foundry.UnitTest.Proposal;
 using Foundry.UnitTest.TeamContext;
 using Reqnroll;
 using static Foundry.UnitTest.ContractCorrection.CorrectedContracts;
@@ -119,7 +122,7 @@ public sealed class ContractCorrectionSteps
             new PlainWording(),
             sources,
             new RecordingChecks(this),
-            new ContractChangeTrace(journal, new FixedDecisionClock()));
+            new ContractChangeJournal(journal, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
     }
 
     [Given(@"^Order API 1\.3 dans « openapi\.yaml » du dépôt payments/order-api de payments-team, dont seule la ligne 24 référence « #/components/schemas/Adress » alors que le contrat déclare « Address »$")]

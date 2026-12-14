@@ -16,6 +16,7 @@ using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.Proposal;
 using Foundry.UnitTest.TeamContext;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
@@ -82,7 +83,7 @@ public sealed class AzureDevOpsRepositoriesSteps
             new ProposalSubmissions(submitProposal), AlgorithmCatalog.Of([]), new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
-        openPullRequest = new OpenPullRequestUseCase(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())));
+        openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())));
         teamFolder.Configure(Payments, "4211");
     }
 

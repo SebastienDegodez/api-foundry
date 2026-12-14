@@ -1,3 +1,5 @@
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Infrastructure.ContractCompatibility;
 
@@ -7,7 +9,7 @@ namespace Foundry.UnitTest.ContractCompatibility;
 /// What a contract text is (FR-301): a text that is not an OpenAPI 3.x document, or that is beyond the bounds of the
 /// shape, gives no answer, never a partial print, so it is never a proposed version.
 /// </summary>
-public sealed class IdentifyContractVersionUseCaseTests
+public sealed class ContractIdentitiesTests
 {
     private const string ContractBeyondTheBounds = "openapi: 3.0.3\ninfo:\n  title: acme-payments\n  version: '3.0.0'\npaths: {}\n";
 
@@ -19,6 +21,6 @@ public sealed class IdentifyContractVersionUseCaseTests
         var shapes = new TooLargeShapes(new YamlContractShapes());
         shapes.Refuse(ContractBeyondTheBounds);
 
-        Assert.Null(new IdentifyContractVersionUseCase(shapes).Identify(content));
+        Assert.Null(new ContractIdentities(shapes).Identify(content));
     }
 }

@@ -15,6 +15,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
@@ -64,7 +66,7 @@ public sealed partial class OperationTrafficSteps
     public OperationTrafficSteps()
     {
         var shapes = new YamlContractShapes();
-        var audits = new AuditImportedContractUseCase(
+        var audits = new ImportedContractAudits(
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                 new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
         project = new ProjectCatalogueUseCase(
@@ -73,9 +75,9 @@ public sealed partial class OperationTrafficSteps
                 new ContractGovernanceAudits(audits),
                 new ProposedVersionSourcesReader(
                     sources,
-                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new ContractGovernanceVersions(new ContractIdentities(shapes)),
                     new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
-                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                    new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 sources),
             sources,
             passClock,
@@ -92,7 +94,7 @@ public sealed partial class OperationTrafficSteps
         var file = $"{name}-{version}.yaml";
         var text = File.ReadAllText(Path.Combine(Contracts, file));
         sources.Hold(api, new ContractDocument(file, text));
-        contract = new DescribeContractOperationsUseCase(new YamlContractDescriptions()).Describe(text);
+        contract = new ContractOperationsDescriptions(new YamlContractDescriptions()).Operations(text);
     }
 
     /// <summary>
@@ -267,7 +269,7 @@ public sealed partial class OperationTrafficSteps
         project.Handle(new ProjectCatalogueCommand());
         new ProjectApiOperationsUseCase(
             sources,
-            new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())),
+            new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())),
             sources,
             new TestDesignOperationTraffic(new OperationTrafficOfDesign(volume), threshold)).Handle(new ProjectApiOperationsCommand());
     }

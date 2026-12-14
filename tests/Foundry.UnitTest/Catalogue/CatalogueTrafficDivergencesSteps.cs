@@ -1,3 +1,5 @@
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.TeamSpace;
 // Bindings of catalogue-traffic-divergences.feature: the dated contract / traffic divergences on each card of the
 // catalogue and the state filter « avec écarts », at the use-case level (EP-001-S10, FR-101, FR-102, NFR-02, NFR-03). A
@@ -80,14 +82,14 @@ public sealed partial class CatalogueTrafficDivergencesSteps
         project = new ProjectCatalogueUseCase(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
-                new ContractGovernanceAudits(new AuditImportedContractUseCase(
+                new ContractGovernanceAudits(new ImportedContractAudits(
                     new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                         new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)))),
                 new ProposedVersionSourcesReader(
                     sources,
-                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new ContractGovernanceVersions(new ContractIdentities(shapes)),
                     new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
-                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                    new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 new TestDesignTrafficDivergences(new ApiDivergenceCountsOfDesign(volume, journal, DivergenceDecisionsBound.Default), threshold)),
             sources,
             clock,

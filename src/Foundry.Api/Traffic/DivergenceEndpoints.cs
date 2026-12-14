@@ -2,6 +2,7 @@ using Foundry.Api.ContractAudits;
 using Foundry.Api.Proposals;
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Design;
@@ -119,7 +120,7 @@ internal sealed record ContractUpdatePreviewView(
     string Body,
     string Revised,
     string Digest,
-    Foundry.Application.Shared.Contract.ContractCompatibilityViewModel Compatibility,
+    Foundry.Application.ContractAudits.Published.ContractCompatibilityViewModel Compatibility,
     DeliveryVerdict Checks)
 {
     /// <summary>One line of the diff: its kind and its text.</summary>

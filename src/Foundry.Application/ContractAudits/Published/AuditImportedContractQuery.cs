@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits.Published;
 
 /// <summary>
 /// Query: the audit of the contract Microcks holds for an imported API (EP-001-S03, FR-102), published by Contract

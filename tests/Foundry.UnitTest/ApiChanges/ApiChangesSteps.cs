@@ -1,3 +1,5 @@
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Catalogue;
@@ -5,8 +7,8 @@ using Foundry.Infrastructure.Design;
 // Bindings of api-changes.feature: the comparison of a proposed version at the use-case level (EP-003-S02, FR-301,
 // NFR-03). A pass of the projection (ProjectCatalogueUseCase) reads the APIs of Microcks with their owner through the real
 // API ownership rule, the pull requests open on the bound repositories through Test design's IRepositoryPullRequestsGateway, what
-// each proposed text is through Contract governance's IdentifyContractVersionUseCase, the text in force through
-// RetrieveImportedContractUseCase, and compares them through ClassifyCompatibilityUseCase (diff.classifier v1, the real
+// each proposed text is through Contract governance's ContractIdentities, the text in force through
+// RetrieveImportedContractUseCase, and compares them through Contract governance's ContractCompatibilities (diff.classifier v1, the real
 // shape reader on the reference contracts of tests/Resources/reference/api-changes/). Karim reads the « Changements »
 // page (ReadApiChangesUseCase) and the catalogue (ReadCatalogueUseCase). Microcks, the bindings, the forge and the store
 // are the in-memory doubles of ProposedVersionSources; the clock of each pass is fixed by its step. The dates are read in
@@ -73,14 +75,14 @@ public sealed class ApiChangesSteps
         project = new ProjectCatalogueUseCase(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
-                new ContractGovernanceAudits(new AuditImportedContractUseCase(
+                new ContractGovernanceAudits(new ImportedContractAudits(
                     new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                         new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)))),
                 new ProposedVersionSourcesReader(
                     sources,
-                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new ContractGovernanceVersions(new ContractIdentities(shapes)),
                     new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
-                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                    new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 sources),
             sources,
             clock,

@@ -1,4 +1,4 @@
-using Foundry.Application.Shared.Contract;
+using Foundry.Application.ContractAudits.Published;
 
 namespace Foundry.Application.Catalogue;
 

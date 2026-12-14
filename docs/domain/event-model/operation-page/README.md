@@ -58,7 +58,7 @@ Rules:
 
 ## Describe the operations of a contract
 
-Context: Contract governance (published in `Foundry.Application.Shared.Contract`). Trigger: `ProjectApiOperations`, once per API. Writes nothing.
+Context: Contract governance (published in `Foundry.Application.ContractAudits.Published`). Trigger: `ProjectApiOperations`, once per API. Writes nothing.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

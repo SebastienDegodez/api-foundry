@@ -1,3 +1,5 @@
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 // Bindings of catalogue-protocols.feature: the Events (AsyncAPI) and GraphQL APIs of the catalogue at the use-case level
@@ -151,7 +153,7 @@ public sealed partial class CatalogueProtocolSteps
     private ProjectCatalogueUseCase Project()
     {
         var shapes = new YamlContractShapes();
-        var audits = new AuditImportedContractUseCase(
+        var audits = new ImportedContractAudits(
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                 new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
         return new ProjectCatalogueUseCase(
@@ -160,9 +162,9 @@ public sealed partial class CatalogueProtocolSteps
                 new ContractGovernanceAudits(audits),
                 new ProposedVersionSourcesReader(
                     sources,
-                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new ContractGovernanceVersions(new ContractIdentities(shapes)),
                     new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
-                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                    new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 sources),
             sources,
             clock,

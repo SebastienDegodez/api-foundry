@@ -15,8 +15,9 @@ namespace Foundry.Application.Proposal;
 public sealed class PreviewContractCorrectionUseCase
 {
     private readonly CorrectContractUseCase correct;
+    private readonly ClassifyCompatibilityUseCase classify;
+    private readonly IPullRequestLanguagesGateway languages;
     private readonly IContractCorrectionWording wording;
-    private readonly ContractCorrections corrections;
     private readonly CorrectionPreviews previews;
 
     public PreviewContractCorrectionUseCase(
@@ -28,17 +29,20 @@ public sealed class PreviewContractCorrectionUseCase
         IDeliveryChecks checks)
     {
         this.correct = correct;
+        this.classify = classify;
+        this.languages = languages;
         this.wording = wording;
-        corrections = new ContractCorrections(classify, languages);
         previews = new CorrectionPreviews(reads, checks);
     }
 
     public ContractCorrectionPreviewViewModel Preview(PreviewContractCorrectionQuery query) =>
         previews.Preview(
             query.TeamSpaceId,
-            corrections.Prepared(
+            ContractCorrections.Prepared(
                 query.TeamSpaceId,
                 correct.Correct(new CorrectContractQuery(query.TeamSpaceId, query.Contract)),
+                classify.Classify,
+                languages.Of,
                 (language, correction, compatibility) => new PullRequestText(
                     wording.Title(language, correction.Path),
                     wording.Body(language, query.Author.Name, correction, compatibility))));

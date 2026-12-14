@@ -27,30 +27,17 @@ public sealed class OpenPullRequestUseCase
     private readonly ITeamRepositoryReads reads;
     private readonly IRepositoryOwners owners;
     private readonly Action<ScheduleAutomaticMergeCommand> automaticMerge;
-    private readonly PullRequestTrace trace;
+    private readonly IPullRequestJournals journals;
     private readonly IPullRequestLog log;
-
-    public OpenPullRequestUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, IDeliverySources deliveries,
-        IPullRequestForgeGateway forge, ITeamRepositoryReads reads, IRepositoryOwners owners)
-        : this(proposals, unitOfWork, deliveries, forge, reads, owners, _ => { }, PullRequestTrace.Untraced())
-    {
-    }
 
     /// <summary>
     /// A use case that traces each pull request it opened in the team space's journal (E1.13) and hands it to the team's
-    /// rule of automatic merge (E4.3); whatever the journal or that rule cannot do is logged, the opening stands.
+    /// rule of automatic merge (E4.3); whatever the journal or that rule cannot do is logged to <paramref name="log"/>, the
+    /// opening stands.
     /// </summary>
     public OpenPullRequestUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, IDeliverySources deliveries,
         IPullRequestForgeGateway forge, ITeamRepositoryReads reads, IRepositoryOwners owners,
-        Action<ScheduleAutomaticMergeCommand> automaticMerge, PullRequestTrace trace)
-        : this(proposals, unitOfWork, deliveries, forge, reads, owners, automaticMerge, trace, new NoPullRequestLog())
-    {
-    }
-
-    /// <summary>The same use case, whose rule of automatic merge tells <paramref name="log"/> what it could not take.</summary>
-    public OpenPullRequestUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, IDeliverySources deliveries,
-        IPullRequestForgeGateway forge, ITeamRepositoryReads reads, IRepositoryOwners owners,
-        Action<ScheduleAutomaticMergeCommand> automaticMerge, PullRequestTrace trace, IPullRequestLog log)
+        Action<ScheduleAutomaticMergeCommand> automaticMerge, IPullRequestJournals journals, IPullRequestLog log)
     {
         this.proposals = proposals;
         this.unitOfWork = unitOfWork;
@@ -59,7 +46,7 @@ public sealed class OpenPullRequestUseCase
         this.reads = reads;
         this.owners = owners;
         this.automaticMerge = automaticMerge;
-        this.trace = trace;
+        this.journals = journals;
         this.log = log;
     }
 
@@ -78,7 +65,7 @@ public sealed class OpenPullRequestUseCase
         unitOfWork.Commit(proposal);
         PullRequestDelivery delivery = PullRequestDelivery.Of(command.Base, command.ProposalId, snapshot);
         OpenedPullRequest opened = forge.Open(delivery);
-        trace.Trace(proposal, command, opened, delivery.Branches, snapshot.Files());
+        PullRequestTraces.Trace(journals, log, proposal, command, opened, delivery.Branches, snapshot.Files());
         if (opened.Pin is { } pin)
         {
             ScheduleAutomaticMerge(new ScheduleAutomaticMergeCommand(command.ProposalId, command.TeamSpaceId,

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;

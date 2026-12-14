@@ -1,4 +1,6 @@
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
@@ -63,7 +65,7 @@ public sealed class ApiOperationsProjectionTest
             PassedAt));
 
         new ProjectApiOperationsUseCase(catalogue, new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks),
-            new DescribeContractOperationsUseCase(new YamlContractDescriptions())), kept, kept).Handle(new ProjectApiOperationsCommand());
+            new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept).Handle(new ProjectApiOperationsCommand());
 
         Assert.Null(kept.Read(ApiIdentity.Of("orders-events", "1.2.0")));
         Assert.Equal(["refunds.create"], kept.Read(ApiIdentity.Of("ledger-export", "2.3.0"))?.Operations.Select(operation => operation.Name));
@@ -75,7 +77,7 @@ public sealed class ApiOperationsProjectionTest
         microcks.Answer("acme-payments", RefundsContract);
 
         new ProjectApiOperationsUseCase(new KeptCatalogue(), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks),
-            new DescribeContractOperationsUseCase(new YamlContractDescriptions())), kept, kept).Handle(new ProjectApiOperationsCommand());
+            new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept).Handle(new ProjectApiOperationsCommand());
 
         Assert.Null(kept.Read(ApiIdentity.Of("acme-payments", "2.3.0")));
     }
@@ -130,7 +132,7 @@ public sealed class ApiOperationsProjectionTest
     }
 
     private ProjectApiOperationsUseCase Projection(string[] names) =>
-        new(Catalogue(names), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), kept, kept);
+        new(Catalogue(names), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept);
 
     private ReadApiOperationUseCase Page(string[] names, Uri? mocks) =>
         new(Catalogue(names), kept, new StalenessThreshold(TimeSpan.FromDays(7)), mocks, new PassClock());

@@ -1,6 +1,6 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Contract;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using DocumentText = Foundry.Domain.Proposal.DocumentText;

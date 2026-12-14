@@ -12,32 +12,29 @@ namespace Foundry.Application.Proposal;
 /// exists), the base repository is the team's own (its settings allow it and an administrator bound it to that team
 /// alone: a common repository, or one bound to other teams too, never is), the proposal qualifies (approved, every item
 /// accepted by the rule, no note), and the checks of E1.10 all pass on what it lets out, the secret check included.
+/// The reads come through <see cref="IMergeSources"/>; this static decides.
 /// </summary>
-public sealed class MergeEligibility(
-    ITeamAcceptanceRules rules,
-    IDeliverySources deliveries,
-    ITeamRepositoryReads reads,
-    IRepositoryOwners owners)
+internal static class MergeEligibility
 {
     /// <summary>The first thing that keeps it from a merge; nothing when it qualifies.</summary>
-    public MergeStopCause? HoldOf(DomainProposal proposal, TeamSpaceId teamSpace, RepositoryName repository)
+    public static MergeStopCause? HoldOf(IMergeSources sources, DomainProposal proposal, TeamSpaceId teamSpace, RepositoryName repository)
     {
-        if (!rules.Of(teamSpace).AllowsMerge())
+        if (!sources.AllowsMerge(teamSpace))
         {
             return MergeStopCause.RuleOff;
         }
 
-        return RepositoryHold(teamSpace, repository) ?? proposal.AutomaticMergeHold() ?? ChecksHold(proposal, teamSpace);
+        return RepositoryHold(sources, teamSpace, repository) ?? proposal.AutomaticMergeHold() ?? ChecksHold(sources, proposal, teamSpace);
     }
 
     /// <summary>
     /// Not the team's own repository: its settings do not allow it, or no administrator bound it to the team; bound to
     /// other teams too: shared.
     /// </summary>
-    private MergeStopCause? RepositoryHold(TeamSpaceId teamSpace, RepositoryName repository)
+    private static MergeStopCause? RepositoryHold(IMergeSources sources, TeamSpaceId teamSpace, RepositoryName repository)
     {
-        ApiOwner owner = owners.OwnerOf(repository);
-        if (!reads.SettingsOf(teamSpace).Reaches(repository, () => reads.BoundTo(teamSpace)) || !owner.Admits(teamSpace))
+        ApiOwner owner = sources.OwnerOf(repository);
+        if (!sources.Reaches(teamSpace, repository) || !owner.Admits(teamSpace))
         {
             return MergeStopCause.NotTeamRepository;
         }
@@ -45,9 +42,10 @@ public sealed class MergeEligibility(
         return owner.IsSolely(teamSpace) ? null : MergeStopCause.SharedRepository;
     }
 
-    private MergeStopCause? ChecksHold(DomainProposal proposal, TeamSpaceId teamSpace)
+    private static MergeStopCause? ChecksHold(IMergeSources sources, DomainProposal proposal, TeamSpaceId teamSpace)
     {
-        bool passed = DeliveryGate.Check(proposal, deliveries.Filter, deliveries.Writer(teamSpace), deliveries.Checks).Results().All(result => result.Outcome() == CheckOutcome.Passed);
+        bool passed = DeliveryGate.Check(proposal, sources.Filter, sources.Writer(teamSpace), sources.Checks).Results()
+            .All(result => result.Outcome() == CheckOutcome.Passed);
         return passed ? null : MergeStopCause.CheckFailed;
     }
 }

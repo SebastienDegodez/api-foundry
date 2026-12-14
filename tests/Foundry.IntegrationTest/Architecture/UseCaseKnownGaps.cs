@@ -9,7 +9,6 @@ internal static class UseCaseKnownGaps
 {
     public static readonly string[] TakingAUseCase =
     [
-        "Foundry.Application.ContractAudits.ListContractSourcesUseCase",
         "Foundry.Application.Design.DiscardObservedValueUseCase",
         "Foundry.Application.Design.ProposeContractExamplesUseCase",
         "Foundry.Application.Design.ProposeImportedApiExamplesUseCase",
@@ -54,10 +53,6 @@ internal static class UseCaseKnownGaps
     /// <summary>The adapters of Infrastructure that still depend on a use case (a type name: its nested types included). Each calls its upstream's published API instead.</summary>
     public static readonly string[] InfrastructureUsingAUseCase =
     [
-        "Foundry.Infrastructure.Catalogue.ContractGovernanceAudits",
-        "Foundry.Infrastructure.Catalogue.ContractGovernanceCompatibility",
-        "Foundry.Infrastructure.Catalogue.ContractGovernanceVersions",
-        "Foundry.Infrastructure.Catalogue.PublishedContractTexts",
         "Foundry.Infrastructure.Catalogue.TestDesignImportedContracts",
         "Foundry.Infrastructure.Design.ProposalSubmissions",
         "Foundry.Infrastructure.Design.TeamValueDiscards",
@@ -119,14 +114,8 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Catalogue.RestApiIndicators",
         "Foundry.Application.Design.AiGapFilling",
         "Foundry.Application.Design.PathDecisionRecorder",
-        "Foundry.Application.Proposal.ContractChangeTrace",
-        "Foundry.Application.Proposal.ContractCorrections",
         "Foundry.Application.Proposal.CorrectionPreviews",
-        "Foundry.Application.Proposal.CorrectionPullRequests",
-        "Foundry.Application.Proposal.MergeEligibility",
         "Foundry.Application.Proposal.PullRequestMarkdown",
-        "Foundry.Application.Proposal.PullRequestTrace",
-        "Foundry.Application.Proposal.TeamFolderChanges",
     ];
 
     /// <summary>The types of the source that wait for a task (<c>Task.Wait</c>, <c>Result</c>, a <c>GetResult</c> outside an await), measured.</summary>

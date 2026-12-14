@@ -1,9 +1,10 @@
-using System.Security.Cryptography;
-using System.Text;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Foundry.UnitTest.Catalogue;
 

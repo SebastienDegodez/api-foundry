@@ -1,17 +1,18 @@
-using Foundry.Application.Design;
-using Foundry.Application.TeamSpace.Published;
-using Foundry.Application.TeamSpace;
-using Foundry.Infrastructure.ContractAudits;
-using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.Design;
 using Foundry.UnitTest.ContractAudits;
 using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.DeliveryPreview;
@@ -67,7 +68,7 @@ internal sealed class CorrectionWiring
             new PlainWording(),
             new ScriptedDeliveryChecks()).Preview(new PreviewContractCorrectionQuery(PaymentsTeam, contract, new Reviewer("ines")));
 
-    public OpenContractCorrectionPullRequestUseCase OpenPullRequest(ContractChangeTrace trace) =>
+    public OpenContractCorrectionPullRequestUseCase OpenPullRequest(IContractChangeJournal journal) =>
         new(
             correct,
             new ClassifyCompatibilityUseCase(sources),
@@ -76,7 +77,7 @@ internal sealed class CorrectionWiring
             new PlainWording(),
             sources,
             new ScriptedDeliveryChecks(),
-            trace);
+            journal);
 
     private sealed class GitIsPrimary : ITeamContractSourcesGateway
     {
