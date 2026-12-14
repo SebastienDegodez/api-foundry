@@ -7,6 +7,18 @@ namespace Foundry.UnitTest.DesignAdapters;
 /// <summary>The algorithms Foundry declares: its core's two first, then the host's own, each with its type as source.</summary>
 public sealed class RegisteredAlgorithmDeclarationsTests
 {
+
+
+    [Fact]
+    public async Task The_async_declarations_are_the_sync_declarations()
+    {
+        var registered = new RegisteredAlgorithmDeclarations([new SecondPlugin(), new FirstPlugin()]);
+
+        var declared = await registered.DeclaredAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(registered.Declared().Count, declared.Count);
+    }
+
     [Fact]
     public void TheCoreAlgorithmsAreDeclaredInOrderWithTheirTypeAsSource()
     {

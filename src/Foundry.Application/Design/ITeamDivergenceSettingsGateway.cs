@@ -11,4 +11,7 @@ namespace Foundry.Application.Design;
 public interface ITeamDivergenceSettingsGateway
 {
     DivergenceHandling HandlingOf(TeamSpaceId teamSpaceId);
+
+    /// <summary>The async twin of <see cref="HandlingOf"/>: the same handling, read without blocking.</summary>
+    ValueTask<DivergenceHandling> HandlingOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

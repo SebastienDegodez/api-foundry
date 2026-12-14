@@ -33,4 +33,7 @@ public sealed class RegisteredAlgorithmDeclarations : IAlgorithmDeclarationsGate
 
     private static DeclaredAlgorithm Declared(IDesignAlgorithm algorithm) =>
         new(algorithm, new AlgorithmSource(algorithm.GetType().FullName ?? algorithm.GetType().Name));
+
+    /// <summary>The async twin of <see cref="Declared"/>: the same declarations, held in memory.</summary>
+    public ValueTask<IReadOnlyList<DeclaredAlgorithm>> DeclaredAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Declared());
 }

@@ -19,4 +19,10 @@ public interface IDivergenceDecisionJournalGateway
 
     /// <summary>The decisions the team space's journal holds, in the order they were kept; at most the <paramref name="limit"/> first.</summary>
     IReadOnlyList<DivergenceDecided> Decisions(TeamSpaceId teamSpaceId, int limit);
+
+    /// <summary>The async twin of <see cref="Record"/>: the same check and append under the journal's lock, without blocking.</summary>
+    ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, DivergenceDecided decided, int limit, Func<IReadOnlyList<DivergenceDecided>, bool> admits, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Decisions"/>: the same decisions, read without blocking.</summary>
+    ValueTask<IReadOnlyList<DivergenceDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, int limit, CancellationToken cancellationToken);
 }

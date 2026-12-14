@@ -13,4 +13,10 @@ public interface ISummedTrafficCountsGateway
     SummedTrafficCounts? Read(TeamSpaceId teamSpaceId);
 
     void Write(TeamSpaceId teamSpaceId, SummedTrafficCounts counts);
+
+    /// <summary>The async twin of <see cref="Read"/>: the same sum, read without blocking.</summary>
+    ValueTask<SummedTrafficCounts?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Write"/>: the same sum, kept without blocking.</summary>
+    ValueTask WriteAsync(TeamSpaceId teamSpaceId, SummedTrafficCounts counts, CancellationToken cancellationToken);
 }

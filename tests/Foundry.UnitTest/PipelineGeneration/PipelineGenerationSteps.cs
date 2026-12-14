@@ -173,12 +173,16 @@ public sealed partial class PipelineGenerationSteps
     /// <summary>No algorithm declared: the standard techniques need none.</summary>
     private sealed class NoAlgorithms : IAlgorithmDeclarationsGateway
     {
+
+        public ValueTask<IReadOnlyList<DeclaredAlgorithm>> DeclaredAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Declared());
         public IReadOnlyList<DeclaredAlgorithm> Declared() => [];
     }
 
     /// <summary>The APIExamples writer of the scenario: the lambda its Given may replace.</summary>
     private sealed class WriterOf(Func<ApiIdentity, ExampleSet, string> write) : IApiExamplesWriterGateway
     {
+
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
         public string Write(ApiIdentity api, ExampleSet examples) => write(api, examples);
     }
 

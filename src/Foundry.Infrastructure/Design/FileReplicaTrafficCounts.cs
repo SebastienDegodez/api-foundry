@@ -43,6 +43,13 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
         return Read(teamSpaceId, FileOf(teamSpaceId, replica.Value));
     }
 
+    public async ValueTask<ReplicaTrafficCounts?> FindAsync(TeamSpaceId teamSpaceId, ReplicaId replica, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(replica);
+        return await ReadAsync(teamSpaceId, FileOf(teamSpaceId, replica.Value), cancellationToken);
+    }
+
     public IReadOnlyList<ReplicaTrafficCounts> AllIn(TeamSpaceId teamSpaceId)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -51,6 +58,28 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
         return Directory.Exists(folder)
             ? [.. Directory.EnumerateFiles(folder, "*" + Extension).Order(StringComparer.Ordinal).Select(file => Read(teamSpaceId, file)).OfType<ReplicaTrafficCounts>()]
             : [];
+    }
+
+    public async ValueTask<IReadOnlyList<ReplicaTrafficCounts>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var folder = FolderOf(teamSpaceId);
+        StoreFiles.RefuseLinks(folder);
+        if (!Directory.Exists(folder))
+        {
+            return [];
+        }
+
+        List<ReplicaTrafficCounts> counts = [];
+        foreach (var file in Directory.EnumerateFiles(folder, "*" + Extension).Order(StringComparer.Ordinal))
+        {
+            if (await ReadAsync(teamSpaceId, file, cancellationToken) is { } read)
+            {
+                counts.Add(read);
+            }
+        }
+
+        return counts;
     }
 
     public IReadOnlySet<TeamSpaceId> TeamSpaces() =>
@@ -74,7 +103,26 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
         try
         {
             StoreFiles.RefuseLinks(file);
-            StoreFiles.Replace(file, JsonSerializer.SerializeToUtf8Bytes(stored, StoredReplicaCountsJson.Default.StoredReplicaCounts));
+            StoreFiles.Replace(file, Document(stored));
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    public async ValueTask SaveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(counts);
+        var (teamSpaceId, stored) = StoredReplicaCounts.Of(counts);
+        var file = FileOf(teamSpaceId, stored.Replica);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var gate = StoreFiles.InProcess(file);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            StoreFiles.RefuseLinks(file);
+            await StoreFiles.ReplaceAsync(file, Document(stored), cancellationToken);
         }
         finally
         {
@@ -101,6 +149,32 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
         }
     }
 
+    public async ValueTask RemoveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(counts);
+        var (teamSpaceId, stored) = StoredReplicaCounts.Of(counts);
+        var file = FileOf(teamSpaceId, stored.Replica);
+        var gate = StoreFiles.InProcess(file);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            StoreFiles.RefuseLinks(file);
+            File.Delete(file);
+            kept.TryRemove(file, out _);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    public ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
+    {
+        // Listing the folders has no asynchronous form in .NET: it reads the names only, never a document.
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult(TeamSpaces());
+    }
+
     private string FolderOf(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value, Folder);
 
     private string FileOf(TeamSpaceId teamSpaceId, string replica) => Path.Combine(FolderOf(teamSpaceId), replica + Extension);
@@ -115,20 +189,39 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
             return null;
         }
 
-        if (!kept.TryGetValue(file, out var known) || known.Fingerprint != fingerprint)
+        var known = Fresh(file, fingerprint) ?? Keep(file, new KeptCounts(fingerprint, Parsed(file)));
+        return Recalled(teamSpaceId, file, known.Counts);
+    }
+
+    /// <summary>The asynchronous form of <see cref="Read(TeamSpaceId, string)"/>: the same memory, the document read asynchronously.</summary>
+    private async Task<ReplicaTrafficCounts?> ReadAsync(TeamSpaceId teamSpaceId, string file, CancellationToken cancellationToken)
+    {
+        StoreFiles.RefuseLinks(file);
+        var fingerprint = DocumentFingerprint.Of(file);
+        if (fingerprint is null)
         {
-            known = new KeptCounts(fingerprint, Parsed(file));
-            kept[file] = known;
+            return null;
         }
 
+        var known = Fresh(file, fingerprint) ?? Keep(file, new KeptCounts(fingerprint, await ParsedAsync(file, cancellationToken)));
         return Recalled(teamSpaceId, file, known.Counts);
+    }
+
+    /// <summary>The counts kept for the file while its fingerprint is the one of the file now; none when it must be read again.</summary>
+    private KeptCounts? Fresh(string file, DocumentFingerprint fingerprint) =>
+        kept.TryGetValue(file, out var known) && known.Fingerprint == fingerprint ? known : null;
+
+    private KeptCounts Keep(string file, KeptCounts counts)
+    {
+        kept[file] = counts;
+        return counts;
     }
 
     private StoredReplicaCounts? Parsed(string file)
     {
         try
         {
-            return JsonSerializer.Deserialize(File.ReadAllBytes(file), StoredReplicaCountsJson.Default.StoredReplicaCounts);
+            return Decoded(File.ReadAllBytes(file));
         }
         catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
         {
@@ -137,6 +230,29 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
             return null;
         }
     }
+
+    /// <summary>The asynchronous form of <see cref="Parsed"/>: the same document, read asynchronously; a cancelled read is not a document it cannot read.</summary>
+    private async Task<StoredReplicaCounts?> ParsedAsync(string file, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Decoded(await File.ReadAllBytesAsync(file, cancellationToken));
+        }
+        catch (Exception unreadable) when (unreadable is not OperationCanceledException && !StoreFiles.IsFatal(unreadable))
+        {
+            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
+            skipped($"Ignored the unreadable traffic counts {file}: {unreadable.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>The counts the document holds, none when it holds none; the same for the synchronous and the asynchronous reads.</summary>
+    private static StoredReplicaCounts? Decoded(byte[] document) =>
+        JsonSerializer.Deserialize(document, StoredReplicaCountsJson.Default.StoredReplicaCounts);
+
+    /// <summary>The document written for the counts: the same bytes for the synchronous and the asynchronous writes.</summary>
+    private static byte[] Document(StoredReplicaCounts stored) =>
+        JsonSerializer.SerializeToUtf8Bytes(stored, StoredReplicaCountsJson.Default.StoredReplicaCounts);
 
     private ReplicaTrafficCounts? Recalled(TeamSpaceId teamSpaceId, string file, StoredReplicaCounts? stored)
     {

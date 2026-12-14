@@ -313,6 +313,8 @@ public sealed class GitHubRepositoriesSteps
     /// <summary>The APIExamples writer of these scenarios: the API's display name.</summary>
     private sealed class DisplayNameWriter : IApiExamplesWriterGateway
     {
+
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
         public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
     }
 

@@ -65,11 +65,15 @@ public sealed class ScenarioLinkSourcesTests
 
     private sealed class Reader(Scenario scenario) : IScenarioReaderGateway
     {
+
+        public ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken) => ValueTask.FromResult(Read(feature));
         public IReadOnlyList<Scenario> Read(FeatureDocument feature) => [scenario];
     }
 
     private sealed class PastryContract(RestContract contract) : IContractReaderGateway
     {
+
+        public ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken) => ValueTask.FromResult(Read(document));
         public RestContract Read(ContractDocument document) => contract;
     }
 }

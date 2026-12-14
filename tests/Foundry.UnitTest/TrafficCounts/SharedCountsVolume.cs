@@ -12,6 +12,34 @@ namespace Foundry.UnitTest.TrafficCounts;
 /// </summary>
 internal sealed class SharedCountsVolume : IReplicaTrafficCountsRepository, ISummedTrafficCountsGateway
 {
+
+    public ValueTask<ReplicaTrafficCounts?> FindAsync(TeamSpaceId teamSpaceId, ReplicaId replica, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Find(teamSpaceId, replica));
+
+    public ValueTask<IReadOnlyList<ReplicaTrafficCounts>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(AllIn(teamSpaceId));
+
+    public ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
+
+    public ValueTask SaveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken)
+    {
+        Save(counts);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask RemoveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken)
+    {
+        Remove(counts);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<SummedTrafficCounts?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Read(teamSpaceId));
+
+    public ValueTask WriteAsync(TeamSpaceId teamSpaceId, SummedTrafficCounts counts, CancellationToken cancellationToken)
+    {
+        Write(teamSpaceId, counts);
+        return ValueTask.CompletedTask;
+    }
     private readonly Dictionary<TeamSpaceId, Dictionary<ReplicaId, KeptReplica>> replicas = [];
     private readonly Dictionary<TeamSpaceId, SummedTrafficCounts> sums = [];
 

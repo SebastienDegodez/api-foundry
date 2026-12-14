@@ -63,4 +63,7 @@ public sealed class OpenApiContractReader : IContractReaderGateway
             new OperationSpecification(
                 schemas.Request(item.Parameters, operation.Value.Parameters, operation.Value.RequestBody),
                 schemas.Responses(operation.Value.Responses)));
+
+    /// <summary>The async twin of <see cref="Read"/>: the same contract, translated in memory.</summary>
+    public ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken) => ValueTask.FromResult(Read(document));
 }

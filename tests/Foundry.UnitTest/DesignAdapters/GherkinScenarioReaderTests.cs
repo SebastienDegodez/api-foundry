@@ -7,6 +7,19 @@ namespace Foundry.UnitTest.DesignAdapters;
 /// <summary>The Anti-Corruption Layer over Cucumber's Gherkin parser (story #18).</summary>
 public sealed class GherkinScenarioReaderTests
 {
+
+
+    [Fact]
+    public async Task The_async_reader_reads_the_scenarios_the_sync_reader_reads()
+    {
+        var feature = new FeatureDocument(FeaturePath, "Feature: Pastry\n  Scenario: Order a pastry\n    Given a pastry\n");
+
+        var read = await reader.ReadAsync(feature, TestContext.Current.CancellationToken);
+
+        Assert.Single(read);
+        Assert.Equal(reader.Read(feature).Count, read.Count);
+    }
+
     private const string FeaturePath = "features/pastry.feature";
     private readonly GherkinScenarioReader reader = new();
 

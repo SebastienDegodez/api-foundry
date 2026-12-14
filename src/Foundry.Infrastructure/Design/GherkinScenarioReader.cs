@@ -84,4 +84,7 @@ public sealed class GherkinScenarioReader : IScenarioReaderGateway
         internal Inherited Within(Ast.Rule rule) =>
             new([.. rule.Tags.Concat(Tags)], [.. Steps.Concat(Background(rule.Children))]);
     }
+
+    /// <summary>The async twin of <see cref="Read"/>: the same scenarios, parsed in memory.</summary>
+    public ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken) => ValueTask.FromResult(Read(feature));
 }

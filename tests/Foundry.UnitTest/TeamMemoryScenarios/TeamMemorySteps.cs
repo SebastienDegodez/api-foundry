@@ -262,6 +262,8 @@ public sealed class TeamMemorySteps
     /// <summary>The API's display name as the content of the examples file.</summary>
     private sealed class NameWriter : IApiExamplesWriterGateway
     {
+
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
         public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
     }
 }

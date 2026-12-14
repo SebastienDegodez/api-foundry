@@ -21,4 +21,19 @@ public interface IReplicaTrafficCountsRepository
     void Save(ReplicaTrafficCounts counts);
 
     void Remove(ReplicaTrafficCounts counts);
+
+    /// <summary>The async twin of <see cref="Find"/>: the same counts, read without blocking.</summary>
+    ValueTask<ReplicaTrafficCounts?> FindAsync(TeamSpaceId teamSpaceId, ReplicaId replica, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="AllIn"/>.</summary>
+    ValueTask<IReadOnlyList<ReplicaTrafficCounts>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="TeamSpaces"/>.</summary>
+    ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Save"/>: the same counts kept, without blocking.</summary>
+    ValueTask SaveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Remove"/>: the same counts removed, without blocking.</summary>
+    ValueTask RemoveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken);
 }

@@ -25,4 +25,19 @@ public sealed class TeamWorkflowInputs(
     public DisabledAlgorithms DisabledAlgorithms(TeamSpaceId teamSpaceId) => settings.DisabledAlgorithmsOf(teamSpaceId);
 
     public IReadOnlyList<ObservedExchange> Exchanges(TeamSpaceId teamSpaceId) => traffic.List(teamSpaceId);
+
+    /// <summary>The async twin of <see cref="StepPatterns"/>: the published query of Team context answers as it does.</summary>
+    public ValueTask<MappedScenarios> StepPatternsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(StepPatterns(teamSpaceId));
+
+    /// <summary>The async twin of <see cref="DeclaredLinks"/>: the published query of Team context answers as it does.</summary>
+    public ValueTask<TeamLinks> DeclaredLinksAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(DeclaredLinks(teamSpaceId));
+
+    /// <summary>The async twin of <see cref="DeclaredTransitions"/>: the published query of Team context answers as it does.</summary>
+    public ValueTask<TeamTransitions> DeclaredTransitionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(DeclaredTransitions(teamSpaceId));
+
+    /// <summary>The async twin of <see cref="DisabledAlgorithms"/>: the published query of Team context answers as it does.</summary>
+    public ValueTask<DisabledAlgorithms> DisabledAlgorithmsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(DisabledAlgorithms(teamSpaceId));
+
+    /// <summary>The async twin of <see cref="Exchanges"/>: the exchanges are read through the async published query of Traffic observation.</summary>
+    public ValueTask<IReadOnlyList<ObservedExchange>> ExchangesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => traffic.ListAsync(teamSpaceId, cancellationToken);
 }

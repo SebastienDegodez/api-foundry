@@ -51,21 +51,29 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
     /// </summary>
     internal async Task AppendAsync(TeamSpaceId teamSpaceId, byte[] line, CancellationToken token)
     {
-        await AppendWhenAsync(teamSpaceId, line, (_, _) => true, token);
+        await AppendWhenAsync(teamSpaceId, line, (_, _, _) => Task.FromResult(true), token);
     }
+
+    /// <summary>
+    /// The asynchronous form of <see cref="Append(TeamSpaceId, byte[], Func{IEnumerable{string}, bool})"/>: the lines are read
+    /// asynchronously from the start of the file, under the same locks as the append, and given to <paramref name="admits"/>
+    /// before the line is appended. Whether the line was appended.
+    /// </summary>
+    internal Task<bool> AppendAsync(TeamSpaceId teamSpaceId, byte[] line, Func<IEnumerable<string>, bool> admits, CancellationToken token) =>
+        AppendWhenAsync(teamSpaceId, line, async (stream, _, cancel) => admits(await LinesOfAsync(stream, cancel)), token);
 
     /// <summary>
     /// The asynchronous form of <see cref="Append(TeamSpaceId, byte[], long)"/>: the same bound, measured and the line appended
     /// under the same locks, both waited for asynchronously. Whether the line was appended.
     /// </summary>
     internal Task<bool> AppendAsync(TeamSpaceId teamSpaceId, byte[] line, long most, CancellationToken token) =>
-        AppendWhenAsync(teamSpaceId, line, (stream, endsALine) => stream.Length + (endsALine ? 0 : 1) + line.Length + 1 <= most, token);
+        AppendWhenAsync(teamSpaceId, line, (stream, endsALine, _) => Task.FromResult(stream.Length + (endsALine ? 0 : 1) + line.Length + 1 <= most), token);
 
     /// <summary>
     /// Appends the line when <paramref name="admits"/> accepts it, given the stream and whether the file ends a line (or is
     /// empty), then forces it to the disk. Whether the line was appended.
     /// </summary>
-    private async Task<bool> AppendWhenAsync(TeamSpaceId teamSpaceId, byte[] line, Func<FileStream, bool, bool> admits, CancellationToken token)
+    private async Task<bool> AppendWhenAsync(TeamSpaceId teamSpaceId, byte[] line, Func<FileStream, bool, CancellationToken, Task<bool>> admits, CancellationToken token)
     {
         var file = FileOf(teamSpaceId);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
@@ -75,7 +83,7 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
         {
             await using var stream = await StoreFiles.OpenAsync(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, token, patience);
             var endsALine = await EndsALineAsync(stream, token);
-            if (!admits(stream, endsALine))
+            if (!await admits(stream, endsALine, token))
             {
                 return false;
             }
@@ -315,6 +323,13 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
         {
             yield return line;
         }
+    }
+
+    /// <summary>The asynchronous form of <see cref="LinesOf"/>: the non-blank lines from the start of the stream, read asynchronously.</summary>
+    private static async Task<IEnumerable<string>> LinesOfAsync(FileStream stream, CancellationToken token)
+    {
+        stream.Seek(0, SeekOrigin.Begin);
+        return (await AllLinesFromAsync(stream, token)).Where(line => !string.IsNullOrWhiteSpace(line));
     }
 
     /// <summary>Every line of the stream from its start, blank ones included, read asynchronously, a byte that is not UTF-8 replaced.</summary>
