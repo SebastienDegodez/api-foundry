@@ -35,7 +35,7 @@ public sealed class PreviewScenarioWorkflowsUseCase(
         ContractLinksPatches.Of(
             contract,
             deduced,
-            deduced.Count == 0 ? null : await links.ProposeAsync(contract.Content, ContractLinksPatches.Proposable(deduced), cancellationToken));
+            deduced.Count == 0 ? ProposedContractLinks.Unasked(contract.Content) : await links.ProposeAsync(contract.Content, ContractLinksPatches.Proposable(deduced), cancellationToken));
 
     private static ScenarioWorkflowsPreview.WorkflowDeliveryView Delivery(ScenarioWorkflows.ScenarioWorkflowView workflow, CheckReport report) =>
         new(workflow.Scenario, workflow.WorkflowId, workflow.File, ContentDigest.Of(workflow.Document).Value, DeliveryVerdict.Of(report));

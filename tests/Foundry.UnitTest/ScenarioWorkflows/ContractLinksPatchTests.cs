@@ -22,6 +22,8 @@ public sealed class ContractLinksPatchTests
     private static readonly Workflows.DeducedLinkView Cart = new("POST /orders", "201", "GET /carts/{cartId}", "getCart", [new Workflows.LinkParameterView("cartId", "$response.body#/cart")], 2);
     private static readonly Workflows.DeducedLinkView Unnamed = new("POST /orders", "201", "GET /items/{itemId}", string.Empty, [new Workflows.LinkParameterView("itemId", "$response.body#/item")], 1);
 
+    private static readonly TeamSpaceId Team = new("payments-team");
+
     private readonly List<IReadOnlyList<IContractEdit>> asked = [];
 
     [Fact]
@@ -42,8 +44,8 @@ public sealed class ContractLinksPatchTests
             ["order-api-1.3.yaml", "1", "0", "2"],
             [preview.File, preview.AddedLines.ToString(System.Globalization.CultureInfo.InvariantCulture), preview.RemovedLines.ToString(System.Globalization.CultureInfo.InvariantCulture), preview.Diff.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
         Assert.Equal(ContentDigest.Of("openapi: 3.0.3\n# 1\n").Value, preview.Digest);
-        Assert.Equal("openapi: 3.0.3\n# 1\n", patch.AsPreviewed(Contract.Name, preview.Digest));
-        Assert.Throws<ContractLinksOutdatedException>(() => patch.AsPreviewed(Contract.Name, new string('0', 64)));
+        Assert.Equal("openapi: 3.0.3\n# 1\n", await patch.DownloadAsync(preview.Digest));
+        await Assert.ThrowsAsync<ContractLinksOutdatedException>(() => patch.DownloadAsync(new string('0', 64)));
     }
 
     [Fact]
@@ -58,8 +60,8 @@ public sealed class ContractLinksPatchTests
         Assert.Equal([Order], none.Preview.Refused);
         Assert.Equal(string.Empty, none.Preview.Digest);
         Assert.Empty(none.Preview.Diff);
-        Assert.Equal(Contract.Content, none.Revised);
-        var outdated = Assert.Throws<ContractLinksOutdatedException>(() => none.AsPreviewed(Contract.Name, string.Empty));
+        Assert.Equal(Contract.Content, new LinkCandidates([new LinkCandidate("getOrder", true)]).Revised(Contract.Content, "other"));
+        var outdated = await Assert.ThrowsAsync<ContractLinksOutdatedException>(() => none.DownloadAsync(string.Empty));
         Assert.Equal("order-api-1.3.yaml", outdated.Contract);
     }
 
@@ -70,8 +72,10 @@ public sealed class ContractLinksPatchTests
         var none = await PatchAsync(new Editor((content, edits) => new EditedContract(content + "# x\n", [.. edits])), [Order]);
 
         Assert.Equal([Order], none.Preview.Refused);
-        Assert.Equal(Contract.Content, none.Revised);
+        Assert.Equal(Contract.Content, new LinkCandidates([new LinkCandidate("getOrder", true)]).Revised(Contract.Content, Contract.Content + "# x\n"));
         Assert.Equal(0, none.Preview.AddedLines);
+        Assert.Equal(0, none.Preview.RemovedLines);
+        Assert.Empty(none.Preview.Diff);
     }
 
     [Fact]
@@ -88,17 +92,17 @@ public sealed class ContractLinksPatchTests
         Assert.Empty(none.Preview.Links);
         Assert.Empty(none.Preview.Refused);
         Assert.Empty(none.Preview.Diff);
-        Assert.Equal(Contract.Content, none.Revised);
+        await Assert.ThrowsAsync<ContractLinksOutdatedException>(() => none.DownloadAsync(string.Empty));
         Assert.Empty(asked);
     }
 
-    private static async Task<ContractLinksPatch> PatchAsync(IContractEditor editor, IReadOnlyList<Workflows.DeducedLinkView> deduced)
+    private static async Task<PatchedContract> PatchAsync(IContractEditor editor, IReadOnlyList<Workflows.DeducedLinkView> deduced)
     {
-        ValueList<Workflows.DeducedLinkView> links = [.. deduced];
-        var proposal = links.Count == 0
-            ? null
-            : await new GovernedContractLinks(new ContractLinkAnswers(editor)).ProposeAsync(Contract.Content, ContractLinksPatches.Proposable(links), TestContext.Current.CancellationToken);
-        return ContractLinksPatches.Of(Contract, links, proposal);
+        var composition = new DeducingComposition([.. deduced]);
+        var proposals = new GovernedContractLinks(new ContractLinkAnswers(editor));
+        var preview = await new PreviewScenarioWorkflowsUseCase(composition, new NoDeliveryChecks(), proposals)
+            .PreviewAsync(new PreviewScenarioWorkflowsQuery(Team, Contract, []), TestContext.Current.CancellationToken);
+        return new PatchedContract(preview.Links, new DownloadContractLinksUseCase(composition, proposals));
     }
 
     private IContractEditor AddsOneLine => new Editor((content, edits) =>
@@ -110,5 +114,23 @@ public sealed class ContractLinksPatchTests
     private sealed class Editor(Func<string, IReadOnlyList<IContractEdit>, EditedContract> edit) : IContractEditor
     {
         public EditedContract Edit(string content, IReadOnlyList<IContractEdit> edits) => edit(content, edits);
+    }
+
+    private sealed record PatchedContract(ContractLinksPreview Preview, DownloadContractLinksUseCase Download)
+    {
+        /// <summary>The contract the download gives for the digest previewed.</summary>
+        public async Task<string> DownloadAsync(string previewed) =>
+            (await Download.DownloadAsync(new DownloadContractLinksQuery(Team, Contract, [], previewed), TestContext.Current.CancellationToken)).Content;
+    }
+
+    private sealed class DeducingComposition(ValueList<Workflows.DeducedLinkView> deduced) : IScenarioWorkflowComposition
+    {
+        public ValueTask<Workflows> ScenarioAsync(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> features, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(new Workflows([], [], deduced));
+    }
+
+    private sealed class NoDeliveryChecks : IAsyncDeliveryChecks
+    {
+        public CheckReport Check(DeliveryCandidate candidate) => throw new NotSupportedException();
     }
 }

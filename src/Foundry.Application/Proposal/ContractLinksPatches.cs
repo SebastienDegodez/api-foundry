@@ -5,36 +5,40 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Proposal;
 
-/// <summary>The links added to a contract from the links deduced and what Contract governance proposed (E3.7).</summary>
+/// <summary>The view of the links added to a contract (E3.7): the decision is the domain's, <see cref="LinkCandidates"/>.</summary>
 internal static class ContractLinksPatches
 {
     /// <summary>The links of the deduced ones that can be written, as Contract governance is asked about them.</summary>
     internal static ValueList<ProposedContractLink> Proposable(ValueList<ScenarioWorkflows.DeducedLinkView> deduced) =>
-        deduced.Where(link => link.TargetId.Length != 0).Select(Proposed).ToValueList();
+        deduced.Where(link => !new LinkCandidate(link.TargetId, false).IsRefused()).Select(Proposed).ToValueList();
 
-    /// <summary>The links added to the contract; none when no link is deduced, and then the proposal is not asked for.</summary>
-    internal static ContractLinksPatch Of(ContractDocument contract, ValueList<ScenarioWorkflows.DeducedLinkView> deduced, ProposedContractLinks? proposal)
+    /// <summary>
+    /// The links added to the contract as the preview shows them; none when no link is deduced. The refusals and the text
+    /// kept are decided by <see cref="LinkCandidates"/>; this maps them to the views.
+    /// </summary>
+    internal static ContractLinksPatch Of(ContractDocument contract, ValueList<ScenarioWorkflows.DeducedLinkView> deduced, ProposedContractLinks proposal)
     {
-        if (deduced.Count == 0 || proposal is null)
+        if (deduced.Count == 0)
         {
             return new ContractLinksPatch(ContractLinksPreview.None(), contract.Content);
         }
 
-        bool Refused(ScenarioWorkflows.DeducedLinkView link) => link.TargetId.Length == 0 || proposal.Refused.Contains(Proposed(link));
-        var added = deduced.Where(link => !Refused(link)).ToList();
-        var revised = added.Count == 0 ? contract.Content : proposal.Revised;
+        var decision = new LinkCandidates(deduced.Select(link => new LinkCandidate(link.TargetId, proposal.Refused.Contains(Proposed(link)))).ToValueList());
+        var marked = deduced.Zip(decision.Refusals(), (link, refused) => (link, refused)).ToList();
+        var added = marked.Where(mark => !mark.refused).Select(mark => mark.link).ToValueList();
+        var revised = decision.Revised(contract.Content, proposal.Revised);
         var differences = new FileRevision(contract.Content, revised).Differences();
         return new ContractLinksPatch(
             new ContractLinksPreview(
                 contract.Name,
-                added.ToValueList(),
-                deduced.Where(Refused).ToValueList(),
+                added,
+                marked.Where(mark => mark.refused).Select(mark => mark.link).ToValueList(),
                 differences.Added(),
                 differences.Removed(),
-                added.Count == 0
+                decision.AddsNothing()
                     ? []
                     : differences.Stream().Select(line => new DeliveryPreviewViewModel.DiffLine(Enum.Parse<DeliveryPreviewViewModel.LineKind>(line.Change.ToString()), line.Text)).ToValueList(),
-                added.Count == 0 ? string.Empty : ContentDigest.Of(revised).Value),
+                decision.AddsNothing() ? string.Empty : ContentDigest.Of(revised).Value),
             revised);
     }
 

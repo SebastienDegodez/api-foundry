@@ -14,7 +14,7 @@ public sealed class DownloadContractLinksUseCase(IScenarioWorkflowComposition co
         var patch = ContractLinksPatches.Of(
             query.Contract,
             deduced,
-            deduced.Count == 0 ? null : await links.ProposeAsync(query.Contract.Content, ContractLinksPatches.Proposable(deduced), cancellationToken));
+            deduced.Count == 0 ? ProposedContractLinks.Unasked(query.Contract.Content) : await links.ProposeAsync(query.Contract.Content, ContractLinksPatches.Proposable(deduced), cancellationToken));
         return new ContractLinksFile(query.Contract.Name, patch.AsPreviewed(query.Contract.Name, query.Previewed));
     }
 }
