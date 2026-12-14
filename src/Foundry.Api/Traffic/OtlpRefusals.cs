@@ -20,7 +20,7 @@ internal sealed class ReadTimeoutException : Exception
     }
 }
 
-/// <summary>A request its sender closed or reset before it was read whole (vert.x's <c>HttpClosedException</c>, <c>StreamResetException</c>).</summary>
+/// <summary>A request its sender closed or reset before it was read whole.</summary>
 internal sealed class ReadClosedException : Exception
 {
     // Stryker disable once String : exception message, the connection is gone and nothing is answered
