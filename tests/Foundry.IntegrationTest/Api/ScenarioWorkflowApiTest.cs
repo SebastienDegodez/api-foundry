@@ -108,7 +108,7 @@ public sealed class ScenarioWorkflowApiTest(FoundryHost host) : IClassFixture<Fo
         var (status, refusal) = await Post("/contract", form);
 
         Assert.Equal((HttpStatusCode.Conflict, "ContractLinksOutdated"), (status, Proposals.Refusal(refusal)));
-        Assert.Contains("order-api-1.3.yaml", refusal.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Contains("order-api-1.3.yaml", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
     [Theory]

@@ -48,7 +48,7 @@ public sealed class ScenarioFileApiTest(FoundryHost host) : IClassFixture<Foundr
         var (status, refusal) = await Post(Check("claims-api-0.9.yaml", Bytes("claims-api-0.9.yaml")));
 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "ScenarioFileWithoutScenario"), (status, Proposals.Refusal(refusal)));
-        Assert.Equal("claims-api-0.9.yaml holds no Gherkin scenario Foundry can read", refusal.GetProperty("message").GetString());
+        Assert.Equal("claims-api-0.9.yaml holds no Gherkin scenario Foundry can read", refusal.GetProperty("detail").GetString());
     }
 
     [Fact]

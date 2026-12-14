@@ -45,7 +45,7 @@ public sealed class ContractApiTest(FoundryHost host) : IClassFixture<FoundryHos
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var refusal = await Body(response);
         Assert.Equal("ContractFileMissing", refusal.GetProperty("reason").GetString());
-        Assert.Equal("the request carries no contract file", refusal.GetProperty("message").GetString());
+        Assert.Equal("the request carries no contract file", refusal.GetProperty("detail").GetString());
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class ContractApiTest(FoundryHost host) : IClassFixture<FoundryHos
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         var refusal = await Body(response);
         Assert.Equal("MicrocksUnavailable", refusal.GetProperty("reason").GetString());
-        Assert.Equal("Microcks indisponible", refusal.GetProperty("message").GetString());
+        Assert.Equal("Microcks indisponible", refusal.GetProperty("detail").GetString());
     }
 
     [Fact]
