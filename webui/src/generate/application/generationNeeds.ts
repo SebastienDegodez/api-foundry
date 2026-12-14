@@ -29,18 +29,16 @@ export function needRows(label: Label) {
   }));
 }
 
-// What Foundry builds for each protocol (E1.11), named as Microcks types its services, in the order of E1.11: chip
-// colour, contract, from contract, from traffic, whether it chains the operations into a workflow. « yes » cells may
-// carry a detail.
+// What Foundry builds for each protocol the catalogue lists (E1.11, FR-101), named as Microcks types its services: chip
+// colour, contract, from contract, from traffic, whether it chains the operations into a workflow. Foundry reads
+// OpenAPI 3.x contracts only, so only REST says yes; the others say why not.
 type Capacity = [string, string?];
 type Protocol = { tone: string; contract: string; fromContract: Capacity; fromTraffic: Capacity; workflow: boolean };
 
 const PROTOCOLS: Record<string, Protocol> = {
   REST: { tone: 'rest', contract: 'OpenAPI 3.x', fromContract: ['yes'], fromTraffic: ['yes', 'restBodies'], workflow: true },
-  GRAPHQL: { tone: 'graphql', contract: 'graphqlSchema', fromContract: ['yes'], fromTraffic: ['yes', 'graphqlBodies'], workflow: false },
-  EVENT: { tone: 'event', contract: 'AsyncAPI 2 / 3', fromContract: ['yes', 'eventMessage'], fromTraffic: ['setAside'], workflow: false },
-  GRPC: { tone: 'grpc', contract: 'Protobuf', fromContract: ['yes'], fromTraffic: ['setAside'], workflow: false },
-  A2A: { tone: 'a2a', contract: 'Agent Card', fromContract: ['toDesign'], fromTraffic: ['toDesign'], workflow: false }
+  GRAPHQL: { tone: 'graphql', contract: 'graphqlSchema', fromContract: ['no', 'openApiOnly'], fromTraffic: ['no', 'openApiOnly'], workflow: false },
+  EVENT: { tone: 'event', contract: 'AsyncAPI 2 / 3', fromContract: ['no', 'openApiOnly'], fromTraffic: ['setAside'], workflow: false }
 };
 
 const ORDER = Object.keys(PROTOCOLS);
