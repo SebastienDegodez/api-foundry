@@ -9,11 +9,9 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public interface IPullRequestMergesGateway
 {
-
-    /// <summary>The async twin of <see cref="StatusOf"/>: the same status, read without blocking.</summary>
+    /// <summary>What the forge says of that pull request: its status, read without blocking.</summary>
     ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken);
 
-
-    /// <summary>The async twin of <see cref="Merge"/>: the same merge, asked without blocking.</summary>
+    /// <summary>Asks the forge to merge that pull request, expecting the head commit Foundry pushed, without blocking.</summary>
     ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken);
 }

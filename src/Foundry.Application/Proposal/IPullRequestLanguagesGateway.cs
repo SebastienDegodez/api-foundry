@@ -9,7 +9,6 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public interface IPullRequestLanguagesGateway
 {
-
-    /// <summary>The async twin of <see cref="Of"/>: the same language, read without blocking.</summary>
+    /// <summary>The language of the team space's pull requests, read without blocking.</summary>
     ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
@@ -35,8 +36,11 @@ public sealed class FollowOpenedPullRequestsUseCase(
         {
             if (Settled((await forge.StatusOfAsync(pullRequest, cancellationToken)).Readiness) is { } state)
             {
+                // The settlement is the one write of the round for that pull request: the stop token is checked before it,
+                // then the write finishes under a budget so that a shutdown cannot cut it half done.
+                using WriteBudget budget = WriteBudget.After(cancellationToken);
                 await deliveries.SettleAsync(teamSpace, new PullRequestSettled(new PullRequestAddress(pullRequest.Address().OriginalString),
-                    new PullRequestSettlement(state, clock.Now())), cancellationToken);
+                    new PullRequestSettlement(state, clock.Now())), budget.Token);
             }
         }
         catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException) && !(failed is OperationCanceledException && cancellationToken.IsCancellationRequested))

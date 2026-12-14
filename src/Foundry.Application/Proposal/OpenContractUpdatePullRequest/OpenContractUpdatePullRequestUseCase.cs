@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 
@@ -20,6 +21,9 @@ public sealed class OpenContractUpdatePullRequestUseCase
     private readonly IPullRequestForgeGateway forge;
     private readonly IAsyncDeliveryChecks checks;
     private readonly IContractChangeJournal journal;
+
+    /// <summary>The time the forge call and the journal entry may take once the stop token was last checked.</summary>
+    private static readonly TimeSpan ForgeWrites = TimeSpan.FromSeconds(30);
 
     public OpenContractUpdatePullRequestUseCase(
         IContractTrafficUpdates update,
@@ -56,8 +60,11 @@ public sealed class OpenContractUpdatePullRequestUseCase
         CorrectionPullRequests.Admitted(prepared, command.Previewed, reaches);
         var candidate = prepared.Candidate();
         var report = await checks.CheckAsync(candidate, cancellationToken);
-        var opened = await forge.OpenAsync(CorrectionPullRequests.Delivery(prepared, candidate, report), cancellationToken);
-        await ContractChangeTraces.TraceAsync(delivered => journal.RecordAsync(command.TeamSpaceId, delivered, cancellationToken), journal.NotKept,
+        // The forge call is the first write: it and the journal entry finish under a budget, so a stop cannot leave a pull
+        // request the forge opened and the journal knows nothing of.
+        using WriteBudget budget = WriteBudget.After(ForgeWrites, cancellationToken);
+        var opened = await forge.OpenAsync(CorrectionPullRequests.Delivery(prepared, candidate, report), budget.Token);
+        await ContractChangeTraces.TraceAsync(delivered => journal.RecordAsync(command.TeamSpaceId, delivered, budget.Token), journal.NotKept,
             journal.Now(), command.Author, new ChangedContract(ContractChange.Update, prepared.Path), opened);
         return opened;
     }
