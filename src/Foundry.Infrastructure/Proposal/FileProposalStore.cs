@@ -15,7 +15,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// <c>&lt;directory&gt;/&lt;team space&gt;/proposals/&lt;SHA-256 of its id&gt;.json</c>, with the time it was first saved.
 /// <para>
 /// Every <see cref="Find"/> reads the document and rebuilds a proposal of its own (never a shared live aggregate) and
-/// remembers the digest of what it read. A <see cref="Save"/>, under a lock of that proposal (a <see cref="Lock"/> in this
+/// remembers the digest of what it read. A <see cref="Save"/>, under a lock of that proposal (the gate of <see cref="StoreFiles.InProcess"/> in this
 /// process, an exclusive <see cref="FileShare.None"/> lock file for the other replicas), refuses with
 /// <see cref="ProposalChangedMeanwhileException"/> a proposal whose document changed or disappeared since it was loaded:
 /// two requests on one proposal serialise and the later one is told, never silently overwriting the first. A proposal
@@ -250,6 +250,7 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
             if (SubmittedAt(document) is { } submitted && submitted < oldestKept)
             {
                 File.Delete(document);
+                StoreFiles.Forget(document);
                 // The lock file stays, and is never removed while held: a replica waiting on the old file and one creating
                 // a new file of the same name would both think they hold the lock.
             }

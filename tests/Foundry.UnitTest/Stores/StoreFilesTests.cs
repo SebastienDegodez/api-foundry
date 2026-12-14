@@ -63,5 +63,16 @@ public sealed class StoreFilesTests : IDisposable
         Assert.Equal([In("audits.json")], Directory.GetFileSystemEntries(directory));
     }
 
+    [Fact]
+    public void ForgettingAFileReleasesItsGateAndTheNextAccessGetsANewOne()
+    {
+        var file = In("decisions.jsonl");
+        var gate = StoreFiles.InProcess(file);
+
+        StoreFiles.Forget(file);
+
+        Assert.NotSame(gate, StoreFiles.InProcess(file));
+    }
+
     private string In(string name) => Path.Combine(directory, name);
 }

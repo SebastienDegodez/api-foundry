@@ -380,10 +380,16 @@ public sealed class FileProposalStoreTests : IDisposable
         var refusal = await Assert.ThrowsAsync<IOException>(async () => await Store(lockPatience: TimeSpan.FromMilliseconds(200)).SaveAsync(other, token));
         Assert.Contains("another replica", refusal.Message, StringComparison.Ordinal);
 
+        var documentBeforeCancel = await File.ReadAllBytesAsync(Document(One), token);
         using var cancelled = new CancellationTokenSource();
         var waiting = Store(new LockWait(Monday), TimeSpan.FromSeconds(20)).SaveAsync(other, cancelled.Token).AsTask();
         await cancelled.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await waiting);
+        Assert.Equal(documentBeforeCancel, await File.ReadAllBytesAsync(Document(One), token));
+
+        heldAgain.Dispose();
+        await Store().SaveAsync(other, token);
+        Assert.Equal(0, (await Store().FindAsync(One, Payments, token))!.PendingCount());
     }
 
     [Fact]
