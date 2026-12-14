@@ -8,8 +8,9 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Infrastructure.Design;
 
 /// <summary>
-/// Test design's <see cref="IContractCoverageSources"/>: forwards each read to the port that serves it (the path patterns,
-/// the field divergence sources, the observation window and the servers). Translates, owns no rule.
+/// Test design's <see cref="IContractCoverageSources"/>: forwards each read to the port that serves it (the field divergence
+/// sources for the contracts, the flows, the exchanges and the decisions; the path patterns for the paths and the
+/// dictionaries; the observation window; the servers for the API keys). Translates, owns no rule.
 /// </summary>
 internal sealed class ContractCoverageSourceReader(
     IFieldDivergenceSources divergences,
@@ -17,13 +18,9 @@ internal sealed class ContractCoverageSourceReader(
     IObservationWindows windows,
     IContractServers servers) : IContractCoverageSources
 {
-    public TeamContracts Contracts(TeamSpaceId teamSpaceId) => patterns.Contracts(teamSpaceId);
+    public TeamContracts Contracts(TeamSpaceId teamSpaceId) => divergences.Contracts(teamSpaceId);
 
-    public RestContract Read(ContractDocument document) => patterns.Read(document);
-
-    public IReadOnlyList<ObservedPath> Paths(TeamSpaceId teamSpaceId) => patterns.Paths(teamSpaceId);
-
-    public IReadOnlyList<DictionaryValues> Dictionaries(TeamSpaceId teamSpaceId) => patterns.Dictionaries(teamSpaceId);
+    public RestContract Read(ContractDocument document) => divergences.Read(document);
 
     public IReadOnlyList<ImportedApi> ImportedApis() => divergences.ImportedApis();
 
@@ -32,6 +29,10 @@ internal sealed class ContractCoverageSourceReader(
     public IReadOnlyList<ObservedExchange> Exchanges(TeamSpaceId teamSpaceId) => divergences.Exchanges(teamSpaceId);
 
     public IReadOnlyList<PathPatternDecided> Decisions(TeamSpaceId teamSpaceId) => divergences.Decisions(teamSpaceId);
+
+    public IReadOnlyList<ObservedPath> Paths(TeamSpaceId teamSpaceId) => patterns.Paths(teamSpaceId);
+
+    public IReadOnlyList<DictionaryValues> Dictionaries(TeamSpaceId teamSpaceId) => patterns.Dictionaries(teamSpaceId);
 
     public ObservationWindow Window(TeamSpaceId teamSpaceId) => windows.Of(teamSpaceId);
 

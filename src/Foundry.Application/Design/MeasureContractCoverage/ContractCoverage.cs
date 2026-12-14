@@ -22,8 +22,8 @@ internal static class ContractCoverage
 {
     /// <summary>
     /// The contracts the team space measures, the window they cover and what was left out. The pattern of a path is read
-    /// through <paramref name="patterns"/>, which the use case builds from the same sources, lazily: computed the first time
-    /// a bound call needs it, once, a failure kept.
+    /// through <paramref name="patterns"/>: the caller passes a function computed at most once (a <c>Lazy</c>, its failure
+    /// kept), so the first bound call that matches no operation computes it and the others reuse the outcome.
     /// </summary>
     internal static MeasuredCoverage Measure(
         MeasureContractCoverageQuery query, IContractCoverageSources sources, Func<ObservedPath, DecidedPattern> patterns)

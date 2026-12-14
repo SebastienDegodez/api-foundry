@@ -116,7 +116,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             new CoverageServers());
         var update = new UpdateContractToTrafficUseCase(
-            new RetrieveContractDeparturesUseCase(divergences, doubles, journal, coverage, bound),
+            new RetrieveContractDeparturesUseCase(coverage, doubles, journal, bound),
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
             new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
                     new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),

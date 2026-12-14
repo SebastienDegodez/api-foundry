@@ -126,7 +126,7 @@ Context: Test design. Trigger: Contract governance, through `RetrieveContractDep
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveContractDepartures` | `TeamSpaceId`, `Api: ApiIdentity` |
 | Reads | Query | `IFieldDivergenceSources` (through `FieldDivergenceLists`), `ListDivergenceFollowUps` | the divergences of that API and their follow-up |
-| Reads | Query | `MeasureContractCoverage` | only in the `add-new` mode, and only with at least one divergence that departs: the operations of that API's bound flows the contract does not document, on a path pattern a person confirmed or corrected (never one only proposed) |
+| Reads | Read as data | `IContractCoverageSources` (`ContractCoverage`, the static measure behind `MeasureContractCoverage`, not that query) | only in the `add-new` mode, and only with at least one divergence that departs: the operations of that API's bound flows the contract does not document, on a path pattern a person confirmed or corrected (never one only proposed) |
 | Outcome | Read Model | `IContractDepartures` | `Source`, `Artifact`, `Update`, `Departures: list of (Operation, Part, Location, Field, Rule, Values: list of JSON text)`, `Additions: list of (Method, Pattern, Parameters, Response)` |
 
 Rules (E2.10, E2.13):

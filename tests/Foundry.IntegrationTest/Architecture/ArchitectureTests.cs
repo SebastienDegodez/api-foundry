@@ -203,6 +203,8 @@ public sealed class ArchitectureTests
             "Foundry.Application.Proposal.IDecisionJournalGateway",
             "Foundry.Application.Design.IDivergenceDecisionJournalGateway",
             "Foundry.Application.Design.IPathDecisionJournalGateway",
+            "Foundry.Application.Design.IPathPatternSources",
+            "Foundry.Application.Design.IFieldDivergenceSources",
             "Foundry.Application.Design.IContractCoverageSources"));
 
     // ----- The core draws and formats nothing itself -----

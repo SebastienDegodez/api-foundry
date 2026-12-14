@@ -15,7 +15,8 @@ public sealed class MeasureContractCoverageUseCase(IContractCoverageSources sour
     public ContractCoverageViewModel Handle(MeasureContractCoverageQuery query)
     {
         var patterns = new Lazy<Func<ObservedPath, DecidedPattern>>(
-            () => PathPatternCatalogs.Decided(sources, sources.Decisions, query.TeamSpaceId));
+            () => PathPatternCatalogs.Decided(
+                sources.Contracts, sources.Read, sources.Paths, sources.Dictionaries, sources.Decisions, query.TeamSpaceId));
         var measured = ContractCoverage.Measure(query, sources, path => patterns.Value(path));
         ValueList<ApiCoverage> apis = [.. measured.Apis.Select(View)];
         return new ContractCoverageViewModel(
