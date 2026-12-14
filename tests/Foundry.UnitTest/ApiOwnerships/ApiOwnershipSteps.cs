@@ -165,13 +165,18 @@ public sealed partial class ApiOwnershipSteps
     public void TheTeamHasNoProposal(string team) => Assert.Empty(proposals.AllIn(new TeamSpaceId(team)));
 
     [Then(@"payments-team et shipping-team ont chacune une proposition de Payment API 2.1")]
-    public void BothTeamsHaveAProposal() =>
-        Assert.Equal(
-            [Api("Payment API 2.1"), Api("Payment API 2.1")],
-            SharingTeams
-                .Select(team => new RetrieveProposalUseCase(proposals)
-                    .Handle(new RetrieveProposalQuery(new ProposalId(team + "-Payment API"), new TeamSpaceId(team))).Subject.Api)
-                .ToList());
+    public async Task BothTeamsHaveAProposal()
+    {
+        List<ApiIdentity> apis = [];
+        foreach (var team in SharingTeams)
+        {
+            var review = await new RetrieveProposalUseCase(proposals)
+                .HandleAsync(new RetrieveProposalQuery(new ProposalId(team + "-Payment API"), new TeamSpaceId(team)), TestContext.Current.CancellationToken);
+            apis.Add(review.Subject.Api);
+        }
+
+        Assert.Equal([Api("Payment API 2.1"), Api("Payment API 2.1")], apis);
+    }
 
     [When(@"{word} envoie le contrat d'Order API 1.3 en fichier")]
     public void ATeamSendsTheOrderContractAsAFile(string team) =>
@@ -192,10 +197,10 @@ public sealed partial class ApiOwnershipSteps
     }
 
     [Then(@"{word} a une proposition de Claims API 0.9")]
-    public void TheTeamHasAProposalOfClaims(string team) =>
+    public async Task TheTeamHasAProposalOfClaims(string team) =>
         Assert.Equal(
             Api("Claims API 0.9"),
-            new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(new ProposalId(team + "-file"), new TeamSpaceId(team))).Subject.Api);
+            (await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId(team + "-file"), new TeamSpaceId(team)), TestContext.Current.CancellationToken)).Subject.Api);
 
     [Given(@"{word} a audité ses contrats")]
     [When(@"{word} audite ses contrats")]

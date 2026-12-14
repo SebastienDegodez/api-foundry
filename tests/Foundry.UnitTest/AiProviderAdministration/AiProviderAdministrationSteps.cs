@@ -90,11 +90,11 @@ public sealed class AiProviderAdministrationSteps
     public void NadiaReadsTheProviders() => providers = new ListAiProvidersUseCase(engine).List();
 
     [When(@"^un membre de ([a-z-]+) génère les exemples de son espace$")]
-    public void AMemberGenerates(string space)
+    public async Task AMemberGenerates(string space)
     {
         teamSpace = new TeamSpaceId(space);
         generateExamples.Handle(new GenerateExamplesCommand(Proposal, teamSpace, AiContracts.Document(contract!)));
-        review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace));
+        review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace), TestContext.Current.CancellationToken);
     }
 
     [When(@"^un membre de ([a-z-]+) ouvre les moteurs$")]

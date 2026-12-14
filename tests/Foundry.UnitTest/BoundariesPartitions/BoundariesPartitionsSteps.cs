@@ -104,9 +104,9 @@ public sealed class BoundariesPartitionsSteps
     }
 
     [Then(@"^chacun cite « ([^»]+) »$")]
-    public void EachCitesTheAlgorithm(string algorithm)
+    public async Task EachCitesTheAlgorithm(string algorithm)
     {
-        var review = CurrentReview();
+        var review = await CurrentReview();
         Assert.False(review.Items.Count == 0, "la proposition contient des exemples");
         foreach (var item in review.Items)
         {
@@ -157,9 +157,9 @@ public sealed class BoundariesPartitionsSteps
     }
 
     [Then(@"^le rapport indique « ([^»]+) » comme non couvert par « ([^»]+) »$")]
-    public void TheReportShowsTheFieldUncovered(string fieldName, string algorithm)
+    public async Task TheReportShowsTheFieldUncovered(string fieldName, string algorithm)
     {
-        var review = CurrentReview();
+        var review = await CurrentReview();
         Assert.True(
             review.Uncovered.Any(gap =>
                 ShopContractMother.Operation == gap.Location.Operation
@@ -255,7 +255,7 @@ public sealed class BoundariesPartitionsSteps
         ];
     }
 
-    private ProposalReviewViewModel CurrentReview() => retrieveProposal.Handle(new RetrieveProposalQuery(Proposal, TeamSpace));
+    private async Task<ProposalReviewViewModel> CurrentReview() => await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Proposal, TeamSpace), TestContext.Current.CancellationToken);
 
     /// <summary>An algorithm that declares a reference and designs nothing.</summary>
     private sealed record Declaring(AlgorithmReference Reference) : IDesignAlgorithm

@@ -89,13 +89,13 @@ internal static class Proposals
     public static string Refusal(JsonElement body) => body.GetProperty("reason").GetString()!;
 
     /// <summary>Both items of a seeded proposal accepted by Nadia, as the review routes would.</summary>
-    public static void AcceptBoth(IServiceProvider services, string proposalId)
+    public static async Task AcceptBoth(IServiceProvider services, string proposalId)
     {
         var accept = services.GetRequiredService<AcceptItemUseCase>();
         foreach (var item in new[] { Nominal, Declared })
         {
-            accept.Handle(new AcceptItemCommand(new ProposalId(proposalId), new TeamSpaceId(TeamSpace),
-                new ReviewItemKey(new OperationKey(Operation), new ItemName(item)), new Reviewer("nadia")));
+            await accept.HandleAsync(new AcceptItemCommand(new ProposalId(proposalId), new TeamSpaceId(TeamSpace),
+                new ReviewItemKey(new OperationKey(Operation), new ItemName(item)), new Reviewer("nadia")), TestContext.Current.CancellationToken);
         }
     }
 

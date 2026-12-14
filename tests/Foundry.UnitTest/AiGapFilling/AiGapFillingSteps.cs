@@ -78,10 +78,10 @@ public sealed class AiGapFillingSteps
     public void TheAiProposesTheValueFor(string value, string field) => engine.Proposes(field, value);
 
     [When(@"Karim génère les exemples de son espace")]
-    public void KarimGenerates()
+    public async Task KarimGenerates()
     {
         generateExamples.Handle(new GenerateExamplesCommand(Proposal, teamSpace!, AiContracts.Document(contract!)));
-        review = retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace!));
+        review = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace!), TestContext.Current.CancellationToken);
     }
 
     [When(@"Karim prévisualise la livraison")]

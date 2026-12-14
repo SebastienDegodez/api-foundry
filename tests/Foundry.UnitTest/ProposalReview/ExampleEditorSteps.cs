@@ -74,12 +74,12 @@ public sealed class ExampleEditorSteps
     }
 
     [When(@"^Claire saisit « ([^»]+) » dans « ([^»]+) » de l'éditeur$")]
-    public void ClaireTypes(string value, string path) =>
-        findings = validate.Handle(new ValidateEditedValueQuery(Pastry, Payments, PriceAtMinimum, new ValueEdit(path, value)));
+    public async Task ClaireTypes(string value, string path) =>
+        findings = await validate.HandleAsync(new ValidateEditedValueQuery(Pastry, Payments, PriceAtMinimum, new ValueEdit(path, value)), TestContext.Current.CancellationToken);
 
     [When(@"^Claire vide « ([^»]+) » dans l'éditeur$")]
-    public void ClaireEmpties(string path) =>
-        findings = validate.Handle(new ValidateEditedValueQuery(Pastry, Payments, PriceAtMinimum, new ValueEdit(path, "")));
+    public async Task ClaireEmpties(string path) =>
+        findings = await validate.HandleAsync(new ValidateEditedValueQuery(Pastry, Payments, PriceAtMinimum, new ValueEdit(path, "")), TestContext.Current.CancellationToken);
 
     [Then(@"^l'éditeur dit la saisie conforme au contrat$")]
     public void TheEditorSaysItConforms()
@@ -93,9 +93,9 @@ public sealed class ExampleEditorSteps
     {
         await correctItem.HandleAsync(new CorrectItemCommand(Pastry, Payments, PriceAtMinimum, Claire, new Correction(path, value)),
             TestContext.Current.CancellationToken);
-        acceptItem.Handle(new AcceptItemCommand(Pastry, Payments, PriceAtMinimum, Claire));
+        await acceptItem.HandleAsync(new AcceptItemCommand(Pastry, Payments, PriceAtMinimum, Claire), TestContext.Current.CancellationToken);
 
-        var item = Item();
+        var item = await Item();
         Assert.Equal(Decision.Accepted, item.Decision);
         Assert.True(item.Values.Contains(new ValueProvenance(path, value, "reviewer")), "values: " + string.Join(", ", item.Values));
         // The correction teaches the team memory (E4.2).
@@ -126,17 +126,17 @@ public sealed class ExampleEditorSteps
                 TestContext.Current.CancellationToken));
         Assert.Equal(path, refused.Path);
         Assert.Equal(findings, refused.Findings);
-        Assert.Equal(Decision.Pending, Item().Decision);
-        Assert.DoesNotContain(Item().Values, traced => traced.Origin() == "reviewer");
-        Assert.Empty(listDecisions.Handle(ListDecisionsQuery.On(Payments, Pastry)).Entries);
+        Assert.Equal(Decision.Pending, (await Item()).Decision);
+        Assert.DoesNotContain((await Item()).Values, traced => traced.Origin() == "reviewer");
+        Assert.Empty((await listDecisions.HandleAsync(ListDecisionsQuery.On(Payments, Pastry), TestContext.Current.CancellationToken)).Entries);
         // A refused correction teaches nothing.
         Assert.Empty(memory.Memory(Payments).Entries);
         Assert.Equal(PriceAtMinimum.ItemName.Value, example);
         // The example keeps its value.
         Assert.DoesNotContain(LineExamples.Line(PriceAtMinimum, path, value),
-            retrieveProposal.Handle(new RetrieveProposalQuery(Pastry, Payments)).Files[0].Content, StringComparison.Ordinal);
+            (await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Pastry, Payments), TestContext.Current.CancellationToken)).Files[0].Content, StringComparison.Ordinal);
     }
 
-    private ProposalReviewViewModel.Item Item() =>
-        retrieveProposal.Handle(new RetrieveProposalQuery(Pastry, Payments)).Items.First(item => item.Key == PriceAtMinimum);
+    private async Task<ProposalReviewViewModel.Item> Item() =>
+        (await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Pastry, Payments), TestContext.Current.CancellationToken)).Items.First(item => item.Key == PriceAtMinimum);
 }

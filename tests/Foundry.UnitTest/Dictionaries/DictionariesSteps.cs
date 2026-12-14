@@ -70,7 +70,7 @@ public sealed class DictionariesSteps
     public void ApiPastryWhoseNameDeclaresNoExample() => Prepare(DictionaryContracts.PastryWithoutNameExample());
 
     [When(@"Claire génère")]
-    public void ClaireGenerates() => review = Generate("dictionaries-1");
+    public async Task ClaireGenerates() => review = await Generate("dictionaries-1");
 
     [Then(@"^« ([^»]+) » vaut (.+) ou ([^ ]+) dans l'exemple de « ([^»]+) »$")]
     public void TheFieldIsOneOfInTheExampleOf(string field, string some, string last, string operation)
@@ -89,13 +89,13 @@ public sealed class DictionariesSteps
     public void OrderApiWhosePostalCodeDeclaresNoExample() => Prepare(DictionaryContracts.Order());
 
     [Given(@"Claire a déjà généré une fois")]
-    public void ClaireHasGeneratedOnce() => previousReview = Generate("dictionaries-1");
+    public async Task ClaireHasGeneratedOnce() => previousReview = await Generate("dictionaries-1");
 
     [When(@"^l'équipe remplace (\S+) par (\S+) dans « ([^»]+) » et Claire relance la génération$")]
-    public void TheTeamReplacesTheValueAndClaireGeneratesAgain(string before, string after, string dictionary)
+    public async Task TheTeamReplacesTheValueAndClaireGeneratesAgain(string before, string after, string dictionary)
     {
         teamFolder.ReplaceDictionaryValue(ClaireTeam, dictionary, before, after);
-        review = Generate("dictionaries-2");
+        review = await Generate("dictionaries-2");
     }
 
     [Then(@"^« ([^»]+) » passe de (\S+) à (\S+) dans l'exemple de « ([^»]+) »$")]
@@ -140,10 +140,10 @@ public sealed class DictionariesSteps
         contractReader.Prepare(DictionaryContracts.Document(contract).Name, contract);
     }
 
-    private ProposalReviewViewModel Generate(string proposalId)
+    private async Task<ProposalReviewViewModel> Generate(string proposalId)
     {
         generateExamples.Handle(new GenerateExamplesCommand(proposalId, ClaireTeam, DictionaryContracts.Document(contract!)));
-        return retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(proposalId), ClaireTeam));
+        return await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposalId), ClaireTeam), TestContext.Current.CancellationToken);
     }
 
     private List<ProposalNote> UnusedDictionaries() => [.. review!.Notes.Where(note => UnusedDictionary == note.Reason)];

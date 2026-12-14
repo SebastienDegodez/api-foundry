@@ -11,14 +11,14 @@ namespace Foundry.Application.Proposal;
 public sealed class RejectItemUseCase(
     IProposalRepository proposals, IUnitOfWork unitOfWork, IDecisionJournalGateway journal, IDecisionClock clock)
 {
-    public void Handle(RejectItemCommand command)
+    public async Task HandleAsync(RejectItemCommand command, CancellationToken cancellationToken)
     {
         var verdict = Verdict.Rejected(command.Reason);
-        var proposal = proposals.Find(command.ProposalId, command.TeamSpaceId)
+        var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken)
             ?? throw new ProposalNotFoundException(command.ProposalId);
         var stamp = new DecisionStamp(command.Reviewer, clock.Now());
         ProposalItemDecided decided = proposal.Decide(command.Key, new Ruling(verdict, stamp));
-        journal.Record(command.TeamSpaceId, decided);
-        unitOfWork.Commit(proposal);
+        await journal.RecordAsync(command.TeamSpaceId, decided, cancellationToken);
+        await unitOfWork.CommitAsync(proposal, cancellationToken);
     }
 }

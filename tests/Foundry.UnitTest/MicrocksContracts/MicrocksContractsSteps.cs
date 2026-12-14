@@ -94,10 +94,10 @@ public sealed class MicrocksContractsSteps
     }
 
     [Then(@"la génération part du contrat d'Order API 1.3")]
-    public void TheGenerationStartsFromTheChosenContract()
+    public async Task TheGenerationStartsFromTheChosenContract()
     {
         generateExamples.Handle(new GenerateExamplesCommand(Proposal, PaymentsTeam, chosen!));
-        var review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(new ProposalId(Proposal), PaymentsTeam));
+        var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), PaymentsTeam), TestContext.Current.CancellationToken);
         Assert.Equal(OrderApi, review.Subject.Api);
         Assert.Equal(OrderOperations, review.Items.Select(item => item.Key.Operation).Distinct());
     }

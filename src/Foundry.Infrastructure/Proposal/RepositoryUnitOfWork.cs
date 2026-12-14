@@ -7,4 +7,7 @@ namespace Foundry.Infrastructure.Proposal;
 public sealed class RepositoryUnitOfWork(IProposalRepository proposals) : IUnitOfWork
 {
     public void Commit(Domain.Proposal.Proposal proposal) => proposals.Save(proposal);
+
+    public ValueTask CommitAsync(Domain.Proposal.Proposal proposal, CancellationToken cancellationToken) =>
+        proposals.SaveAsync(proposal, cancellationToken);
 }

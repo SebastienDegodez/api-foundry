@@ -106,12 +106,12 @@ public sealed class TeamSkillsSteps
 
     [Given(@"Karim a généré les exemples de l'Order API")]
     [When(@"^Karim (?:génère les exemples|relance la génération) de l'Order API$")]
-    public void KarimGenerates()
+    public async Task KarimGenerates()
     {
         generations++;
         var proposal = Proposal + generations.ToString(CultureInfo.InvariantCulture);
         generateExamples.Handle(new GenerateExamplesCommand(proposal, teamSpace!, OrderContracts.Document(contract!)));
-        review = retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(proposal), teamSpace!));
+        review = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposal), teamSpace!), TestContext.Current.CancellationToken);
     }
 
     [When(@"Karim consulte les skills de son espace")]

@@ -50,10 +50,10 @@ public sealed class DecisionJournalSteps
     public void ItIs(string time, string date) => clock.Set(Instant(date, time));
 
     [When(@"^Karim rejette l'exemple « ([^»]+) » avec le motif « ([^»]+) »$")]
-    public void KarimRejects(string example, string reason) => Reject(ProposalOf("API Pastry 2.0"), example, reason);
+    public async Task KarimRejects(string example, string reason) => await Reject(ProposalOf("API Pastry 2.0"), example, reason);
 
     [When("Claire consulte le journal")]
-    public void ClaireReadsTheJournal() => history = listDecisions.Handle(ListDecisionsQuery.Of(Payments));
+    public async Task ClaireReadsTheJournal() => history = await listDecisions.HandleAsync(ListDecisionsQuery.Of(Payments), TestContext.Current.CancellationToken);
 
     [Then(@"^le journal montre que (\w+) a rejeté l'exemple « ([^»]+) » de « ([^»]+) » à (\d{2}:\d{2}) le (\d{4}-\d{2}-\d{2})$")]
     public void TheJournalShowsTheRejection(string reviewer, string example, string proposal, string time, string date)
@@ -74,26 +74,26 @@ public sealed class DecisionJournalSteps
     public void AProposalOfPendingExamples(string proposal, int count) => Submit(proposal, Examples(count));
 
     [Given(@"^une autre proposition « ([^»]+) » dont Karim a rejeté l'exemple « ([^»]+) »$")]
-    public void AnotherProposalKarimRejectedAnExampleOf(string proposal, string example)
+    public async Task AnotherProposalKarimRejectedAnExampleOf(string proposal, string example)
     {
         Submit(proposal, [example]);
-        Reject(ProposalOf(proposal), example, "doublon");
+        await Reject(ProposalOf(proposal), example, "doublon");
     }
 
     [When(@"^Claire accepte les (\d+) exemples de « ([^»]+) »$")]
-    public void ClaireAcceptsTheExamples(int count, string proposal)
+    public async Task ClaireAcceptsTheExamples(int count, string proposal)
     {
         foreach (var example in Examples(count))
         {
-            acceptItem.Handle(new AcceptItemCommand(ProposalOf(proposal), Payments, Key(example), new Reviewer("Claire")));
+            await acceptItem.HandleAsync(new AcceptItemCommand(ProposalOf(proposal), Payments, Key(example), new Reviewer("Claire")), TestContext.Current.CancellationToken);
         }
     }
 
     [When(@"^Claire approuve la proposition « ([^»]+) »$")]
-    public void ClaireApproves(string proposal) => approveProposal.Handle(new ApproveProposalCommand(ProposalOf(proposal), Payments));
+    public async Task ClaireApproves(string proposal) => await approveProposal.HandleAsync(new ApproveProposalCommand(ProposalOf(proposal), Payments), TestContext.Current.CancellationToken);
 
     [When(@"^Claire filtre le journal sur la proposition « ([^»]+) »$")]
-    public void ClaireFiltersTheJournalOn(string proposal) => history = listDecisions.Handle(ListDecisionsQuery.On(Payments, ProposalOf(proposal)));
+    public async Task ClaireFiltersTheJournalOn(string proposal) => history = await listDecisions.HandleAsync(ListDecisionsQuery.On(Payments, ProposalOf(proposal)), TestContext.Current.CancellationToken);
 
     [Then(@"^le journal montre (\d+) acceptations de (\w+) à (\d{2}:\d{2}) le (\d{4}-\d{2}-\d{2})$")]
     public void TheJournalShowsAcceptations(int count, string reviewer, string time, string date)
@@ -118,12 +118,12 @@ public sealed class DecisionJournalSteps
 
     // S3_Le journal n'invente aucune entrée pour une proposition sans décision
     [Then(@"^aucune entrée n'apparaît pour la proposition « ([^»]+) »$")]
-    public void NoEntryForTheProposal(string proposal)
+    public async Task NoEntryForTheProposal(string proposal)
     {
         Assert.NotNull(history);
         Assert.Single(history.Entries);
         Assert.True(history.Entries.All(entry => entry.ProposalId != ProposalOf(proposal)));
-        Assert.Empty(listDecisions.Handle(ListDecisionsQuery.On(Payments, ProposalOf(proposal))).Entries);
+        Assert.Empty((await listDecisions.HandleAsync(ListDecisionsQuery.On(Payments, ProposalOf(proposal)), TestContext.Current.CancellationToken)).Entries);
     }
 
     // S4_Un exemple rejeté ne part pas dans l'archive livrée
@@ -131,8 +131,8 @@ public sealed class DecisionJournalSteps
     public void AProposalWithTwoPendingExamples(string proposal, string first, string second) => Submit(proposal, [first, second]);
 
     [When(@"^Claire accepte l'exemple « ([^»]+) » de « ([^»]+) »$")]
-    public void ClaireAcceptsTheExample(string example, string proposal) =>
-        acceptItem.Handle(new AcceptItemCommand(ProposalOf(proposal), Payments, Key(example), new Reviewer("Claire")));
+    public async Task ClaireAcceptsTheExample(string example, string proposal) =>
+        await acceptItem.HandleAsync(new AcceptItemCommand(ProposalOf(proposal), Payments, Key(example), new Reviewer("Claire")), TestContext.Current.CancellationToken);
 
     [Then(@"^l'archive livrée de « ([^»]+) » contient l'exemple « ([^»]+) » et pas l'exemple « ([^»]+) »$")]
     public void TheDeliveredArchiveHoldsOnly(string proposal, string kept, string rejected)
@@ -153,8 +153,8 @@ public sealed class DecisionJournalSteps
             [.. examples.Select(example => new ReviewItemDraft(Operation, example, "boundary-values"))]));
     }
 
-    private void Reject(ProposalId proposal, string example, string reason) =>
-        rejectItem.Handle(new RejectItemCommand(proposal, Payments, Key(example), new Reviewer("Karim"), new DecisionReason(reason)));
+    private async Task Reject(ProposalId proposal, string example, string reason) =>
+        await rejectItem.HandleAsync(new RejectItemCommand(proposal, Payments, Key(example), new Reviewer("Karim"), new DecisionReason(reason)), TestContext.Current.CancellationToken);
 
     private DecisionEntry OnlyEntry()
     {

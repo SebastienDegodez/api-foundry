@@ -18,24 +18,25 @@ internal static class OverviewEndpoints
 {
     public static RouteGroupBuilder MapProposalOverview(this RouteGroupBuilder api)
     {
-        api.MapGet("/proposals/open", (HttpContext context, CallerTeamSpace caller, SummarizeOpenProposalsUseCase summarize) =>
-            OpenProposalsSummary.Of(summarize.Handle(new SummarizeOpenProposalsQuery(caller.Of(context)))));
-        api.MapGet("/decisions", (string? proposal, HttpContext context, CallerTeamSpace caller, ListDecisionsUseCase decisions, ITeamAcceptanceRules rules) =>
+        api.MapGet("/proposals/open", async (HttpContext context, CallerTeamSpace caller, SummarizeOpenProposalsUseCase summarize, CancellationToken cancellation) =>
+            OpenProposalsSummary.Of(await summarize.HandleAsync(new SummarizeOpenProposalsQuery(caller.Of(context)), cancellation)));
+        api.MapGet("/decisions", async (string? proposal, HttpContext context, CallerTeamSpace caller, ListDecisionsUseCase decisions, ITeamAcceptanceRules rules,
+            CancellationToken cancellation) =>
         {
             var teamSpace = caller.Of(context);
             return DecisionHistoryView.Of(
-                decisions.Handle(new ListDecisionsQuery(teamSpace, string.IsNullOrWhiteSpace(proposal) ? null : new ProposalId(proposal))),
-                rules.Of(teamSpace));
+                await decisions.HandleAsync(new ListDecisionsQuery(teamSpace, string.IsNullOrWhiteSpace(proposal) ? null : new ProposalId(proposal)), cancellation),
+                await rules.OfAsync(teamSpace, cancellation));
         });
-        api.MapGet("/delivered-examples", (HttpContext context, CallerTeamSpace caller, ListDeliveredExamplesUseCase deliveredExamples) =>
-            DeliveredExamplesView.Of(deliveredExamples.Handle(new ListDeliveredExamplesQuery(caller.Of(context)))));
+        api.MapGet("/delivered-examples", async (HttpContext context, CallerTeamSpace caller, ListDeliveredExamplesUseCase deliveredExamples, CancellationToken cancellation) =>
+            DeliveredExamplesView.Of(await deliveredExamples.HandleAsync(new ListDeliveredExamplesQuery(caller.Of(context)), cancellation)));
         api.MapGet("/proposals/{id}/coverage", async (string id, HttpContext context, CallerTeamSpace caller, RetrieveSourceContractUseCase sourceContract,
             InspectContractUseCase inspect, ReportOperationCoverageUseCase operationCoverage, ReportScenarioTracesUseCase scenarioTraces,
             ReportTransitionCoverageUseCase transitionCoverage, CancellationToken cancellation) =>
         {
             var teamSpace = caller.Of(context);
             var proposal = new ProposalId(id);
-            var source = sourceContract.Handle(new RetrieveSourceContractQuery(proposal, teamSpace)) is { } contract
+            var source = await sourceContract.HandleAsync(new RetrieveSourceContractQuery(proposal, teamSpace), cancellation) is { } contract
                 ? new ContractDocument(contract.Path.Value, contract.Content.Value)
                 : null;
             var operations = source is null ? [] : (await inspect.HandleAsync(new InspectContractQuery(source), cancellation)).Operations;

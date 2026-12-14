@@ -23,23 +23,23 @@ public sealed class ListDeliveredExamplesTests
     private readonly InMemoryMicrocksReadings readings = new();
 
     [Fact]
-    public void TheMostRecentOpeningComesFirst()
+    public async Task TheMostRecentOpeningComesFirst()
     {
         Open("482", "2026-12-10T09:00:00Z");
         Open("497", "2026-12-15T09:00:00Z");
         Open("488", "2026-12-11T09:00:00Z");
 
-        var read = new ListDeliveredExamplesUseCase(journal, new InMemoryMicrocksReadings(), TimeSpan.FromDays(7), TimeProvider.System).Handle(new ListDeliveredExamplesQuery(Payments));
+        var read = await new ListDeliveredExamplesUseCase(journal, new InMemoryMicrocksReadings(), TimeSpan.FromDays(7), TimeProvider.System).HandleAsync(new ListDeliveredExamplesQuery(Payments), TestContext.Current.CancellationToken);
 
         Assert.Equal(["497", "488", "482"], read.Entries.Select(entry => entry.PullRequest.Number));
     }
 
     [Fact]
-    public void BeforeAnyReadingOfMicrocksNothingIsToldOfMicrocksAndNothingIsStale()
+    public async Task BeforeAnyReadingOfMicrocksNothingIsToldOfMicrocksAndNothingIsStale()
     {
         Open("482", "2026-12-10T09:00:00Z");
 
-        var read = ListAt(ReadAt.AddDays(30));
+        var read = await ListAt(ReadAt.AddDays(30));
 
         Assert.Null(read.MicrocksReadAt);
         Assert.False(read.Stale);
@@ -47,35 +47,35 @@ public sealed class ListDeliveredExamplesTests
     }
 
     [Fact]
-    public void AnEntryTheLastReadingDoesNotHoldYetTellsNothingOfMicrocks()
+    public async Task AnEntryTheLastReadingDoesNotHoldYetTellsNothingOfMicrocks()
     {
         readings.Write(Payments, new MicrocksReading(ReadAt, []));
         Open("497", "2027-01-07T09:00:00Z");
 
-        Assert.Null(Assert.Single(ListAt(ReadAt.AddHours(2)).Entries).Microcks);
+        Assert.Null(Assert.Single((await ListAt(ReadAt.AddHours(2))).Entries).Microcks);
     }
 
     [Fact]
-    public void AReadingAsOldAsTheThresholdIsNotStale()
+    public async Task AReadingAsOldAsTheThresholdIsNotStale()
     {
         readings.Write(Payments, new MicrocksReading(ReadAt, []));
 
-        var read = ListAt(ReadAt + Threshold);
+        var read = await ListAt(ReadAt + Threshold);
 
         Assert.Equal(ReadAt, read.MicrocksReadAt);
         Assert.False(read.Stale);
     }
 
     [Fact]
-    public void AReadingOlderThanTheThresholdIsStale()
+    public async Task AReadingOlderThanTheThresholdIsStale()
     {
         readings.Write(Payments, new MicrocksReading(ReadAt, []));
 
-        Assert.True(ListAt(ReadAt + Threshold + TimeSpan.FromTicks(1)).Stale);
+        Assert.True((await ListAt(ReadAt + Threshold + TimeSpan.FromTicks(1))).Stale);
     }
 
-    private DeliveredExamplesViewModel ListAt(DateTimeOffset now) =>
-        new ListDeliveredExamplesUseCase(journal, readings, Threshold, new FixedTime(now)).Handle(new ListDeliveredExamplesQuery(Payments));
+    private async Task<DeliveredExamplesViewModel> ListAt(DateTimeOffset now) =>
+        await new ListDeliveredExamplesUseCase(journal, readings, Threshold, new FixedTime(now)).HandleAsync(new ListDeliveredExamplesQuery(Payments), TestContext.Current.CancellationToken);
 
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {

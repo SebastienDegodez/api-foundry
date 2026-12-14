@@ -27,7 +27,7 @@ public sealed class OpenPullRequestTests
     private static readonly ReviewItemKey Example = new(new OperationKey("POST /claims"), new ItemName("claim 1"));
 
     [Fact]
-    public void APinnedPullRequestGoesToTheRuleOfAutomaticMergeWhoseFailureIsLoggedPrintable()
+    public async Task APinnedPullRequestGoesToTheRuleOfAutomaticMergeWhoseFailureIsLoggedPrintable()
     {
         InMemoryProposalRepository proposals = new();
         InMemoryDecisionJournal journal = new();
@@ -35,7 +35,7 @@ public sealed class OpenPullRequestTests
         new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\n")],
             [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]));
-        new AcceptItemUseCase(proposals, proposals, journal, clock).Handle(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")));
+        await new AcceptItemUseCase(proposals, proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
         List<ScheduleAutomaticMergeCommand> scheduled = [];
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
@@ -61,15 +61,15 @@ public sealed class OpenPullRequestTests
     /// forge, so the person still gets its address (E1.5); the failure is logged.
     /// </summary>
     [Fact]
-    public void AnOpeningTheJournalCannotKeepStillAnswersThePullRequest()
+    public async Task AnOpeningTheJournalCannotKeepStillAnswersThePullRequest()
     {
         InMemoryProposalRepository proposals = new();
         FixedDecisionClock clock = new();
         new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\n")],
             [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]));
-        new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), clock)
-            .Handle(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")));
+        await new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), clock)
+            .HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
         FullJournal full = new();
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
@@ -90,7 +90,7 @@ public sealed class OpenPullRequestTests
     /// failure is logged, the person gets its address.
     /// </summary>
     [Fact]
-    public void AnOpeningTheDeliveredExamplesJournalCannotKeepStillAnswersThePullRequest()
+    public async Task AnOpeningTheDeliveredExamplesJournalCannotKeepStillAnswersThePullRequest()
     {
         InMemoryProposalRepository proposals = new();
         InMemoryDecisionJournal journal = new();
@@ -98,7 +98,7 @@ public sealed class OpenPullRequestTests
         new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\n")],
             [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]));
-        new AcceptItemUseCase(proposals, proposals, journal, clock).Handle(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")));
+        await new AcceptItemUseCase(proposals, proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
@@ -116,7 +116,7 @@ public sealed class OpenPullRequestTests
     /// delivered APIExamples files give (FR-102, FR-104): what the catalogue shows as « relu par … le … » and as an error.
     /// </summary>
     [Fact]
-    public void TheOpeningKeepsTheInstantOfTheLastAcceptanceAndTheStatusOfTheResponseOfEachExample()
+    public async Task TheOpeningKeepsTheInstantOfTheLastAcceptanceAndTheStatusOfTheResponseOfEachExample()
     {
         InMemoryProposalRepository proposals = new();
         InMemoryDecisionJournal journal = new();
@@ -125,10 +125,10 @@ public sealed class OpenPullRequestTests
         new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\noperations:\n  POST /claims:\n    claim 1:\n      response:\n        status: 422\n")],
             [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "declared-error")]));
-        new AcceptItemUseCase(proposals, proposals, journal, clock).Handle(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Hugo")));
+        await new AcceptItemUseCase(proposals, proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Hugo")), TestContext.Current.CancellationToken);
         var acceptedAt = DateTimeOffset.Parse("2026-11-17T10:30:00Z", System.Globalization.CultureInfo.InvariantCulture);
         clock.Set(acceptedAt);
-        new AcceptItemUseCase(proposals, proposals, journal, clock).Handle(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")));
+        await new AcceptItemUseCase(proposals, proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),

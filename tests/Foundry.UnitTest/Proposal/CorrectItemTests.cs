@@ -49,7 +49,7 @@ public sealed class CorrectItemTests
             TestContext.Current.CancellationToken);
 
         Assert.Contains(new ValueProvenance("request.body.price", "0.10", "reviewer"),
-            new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(Pastry, Payments)).Items[0].Values);
+            (await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Pastry, Payments), TestContext.Current.CancellationToken)).Items[0].Values);
         Assert.Single(journal.Decisions(Payments));
         var entry = Assert.Single(log.Entries);
         Assert.Equal(LogLevel.Error, entry.Level);

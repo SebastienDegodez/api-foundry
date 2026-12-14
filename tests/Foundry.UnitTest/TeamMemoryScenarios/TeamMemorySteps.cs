@@ -134,10 +134,10 @@ public sealed class TeamMemorySteps
     public Task ClaireCorrectsAgain(string field, string value) => Correct(field, value);
 
     [When(@"^Claire génère les exemples de l'API Customers$")]
-    public void ClaireGeneratesTheExamplesOfApiCustomers()
+    public async Task ClaireGeneratesTheExamplesOfApiCustomers()
     {
         generateExamples.Handle(new GenerateExamplesCommand("memory-1", ClaireTeam, CustomerContracts.Document(CustomerContracts.Customers())));
-        review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(new ProposalId("memory-1"), ClaireTeam));
+        review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId("memory-1"), ClaireTeam), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^la valeur « ([^»]+) » de « ([^»]+) » est proposée à la promotion avec (\d+) confirmations$")]

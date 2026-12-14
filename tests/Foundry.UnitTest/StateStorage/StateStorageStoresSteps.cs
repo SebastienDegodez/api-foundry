@@ -100,15 +100,15 @@ public sealed partial class StateStorageSteps
     }
 
     [When(@"^on lit (les changements de contrat|les exemples livrés|les décisions de chemins|les audits) de ([a-z-]+) en mode « (file) » puis en mode « (sqlite) »$")]
-    public void TheStoresAreReadInBothModes(string state, string teamSpace, string fileMode, string sqliteMode)
+    public async Task TheStoresAreReadInBothModes(string state, string teamSpace, string fileMode, string sqliteMode)
     {
         var sqlite = settings;
         settings = SettingsOf(fileMode, database: null);
-        var fileReading = ReadingOf(state, StartStores(), new TeamSpaceId(teamSpace));
+        var fileReading = await ReadingOf(state, StartStores(), new TeamSpaceId(teamSpace));
         settings = sqlite;
         Assert.Equal(sqliteMode, settings[StateStorageSetting]);
-        readings = [fileReading, ReadingOf(state, StartStores(), new TeamSpaceId(teamSpace))];
-        nothing = ReadingOf(state, StartStores(), Untouched);
+        readings = [fileReading, await ReadingOf(state, StartStores(), new TeamSpaceId(teamSpace))];
+        nothing = await ReadingOf(state, StartStores(), Untouched);
     }
 
     /// <summary>The stores of a start in the file mode, then of a start in the sqlite mode on a new database.</summary>
@@ -133,11 +133,11 @@ public sealed partial class StateStorageSteps
     }
 
     /// <summary>What the team space reads of that state, through its list use case.</summary>
-    private string ReadingOf(string state, Stores stores, TeamSpaceId teamSpace) => state switch
+    private async Task<string> ReadingOf(string state, Stores stores, TeamSpaceId teamSpace) => state switch
     {
-        "les changements de contrat" => Json(new ListContractChangesUseCase(stores.ContractChanges).Handle(new ListContractChangesQuery(teamSpace))),
-        "les exemples livrés" => Json(new ListDeliveredExamplesUseCase(stores.DeliveredExamples, stores.MicrocksReadings, TimeSpan.FromHours(1), clock)
-            .Handle(new ListDeliveredExamplesQuery(teamSpace))),
+        "les changements de contrat" => Json(await new ListContractChangesUseCase(stores.ContractChanges).HandleAsync(new ListContractChangesQuery(teamSpace), TestContext.Current.CancellationToken)),
+        "les exemples livrés" => Json(await new ListDeliveredExamplesUseCase(stores.DeliveredExamples, stores.MicrocksReadings, TimeSpan.FromHours(1), clock)
+            .HandleAsync(new ListDeliveredExamplesQuery(teamSpace), TestContext.Current.CancellationToken)),
         "les décisions de chemins" => PathDecisionsReading(PathPatternsOver(stores.PathDecisions).List(teamSpace)),
         _ => AuditsReading(stores.Audits, teamSpace),
     };

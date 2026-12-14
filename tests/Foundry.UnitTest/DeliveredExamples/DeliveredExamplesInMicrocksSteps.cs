@@ -89,10 +89,10 @@ public sealed class DeliveredExamplesInMicrocksSteps
     }
 
     [When(@"^Inès ouvre les exemples livrés de son espace d'équipe le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
-    public void InesOpensTheDeliveredExamples(string date, string hour)
+    public async Task InesOpensTheDeliveredExamples(string date, string hour)
     {
         time.Set(At(date, hour));
-        shown = new ListDeliveredExamplesUseCase(journal, readings, staleAfter, time).Handle(new ListDeliveredExamplesQuery(Team));
+        shown = await new ListDeliveredExamplesUseCase(journal, readings, staleAfter, time).HandleAsync(new ListDeliveredExamplesQuery(Team), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^« ([^»]+) » porte « (.+) »$")]

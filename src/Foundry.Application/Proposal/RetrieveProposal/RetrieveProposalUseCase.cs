@@ -37,11 +37,11 @@ public sealed class RetrieveProposalUseCase
         return new RetrieveProposalUseCase(proposals, rules);
     }
 
-    public ProposalReviewViewModel Handle(RetrieveProposalQuery query)
+    public async Task<ProposalReviewViewModel> HandleAsync(RetrieveProposalQuery query, CancellationToken cancellationToken)
     {
-        var proposal = proposals.Find(query.ProposalId, query.TeamSpaceId)
+        var proposal = await proposals.FindAsync(query.ProposalId, query.TeamSpaceId, cancellationToken)
             ?? throw new ProposalNotFoundException(query.ProposalId);
-        ProposalReviewBuilder review = new(rules.Of(query.TeamSpaceId));
+        ProposalReviewBuilder review = new(await rules.OfAsync(query.TeamSpaceId, cancellationToken));
         proposal.DescribeTo(review);
         return review.Build();
     }

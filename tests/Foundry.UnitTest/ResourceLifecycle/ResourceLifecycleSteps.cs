@@ -140,9 +140,9 @@ public sealed partial class ResourceLifecycleSteps
     }
 
     [Then(@"^chaque exemple produit cite « ([^»]+) »$")]
-    public void EachExampleCites(string algorithm)
+    public async Task EachExampleCites(string algorithm)
     {
-        var review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(Proposal, PaymentsTeam));
+        var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, PaymentsTeam), TestContext.Current.CancellationToken);
         Assert.Equal(written!.Stream().Count(), review.Items.Count);
         foreach (var item in review.Items)
         {

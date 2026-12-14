@@ -36,8 +36,8 @@ internal static class ContractChangeEndpoints
 {
     public static RouteGroupBuilder MapContractChanges(this RouteGroupBuilder api)
     {
-        api.MapGet("/contract-changes", (HttpContext context, CallerTeamSpace caller, ListContractChangesUseCase list) =>
-            ContractChangesView.Of(list.Handle(new ListContractChangesQuery(caller.Of(context)))));
+        api.MapGet("/contract-changes", async (HttpContext context, CallerTeamSpace caller, ListContractChangesUseCase list, CancellationToken cancellation) =>
+            ContractChangesView.Of(await list.HandleAsync(new ListContractChangesQuery(caller.Of(context)), cancellation)));
         return api;
     }
 }

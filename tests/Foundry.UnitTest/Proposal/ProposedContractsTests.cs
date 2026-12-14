@@ -49,12 +49,12 @@ public sealed class ProposedContractsTests
     [InlineData("accept", "reject")]
     [InlineData("reject", "accept")]
     [InlineData("reject", "reject")]
-    public void ADecidedContractRefusesAnyOtherDecisionAndJournalsNothingMore(string first, string second)
+    public async Task ADecidedContractRefusesAnyOtherDecisionAndJournalsNothingMore(string first, string second)
     {
         var id = ProposeTheHealthCheckContract();
-        Act(first, Payments, id);
+        await Act(first, Payments, id);
 
-        Assert.Throws<ProposedContractAlreadyDecidedException>(() => Act(second, Payments, id));
+        await Assert.ThrowsAsync<ProposedContractAlreadyDecidedException>(() => Act(second, Payments, id));
 
         Assert.Single(journal.Decisions(Payments));
     }
@@ -63,23 +63,23 @@ public sealed class ProposedContractsTests
     [InlineData("retrieve")]
     [InlineData("accept")]
     [InlineData("reject")]
-    public void AnotherTeamSpacesContractIsAnAbsentOne(string action)
+    public async Task AnotherTeamSpacesContractIsAnAbsentOne(string action)
     {
         var id = ProposeTheHealthCheckContract();
 
-        var refused = Assert.Throws<ProposedContractNotFoundException>(() => Act(action, Claims, id));
+        var refused = await Assert.ThrowsAsync<ProposedContractNotFoundException>(() => Act(action, Claims, id));
 
         Assert.Equal(new ProposedContractId(id), refused.Id);
         Assert.Empty(journal.Decisions(Claims));
-        Assert.Equal(Decision.Pending, Retrieve(Payments, id).State);
+        Assert.Equal(Decision.Pending, (await Retrieve(Payments, id)).State);
     }
 
     [Fact]
-    public void TheSameDocumentPreviewedAgainProposesNothingNewAndChangedTrafficProposesANewContract()
+    public async Task TheSameDocumentPreviewedAgainProposesNothingNewAndChangedTrafficProposesANewContract()
     {
         clock.Set(At("2026-12-09T10:00:00Z"));
         var first = ProposeTheHealthCheckContract();
-        Accept(Payments, first);
+        await Accept(Payments, first);
         clock.Set(At("2026-12-10T10:00:00Z"));
 
         var again = Preview().Proposal;
@@ -88,13 +88,13 @@ public sealed class ProposedContractsTests
         var changed = Preview().Proposal!;
 
         Assert.Equal(first, again);
-        var listed = List();
+        var listed = await List();
         Assert.Equal([(changed, Decision.Pending, At("2026-12-10T10:00:00Z")), (first, Decision.Accepted, At("2026-12-09T10:00:00Z"))],
             listed.Select(contract => (contract.Id, contract.State, contract.ProposedAt)));
     }
 
     [Fact]
-    public void ADocumentWithoutOperationOrThatTheChecksBlockIsNotProposed()
+    public async Task ADocumentWithoutOperationOrThatTheChecksBlockIsNotProposed()
     {
         Receive(Call.Get(Health, "{\"status\":\"UP\"}"));
         var unconfirmed = Preview();
@@ -103,17 +103,17 @@ public sealed class ProposedContractsTests
         var blocked = Preview();
 
         Assert.Equal((true, null, null, false), (unconfirmed.Contract.Empty, unconfirmed.Proposal, blocked.Proposal, blocked.Checks.Deliverable));
-        Assert.Empty(List());
+        Assert.Empty(await List());
     }
 
     [Fact]
-    public void AProposedContractDescribesEachFieldByItsPlacePathPresenceAndTypesOnly()
+    public async Task AProposedContractDescribesEachFieldByItsPlacePathPresenceAndTypesOnly()
     {
         Receive(Call.Post(Settlements, "{\"iban\":\"FR7630006000011234567890189\",\"merchantName\":\"Boulangerie Martin\"}", "{\"status\":\"received\"}"));
         Receive(Call.Post(Settlements, "{\"iban\":\"FR7630006000011234567890189\"}", "{\"status\":\"received\"}"));
         Confirm(Settlements);
 
-        var read = Retrieve(Payments, Preview().Proposal!);
+        var read = await Retrieve(Payments, Preview().Proposal!);
 
         var operation = Assert.Single(read.Operations);
         Assert.Equal(("POST", Settlements, 2), (operation.Method, operation.Path, operation.Calls));
@@ -142,32 +142,32 @@ public sealed class ProposedContractsTests
         new PreviewTrafficContractUseCase(design.Consolidate, checks, proposedContracts, clock).Preview(new PreviewTrafficContractQuery(Payments, Flow));
 
     /// <summary>Retrieves, accepts or rejects the contract of that id in that team space.</summary>
-    private void Act(string action, TeamSpaceId teamSpace, string id)
+    private async Task Act(string action, TeamSpaceId teamSpace, string id)
     {
         switch (action)
         {
             case "accept":
-                Accept(teamSpace, id);
+                await Accept(teamSpace, id);
                 break;
             case "reject":
-                new RejectProposedContractUseCase(proposedContracts, journal, clock)
-                    .Handle(new RejectProposedContractCommand(teamSpace, new ProposedContractId(id), Ines, DecisionReason.None()));
+                await new RejectProposedContractUseCase(proposedContracts, journal, clock)
+                    .HandleAsync(new RejectProposedContractCommand(teamSpace, new ProposedContractId(id), Ines, DecisionReason.None()), TestContext.Current.CancellationToken);
                 break;
             default:
-                Retrieve(teamSpace, id);
+                await Retrieve(teamSpace, id);
                 break;
         }
     }
 
-    private void Accept(TeamSpaceId teamSpace, string id) =>
-        new AcceptProposedContractUseCase(proposedContracts, journal, clock)
-            .Handle(new AcceptProposedContractCommand(teamSpace, new ProposedContractId(id), Ines));
+    private async Task Accept(TeamSpaceId teamSpace, string id) =>
+        await new AcceptProposedContractUseCase(proposedContracts, journal, clock)
+            .HandleAsync(new AcceptProposedContractCommand(teamSpace, new ProposedContractId(id), Ines), TestContext.Current.CancellationToken);
 
-    private ProposedContractViewModel Retrieve(TeamSpaceId teamSpace, string id) =>
-        new RetrieveProposedContractUseCase(proposedContracts).Handle(new RetrieveProposedContractQuery(teamSpace, id));
+    private async Task<ProposedContractViewModel> Retrieve(TeamSpaceId teamSpace, string id) =>
+        await new RetrieveProposedContractUseCase(proposedContracts).HandleAsync(new RetrieveProposedContractQuery(teamSpace, id), TestContext.Current.CancellationToken);
 
-    private ValueList<ProposedContractSummary> List() =>
-        new ListProposedContractsUseCase(proposedContracts).Handle(new ListProposedContractsQuery(Payments)).Contracts;
+    private async Task<ValueList<ProposedContractSummary>> List() =>
+        (await new ListProposedContractsUseCase(proposedContracts).HandleAsync(new ListProposedContractsQuery(Payments), TestContext.Current.CancellationToken)).Contracts;
 
     private static DateTimeOffset At(string instant) => DateTimeOffset.Parse(instant, CultureInfo.InvariantCulture);
 }

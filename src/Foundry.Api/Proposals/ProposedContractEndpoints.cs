@@ -17,24 +17,24 @@ internal static class ProposedContractEndpoints
     public static RouteGroupBuilder MapProposedContracts(this RouteGroupBuilder api)
     {
         var contracts = api.MapGroup("/proposed-contracts");
-        contracts.MapGet("", (HttpContext context, CallerTeamSpace caller, ListProposedContractsUseCase proposedContracts) =>
-            ProposedContractListView.Of(proposedContracts.Handle(new ListProposedContractsQuery(caller.Of(context)))));
-        contracts.MapGet("/{id}", (string id, HttpContext context, CallerTeamSpace caller, RetrieveProposedContractUseCase retrieve) =>
-            ProposedContractView.Of(retrieve.Handle(new RetrieveProposedContractQuery(caller.Of(context), id))));
-        contracts.MapPost("/{id}/accept", (string id, HttpContext context, CallerTeamSpace caller, AcceptProposedContractUseCase accept,
-            RetrieveProposedContractUseCase retrieve) =>
+        contracts.MapGet("", async (HttpContext context, CallerTeamSpace caller, ListProposedContractsUseCase proposedContracts, CancellationToken cancellation) =>
+            ProposedContractListView.Of(await proposedContracts.HandleAsync(new ListProposedContractsQuery(caller.Of(context)), cancellation)));
+        contracts.MapGet("/{id}", async (string id, HttpContext context, CallerTeamSpace caller, RetrieveProposedContractUseCase retrieve, CancellationToken cancellation) =>
+            ProposedContractView.Of(await retrieve.HandleAsync(new RetrieveProposedContractQuery(caller.Of(context), id), cancellation)));
+        contracts.MapPost("/{id}/accept", async (string id, HttpContext context, CallerTeamSpace caller, AcceptProposedContractUseCase accept,
+            RetrieveProposedContractUseCase retrieve, CancellationToken cancellation) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            accept.Handle(new AcceptProposedContractCommand(asking.TeamSpace, new ProposedContractId(id), asking.Reviewer));
-            return ProposedContractView.Of(retrieve.Handle(new RetrieveProposedContractQuery(asking.TeamSpace, id)));
+            await accept.HandleAsync(new AcceptProposedContractCommand(asking.TeamSpace, new ProposedContractId(id), asking.Reviewer), cancellation);
+            return ProposedContractView.Of(await retrieve.HandleAsync(new RetrieveProposedContractQuery(asking.TeamSpace, id), cancellation));
         });
-        contracts.MapPost("/{id}/reject", (string id, ProposedContractRejection? rejection, HttpContext context, CallerTeamSpace caller,
-            RejectProposedContractUseCase reject, RetrieveProposedContractUseCase retrieve) =>
+        contracts.MapPost("/{id}/reject", async (string id, ProposedContractRejection? rejection, HttpContext context, CallerTeamSpace caller,
+            RejectProposedContractUseCase reject, RetrieveProposedContractUseCase retrieve, CancellationToken cancellation) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            reject.Handle(new RejectProposedContractCommand(asking.TeamSpace, new ProposedContractId(id), asking.Reviewer,
-                new DecisionReason(rejection?.Reason?.Trim() ?? string.Empty)));
-            return ProposedContractView.Of(retrieve.Handle(new RetrieveProposedContractQuery(asking.TeamSpace, id)));
+            await reject.HandleAsync(new RejectProposedContractCommand(asking.TeamSpace, new ProposedContractId(id), asking.Reviewer,
+                new DecisionReason(rejection?.Reason?.Trim() ?? string.Empty)), cancellation);
+            return ProposedContractView.Of(await retrieve.HandleAsync(new RetrieveProposedContractQuery(asking.TeamSpace, id), cancellation));
         });
         return api;
     }

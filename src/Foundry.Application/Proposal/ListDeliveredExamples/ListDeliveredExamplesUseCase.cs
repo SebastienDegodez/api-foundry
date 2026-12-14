@@ -16,10 +16,10 @@ public sealed class ListDeliveredExamplesUseCase(
     TimeSpan staleAfter,
     TimeProvider clock)
 {
-    public DeliveredExamplesViewModel Handle(ListDeliveredExamplesQuery query)
+    public async Task<DeliveredExamplesViewModel> HandleAsync(ListDeliveredExamplesQuery query, CancellationToken cancellationToken)
     {
-        var reading = readings.Read(query.TeamSpaceId);
-        return new(journal.Journal(query.TeamSpaceId).Entries().Select(delivery => Entry(delivery, reading)).ToValueList(),
+        var reading = await readings.ReadAsync(query.TeamSpaceId, cancellationToken);
+        return new((await journal.JournalAsync(query.TeamSpaceId, cancellationToken)).Entries().Select(delivery => Entry(delivery, reading)).ToValueList(),
             reading?.ReadAt, reading?.IsStaleAt(clock.GetUtcNow(), staleAfter) ?? false);
     }
 

@@ -31,20 +31,35 @@ public sealed class SubmitProposalUseCase
         this.log = log;
     }
 
+    /// <summary>
+    /// The synchronous entry of the generation use cases of Design, which are not asynchronous yet (YDe4b): it saves with
+    /// <see cref="IUnitOfWork.Commit"/>. <see cref="HandleAsync"/> is the one of every other caller.
+    /// </summary>
     public void Handle(SubmitProposalCommand command)
+    {
+        unitOfWork.Commit(Submitted(command));
+        AcceptAutomatically(new AcceptAutomaticallyCommand(new ProposalId(command.ProposalId), command.TeamSpaceId));
+    }
+
+    public async Task HandleAsync(SubmitProposalCommand command, CancellationToken cancellationToken)
+    {
+        await unitOfWork.CommitAsync(Submitted(command), cancellationToken);
+        AcceptAutomatically(new AcceptAutomaticallyCommand(new ProposalId(command.ProposalId), command.TeamSpaceId));
+    }
+
+    private static Foundry.Domain.Proposal.Proposal Submitted(SubmitProposalCommand command)
     {
         ProposedContent content = new(
             new ProposalSubject(ApiIdentity.Of(command.ApiName, command.ApiVersion), new FileStem(command.FileStem)),
             new ProposedFiles(command.Files.Select(file => new ProposedFile(file.Path, file.Content))),
             new CoverageReport(command.Uncovered.Select(Gap).ToValueList()));
-        unitOfWork.Commit(Foundry.Domain.Proposal.Proposal.Submit(
+        return Foundry.Domain.Proposal.Proposal.Submit(
             new ProposalId(command.ProposalId),
             command.TeamSpaceId,
             new ProposedDelivery(content, command.Contract is null ? null : new SourceContract(command.Contract.Path, command.Contract.Content)),
             [.. command.Items.Select(Pending)],
             [.. command.Notices.Select(notice => new Notice(notice.Operation, notice.Reason))],
-            [.. command.Notes.Select(note => new ProposalNote(note.Reason, note.Parameters))]));
-        AcceptAutomatically(new AcceptAutomaticallyCommand(new ProposalId(command.ProposalId), command.TeamSpaceId));
+            [.. command.Notes.Select(note => new ProposalNote(note.Reason, note.Parameters))]);
     }
 
     /// <summary>

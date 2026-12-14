@@ -31,7 +31,7 @@ internal static class ArazzoExamplesEndpoints
             var arazzo = await ArazzoUpload.DocumentAsync(form.Files.GetFile("arazzo"), context.RequestAborted);
             generate.Generate(new GenerateArazzoExamplesCommand(id, asking.TeamSpace, contract, arazzo));
             var examples = read.Handle(new ReadArazzoExamplesQuery(asking.TeamSpace, contract, arazzo));
-            var submitted = Submitted(retrieve, id, asking);
+            var submitted = await Submitted(retrieve, id, asking, context.RequestAborted);
             return submitted is null
                 ? Results.Ok(new ArazzoExamplesView(examples with { Submitted = false }, null))
                 : Results.Created("/api/proposals/" + id.Value, new ArazzoExamplesView(examples with { Submitted = true }, submitted));
@@ -43,11 +43,11 @@ internal static class ArazzoExamplesEndpoints
     /// The proposal the command submitted, none when it submitted none: the command answers nothing, so the proposal it
     /// would have written is looked up under the identifier it was given.
     /// </summary>
-    private static ProposalView? Submitted(RetrieveProposalUseCase retrieve, ProposalId id, ProposalCaller asking)
+    private static async Task<ProposalView?> Submitted(RetrieveProposalUseCase retrieve, ProposalId id, ProposalCaller asking, CancellationToken cancellationToken)
     {
         try
         {
-            return ProposalEndpoints.Review(retrieve, id, asking);
+            return await ProposalEndpoints.Review(retrieve, id, asking, cancellationToken);
         }
         catch (ProposalNotFoundException)
         {

@@ -24,9 +24,9 @@ public sealed class PipelineQueriesTests
     private readonly InMemoryProposalRepository proposals = new();
 
     [Fact]
-    public void TheCoverageListsTheTechniquesOfTheItemsThatWouldLeaveForEachOperationGiven()
+    public async Task TheCoverageListsTheTechniquesOfTheItemsThatWouldLeaveForEachOperationGiven()
     {
-        SubmitAndReject();
+        await SubmitAndReject();
 
         var report = new ReportOperationCoverageUseCase(proposals)
             .Handle(new ReportOperationCoverageQuery(Pipeline, Payments, new ValueList<OperationKey>(new[] { Cancel, List, Create, Delete })));
@@ -45,9 +45,9 @@ public sealed class PipelineQueriesTests
         Assert.Equal(1, report.CoveredBy(new TechniqueCode("boundary-values")));
     }
 
-    private void SubmitAndReject()
+    private async Task SubmitAndReject()
     {
-        new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Pipeline.Value, Payments, "Order API", "1.0", "order-api-1.0",
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Pipeline.Value, Payments, "Order API", "1.0", "order-api-1.0",
             [new SubmittedFile("examples/order-api-1.0.examples.yaml", string.Empty)],
             [
                 new ReviewItemDraft(List, "nominal", "nominal"),
@@ -55,9 +55,9 @@ public sealed class PipelineQueriesTests
                 new ReviewItemDraft(List, "nominal-required-only", "nominal"),
                 new ReviewItemDraft(Create, "constraint-negative-quantity", "constraint-negative"),
                 new ReviewItemDraft(Delete, Rejected.ItemName.Value, "declared-error"),
-            ]));
-        new RejectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock())
-            .Handle(new RejectItemCommand(Pipeline, Payments, Rejected, new Reviewer("Karim"), new DecisionReason("doublon")));
+            ]), TestContext.Current.CancellationToken);
+        await new RejectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock())
+            .HandleAsync(new RejectItemCommand(Pipeline, Payments, Rejected, new Reviewer("Karim"), new DecisionReason("doublon")), TestContext.Current.CancellationToken);
     }
 
     private static ValueList<TechniqueCode> Techniques(params string[] codes) => new(codes.Select(code => new TechniqueCode(code)));

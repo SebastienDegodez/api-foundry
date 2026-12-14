@@ -106,11 +106,11 @@ public sealed class AutomaticMergeSteps
     public void ItAlsoProposes(string example, int count, string origin) => proposed[example] = Values(count, origin);
 
     [Given(@"^Karim accepte lui-même « ([^»]+) »$")]
-    public void KarimAcceptsHimself(string example)
+    public async Task KarimAcceptsHimself(string example)
     {
         Submit();
-        new AcceptItemUseCase(proposals, proposals, journal, clock)
-            .Handle(new AcceptItemCommand(Proposal, team!, Key(example), new Reviewer("Karim")));
+        await new AcceptItemUseCase(proposals, proposals, journal, clock)
+            .HandleAsync(new AcceptItemCommand(Proposal, team!, Key(example), new Reviewer("Karim")), TestContext.Current.CancellationToken);
     }
 
     // Reqnroll binds only the groups that matched: each step with an optional part is bound twice, without it and with
