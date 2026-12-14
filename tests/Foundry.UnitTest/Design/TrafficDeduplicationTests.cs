@@ -210,7 +210,7 @@ public sealed class TrafficDeduplicationTests
                         ["quantity"] = Scalar("integer", EnumeratedValues.None(), NumericRange.None()),
                     })),
                 new ResponseSpecifications([ContentResponse.Of("201", null)])));
-        return new RestContract(ApiIdentity.Of("API Pastry", "2.0"), new ContractPaths(new ContractOperations([read, create]), new UnresolvedReferences()));
+        return new RestContract(ApiIdentity.Of("API Pastry", "2.0"), new ContractPaths(new ContractOperations([read, create])));
     }
 
     private static NumericBound Bound(string value) => new(decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture), false);

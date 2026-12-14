@@ -124,7 +124,7 @@ public sealed class OpenAiKeyFileTests : IDisposable
         {
             if (Interlocked.Increment(ref reads) == 1)
             {
-                return "sk-test"; // the start
+                return "sk-test"; // the first call
             }
 
             hung.Wait(HangBound);
@@ -138,7 +138,7 @@ public sealed class OpenAiKeyFileTests : IDisposable
         Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
         hung.Set();
 
-        // The start's read, and at most one for the three calls (a busy pool may not have begun it yet).
+        // The first call's read, and at most one for the two calls after it (a busy pool may not have begun it yet).
         Assert.InRange(Volatile.Read(ref reads), 1, 2);
     }
 

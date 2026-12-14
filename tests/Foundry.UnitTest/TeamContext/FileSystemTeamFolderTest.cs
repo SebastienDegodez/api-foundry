@@ -26,17 +26,17 @@ public sealed class FileSystemTeamFolderTest : IDisposable
             + "    response: [response_body]\n  retentionDays: 3\n");
         Write(Claims, "config.yaml", "traffic:\n  retentionDays: soon\n");
 
-        var payments = Folder().SettingsOf(Payments);
+        var payments = await Folder().SettingsOfAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.Equal(["http.request.body.content", "request_body"], payments.Bodies.Request.Names);
         Assert.Equal(["http.response.body.content", "response_body"], payments.Bodies.Response.Names);
         Assert.Equal(3, payments.Retention.Days);
-        Assert.Equal(TrafficSettings.Standard(), Folder().SettingsOf(Claims));
-        Assert.Equal(TrafficSettings.Standard(), Folder().SettingsOf(new TeamSpaceId("unknown-team")));
+        Assert.Equal(TrafficSettings.Standard(), await Folder().SettingsOfAsync(Claims, TestContext.Current.CancellationToken));
+        Assert.Equal(TrafficSettings.Standard(), await Folder().SettingsOfAsync(new TeamSpaceId("unknown-team"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public async Task The_async_reads_give_the_settings_and_the_reception_of_the_sync_ones_and_the_standard_ones_without_a_file()
+    public async Task The_reads_give_the_settings_and_the_reception_and_the_standard_ones_without_a_file()
     {
         Write(Payments, "config.yaml", "traffic:\n  enabled: false\n  retentionDays: 3\n");
         var cancellation = TestContext.Current.CancellationToken;
@@ -53,8 +53,8 @@ public sealed class FileSystemTeamFolderTest : IDisposable
         Write(Payments, "config.yaml", "traffic:\n  retentionDays: 0\n");
         Write(Claims, "config.yaml", "traffic:\n  retentionDays: 1\n");
 
-        Assert.Equal(7, Folder().SettingsOf(Payments).Retention.Days);
-        Assert.Equal(1, Folder().SettingsOf(Claims).Retention.Days);
+        Assert.Equal(7, (await Folder().SettingsOfAsync(Payments, TestContext.Current.CancellationToken)).Retention.Days);
+        Assert.Equal(1, (await Folder().SettingsOfAsync(Claims, TestContext.Current.CancellationToken)).Retention.Days);
     }
 
     [Fact]
@@ -63,8 +63,8 @@ public sealed class FileSystemTeamFolderTest : IDisposable
         Write(Payments, "config.yaml", "traffic:\n  retentionDays: 45\n");
         Write(Claims, "config.yaml", "traffic:\n  retentionDays: 30\n");
 
-        Assert.Equal(7, Folder().SettingsOf(Payments).Retention.Days);
-        Assert.Equal(30, Folder().SettingsOf(Claims).Retention.Days);
+        Assert.Equal(7, (await Folder().SettingsOfAsync(Payments, TestContext.Current.CancellationToken)).Retention.Days);
+        Assert.Equal(30, (await Folder().SettingsOfAsync(Claims, TestContext.Current.CancellationToken)).Retention.Days);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public sealed class FileSystemTeamFolderTest : IDisposable
         File.CreateSymbolicLink(link, Path.Combine(directory, "claims-team", ".foundry", "config.yaml"));
 
         Assert.Equal(ReceptionSwitch.On, await Folder().ReceptionOfAsync(Payments, TestContext.Current.CancellationToken));
-        Assert.Equal(TrafficSettings.Standard(), Folder().SettingsOf(Payments));
+        Assert.Equal(TrafficSettings.Standard(), await Folder().SettingsOfAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Equal(ReceptionSwitch.Off, await Folder().ReceptionOfAsync(Claims, TestContext.Current.CancellationToken));
     }
 
@@ -146,7 +146,7 @@ public sealed class FileSystemTeamFolderTest : IDisposable
         File.CreateSymbolicLink(Path.Combine(directory, "claims-team", ".foundry", "dangling.yaml"), "missing.yaml");
 
         Assert.Equal(ReceptionSwitch.On, await Folder().ReceptionOfAsync(Payments, TestContext.Current.CancellationToken));
-        Assert.Equal(TrafficSettings.Standard(), Folder().SettingsOf(Claims));
+        Assert.Equal(TrafficSettings.Standard(), await Folder().SettingsOfAsync(Claims, TestContext.Current.CancellationToken));
         Assert.Null(TeamFiles.RegularFile(Path.Combine(directory, "claims-team", ".foundry", "dangling.yaml")));
     }
 
@@ -160,7 +160,7 @@ public sealed class FileSystemTeamFolderTest : IDisposable
         File.WriteAllBytes(file, content);
 
         await Assert.ThrowsAsync<IOException>(async () => await Folder().ReceptionOfAsync(Payments, TestContext.Current.CancellationToken));
-        Assert.Throws<IOException>(() => Folder().SettingsOf(Payments));
+        await Assert.ThrowsAsync<IOException>(async () => await Folder().SettingsOfAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -697,12 +697,7 @@ public sealed class FileSystemTeamFolderTest : IDisposable
             ("ReadDictionary", "dictionary") => async () => await folder.ReadDictionaryAsync(null!, "FR;France\n", TestContext.Current.CancellationToken),
             ("ReadDictionary", _) => async () => await folder.ReadDictionaryAsync(countries, null!, TestContext.Current.CancellationToken),
             ("ReadConfiguration", _) => async () => await folder.ReadConfigurationAsync(null!, TestContext.Current.CancellationToken),
-            ("SettingsOf", _) => () =>
-            {
-                _ = folder.SettingsOf(null!);
-                return Task.CompletedTask;
-            }
-            ,
+            ("SettingsOf", _) => async () => await folder.SettingsOfAsync(null!, TestContext.Current.CancellationToken),
             ("ReceptionOf", _) => async () => await folder.ReceptionOfAsync(null!, TestContext.Current.CancellationToken),
             ("Repositories", _) => async () => await folder.RepositoriesAsync(null!, TestContext.Current.CancellationToken),
             ("HandlingOf", _) => async () => await folder.HandlingOfAsync(null!, TestContext.Current.CancellationToken),

@@ -9,9 +9,6 @@ namespace Foundry.Application.Shared.TeamContext;
 /// </summary>
 public interface ITeamTrafficSettingsGateway
 {
-    /// <summary>The settings, read in place; the synchronous Traffic members of the observed traffic still call it.</summary>
-    TrafficSettings SettingsOf(TeamSpaceId teamSpaceId);
-
     /// <summary>The settings, read without blocking.</summary>
     ValueTask<TrafficSettings> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 

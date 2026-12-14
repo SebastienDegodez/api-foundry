@@ -134,7 +134,7 @@ public abstract class StoresContractTests : IDisposable
         await stores.PathDecisions.RecordAsync(Claims, Decided(new PathConfirmation(Pattern("/claims/{claimId}")), "Inès", Noon), TestContext.Current.CancellationToken);
         await stores.PathDecisions.RecordAsync(Payments, corrected, TestContext.Current.CancellationToken);
 
-        var read = Start().PathDecisions.Decisions(Payments);
+        var read = await Start().PathDecisions.DecisionsAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.Equal([(confirmed.Stamp, "/payments/{paymentId}"), (corrected.Stamp, "/refunds/{id} /refunds/{refundId}")],
             read.Select(decided => (decided.Stamp, Text(decided.Decision))));

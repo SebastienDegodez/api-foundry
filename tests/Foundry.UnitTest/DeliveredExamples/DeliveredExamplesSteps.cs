@@ -327,7 +327,7 @@ public sealed class DeliveredExamplesSteps
 
         public void Set(TeamSpaceId teamSpace, int retentionDays) => days[teamSpace] = retentionDays;
 
-        public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => days.TryGetValue(teamSpaceId, out var kept)
+        private TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => days.TryGetValue(teamSpaceId, out var kept)
             ? new TrafficSettings(BodyAttributes.Standard(), RetentionPeriod.OfDays(kept))
             : TrafficSettings.Standard();
     }

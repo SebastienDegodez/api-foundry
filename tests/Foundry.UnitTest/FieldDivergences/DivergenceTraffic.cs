@@ -96,7 +96,7 @@ internal sealed class DivergenceTraffic : TimeProvider, IExchangeLog, ITeamTraff
 
     public IReadOnlySet<TeamSpaceId> TeamSpaces() => log.Keys.ToHashSet();
 
-    public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => TrafficSettings.Standard();
+    private static TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => TrafficSettings.Standard();
 
     public override DateTimeOffset GetUtcNow() => Now;
 

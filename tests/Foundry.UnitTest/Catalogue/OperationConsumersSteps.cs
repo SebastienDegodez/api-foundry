@@ -250,11 +250,11 @@ public sealed partial class OperationConsumersSteps
     /// numbers only (NFR-02). The persisted document itself is proved by the tests of its file and SQLite adapters.
     /// </summary>
     [Then(@"^ni (\S+), ni (\S+), ni « ([^»]+) » n'apparaissent dans ce que le portail envoie à Inès, ni dans les comptes gardés$")]
-    public void NoValueNorPrivateContextIsShownOrKept(string amount, string iban, string dictionary)
+    public async Task NoValueNorPrivateContextIsShownOrKept(string amount, string iban, string dictionary)
     {
         Assert.Equal([amount, iban, dictionary], [.. carried, .. privateTexts]);
         // The counts as the team space reads them, and as Test design gives them to the catalogue.
-        var published = new OperationTrafficOfDesign(foundry.Volume).CountSince(At("2026-12-01", "08:00"));
+        var published = await new OperationTrafficOfDesign(foundry.Volume).CountSinceAsync(At("2026-12-01", "08:00"), TestContext.Current.CancellationToken);
         Assert.NotEmpty(published);
         var kept = new List<string> { JsonSerializer.Serialize(foundry.Read(Team())), JsonSerializer.Serialize(published) };
         var sent = Texts(JsonSerializer.SerializeToNode(Page()));

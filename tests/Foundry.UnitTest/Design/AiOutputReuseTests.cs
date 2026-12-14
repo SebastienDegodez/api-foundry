@@ -48,8 +48,7 @@ public sealed class AiOutputReuseTests
             ApiIdentity.Of("Claims API", "0.9"),
             new ContractPaths(
                 new ContractOperations(
-                    [new ContractOperation(new OperationKey("GET /claims"), new OperationSpecification(new RequestSpecification(ParameterSpecifications.None(), null), new ResponseSpecifications([ContentResponse.Of("204", null)])))]),
-                new UnresolvedReferences()));
+                    [new ContractOperation(new OperationKey("GET /claims"), new OperationSpecification(new RequestSpecification(ParameterSpecifications.None(), null), new ResponseSpecifications([ContentResponse.Of("204", null)])))])));
 
         await Generate(noGap, store, new Journal(true));
 

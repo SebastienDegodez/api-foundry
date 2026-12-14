@@ -144,52 +144,6 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
         }
     }
 
-    /// <summary>The lines of this team space's journal that are not blank, in the order they were appended; none without a file.</summary>
-    internal IReadOnlyList<string> Lines(TeamSpaceId teamSpaceId) => Read<IReadOnlyList<string>>(teamSpaceId, lines => [.. lines]);
-
-    /// <summary>
-    /// What <paramref name="read"/> takes from the lines of this team space's journal that are not blank, in the order they
-    /// were appended, under a shared lock: it reads them as they stream, only within the call, and may stop before the end;
-    /// no line without a file.
-    /// </summary>
-    internal T Read<T>(TeamSpaceId teamSpaceId, Func<IEnumerable<string>, T> read) => Read(teamSpaceId, LinesOf, read);
-
-    private T Read<T>(TeamSpaceId teamSpaceId, Func<FileStream, IEnumerable<string>> lines, Func<IEnumerable<string>, T> read)
-    {
-        var file = FileOf(teamSpaceId);
-        var gate = StoreFiles.InProcess(file);
-        gate.Wait();
-        try
-        {
-            if (!File.Exists(file) && !Directory.Exists(file))
-            {
-                return read([]);
-            }
-
-            FileStream stream;
-            try
-            {
-                stream = StoreFiles.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read, patience);
-            }
-            catch (FileNotFoundException)
-            {
-                return read([]);
-            }
-
-            using (stream)
-            {
-                return read(lines(stream));
-            }
-        }
-        finally
-        {
-            gate.Release();
-        }
-    }
-
-    /// <summary>The lines of the file that are not blank, from its start, a byte that is not UTF-8 replaced.</summary>
-    private static IEnumerable<string> LinesOf(FileStream stream) => AllLinesFrom(stream, 0).Where(line => !string.IsNullOrWhiteSpace(line));
-
     /// <summary>The lines of the last <paramref name="most"/> bytes, the torn one left out.</summary>
     private static async Task<List<string>> LastLinesOfAsync(FileStream stream, long most, CancellationToken token)
     {
@@ -220,17 +174,6 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
         var previous = new byte[1];
         await stream.ReadExactlyAsync(previous, token);
         return previous[0] == NewLine;
-    }
-
-    /// <summary>Every line of the stream from this position, blank ones included, a byte that is not UTF-8 replaced.</summary>
-    private static IEnumerable<string> AllLinesFrom(Stream stream, long position)
-    {
-        stream.Seek(position, SeekOrigin.Begin);
-        using var reader = new StreamReader(stream, Lenient, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
-        while (reader.ReadLine() is { } line)
-        {
-            yield return line;
-        }
     }
 
     /// <summary>The non-blank lines from the start of the stream, read asynchronously.</summary>

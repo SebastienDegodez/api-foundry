@@ -101,8 +101,7 @@ internal static class DeclaredErrorsContracts
             ApiIdentity.Of(contractName[..lastSpace], contractName[(lastSpace + 1)..]),
             new ContractPaths(
                 new ContractOperations(
-                    [new ContractOperation(key, new OperationSpecification(new RequestSpecification(new ParameterSpecifications(parameters), body), new ResponseSpecifications(responses)))]),
-                new UnresolvedReferences()));
+                    [new ContractOperation(key, new OperationSpecification(new RequestSpecification(new ParameterSpecifications(parameters), body), new ResponseSpecifications(responses)))])));
     }
 
     private static string Nested(string[] names, string leaf)

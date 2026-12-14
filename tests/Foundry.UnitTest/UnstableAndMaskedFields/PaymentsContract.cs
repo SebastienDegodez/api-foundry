@@ -35,7 +35,7 @@ internal static class PaymentsContract
                 new RequestSpecification(ParameterSpecifications.None(), order),
                 new ResponseSpecifications([JsonResponse("201", created)])));
         return new RestContract(
-            ApiIdentity.Of("Payments API", "1.0"), new ContractPaths(new ContractOperations([read, create]), new UnresolvedReferences()));
+            ApiIdentity.Of("Payments API", "1.0"), new ContractPaths(new ContractOperations([read, create])));
     }
 
     private static ResponseSpecification JsonResponse(string status, SchemaSpecification schema) =>

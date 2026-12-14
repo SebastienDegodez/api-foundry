@@ -66,7 +66,8 @@ public sealed class PureCatalogueGatewaysAsyncTest
 
     private sealed class NoDivergenceCounts : IDesignApiDivergenceCounts
     {
-        public IReadOnlyList<PublishedApiDivergenceCount> CountSince(DateTimeOffset oldestKept) => [];
+        public ValueTask<IReadOnlyList<PublishedApiDivergenceCount>> CountSinceAsync(DateTimeOffset oldestKept, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<PublishedApiDivergenceCount>>([]);
     }
 
     private sealed class NoImportedContractTexts : IDesignImportedContractTexts

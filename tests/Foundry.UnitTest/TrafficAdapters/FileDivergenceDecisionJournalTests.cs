@@ -27,9 +27,9 @@ public sealed class FileDivergenceDecisionJournalTests : IDisposable
         Assert.True(await Journal().RecordAsync(Payments, Decided("total", DivergenceChoice.RuleIgnored, Noon.AddMinutes(1)), 10, _ => true, TestContext.Current.CancellationToken));
 
         Assert.Equal([Decided("status", DivergenceChoice.ContractOutdated, Noon), Decided("total", DivergenceChoice.RuleIgnored, Noon.AddMinutes(1))],
-            Journal().Decisions(Payments, 10));
-        Assert.Single(Journal().Decisions(Payments, 1));
-        Assert.Empty(Journal().Decisions(Claims, 10));
+            await Journal().DecisionsAsync(Payments, 10, TestContext.Current.CancellationToken));
+        Assert.Single(await Journal().DecisionsAsync(Payments, 1, TestContext.Current.CancellationToken));
+        Assert.Empty(await Journal().DecisionsAsync(Claims, 10, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class FileDivergenceDecisionJournalTests : IDisposable
         var kept = await Journal().RecordAsync(Payments, Decided("total", DivergenceChoice.RuleIgnored, Noon), 10, held => held.Count < 1, TestContext.Current.CancellationToken);
 
         Assert.False(kept);
-        Assert.Single(Journal().Decisions(Payments, 10));
+        Assert.Single(await Journal().DecisionsAsync(Payments, 10, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -54,25 +54,25 @@ public sealed class FileDivergenceDecisionJournalTests : IDisposable
     }
 
     [Fact]
-    public void ALineItCannotReadIsSkippedAndTold()
+    public async Task ALineItCannotReadIsSkippedAndTold()
     {
         Directory.CreateDirectory(Path.Combine(directory, "payments-team"));
         File.WriteAllText(Path.Combine(directory, "payments-team", "divergence-decisions.jsonl"),
             "not json\n"
             + """{"api":"order-api","version":"1.3","operation":"GET /orders/{id}","part":"response.200","location":"body","field":["status"],"rule":"value-outside-enum","choice":"contract-outdated","decider":"Nadia","decidedAt":"2026-12-06T12:00:00.250Z","later":"ignored"}""");
 
-        var decided = Assert.Single(Journal().Decisions(Payments, 10));
+        var decided = Assert.Single(await Journal().DecisionsAsync(Payments, 10, TestContext.Current.CancellationToken));
 
         Assert.Equal(Noon.AddMilliseconds(250), decided.Stamp.DecidedAt);
         Assert.Single(skipped);
     }
 
     [Fact]
-    public void AFolderWhereTheJournalShouldBeIsRefusedNotReadAsEmpty()
+    public async Task AFolderWhereTheJournalShouldBeIsRefusedNotReadAsEmpty()
     {
         Directory.CreateDirectory(Path.Combine(directory, Payments.Value, "divergence-decisions.jsonl"));
 
-        Assert.Throws<UnauthorizedAccessException>(() => Journal().Decisions(Payments, 10));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await Journal().DecisionsAsync(Payments, 10, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class FileDivergenceDecisionJournalTests : IDisposable
         var impatient = new FileDivergenceDecisionJournal(directory, patience: TimeSpan.Zero);
 
         await Assert.ThrowsAsync<IOException>(async () => await impatient.RecordAsync(Payments, Decided("total", DivergenceChoice.RuleIgnored, Noon), 10, _ => true, TestContext.Current.CancellationToken));
-        Assert.Throws<IOException>(() => impatient.Decisions(Payments, 10));
+        await Assert.ThrowsAsync<IOException>(async () => await impatient.DecisionsAsync(Payments, 10, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public sealed class FileDivergenceDecisionJournalTests : IDisposable
         await Journal().RecordAsync(Payments, Decided("status", DivergenceChoice.ContractOutdated, Noon, "Zoé"), 10, _ => true, TestContext.Current.CancellationToken);
 
         Assert.Contains("\"decider\":\"Zoé\"", File.ReadAllText(Path.Combine(directory, "payments-team", "divergence-decisions.jsonl")), StringComparison.Ordinal);
-        Assert.Equal([Decided("status", DivergenceChoice.ContractOutdated, Noon, "Zoé")], Journal().Decisions(Payments, 10));
+        Assert.Equal([Decided("status", DivergenceChoice.ContractOutdated, Noon, "Zoé")], await Journal().DecisionsAsync(Payments, 10, TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -134,12 +134,7 @@ public sealed class FileDivergenceDecisionJournalTests : IDisposable
             ("Record", "teamSpaceId") => async () => await Journal().RecordAsync(null!, decided, 10, _ => true, TestContext.Current.CancellationToken),
             ("Record", "decided") => async () => await Journal().RecordAsync(Payments, null!, 10, _ => true, TestContext.Current.CancellationToken),
             ("Record", _) => async () => await Journal().RecordAsync(Payments, decided, 10, null!, TestContext.Current.CancellationToken),
-            _ => () =>
-            {
-                Journal().Decisions(null!, 10);
-                return Task.CompletedTask;
-            }
-            ,
+            _ => async () => await Journal().DecisionsAsync(null!, 10, TestContext.Current.CancellationToken),
         };
 
         await Assert.ThrowsAsync<ArgumentNullException>(parameter, call);

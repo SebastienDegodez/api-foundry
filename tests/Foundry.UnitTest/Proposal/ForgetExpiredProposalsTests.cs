@@ -194,7 +194,7 @@ public sealed class ForgetExpiredProposalsTests
         public void Unreadable(TeamSpaceId teamSpace, string message = "unreadable .foundry/config.yaml") =>
             unreadable[teamSpace] = message;
 
-        public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId)
+        private TrafficSettings SettingsOf(TeamSpaceId teamSpaceId)
         {
             if (unreadable.TryGetValue(teamSpaceId, out var message))
             {

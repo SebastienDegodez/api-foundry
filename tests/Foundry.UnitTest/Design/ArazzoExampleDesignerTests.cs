@@ -721,7 +721,7 @@ public sealed class ArazzoExampleDesignerTests
         Schemas.Object("id", Schemas.Scalar("string"), "status", Schemas.Scalar("string"), "total", Schemas.Scalar("number"));
 
     private static RestContract RestOf(params ContractOperation[] operations) =>
-        new(ApiIdentity.Of("Order API", "1.3"), new ContractPaths(new ContractOperations([Rest(CreateOrder, ParameterSpecifications.None(), Order()), .. operations]), new UnresolvedReferences()));
+        new(ApiIdentity.Of("Order API", "1.3"), new ContractPaths(new ContractOperations([Rest(CreateOrder, ParameterSpecifications.None(), Order()), .. operations])));
 
     private static CompletedWorkflows Complete(WorkflowContract contract, RestContract rest, params WrittenWorkflow[] workflows) =>
         ArazzoExampleDesigner.Complete(new WrittenWorkflows([.. workflows], [OrderApi]), new ArazzoContract(contract, rest), Resolution);
@@ -749,8 +749,7 @@ public sealed class ArazzoExampleDesignerTests
                 [
                     Rest(CreateOrder, ParameterSpecifications.None(), order),
                     Rest(GetOrder, new ParameterSpecifications(parameters), order),
-                ]),
-                new UnresolvedReferences()));
+                ])));
     }
 
     private static ContractOperation Rest(string key, ParameterSpecifications parameters, SchemaSpecification body) =>

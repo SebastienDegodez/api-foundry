@@ -87,7 +87,7 @@ internal static class ValueContracts
     }
 
     private static RestContract Contract(string name, string version, params ContractOperation[] operations) =>
-        new(ApiIdentity.Of(name, version), new ContractPaths(new ContractOperations(operations), new UnresolvedReferences()));
+        new(ApiIdentity.Of(name, version), new ContractPaths(new ContractOperations(operations)));
 
     private static ResponseSpecifications Ok(SchemaSpecification body) =>
         new([ContentResponse.Of("200", new DeclaredContent(Json, new BodySpecification(body, DeclaredExamples.None())))]);

@@ -70,8 +70,7 @@ internal static class GherkinContracts
                         OrderPastry,
                         new OperationSpecification(new RequestSpecification(ParameterSpecifications.None(), pastry), Response("201", pastry))),
                     .. others,
-                ]),
-                new UnresolvedReferences()));
+                ])));
     }
 
     private static ResponseSpecifications Response(string status, SchemaSpecification body) =>

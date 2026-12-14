@@ -34,43 +34,6 @@ public sealed class FileContractAudits : IContractAuditsGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Replace(TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(audited);
-        var file = FileOf(teamSpaceId);
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        var gate = StoreFiles.InProcess(file);
-        gate.Wait();
-        try
-        {
-            using var exclusive = StoreFiles.Open(Path.Combine(Path.GetDirectoryName(file)!, LockName), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
-            var next = Replaced(Read(file), source, readFrom, audited);
-            StoreFiles.Replace(file, JsonSerializer.SerializeToUtf8Bytes(StoredAudits.Of(next), StoredAuditsJson.Default.StoredAudits));
-        }
-        finally
-        {
-            gate.Release();
-        }
-    }
-
-    public AuditsKept Kept(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        var file = FileOf(teamSpaceId);
-        var gate = StoreFiles.InProcess(file);
-        gate.Wait();
-        try
-        {
-            return Read(file);
-        }
-        finally
-        {
-            gate.Release();
-        }
-    }
-
     public async ValueTask ReplaceAsync(
         TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited, CancellationToken cancellationToken)
     {

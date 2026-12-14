@@ -42,6 +42,6 @@ internal static class ContractMother
                 new ResponseSpecifications([ContentResponse.Of("200", new DeclaredContent(new MediaType("application/json"), new BodySpecification(ObjectSchema, DeclaredExamples.None())))]))));
         return new RestContract(
             ApiIdentity.Of(apiName, apiVersion),
-            new ContractPaths(new ContractOperations([.. contractOperations]), new UnresolvedReferences()));
+            new ContractPaths(new ContractOperations([.. contractOperations])));
     }
 }

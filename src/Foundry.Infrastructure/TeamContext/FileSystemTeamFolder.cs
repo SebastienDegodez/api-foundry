@@ -350,19 +350,6 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
     /// body attributes alone, kept 7 days; a retention that is not a whole number of days from 1 to 30, the bound of the
     /// Settings screen, reads as 7 days. Its Settings screen shows such a retention as invalid.
     /// </summary>
-    public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
-        if (OwnConfiguration(teamSpaceId, file) is not { } own)
-        {
-            return TrafficSettings.Standard();
-        }
-
-        return TrafficSettingsOf(TeamYaml.ReadFirstDocument(own));
-    }
-
-    /// <summary>The settings, the configuration read without blocking.</summary>
     public async ValueTask<TrafficSettings> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);

@@ -17,6 +17,6 @@ internal sealed class TeamTrafficSettings : ITeamTrafficSettingsGateway
 
     public void Keep(TeamSpaceId teamSpaceId, long days) => retentions[teamSpaceId] = RetentionPeriod.OfDays(days);
 
-    public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) =>
+    private TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) =>
         new(BodyAttributes.Standard(), retentions.GetValueOrDefault(teamSpaceId) ?? RetentionPeriod.DefaultPeriod());
 }
