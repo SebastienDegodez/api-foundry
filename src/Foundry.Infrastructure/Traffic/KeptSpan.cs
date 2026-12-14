@@ -27,16 +27,22 @@ internal sealed class KeptSpan(SpanKind kind, Dictionary<string, string> texts)
         }
     }
 
+    /// <summary>The identifiers of a span its reader keeps: its trace id, its span id and its parent's (E2.9, FR-303).</summary>
+    public static IReadOnlyList<string> Identifiers { get; } = [SpanAttributes.Trace, SpanAttributes.SpanId, SpanAttributes.ParentSpanId];
+
     /// <summary>
-    /// The attributes of a span with its own trace id, as hexadecimal text, in place of any attribute a sender named
-    /// <c>trace_id</c> (E2.9).
+    /// The attributes of a span with its own identifiers, as hexadecimal text, in place of any attribute a sender named
+    /// <c>trace_id</c>, <c>span_id</c> or <c>parent_span_id</c> (E2.9, FR-303).
     /// </summary>
-    public static Dictionary<string, string> Traced(Dictionary<string, string> texts, string? trace)
+    public static Dictionary<string, string> Identified(Dictionary<string, string> texts, IReadOnlyDictionary<string, string> identifiers)
     {
-        texts.Remove(SpanAttributes.Trace);
-        if (trace is not null)
+        foreach (var name in Identifiers)
         {
-            texts[SpanAttributes.Trace] = trace;
+            texts.Remove(name);
+            if (identifiers.TryGetValue(name, out var identifier))
+            {
+                texts[name] = identifier;
+            }
         }
 
         return texts;

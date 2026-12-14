@@ -23,9 +23,9 @@ internal static partial class ContractAuditEndpoints
     public static RouteGroupBuilder MapContractAudits(this RouteGroupBuilder api)
     {
         var audits = api.MapGroup("/audits");
-        audits.MapGet("/", (HttpContext context, CallerTeamSpace caller, ListContractAuditsUseCase list) =>
+        audits.MapGet("", (HttpContext context, CallerTeamSpace caller, ListContractAuditsUseCase list) =>
             AuditOverviewView.Of(list.List(caller.Of(context))));
-        audits.MapPost("/", (HttpContext context, CallerTeamSpace caller, AuditContractsUseCase audit) =>
+        audits.MapPost("", (HttpContext context, CallerTeamSpace caller, AuditContractsUseCase audit) =>
             AuditOverviewView.Of(audit.Audit(caller.Of(context))));
         audits.MapGet("/rules", (HttpContext context, CallerTeamSpace caller, ListAuditRulesUseCase rules) =>
             rules.List(caller.Of(context)));

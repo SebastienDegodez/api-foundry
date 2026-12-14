@@ -9,12 +9,13 @@ public sealed class Spans(IEnumerable<Span> spans)
     public SpanCount Count() => new(spans.Length);
 
     /// <summary>
-    /// What the export gives: one exchange per HTTP server span, its bodies read from the team's body attributes, and the
-    /// count of every other span, ignored (E2.2, E2.7).
+    /// What the export gives: one exchange per HTTP server span, its bodies read from the team's body attributes and its
+    /// caller from the client spans of the same export (FR-303), and the count of every other span, ignored (E2.2, E2.7).
     /// </summary>
     public Reception Receive(BodyAttributes bodies)
     {
-        var exchanges = new Exchanges(spans.Select(span => span.Exchange(bodies)).OfType<Exchange>());
+        var callers = new SpanCallers(spans);
+        var exchanges = new Exchanges(spans.Select(span => span.Exchange(bodies, callers)).OfType<Exchange>());
         return new Reception(exchanges, new IgnoredSpans(spans.Length - exchanges.Count));
     }
 }

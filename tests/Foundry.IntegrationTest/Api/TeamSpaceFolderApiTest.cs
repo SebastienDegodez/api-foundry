@@ -180,7 +180,8 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
         using var open = await host.SendAsync(HttpMethod.Post, "/api/team-folder/dictionary-value/pull-request", Claire,
             new { field = "order.status", value = "SHIPPED", repository = "payments/order-api", @base = "main" });
 
-        await preview.AssertRefusedAsync(HttpStatusCode.NotFound, "ObservedValueNotFound");
+        var refusal = await preview.AssertRefusedAsync(HttpStatusCode.NotFound, "ObservedValueNotFound");
+        Assert.Equal(["order.status", "SHIPPED"], refusal.GetProperty("parameters").Strings());
         await open.AssertRefusedAsync(HttpStatusCode.NotFound, "ObservedValueNotFound");
     }
 

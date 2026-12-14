@@ -55,13 +55,14 @@ internal static class TrafficCalls
                 exchange.Status.ToString(CultureInfo.InvariantCulture), Body(exchange.ResponseBody, exchange.ResponseHeaders)));
 
     /// <summary>
-    /// One exchange as the comparison with a contract reads it: its call and its trail, the names of its response headers
-    /// in ordinal order, so that of more than <c>CallComparison.MostNames</c> names the first in that order are judged,
-    /// whatever order the span lists them in (§11 Données).
+    /// One exchange as the comparison with a contract reads it: its call and its trail, where it comes from (its trace and
+    /// the service that called it, FR-303) and the names of its response headers in ordinal order, so that of more than
+    /// <c>CallComparison.MostNames</c> names the first in that order are judged, whatever order the span lists them in
+    /// (§11 Données).
     /// </summary>
     internal static ComparedCall Compared(ObservedExchange exchange) =>
         new(Call(exchange), new CallTrail(
-            exchange.TraceId,
+            new CallOrigin(exchange.TraceId, CallerName.Read(exchange.Caller)),
             exchange.ResponseHeaders.Keys.Select(name => name.ToLowerInvariant()).Distinct().Order(StringComparer.Ordinal).ToValueList()));
 
     private static ObservedBody? Body(string? content, IReadOnlyDictionary<string, string> headers)

@@ -122,6 +122,59 @@ public sealed partial class OtlpProtobufTracesTest
     }
 
     [Fact]
+    public void Keeps_the_span_id_and_the_parent_span_id_of_eight_bytes_as_hexadecimal_in_place_of_a_senders_own_attributes()
+    {
+        var trace = ByteString.CopyFrom(Convert.FromHexString("4BF92F3577B34DA6A3CE929D0E0E4736"));
+        var eight = Convert.FromHexString("00F067AA0BA902B7");
+        var spoofed = new OtlpSpan
+        {
+            Kind = OtlpSpanKind.Client,
+            TraceId = trace,
+            SpanId = ByteString.CopyFrom(Convert.FromHexString("1111111111111111")),
+            Attributes =
+            {
+                Attribute(SpanAttributes.SpanId, new AnyValue { StringValue = "00f067aa0ba902b7" }),
+                Attribute("service.name", new AnyValue { StringValue = "spoofed-service" }),
+            },
+        };
+        var client = new OtlpSpan { Kind = OtlpSpanKind.Client, TraceId = trace, SpanId = ByteString.CopyFrom(eight) };
+        var server = new OtlpSpan
+        {
+            Kind = OtlpSpanKind.Server,
+            TraceId = trace,
+            Attributes =
+            {
+                Attribute("http.request.method", new AnyValue { StringValue = "GET" }),
+                Attribute("url.path", new AnyValue { StringValue = "/orders" }),
+                Attribute("http.response.status_code", new AnyValue { IntValue = 200 }),
+                Attribute(SpanAttributes.ParentSpanId, new AnyValue { StringValue = "00f067aa0ba902b7" }),
+            },
+        };
+        var request = new ExportTraceServiceRequest
+        {
+            ResourceSpans =
+            {
+                new ResourceSpans
+                {
+                    Resource = new Resource { Attributes = { Attribute("service.name", new AnyValue { StringValue = "checkout-service" }) } },
+                    ScopeSpans = { new ScopeSpans { Spans = { spoofed, client } } },
+                },
+                new ResourceSpans
+                {
+                    ScopeSpans = { new ScopeSpans { Spans = { WithParent(server, eight), WithParent(server, [1, 2, 3, 4]), server } } },
+                },
+            },
+        };
+
+        var spans = Spans(request.ToByteArray());
+
+        // The client that only claims the span id in an attribute is not the parent: its own span id replaces the claim.
+        Assert.Equal(
+            ["checkout-service", null, null],
+            new Spans(spans).Receive(BodyAttributes.Standard()).Exchanges.All.Select(exchange => exchange.Caller?.Value));
+    }
+
+    [Fact]
     public void Each_span_takes_the_service_name_of_its_resource_whatever_the_order_of_its_fields()
     {
         var server = new OtlpSpan
@@ -283,6 +336,13 @@ public sealed partial class OtlpProtobufTracesTest
         var traced = span.Clone();
         traced.TraceId = ByteString.CopyFrom(trace);
         return traced;
+    }
+
+    private static OtlpSpan WithParent(OtlpSpan span, byte[] parent)
+    {
+        var child = span.Clone();
+        child.ParentSpanId = ByteString.CopyFrom(parent);
+        return child;
     }
 
     private static KeyValue Attribute(string key, AnyValue value) => new() { Key = key, Value = value };

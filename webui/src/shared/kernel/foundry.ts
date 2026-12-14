@@ -582,7 +582,19 @@ export type OperationExamples = { reviewed: OperationExample[]; automatic: Opera
 // counts, its calls, when the pass counted them and how long ago, « ancienne » beyond the threshold, and the calls of each
 // field of its request the counts cover. Numbers and dates only, never a value of the traffic.
 export type FieldTraffic = { name: string; calls: number };
-export type OperationTraffic = { observed: boolean; calls: number; countedAt: string; ageMinutes: number; stale: boolean; fields: FieldTraffic[] };
+// A service seen calling an operation in the traffic counted, by the name the traffic gave it, and its calls (EP-003-S01).
+export type ConsumerTraffic = { service: string; calls: number };
+export type OperationTraffic = {
+  observed: boolean;
+  calls: number;
+  countedAt: string;
+  ageMinutes: number;
+  stale: boolean;
+  fields: FieldTraffic[];
+  // The services seen calling it, the most calls first, and the calls of no named caller (EP-003-S01).
+  consumers: ConsumerTraffic[];
+  unidentified: number;
+};
 // The operations of the API observed, out of those of the version in force, dated as the traffic of an operation.
 export type ApiTraffic = { observed: number; operations: number; countedAt: string; ageMinutes: number; stale: boolean };
 export type OperationPage = {

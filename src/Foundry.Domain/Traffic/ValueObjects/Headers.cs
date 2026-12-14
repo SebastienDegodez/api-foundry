@@ -16,6 +16,9 @@ public sealed class Headers : IEquatable<Headers>
     /// <summary>The headers, in name order.</summary>
     public IReadOnlyDictionary<string, string> Values => headers;
 
+    /// <summary>The value of the header of that lower-case name, none when the span recorded none.</summary>
+    internal string? Value(string name) => headers.GetValueOrDefault(name);
+
     /// <summary>The names of its credential headers whose value is not masked (§11 Données, E2.17).</summary>
     internal IEnumerable<string> ExposedCredentials() =>
         headers.Where(header => CredentialHeader.Exposes(header.Key, header.Value)).Select(header => header.Key);

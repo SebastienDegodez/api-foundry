@@ -45,7 +45,7 @@ internal static class ScenarioUploads
             throw new ScenarioFileMissingException();
         }
 
-        var path = PathOf(upload, featurePath is null ? [] : [featurePath], 0);
+        var path = PathOf(upload, [featurePath], 0);
         if (upload.Length > MostBytes)
         {
             throw new ScenarioFileTooLongException(path, ScenarioFileBounds.LongestFile);
@@ -80,7 +80,7 @@ internal static class ScenarioUploads
         return new FeatureUploads(documents, unread);
     }
 
-    private static string PathOf(IFormFile upload, IReadOnlyList<string> paths, int rank) =>
+    private static string PathOf(IFormFile upload, IReadOnlyList<string?> paths, int rank) =>
         new[] { rank < paths.Count ? paths[rank] : null, upload.FileName }.FirstOrDefault(path => !string.IsNullOrWhiteSpace(path)) ?? "feature-" + (rank + 1);
 
     private static async Task<string?> ContentAsync(IFormFile upload, CancellationToken cancellation)
@@ -91,6 +91,7 @@ internal static class ScenarioUploads
             return content.StartsWith(ByteOrderMark) ? content[1..] : content;
         }
         catch (DecoderFallbackException)
+        // Stryker disable once Block : an emptied catch ends the method on the default return Stryker adds, null, as this one does
         {
             return null;
         }
@@ -106,8 +107,8 @@ internal sealed class ScenarioFileMissingException() : Exception(Reason)
     public const string Reason = "ScenarioFileMissing";
 }
 
-/// <summary>Refusal of a feature file that is not UTF-8 text, naming it.</summary>
-internal sealed class ScenarioFileNotTextException(string path) : Exception(Reason + " " + path)
+/// <summary>Refusal of a feature file that is not UTF-8 text, naming it in its parameters.</summary>
+internal sealed class ScenarioFileNotTextException(string path) : Exception(Reason)
 {
     public const string Reason = "ScenarioFileNotText";
 

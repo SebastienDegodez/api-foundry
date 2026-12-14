@@ -11,8 +11,8 @@ namespace Foundry.Infrastructure.Traffic;
 /// (E2.1), whose field numbers are those of its <c>.proto</c> files (<c>Traffic/Protos</c>). Anti-Corruption Layer: each
 /// span leaves as its kind and its attributes written as text; an array of scalars is joined with <c>", "</c> (the HTTP
 /// header attributes), any other nested value and the protocol's own identifiers are left out, but the span's
-/// <c>trace_id</c> of 16 bytes, kept as the hexadecimal attribute <c>trace_id</c> in place of a sender's own attribute
-/// of that name (E2.9). The <c>service.name</c> of a resource is given to each of its spans that does not carry its own
+/// <c>trace_id</c> of 16 bytes and its <c>span_id</c> and <c>parent_span_id</c> of 8, kept as the hexadecimal attributes
+/// of those names in place of a sender's own attributes of those names (E2.9, FR-303). The <c>service.name</c> of a resource is given to each of its spans that does not carry its own
 /// (E2.4); the resource's other attributes are counted and left out. Walks the bytes field by field (the protobuf wire
 /// format), never building the export, a span nor an attribute as protocol objects, and skips
 /// what it leaves out without reading it. Their number is bounded by the bytes read (§11 Innocuité): at most
@@ -38,8 +38,8 @@ public static class OtlpProtobufTraces
     private static readonly uint ResourceAttribute = Tag(1, LengthDelimited);
     private static readonly uint ScopeSpans = Tag(2, LengthDelimited);
     private static readonly uint SpanField = Tag(2, LengthDelimited);
-    private static readonly uint TraceIdField = Tag(1, LengthDelimited);
     private const int TraceIdBytes = 16;
+    private const int SpanIdBytes = 8;
     private static readonly uint KindField = Tag(6, Varint);
     private static readonly uint Attribute = Tag(9, LengthDelimited);
     private static readonly uint Key = Tag(1, LengthDelimited);
@@ -50,6 +50,13 @@ public static class OtlpProtobufTraces
     private static readonly uint DoubleValue = Tag(4, Fixed64);
     private static readonly uint ArrayValue = Tag(5, LengthDelimited);
     private static readonly uint Element = Tag(1, LengthDelimited);
+    private static readonly Dictionary<uint, (string Name, int Bytes)> IdentifierFields = new()
+    {
+        [Tag(1, LengthDelimited)] = (SpanAttributes.Trace, TraceIdBytes),
+        [Tag(2, LengthDelimited)] = (SpanAttributes.SpanId, SpanIdBytes),
+        [Tag(4, LengthDelimited)] = (SpanAttributes.ParentSpanId, SpanIdBytes),
+    };
+
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     /// <summary>The spans of the protobuf export these bytes hold.</summary>
@@ -148,7 +155,7 @@ public static class OtlpProtobufTraces
             }
 
             var kind = 0;
-            string? trace = null;
+            var identifiers = new Dictionary<string, string>(StringComparer.Ordinal);
             var texts = new Dictionary<string, string>(StringComparer.Ordinal);
             for (var read = Next(); read != 0; read = Next())
             {
@@ -158,9 +165,9 @@ public static class OtlpProtobufTraces
                     continue;
                 }
 
-                if (read == TraceIdField)
+                if (IdentifierFields.TryGetValue(read, out var identifier))
                 {
-                    trace = TraceId();
+                    Identifier(identifiers, identifier.Name, identifier.Bytes);
                     continue;
                 }
 
@@ -173,20 +180,24 @@ public static class OtlpProtobufTraces
                 SkipField(read);
             }
 
-            spans.Add(new KeptSpan(Kind(kind), KeptSpan.Traced(texts, trace)));
+            spans.Add(new KeptSpan(Kind(kind), KeptSpan.Identified(texts, identifiers)));
         }
 
-        /// <summary>The span's trace id as hexadecimal text, when it holds 16 bytes; any other length is skipped unread (E2.9).</summary>
-        private string? TraceId()
+        /// <summary>
+        /// An identifier of the span as hexadecimal text, its trace id when it holds 16 bytes, its span id or its parent's
+        /// when it holds 8 (E2.9, FR-303); any other length is skipped unread and drops the identifier read before it.
+        /// </summary>
+        private void Identifier(Dictionary<string, string> identifiers, string name, int bytes)
         {
             var length = ReadLength();
-            if (length != TraceIdBytes)
+            identifiers.Remove(name);
+            if (length != bytes)
             {
                 SkipBytes(length);
-                return null;
+                return;
             }
 
-            return Convert.ToHexStringLower(ReadBytes(length).Span);
+            identifiers[name] = Convert.ToHexStringLower(ReadBytes(length).Span);
         }
 
         private void AttributeOf(Dictionary<string, string> texts)

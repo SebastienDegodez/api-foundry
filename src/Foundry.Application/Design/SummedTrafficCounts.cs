@@ -96,6 +96,11 @@ public sealed record SummedTrafficCounts(DateTimeOffset CountedAt, TimeSpan Wind
                 place.Part, place.Field.Location.Identifier(), place.Field.Names.Names, divergence.Rule.Identifier(), calls.Value)));
         }
 
+        /// <summary>The traffic counts of the team space do not show who called an operation: the operation page does (FR-303).</summary>
+        public void Caller(OperationKey operation, CallerName caller, CallCount calls)
+        {
+        }
+
         // Stryker disable once Linq : any order the counts do not decide makes two sums of the same counts equal (Same); the team space finds an operation by its key, never by its place
         public ValueList<OperationCounted> Operations() =>
         [

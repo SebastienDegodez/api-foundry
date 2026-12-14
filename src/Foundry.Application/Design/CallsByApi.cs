@@ -5,8 +5,9 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// The calls of each operation of each API as the sum of one team space tells them, and the calls each field of the body
-/// of its request appears in (FR-103): a field of a response, or a divergence, is not one Karim sends.
+/// The calls of each operation of each API as the sum of one team space tells them, the calls each field of the body of
+/// its request appears in (FR-103): a field of a response, or a divergence, is not one Karim sends, and the calls each
+/// named service made of it (FR-303).
 /// </summary>
 internal sealed class CallsByApi : ITrafficSumRecording
 {
@@ -39,6 +40,7 @@ internal sealed class CallsByApi : ITrafficSumRecording
     {
         private readonly Dictionary<OperationKey, int> operations = [];
         private readonly List<(OperationKey Operation, PublishedFieldCallCount Field)> fields = [];
+        private readonly List<(OperationKey Operation, PublishedCallerCallCount Caller)> callers = [];
 
         public void Operation(OperationKey operation, CallCount calls) => operations[operation] = calls.Value;
 
@@ -54,10 +56,16 @@ internal sealed class CallsByApi : ITrafficSumRecording
         {
         }
 
+        public void Caller(OperationKey operation, CallerName caller, CallCount calls) =>
+            callers.Add((operation, new PublishedCallerCallCount(caller.Value, calls.Value)));
+
         public PublishedApiOperationCalls Counted(ApiIdentity api) => new(api,
         [
             .. operations.Select(operation => new PublishedOperationCallCount(
-                operation.Key.Value, operation.Value, [.. fields.Where(field => field.Operation == operation.Key).Select(field => field.Field)])),
+                operation.Key.Value, operation.Value, [.. fields.Where(field => field.Operation == operation.Key).Select(field => field.Field)])
+            {
+                Callers = [.. callers.Where(caller => caller.Operation == operation.Key).Select(caller => caller.Caller)],
+            }),
         ]);
     }
 }
