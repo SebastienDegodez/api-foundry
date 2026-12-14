@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -27,8 +28,17 @@ public sealed class DeliverySources(IRejectionFilter filter, IAsyncDeliveryCheck
     public ValueTask<CheckReport> CheckAsync(DeliveryCandidate candidate, CancellationToken cancellationToken) =>
         checks.CheckAsync(candidate, cancellationToken);
 
-    public async ValueTask<IPullRequestWriter> WriterAsync(TeamSpaceId teamSpace, CancellationToken cancellationToken) =>
-        new WrittenInLanguage(await languages.OfAsync(teamSpace, cancellationToken), teamSpace, markdown);
+    public async ValueTask<IPullRequestWriter> WriterAsync(TeamSpaceId teamSpace, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return WrittenInLanguage.Read(await languages.OfAsync(teamSpace, cancellationToken), teamSpace, markdown);
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException)
+        {
+            return WrittenInLanguage.Failed(ExceptionDispatchInfo.Capture(failure), teamSpace, markdown);
+        }
+    }
 
     public async ValueTask<PullRequestDescription> DescribeAsync(DomainProposal proposal, TeamSpaceId teamSpace, CancellationToken cancellationToken)
     {

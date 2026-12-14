@@ -1,6 +1,9 @@
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.DecisionJournal;
+using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.Proposal;
 using Aggregate = Foundry.Domain.Proposal.Proposal;
 
@@ -86,6 +89,111 @@ public sealed class DeliverySourcesAsyncTests
         await Assert.ThrowsAsync<OperationCanceledException>(() => checks.CheckEachAsync([Candidate()], cancelled.Token).AsTask());
     }
 
+    [Fact]
+    public async Task AnApprovedProposalLeavesForItsPullRequestWithoutTheLanguageWhenTheLanguageCannotBeRead()
+    {
+        var proposals = await Accepted();
+        var token = TestContext.Current.CancellationToken;
+        await new ApproveProposalUseCase(proposals, proposals, Sources(new SameLanguageGateway())).HandleAsync(new ApproveProposalCommand(Id, Payments), token);
+        var unreadable = Sources(new UnreadableLanguages(new IOException("config.yaml is not YAML")));
+        var approved = (await proposals.FindAsync(Id, Payments, token))!;
+
+        var snapshot = approved.ApprovedForDelivery(unreadable.Filter, await unreadable.WriterAsync(Payments, token), unreadable.Checks);
+
+        Assert.Equal("Examples for API Pastry 2.0", snapshot.Content.Description.Title.Value);
+    }
+
+    [Fact]
+    public async Task AProposalWhoseTextAPersonEditedNeedsNoLanguageToBeApprovedExportedOrChecked()
+    {
+        var proposals = await Accepted();
+        var token = TestContext.Current.CancellationToken;
+        new EditPullRequestDescriptionUseCase(proposals, proposals).Handle(new EditPullRequestDescriptionCommand(Id, Payments, "Mine", "Written by a person"));
+        var unreadable = Sources(new UnreadableLanguages(new IOException("config.yaml is not YAML")));
+
+        var verdict = await new CheckDeliveryUseCase(proposals, unreadable).HandleAsync(new CheckDeliveryQuery(Id.Value, Payments), token);
+        var exported = await new ExportDeliveryUseCase(proposals, unreadable, new EmptyArchive()).HandleAsync(new ExportDeliveryQuery(Id, Payments), token);
+        await new ApproveProposalUseCase(proposals, proposals, unreadable).HandleAsync(new ApproveProposalCommand(Id, Payments), token);
+
+        Assert.True(verdict.Deliverable);
+        Assert.NotEmpty(exported.Archive());
+        Assert.Equal("Mine", (await proposals.FindAsync(Id, Payments, token))!.ApprovedSnapshot().Content.Description.Title.Value);
+    }
+
+    [Fact]
+    public async Task AProposalThatNeedsTheGeneratedTextSurfacesTheLanguageFailureWhenTheTextIsWritten()
+    {
+        var proposals = await Accepted();
+        var failure = new IOException("config.yaml is not UTF-8");
+        var unreadable = Sources(new UnreadableLanguages(failure));
+        var token = TestContext.Current.CancellationToken;
+
+        var writer = await unreadable.WriterAsync(Payments, token);
+        var approving = await Assert.ThrowsAsync<IOException>(() =>
+            new ApproveProposalUseCase(proposals, proposals, unreadable).HandleAsync(new ApproveProposalCommand(Id, Payments), token));
+        var checking = await Assert.ThrowsAsync<IOException>(() =>
+            new CheckDeliveryUseCase(proposals, unreadable).HandleAsync(new CheckDeliveryQuery(Id.Value, Payments), token).AsTask());
+
+        Assert.Same(failure, Assert.Throws<IOException>(() => writer.Write(Submitted())));
+        Assert.Same(failure, approving);
+        Assert.Same(failure, checking);
+    }
+
+    [Fact]
+    public async Task AnApprovalWithPendingItemsIsRefusedBeforeTheLanguageIsEverNeeded()
+    {
+        InMemoryProposalRepository proposals = new();
+        proposals.Save(Submitted());
+        var unreadable = Sources(new UnreadableLanguages(new IOException("config.yaml is not YAML")));
+
+        await Assert.ThrowsAsync<ApprovalRefusedException>(() =>
+            new ApproveProposalUseCase(proposals, proposals, unreadable).HandleAsync(new ApproveProposalCommand(Id, Payments), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task ACancelledLanguageReadStopsTheWriterInsteadOfBeingKeptForLater()
+    {
+        var sources = Sources(new UnreadableLanguages(new OperationCanceledException()));
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => sources.WriterAsync(Payments, TestContext.Current.CancellationToken).AsTask());
+    }
+
+    private static readonly ProposalId Id = new("p-1");
+
+    private static IDeliverySources Sources(IPullRequestLanguagesGateway languages) =>
+        DeliveryGates.Sources(DeliveryGates.KeepFiles, languages, new ScriptedDeliveryChecks());
+
+    private static async Task<InMemoryProposalRepository> Accepted()
+    {
+        InMemoryProposalRepository proposals = new();
+        proposals.Save(Submitted());
+        await new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock())
+            .HandleAsync(new AcceptItemCommand(Id, Payments, new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal")), new Reviewer("Lina")),
+                TestContext.Current.CancellationToken);
+        return proposals;
+    }
+
+    private sealed class SameLanguageGateway : IPullRequestLanguagesGateway
+    {
+        public Language Of(TeamSpaceId teamSpaceId) => Language.English;
+
+        public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Language.English);
+    }
+
+    private sealed class UnreadableLanguages(Exception failure) : IPullRequestLanguagesGateway
+    {
+        public Language Of(TeamSpaceId teamSpaceId) => throw failure;
+
+        public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromException<Language>(failure);
+    }
+
+    private sealed class EmptyArchive : IArchiveWriterGateway
+    {
+        public byte[] Pack(ProposedFiles files) => [1];
+
+        public ValueTask<byte[]> PackAsync(ProposedFiles files, CancellationToken cancellationToken) => ValueTask.FromResult(Pack(files));
+    }
+
     private static CheckReport Report(DeliveryCandidate candidate) =>
         new(candidate, new CheckResults([.. Enum.GetValues<DeliveryCheck>().Select(CheckResult.Passed)]));
 
@@ -97,7 +205,7 @@ public sealed class DeliverySourcesAsyncTests
 
     private static Aggregate Submitted() =>
         Aggregate.Submit(
-            new ProposalId("p-1"),
+            Id,
             Payments,
             Content(),
             [ReviewItem.Pending(new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal")), new Provenance("nominal"))],
