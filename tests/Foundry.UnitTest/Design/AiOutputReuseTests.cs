@@ -51,7 +51,7 @@ public sealed class AiOutputReuseTests
                     [new ContractOperation(new OperationKey("GET /claims"), new OperationSpecification(new RequestSpecification(ParameterSpecifications.None(), null), new ResponseSpecifications([ContentResponse.Of("204", null)])))]),
                 new UnresolvedReferences([])));
 
-        Generate(noGap, store, new Journal(true));
+        await Generate(noGap, store, new Journal(true));
 
         Assert.Empty(engine.Questions());
         Assert.Equal(0, store.Reads);
@@ -59,14 +59,14 @@ public sealed class AiOutputReuseTests
     }
 
     [Fact]
-    public void AnUnreadableSkillIsLoggedWithItsFileAndTheAiIsStillAsked()
+    public async Task AnUnreadableSkillIsLoggedWithItsFileAndTheAiIsStillAsked()
     {
         skills =
         [
             SkillReading.Unreadable(new SkillSource(new SkillPlace(SkillScope.Team, ".foundry/skills/broken/SKILL.md"), SkillVersion.AtCommit("a41f9c2e0d4b4a1c9f8e7d6c5b4a39281706f5e4"))),
         ];
 
-        Generate(ClaimsAiContracts.Claims(null), new Store(false, false), new Journal(true));
+        await Generate(ClaimsAiContracts.Claims(null), new Store(false, false), new Journal(true));
 
         Assert.Single(engine.Questions());
         Assert.Contains("SkillLeftOut .foundry/skills/broken/SKILL.md", warnings.Messages);
@@ -75,7 +75,7 @@ public sealed class AiOutputReuseTests
     [Fact]
     public async Task OutputsThatCannotBeReadAreAskedAgainWithAWarning()
     {
-        Generate(ClaimsAiContracts.Claims(null), new Store(true, false), new Journal(true));
+        await Generate(ClaimsAiContracts.Claims(null), new Store(true, false), new Journal(true));
 
         Assert.Single(engine.Questions());
         Assert.Equal("120.00", (await Value(ClaimsAiContracts.Declare, "amount")).Value());
@@ -85,7 +85,7 @@ public sealed class AiOutputReuseTests
     [Fact]
     public async Task OutputsThatCannotBeKeptLeaveTheGenerationAsItIsWithAWarning()
     {
-        Generate(ClaimsAiContracts.Claims(null), new Store(false, true), new Journal(true));
+        await Generate(ClaimsAiContracts.Claims(null), new Store(false, true), new Journal(true));
 
         Assert.Equal("ai copilot-cli gpt-4.1", (await Value(ClaimsAiContracts.Declare, "amount")).Origin());
         Assert.Contains("OutputsNotKept", warnings.Messages);
@@ -96,23 +96,23 @@ public sealed class AiOutputReuseTests
     {
         var store = new Store(false, false);
 
-        Generate(ClaimsAiContracts.Claims(null), store, new Journal(false));
+        await Generate(ClaimsAiContracts.Claims(null), store, new Journal(false));
 
         Assert.False((await Value(ClaimsAiContracts.Declare, "amount")).Origin().StartsWith("ai ", StringComparison.Ordinal));
         Assert.Equal(0, store.Writes);
         Assert.Contains("CallNotJournaled", warnings.Messages);
     }
 
-    private void Generate(RestContract contract, IAiOutputsGateway store, IAiUsageJournalGateway journal)
+    private async Task Generate(RestContract contract, IAiOutputsGateway store, IAiUsageJournalGateway journal)
     {
         contractReader.Prepare(ClaimsAiContracts.Document(contract).Name, contract);
-        new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
+        await new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
             .WithAi(aiChoices, engine, journal)
             .WithSkills(new Skills(() => skills))
             .WithOutputs(store)
             .LoggingTo(warnings)
             .Build()
-            .Handle(new GenerateExamplesCommand(Proposal, Claims, ClaimsAiContracts.Document(contract)));
+            .HandleAsync(new GenerateExamplesCommand(Proposal, Claims, ClaimsAiContracts.Document(contract)), TestContext.Current.CancellationToken);
     }
 
     private async Task<ValueProvenance> Value(OperationKey operation, string field)

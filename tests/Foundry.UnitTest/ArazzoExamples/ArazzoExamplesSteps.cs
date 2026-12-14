@@ -113,7 +113,7 @@ public sealed class ArazzoExamplesSteps
     }
 
     [When(@"Claire génère les exemples du workflow")]
-    public void ClaireGenerates()
+    public async Task ClaireGenerates()
     {
         contractReader.Prepare(Contract.Name, restContract.Contract());
         var folder = new InMemoryTeamFolder();
@@ -134,7 +134,7 @@ public sealed class ArazzoExamplesSteps
         var reading = new ReadArazzoExamplesUseCase(settings, arazzo, workflowContracts, contractReader, draws);
         try
         {
-            generation.Generate(new GenerateArazzoExamplesCommand(Proposal, PaymentsTeam, Contract, document));
+            await generation.GenerateAsync(new GenerateArazzoExamplesCommand(Proposal, PaymentsTeam, Contract, document), TestContext.Current.CancellationToken);
             completed = reading.Handle(new ReadArazzoExamplesQuery(PaymentsTeam, Contract, document));
         }
         catch (ApiOwnedByAnotherTeamException refused)

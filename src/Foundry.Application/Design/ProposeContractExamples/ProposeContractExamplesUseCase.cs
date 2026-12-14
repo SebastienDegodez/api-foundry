@@ -1,4 +1,5 @@
 using Foundry.Application.Shared.Design;
+using Foundry.Domain.Design;
 
 namespace Foundry.Application.Design;
 
@@ -9,9 +10,23 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class ProposeContractExamplesUseCase(IExampleGenerationSources sources, IExampleGapFilling gaps, IProposalSubmissions submissions)
 {
-    public void Handle(GenerateExamplesCommand command)
+    public async Task HandleAsync(GenerateExamplesCommand command, CancellationToken cancellationToken)
     {
-        sources.Owned().RequireChangeOf(command.TeamSpaceId, command.Contract);
-        ExampleGenerations.Generate(command, sources, gaps, submissions);
+        await sources.Owned().RequireChangeOfAsync(command.TeamSpaceId, command.Contract, cancellationToken);
+        var settings = await sources.SettingsAsync(command.TeamSpaceId, cancellationToken);
+        var contract = await sources.ReadAsync(command.Contract, cancellationToken);
+        var draws = sources.Draws();
+        var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
+        var design = await gaps.DesignAsync(
+            command.TeamSpaceId,
+            ExampleGenerations.DesignerOf(command, sources.Catalog(), settings),
+            contract,
+            ExampleGenerations.ResolutionOf(settings, dictionaries, draws),
+            command.AiRegeneration,
+            cancellationToken);
+        var slug = ApiSlug.Of(contract.Api);
+        var files = await ExampleGenerations.FilesAsync(
+            (examples, token) => sources.Writer().WriteAsync(contract.Api, examples, token), slug, design.Examples, cancellationToken);
+        await submissions.SubmitAsync(ExampleGenerations.Submission(command, contract, slug, design, dictionaries, files), cancellationToken);
     }
 }

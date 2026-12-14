@@ -155,7 +155,7 @@ public sealed class AiOutputReuseSteps : ITeamSkillFilesGateway
     {
         generations++;
         var proposal = "ai-output-reuse-" + generations.ToString(CultureInfo.InvariantCulture);
-        generateExamples.Handle(new GenerateExamplesCommand(proposal, teamSpace!, ClaimsAiContracts.Document(contract!), [], regeneration));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(proposal, teamSpace!, ClaimsAiContracts.Document(contract!), [], regeneration), TestContext.Current.CancellationToken);
         review = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposal), teamSpace!), TestContext.Current.CancellationToken);
     }
 

@@ -29,7 +29,7 @@ internal static class ArazzoExamplesEndpoints
             var id = new ProposalId(Guid.NewGuid().ToString());
             var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);
             var arazzo = await ArazzoUpload.DocumentAsync(form.Files.GetFile("arazzo"), context.RequestAborted);
-            generate.Generate(new GenerateArazzoExamplesCommand(id, asking.TeamSpace, contract, arazzo));
+            await generate.GenerateAsync(new GenerateArazzoExamplesCommand(id, asking.TeamSpace, contract, arazzo), context.RequestAborted);
             var examples = read.Handle(new ReadArazzoExamplesQuery(asking.TeamSpace, contract, arazzo));
             var submitted = await Submitted(retrieve, id, asking, context.RequestAborted);
             return submitted is null

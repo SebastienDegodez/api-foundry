@@ -163,7 +163,7 @@ public sealed class GitHubRepositoriesSteps
     [Then("la génération part du contrat lu dans le dépôt")]
     public async Task TheGenerationStartsFromTheContractRead()
     {
-        generateExamples.Handle(new GenerateExamplesCommand(Proposal.Value, Payments, read!));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal.Value, Payments, read!), TestContext.Current.CancellationToken);
         var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken);
         Assert.Equal(OrderApi, review.Subject.Api);
         Assert.Equal(OrderOperations, review.Items.Select(item => item.Key.Operation).Distinct());
@@ -252,12 +252,12 @@ public sealed class GitHubRepositoriesSteps
         bindings.Add(new TeamBinding(new TeamSpaceId(team), new RepositoryScope(Forge.GitHub, repository)));
 
     [When("^Karim propose les exemples du fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
-    public void KarimProposesTheExamplesOfTheRepositoryContract(string path, string branch, string repository)
+    public async Task KarimProposesTheExamplesOfTheRepositoryContract(string path, string branch, string repository)
     {
         try
         {
-            proposeRepositoryExamples.Handle(new ProposeRepositoryContractExamplesCommand(Proposal.Value, Payments,
-                ContractLocation.Of(Forge.GitHub, repository, branch, path), []));
+            await proposeRepositoryExamples.HandleAsync(new ProposeRepositoryContractExamplesCommand(Proposal.Value, Payments,
+                ContractLocation.Of(Forge.GitHub, repository, branch, path), []), TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is RepositoryOwnedByAnotherTeamException or ApiOwnedByAnotherTeamException)
         {

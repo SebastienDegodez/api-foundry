@@ -71,6 +71,24 @@ public sealed record OwnedApi
     public static void RequireChangeOf(TeamSpaceId teamSpaceId, ApiIdentity api, Func<ApiIdentity, ApiOwner> ownerOfImported) =>
         KnownOwner(ownerOfImported, api)?.RequireChangeBy(teamSpaceId, api);
 
+    /// <summary>The async twin of <see cref="KnownOwner"/>.</summary>
+    public static async ValueTask<ApiOwner?> KnownOwnerAsync(Func<ApiIdentity, ValueTask<ApiOwner>> ownerOfImported, ApiIdentity api)
+    {
+        try
+        {
+            return await ownerOfImported(api);
+        }
+        catch (Exception unknown) when (unknown is ImportedApiNotFoundException or MicrocksUnavailableException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The async twin of <see cref="RequireChangeOf(TeamSpaceId, ApiIdentity, Func{ApiIdentity, ApiOwner})"/>.</summary>
+    public static async ValueTask RequireChangeOfAsync(TeamSpaceId teamSpaceId, ApiIdentity api, Func<ApiIdentity, ValueTask<ApiOwner>> ownerOfImported) =>
+        (await KnownOwnerAsync(ownerOfImported, api))?.RequireChangeBy(teamSpaceId, api);
+
     private static List<TeamSpaceId> TeamsOf(IEnumerable<RepositoryName> repositories, Func<RepositoryName, ApiOwner> ownerOf) =>
         [.. repositories.Distinct().SelectMany(repository => ownerOf(repository).Teams)];
 }

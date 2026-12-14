@@ -121,12 +121,12 @@ public sealed class TeamSpaceSteps
     public void AConfigurationWithoutSeed(string teamSpace) => teamFolder.ConfigureWithoutSeed(new TeamSpaceId(teamSpace));
 
     [When(@"^Karim génère les exemples d'API Pastry 2.0 dans « ([^»]+) »$")]
-    public void KarimGenerates(string teamSpace)
+    public async Task KarimGenerates(string teamSpace)
     {
         generatingSpace = new TeamSpaceId(teamSpace);
         try
         {
-            Generate("generation-refused");
+            await Generate("generation-refused");
         }
         catch (SeedMissingException refusal)
         {
@@ -151,14 +151,14 @@ public sealed class TeamSpaceSteps
 
     private async Task<List<string>> GeneratedFiles(string proposalId)
     {
-        Generate(proposalId);
+        await Generate(proposalId);
         return [.. (await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposalId), generatingSpace!), TestContext.Current.CancellationToken)).Files.Select(file => file.Path + "\n" + file.Content)];
     }
 
-    private void Generate(string proposalId)
+    private async Task Generate(string proposalId)
     {
         var contract = ContractMother.Document(Pastry);
         contractReader.Prepare(contract.Name, ContractMother.RestContract(Pastry, [.. PastryOperations.Select(ContractMother.Operation)]));
-        generateExamples.Handle(new GenerateExamplesCommand(proposalId, generatingSpace!, contract));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(proposalId, generatingSpace!, contract), TestContext.Current.CancellationToken);
     }
 }

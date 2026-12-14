@@ -202,7 +202,7 @@ public sealed partial class ValueResolutionSteps
 
     private async Task<ProposalReviewViewModel> Generate(string proposalId)
     {
-        generateExamples.Handle(new GenerateExamplesCommand(proposalId, KarimTeam, ValueContracts.Document(contract!)));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(proposalId, KarimTeam, ValueContracts.Document(contract!)), TestContext.Current.CancellationToken);
         return await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposalId), KarimTeam), TestContext.Current.CancellationToken);
     }
 

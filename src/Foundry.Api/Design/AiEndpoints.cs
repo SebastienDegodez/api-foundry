@@ -19,9 +19,9 @@ internal static class AiEndpoints
 
     public static RouteGroupBuilder MapAiEngines(this RouteGroupBuilder api)
     {
-        api.MapGet("/ai-engines", (HttpContext context, CallerTeamSpace caller, ListAiEnginesUseCase list) =>
+        api.MapGet("/ai-engines", async (HttpContext context, CallerTeamSpace caller, ListAiEnginesUseCase list, CancellationToken cancellation) =>
         {
-            var engines = list.List(caller.Of(context));
+            var engines = await list.ListAsync(caller.Of(context), cancellation);
             return new AiEnginesView([.. engines.Engines.Select(engine => new EngineView(engine.Provider.Identifier, engine.Model))], engines.Chosen?.Identifier);
         });
         api.MapGet("/admin/ai-providers", (HttpContext context, FoundryAdministrators administrators, ListAiProvidersUseCase list) =>

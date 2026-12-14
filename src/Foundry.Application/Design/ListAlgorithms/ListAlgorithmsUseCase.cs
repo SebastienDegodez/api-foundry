@@ -12,9 +12,9 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class ListAlgorithmsUseCase(AlgorithmCatalog catalog, IDisabledAlgorithms disabled)
 {
-    public AlgorithmListViewModel Handle(ListAlgorithmsQuery query)
+    public async Task<AlgorithmListViewModel> HandleAsync(ListAlgorithmsQuery query, CancellationToken cancellationToken)
     {
-        var off = disabled.Of(query.TeamSpaceId);
+        var off = await disabled.OfAsync(query.TeamSpaceId, cancellationToken);
         var builtIn = BuiltInAlgorithms.References();
         List<AlgorithmReference> references = [.. builtIn, .. catalog.Algorithms().Where(reference => !builtIn.Contains(reference))];
         return new AlgorithmListViewModel(

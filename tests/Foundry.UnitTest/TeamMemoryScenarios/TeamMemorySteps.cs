@@ -136,7 +136,7 @@ public sealed class TeamMemorySteps
     [When(@"^Claire génère les exemples de l'API Customers$")]
     public async Task ClaireGeneratesTheExamplesOfApiCustomers()
     {
-        generateExamples.Handle(new GenerateExamplesCommand("memory-1", ClaireTeam, CustomerContracts.Document(CustomerContracts.Customers())));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand("memory-1", ClaireTeam, CustomerContracts.Document(CustomerContracts.Customers())), TestContext.Current.CancellationToken);
         review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId("memory-1"), ClaireTeam), TestContext.Current.CancellationToken);
     }
 

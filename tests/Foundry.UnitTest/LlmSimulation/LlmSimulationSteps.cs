@@ -92,11 +92,11 @@ public sealed partial class LlmSimulationSteps
         contract!.DeclareExchange("la liste des modèles", null, "{\"data\":[{\"id\":" + Quoted(model) + "}]}");
 
     [When(@"Karim génère les exemples du contrat compatible OpenAI")]
-    public void KarimGeneratesTheExamples()
+    public async Task KarimGeneratesTheExamples()
     {
         var document = contract!.Document();
         contractReader.Prepare(document.Name, contract.Build());
-        generateExamples.Handle(new GenerateExamplesCommand(Proposal.Value, TeamSpace, document));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal.Value, TeamSpace, document), TestContext.Current.CancellationToken);
     }
 
     [Then(@"chaque opération du contrat compatible OpenAI reçoit un exemple nominal")]

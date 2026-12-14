@@ -82,7 +82,7 @@ public sealed class GherkinTraceabilitySteps
     public async Task ClaireGeneratesFromTheGherkin()
     {
         var documents = features.Values.ToList();
-        propose.Handle(new GenerateExamplesFromScenariosCommand(Proposal.Value, ClaireTeam, GherkinContracts.Document, [.. documents]));
+        await propose.HandleAsync(new GenerateExamplesFromScenariosCommand(Proposal.Value, ClaireTeam, GherkinContracts.Document, [.. documents]), TestContext.Current.CancellationToken);
         review = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Proposal, ClaireTeam), TestContext.Current.CancellationToken);
         coverage = trace.Trace(new TraceScenariosQuery(ClaireTeam, GherkinContracts.Document, [.. documents]));
     }

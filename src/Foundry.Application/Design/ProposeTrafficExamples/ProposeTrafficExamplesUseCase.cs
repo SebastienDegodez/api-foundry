@@ -25,7 +25,7 @@ public sealed class ProposeTrafficExamplesUseCase(
 {
     private const string MaskedValuesWithoutSeed = "MaskedValuesWithoutSeed";
 
-    public void Handle(ProposeTrafficExamplesCommand command)
+    public async Task HandleAsync(ProposeTrafficExamplesCommand command, CancellationToken cancellationToken)
     {
         var api = TrafficCandidates.Of(sources, command.TeamSpaceId).Apis.FirstOrDefault(found => found.Api.Equals(command.Api))
             ?? throw new TrafficCandidatesNotFoundException(command.Api);
@@ -33,22 +33,24 @@ public sealed class ProposeTrafficExamplesUseCase(
         var observed = api.Cases;
         var masked = observed.HoldsMaskedValue();
         // Stryker disable once Conditional : equivalent, without a masked value the resolution is never read, only the settings are read for nothing
-        var resolution = masked ? Resolution(command.TeamSpaceId) : null;
+        var resolution = masked ? await Resolution(command.TeamSpaceId, cancellationToken) : null;
         var cases = observed.Unmasked(resolution);
         ValueList<ProposalNoteDraft> notes = masked && resolution is null ? [new ProposalNoteDraft(MaskedValuesWithoutSeed, [])] : [];
         var slug = ApiSlug.Of(api.Api);
-        submitProposal.Submit(new SubmitProposalCommand(
-            command.ProposalId,
-            command.TeamSpaceId,
-            api.Api.Name.Value,
-            api.Api.Version.Value,
-            slug.Value,
-            [new SubmittedFile(new ExamplesFileName(slug).Path(), apiExamplesWriter.Write(api.Api, cases.Candidates()))],
-            [.. cases.Stream().Select(found => ExampleDrafts.Draft(found.Candidate()).Observing(found.Calls().Value))],
-            [],
-            [],
-            notes,
-            new SubmittedFile(api.Contract.Name, api.Contract.Content)));
+        await submitProposal.SubmitAsync(
+            new SubmitProposalCommand(
+                command.ProposalId,
+                command.TeamSpaceId,
+                api.Api.Name.Value,
+                api.Api.Version.Value,
+                slug.Value,
+                [new SubmittedFile(new ExamplesFileName(slug).Path(), await apiExamplesWriter.WriteAsync(api.Api, cases.Candidates(), cancellationToken))],
+                [.. cases.Stream().Select(found => ExampleDrafts.Draft(found.Candidate()).Observing(found.Calls().Value))],
+                [],
+                [],
+                notes,
+                new SubmittedFile(api.Contract.Name, api.Contract.Content)),
+            cancellationToken);
     }
 
     /// <summary>
@@ -56,8 +58,8 @@ public sealed class ProposeTrafficExamplesUseCase(
     /// and promoted memory, <c>generators.format v1</c> drawing from its seed; none when the team space has no seed, its
     /// masked values then kept to complete rather than the proposal refused (E2.15).
     /// </summary>
-    private ValueResolution? Resolution(TeamSpaceId teamSpaceId) =>
-        generationSettings.IfSeeded(teamSpaceId) is { } settings
+    private async ValueTask<ValueResolution?> Resolution(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        await generationSettings.IfSeededAsync(teamSpaceId, cancellationToken) is { } settings
             ? ValueResolution.Of(settings.Seed, settings.Examples, ValueLanguage.Of(settings.Language), draws)
                 .With(TeamDictionaryDrafts.Dictionaries(settings, draws))
                 .With(TeamDictionaryDrafts.Memory(settings, draws))

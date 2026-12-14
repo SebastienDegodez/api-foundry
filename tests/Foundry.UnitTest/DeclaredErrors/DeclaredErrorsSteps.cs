@@ -68,8 +68,8 @@ public sealed class DeclaredErrorsSteps
         Prepare(contractName, DeclaredErrorsContracts.WithNotFound(contractName, operation));
 
     [When(@"Claire génère les exemples")]
-    public void ClaireGeneratesTheExamples() =>
-        generateExamples.Handle(new GenerateExamplesCommand(Proposal.Value, TeamSpace, contract!));
+    public async Task ClaireGeneratesTheExamples() =>
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal.Value, TeamSpace, contract!), TestContext.Current.CancellationToken);
 
     [Then(@"^un exemple de « ([^»]+) » reproduit la réponse « non trouvée » avec une valeur absente du contrat$")]
     public void AnExampleReproducesTheNotFoundResponse(string operation)

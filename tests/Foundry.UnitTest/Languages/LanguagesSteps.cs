@@ -73,7 +73,7 @@ public sealed class LanguagesSteps
     public async Task AProposalOf(string contractName, string teamSpaceName)
     {
         PrepareContract(contractName);
-        Generate("proposal-1", new TeamSpaceId(teamSpaceName));
+        await Generate("proposal-1", new TeamSpaceId(teamSpaceName));
     }
 
     [Given(@"^Karim a choisi l'(anglais|français)$")]
@@ -112,7 +112,7 @@ public sealed class LanguagesSteps
     {
         shownPendingCount = pendingCount;
         PrepareContract("API Pastry 2.0");
-        Generate("proposal-2", teamSpace);
+        await Generate("proposal-2", teamSpace);
         var operations = PastryOperations.Select(ContractMother.Operation).ToList();
         foreach (var operation in operations.Take(operations.Count - pendingCount))
         {
@@ -172,7 +172,7 @@ public sealed class LanguagesSteps
 
     private async Task<ProposalReviewViewModel> Generate(string proposalId)
     {
-        Generate(proposalId, teamSpace);
+        await Generate(proposalId, teamSpace);
         return await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposalId), teamSpace), TestContext.Current.CancellationToken);
     }
 
@@ -185,9 +185,9 @@ public sealed class LanguagesSteps
     private static Language Chosen(string language) => Language.PreferredAmong([LanguageTags[language]]);
 
     /// <summary>Generation needs the team's seed (story #32): every team space here has one.</summary>
-    private void Generate(string proposalId, TeamSpaceId teamSpaceId)
+    private async Task Generate(string proposalId, TeamSpaceId teamSpaceId)
     {
         teamFolder.Configure(teamSpaceId, "4211");
-        generateExamples.Handle(new GenerateExamplesCommand(proposalId, teamSpaceId, contract!));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(proposalId, teamSpaceId, contract!), TestContext.Current.CancellationToken);
     }
 }

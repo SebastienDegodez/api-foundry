@@ -55,9 +55,9 @@ public sealed class AlgorithmCatalogueSteps
         declared.Add(new DeclaredAlgorithm(new CompanyAlgorithm(new AlgorithmReference(id, version)), new AlgorithmSource("com.acme.Numbers")));
 
     [When(@"^Karim ouvre Contexte dans « (.*)»$")]
-    public void KarimOpensContext(string teamSpace) =>
-        listed = new ListAlgorithmsUseCase(AlgorithmCatalog.Of(declared), new TeamDisabledAlgorithms(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())))
-            .Handle(new ListAlgorithmsQuery(new TeamSpaceId(teamSpace.Trim())));
+    public async Task KarimOpensContext(string teamSpace) =>
+        listed = await new ListAlgorithmsUseCase(AlgorithmCatalog.Of(declared), new TeamDisabledAlgorithms(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())))
+            .HandleAsync(new ListAlgorithmsQuery(new TeamSpaceId(teamSpace.Trim())), TestContext.Current.CancellationToken);
 
     [Then(@"la zone des algorithmes liste :")]
     public void TheAlgorithmZoneLists(Table expected)

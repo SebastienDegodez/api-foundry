@@ -1,6 +1,7 @@
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -22,31 +23,35 @@ internal static class ExampleGenerations
     {
         var settings = reads.Settings(command.TeamSpaceId);
         var contract = reads.Read(command.Contract);
-        var api = contract.Api;
         var draws = reads.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
-        var design = gaps.Design(
-            command.TeamSpaceId,
-            reads.Catalog().DesignerFor(command.Techniques, settings.Disabled),
-            contract,
-            ValueResolution.Of(settings.Seed, settings.Examples, ValueLanguage.Of(settings.Language), draws)
-                .With(dictionaries)
-                .With(TeamDictionaryDrafts.Memory(settings, draws)),
-            command.AiRegeneration);
-        var slug = ApiSlug.Of(api);
-        submissions.Submit(new SubmitProposalCommand(
+        var design = gaps.Design(command.TeamSpaceId, DesignerOf(command, reads.Catalog(), settings), contract, ResolutionOf(settings, dictionaries, draws), command.AiRegeneration);
+        var slug = ApiSlug.Of(contract.Api);
+        submissions.Submit(Submission(command, contract, slug, design, dictionaries, Files(reads.Writer(), contract.Api, slug, design.Examples)));
+    }
+
+    internal static ExampleDesigner DesignerOf(GenerateExamplesCommand command, AlgorithmCatalog catalog, GenerationSettings settings) =>
+        catalog.DesignerFor(command.Techniques, settings.Disabled);
+
+    internal static ValueResolution ResolutionOf(GenerationSettings settings, TeamDictionaries dictionaries, IDrawSource draws) =>
+        ValueResolution.Of(settings.Seed, settings.Examples, ValueLanguage.Of(settings.Language), draws)
+            .With(dictionaries)
+            .With(TeamDictionaryDrafts.Memory(settings, draws));
+
+    internal static SubmitProposalCommand Submission(
+        GenerateExamplesCommand command, RestContract contract, ApiSlug slug, ExampleDesign design, TeamDictionaries dictionaries, ValueList<SubmittedFile> files) =>
+        new(
             command.ProposalId,
             command.TeamSpaceId,
-            api.Name.Value,
-            api.Version.Value,
+            contract.Api.Name.Value,
+            contract.Api.Version.Value,
             slug.Value,
-            Files(reads.Writer(), api, slug, design.Examples),
+            files,
             [.. design.Examples.Stream().Select(ExampleDrafts.Draft)],
             [.. design.Gaps().Select(Draft)],
             [.. design.Notices().Select(Notice)],
             TeamDictionaryDrafts.UnusedIn(dictionaries, contract),
-            new SubmittedFile(command.Contract.Name, command.Contract.Content)));
-    }
+            new SubmittedFile(command.Contract.Name, command.Contract.Content));
 
     private static CoverageGapDraft Draft(CoverageGap gap) =>
         new(gap.Operation(), gap.Field(), gap.Label().Technique.Text, gap.Label().Algorithm(), gap.Reason().Text());
@@ -65,6 +70,26 @@ internal static class ExampleGenerations
         if (separated.WritesAiFile())
         {
             files.Add(new SubmittedFile(new AiExamplesFile(slug).Path(), AiExamplesFile.Flagged(writer.Write(api, separated.SuggestedByAi))));
+        }
+        return [.. files];
+    }
+
+    /// <summary>
+    /// The asynchronous form of <see cref="Files"/>: the use case hands over how it writes an example set, so that the static
+    /// holds no port.
+    /// </summary>
+    internal static async ValueTask<ValueList<SubmittedFile>> FilesAsync(
+        Func<ExampleSet, CancellationToken, ValueTask<string>> write, ApiSlug slug, ExampleSet examples, CancellationToken cancellationToken)
+    {
+        var separated = SeparatedExamples.Of(examples);
+        var files = new List<SubmittedFile>();
+        if (separated.WritesExamplesFile())
+        {
+            files.Add(new SubmittedFile(new ExamplesFileName(slug).Path(), await write(separated.Plain, cancellationToken)));
+        }
+        if (separated.WritesAiFile())
+        {
+            files.Add(new SubmittedFile(new AiExamplesFile(slug).Path(), AiExamplesFile.Flagged(await write(separated.SuggestedByAi, cancellationToken))));
         }
         return [.. files];
     }

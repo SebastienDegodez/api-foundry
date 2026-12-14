@@ -44,7 +44,7 @@ internal static class TrafficEndpoints
                 : throw new MalformedRequestException("apiName and apiVersion are required");
             var asking = ProposalCaller.Of(context, caller);
             var id = Guid.NewGuid().ToString();
-            propose.Handle(new ProposeTrafficExamplesCommand(id, asking.TeamSpace, api));
+            await propose.HandleAsync(new ProposeTrafficExamplesCommand(id, asking.TeamSpace, api), cancellation);
             return TypedResults.Created("/api/proposals/" + id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, cancellation));
         });
         return api;

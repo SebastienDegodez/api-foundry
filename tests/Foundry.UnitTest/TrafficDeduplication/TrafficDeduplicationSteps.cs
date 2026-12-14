@@ -82,7 +82,7 @@ public sealed class TrafficDeduplicationSteps
     public async Task ClaireAsksForTheExamplesFromTraffic()
     {
         candidates = listTrafficCandidates.List(PaymentsTeam).Apis.First(candidate => candidate.Api.Equals(ApiPastry));
-        proposeTrafficExamples.Handle(new ProposeTrafficExamplesCommand(ProposalName, PaymentsTeam, ApiPastry));
+        await proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand(ProposalName, PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken);
         proposal = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(ProposalName), PaymentsTeam), TestContext.Current.CancellationToken);
     }
 

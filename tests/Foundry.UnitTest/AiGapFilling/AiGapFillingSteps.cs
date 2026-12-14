@@ -80,7 +80,7 @@ public sealed class AiGapFillingSteps
     [When(@"Karim génère les exemples de son espace")]
     public async Task KarimGenerates()
     {
-        generateExamples.Handle(new GenerateExamplesCommand(Proposal, teamSpace!, AiContracts.Document(contract!)));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal, teamSpace!, AiContracts.Document(contract!)), TestContext.Current.CancellationToken);
         review = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace!), TestContext.Current.CancellationToken);
     }
 

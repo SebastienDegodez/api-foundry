@@ -110,7 +110,7 @@ public sealed class TeamSkillsSteps
     {
         generations++;
         var proposal = Proposal + generations.ToString(CultureInfo.InvariantCulture);
-        generateExamples.Handle(new GenerateExamplesCommand(proposal, teamSpace!, OrderContracts.Document(contract!)));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(proposal, teamSpace!, OrderContracts.Document(contract!)), TestContext.Current.CancellationToken);
         review = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposal), teamSpace!), TestContext.Current.CancellationToken);
     }
 

@@ -68,7 +68,8 @@ public sealed class NominalExamplesSteps
     }
 
     [When("Karim génère les exemples")]
-    public void KarimGeneratesTheExamples() => generateExamples.Handle(new GenerateExamplesCommand(ProposalName, TeamSpace, contract!));
+    public async Task KarimGeneratesTheExamples() =>
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(ProposalName, TeamSpace, contract!), TestContext.Current.CancellationToken);
 
     [Then("chaque opération reçoit un exemple nominal conforme à son schéma de réponse")]
     public async Task EachOperationReceivesOneNominalExample()
@@ -95,7 +96,7 @@ public sealed class NominalExamplesSteps
     {
         var rows = decisions.Rows.ToList();
         PrepareContract(contractName, [.. rows.Select(row => row["opération"])]);
-        generateExamples.Handle(new GenerateExamplesCommand(ProposalName, TeamSpace, contract!));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(ProposalName, TeamSpace, contract!), TestContext.Current.CancellationToken);
         foreach (var operation in rows.Where(row => row["décision"] == "acceptée").Select(row => ContractMother.Operation(row["opération"])))
         {
             await acceptItem.HandleAsync(new AcceptItemCommand(ProposalId(), TeamSpace, new ReviewItemKey(operation, new ItemName(NominalItem)), new Reviewer("Claire")), TestContext.Current.CancellationToken);

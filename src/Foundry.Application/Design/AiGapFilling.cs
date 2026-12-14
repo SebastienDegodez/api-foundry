@@ -51,6 +51,17 @@ internal sealed partial class AiGapFilling(
             : Filled(new Asking(teamSpaceId, enabled, regeneration), designer, contract, resolution);
     }
 
+    public async ValueTask<ExampleDesign> DesignAsync(
+        TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration, CancellationToken cancellationToken)
+    {
+        var enabled = (await choices.OfAsync(teamSpaceId, cancellationToken)).Provider is { } provider
+            ? engine.Enabled().FirstOrDefault(candidate => candidate.Serves(provider, teamSpaceId))
+            : null;
+        return enabled is null
+            ? designer.Design(contract, resolution)
+            : await FilledAsync(new Asking(teamSpaceId, enabled, regeneration), designer, contract, resolution, cancellationToken);
+    }
+
     /// <summary>
     /// A skill as the AI reads it: its name, description and instructions, so that only a change to what it says asks the
     /// AI again, never a commit that left it as it was, and an edit is seen even where the folder has no commit.
@@ -155,6 +166,89 @@ internal sealed partial class AiGapFilling(
     private AiSkills SkillsOf(TeamSpaceId teamSpaceId)
     {
         var skills = teamSkills.Of(teamSpaceId);
+        foreach (var refusal in skills.Refusals)
+        {
+            log.SkillLeftOut(teamSpaceId, Printable(refusal.File), refusal.Reason);
+        }
+        return skills;
+    }
+
+    private async ValueTask<ExampleDesign> FilledAsync(
+        Asking asking, ExampleDesigner designer, RestContract contract, ValueResolution resolution, CancellationToken cancellationToken)
+    {
+        var gaps = new ValueGaps();
+        var first = designer.Design(contract, resolution.With(gaps));
+        if (gaps.Fields().Count == 0)
+        {
+            return first;
+        }
+        var api = contract.Api;
+        var skills = await SkillsOfAsync(asking.TeamSpaceId, cancellationToken);
+        var askedWith = new AskedWith(asking.Enabled.Model, [.. skills.Skills.Select(Sent)]);
+        var written = await WrittenOfAsync(asking, api, cancellationToken);
+        var asked = asking.Regeneration == AiRegeneration.Requested ? gaps.Fields() : written.Unwritten(gaps.Fields(), askedWith);
+        IReadOnlyList<AnsweredGap> answered = [];
+        if (asked.Count != 0)
+        {
+            var fresh = await AskedAsync(asking, skills, asked, cancellationToken);
+            if (fresh is not null)
+            {
+                await WriteAsync(asking, api, current => current.With(fresh, askedWith), cancellationToken);
+            }
+            answered = fresh ?? AnsweredGap.Paired(asked, []);
+        }
+        var answers = written.Answers(gaps.Fields(), askedWith, answered);
+        return designer.Design(contract, resolution.With(ValueGaps.Accepted(answers)));
+    }
+
+    private async ValueTask<IReadOnlyList<AnsweredGap>?> AskedAsync(
+        Asking asking, AiSkills skills, IReadOnlyList<ValueField> asked, CancellationToken cancellationToken)
+    {
+        var enabled = asking.Enabled;
+        var fields = new ValueList<AskedField>(asked.Select(AskedFieldOf));
+        var answer = await engine.FillAsync(new AiQuestion(enabled.Provider, fields, [.. skills.Skills.Select(AskedSkillOf)]), cancellationToken);
+        var given = AnsweredGap.Paired(asked, answer is null ? [] : Answers(enabled, answer, skills));
+        var score = ValueGaps.ScoreOf(given);
+        var kept = await journal.RecordAsync(
+            asking.TeamSpaceId,
+            new AiCalled(enabled.Provider, answer?.Model ?? enabled.Model, AiCallSkills.Of(skills.Skills), AiCallInput.Of(fields), score, asking.Reason()),
+            cancellationToken);
+        if (!kept)
+        {
+            log.CallNotJournaled(asking.TeamSpaceId);
+            return null;
+        }
+        return answer is null ? null : given;
+    }
+
+    private async ValueTask<WrittenAiOutputs> WrittenOfAsync(Asking asking, ApiIdentity api, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await outputs.WrittenAsync(asking.TeamSpaceId, asking.Enabled.Provider, api, cancellationToken);
+        }
+        catch (Exception unreadable) when (unreadable is not (OutOfMemoryException or OperationCanceledException))
+        {
+            log.OutputsNotReadable(asking.TeamSpaceId, unreadable.GetType().Name);
+            return WrittenAiOutputs.None();
+        }
+    }
+
+    private async ValueTask WriteAsync(Asking asking, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await outputs.UpdateAsync(asking.TeamSpaceId, asking.Enabled.Provider, api, change, cancellationToken);
+        }
+        catch (Exception failed) when (failed is not (OutOfMemoryException or OperationCanceledException))
+        {
+            log.OutputsNotKept(asking.TeamSpaceId, failed.GetType().Name);
+        }
+    }
+
+    private async ValueTask<AiSkills> SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        var skills = await teamSkills.OfAsync(teamSpaceId, cancellationToken);
         foreach (var refusal in skills.Refusals)
         {
             log.SkillLeftOut(teamSpaceId, Printable(refusal.File), refusal.Reason);

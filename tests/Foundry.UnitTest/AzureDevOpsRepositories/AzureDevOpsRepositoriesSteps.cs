@@ -117,7 +117,7 @@ public sealed class AzureDevOpsRepositoriesSteps
     [Then("la génération part du contrat lu dans le dépôt Azure DevOps")]
     public async Task TheGenerationStartsFromTheContractRead()
     {
-        generateExamples.Handle(new GenerateExamplesCommand(Proposal.Value, Payments, read!));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal.Value, Payments, read!), TestContext.Current.CancellationToken);
         var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken);
         Assert.Equal(OrderApi, review.Subject.Api);
         Assert.Equal(OrderOperations, review.Items.Select(item => item.Key.Operation).Distinct());

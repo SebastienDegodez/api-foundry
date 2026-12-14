@@ -30,8 +30,9 @@ internal static class GenerationEndpoints
 
             var asking = ProposalCaller.Of(context, caller);
             var id = NewProposalId();
-            propose.Handle(new GenerateExamplesCommand(id, asking.TeamSpace, await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted),
-                Techniques(form), Regeneration(form)));
+            await propose.HandleAsync(
+                new GenerateExamplesCommand(id, asking.TeamSpace, await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted), Techniques(form), Regeneration(form)),
+                context.RequestAborted);
             return Created(id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
         });
         proposals.MapPost("/scenarios", async (HttpContext context, CallerTeamSpace caller, RetrieveChangeableImportedContractUseCase imported,
@@ -46,7 +47,7 @@ internal static class GenerationEndpoints
             var id = NewProposalId();
             var contract = await ScenarioContracts.ToChangeAsync(form, asking.TeamSpace, imported, context.RequestAborted);
             var features = await ScenarioUploads.DocumentsAsync(form.Files.GetFiles("features"), [.. form["featurePaths"].Select(path => path ?? string.Empty)], context.RequestAborted);
-            propose.Handle(new GenerateExamplesFromScenariosCommand(id, asking.TeamSpace, contract, [.. features]));
+            await propose.HandleAsync(new GenerateExamplesFromScenariosCommand(id, asking.TeamSpace, contract, [.. features]), context.RequestAborted);
             var coverage = trace.Trace(new TraceScenariosQuery(asking.TeamSpace, contract, [.. features]));
             return Created(id, new ScenarioProposalView(await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted), ScenarioProposalView.ScenarioCoverageView.Of(coverage)));
         });
@@ -60,8 +61,10 @@ internal static class GenerationEndpoints
             var asking = ProposalCaller.Of(context, caller);
             var id = NewProposalId();
             var forge = StringValues.IsNullOrEmpty(form["forge"]) ? "github" : form["forge"].ToString();
-            propose.Handle(new ProposeRepositoryContractExamplesCommand(id, asking.TeamSpace,
-                ContractLocation.Of(Forge.Named(forge), Field(form, "repository")!, Field(form, "branch")!, Field(form, "path")!), [.. Techniques(form)], Regeneration(form)));
+            await propose.HandleAsync(
+                new ProposeRepositoryContractExamplesCommand(id, asking.TeamSpace,
+                    ContractLocation.Of(Forge.Named(forge), Field(form, "repository")!, Field(form, "branch")!, Field(form, "path")!), [.. Techniques(form)], Regeneration(form)),
+                context.RequestAborted);
             return Created(id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
         });
         proposals.MapPost("/microcks", async (HttpContext context, CallerTeamSpace caller, ProposeImportedApiExamplesUseCase propose, RetrieveProposalUseCase retrieve) =>
@@ -73,7 +76,9 @@ internal static class GenerationEndpoints
 
             var asking = ProposalCaller.Of(context, caller);
             var id = NewProposalId();
-            propose.Handle(new ProposeImportedApiExamplesCommand(id, asking.TeamSpace, ApiIdentity.Of(Field(form, "name")!, Field(form, "version")!), [.. Techniques(form)], Regeneration(form)));
+            await propose.HandleAsync(
+                new ProposeImportedApiExamplesCommand(id, asking.TeamSpace, ApiIdentity.Of(Field(form, "name")!, Field(form, "version")!), [.. Techniques(form)], Regeneration(form)),
+                context.RequestAborted);
             return Created(id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
         });
         return proposals;

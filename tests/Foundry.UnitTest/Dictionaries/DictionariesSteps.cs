@@ -142,7 +142,7 @@ public sealed class DictionariesSteps
 
     private async Task<ProposalReviewViewModel> Generate(string proposalId)
     {
-        generateExamples.Handle(new GenerateExamplesCommand(proposalId, ClaireTeam, DictionaryContracts.Document(contract!)));
+        await generateExamples.HandleAsync(new GenerateExamplesCommand(proposalId, ClaireTeam, DictionaryContracts.Document(contract!)), TestContext.Current.CancellationToken);
         return await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposalId), ClaireTeam), TestContext.Current.CancellationToken);
     }
 

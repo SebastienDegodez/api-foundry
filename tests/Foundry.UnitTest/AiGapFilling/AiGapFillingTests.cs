@@ -42,7 +42,7 @@ public sealed class AiGapFillingTests
             .WithAi(aiChoices, engine, journal)
             .WithOutputs(outputs)
             .Build()
-            .Handle(new GenerateExamplesCommand("ai-model-" + generations, Space, ClaimsAiContracts.Document(ClaimsAiContracts.Claims(null))));
+            .HandleAsync(new GenerateExamplesCommand("ai-model-" + generations, Space, ClaimsAiContracts.Document(ClaimsAiContracts.Claims(null))), TestContext.Current.CancellationToken);
     }
 
     /// <summary>An engine that answers with the model it really used.</summary>

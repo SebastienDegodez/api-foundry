@@ -84,7 +84,7 @@ public sealed class GenerateScenariosSteps
     public async Task LinaAttachesTheFileThenGenerates(string path)
     {
         summary = Attached(path);
-        propose.Handle(new GenerateExamplesFromScenariosCommand(Proposal.Value, LinasTeam, ClaimsContracts.Document, [files[path]]));
+        await propose.HandleAsync(new GenerateExamplesFromScenariosCommand(Proposal.Value, LinasTeam, ClaimsContracts.Document, [files[path]]), TestContext.Current.CancellationToken);
         review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, LinasTeam), TestContext.Current.CancellationToken);
     }
 
