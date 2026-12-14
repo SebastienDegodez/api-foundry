@@ -42,7 +42,7 @@ public sealed class RunPipelineGenerationUseCase
         IDrawSource draws,
         IProposalRepository proposals,
         IProposalSubmissions proposalSubmissions,
-        DeliveryGate gate,
+        IDeliverySources deliveries,
         IArchiveWriterGateway archiveWriter,
         IContractOutlines outlines)
     {
@@ -56,8 +56,8 @@ public sealed class RunPipelineGenerationUseCase
             draws);
         coverage = new ReportOperationCoverageUseCase(proposals);
         notes = new ReportValueNotesUseCase(proposals);
-        check = new CheckDeliveryUseCase(proposals, gate);
-        export = new ExportDeliveryUseCase(proposals, gate, archiveWriter);
+        check = new CheckDeliveryUseCase(proposals, deliveries);
+        export = new ExportDeliveryUseCase(proposals, deliveries, archiveWriter);
         undeclaredErrors = new ListUndeclaredErrorsUseCase(outlines);
     }
 

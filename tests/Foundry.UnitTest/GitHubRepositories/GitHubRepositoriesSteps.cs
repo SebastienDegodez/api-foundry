@@ -77,7 +77,7 @@ public sealed class GitHubRepositoriesSteps
     public GitHubRepositoriesSteps()
     {
         submitProposal = new SubmitProposalUseCase(proposals);
-        var gate = DeliveryGates.Gate(DeliveryGates.KeepFiles, checks);
+        var gate = DeliveryGates.Sources(DeliveryGates.KeepFiles, checks);
         var access = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace => allowed.GetValueOrDefault(teamSpace, AllowedRepositories.None())));
         retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
         inspectContract = new InspectContractUseCase(contractReader);
@@ -86,7 +86,7 @@ public sealed class GitHubRepositoriesSteps
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
         TeamSpaceRepositoryOwners owners = new(new ListedBindings(bindings));
-        openPullRequest = new OpenPullRequestUseCase(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(owners));
+        openPullRequest = new OpenPullRequestUseCase(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, checks), gate, forge, access, new ProposalRepositoryOwners(owners));
         var repositoryOwners = new TeamRepositoryOwners(owners);
         proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryOwners, retrieveRepositoryContract,
             new ProposeContractExamplesUseCase(new OwnedApis(new UnavailableMicrocks(), repositoryOwners, contractReader), generateExamples));

@@ -125,8 +125,7 @@ public static class ProposalServices
     private static void AddDelivery(IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(_ => new ReviewPage(new Uri(FoundrySettings.Text(configuration, "foundry.review-page.url") is { Length: > 0 } page ? page : "http://localhost:8080/")));
-        services.TryAddSingleton(provider => new PullRequestDescriptions(
-            provider.GetRequiredService<IPullRequestLanguagesGateway>(), provider.GetRequiredService<IPullRequestWording>(), provider.GetRequiredService<ReviewPage>()));
+        services.TryAddSingleton<IDeliverySources, DeliverySources>();
         services.TryAddSingleton<DeliveryGate>();
         services.TryAddSingleton<ProposalLocks>();
         services.TryAddSingleton<MergeEligibility>();
@@ -136,7 +135,7 @@ public static class ProposalServices
             provider.GetRequiredService<ProposalLocks>()));
         services.TryAddSingleton(provider => new OpenPullRequestUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(),
-            provider.GetRequiredService<DeliveryGate>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
+            provider.GetRequiredService<DeliveryGate>(), provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
             provider.GetRequiredService<ITeamRepositoryReads>(),
             provider.GetRequiredService<Foundry.Application.Proposal.IRepositoryOwners>(),
             provider.GetRequiredService<MergeAutomaticallyUseCase>().Schedule,
@@ -186,7 +185,7 @@ public static class ProposalServices
     {
         services.TryAddSingleton(provider => new AcceptAutomaticallyUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournalGateway>(),
-            provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<DeliveryGate>(), provider.GetRequiredService<ITeamAcceptanceRules>()));
+            provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<ITeamAcceptanceRules>()));
         services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton(provider => new SubmitProposalUseCase(
             provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().Handle, ISubmissionLog.Silent));

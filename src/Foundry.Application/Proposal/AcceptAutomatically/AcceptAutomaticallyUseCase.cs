@@ -17,7 +17,7 @@ public sealed class AcceptAutomaticallyUseCase(
     IUnitOfWork unitOfWork,
     IDecisionJournalGateway journal,
     IDecisionClock clock,
-    DeliveryGate gate,
+    IDeliverySources deliveries,
     ITeamAcceptanceRules rules)
 {
     public void Handle(AcceptAutomaticallyCommand command)
@@ -32,7 +32,7 @@ public sealed class AcceptAutomaticallyUseCase(
 
     private bool Checked(DomainProposal proposal, AcceptAutomaticallyCommand command)
     {
-        return gate.Check(proposal, command.TeamSpaceId).Results().All(result => result.Outcome() == CheckOutcome.Passed);
+        return deliveries.Check(proposal, command.TeamSpaceId).Results().All(result => result.Outcome() == CheckOutcome.Passed);
     }
 
     private void Accept(DomainProposal proposal, AcceptanceRule rule, AcceptAutomaticallyCommand command)

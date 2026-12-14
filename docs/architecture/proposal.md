@@ -73,7 +73,7 @@ Every command and query that names an existing proposal (`AcceptItem`, `RejectIt
 | `DeliveryCandidate` | Value Object | what the checks read: a `DeliveryContent` and the optional `SourceContract`; the only builder of a `CheckReport`, from the format results, adding the content rules (E1.10) |
 | `DeliveryDraft` | Value Object | the `ProposedDelivery` and the person's optional `PullRequestText`, held by the approval until it freezes them |
 | `PullRequestText` | Value Object | a `PullRequestTitle`, not blank (`PullRequestTitleMissing`), on one line of at most 256 characters (`PullRequestTitleInvalid`), and a `PullRequestBody` of at most 65,536 characters (`PullRequestBodyTooLong`): GitHub's limits (E1.10). Azure DevOps keeps at most 4,000 characters of description: its adapter refuses a longer body with `PullRequestBodyTooLong` (4000) before anything is written, never cutting the reviewed text |
-| `IPullRequestWriter` | Gateway, a domain interface given to `approve` | « Write the pull request text Foundry generates for this proposal »: frozen at approval when nobody edited it; `Foundry.Application.Proposal.PullRequestDescriptions` writes it |
+| `IPullRequestWriter` | Gateway, a domain interface given to `approve` | « Write the pull request text Foundry generates for this proposal »: frozen at approval when nobody edited it; `Foundry.Application.Proposal.PullRequestDescribing` writes it |
 | `IDeliveryChecks` | Gateway, a domain interface given to `approve` | « Which checks of E1.10 does this candidate pass? »; see § Gateway |
 | `DeliveryCheck` | Value Object | one of the checks of E1.10, with its code: `openapi-valid`, `api-examples-v1alpha1`, `operation-keys`, `bodies-conform` (the bodies against the contract's schemas, a flag only), `arazzo-1.1` (the structure of an Arazzo file, E3.3), `no-secret`, `ai-file-flagged` |
 | `CheckReport` | Value Object | the `DeliveryCandidate` it checked and its `CheckResults`, one per `DeliveryCheck` in catalogue order (refused otherwise); no public constructor |
@@ -167,25 +167,25 @@ Invariants:
 | `ValidateEditedValue` | Query, Read Model `ConformanceFindings` | `Foundry.Application.Proposal` | `IProposalRepository`, `IValueConformance` | E5.5 |
 | `ListDecisions` | Query, Read Model `DecisionHistory` | `Foundry.Application.Proposal` | `IDecisionJournalGateway`, `IProposalRepository` | E1.13, §11 Audit |
 | `SummarizeOpenProposals` | Query, Read Model `OpenProposalsSummary` | `Foundry.Application.Proposal` | `IProposalRepository` (`allIn`: every proposal of one team space, P-I4) | E1.5, E5.6 |
-| `ApproveProposal` | Command | `Foundry.Application.Proposal` | `IProposalRepository`, `DeliveryGate` (`IRejectionFilter`, `PullRequestDescriptions`, `IDeliveryChecks`) | E1.5, E1.10, E1.13 |
+| `ApproveProposal` | Command | `Foundry.Application.Proposal` | `IProposalRepository`, `DeliveryGate` (domain: `IRejectionFilter`, `IDeliveryChecks`), `IDeliverySources` | E1.5, E1.10, E1.13 |
 | `EditPullRequestDescription` | Command | `Foundry.Application.Proposal` | `IProposalRepository` | E1.10 |
 | `RetrieveProposal` | Query, Read Model `ProposalReview` (with `Threshold` and `ThresholdInvalid`) | `Foundry.Application.Proposal` | `IProposalRepository`, `IConfidenceThresholds` | E1.5, E1.10, E4.3, E4.6 |
 | `DownloadExamplesArchive` | Query, Read Model `ExamplesArchive` | `Foundry.Application.Proposal` | `IProposalRepository`, `IArchiveWriterGateway` | E1.5 |
 | `PreparePullRequestDescription` | Query, Read Model `PullRequestDescription` | `Foundry.Application.Proposal` | `IProposalRepository`, `IPullRequestLanguagesGateway` | E1.10, E1.20, E1.21 |
-| `PreviewDelivery` | Query, Read Model `DeliveryPreview` | `Foundry.Application.Proposal` | `IProposalRepository`, `DeliveryGate` | E1.10 |
-| `CheckDelivery` | Query of the open host service, Read Model `DeliveryVerdict` | `Foundry.Application.Proposal` | `IProposalRepository`, `DeliveryGate` | E1.10 |
-| `OpenPullRequest` | Command, answers the Read Model `OpenedPullRequest` | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `DeliveryGate`, `IPullRequestForgeGateway`, `ITeamRepositoryReads` and `ITeamSpaceRepositoryOwners` (Team context), then `IDecisionJournalGateway` and `IDecisionClock` (the opening journaled), `IDeliveredExamplesJournalGateway` (its examples, when the forge pinned it) and `ScheduleAutomaticMerge` | E1.5, E1.10, E1.13, §11 Isolation, §11 Audit |
+| `PreviewDelivery` | Query, Read Model `DeliveryPreview` | `Foundry.Application.Proposal` | `IProposalRepository`, `IDeliverySources` | E1.10 |
+| `CheckDelivery` | Query of the open host service, Read Model `DeliveryVerdict` | `Foundry.Application.Proposal` | `IProposalRepository`, `IDeliverySources` | E1.10 |
+| `OpenPullRequest` | Command, answers the Read Model `OpenedPullRequest` | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `DeliveryGate`, `IDeliverySources`, `IPullRequestForgeGateway`, `ITeamRepositoryReads` and `ITeamSpaceRepositoryOwners` (Team context), then `IDecisionJournalGateway` and `IDecisionClock` (the opening journaled), `IDeliveredExamplesJournalGateway` (its examples, when the forge pinned it) and `ScheduleAutomaticMerge` | E1.5, E1.10, E1.13, §11 Isolation, §11 Audit |
 | `ListDeliveredExamples` | Query, Read Model `DeliveredExamplesViewModel` | `Foundry.Application.Proposal` | `IDeliveredExamplesJournalGateway` | FR-104, NFR-02, §11 Isolation |
 | `FollowOpenedPullRequests` | Command, run by `OpenedPullRequestsFollowUp` | `Foundry.Application.Proposal` | `IDeliveredExamplesJournalGateway`, `IPullRequestMergesGateway` (`StatusOf`), `IDecisionClock` | FR-104 |
-| `ScheduleAutomaticMerge`, `MergeAutomatically` | Commands | `Foundry.Application.Proposal` | `IProposalRepository`, `IAutomaticMerges`, `MergeEligibility` (`ITeamAcceptanceRules`, `DeliveryGate`, `ITeamRepositoryReads` and `ITeamSpaceRepositoryOwners` of Team context), `IPullRequestMergesGateway`, `IDecisionJournalGateway`, `IDecisionClock` | E4.3, E1.13, E1.5, §11 Audit |
+| `ScheduleAutomaticMerge`, `MergeAutomatically` | Commands | `Foundry.Application.Proposal` | `IProposalRepository`, `IAutomaticMerges`, `MergeEligibility` (`ITeamAcceptanceRules`, `IDeliverySources`, `ITeamRepositoryReads` and `ITeamSpaceRepositoryOwners` of Team context), `IPullRequestMergesGateway`, `IDecisionJournalGateway`, `IDecisionClock` | E4.3, E1.13, E1.5, §11 Audit |
 | `RetrieveAutomaticMerge` | Query, Read Model `AutomaticMergeReview` | `Foundry.Application.Proposal` | `IProposalRepository`, `IAutomaticMerges`, `ITeamAcceptanceRules` | E4.3, §19 |
-| `AcceptAutomatically` | Command, run by `SubmitProposal` after each submission it is given the rule for | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `IDecisionJournalGateway`, `IDecisionClock`, `DeliveryGate`, `ITeamAcceptanceRules` (Team context's `RetrieveAutomaticAcceptance`) | E4.3, E1.13, E1.10 |
+| `AcceptAutomatically` | Command, run by `SubmitProposal` after each submission it is given the rule for | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `IDecisionJournalGateway`, `IDecisionClock`, `IDeliverySources`, `ITeamAcceptanceRules` (Team context's `RetrieveAutomaticAcceptance`) | E4.3, E1.13, E1.10 |
 | `CancelAutomaticAcceptance` | Command, answers `CancelledAcceptance` | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `IDecisionJournalGateway`, `IDecisionClock`, `IRejectionFilter` | E4.3, §11 Audit |
 | `ReportOperationCoverage` | Query, Read Model `OperationCoverageReport` | `Foundry.Application.Proposal` | `IProposalRepository` | E1.6, E5.2 |
 | `ReportValueNotes` | Query, Read Model `ValueNotesReport` (the notes on the values of the items that leave: `RequiredValueToComplete`, `DeducedValueToReview`, `GenericPlaceholder`…, in item order; #615) | `Foundry.Application.Proposal` | `IProposalRepository` | E1.6, E1.8 |
 | `RetrieveSourceContract` | Query, Read Model `SourceContract` (optional) | `Foundry.Application.Proposal` | `IProposalRepository` | E5.2 |
 | `ReportScenarioTraces` | Query, Read Model `ScenarioTraceReport` | `Foundry.Application.Proposal` | `IProposalRepository` | E1.3, E5.2 |
-| `ExportDelivery` | Query, Read Model `DeliveryExport` | `Foundry.Application.Proposal` | `IProposalRepository`, `DeliveryGate`, `IArchiveWriterGateway` | E1.6, E1.10 |
+| `ExportDelivery` | Query, Read Model `DeliveryExport` | `Foundry.Application.Proposal` | `IProposalRepository`, `IDeliverySources`, `IArchiveWriterGateway` | E1.6, E1.10 |
 | `PreviewTeamFolderChange` | Query, Read Model `TeamFolderChangePreview` | `Foundry.Application.Proposal` | `ITeamFolderRevisionSources` (Team context), `IPullRequestLanguagesGateway`, `ITeamFolderWording` | E5.3 |
 | `OpenTeamFolderPullRequest` | Command, answers the Read Model `OpenedPullRequest` | `Foundry.Application.Proposal` | `ITeamRepositoryReads`, `ITeamFolderRevisionSources` (Team context), `IPullRequestLanguagesGateway`, `ITeamFolderWording`, `IPullRequestForgeGateway` | E5.3, E1.5 |
 | `PreviewTrafficContract` | Query that keeps the proposed contract (idempotent), Read Model `TrafficContractPreview` | `Foundry.Application.Proposal` | `ConsolidateTrafficContract` (Test design), `IDeliveryChecks`, `IProposedContractRepository`, `IDecisionClock` | E2.4, E1.10, FR-107, NFR-02 |
@@ -392,12 +392,13 @@ flowchart LR
   EditPullRequestDescription[EditPullRequestDescription: Command] --> Proposal
   EditPullRequestDescription --> ProposalRepository
   PreviewDelivery[PreviewDelivery: Query] --> ProposalRepository
-  PreviewDelivery --> DeliveryGate[DeliveryGate: Application Service]
+  PreviewDelivery --> DeliverySources[IDeliverySources: Application Port]
+  DeliverySources --> DeliveryGate[DeliveryGate: Domain Service]
   DeliveryGate --> DeliveryChecks[DeliveryChecks: Gateway]
-  DeliveryGate --> PullRequestDescriptions[PullRequestDescriptions: Application Service]
+  DeliverySources --> PullRequestDescribing[PullRequestDescribing: Application Static]
   PreviewDelivery --> DeliveryPreview[DeliveryPreview: Read Model]
   CheckDelivery[CheckDelivery: Query] --> ProposalRepository
-  CheckDelivery --> DeliveryGate
+  CheckDelivery --> DeliverySources
   ReportOperationCoverage[ReportOperationCoverage: Query] --> ProposalRepository
   ReportOperationCoverage --> OperationCoverageReport[OperationCoverageReport: Read Model]
   ReportValueNotes[ReportValueNotes: Query] --> ProposalRepository
@@ -405,12 +406,13 @@ flowchart LR
   RetrieveSourceContract[RetrieveSourceContract: Query] --> ProposalRepository
   ReportScenarioTraces[ReportScenarioTraces: Query] --> ProposalRepository
   ReportScenarioTraces --> ScenarioTraceReport[ScenarioTraceReport: Read Model]
-  ExportDelivery[ExportDelivery: Query] --> DeliveryGate
+  ExportDelivery[ExportDelivery: Query] --> DeliverySources
   ExportDelivery --> ArchiveWriter
   ExportDelivery --> DeliveryExport[DeliveryExport: Read Model]
   CheckDelivery --> DeliveryVerdict[DeliveryVerdict: Read Model]
   OpenPullRequest[OpenPullRequest: Command] --> ProposalRepository
   OpenPullRequest --> DeliveryGate
+  OpenPullRequest --> DeliverySources
   OpenPullRequest --> PullRequestForge[PullRequestForge: Gateway]
   OpenPullRequest --> DeliveredExamplesJournal[DeliveredExamplesJournal: Gateway]
   Proposal --> ExamplePullRequestOpened[ExamplePullRequestOpened: Domain Event]
@@ -427,6 +429,7 @@ flowchart LR
   PullRequestDelivery --> ApprovedSnapshot
   PullRequestForge --> OpenedPullRequest[OpenedPullRequest: Read Model]
   ApproveProposal --> DeliveryGate
+  ApproveProposal --> DeliverySources
   DeliveryChecks --> CheckReport[CheckReport: Value Object]
   CheckReport --> CheckResult[CheckResult: Value Object]
   CheckResult --> CheckFinding[CheckFinding: Value Object]

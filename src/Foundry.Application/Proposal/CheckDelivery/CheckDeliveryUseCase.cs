@@ -7,12 +7,12 @@ namespace Foundry.Application.Proposal;
 /// its files without the examples of rejected items (E1.13) and its pull request text; or
 /// <see cref="ProposalNotFoundException"/>. Nothing is stored, nothing raised.
 /// </summary>
-public sealed class CheckDeliveryUseCase(IProposalRepository proposals, DeliveryGate gate)
+public sealed class CheckDeliveryUseCase(IProposalRepository proposals, IDeliverySources deliveries)
 {
     public DeliveryVerdict Handle(CheckDeliveryQuery query)
     {
         ProposalId id = new(query.ProposalId);
-        return DeliveryVerdict.Of(gate.Check(
+        return DeliveryVerdict.Of(deliveries.Check(
             proposals.Find(id, query.TeamSpaceId) ?? throw new ProposalNotFoundException(id), query.TeamSpaceId));
     }
 }

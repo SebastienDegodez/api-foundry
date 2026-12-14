@@ -208,7 +208,7 @@ public sealed class DeliveredExamplesSteps
     private void Open(Uri address)
     {
         forge.Next(address);
-        new OpenPullRequestUseCase(proposals, proposals, Gate(), forge, AdminBindings.DeclaredAndBound(new Declared(@base!.Repository)),
+        new OpenPullRequestUseCase(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()), Gate(), forge, AdminBindings.DeclaredAndBound(new Declared(@base!.Repository)),
                 new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), _ => { },
                 new PullRequestTrace(decisions, deliveries, clock, new SilentLog()))
             .Handle(new OpenPullRequestCommand(ProposalOf(Number(address.OriginalString)), team, @base, new Reviewer(Opener)));
@@ -279,7 +279,7 @@ public sealed class DeliveredExamplesSteps
     private static string Cell(DataTableRow row, string column, string standard) =>
         row[column] is { Length: > 0 } cell ? cell : standard;
 
-    private static DeliveryGate Gate() => DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks());
+    private static IDeliverySources Gate() => DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks());
 
     private static AcceptanceSetting Setting(AutomaticAcceptanceSetting setting) =>
         new(setting.Allowed, new ReviewThreshold(setting.Threshold.Threshold.Value, setting.Threshold.Valid), setting.MergeAllowed);

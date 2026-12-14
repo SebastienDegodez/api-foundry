@@ -15,7 +15,7 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class MergeEligibility(
     ITeamAcceptanceRules rules,
-    DeliveryGate gate,
+    IDeliverySources deliveries,
     ITeamRepositoryReads reads,
     IRepositoryOwners owners)
 {
@@ -47,7 +47,7 @@ public sealed class MergeEligibility(
 
     private MergeStopCause? ChecksHold(DomainProposal proposal, TeamSpaceId teamSpace)
     {
-        bool passed = gate.Check(proposal, teamSpace).Results().All(result => result.Outcome() == CheckOutcome.Passed);
+        bool passed = deliveries.Check(proposal, teamSpace).Results().All(result => result.Outcome() == CheckOutcome.Passed);
         return passed ? null : MergeStopCause.CheckFailed;
     }
 }

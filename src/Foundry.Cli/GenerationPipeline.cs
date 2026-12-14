@@ -1,6 +1,7 @@
 using Foundry.Application.TeamSpace;
 using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
+using Foundry.Domain.Proposal;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
@@ -34,10 +35,8 @@ internal sealed class GenerationPipeline
         var contractReader = new OpenApiContractReader();
         var teamFolder = new FileSystemTeamFolder(folder.Directory);
         var proposals = new InMemoryProposalStore();
-        var gate = new DeliveryGate(
-            new YamlRejectionFilter(),
-            new PullRequestDescriptions(new TeamFolderPullRequestLanguages(teamFolder), new MessagesPullRequestWording(), reviewPage),
-            new ParsedDeliveryChecks());
+        var gate = new DeliveryGate(new YamlRejectionFilter(), new ParsedDeliveryChecks());
+        var deliveries = new DeliverySources(gate, new TeamFolderPullRequestLanguages(teamFolder), new MessagesPullRequestWording(), reviewPage);
         run = new RunPipelineGenerationUseCase(
             contractReader,
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, teamFolder)),
@@ -46,7 +45,7 @@ internal sealed class GenerationPipeline
             new DigestDrawSource(),
             proposals,
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
-            gate,
+            deliveries,
             new ZipArchiveWriter(),
             new YamlContractOutlines());
     }
