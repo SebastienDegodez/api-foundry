@@ -269,6 +269,12 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public object Use() => new[] { a, b, c, d, e, f };
     }
 
+    /// <summary>Counter-example: a class that is not a use case and takes seven parameters.</summary>
+    internal sealed class CrowdedService(object a, object b, object c, object d, object e, object f, object g)
+    {
+        public object Use() => new[] { a, b, c, d, e, f, g };
+    }
+
     /// <summary>Counter-example: another class, named as the pipeline's old composition class, that runs the guarded use case.</summary>
     internal sealed class GenerationPipeline
     {

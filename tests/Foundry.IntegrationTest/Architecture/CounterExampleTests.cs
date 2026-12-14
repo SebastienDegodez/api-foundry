@@ -275,6 +275,10 @@ public sealed class CounterExampleTests
         Assert.Equal([Fixtures + ".Application.CrowdedUseCase"], Rules.UseCasesOverTheParameterBound(Application, 5));
 
     [Fact]
+    public void Constructor_bound_rule_fails_on_a_class_with_seven_parameters() =>
+        Assert.Equal([Fixtures + ".Application.CrowdedService"], Rules.ClassesOverTheConstructorBound(Application, 6));
+
+    [Fact]
     public void Guarded_entry_rule_fails_on_a_type_that_runs_the_guarded_use_case_around_its_guard()
     {
         var violations = Rules.UsedOnlyBy([Application], Fixtures + ".Application.GuardedUseCase", Rules.GenerationEntries);

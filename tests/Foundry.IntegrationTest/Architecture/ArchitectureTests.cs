@@ -159,12 +159,21 @@ public sealed class ArchitectureTests
     public void Application_use_cases_take_at_most_five_parameters() =>
         Assert.Empty(Rules.UseCasesOverTheParameterBound(Layer.Application, 5, UseCaseKnownGaps.OverTheParameterBound));
 
+    /// <summary>A constructor takes at most six parameters, in the core and its adapters. Known gaps, to split class by class.</summary>
+    [Fact]
+    public void Constructors_take_at_most_six_parameters() =>
+        Assert.Empty(CoreLayers.SelectMany(layer => Rules.ClassesOverTheConstructorBound(layer, 6, UseCaseKnownGaps.ConstructorsOverSixParameters)));
+
+    private static readonly Layer[] CoreLayers = [Layer.Domain, Layer.Application, Layer.Infrastructure];
+
     /// <summary>A known gap that no longer breaks its rule leaves its list, so that it cannot break the rule again unseen.</summary>
     [Fact]
     public void Known_gaps_all_still_break_their_rule() =>
         Assert.Empty((string[])[
             .. Rules.StaleGaps(gaps => Rules.UseCasesTakingAUseCase(Layer.Application, gaps), UseCaseKnownGaps.TakingAUseCase),
             .. Rules.StaleGaps(gaps => Rules.UseCasesOverTheParameterBound(Layer.Application, 5, gaps), UseCaseKnownGaps.OverTheParameterBound),
+            .. Rules.StaleGaps(gaps => CoreLayers.SelectMany(layer => Rules.ClassesOverTheConstructorBound(layer, 6, gaps)).ToArray(),
+                UseCaseKnownGaps.ConstructorsOverSixParameters),
             .. Rules.StaleGaps(SharedUsingAFeature, UseCaseKnownGaps.SharedUsingAFeature),
             .. Rules.StaleGaps(gaps => Rules.CommandHandlersBreakingCqs(Layer.Application, gaps), UseCaseKnownGaps.CommandHandlersBreakingCqs),
             .. Rules.StaleGaps(gaps => Rules.QueryHandlersHoldingAWritingPort(Layer.Application, gaps), UseCaseKnownGaps.QueryHandlersHoldingAWritingPort),

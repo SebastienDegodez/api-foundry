@@ -96,7 +96,8 @@ Rules to maintain:
 - no Infrastructure adapter depends on a `*UseCase`, except composition roots (e.g. `ProposalServices`);
 - `Published` depends only on the domain and itself, and contains no `*UseCase` and no domain entity; a published event implements `IDomainEvent` of `Foundry.SharedKernel.Events` (that interface alone: never the publisher), the one kernel besides the domain's it may reference;
 - a command handler (any public method of a use case taking one `*Command`) returns nothing (`void` or `Task`), and its command carries an identifier (`Guid` or a `*Id`; in the TeamSpace context `TeamSpaceId` is that identifier, §6). Known gaps listed until K5: the architecture test still does not count `TeamSpaceId`, so the team space commands (`DiscardTeamValue`, `DiscardLearnedValue`, `SetUpTeamSpace`) stay in its list;
-- only use cases, handlers and `Published` hold a port.
+- only use cases, handlers and `Published` hold a port;
+- a constructor of `Domain`, `Application` and `Infrastructure` takes at most six parameters (public and internal constructors of hand-written classes).
 
 ATDD approach: write the use case's acceptance test first, then the code that makes it pass.
 
