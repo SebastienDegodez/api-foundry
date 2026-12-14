@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FieldRules, FieldType, OperationExample, OperationField, OperationTraffic } from '../../shared/kernel/foundry';
-import { apiTrafficText, cardLine, exampleLines, fieldRows, fieldTypeText, numberText, operationGroups, operationTrafficText, ruleText, verbAndPath, verifiedText } from './operations';
+import { apiTrafficText, cardLine, consumerLines, exampleLines, fieldRows, fieldTypeText, numberText, operationGroups, operationTrafficText, ruleText, verbAndPath, verifiedText } from './operations';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 const french = (key: string, ...parameters: unknown[]) => {
@@ -33,6 +33,11 @@ const french = (key: string, ...parameters: unknown[]) => {
     'ui.operations.traffic.card.one': '{0} opération observée sur {1}',
     'ui.operations.traffic.card.many': '{0} opérations observées sur {1}',
     'ui.operations.traffic.dated': '{0} · comptes du {1} · vu il y a {2}',
+    'ui.operations.consumers.calls.one': '{0} · {1} appel',
+    'ui.operations.consumers.calls.many': '{0} · {1} appels',
+    'ui.operations.consumers.unidentified': 'appelant non identifié',
+    'ui.operations.consumers.none': 'aucun consommateur vu dans le trafic',
+    'ui.operations.consumers.seen': 'vu le {0} à {1}',
     'ui.catalogue.age.days': '{0} j',
     'ui.catalogue.age.hours': '{0} h',
     'ui.catalogue.age.minutes': '{0} min'
@@ -120,6 +125,7 @@ describe('operations', () => {
   const refundsCreate = (overrides: Partial<OperationTraffic>): OperationTraffic => ({
     observed: true, calls: 1284, countedAt: local(2026, 12, 9, 8, 30), ageMinutes: 120, stale: false,
     fields: [{ name: 'paymentId', calls: 1284 }, { name: 'amount', calls: 1284 }, { name: 'currency', calls: 0 }, { name: 'reason', calls: 1102 }, { name: 'metadata', calls: 37 }],
+    consumers: [{ service: 'checkout-service', calls: 1284 }], unidentified: 0,
     ...overrides
   });
 
@@ -164,6 +170,34 @@ describe('operations', () => {
   it('writes on the card of acme-payments « 12 opérations observées sur 14 », dated', () => {
     expect(apiTrafficText(french, { observed: 12, operations: 14, countedAt: local(2026, 12, 9, 8, 30), ageMinutes: 120, stale: false }))
       .toBe('12 opérations observées sur 14 · comptes du 2026-12-09 08:30 · vu il y a 2 h');
+  });
+
+  it('lists the services seen calling refunds.create in Foundry\'s order, each with its calls, dated « vu le … à … »', () => {
+    expect(consumerLines(french, refundsCreate({
+      calls: 1596, countedAt: local(2026, 12, 9, 10, 20),
+      consumers: [{ service: 'checkout-service', calls: 1284 }, { service: 'orders-service', calls: 312 }]
+    }))).toEqual({
+      lines: ['checkout-service · 1 284 appels', 'orders-service · 312 appels'],
+      seen: 'vu le 2026-12-09 à 10:20',
+      stale: false
+    });
+  });
+
+  it('writes the calls of no named caller apart, « appelant non identifié · 40 appels », after the services named', () => {
+    expect(consumerLines(french, refundsCreate({ calls: 97, consumers: [{ service: 'loyalty-batch', calls: 57 }], unidentified: 40 }))?.lines)
+      .toEqual(['loyalty-batch · 57 appels', 'appelant non identifié · 40 appels']);
+    expect(consumerLines(french, refundsCreate({ calls: 1, consumers: [], unidentified: 1 }))?.lines).toEqual(['appelant non identifié · 1 appel']);
+  });
+
+  it('says « aucun consommateur vu dans le trafic », dated, for an operation nobody called, and « ancienne » beyond the threshold', () => {
+    expect(consumerLines(french, refundsCreate({ observed: false, calls: 0, fields: [], consumers: [], unidentified: 0, countedAt: local(2026, 12, 9, 10, 20) })))
+      .toEqual({ lines: ['aucun consommateur vu dans le trafic'], seen: 'vu le 2026-12-09 à 10:20', stale: false });
+    expect(consumerLines(french, refundsCreate({ countedAt: local(2026, 12, 1, 9, 10), stale: true }))?.seen).toBe('vu le 2026-12-01 à 09:10 · ancienne');
+  });
+
+  it('shows no consumer before Foundry counted the traffic of the operation', () => {
+    expect(consumerLines(french, null)).toBeNull();
+    expect(consumerLines(french, undefined)).toBeNull();
   });
 
   it('writes a single call and a single operation observed in the singular', () => {

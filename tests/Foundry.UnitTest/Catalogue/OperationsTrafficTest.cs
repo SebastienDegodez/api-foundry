@@ -49,6 +49,26 @@ public sealed class OperationsTrafficTest
     }
 
     [Fact]
+    public void The_services_seen_calling_an_operation_come_the_most_calls_first_then_by_name_the_rest_of_no_named_caller()
+    {
+        var traffic = OperationsTraffic.Of(Pass, Described, Observed(
+            new ObservedOperationTraffic("POST /refunds", 40, [])
+            {
+                Callers = [new("orders-service", 12), new("checkout-service", 3), new("audit-service", 12), new("batch-service", 3)],
+            },
+            new ObservedOperationTraffic("GET /refunds/{refundId}", 0, []) { Callers = [new("orders-service", 1)] }));
+
+        var create = Assert.IsType<OperationTraffic>(traffic.Of("POST /refunds"));
+        var get = Assert.IsType<OperationTraffic>(traffic.Of("GET /refunds/{refundId}"));
+
+        Assert.Equal(
+            [new ConsumerTraffic("audit-service", 12), new ConsumerTraffic("orders-service", 12), new ConsumerTraffic("batch-service", 3), new ConsumerTraffic("checkout-service", 3)],
+            create.Consumers);
+        Assert.Equal(10, create.Unidentified());
+        Assert.Equal((0, 0), (get.Consumers.Count, get.Unidentified()));
+    }
+
+    [Fact]
     public void An_operation_no_call_reached_is_not_observed_and_tells_no_field()
     {
         var traffic = OperationsTraffic.Of(Pass, Described, Observed(

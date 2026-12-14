@@ -123,7 +123,7 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure) : IC
         {
             base.ConfigureWebHost(builder);
             builder.ConfigureTestServices(services => services
-                .AddSingleton<IDeliveryChecks, Proposals.PassingFormatChecks>()
+                .AddSingleton<IAsyncDeliveryChecks, Proposals.PassingFormatChecks>()
                 .AddSingleton<IRepositoryContractsGateway, JavaContractOnGitHub>());
         }
     }

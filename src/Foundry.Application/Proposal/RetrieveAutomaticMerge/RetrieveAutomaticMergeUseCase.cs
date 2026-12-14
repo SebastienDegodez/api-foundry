@@ -9,10 +9,10 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class RetrieveAutomaticMergeUseCase(IProposalRepository proposals, IAutomaticMerges merges, ITeamAcceptanceRules rules)
 {
-    public AutomaticMergeReviewViewModel Handle(RetrieveAutomaticMergeQuery query)
+    public async Task<AutomaticMergeReviewViewModel> HandleAsync(RetrieveAutomaticMergeQuery query, CancellationToken cancellationToken)
     {
-        _ = proposals.Find(query.ProposalId, query.TeamSpaceId) ?? throw new ProposalNotFoundException(query.ProposalId);
-        AutomaticMerge? merge = merges.Find(query.ProposalId, query.TeamSpaceId);
-        return new AutomaticMergeReviewViewModel(rules.Of(query.TeamSpaceId).AllowsMerge(), merge?.PullRequest(), merge?.Status());
+        _ = await proposals.FindAsync(query.ProposalId, query.TeamSpaceId, cancellationToken) ?? throw new ProposalNotFoundException(query.ProposalId);
+        AutomaticMerge? merge = await merges.FindAsync(query.ProposalId, query.TeamSpaceId, cancellationToken);
+        return new AutomaticMergeReviewViewModel((await rules.OfAsync(query.TeamSpaceId, cancellationToken)).AllowsMerge(), merge?.PullRequest(), merge?.Status());
     }
 }

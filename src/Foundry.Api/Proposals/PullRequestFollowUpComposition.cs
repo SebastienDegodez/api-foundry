@@ -21,9 +21,10 @@ internal static class PullRequestFollowUpComposition
         services.TryAddSingleton(provider => new FollowOpenedPullRequestsUseCase(
             provider.GetRequiredService<IDeliveredExamplesJournalGateway>(), provider.GetRequiredService<IPullRequestMergesGateway>(),
             provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<IPullRequestFollowUpLog>()));
+        // Read here, before the host is built: an interval out of range stops the start before any service runs.
+        var interval = ProposalPurgeComposition.IntervalOf(configuration, Setting);
         services.AddHostedService(provider =>
         {
-            var interval = ProposalPurgeComposition.IntervalOf(configuration, Setting);
             // Resolved once, here, when the follow-up is on: a missing gateway stops the start, not the first round.
             Action round = interval > TimeSpan.Zero
                 ? RoundOf(provider.GetRequiredService<FollowOpenedPullRequestsUseCase>())

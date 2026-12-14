@@ -1,4 +1,5 @@
 using Foundry.Application.Shared.Design;
+using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using static Foundry.Application.Shared.Design.ConsolidatedContractViewModel;
@@ -37,9 +38,39 @@ public sealed class ConsolidateTrafficContractUseCase(
             throw new TrafficFlowBoundException(query.Flow, api);
         }
 
-        var decided = PathPatternCatalogs.Decided(patterns, sources.Decisions, teamSpaceId);
-        var consolidated = new TrafficConsolidation(exchanges[0].Service!, new HiddenParameters(CredentialParameters.Names()))
+        var consolidated = Consolidated(exchanges, PathPatternCatalogs.Decided(patterns, sources.Decisions, teamSpaceId));
+        return View(flow, consolidated, writer.Write(consolidated.Document));
+    }
+
+    /// <summary>The async twin of <see cref="Consolidate"/>: the same reads, in the same order, awaited.</summary>
+    public async ValueTask<ConsolidatedContractViewModel> ConsolidateAsync(ConsolidateTrafficContractQuery query, CancellationToken cancellationToken)
+    {
+        var teamSpaceId = query.TeamSpaceId;
+        var flow = new FlowName(query.Flow.Trim());
+        var reads = TrafficReads.Of(sources);
+        var exchanges = (await reads.Exchanges(teamSpaceId, cancellationToken))
+            .Where(exchange => exchange.Service is { } service && new FlowName(service).Key == flow.Key)
+            .ToList();
+        if (exchanges.Count == 0)
+        {
+            throw new TrafficFlowNotFoundException(query.Flow);
+        }
+
+        if (await reads.BindingOfAsync(teamSpaceId, flow, cancellationToken) is { } api)
+        {
+            throw new TrafficFlowBoundException(query.Flow, api);
+        }
+
+        var consolidated = Consolidated(exchanges, await PathReads.Of(patterns, sources.DecisionsAsync).DecidedAsync(teamSpaceId, cancellationToken));
+        return View(flow, consolidated, await writer.WriteAsync(consolidated.Document, cancellationToken));
+    }
+
+    private static ConsolidatedDocument Consolidated(List<ObservedExchange> exchanges, Func<ObservedPath, DecidedPattern> decided) =>
+        new TrafficConsolidation(exchanges[0].Service!, new HiddenParameters(CredentialParameters.Names()))
             .Consolidate([.. exchanges.Select(exchange => new PatternedCall(decided(new ObservedPath(exchange.Path)), TrafficCandidates.Call(exchange)))]);
+
+    private static ConsolidatedContractViewModel View(FlowName flow, ConsolidatedDocument consolidated, string document)
+    {
         var report = consolidated.Report;
         return new ConsolidatedContractViewModel(
             flow.Key,
@@ -48,7 +79,7 @@ public sealed class ConsolidateTrafficContractUseCase(
             [.. report.Pending.ToConfirm.Select(pattern => new PatternToConfirmView(pattern.Operation.Method, pattern.Operation.Pattern.Text(), pattern.Calls))],
             report.Pending.LeftOut,
             [.. report.Omissions.Made().Select(omission => new UnreadView(omission.Key.Code(), omission.Value))],
-            writer.Write(consolidated.Document));
+            document);
     }
 
     private static OperationView View(ConsolidatedOperation operation) =>

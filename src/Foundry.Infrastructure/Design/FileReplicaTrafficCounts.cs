@@ -340,6 +340,8 @@ internal sealed record StoredCountedHour(string Api, string Version, string Hour
     public void Divergence(OperationKey operation, DivergenceKey divergence, CallCount calls) =>
         Counts.Add(StoredCount.OfDivergence(operation, divergence, calls));
 
+    public void Caller(OperationKey operation, CallerName caller, CallCount calls) => Counts.Add(StoredCount.OfCaller(operation, caller, calls));
+
     /// <summary>The same hour, its counts in the order of the file.</summary>
     internal StoredCountedHour Ordered() => this with { Counts = [.. Counts.OrderBy(count => count.Order(), StringComparer.Ordinal)] };
 
@@ -350,15 +352,24 @@ internal sealed record StoredCountedHour(string Api, string Version, string Hour
 
 /// <summary>
 /// One count: its kind (<c>OPERATION</c>, the calls of the operation; <c>FIELD</c>, the calls a declared body field appears
-/// in; <c>DIVERGENCE</c>, the calls of a divergence), its operation, its part, the location and path of its field, and its
-/// rule when it has one, and its calls. Names and numbers only.
+/// in; <c>DIVERGENCE</c>, the calls of a divergence; <c>CALLER</c>, the calls a named service made), its operation, its
+/// part, the location and path of its field, and its rule when it has one, the name of its caller when it has one, and its
+/// calls. Names and numbers only.
 /// </summary>
 internal sealed record StoredCount(
-    string Kind, string Operation, int Calls, string? Part = null, string? Location = null, List<string>? Path = null, string? Rule = null)
+    string Kind,
+    string Operation,
+    int Calls,
+    string? Part = null,
+    string? Location = null,
+    List<string>? Path = null,
+    string? Rule = null,
+    string? Caller = null)
 {
     private const string OperationKind = "OPERATION";
     private const string FieldKind = "FIELD";
     private const string DivergenceKind = "DIVERGENCE";
+    private const string CallerKind = "CALLER";
 
     internal static StoredCount OfOperation(OperationKey operation, CallCount calls) => new(OperationKind, operation.Value, calls.Value);
 
@@ -373,10 +384,14 @@ internal sealed record StoredCount(
             StoreFiles.ConstantName(divergence.Rule.Identifier()));
     }
 
+    internal static StoredCount OfCaller(OperationKey operation, CallerName caller, CallCount calls) =>
+        new(CallerKind, operation.Value, calls.Value, Caller: caller.Value);
+
     internal KeyValuePair<ICountedTraffic, CallCount> Entry() => KeyValuePair.Create(Counted(), new CallCount(Calls));
 
-    /// <summary>The order of the counts in the file: by kind, operation, part, path and rule.</summary>
-    internal string Order() => string.Join('\u0001', Kind, Operation, Part ?? string.Empty, Location ?? string.Empty, string.Join('.', Path ?? []), Rule ?? string.Empty);
+    /// <summary>The order of the counts in the file: by kind, operation, part, path, rule and caller.</summary>
+    internal string Order() =>
+        string.Join('\u0001', Kind, Operation, Part ?? string.Empty, Location ?? string.Empty, string.Join('.', Path ?? []), Rule ?? string.Empty, Caller ?? string.Empty);
 
     // Stryker disable once String : exception message, the document is skipped and the text only goes to the log
     private ICountedTraffic Counted() => Kind switch
@@ -384,11 +399,15 @@ internal sealed record StoredCount(
         OperationKind => new CountedOperation(new OperationKey(Operation)),
         FieldKind => new CountedField(new OperationKey(Operation), new BodyFieldPlace(PartOf(), new FieldPath([.. Path ?? []]))),
         DivergenceKind => new CountedDivergence(new OperationKey(Operation), new DivergenceKey(Place(), StoreFiles.Named(Rule, DivergenceRule.Values, rule => rule.Identifier()))),
+        CallerKind => new CountedCaller(new OperationKey(Operation), new CallerName(CallerOf())),
         _ => throw new FormatException("Unknown kind of count: " + Kind),
     };
 
     // Stryker disable once String : exception message, the document is skipped and the text only goes to the log
     private string PartOf() => Part ?? throw new FormatException("A count without part");
+
+    // Stryker disable once String : exception message, the document is skipped and the text only goes to the log
+    private string CallerOf() => Caller ?? throw new FormatException("A count of a caller without its name");
 
     private DivergencePlace Place() => new(PartOf(), new DivergenceField(ParsedLocation(), new FieldPath([.. Path ?? []])));
 

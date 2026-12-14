@@ -11,13 +11,13 @@ namespace Foundry.Application.Proposal;
 /// checks of E1.10 on it, as for a scenario's workflow, checked together so that the contract is read once. Nothing is
 /// kept: the download composes again and compares the digest.
 /// </summary>
-public sealed class PreviewTrafficWorkflowsUseCase(ITrafficWorkflowComposition composition, IDeliveryChecks checks)
+public sealed class PreviewTrafficWorkflowsUseCase(ITrafficWorkflowComposition composition, IAsyncDeliveryChecks checks)
 {
-    public TrafficWorkflowsPreview Preview(PreviewTrafficWorkflowsQuery query)
+    public async ValueTask<TrafficWorkflowsPreview> PreviewAsync(PreviewTrafficWorkflowsQuery query, CancellationToken cancellationToken)
     {
-        var workflows = composition.Traffic(query.TeamSpaceId, query.Contract, query.Correlation);
+        var workflows = await composition.TrafficAsync(query.TeamSpaceId, query.Contract, query.Correlation, cancellationToken);
         var built = workflows.Workflows.Select(view => view.Workflow).Where(workflow => workflow.Built).ToList();
-        var reports = checks.CheckEach([.. built.Select(workflow => new WorkflowDelivery(workflow, query.Contract).Candidate())]);
+        var reports = await checks.CheckEachAsync([.. built.Select(workflow => new WorkflowDelivery(workflow, query.Contract).Candidate())], cancellationToken);
         return new TrafficWorkflowsPreview(workflows, built.Zip(reports, Delivery).ToValueList());
     }
 

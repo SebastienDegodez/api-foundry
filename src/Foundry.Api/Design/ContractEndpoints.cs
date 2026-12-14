@@ -46,7 +46,7 @@ internal static class ContractEndpoints
                 ContractLocation.Of(Forge.Named(forge ?? "github"), repository!, branch!, path!)))), context.RequestAborted)));
         api.MapGet("/microcks/apis/{name}/{version}", async (string name, string version, RetrieveImportedContractUseCase retrieve, InspectContractUseCase inspect,
             CancellationToken cancellation) =>
-            ContractView.Of(await inspect.HandleAsync(new InspectContractQuery(retrieve.Retrieve(ApiIdentity.Of(name, version))), cancellation)));
+            ContractView.Of(await inspect.HandleAsync(new InspectContractQuery(await retrieve.RetrieveAsync(ApiIdentity.Of(name, version), cancellation)), cancellation)));
         return api;
     }
 }

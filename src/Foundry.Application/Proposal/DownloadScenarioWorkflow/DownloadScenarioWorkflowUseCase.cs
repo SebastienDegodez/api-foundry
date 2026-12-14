@@ -9,17 +9,18 @@ namespace Foundry.Application.Proposal;
 /// <see cref="ScenarioWorkflowOutdatedException"/>, and only when it passes the checks of E1.10 (<c>DeliveryBlocked</c>).
 /// Nothing is written.
 /// </summary>
-public sealed class DownloadScenarioWorkflowUseCase(IScenarioWorkflowComposition composition, IDeliveryChecks checks)
+public sealed class DownloadScenarioWorkflowUseCase(IScenarioWorkflowComposition composition, IAsyncDeliveryChecks checks)
 {
-    public ScenarioWorkflowFile Download(DownloadScenarioWorkflowQuery query)
+    public async ValueTask<ScenarioWorkflowFile> DownloadAsync(DownloadScenarioWorkflowQuery query, CancellationToken cancellationToken)
     {
-        var workflow = composition.Scenario(query.TeamSpaceId, query.Contract, query.Features).Workflows
+        var workflow = (await composition.ScenarioAsync(query.TeamSpaceId, query.Contract, query.Features, cancellationToken)).Workflows
             .Where(view => view.WorkflowId == query.WorkflowId)
             .Where(view => view.Built)
             .Where(view => ContentDigest.Of(view.Document).Value == query.Previewed)
             .FirstOrDefault() ?? throw new ScenarioWorkflowOutdatedException(query.WorkflowId);
         var delivery = new WorkflowDelivery(workflow, query.Contract);
-        delivery.Candidate().CheckedWith(checks);
+        var candidate = delivery.Candidate();
+        candidate.CheckedWith(new AwaitedChecks(await checks.CheckAsync(candidate, cancellationToken)));
         return new ScenarioWorkflowFile(delivery.FileName(), workflow.Document);
     }
 }

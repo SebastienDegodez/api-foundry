@@ -45,4 +45,10 @@ internal static class DeliveryGate
     {
         return proposal.ApprovedForDelivery(rejectionFilter, writer, checks);
     }
+
+    /// <summary>What a pipeline generation lets out, the report of the checks read already, awaited by the use case.</summary>
+    public static DeliveryContent Export(DeliveryCandidate candidate, CheckReport report)
+    {
+        return candidate.CheckedWith(new AwaitedChecks(report));
+    }
 }

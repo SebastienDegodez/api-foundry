@@ -45,9 +45,20 @@ internal sealed record ApiTrafficView(int Observed, int Operations, DateTimeOffs
         new(traffic.Observed, traffic.Operations, traffic.CountedAt, (long)traffic.Age.TotalMinutes, traffic.Stale);
 }
 
-/// <summary>The calls of the operation asked and of the fields of its request, dated, their age in whole minutes, as JSON.</summary>
-internal sealed record OperationTrafficView(bool Observed, int Calls, DateTimeOffset CountedAt, long AgeMinutes, bool Stale, IReadOnlyList<FieldTrafficViewModel> Fields)
+/// <summary>
+/// The calls of the operation asked and of the fields of its request, dated, their age in whole minutes, and the services
+/// seen calling it with their calls and the calls of no named caller (EP-003-S01), as JSON.
+/// </summary>
+internal sealed record OperationTrafficView(
+    bool Observed,
+    int Calls,
+    DateTimeOffset CountedAt,
+    long AgeMinutes,
+    bool Stale,
+    IReadOnlyList<FieldTrafficViewModel> Fields,
+    IReadOnlyList<ConsumerTrafficViewModel> Consumers,
+    int Unidentified)
 {
     public static OperationTrafficView Of(OperationTrafficViewModel traffic) =>
-        new(traffic.Observed, traffic.Calls, traffic.CountedAt, (long)traffic.Age.TotalMinutes, traffic.Stale, traffic.Fields);
+        new(traffic.Observed, traffic.Calls, traffic.CountedAt, (long)traffic.Age.TotalMinutes, traffic.Stale, traffic.Fields, traffic.Consumers, traffic.Unidentified);
 }

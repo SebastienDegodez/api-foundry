@@ -302,10 +302,10 @@ public sealed partial class ApiOwnershipSteps
     }
 
     [Then(@"{word} lit le contrat de {word} {word} {word}")]
-    public void TheTeamReadsTheContract(string team, string name, string apiName, string version)
+    public async Task TheTeamReadsTheContract(string team, string name, string apiName, string version)
     {
         var api = ApiIdentity.Of(name + " " + apiName, version);
-        Assert.Equal(OwnershipSources.Content(api), new RetrieveImportedContractUseCase(sources).Retrieve(api).Content);
+        Assert.Equal(OwnershipSources.Content(api), (await new RetrieveImportedContractUseCase(sources).RetrieveAsync(api, TestContext.Current.CancellationToken)).Content);
     }
 
     private async Task Attempt(Func<Task> change)

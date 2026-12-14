@@ -22,12 +22,14 @@ public sealed class BindTrafficFlowsUseCase(
     ITrafficMappings mappings,
     IObservedExchanges observedExchanges)
 {
-    public TrafficFlowBindingsViewModel Bind(TeamSpaceId teamSpaceId)
+    public async ValueTask<TrafficFlowBindingsViewModel> BindAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
-        var read = TrafficFlows.Contracts(teamContracts.Of, contractReader.Read, teamSpaceId);
-        var table = TrafficFlows.Table(teamSpaceId, read, microcks.ImportedApis, mappings.Of);
+        var read = await TeamRestContracts.OfAsync(await teamContracts.OfAsync(teamSpaceId, cancellationToken), contractReader.ReadAsync, cancellationToken);
+        var labels = await TrafficFlows.LabelsOfAsync(microcks.ImportedApisAsync, cancellationToken);
+        var mapped = await mappings.OfAsync(teamSpaceId, cancellationToken);
+        var table = TrafficFlows.TableOf(teamSpaceId, read, labels, mapped.Flows);
         var byKey = new OrderedDictionary<string, Flow>(StringComparer.Ordinal);
-        var observed = observedExchanges.List(teamSpaceId);
+        var observed = await observedExchanges.ListAsync(teamSpaceId, cancellationToken);
         foreach (var exchange in observed.Where(exchange => exchange.Service is not null))
         {
             Grouped(byKey, new FlowName(exchange.Service!), exchange);
@@ -35,7 +37,7 @@ public sealed class BindTrafficFlowsUseCase(
         var bound = new OrderedDictionary<ApiIdentity, List<BoundFlowView>>();
         var unmatched = new List<UnmatchedFlowView>();
         // A source that did not answer may hold the API a line names: no line is said to name an unknown API then.
-        var unknownApis = read.Unreached.Count == 0 ? TrafficFlows.UnknownApis(mappings.Of, teamSpaceId, table) : new Dictionary<string, string>();
+        var unknownApis = read.Unreached.Count == 0 ? TrafficFlows.UnknownApis(mapped, table) : new Dictionary<string, string>();
         foreach (var flow in byKey.Values)
         {
             Place(table.Bind(flow.Name), flow, bound, unmatched, unknownApis);

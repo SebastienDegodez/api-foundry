@@ -29,7 +29,8 @@ public sealed class OpenTeamFolderPullRequestUseCase(
 
         var repository = command.Base.Repository;
         (await owners.OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
-        var change = TeamFolderChanges.Prepare(sources, wording, command.TeamSpaceId, command.Edit, command.Author,
+        var revision = await command.Edit.RevisedByAsync(sources, command.TeamSpaceId, cancellationToken);
+        var change = TeamFolderChanges.Prepare(revision, wording, command.Edit, command.Author,
             await languages.OfAsync(command.TeamSpaceId, cancellationToken));
         return await forge.OpenAsync(PullRequestDelivery.Of(command.Base, change.File, change.Description), cancellationToken);
     }

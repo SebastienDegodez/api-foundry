@@ -112,6 +112,20 @@ public sealed class FileTrafficCountsTest : IDisposable
     }
 
     [Fact]
+    public void The_calls_of_each_caller_are_kept_as_its_name_its_operation_and_its_calls_only()
+    {
+        Replicas().Save(Counts("replica-1"));
+
+        var document = File.ReadAllText(Path.Combine(directory, "payments-team", "traffic-counts", "replica-1.json"));
+
+        Assert.Contains(
+            "{\"kind\":\"CALLER\",\"operation\":\"POST /refunds\",\"calls\":2,\"caller\":\"checkout-service\"},"
+            + "{\"kind\":\"CALLER\",\"operation\":\"POST /refunds\",\"calls\":1,\"caller\":\"orders-service\"}",
+            document,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_counts_of_a_replica_removed_are_no_longer_read()
     {
         Replicas().Save(Counts("replica-1"));
@@ -136,6 +150,8 @@ public sealed class FileTrafficCountsTest : IDisposable
     [InlineData("{ not json")]
     [InlineData("{\"replica\":\"replica-1\",\"since\":\"2026-12-02T09:58:00Z\",\"last\":\"2026-12-09T10:00:00Z\",\"hours\":[{\"api\":\"acme-payments\",\"version\":\"2.3.0\",\"hour\":\"2026-12-09T10:00:00Z\",\"counts\":[{\"kind\":\"PERHAPS\",\"operation\":\"POST /refunds\",\"calls\":3}]}]}")]
     [InlineData("{\"replica\":\"replica-1\",\"since\":\"2026-12-02T09:58:00Z\",\"last\":\"2026-12-09T10:00:00Z\",\"hours\":[{\"api\":\"acme-payments\",\"version\":\"2.3.0\",\"hour\":\"2026-12-09T10:00:00Z\",\"counts\":[{\"kind\":\"DIVERGENCE\",\"operation\":\"POST /refunds\",\"calls\":3,\"part\":\"request\",\"location\":\"BODY\",\"path\":[\"amount\"],\"rule\":\"PERHAPS\"}]}]}")]
+    [InlineData("{\"replica\":\"replica-1\",\"since\":\"2026-12-02T09:58:00Z\",\"last\":\"2026-12-09T10:00:00Z\",\"hours\":[{\"api\":\"acme-payments\",\"version\":\"2.3.0\",\"hour\":\"2026-12-09T10:00:00Z\",\"counts\":[{\"kind\":\"CALLER\",\"operation\":\"POST /refunds\",\"calls\":3}]}]}")]
+    [InlineData("{\"replica\":\"replica-1\",\"since\":\"2026-12-02T09:58:00Z\",\"last\":\"2026-12-09T10:00:00Z\",\"hours\":[{\"api\":\"acme-payments\",\"version\":\"2.3.0\",\"hour\":\"2026-12-09T10:00:00Z\",\"counts\":[{\"kind\":\"CALLER\",\"operation\":\"POST /refunds\",\"calls\":3,\"caller\":\" \"}]}]}")]
     [InlineData("{\"replica\":\"../replica-2\",\"since\":\"2026-12-02T09:58:00Z\",\"last\":\"2026-12-09T10:00:00Z\",\"hours\":[]}")]
     public void A_document_of_counts_that_cannot_be_read_counts_as_none_and_is_told(string content)
     {
@@ -173,7 +189,10 @@ public sealed class FileTrafficCountsTest : IDisposable
 
     private FileSummedTrafficCounts Sums() => new(directory, skipped.Add);
 
-    /// <summary>The counts of the story on 2026-12-09 at 10:00: 3 calls of refunds.create, their amount and one breaking divergence.</summary>
+    /// <summary>
+    /// The counts of the story on 2026-12-09 at 10:00: 3 calls of refunds.create, their amount, one breaking divergence, and
+    /// the calls checkout-service and orders-service made (FR-303).
+    /// </summary>
     private static ReplicaTrafficCounts Counts(string replica) =>
         ReplicaTrafficCounts.Recall(PaymentsTeam, new ReplicaId(replica), new CountedReceptions(
             new CountedPeriod(new CountingSince(Since), Last),
@@ -182,6 +201,8 @@ public sealed class FileTrafficCountsTest : IDisposable
                 Count(new CountedOperation(Refunds), 3),
                 Count(new CountedField(Refunds, new BodyFieldPlace("request", new FieldPath(["amount"]))), 3),
                 Count(new CountedDivergence(Refunds, new DivergenceKey(Amount(), DivergenceRule.ValueOutsideBounds)), 3),
+                Count(new CountedCaller(Refunds, new CallerName("orders-service")), 1),
+                Count(new CountedCaller(Refunds, new CallerName("checkout-service")), 2),
             ]))])));
 
     private static DivergencePlace Amount() => new("request", new DivergenceField(DivergenceLocation.Body, new FieldPath(["amount"])));
@@ -221,6 +242,8 @@ public sealed class FileTrafficCountsTest : IDisposable
         public void Field(OperationKey operation, BodyFieldPlace field, CallCount calls) => Add(operation + " " + field, calls);
 
         public void Divergence(OperationKey operation, DivergenceKey divergence, CallCount calls) => Add(operation + " " + divergence, calls);
+
+        public void Caller(OperationKey operation, CallerName caller, CallCount calls) => Add(operation + " called by " + caller.Value, calls);
 
         private void Add(string counted, CallCount calls) =>
             lines.Add(hour + " " + counted + " " + calls.Value.ToString(CultureInfo.InvariantCulture));

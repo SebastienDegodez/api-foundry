@@ -171,12 +171,12 @@ public sealed class ScenarioWorkflowsSteps
 
     [When(@"Claire construit les workflows")]
     [When(@"Claire prévisualise les workflows")]
-    public void Build()
+    public async Task Build()
     {
         refusal = null;
         try
         {
-            previewed = preview.Preview(new PreviewScenarioWorkflowsQuery(PaymentsTeam, Contract, features.Documents().ToValueList()));
+            previewed = await preview.PreviewAsync(new PreviewScenarioWorkflowsQuery(PaymentsTeam, Contract, features.Documents().ToValueList()), TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
         {
@@ -191,14 +191,14 @@ public sealed class ScenarioWorkflowsSteps
     internal Exception? Refusal => refusal;
 
     [When(@"^Claire télécharge le workflow de « ([^»]+) » sans l'avoir prévisualisé$")]
-    public void DownloadUnpreviewed(string name) => Fetch(ComposedId(name), () => new string('0', 64));
+    public async Task DownloadUnpreviewed(string name) => await Fetch(await ComposedId(name), () => new string('0', 64));
 
     [When(@"^Claire télécharge le workflow de « ([^»]+) » qu'elle a prévisualisé$")]
-    public void DownloadPreviewed(string name) => Fetch(Workflow(name).WorkflowId, () => Delivery(name).Digest);
+    public async Task DownloadPreviewed(string name) => await Fetch(Workflow(name).WorkflowId, () => Delivery(name).Digest);
 
     [When(@"^Claire télécharge le workflow « ([^»]+) » qu'elle a prévisualisé$")]
-    public void DownloadPreviewedById(string workflowId) =>
-        Fetch(workflowId, () => previewed!.Deliveries.First(delivery => delivery.WorkflowId == workflowId).Digest);
+    public async Task DownloadPreviewedById(string workflowId) =>
+        await Fetch(workflowId, () => previewed!.Deliveries.First(delivery => delivery.WorkflowId == workflowId).Digest);
 
     [Then(@"^un document Arazzo 1\.1 de (\d+) étapes est proposé pour « ([^»]+) », dans le fichier « ([^»]+) »$")]
     public void Proposed(int steps, string name, string file)
@@ -306,10 +306,10 @@ public sealed class ScenarioWorkflowsSteps
     public void NothingUnread() => Assert.Empty(Flows().Unread);
 
     [Then(@"^le téléchargement est refusé : le workflow de « ([^»]+) » n'est plus celui prévisualisé$")]
-    public void Outdated(string name)
+    public async Task Outdated(string name)
     {
         var outdated = Assert.IsType<ScenarioWorkflowOutdatedException>(refusal);
-        Assert.Equal(ComposedId(name), outdated.WorkflowId);
+        Assert.Equal(await ComposedId(name), outdated.WorkflowId);
     }
 
     [Then(@"^le fichier Arazzo téléchargé est « ([^»]+) » et son contenu est le document prévisualisé$")]
@@ -374,17 +374,17 @@ public sealed class ScenarioWorkflowsSteps
             Contract.Content + "\n" + string.Join("\n", Enumerable.Range(0, lines).Select(line => "# links entry, line " + (line + 1).ToString(CultureInfo.InvariantCulture))));
 
     [When(@"^Claire valide le workflow de « ([^»]+) »$")]
-    public void Validate(string name)
+    public async Task Validate(string name)
     {
-        Build();
+        await Build();
         Assert.True(Workflow(name).Built, Workflow(name).ToString());
     }
 
     [When(@"Claire télécharge le contrat avec ses links sans l'avoir prévisualisé")]
-    public void DownloadContractUnpreviewed() => FetchContract(new string('0', 64));
+    public async Task DownloadContractUnpreviewed() => await FetchContract(new string('0', 64));
 
     [When(@"Claire télécharge le contrat avec ses links qu'elle a prévisualisé")]
-    public void DownloadContractPreviewed() => FetchContract(previewed!.Links.Digest);
+    public async Task DownloadContractPreviewed() => await FetchContract(previewed!.Links.Digest);
 
     [Then(@"^le lien de « ([^»]+) » vers la relecture « ([^»]+) » est déduit de l'en-tête Location observé sur (\d+) créations$")]
     public void Deduced(string operation, string target, int calls) =>
@@ -444,12 +444,12 @@ public sealed class ScenarioWorkflowsSteps
 
     private static List<string> Column(DataTable table) => [table.Header.First(), .. table.Rows.Select(row => row[0])];
 
-    private void FetchContract(string digest)
+    private async Task FetchContract(string digest)
     {
         refusal = null;
         try
         {
-            downloadedContract = contractDownload.Download(new DownloadContractLinksQuery(PaymentsTeam, Contract, features.Documents().ToValueList(), digest));
+            downloadedContract = await contractDownload.DownloadAsync(new DownloadContractLinksQuery(PaymentsTeam, Contract, features.Documents().ToValueList(), digest), TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
         {
@@ -468,12 +468,12 @@ public sealed class ScenarioWorkflowsSteps
         orderApi.Body("getOrder", example, "/status", status);
     }
 
-    private void Fetch(string workflowId, Func<string> digest)
+    private async Task Fetch(string workflowId, Func<string> digest)
     {
         refusal = null;
         try
         {
-            downloaded = download.Download(new DownloadScenarioWorkflowQuery(PaymentsTeam, Contract, features.Documents().ToValueList(), workflowId, digest()));
+            downloaded = await download.DownloadAsync(new DownloadScenarioWorkflowQuery(PaymentsTeam, Contract, features.Documents().ToValueList(), workflowId, digest()), TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
         {
@@ -482,8 +482,8 @@ public sealed class ScenarioWorkflowsSteps
     }
 
     /// <summary>The id of the workflow of that scenario, composed without a preview.</summary>
-    private string ComposedId(string name) =>
-        composition.Scenario(PaymentsTeam, Contract, features.Documents().ToValueList()).Workflows
+    private async Task<string> ComposedId(string name) =>
+        (await composition.ScenarioAsync(PaymentsTeam, Contract, features.Documents().ToValueList(), TestContext.Current.CancellationToken)).Workflows
             .First(workflow => workflow.Name == name).WorkflowId;
 
     private static string Reference(string name) => ScenarioReference.Of("features/order-flow.feature", name).Text();

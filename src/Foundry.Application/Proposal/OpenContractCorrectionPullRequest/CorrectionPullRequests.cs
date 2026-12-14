@@ -21,7 +21,8 @@ internal static class CorrectionPullRequests
     public static RepositoryBranch BaseOf(PreparedCorrection prepared) =>
         prepared.Correction.Branch ?? throw new ContractNotInRepositoryException(prepared.Correction.Contract);
 
-    public static PullRequestDelivery Delivery(PreparedCorrection prepared, string previewed, bool reaches, IDeliveryChecks checks)
+    /// <summary>Refuses a correction that cannot open: one the team space does not reach, not the one previewed, or with nothing corrected.</summary>
+    public static void Admitted(PreparedCorrection prepared, string previewed, bool reaches)
     {
         var contract = prepared.Correction.Contract;
         var @base = BaseOf(prepared);
@@ -39,8 +40,15 @@ internal static class CorrectionPullRequests
         {
             throw new ContractCorrectionEmptyException(contract);
         }
+    }
 
-        prepared.Candidate().CheckedWith(checks);
-        return PullRequestDelivery.Of(@base, new RevisedFile(prepared.Path, prepared.Revision), prepared.Description);
+    /// <summary>
+    /// The pull request of an admitted correction, once the report of the checks of E1.10 on its candidate, awaited by the
+    /// use case, finds no failure.
+    /// </summary>
+    public static PullRequestDelivery Delivery(PreparedCorrection prepared, DeliveryCandidate candidate, CheckReport report)
+    {
+        candidate.CheckedWith(new AwaitedChecks(report));
+        return PullRequestDelivery.Of(BaseOf(prepared), new RevisedFile(prepared.Path, prepared.Revision), prepared.Description);
     }
 }

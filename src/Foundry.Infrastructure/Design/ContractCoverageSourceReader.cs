@@ -36,5 +36,32 @@ internal sealed class ContractCoverageSourceReader(
 
     public ObservationWindow Window(TeamSpaceId teamSpaceId) => windows.Of(teamSpaceId);
 
+    public ValueTask<TeamContracts> ContractsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        divergences.ContractsAsync(teamSpaceId, cancellationToken);
+
+    public ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken) =>
+        divergences.ReadAsync(document, cancellationToken);
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+        divergences.ImportedApisAsync(cancellationToken);
+
+    public ValueTask<MappedFlows> MappingsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        divergences.MappingsAsync(teamSpaceId, cancellationToken);
+
+    public ValueTask<IReadOnlyList<ObservedExchange>> ExchangesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        divergences.ExchangesAsync(teamSpaceId, cancellationToken);
+
+    public ValueTask<IReadOnlyList<PathPatternDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        divergences.DecisionsAsync(teamSpaceId, cancellationToken);
+
+    public ValueTask<IReadOnlyList<ObservedPath>> PathsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        patterns.PathsAsync(teamSpaceId, cancellationToken);
+
+    public ValueTask<IReadOnlyList<DictionaryValues>> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        patterns.DictionariesAsync(teamSpaceId, cancellationToken);
+
+    public ValueTask<ObservationWindow> WindowAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        windows.OfAsync(teamSpaceId, cancellationToken);
+
     public IReadOnlyList<string> QueryKeysOf(ContractDocument document) => servers.QueryKeysOf(document);
 }

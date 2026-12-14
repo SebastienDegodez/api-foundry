@@ -11,4 +11,8 @@ public sealed record SpaceSettingsEdit(string? Language, string? RetentionDays) 
 {
     public override TeamFolderRevision RevisedBy(ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId) =>
         TeamFolderRevisions.SpaceSettings(sources, teamSpaceId, Language, RetentionDays);
+
+    public override ValueTask<TeamFolderRevision> RevisedByAsync(
+        ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        TeamFolderRevisions.SpaceSettingsAsync(ConfigurationReads.Of(sources), teamSpaceId, Language, RetentionDays, cancellationToken);
 }

@@ -19,6 +19,13 @@ internal sealed class TrafficWorkflowComposition(IDesignTrafficWorkflows traffic
             new PublishedContractDocument(contract.Name, contract.Content),
             new PublishedCorrelation(correlation.Header, correlation.TraceFallback)));
 
+    public async ValueTask<TrafficWorkflows> TrafficAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CorrelationView correlation, CancellationToken cancellationToken) =>
+        ToTraffic(await traffic.TrafficWorkflowsOfAsync(
+            teamSpaceId,
+            new PublishedContractDocument(contract.Name, contract.Content),
+            new PublishedCorrelation(correlation.Header, correlation.TraceFallback),
+            cancellationToken));
+
     private static TrafficWorkflows ToTraffic(PublishedTrafficWorkflows published) => new(
         published.Workflows.Select(view => new TrafficWorkflows.TrafficWorkflowView(
             PublishedWorkflowTranslation.ToWorkflow(view.Workflow),

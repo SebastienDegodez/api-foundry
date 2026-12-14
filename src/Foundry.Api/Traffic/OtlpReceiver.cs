@@ -108,8 +108,10 @@ internal sealed partial class OtlpReceiver(
         var started = new KestrelServer(Options.Create(kestrel), new SocketTransportFactory(Options.Create(new SocketTransportOptions()), serverLoggers), serverLoggers);
         await started.StartAsync(new OtlpApplication(Handle), cancellationToken);
         server = started;
+        // Stryker disable once String : a name drawn at random, its dashes or not
         replica = Guid.NewGuid().ToString("N");
         housekeeping = clock.CreateTimer(state => _ = PassAsync(), null, PassEvery, PassEvery);
+        // Stryker disable once Statement : a log, never asserted
         LogListening(logger, limits.Host, Port, OtlpRequest.Traces, GrpcPort);
     }
 
@@ -235,13 +237,7 @@ internal sealed partial class OtlpReceiver(
         connections.Requested(context);
         try
         {
-            if (context.Connection.LocalPort == GrpcPort)
-            {
-                await CallAsync(context);
-                return;
-            }
-
-            await ReceiveAsync(context);
+            await (context.Connection.LocalPort == GrpcPort ? CallAsync(context) : ReceiveAsync(context));
         }
         finally
         {
@@ -436,7 +432,7 @@ internal sealed partial class OtlpReceiver(
                 return;
             }
 
-            Count();
+            await CountAsync(lifetime.Token);
             await ForgetExpiredAsync();
         }
         finally
@@ -452,7 +448,7 @@ internal sealed partial class OtlpReceiver(
         try
         {
             countedLast = true;
-            Count();
+            await CountAsync(cancellationToken, last: true);
         }
         finally
         {
@@ -461,11 +457,19 @@ internal sealed partial class OtlpReceiver(
     }
 
     /// <summary>One counting pass of this replica; a failure is logged, never thrown.</summary>
-    private void Count()
+    private async Task CountAsync(CancellationToken cancellationToken, bool last = false)
     {
         try
         {
-            countObservedTraffic.Handle(new CountObservedTrafficCommand(replica));
+            await countObservedTraffic.HandleAsync(new CountObservedTrafficCommand(replica), cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The periodic pass under the lifetime is silent when the receiver stops or is disposed; the last count is not.
+            if (last)
+            {
+                LogLastNotCounted(logger);
+            }
         }
         catch (Exception failure)
         {
@@ -526,6 +530,9 @@ internal sealed partial class OtlpReceiver(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Received traffic not counted")]
     private static partial void LogNotCounted(ILogger logger, Exception failure);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The last traffic count was cancelled at stop: the receptions since the last pass were not counted")]
+    private static partial void LogLastNotCounted(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Expired traffic not forgotten")]
     private static partial void LogNotForgotten(ILogger logger, Exception failure);

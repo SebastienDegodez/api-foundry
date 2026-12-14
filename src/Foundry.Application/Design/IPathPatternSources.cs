@@ -25,4 +25,16 @@ public interface IPathPatternSources
 
     /// <summary>The dictionaries of the team space, whether or not it set a seed.</summary>
     IReadOnlyList<DictionaryValues> Dictionaries(TeamSpaceId teamSpaceId);
+
+    /// <summary>Async twin of <see cref="Contracts"/>.</summary>
+    ValueTask<TeamContracts> ContractsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>Async twin of <see cref="Read"/>.</summary>
+    ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken);
+
+    /// <summary>Async twin of <see cref="Paths"/>.</summary>
+    ValueTask<IReadOnlyList<ObservedPath>> PathsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>Async twin of <see cref="Dictionaries"/>.</summary>
+    ValueTask<IReadOnlyList<DictionaryValues>> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

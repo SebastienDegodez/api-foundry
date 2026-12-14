@@ -138,7 +138,7 @@ public sealed class ContractTrafficCoverageSteps
             ]);
 
     [Then(@"^la couverture de Order API 1\.3 compte (\d+) appels, ceux dont le chemin correspond à une opération$")]
-    public void OnlyTheMatchedHarCallsCount(int calls) => Assert.Equal(calls, OrderApiCoverage().Calls);
+    public async Task OnlyTheMatchedHarCallsCount(int calls) => Assert.Equal(calls, (await OrderApiCoverage()).Calls);
 
     [When(@"^le Collector de payments-team exporte (\d+) appels? « (\w+) ([^»]+) » sans service\.name$")]
     public void AnUnnamedExport(int count, string method, string path) =>
@@ -174,58 +174,58 @@ public sealed class ContractTrafficCoverageSteps
             TimeSpan.Zero);
 
     [Then(@"^la couverture de Order API 1\.3 liste le paramètre « ([^»]+) » de « ([^»]+) », non documenté, dans (\d+) appels? sur (\d+)$")]
-    public void TheParameterIsListed(string name, string operation, int calls, int of)
+    public async Task TheParameterIsListed(string name, string operation, int calls, int of)
     {
-        var parameters = OrderApiCoverage().Parameters;
+        var parameters = (await OrderApiCoverage()).Parameters;
         Assert.Contains(new UndocumentedParameterView(operation.Trim(), name.Trim(), calls, of), parameters);
     }
 
     [Then(@"^la couverture de Order API 1\.3 ne liste aucun autre paramètre$")]
-    public void NoOtherParameter() => Assert.Single(OrderApiCoverage().Parameters);
+    public async Task NoOtherParameter() => Assert.Single((await OrderApiCoverage()).Parameters);
 
     [Then(@"^la couverture de Order API 1\.3 liste l'opération « (\w+) ([^»]+) », non documentée, appelée (\d+) fois, avec l'action « proposer l'ajout » et le paramètre de chemin « ([^»]+) »$")]
-    public void TheOperationIsListed(string method, string pattern, int calls, string parameter) =>
+    public async Task TheOperationIsListed(string method, string pattern, int calls, string parameter) =>
         Assert.Equal(
             [new UndocumentedOperationView(method, pattern.Trim(), "proposed", [parameter.Trim()], calls, "200", ProposeAddition)],
-            OrderApiCoverage().Undocumented);
+            (await OrderApiCoverage()).Undocumented);
 
     [Then(@"^la couverture de Order API 1\.3 affiche « ([^»]+) » non observée depuis (\d+) jours, sans alerte$")]
-    public void TheOperationIsNotObserved(string operation, int days)
+    public async Task TheOperationIsNotObserved(string operation, int days)
     {
-        var measured = Measure(PaymentsTeam);
+        var measured = await Measure(PaymentsTeam);
         Assert.Equal([days, days * 24L], new[] { measured.WindowDays, measured.WindowHours });
         Assert.Contains(new UnobservedView(operation.Trim(), NotReported), Api(measured, "Order API", "1.3").Unobserved);
     }
 
     [Then(@"^la couverture de Order API 1\.3 n'affiche pas « ([^»]+) » non observée$")]
-    public void TheOperationIsObserved(string operation)
+    public async Task TheOperationIsObserved(string operation)
     {
-        var api = OrderApiCoverage();
+        var api = await OrderApiCoverage();
         Assert.NotEmpty(api.Unobserved);
         Assert.DoesNotContain(operation.Trim(), api.Unobserved.Select(view => view.Operation));
     }
 
     [Then(@"^la couverture de Order API 1\.3 n'a observé aucun appel, sur une fenêtre vide, sans alerte$")]
-    public void NoCallOverAnEmptyWindow()
+    public async Task NoCallOverAnEmptyWindow()
     {
-        var measured = Measure(PaymentsTeam);
+        var measured = await Measure(PaymentsTeam);
         var api = Api(measured, "Order API", "1.3");
         Assert.Equal([0L, 0L, 0L], new[] { measured.WindowDays, measured.WindowHours, api.Calls });
         Assert.Equal(Unobserved(OrderOperations), api.Unobserved);
     }
 
     [Then(@"^la couverture de Order API 1\.3 n'a observé aucun appel, sans alerte$")]
-    public void NoCall()
+    public async Task NoCall()
     {
-        var api = OrderApiCoverage();
+        var api = await OrderApiCoverage();
         Assert.Equal(0, api.Calls);
         Assert.Equal(Unobserved(OrderOperations), api.Unobserved);
     }
 
     [Then(@"^la couverture de Order API 1\.3 dit qu'elle n'a pas pu être mesurée, sans rien lister d'autre$")]
-    public void OrderApiIsUnmeasured()
+    public async Task OrderApiIsUnmeasured()
     {
-        var api = OrderApiCoverage();
+        var api = await OrderApiCoverage();
         Assert.Equal(0, api.Calls);
         Assert.Empty(api.Unobserved);
         Assert.Empty(api.Undocumented);
@@ -234,82 +234,82 @@ public sealed class ContractTrafficCoverageSteps
     }
 
     [Then(@"^la couverture de Order API 1\.3 compte (\d+) appels implicites jamais listés$")]
-    public void ImplicitCalls(int count) => Assert.Equal([new OmittedView("implicit-call", count)], OrderApiCoverage().Omitted);
+    public async Task ImplicitCalls(int count) => Assert.Equal([new OmittedView("implicit-call", count)], (await OrderApiCoverage()).Omitted);
 
     [Then(@"^la couverture de Order API 1\.3 ne liste aucune opération ni aucun paramètre non documentés$")]
-    public void NothingUndocumented()
+    public async Task NothingUndocumented()
     {
-        var api = OrderApiCoverage();
+        var api = await OrderApiCoverage();
         Assert.Empty(api.Undocumented);
         Assert.Empty(api.Parameters);
         Assert.Empty(api.Omitted);
     }
 
     [Then(@"^la couverture de Order API 1\.3 ne liste aucune opération non documentée$")]
-    public void NoUndocumentedOperation() => Assert.Empty(OrderApiCoverage().Undocumented);
+    public async Task NoUndocumentedOperation() => Assert.Empty((await OrderApiCoverage()).Undocumented);
 
     [Then(@"^la couverture de Order API 1\.3 liste (\d+) opérations non documentées et compte (\d+) appels d'opérations jamais listées$")]
-    public void WithheldOperations(int listed, int withheld)
+    public async Task WithheldOperations(int listed, int withheld)
     {
-        var api = OrderApiCoverage();
+        var api = await OrderApiCoverage();
         Assert.Equal(listed, api.Undocumented.Count);
         Assert.Equal(withheld == 0 ? [] : [new OmittedView("withheld-operation", withheld)], api.Omitted);
     }
 
     [Then(@"^la couverture de Order API 1\.3 compte (\d+) noms de paramètre jamais listés$")]
-    public void WithheldNames(int count) => Assert.Equal([new OmittedView("withheld-parameter", count)], OrderApiCoverage().Omitted);
+    public async Task WithheldNames(int count) => Assert.Equal([new OmittedView("withheld-parameter", count)], (await OrderApiCoverage()).Omitted);
 
     [Then(@"^la couverture de Order API 1\.3 liste (\d+) opérations non documentées et compte (\d+) appels non listés$")]
-    public void TheUndocumentedOperationsAreBounded(int listed, int unlisted)
+    public async Task TheUndocumentedOperationsAreBounded(int listed, int unlisted)
     {
-        var api = OrderApiCoverage();
+        var api = await OrderApiCoverage();
         Assert.Equal(listed, api.Undocumented.Count);
         Assert.Equal([new OmittedView("undocumented-call", unlisted)], api.Omitted);
     }
 
     [Then(@"^la couverture de Order API 1\.3 liste (\d+) paramètres non documentés et compte (\d+) noms non lus$")]
-    public void TheQueryNamesAreBounded(int listed, int unread)
+    public async Task TheQueryNamesAreBounded(int listed, int unread)
     {
-        var api = OrderApiCoverage();
+        var api = await OrderApiCoverage();
         Assert.Equal(listed, api.Parameters.Count);
         Assert.Equal([new OmittedView("query-name", unread)], api.Omitted);
     }
 
     [Then(@"^la couverture de Order API 1\.3 affiche (\d+) opérations non observées et compte (\d+) opérations non observées non listées$")]
-    public void TheUnobservedOperationsAreBounded(int listed, int unlisted)
+    public async Task TheUnobservedOperationsAreBounded(int listed, int unlisted)
     {
-        var api = OrderApiCoverage();
+        var api = await OrderApiCoverage();
         Assert.Equal(listed, api.Unobserved.Count);
         Assert.Equal([new OmittedView("unobserved", unlisted)], api.Omitted);
     }
 
     [Then(@"^la couverture de Order API 1\.3 liste (\d+) paramètres non documentés et compte (\d+) usages de paramètre non listés$")]
-    public void TheParametersAreBounded(int listed, int unlisted)
+    public async Task TheParametersAreBounded(int listed, int unlisted)
     {
-        var api = OrderApiCoverage();
+        var api = await OrderApiCoverage();
         Assert.Equal(listed, api.Parameters.Count);
         Assert.Equal([new OmittedView("parameter", unlisted)], api.Omitted);
     }
 
     [Then(@"^la couverture de payments-team mesure (\d+) contrats et compte (\d+) contrats non mesurés$")]
-    public void TheCoverageMeasuresAtMost(int measured, int leftOut)
+    public async Task TheCoverageMeasuresAtMost(int measured, int leftOut)
     {
-        var read = Measure(PaymentsTeam);
+        var read = await Measure(PaymentsTeam);
         Assert.Equal([measured, leftOut], new[] { read.Apis.Count, read.ApisLeftOut });
     }
 
     [Then(@"^la couverture de payments-team mesure Order API 1\.3 une seule fois, depuis le dépôt$")]
-    public void OrderApiIsMeasuredOnceFromItsRepository() =>
-        Assert.Equal(["git"], Measure(PaymentsTeam).Apis.Where(api => api.ApiName == "Order API").Select(api => api.Source));
+    public async Task OrderApiIsMeasuredOnceFromItsRepository() =>
+        Assert.Equal(["git"], (await Measure(PaymentsTeam)).Apis.Where(api => api.ApiName == "Order API").Select(api => api.Source));
 
     [Then(@"^la couverture de payments-team ne mesure pas Shop API 1\.0$")]
-    public void ShopApiIsNotMeasured() =>
-        Assert.Equal(["Order API 1.3"], Measure(PaymentsTeam).Apis.Select(api => api.ApiName + " " + api.ApiVersion));
+    public async Task ShopApiIsNotMeasured() =>
+        Assert.Equal(["Order API 1.3"], (await Measure(PaymentsTeam)).Apis.Select(api => api.ApiName + " " + api.ApiVersion));
 
     [Then(@"^la couverture de shop-team affiche les 3 opérations de Order API 1\.3 non observées et ne liste aucune opération non documentée$")]
-    public void AnotherTeamSpaceReadsNoneOfThisTraffic()
+    public async Task AnotherTeamSpaceReadsNoneOfThisTraffic()
     {
-        var api = Api(Measure(new TeamSpaceId("shop-team")), "Order API", "1.3");
+        var api = Api(await Measure(new TeamSpaceId("shop-team")), "Order API", "1.3");
         Assert.Equal(Unobserved(OrderOperations), api.Unobserved);
         Assert.Empty(api.Undocumented);
     }
@@ -321,9 +321,9 @@ public sealed class ContractTrafficCoverageSteps
             Enumerable.Repeat(new CoverageTraffic.Call(method, path.Trim(), query is null ? null : query.Trim()), count),
             ago);
 
-    private ApiCoverage OrderApiCoverage() => Api(Measure(PaymentsTeam), "Order API", "1.3");
+    private async Task<ApiCoverage> OrderApiCoverage() => Api(await Measure(PaymentsTeam), "Order API", "1.3");
 
-    private ContractCoverageViewModel Measure(TeamSpaceId teamSpaceId) => coverage.Handle(new MeasureContractCoverageQuery(teamSpaceId));
+    private async Task<ContractCoverageViewModel> Measure(TeamSpaceId teamSpaceId) => await coverage.HandleAsync(new MeasureContractCoverageQuery(teamSpaceId), TestContext.Current.CancellationToken);
 
     private static ApiCoverage Api(ContractCoverageViewModel measured, string name, string version) =>
         measured.Apis.FirstOrDefault(api => api.ApiName == name && api.ApiVersion == version)

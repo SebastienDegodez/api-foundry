@@ -25,4 +25,19 @@ internal sealed class MergeSourcesReader(ITeamAcceptanceRules rules, IDeliverySo
     public IDeliveryChecks Checks => deliveries.Checks;
 
     public IPullRequestWriter Writer(TeamSpaceId teamSpace) => deliveries.Writer(teamSpace);
+
+    public async ValueTask<bool> AllowsMergeAsync(TeamSpaceId teamSpace, CancellationToken cancellationToken) =>
+        (await rules.OfAsync(teamSpace, cancellationToken)).AllowsMerge();
+
+    public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) =>
+        owners.OwnerOfAsync(repository, cancellationToken);
+
+    public async ValueTask<bool> ReachesAsync(TeamSpaceId teamSpace, RepositoryName repository, CancellationToken cancellationToken) =>
+        (await reads.SettingsOfAsync(teamSpace, cancellationToken)).Reaches(repository, () => reads.BoundTo(teamSpace));
+
+    public ValueTask<IPullRequestWriter> WriterAsync(TeamSpaceId teamSpace, CancellationToken cancellationToken) =>
+        deliveries.WriterAsync(teamSpace, cancellationToken);
+
+    public ValueTask<CheckReport> CheckAsync(DeliveryCandidate candidate, CancellationToken cancellationToken) =>
+        deliveries.CheckAsync(candidate, cancellationToken);
 }

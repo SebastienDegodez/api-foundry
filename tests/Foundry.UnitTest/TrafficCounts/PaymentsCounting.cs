@@ -49,10 +49,10 @@ internal static class PaymentsCounting
         foundry.Receive(at, PaymentsTeam, Service, Enumerable.Repeat(new ReplicaTraffic.ServerCall("POST", "/refunds", 201, body, string.Empty, headers), calls));
 
     /// <summary>What the team space shows of refunds.create of that version of acme-payments.</summary>
-    public static OperationCountsView RefundsShown(this CountingFoundry foundry, ApiIdentity? version = null)
+    public static async Task<OperationCountsView> RefundsShown(this CountingFoundry foundry, ApiIdentity? version = null)
     {
         var api = version ?? AcmePayments.Identity;
-        return foundry.Read(PaymentsTeam).Apis
+        return (await foundry.Read(PaymentsTeam)).Apis
             .Single(shown => shown.ApiName == api.Name.Value && shown.ApiVersion == api.Version.Value)
             .Operations.Single(operation => operation.Operation == Refunds.Value);
     }

@@ -20,11 +20,13 @@ internal static class GzipHeader
         var position = 0;
         if (UShort(body, ref position) != Magic)
         {
+            // Stryker disable once String : exception message, answered 400 without its text
             throw new InvalidDataException("Not in GZIP format");
         }
 
         if (UByte(body, ref position) != Deflated)
         {
+            // Stryker disable once String : exception message, answered 400 without its text
             throw new InvalidDataException("Unsupported compression method");
         }
 
@@ -50,6 +52,7 @@ internal static class GzipHeader
             var crc = (int)(Crc32(body[..position]) & 0xffff);
             if (UShort(body, ref position) != crc)
             {
+                // Stryker disable once String : exception message, answered 400 without its text
                 throw new InvalidDataException("Corrupt GZIP header");
             }
         }
@@ -89,7 +92,7 @@ internal static class GzipHeader
             crc ^= value;
             for (var bit = 0; bit < 8; bit++)
             {
-                crc = (crc & 1) == 1 ? (crc >> 1) ^ 0xedb88320u : crc >> 1;
+                crc = (crc & 1) == 1 ? (crc / 2) ^ 0xedb88320u : crc / 2;
             }
         }
 

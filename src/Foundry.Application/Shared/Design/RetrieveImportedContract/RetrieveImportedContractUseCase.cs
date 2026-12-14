@@ -9,5 +9,9 @@ namespace Foundry.Application.Shared.Design;
 /// </summary>
 public sealed class RetrieveImportedContractUseCase(IMicrocksContractsGateway microcks)
 {
+    /// <summary>The synchronous read stays for the callers that are still synchronous (another context's port).</summary>
     public ContractDocument Retrieve(ApiIdentity api) => ContractDocument.OfImported(api, microcks.ContractOf(api));
+
+    public async ValueTask<ContractDocument> RetrieveAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ContractDocument.OfImported(api, await microcks.ContractOfAsync(api, cancellationToken));
 }

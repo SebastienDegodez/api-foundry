@@ -8,5 +8,6 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class ListTrafficCandidatesUseCase(ITrafficDesignSources sources)
 {
-    public TrafficCandidateList List(TeamSpaceId teamSpaceId) => TrafficCandidates.Of(sources, teamSpaceId);
+    public async ValueTask<TrafficCandidateList> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        TrafficCandidates.Of(await TrafficReads.Of(sources).ObservedAsync(teamSpaceId, cancellationToken));
 }

@@ -1,3 +1,4 @@
+using Foundry.Application.Proposal;
 using System.Globalization;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -1044,7 +1045,7 @@ public sealed class FileProposalStoreTests : IDisposable
         public PullRequestText Write(Aggregate proposal) => new("generated", "body");
     }
 
-    private sealed class AllPassed : IDeliveryChecks
+    private sealed class AllPassed : IAsyncDeliveryChecks
     {
         public CheckReport Check(DeliveryCandidate candidate) => candidate.Report(
         [

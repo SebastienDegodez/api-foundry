@@ -7,5 +7,6 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class ListFieldDivergencesUseCase(ITrafficDesignSources sources)
 {
-    public FieldDivergenceListViewModel Handle(ListFieldDivergencesQuery query) => FieldDivergenceLists.Listed(sources, query.TeamSpaceId);
+    public async ValueTask<FieldDivergenceListViewModel> HandleAsync(ListFieldDivergencesQuery query, CancellationToken cancellationToken) =>
+        await TrafficReads.Of(sources).ListedAsync(query.TeamSpaceId, cancellationToken);
 }

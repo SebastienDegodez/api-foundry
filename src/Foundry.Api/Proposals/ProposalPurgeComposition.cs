@@ -26,19 +26,21 @@ internal static class ProposalPurgeComposition
         services.TryAddSingleton(provider => new ForgetExpiredProposalsUseCase(
             provider.GetRequiredService<ITeamTrafficSettingsGateway>(), provider.GetRequiredService<IKeptProposalsGateway>(),
             provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<IProposalRetentionLog>()));
+        // Read here, before the host is built: an interval out of range stops the start before any service runs.
+        var interval = IntervalOf(configuration);
         services.AddHostedService(provider =>
         {
-            var interval = IntervalOf(configuration);
             // Resolved once, here, when the purge is on: a missing gateway stops the start, not the first round.
-            Action round = interval > TimeSpan.Zero
+            Func<CancellationToken, Task> round = interval > TimeSpan.Zero
                 ? RoundOf(provider.GetRequiredService<ForgetExpiredProposalsUseCase>())
-                : () => { };
+                : _ => Task.CompletedTask;
             return new ExpiredProposalsPurge(round, interval, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<ExpiredProposalsPurge>>());
         });
         return services;
     }
 
-    private static Action RoundOf(ForgetExpiredProposalsUseCase forget) => () => forget.Handle(new ForgetExpiredProposalsCommand());
+    private static Func<CancellationToken, Task> RoundOf(ForgetExpiredProposalsUseCase forget) =>
+        stopping => forget.HandleAsync(new ForgetExpiredProposalsCommand(), stopping);
 
     /// <summary>The longest wait a <see cref="PeriodicTimer"/> takes, in milliseconds.</summary>
     private const long MostMilliseconds = uint.MaxValue - 1L;

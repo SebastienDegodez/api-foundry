@@ -186,11 +186,11 @@ public sealed partial class ResourceLifecycleSteps
     }
 
     [When(@"Claire consulte la couverture des transitions d'Order API 2.0")]
-    public void ClaireReadsTheCoverage() =>
-        coverage = new ReportTransitionCoverageUseCase(
+    public async Task ClaireReadsTheCoverage() =>
+        coverage = await new ReportTransitionCoverageUseCase(
             new PreparedWorkflowContracts(orderApi.Contract),
             TeamInputs.Of(PaymentsTeam, links, teamFolder, traffic, transitions: transitions))
-            .Report(new ReportTransitionCoverageQuery(PaymentsTeam, Contract));
+            .ReportAsync(new ReportTransitionCoverageQuery(PaymentsTeam, Contract), TestContext.Current.CancellationToken);
 
     [Then(@"^la couverture des transitions affiche (\d+) sur (\d+)$")]
     public void TheCoverageShows(int covered, int possible) =>

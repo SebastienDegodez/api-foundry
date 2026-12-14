@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
@@ -77,6 +78,28 @@ public sealed class ArazzoExamplesApiTest(FoundryHost host) : IClassFixture<Foun
     }
 
     [Fact]
+    public async Task A_document_of_one_mebibyte_is_read()
+    {
+        var (status, _, _) = await Complete(Form(Examples + "order-api-1.3.yaml", Padded(Largest), "place-and-pay-an-order.arazzo.yaml"));
+
+        Assert.Equal(HttpStatusCode.Created, status);
+    }
+
+    [Fact]
+    public async Task A_document_sent_without_a_name_is_named_as_a_workflow()
+    {
+        var arazzo = new ByteArrayContent([(byte)'a', (byte)'r', 0xE9, 0xFF]);
+        arazzo.Headers.ContentDisposition = new ContentDispositionHeaderValue("form-data") { Name = "\"arazzo\"", FileName = "\" \"" };
+        var form = new MultipartFormDataContent { { new ByteArrayContent(File.ReadAllBytes(Simulation(Examples + "order-api-1.3.yaml"))), "contract", "order-api-1.3.yaml" } };
+        form.Add(arazzo);
+
+        var (status, refusal, _) = await Complete(form);
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ArazzoNotReadable"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal("workflow.arazzo.yaml", refusal.GetProperty("parameters")[0].GetString());
+    }
+
+    [Fact]
     public async Task A_step_without_operation_is_flagged_and_nothing_is_proposed()
     {
         const string ShortPath = "arazzo: 1.1.0\ninfo: {title: t, version: 1.0.0}\nsourceDescriptions: [{name: order-api, url: ../order-api-1.3.yaml}]\n"
@@ -86,6 +109,16 @@ public sealed class ArazzoExamplesApiTest(FoundryHost host) : IClassFixture<Foun
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal("NoOperation", answer.GetProperty("examples").GetProperty("workflows")[0].GetProperty("steps")[0].GetProperty("flag").GetString());
+    }
+
+    /// <summary>The largest Arazzo document read, in bytes.</summary>
+    private const int Largest = 1_048_576;
+
+    /// <summary>The place-and-pay workflow, a YAML comment at its end making it that many bytes long.</summary>
+    private static byte[] Padded(int length)
+    {
+        var document = File.ReadAllBytes(Simulation(PlaceAndPay));
+        return [.. document, .. "\n#"u8, .. Enumerable.Repeat((byte)'x', length - document.Length - 2)];
     }
 
     private static string Simulation(string path) => Containers.SharedInfrastructure.Simulation(path);

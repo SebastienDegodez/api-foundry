@@ -57,6 +57,7 @@ Rules:
 - A span is an exchange when it is a `SERVER` span carrying `http.request.method`, `url.path` and `http.response.status_code` (a status from 100 to 599); every other span is ignored and counted (E2.2). Only the stable names of the OpenTelemetry HTTP semantic conventions are read.
 - The request and response read: `url.query`, the `http.request.header.*` and `http.response.header.*` attributes (an array joined by `, `), the bodies from `http.request.body.content` and `http.response.body.content`, then the aliases the team declares in `.foundry/config.yaml` (`traffic.bodyAliases.request`, `traffic.bodyAliases.response`), in that order. A blank value reads as absent.
 - An exchange is incomplete when its response carries no body; it is kept and counted (E2.2).
+- The caller of an exchange (FR-303): the `service.name` of the `CLIENT` span of the same export, in the same trace, whose `span_id` is the `parent_span_id` of its server span; else the `Foundry-Caller` header of its request (`http.request.header.foundry-caller`), declared by the calling service; else none: never a name read from a host, an address or the `service.name` of the server span. A blank name, or one longer than 255 characters, reads as none. A client span arrived in another export names no caller: nothing of an export is kept to match a later one.
 - Accepted, then lost: the queue lives in the replica's memory, like the exchanges. An export answered 200 and still queued when the replica stops is lost, and so is one whose keeping fails (its team's `.foundry/config.yaml` unreadable at that moment), logged as a warning; the Collector does not resend it. Received traffic is a sample for candidate examples, never a record (§11 Données).
 - Retention: `traffic.retentionDays` of `.foundry/config.yaml`, a whole number of days from 1 to 30 (the bound of the Settings screen), 7 days by default and for any other value, even written by hand; each export forgets the receptions older than it, and every ten minutes each team space forgets them even without an export (`ForgetExpiredTraffic`, H3). A team space keeps at most `foundry.traffic.receptions-per-team-space` receptions (1 000) and `foundry.traffic.characters-per-team-space` characters of exchanges (8 M: method, path, query, headers, bodies, plus 512 per exchange for the objects holding it), all team spaces together at most `foundry.traffic.characters-all-team-spaces` (32 M), the oldest reception forgotten first, of the team space then of the replica; the last reception is kept even alone over the bound.
 
@@ -101,7 +102,7 @@ Trigger: Test design asks Traffic observation for the exchanges it keeps, throug
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListObservedExchanges` (`Foundry.Application.Traffic`) | `TeamSpaceId: TeamSpaceId` |
-| Outcome | Read Model | list of `ObservedExchange` | `Method`, `Path: text`, `Query: optional text`, `Status: number`, `RequestHeaders`, `ResponseHeaders: map of text`, `RequestBody`, `ResponseBody: optional text`, `Service`, `Host: optional text` (its flow, [Flow binding](../flow-binding/README.md)) |
+| Outcome | Read Model | list of `ObservedExchange` | `Method`, `Path: text`, `Query: optional text`, `Status: number`, `RequestHeaders`, `ResponseHeaders: map of text`, `RequestBody`, `ResponseBody: optional text`, `Service`, `Host: optional text` (its flow, [Flow binding](../flow-binding/README.md)), `Caller: optional text` (the service that called it, FR-303) |
 
 Rules: only the exchanges within the retention, in the order received; plain records, no type of `Foundry.Domain.Traffic` (§11 Isolation: only the caller's team space).
 
@@ -143,7 +144,7 @@ Refusals: `TrafficCandidatesNotFound`: traffic gave the API no candidate, HTTP 4
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Receive an OTLP export | #34 AC-01 (traces received), error case (unknown token); #86 AC-01 (gRPC, HTTP/protobuf and HTTP/JSON give one exchange), AC-02 (a full queue answers a retry), AC-03 (reception switched off) |
-| Keep the exports of the queue | #34 AC-01, AC-02 (non-HTTP spans ignored), AC-03 (body attribute alias); #86 AC-02 (nothing lost once the queue is emptied) |
+| Keep the exports of the queue | #34 AC-01, AC-02 (non-HTTP spans ignored), AC-03 (body attribute alias); #86 AC-02 (nothing lost once the queue is emptied); #553 AC-01 (the caller named by its client span), AC-02 (by its `Foundry-Caller` header), AC-03 (no caller guessed from an address) |
 | Bounds of the receiver | #34 untrusted input; #86 untrusted gRPC and JSON input, AC-03 (the observed application's response times unchanged) |
 | Read the traffic listener of a team space | #34 AC-01, AC-02, AC-03 (zone 3 of the Sources mock-up); #86 AC-01 (three protocols received), AC-03 (switched off) |
 | List the exchanges of a team space | #34 AC-01, retention |

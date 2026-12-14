@@ -37,6 +37,23 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     }
 
     [Fact]
+    public async Task Each_value_is_kinded_by_the_first_source_its_origin_starts_with_a_generator_s_otherwise()
+    {
+        var id = Proposals.SeedWithOrigins(host.Services, ["contract", "dispatch key", "dictionary pastries", "memory customers", "gherkin orders.feature",
+            "technique boundary-values", "arazzo order-flow", "reviewer", "microcks expression {{ uuid() }}", "ai claude", "traffic masked", "traffic", "faker"]);
+
+        var (status, proposal) = await Send(HttpMethod.Get, $"/api/proposals/{id}");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        var values = proposal.GetProperty("items")[0].GetProperty("values").EnumerateArray().ToList();
+        Assert.Equal(["contract", "dispatch", "dictionary", "memory", "gherkin", "technique", "arazzo", "reviewer", "expression", "ai", "masked", "traffic", "generator"],
+            values.Select(value => value.GetProperty("kind").GetString()));
+        // The text of an origin names what it points to: the dictionary, the generator.
+        Assert.Contains("pastries", values[2].GetProperty("originText").GetString(), StringComparison.Ordinal);
+        Assert.Contains("faker", values[12].GetProperty("originText").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_proposal_of_another_team_space_is_not_found()
     {
         var id = Proposals.Seed(host.Services, "claims-team");
@@ -172,6 +189,19 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     }
 
     [Fact]
+    public async Task A_value_typed_in_the_example_editor_is_told_what_the_contract_allows()
+    {
+        var id = Proposals.SeedWithContract(host.Services);
+
+        var (_, verdict) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/validation",
+            new { operation = Proposals.Operation, itemName = Proposals.Nominal, path = "request.parameters.id", value = "0" });
+
+        var finding = Assert.Single(verdict.GetProperty("findings").EnumerateArray());
+        Assert.Equal(string.Empty, finding.GetProperty("location").GetString());
+        Assert.Contains("1", finding.GetProperty("message").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task An_approval_with_pending_items_is_refused_naming_how_many()
     {
         var id = Proposals.Seed(host.Services);
@@ -266,6 +296,18 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     }
 
     [Fact]
+    public async Task Each_finding_of_the_checks_is_told_in_words_not_by_its_code()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (_, verdict) = await Send(HttpMethod.Get, $"/api/proposals/{id}/checks");
+
+        var finding = verdict.GetProperty("checks")[0].GetProperty("findings")[0];
+        Assert.False(string.IsNullOrWhiteSpace(finding.GetProperty("message").GetString()));
+        Assert.NotEqual(finding.GetProperty("reason").GetString(), finding.GetProperty("message").GetString());
+    }
+
+    [Fact]
     public async Task The_checks_of_an_unknown_proposal_are_not_found()
     {
         var (status, refusal) = await Send(HttpMethod.Get, "/api/proposals/no-such-proposal/checks");
@@ -328,6 +370,18 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
             coverage.GetProperty("techniques").EnumerateArray().Select(technique => technique.GetProperty("technique").GetString()));
         Assert.Equal(0, coverage.GetProperty("scenarios").GetProperty("total").GetInt32());
         Assert.Equal(0, coverage.GetProperty("transitions").GetProperty("possible").GetInt32());
+    }
+
+    [Fact]
+    public async Task The_coverage_of_a_proposal_designed_from_a_contract_counts_the_operations_of_that_contract()
+    {
+        var id = Proposals.SeedWithContract(host.Services);
+
+        var (status, coverage) = await Send(HttpMethod.Get, $"/api/proposals/{id}/coverage");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(1, coverage.GetProperty("operationCount").GetInt32());
+        Assert.Equal([Proposals.Operation], coverage.GetProperty("operations").EnumerateArray().Select(operation => operation.GetProperty("operation").GetString()));
     }
 
     [Fact]

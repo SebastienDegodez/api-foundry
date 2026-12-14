@@ -7,7 +7,7 @@ namespace Foundry.Application.Design;
 
 /// <summary>
 /// Test design's side of the Customer/Supplier relationship with Traffic observation (E2.3, E2.4): the contracts of a team
-/// space (<c>ListTeamContracts</c>), the exchanges it keeps, read through <see cref="ITrafficDesignSources"/>, each with the
+/// space (<c>ListTeamContracts</c>), the exchanges it keeps, read through <see cref="TrafficReads"/>, each with the
 /// API its flow is bound to (<see cref="TrafficFlows"/>), and the path decisions of its people (E2.12). The calls of a flow
 /// bound to an API reach that API only; those of a HAR file a person imported, kept to the hosts of the contracts, every
 /// API. The calls of an unmatched flow, and those a Collector exported without a service, reach none: their paths may
@@ -16,22 +16,6 @@ namespace Foundry.Application.Design;
 internal static class TrafficCalls
 {
     private const string ContentType = "content-type";
-
-    /// <summary>What the team space observed, read once: its contracts, its table, its exchanges, then its path decisions.</summary>
-    internal static Observed Of(ITrafficDesignSources sources, TeamSpaceId teamSpaceId)
-    {
-        var read = TrafficFlows.Contracts(sources, teamSpaceId);
-        var table = TrafficFlows.Table(sources, teamSpaceId, read);
-        return Assemble(read, table, sources.Exchanges(teamSpaceId), sources.Decisions(teamSpaceId));
-    }
-
-    /// <summary>What the team space observed of these exchanges: those a count has not counted yet (FR-102).</summary>
-    internal static Observed Of(ITrafficDesignSources sources, TeamSpaceId teamSpaceId, IReadOnlyList<ObservedExchange> observed)
-    {
-        var read = TrafficFlows.Contracts(sources, teamSpaceId);
-        var table = TrafficFlows.Table(sources, teamSpaceId, read);
-        return Assemble(read, table, observed, sources.Decisions(teamSpaceId));
-    }
 
     /// <summary>What the team space observed, from the reads already made: each exchange bound to the API its flow is bound to.</summary>
     internal static Observed Assemble(
@@ -71,13 +55,14 @@ internal static class TrafficCalls
                 exchange.Status.ToString(CultureInfo.InvariantCulture), Body(exchange.ResponseBody, exchange.ResponseHeaders)));
 
     /// <summary>
-    /// One exchange as the comparison with a contract reads it: its call and its trail, the names of its response headers
-    /// in ordinal order, so that of more than <c>CallComparison.MostNames</c> names the first in that order are judged,
-    /// whatever order the span lists them in (§11 Données).
+    /// One exchange as the comparison with a contract reads it: its call and its trail, where it comes from (its trace and
+    /// the service that called it, FR-303) and the names of its response headers in ordinal order, so that of more than
+    /// <c>CallComparison.MostNames</c> names the first in that order are judged, whatever order the span lists them in
+    /// (§11 Données).
     /// </summary>
     internal static ComparedCall Compared(ObservedExchange exchange) =>
         new(Call(exchange), new CallTrail(
-            exchange.TraceId,
+            new CallOrigin(exchange.TraceId, CallerName.Read(exchange.Caller)),
             exchange.ResponseHeaders.Keys.Select(name => name.ToLowerInvariant()).Distinct().Order(StringComparer.Ordinal).ToValueList()));
 
     private static ObservedBody? Body(string? content, IReadOnlyDictionary<string, string> headers)

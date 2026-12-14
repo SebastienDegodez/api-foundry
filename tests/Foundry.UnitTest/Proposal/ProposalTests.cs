@@ -555,6 +555,151 @@ public sealed class ProposalTests
     }
 
     [Fact]
+    public void TheTeamRuleDecidesWithoutChangingAnythingUntilItsAcceptanceIsKept()
+    {
+        Aggregate proposal = Submit(Valued(Key("GET /first"), ["contract"], []), Valued(Key("GET /second"), ["contract"], []),
+            Pending(Key("GET /untraced")));
+        DateTimeOffset at = At("2026-12-04T11:02:00Z");
+
+        IReadOnlyList<ProposalItemDecided> decisions = proposal.AutomaticAcceptances(new AcceptanceRule(0.81m), at, true);
+
+        Assert.Equal([Key("GET /first"), Key("GET /second")], decisions.Select(decided => decided.Item.Key).ToList());
+        Assert.All(decisions, decided => Assert.Equal(new DecisionStamp(Reviewer.TeamRule, at), decided.Ruling.Stamp));
+        Assert.Equal(3, proposal.PendingCount());
+        proposal.KeepAutomaticAcceptance(decisions[0]);
+        Assert.Equal(2, proposal.PendingCount());
+        Assert.Equal([Key("GET /second")], proposal.AutomaticAcceptances(new AcceptanceRule(0.81m), at, true).Select(decided => decided.Item.Key).ToList());
+    }
+
+    [Fact]
+    public void TheTeamRuleDecidesNothingWhenTheChecksFindSomethingOrOnceApproved()
+    {
+        Aggregate proposal = Submit(Valued(ReadPastry, ["contract"], []));
+        Assert.True(proposal.AwaitsApproval());
+        Assert.Empty(proposal.AutomaticAcceptances(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), false));
+        proposal.Decide(ReadPastry, ByClaire);
+        proposal.Approve(KeepFiles, PullRequestWriter, AllPassed);
+        Assert.False(proposal.AwaitsApproval());
+        Assert.Empty(proposal.AutomaticAcceptances(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), true));
+    }
+
+    [Fact]
+    public void ACancellationIsDecidedWithoutChangingAnythingUntilItIsKept()
+    {
+        Aggregate proposal = Submit(Valued(ReadPastry, ["contract"], []));
+        proposal.KeepAutomaticAcceptance(Assert.Single(proposal.AutomaticAcceptances(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), true)));
+
+        CancelledAcceptance cancelled = proposal.CancellationOf(ReadPastry, ClaireAt1042, new ProposalId("withdrawal"), KeepFiles);
+
+        Assert.Equal(VerdictKind.AcceptanceCancelled, cancelled.Decided.Ruling.Verdict.Decision);
+        Assert.Null(cancelled.Withdrawal);
+        Assert.Equal(0, proposal.PendingCount());
+        proposal.CancelAutomaticAcceptance(cancelled);
+        Assert.Equal(1, proposal.PendingCount());
+        Assert.Throws<AutomaticAcceptanceNotFoundException>(() =>
+            proposal.CancellationOf(ReadPastry, ClaireAt1042, new ProposalId("withdrawal"), KeepFiles));
+    }
+
+    [Fact]
+    public void KeepsNoAutomaticAcceptanceOnceTheProposalIsApproved()
+    {
+        Aggregate proposal = Submit(Valued(ReadPastry, ["contract"], []), Valued(ListPastries, ["contract"], []));
+        ProposalItemDecided decided = proposal.AutomaticAcceptances(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), true)[0];
+        proposal.Decide(ReadPastry, ByClaire);
+        proposal.Decide(ListPastries, ByClaire);
+        proposal.Approve(KeepFiles, PullRequestWriter, AllPassed);
+
+        Assert.Throws<ProposalAlreadyApprovedException>(() => proposal.KeepAutomaticAcceptance(decided));
+    }
+
+    [Fact]
+    public void KeepsNoAutomaticAcceptanceOfAnItemAPersonDecidedMeanwhile()
+    {
+        Aggregate proposal = Submit(Valued(ReadPastry, ["contract"], []));
+        ProposalItemDecided decided = Assert.Single(proposal.AutomaticAcceptances(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), true));
+        proposal.Decide(ReadPastry, ByClaire);
+
+        Assert.Throws<ProposalChangedMeanwhileException>(() => proposal.KeepAutomaticAcceptance(decided));
+        Assert.Equal(0, proposal.PendingCount());
+    }
+
+    [Fact]
+    public void KeepsNoAutomaticAcceptanceDecidedOnAnotherProposal()
+    {
+        Aggregate proposal = Submit(Valued(ReadPastry, ["contract"], []));
+        ProposalItemDecided other = new(new DecidedItem(new ProposalId("other"), ReadPastry),
+            new Ruling(Verdict.AutomaticallyAccepted(new DecisionReason("rule")), ClaireAt1042));
+
+        Assert.Throws<ProposalNotFoundException>(() => proposal.KeepAutomaticAcceptance(other));
+        Assert.Equal(1, proposal.PendingCount());
+    }
+
+    [Fact]
+    public void KeepsAsAnAutomaticAcceptanceOnlyADecisionOfTheRule()
+    {
+        Aggregate proposal = Submit(Valued(ReadPastry, ["contract"], []));
+        ProposalItemDecided byAPerson = new(new DecidedItem(ProposalIdentifier, ReadPastry), ByClaire);
+
+        Assert.Throws<ArgumentException>(() => proposal.KeepAutomaticAcceptance(byAPerson));
+        Assert.Equal(1, proposal.PendingCount());
+    }
+
+    [Fact]
+    public void KeepsNoCancellationWithoutWithdrawalOnceTheProposalIsApprovedMeanwhile()
+    {
+        Aggregate proposal = Submit(Valued(ReadPastry, ["contract"], []));
+        proposal.KeepAutomaticAcceptance(Assert.Single(proposal.AutomaticAcceptances(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), true)));
+        CancelledAcceptance cancelled = proposal.CancellationOf(ReadPastry, ClaireAt1042, new ProposalId("withdrawal"), KeepFiles);
+        proposal.Approve(KeepFiles, PullRequestWriter, AllPassed);
+
+        Assert.Null(cancelled.Withdrawal);
+        Assert.Throws<ProposalChangedMeanwhileException>(() => proposal.CancelAutomaticAcceptance(cancelled));
+    }
+
+    [Fact]
+    public void KeepsNoCancellationWithAWithdrawalWhenTheProposalIsNotApproved()
+    {
+        Aggregate approved = Submit(Valued(ReadPastry, ["contract"], []));
+        approved.KeepAutomaticAcceptance(Assert.Single(approved.AutomaticAcceptances(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), true)));
+        approved.Approve(KeepFiles, PullRequestWriter, AllPassed);
+        CancelledAcceptance withdrawing = approved.CancellationOf(ReadPastry, ClaireAt1042, new ProposalId("withdrawal"), KeepFiles);
+        Aggregate awaiting = Submit(Valued(ReadPastry, ["contract"], []));
+        awaiting.KeepAutomaticAcceptance(Assert.Single(awaiting.AutomaticAcceptances(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), true)));
+
+        Assert.NotNull(withdrawing.Withdrawal);
+        Assert.Throws<ProposalChangedMeanwhileException>(() => awaiting.CancelAutomaticAcceptance(withdrawing));
+        Assert.Equal(0, awaiting.PendingCount());
+    }
+
+    [Fact]
+    public void KeepsNoCancellationDecidedOnAnotherProposal()
+    {
+        Aggregate proposal = Submit(Valued(ReadPastry, ["contract"], []));
+        proposal.KeepAutomaticAcceptance(Assert.Single(proposal.AutomaticAcceptances(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), true)));
+        CancelledAcceptance other = new(new ProposalItemDecided(new DecidedItem(new ProposalId("other"), ReadPastry),
+            new Ruling(Verdict.AcceptanceCancelled(new DecisionReason("")), ClaireAt1042)), null);
+
+        Assert.Throws<ProposalNotFoundException>(() => proposal.CancelAutomaticAcceptance(other));
+        Assert.Equal(0, proposal.PendingCount());
+    }
+
+    [Fact]
+    public void AnAutomaticMergeIsDecidedForEveryItemInTheNameOfTheRule()
+    {
+        Aggregate proposal = Submit(Valued(Key("GET /a"), ["contract"], []), Valued(Key("GET /b"), ["contract"], []));
+        Verdict verdict = Verdict.AutomaticallyMerged(new DecisionReason("merged"));
+        DateTimeOffset at = At("2026-12-04T11:02:00Z");
+
+        IReadOnlyList<ProposalItemDecided> decisions = proposal.AutomaticMergeDecisions(verdict, at);
+
+        Assert.Equal([Key("GET /a"), Key("GET /b")], decisions.Select(decided => decided.Item.Key).ToList());
+        Assert.All(decisions, decided => Assert.Equal(new Ruling(verdict, new DecisionStamp(Reviewer.TeamRule, at)), decided.Ruling));
+        List<ProposalItemDecided> journaled = [];
+        Assert.Equal(decisions, proposal.JournalAutomaticMerge(verdict, at, journaled.Add));
+        Assert.Equal(decisions, journaled);
+    }
+
+    [Fact]
     public void TheTeamRuleAcceptsNothingWhileTheChecksFindSomething()
     {
         Aggregate proposal = Submit(Valued(ReadPastry, ["contract"], []));

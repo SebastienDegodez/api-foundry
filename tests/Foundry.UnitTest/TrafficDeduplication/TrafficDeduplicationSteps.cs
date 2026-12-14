@@ -81,7 +81,7 @@ public sealed class TrafficDeduplicationSteps
     [When(@"^Claire demande les exemples d'API Pastry 2\.0 depuis le trafic$")]
     public async Task ClaireAsksForTheExamplesFromTraffic()
     {
-        candidates = listTrafficCandidates.List(PaymentsTeam).Apis.First(candidate => candidate.Api.Equals(ApiPastry));
+        candidates = (await listTrafficCandidates.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Apis.First(candidate => candidate.Api.Equals(ApiPastry));
         await proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand(ProposalName, PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken);
         proposal = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(ProposalName), PaymentsTeam), TestContext.Current.CancellationToken);
     }

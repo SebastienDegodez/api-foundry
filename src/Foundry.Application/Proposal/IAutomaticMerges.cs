@@ -14,4 +14,13 @@ public interface IAutomaticMerges
     AutomaticMerge? Find(ProposalId proposal, TeamSpaceId teamSpace);
 
     IReadOnlyList<AutomaticMerge> Awaiting();
+
+    /// <summary>The async twin of <see cref="Save"/>.</summary>
+    ValueTask SaveAsync(AutomaticMerge merge, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Find"/>.</summary>
+    ValueTask<AutomaticMerge?> FindAsync(ProposalId proposal, TeamSpaceId teamSpace, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Awaiting"/>.</summary>
+    ValueTask<IReadOnlyList<AutomaticMerge>> AwaitingAsync(CancellationToken cancellationToken);
 }

@@ -14,7 +14,8 @@ public sealed class PreviewTeamFolderChangeUseCase(
 {
     public async ValueTask<TeamFolderChangePreviewViewModel> HandleAsync(PreviewTeamFolderChangeQuery query, CancellationToken cancellationToken)
     {
-        var change = TeamFolderChanges.Prepare(sources, wording, query.TeamSpaceId, query.Edit, query.Author,
+        var revision = await query.Edit.RevisedByAsync(sources, query.TeamSpaceId, cancellationToken);
+        var change = TeamFolderChanges.Prepare(revision, wording, query.Edit, query.Author,
             await languages.OfAsync(query.TeamSpaceId, cancellationToken));
         return new TeamFolderChangePreviewViewModel(
             change.File.Path.Value,

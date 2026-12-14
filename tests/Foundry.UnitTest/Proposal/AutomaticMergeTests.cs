@@ -64,6 +64,37 @@ public sealed class AutomaticMergeTests
     }
 
     [Fact]
+    public void TheVerdictOfAMergeIsToldBeforeTheMergeChangesAndKeptAfterwards()
+    {
+        AutomaticMerge merge = AutomaticMerge.Awaiting(Proposal, Payments, PullRequest, Since);
+
+        Verdict verdict = merge.MergeVerdict(new MergeCommit("9f8e7d6c"));
+
+        Assert.Equal(Verdict.AutomaticallyMerged(new DecisionReason("https://github.com/payments/order-api/pull/42 · 9f8e7d6c")), verdict);
+        Assert.True(merge.IsAwaiting());
+        merge.Merged(new MergeCommit("9f8e7d6c"));
+        Assert.Equal(new MergeStatus(MergeState.Merged, new MergeOutcome(null, "9f8e7d6c")), merge.Status());
+        Assert.Throws<InvalidOperationException>(() => merge.MergeVerdict(new MergeCommit("9f8e")));
+        Assert.Throws<InvalidOperationException>(() => merge.Merged(new MergeCommit("9f8e")));
+    }
+
+    [Fact]
+    public void TheVerdictOfAStopIsToldBeforeTheMergeChangesAndKeptAfterwards()
+    {
+        AutomaticMerge merge = AutomaticMerge.Awaiting(Proposal, Payments, PullRequest, Since);
+
+        Verdict verdict = merge.StopVerdict(MergeStopCause.ForgeRefused, "Required status check is expected");
+
+        Assert.Equal(Verdict.AutomaticMergeStopped(new DecisionReason("forge-refused · Required status check is expected")), verdict);
+        Assert.True(merge.IsAwaiting());
+        merge.Stopped(MergeStopCause.ForgeRefused, "Required status check is expected");
+        Assert.Equal(new MergeStatus(MergeState.Stopped, new MergeOutcome(MergeStopCause.ForgeRefused, "Required status check is expected")),
+            merge.Status());
+        Assert.Throws<InvalidOperationException>(() => merge.StopVerdict(MergeStopCause.Expired, ""));
+        Assert.Throws<InvalidOperationException>(() => merge.Stopped(MergeStopCause.Expired, ""));
+    }
+
+    [Fact]
     public void AMergeTheJournalCouldNotKeepStillAwaits()
     {
         AutomaticMerge merge = AutomaticMerge.Awaiting(Proposal, Payments, PullRequest, Since);

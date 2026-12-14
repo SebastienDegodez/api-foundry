@@ -83,6 +83,65 @@ public sealed class Proposal
                 new Ruling(verdict.Verdict, stamp)), safeguards.Journal));
     }
 
+    /// <summary>Whether the proposal awaits its approval: the team's rule decides nothing once it is approved.</summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public bool AwaitsApproval()
+    {
+        return reviewed.AwaitsApproval();
+    }
+
+    /// <summary>
+    /// The decisions the team's rule takes now, in the name of the rule, one per item it accepts, none once approved or
+    /// when the checks of E1.10 found something (<paramref name="deliverable"/> false). Nothing changes: the caller
+    /// journals each one, then keeps it with <see cref="KeepAutomaticAcceptance"/>.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public IReadOnlyList<ProposalItemDecided> AutomaticAcceptances(AcceptanceRule rule, DateTimeOffset decidedAt, bool deliverable)
+    {
+        DecisionStamp stamp = new(Reviewer.TeamRule, decidedAt);
+        return [.. reviewed.AutomaticVerdicts(rule, deliverable)
+            .Select(verdict => new ProposalItemDecided(new DecidedItem(identity.Id, verdict.Key), new Ruling(verdict.Verdict, stamp)))];
+    }
+
+    /// <summary>
+    /// Checks, without changing anything, that <see cref="KeepAutomaticAcceptance"/> would keep each of these acceptances,
+    /// so the caller refuses before it journals a decision the proposal would then refuse to keep.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void RequireKeepable(IReadOnlyList<ProposalItemDecided> decisions)
+    {
+        foreach (ProposalItemDecided decided in decisions)
+        {
+            RequireAutomaticAcceptance(decided);
+            reviewed.RequireAutomaticAcceptanceKeepable(decided.Item.Key);
+        }
+    }
+
+    /// <summary>Keeps the acceptance of that item by the team's rule, once the caller journaled it.</summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void KeepAutomaticAcceptance(ProposalItemDecided decided)
+    {
+        RequireAutomaticAcceptance(decided);
+        reviewed.AcceptAutomatically(decided.Item.Key);
+    }
+
+    private void RequireAutomaticAcceptance(ProposalItemDecided decided)
+    {
+        RequireOwnDecision(decided.Item);
+        if (decided.Ruling.Verdict.Decision != VerdictKind.AutomaticallyAccepted)
+        {
+            throw new ArgumentException("Only an automatic acceptance is kept as one.", nameof(decided));
+        }
+    }
+
+    private void RequireOwnDecision(DecidedItem item)
+    {
+        if (item.ProposalId != identity.Id)
+        {
+            throw new ProposalNotFoundException(item.ProposalId);
+        }
+    }
+
     private static ProposalItemDecided Journaled(ProposalItemDecided decided, Action<ProposalItemDecided> journal)
     {
         journal(decided);
@@ -99,9 +158,15 @@ public sealed class Proposal
     public IReadOnlyList<ProposalItemDecided> JournalAutomaticMerge(Verdict verdict, DateTimeOffset decidedAt,
         Action<ProposalItemDecided> journal)
     {
+        return [.. AutomaticMergeDecisions(verdict, decidedAt).Select(decided => Journaled(decided, journal))];
+    }
+
+    /// <summary>The decisions an automatic merge journals, one per item, in the name of the rule. Nothing is recorded here.</summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public IReadOnlyList<ProposalItemDecided> AutomaticMergeDecisions(Verdict verdict, DateTimeOffset decidedAt)
+    {
         Ruling ruling = new(verdict, new DecisionStamp(Reviewer.TeamRule, decidedAt));
-        return [.. reviewed.Keys()
-            .Select(key => Journaled(new ProposalItemDecided(new DecidedItem(identity.Id, key), ruling), journal))];
+        return [.. reviewed.Keys().Select(key => new ProposalItemDecided(new DecidedItem(identity.Id, key), ruling))];
     }
 
     /// <summary>
@@ -130,16 +195,52 @@ public sealed class Proposal
     public CancelledAcceptance CancelAutomaticAcceptance(ReviewItemKey key, DecisionStamp stamp,
         ProposalId withdrawalId, IRejectionFilter filter, Action<ProposalItemDecided> journal)
     {
+        CancelledAcceptance cancelled = CancellationOf(key, stamp, withdrawalId, filter);
+        journal(cancelled.Decided);
+        reviewed.CancelAutomaticAcceptance(key);
+        return cancelled;
+    }
+
+    /// <summary>
+    /// What cancelling the automatic acceptance of that item decides: the decision to journal and, when the proposal was
+    /// approved, the withdrawal proposal. Nothing changes: the caller journals the decision, then keeps the cancellation
+    /// with <see cref="CancelAutomaticAcceptance(CancelledAcceptance)"/>. An item not accepted automatically is refused.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public CancelledAcceptance CancellationOf(ReviewItemKey key, DecisionStamp stamp,
+        ProposalId withdrawalId, IRejectionFilter filter)
+    {
         Proposal? withdrawal = reviewed.WithdrawalOf(key, filter) is { } delivery
             ? Submit(withdrawalId, identity.TeamSpaceId, delivery, [], [],
                 [new ProposalNote("AutomaticAcceptanceWithdrawn",
                     new[] { key.Operation.Value, key.ItemName.Value, identity.Id.Value }.ToValueList())])
             : null;
         DecisionReason reason = new(withdrawal is null ? "" : withdrawalId.Value);
-        ProposalItemDecided decided = Journaled(new ProposalItemDecided(new DecidedItem(identity.Id, key),
-            new Ruling(Verdict.AcceptanceCancelled(reason), stamp)), journal);
-        reviewed.CancelAutomaticAcceptance(key);
-        return new CancelledAcceptance(decided, withdrawal);
+        return new CancelledAcceptance(new ProposalItemDecided(new DecidedItem(identity.Id, key),
+            new Ruling(Verdict.AcceptanceCancelled(reason), stamp)), withdrawal);
+    }
+
+    /// <summary>
+    /// Checks, without changing anything, that <see cref="CancelAutomaticAcceptance(CancelledAcceptance)"/> would keep that
+    /// cancellation, so the caller refuses before it writes anything.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void RequireCancellable(CancelledAcceptance cancelled)
+    {
+        RequireOwnDecision(cancelled.Decided.Item);
+        reviewed.RequireCancellable(cancelled.Decided.Item.Key, cancelled.Withdrawal is not null);
+    }
+
+    /// <summary>
+    /// Keeps the cancellation that <see cref="CancellationOf"/> decided, once the caller journaled it: the item is
+    /// withdrawn when the decision carries a withdrawal proposal, cancelled otherwise. A proposal whose approval is no
+    /// longer what was decided is refused with <see cref="ProposalChangedMeanwhileException"/>.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void CancelAutomaticAcceptance(CancelledAcceptance cancelled)
+    {
+        RequireOwnDecision(cancelled.Decided.Item);
+        reviewed.CancelAutomaticAcceptance(cancelled.Decided.Item.Key, cancelled.Withdrawal is not null);
     }
 
     [MethodImpl(MethodImplOptions.Synchronized)]

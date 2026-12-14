@@ -59,7 +59,11 @@ public sealed class OperationContextParityTest
                         new DateTimeOffset(2026, 12, 10, 9, 0, 0, TimeSpan.Zero)),
                 ]),
             Traffic = new OperationTrafficViewModel(true, 1284, CountedAt, TimeSpan.FromMinutes(130), false,
-                [new("paymentId", 1284), new("amount", 1284), new("currency", 0), new("reason", 1102)]),
+                [new("paymentId", 1284), new("amount", 1284), new("currency", 0), new("reason", 1102)])
+            {
+                Consumers = [new("checkout-service", 1244)],
+                Unidentified = 40,
+            },
         })
     {
         Traffic = new ApiTrafficViewModel(1, 2, CountedAt, TimeSpan.FromMinutes(130), false),

@@ -7,9 +7,10 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class DownloadContractLinksUseCase(PreviewScenarioWorkflowsUseCase preview)
 {
-    public ContractLinksFile Download(DownloadContractLinksQuery query)
+    public async ValueTask<ContractLinksFile> DownloadAsync(DownloadContractLinksQuery query, CancellationToken cancellationToken)
     {
-        var patch = preview.Patch(query.Contract, preview.Workflows(query.TeamSpaceId, query.Contract, query.Features).DeducedLinks);
+        var workflows = await preview.WorkflowsAsync(query.TeamSpaceId, query.Contract, query.Features, cancellationToken);
+        var patch = await preview.PatchAsync(query.Contract, workflows.DeducedLinks, cancellationToken);
         return new ContractLinksFile(query.Contract.Name, patch.AsPreviewed(query.Contract.Name, query.Previewed));
     }
 }

@@ -496,7 +496,7 @@ public sealed class ContractCorrectionSteps
     }
 
     /// <summary>The checks of the delivery: scripted by the scenario, and what they read is kept for the step that asks.</summary>
-    private sealed class RecordingChecks(ContractCorrectionSteps steps) : IDeliveryChecks
+    private sealed class RecordingChecks(ContractCorrectionSteps steps) : IAsyncDeliveryChecks
     {
         public CheckReport Check(DeliveryCandidate candidate)
         {

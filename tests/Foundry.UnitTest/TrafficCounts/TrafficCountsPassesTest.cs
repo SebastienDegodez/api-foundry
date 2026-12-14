@@ -26,7 +26,7 @@ public sealed class TrafficCountsPassesTest
 
         await foundry.AdvanceTo(Started.AddHours(1));
 
-        Assert.Equal(5, foundry.RefundsShown().Calls);
+        Assert.Equal(5, (await foundry.RefundsShown()).Calls);
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed class TrafficCountsPassesTest
 
         Assert.Equal(
             ["201 header x-acme-00 header-not-declared"],
-            foundry.RefundsShown().Divergences.Select(divergence => string.Join(' ', divergence.Part, divergence.Location, divergence.Field, divergence.Rule)));
+            (await foundry.RefundsShown()).Divergences.Select(divergence => string.Join(' ', divergence.Part, divergence.Location, divergence.Field, divergence.Rule)));
     }
 
     [Fact]
@@ -70,6 +70,6 @@ public sealed class TrafficCountsPassesTest
         await foundry.AdvanceTo(Started.AddDays(7).AddMinutes(70));
 
         Assert.Null(foundry.Volume.Find(PaymentsTeam, new ReplicaId("replica-1")));
-        Assert.Equal(NoTrafficObserved, foundry.RefundsShown().Traffic);
+        Assert.Equal(NoTrafficObserved, (await foundry.RefundsShown()).Traffic);
     }
 }

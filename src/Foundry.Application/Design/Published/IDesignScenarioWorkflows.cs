@@ -10,4 +10,8 @@ namespace Foundry.Application.Design.Published;
 public interface IDesignScenarioWorkflows
 {
     PublishedScenarioWorkflows ScenarioWorkflowsOf(TeamSpaceId teamSpaceId, PublishedContractDocument contract, ValueList<PublishedFeatureDocument> features);
+
+    /// <summary>The async twin of <see cref="ScenarioWorkflowsOf"/>: the same workflows, composed without blocking.</summary>
+    ValueTask<PublishedScenarioWorkflows> ScenarioWorkflowsOfAsync(
+        TeamSpaceId teamSpaceId, PublishedContractDocument contract, ValueList<PublishedFeatureDocument> features, CancellationToken cancellationToken);
 }

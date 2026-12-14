@@ -14,16 +14,16 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class PreviewTrafficContractUseCase(
     ITrafficContractConsolidation consolidation,
-    IDeliveryChecks checks,
+    IAsyncDeliveryChecks checks,
     IProposedContractRepository proposedContracts,
     IDecisionClock clock)
 {
     public async ValueTask<TrafficContractPreview> PreviewAsync(PreviewTrafficContractQuery query, CancellationToken cancellationToken)
     {
-        var contract = consolidation.Consolidate(new ConsolidateTrafficContractQuery(query.TeamSpaceId, query.Flow));
+        var contract = await consolidation.ConsolidateAsync(new ConsolidateTrafficContractQuery(query.TeamSpaceId, query.Flow), cancellationToken);
         var delivery = TrafficContractDelivery.Of(contract);
         string digest = ContentDigest.Of(contract.Document).Value;
-        var verdict = DeliveryVerdict.Of(checks.Check(delivery.Candidate()).ReadingItsContract());
+        var verdict = DeliveryVerdict.Of((await checks.CheckAsync(delivery.Candidate(), cancellationToken)).ReadingItsContract());
         bool proposable = !contract.Empty && verdict.Deliverable;
         if (proposable)
         {

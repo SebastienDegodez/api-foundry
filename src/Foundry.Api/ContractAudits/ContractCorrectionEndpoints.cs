@@ -16,7 +16,7 @@ internal static class ContractCorrectionEndpoints
     public static RouteGroupBuilder MapContractCorrection(this RouteGroupBuilder api)
     {
         var correction = api.MapGroup("/audits/correction");
-        correction.MapGet("/", async (string? contract, HttpContext context, CallerTeamSpace caller, PreviewContractCorrectionUseCase preview, CancellationToken cancellation) =>
+        correction.MapGet("", async (string? contract, HttpContext context, CallerTeamSpace caller, PreviewContractCorrectionUseCase preview, CancellationToken cancellation) =>
         {
             var asking = ProposalCaller.Of(context, caller);
             return ContractCorrectionPreviewView.Of(await preview.PreviewAsync(new PreviewContractCorrectionQuery(asking.TeamSpace, contract ?? "null", asking.Reviewer), cancellation));

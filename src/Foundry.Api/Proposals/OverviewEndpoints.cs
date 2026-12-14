@@ -41,7 +41,7 @@ internal static class OverviewEndpoints
             return CoverageView.Of(
                 await use.OperationCoverage.HandleAsync(new ReportOperationCoverageQuery(proposal, teamSpace, operations), cancellation),
                 use.ScenarioTraces.Handle(new ReportScenarioTracesQuery(proposal, teamSpace)),
-                source is null ? TransitionCoverage.None() : use.TransitionCoverage.Report(new ReportTransitionCoverageQuery(teamSpace, source)));
+                source is null ? TransitionCoverage.None() : await use.TransitionCoverage.ReportAsync(new ReportTransitionCoverageQuery(teamSpace, source), cancellation));
         });
         return api;
     }

@@ -124,8 +124,9 @@ public sealed class TrafficReceptionApiTest(OtlpHost host)
         Assert.Equal("HTTP/1.1 411 Length Required", ChunkedAnswer(Port, PaymentsToken));
     }
 
-    // M1, E2.1: exports that stall hold the in-flight budget only until the read timeout (2 s in tests): answered 408,
-    // their slots freed; one team space holds at most half the budget, another team's Collector still gets in
+    // M1, E2.1: exports that stall hold the in-flight budget only until the read timeout (2 s in tests): answered 408, their
+    // connections closed, their slots freed; one team space holds at most half the budget, over HTTP and gRPC (UNAVAILABLE
+    // with a RetryInfo of 1 s, its export never read), another team's Collector still gets in
     [Fact]
     public async Task Stalled_exports_hold_the_budget_only_until_the_read_timeout_and_only_half_of_it()
     {
@@ -139,14 +140,26 @@ public sealed class TrafficReceptionApiTest(OtlpHost host)
 
             await AwaitExportingAsync(2);
 
+            var received = ReceivedTraffic.Exchanges(host);
             var busy = await ExportAsync(host, PaymentsToken, Session());
             Assert.Equal(429, (int)busy.StatusCode);
-            Assert.Equal("1", RetryAfter(busy));
+            Assert.Equal(("1", true), (RetryAfter(busy), busy.Headers.ConnectionClose));
+            Assert.NotEmpty(await busy.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            var grpcBusy = await GrpcExports.ExportAsync(host.Receiver.GrpcPort, PaymentsToken, GrpcExports.Framed(Session()));
+            Assert.Equal(GrpcExports.Unavailable, grpcBusy.GrpcStatus);
+            Assert.NotEmpty(grpcBusy.Message);
+            // RetryInfo { retry_delay: Duration { seconds: 1 } }
+            Assert.True(GrpcExports.Contains(grpcBusy.Details!, [0x0A, 0x02, 0x08, 0x01]), Convert.ToHexString(grpcBusy.Details!));
+            await KeptAsync(host);
+            Assert.Equal(received, ReceivedTraffic.Exchanges(host));
             Assert.Equal(200, (int)(await ExportAsync(host, ClaimsToken, Session())).StatusCode);
 
             foreach (var socket in stalled)
             {
-                Assert.Equal("HTTP/1.1 408 Request Timeout", StatusLine(socket));
+                var answer = Answered(socket);
+                Assert.StartsWith("HTTP/1.1 408 Request Timeout", answer, StringComparison.Ordinal);
+                Assert.Contains("Connection: close", answer, StringComparison.OrdinalIgnoreCase);
+                Assert.False(answer.EndsWith("\r\n\r\n", StringComparison.Ordinal), answer);
             }
 
             await AwaitExportingAsync(0);

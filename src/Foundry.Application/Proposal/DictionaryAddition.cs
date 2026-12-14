@@ -11,4 +11,8 @@ public sealed record DictionaryAddition(string? Dictionary, string? Value) : Tea
 {
     public override TeamFolderRevision RevisedBy(ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId) =>
         TeamFolderRevisions.DictionaryValue(sources, teamSpaceId, Dictionary, Value);
+
+    public override ValueTask<TeamFolderRevision> RevisedByAsync(
+        ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        TeamFolderRevisions.DictionaryValueAsync(DictionaryReads.Of(sources), teamSpaceId, Dictionary, Value, cancellationToken);
 }

@@ -79,7 +79,7 @@ public sealed class MicrocksContractsSteps
     {
         var listed = listImportedApis.List().Apis.Select(owned => owned.Api).FirstOrDefault(candidate => candidate.DisplayName() == api)
             ?? throw new Xunit.Sdk.XunitException(api + " est proposée parmi les API de Microcks");
-        chosen = retrieveImportedContract.Retrieve(listed);
+        chosen = await retrieveImportedContract.RetrieveAsync(listed, TestContext.Current.CancellationToken);
         overview = await inspectContract.HandleAsync(new InspectContractQuery(chosen), TestContext.Current.CancellationToken);
     }
 

@@ -21,9 +21,9 @@ public sealed class RetrieveChangeableImportedContractTests
     private readonly FakeMicrocks microcks = new();
 
     [Fact]
-    public void AnotherTeamIsRefusedBeforeTheContractIsRead()
+    public async Task AnotherTeamIsRefusedBeforeTheContractIsRead()
     {
-        Assert.Throws<ApiOwnedByAnotherTeamException>(() => UseCase().Retrieve(new TeamSpaceId("payments-team"), Shop));
+        await Assert.ThrowsAsync<ApiOwnedByAnotherTeamException>(async () => await UseCase().RetrieveAsync(new TeamSpaceId("payments-team"), Shop, TestContext.Current.CancellationToken));
         Assert.Empty(microcks.Read);
     }
 

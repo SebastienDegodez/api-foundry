@@ -22,93 +22,119 @@ public sealed class CountObservedTrafficUseCase(
     // Sources: the contracts, bindings and decisions the counts compare with; observed exchanges: the receptions since the last count.
     private readonly CountingSince started = new(clock.GetUtcNow());
 
-    public void Handle(CountObservedTrafficCommand command)
+    public async Task HandleAsync(CountObservedTrafficCommand command, CancellationToken cancellationToken)
     {
         var replica = new ReplicaId(command.Replica);
-        foreach (var teamSpaceId in observedExchanges.TeamSpaces())
+        foreach (var teamSpaceId in await observedExchanges.TeamSpacesAsync(cancellationToken))
         {
-            Count(teamSpaceId, replica);
+            await CountAsync(teamSpaceId, replica, cancellationToken);
         }
     }
 
-    private void Count(TeamSpaceId teamSpaceId, ReplicaId replica)
+    private async ValueTask CountAsync(TeamSpaceId teamSpaceId, ReplicaId replica, CancellationToken cancellationToken)
     {
-        var uncounted = new UncountedReceptions(sources, observedExchanges, started, teamSpaceId);
-        var kept = counts.Find(teamSpaceId, replica);
+        var kept = await counts.FindAsync(teamSpaceId, replica, cancellationToken);
         if (kept is null)
         {
-            Save(ReplicaTrafficCounts.Begin(teamSpaceId, replica, uncounted));
+            await SaveAsync(ReplicaTrafficCounts.Begin(teamSpaceId, replica, new Received(await CountedAsync(teamSpaceId, null, cancellationToken))), cancellationToken);
             return;
         }
 
-        if (kept.Count(uncounted, observedExchanges.OldestKept(teamSpaceId)))
+        // The aggregate says which reception it counted last: a first pass asks and changes nothing, then the receptions after
+        // that one are read and a second pass counts them.
+        var asked = new Asked();
+        kept.Count(asked, DateTimeOffset.MinValue);
+        if (asked.Last is null)
         {
-            counts.Save(kept);
+            // The aggregate named no reception it counted last: counting every one again would count each twice.
+            return;
+        }
+
+        var later = new Received(await CountedAsync(teamSpaceId, asked.Last, cancellationToken));
+        if (kept.Count(later, await observedExchanges.OldestKeptAsync(teamSpaceId, cancellationToken)))
+        {
+            await counts.SaveAsync(kept, cancellationToken);
         }
     }
 
-    private void Save(ReplicaTrafficCounts? first)
+    private async ValueTask SaveAsync(ReplicaTrafficCounts? first, CancellationToken cancellationToken)
     {
         if (first is not null)
         {
-            counts.Save(first);
+            await counts.SaveAsync(first, cancellationToken);
         }
     }
 
     /// <summary>
-    /// The receptions of the team space the replica has not counted yet, read from Traffic observation's open host service
-    /// and counted on demand: the counts of each API the team space owns or shares, an API in both sources being one,
-    /// hour by hour.
+    /// The counts of the receptions of the team space received after that one (every one when none), read from Traffic
+    /// observation's open host service: the counts of each API the team space owns or shares, an API in both sources being
+    /// one, hour by hour; none when nothing was received.
     /// </summary>
-    private sealed class UncountedReceptions(
-        ITrafficDesignSources sources, IObservedExchanges observedExchanges, CountingSince started, TeamSpaceId teamSpaceId) : IUncountedReceptions
+    private async ValueTask<CountedReceptions?> CountedAsync(TeamSpaceId teamSpaceId, DateTimeOffset? lastCounted, CancellationToken cancellationToken)
     {
-        public CountedReceptions? Every() => Counted(observedExchanges.ReceivedAfter(teamSpaceId, null));
-
-        public CountedReceptions? After(DateTimeOffset lastCounted) => Counted(observedExchanges.ReceivedAfter(teamSpaceId, lastCounted));
-
-        private CountedReceptions? Counted(IReadOnlyList<ReceivedExchange> received)
+        var received = await observedExchanges.ReceivedAfterAsync(teamSpaceId, lastCounted, cancellationToken);
+        if (received.Count == 0)
         {
-            if (received.Count == 0)
-            {
-                return null;
-            }
-
-            var hours = received.ToDictionary(exchange => exchange.Exchange, exchange => CountedHour.Of(exchange.ReceivedAt));
-            return new CountedReceptions(
-                new CountedPeriod(started, received.Max(exchange => exchange.ReceivedAt)),
-                Hours(TrafficCalls.Of(sources, teamSpaceId, [.. received.Select(exchange => exchange.Exchange)]), exchange => hours[exchange]));
+            return null;
         }
 
-        private HourlyCounts Hours(TrafficCalls.Observed observed, Func<ObservedExchange, CountedHour> hourOf)
-        {
-            var counted = new HashSet<ApiIdentity>();
-            return HourlyCounts.Of(observed.Read.Contracts
-                .Where(contract => contract.Owner.Admits(teamSpaceId))
-                .Where(contract => counted.Add(contract.Contract.Api))
-                .SelectMany(contract => Hours(contract.Contract, observed, hourOf)));
-        }
+        var hours = received.ToDictionary(exchange => exchange.Exchange, exchange => CountedHour.Of(exchange.ReceivedAt));
+        var observed = await TrafficReads.Of(sources).ObservedAsync(teamSpaceId, [.. received.Select(exchange => exchange.Exchange)], cancellationToken);
+        return new CountedReceptions(
+            new CountedPeriod(started, received.Max(exchange => exchange.ReceivedAt)),
+            Hours(teamSpaceId, observed, exchange => hours[exchange]));
+    }
 
-        /// <summary>
-        /// The counts of the calls of the contract, hour by hour; a call whose reading fails is counted unread by the
-        /// comparison itself (<see cref="ComparedCalls"/>), and a contract whose comparison fails otherwise is left out of
-        /// the pass, never failing the counts of the others (§11 Données).
-        /// </summary>
-        private static IReadOnlyList<KeyValuePair<ApiHour, ApiTrafficCounts>> Hours(
-            RestContract contract, TrafficCalls.Observed observed, Func<ObservedExchange, CountedHour> hourOf)
+    private static HourlyCounts Hours(TeamSpaceId teamSpaceId, TrafficCalls.Observed observed, Func<ObservedExchange, CountedHour> hourOf)
+    {
+        var counted = new HashSet<ApiIdentity>();
+        return HourlyCounts.Of(observed.Read.Contracts
+            .Where(contract => contract.Owner.Admits(teamSpaceId))
+            .Where(contract => counted.Add(contract.Contract.Api))
+            .SelectMany(contract => Hours(contract.Contract, observed, hourOf)));
+    }
+
+    /// <summary>
+    /// The counts of the calls of the contract, hour by hour; a call whose reading fails is counted unread by the
+    /// comparison itself (<see cref="ComparedCalls"/>), and a contract whose comparison fails otherwise is left out of
+    /// the pass, never failing the counts of the others (§11 Données).
+    /// </summary>
+    private static IReadOnlyList<KeyValuePair<ApiHour, ApiTrafficCounts>> Hours(
+        RestContract contract, TrafficCalls.Observed observed, Func<ObservedExchange, CountedHour> hourOf)
+    {
+        try
         {
-            try
-            {
-                return [.. observed.ForApi(contract.Api)
-                    .GroupBy(hourOf)
-                    .Select(hour => KeyValuePair.Create(
-                        new ApiHour(contract.Api, hour.Key),
-                        new ComparedCalls(hour.Select(TrafficCalls.Compared)).Count(contract, observed.Decisions)))];
-            }
-            catch (Exception failed) when (failed is not OutOfMemoryException)
-            {
-                return [];
-            }
+            return [.. observed.ForApi(contract.Api)
+                .GroupBy(hourOf)
+                .Select(hour => KeyValuePair.Create(
+                    new ApiHour(contract.Api, hour.Key),
+                    new ComparedCalls(hour.Select(TrafficCalls.Compared)).Count(contract, observed.Decisions)))];
+        }
+        catch (Exception failed) when (failed is not OutOfMemoryException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>The receptions already read: the aggregate takes them as it asks for them.</summary>
+    private sealed class Received(CountedReceptions? read) : IUncountedReceptions
+    {
+        public CountedReceptions? Every() => read;
+
+        public CountedReceptions? After(DateTimeOffset lastCounted) => read;
+    }
+
+    /// <summary>Notes the reception the aggregate counted last, when it asks for those after it; answers none, so that nothing changes.</summary>
+    private sealed class Asked : IUncountedReceptions
+    {
+        public DateTimeOffset? Last { get; private set; }
+
+        public CountedReceptions? Every() => null;
+
+        public CountedReceptions? After(DateTimeOffset lastCounted)
+        {
+            Last = lastCounted;
+            return null;
         }
     }
 }

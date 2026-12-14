@@ -191,7 +191,7 @@ public sealed class FieldDivergencesSteps
             "{" + Customer + ",\"discount\":" + discount.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}", "{\"id\":\"O-4\",\"status\":\"PAID\"}", NoHeader)]);
 
     [When(@"^Inès ouvre les écarts de payments-team$")]
-    public void InesOpensTheDivergences() => listed = listDivergences.Handle(new ListFieldDivergencesQuery(PaymentsTeam));
+    public async Task InesOpensTheDivergences() => listed = await listDivergences.HandleAsync(new ListFieldDivergencesQuery(PaymentsTeam), TestContext.Current.CancellationToken);
 
     [Then(@"^« ([^»]+) » d'Order API 1\.3 diverge de façon (cassante|non cassante) sur (\d+) appels observés$")]
     public void TheOperationDiverges(string operation, string impact, int calls)
@@ -267,9 +267,9 @@ public sealed class FieldDivergencesSteps
     }
 
     [Then(@"^les écarts de shop-team sont vides$")]
-    public void NoDivergenceForShopTeam()
+    public async Task NoDivergenceForShopTeam()
     {
-        var shop = listDivergences.Handle(new ListFieldDivergencesQuery(ShopTeam));
+        var shop = await listDivergences.HandleAsync(new ListFieldDivergencesQuery(ShopTeam), TestContext.Current.CancellationToken);
         Assert.Empty(shop.Apis);
         Assert.Equal("diff.classifier v1", shop.Algorithm);
     }

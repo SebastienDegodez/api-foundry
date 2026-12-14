@@ -65,6 +65,10 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
         Assert.Equal(OpeningForge.Address.ToString(), opened.GetProperty("address").GetString());
         Assert.StartsWith("foundry/", opened.GetProperty("branch").GetString(), StringComparison.Ordinal);
         Assert.Contains("pull_request_opened", journal.GetProperty("entries").EnumerateArray().Select(entry => entry.GetProperty("decision").GetString()));
+        // The delivery that followed a decision links to the proposal's archive.
+        var delivered = journal.GetProperty("entries").EnumerateArray().Where(entry => entry.GetProperty("delivery").ValueKind == JsonValueKind.Object).ToList();
+        Assert.NotEmpty(delivered);
+        Assert.All(delivered, entry => Assert.Equal($"/api/proposals/{id}/archive", entry.GetProperty("delivery").GetProperty("href").GetString()));
     }
 
     [Fact]
@@ -100,7 +104,7 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
             base.ConfigureWebHost(builder);
             builder.UseSetting("foundry:github:team-bindings", "payments-team=payments/order-api");
             builder.ConfigureTestServices(services => services
-                .AddSingleton<IDeliveryChecks, Proposals.PassingFormatChecks>()
+                .AddSingleton<IAsyncDeliveryChecks, Proposals.PassingFormatChecks>()
                 .AddSingleton<ITeamRepositoriesGateway, PaymentsRepositories>()
                 .AddSingleton<IPullRequestForgeGateway, OpeningForge>());
         }

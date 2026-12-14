@@ -25,26 +25,46 @@ public sealed class ComparedCalls
             .ToValueList());
 
     /// <summary>
-    /// The counts of the calls (FR-102, FR-103, NFR-02): of each operation some call reached, its calls, the calls each
-    /// body field it declares appears in and the calls of each divergence; names and numbers only, never a value.
+    /// The counts of the calls (FR-102, FR-103, FR-303, NFR-02): of each operation some call reached, its calls, the calls
+    /// each body field it declares appears in, the calls of each divergence and the calls each named service made; names
+    /// and numbers only, never a value. A call that names no caller counts for no service.
     /// </summary>
-    public ApiTrafficCounts Count(RestContract contract, PathDecisions decisions) =>
-        Compared(contract, decisions).Aggregate(ApiTrafficCounts.None(), (counts, comparison) => counts.Plus(comparison.Counts()));
+    public ApiTrafficCounts Count(RestContract contract, PathDecisions decisions)
+    {
+        var matched = Matched(contract, decisions);
+        return Compared(contract, matched)
+            .Aggregate(ApiTrafficCounts.None(), (counts, comparison) => counts.Plus(comparison.Counts()))
+            .Plus(ApiTrafficCounts.Of(matched
+                .Where(pair => pair.Call.Caller is not null)
+                .Select(pair => KeyValuePair.Create<ICountedTraffic, CallCount>(
+                    new CountedCaller(pair.Match.Operation, pair.Call.Caller!), CallCount.One()))));
+    }
 
     /// <summary>The comparison of each operation some call reached, in contract order.</summary>
-    private List<OperationComparison> Compared(RestContract contract, PathDecisions decisions)
+    private List<OperationComparison> Compared(RestContract contract, PathDecisions decisions) => Compared(contract, Matched(contract, decisions));
+
+    private static List<OperationComparison> Compared(RestContract contract, List<(ComparedCall Call, OperationMatch Match)> matched)
     {
-        var templates = new OperationTemplates(contract.OperationKeys());
         var byOperation = new Dictionary<OperationKey, OperationComparison>();
-        var matched = calls
-            .Select(call => (Call: call, Match: templates.Match(call.Call.Target(), decisions)))
-            .Where(pair => pair.Match is not null);
         foreach (var (call, match) in matched)
         {
-            Comparison(contract, match!.Operation, byOperation)?.Compare(call, match);
+            Comparison(contract, match.Operation, byOperation)?.Compare(call, match);
         }
 
         return [.. contract.OperationKeys().Select(key => byOperation.GetValueOrDefault(key)).OfType<OperationComparison>()];
+    }
+
+    /// <summary>Each call some operation of the contract matches, in arrival order, with its match.</summary>
+    private List<(ComparedCall Call, OperationMatch Match)> Matched(RestContract contract, PathDecisions decisions)
+    {
+        var templates = new OperationTemplates(contract.OperationKeys());
+        return
+        [
+            .. calls
+                .Select(call => (Call: call, Match: templates.Match(call.Call.Target(), decisions)))
+                .Where(pair => pair.Match is not null)
+                .Select(pair => (pair.Call, pair.Match!)),
+        ];
     }
 
     private static OperationComparison? Comparison(

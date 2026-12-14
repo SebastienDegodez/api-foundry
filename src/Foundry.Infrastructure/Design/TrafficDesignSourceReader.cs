@@ -29,4 +29,22 @@ internal sealed class TrafficDesignSourceReader(
     public IReadOnlyList<ObservedExchange> Exchanges(TeamSpaceId teamSpaceId) => observedExchanges.List(teamSpaceId);
 
     public IReadOnlyList<PathPatternDecided> Decisions(TeamSpaceId teamSpaceId) => pathDecisions.Decisions(teamSpaceId);
+
+    public ValueTask<TeamContracts> ContractsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        teamContracts.OfAsync(teamSpaceId, cancellationToken);
+
+    public ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken) =>
+        contractReader.ReadAsync(document, cancellationToken);
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+        microcks.ImportedApisAsync(cancellationToken);
+
+    public ValueTask<MappedFlows> MappingsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        mappings.OfAsync(teamSpaceId, cancellationToken);
+
+    public ValueTask<IReadOnlyList<ObservedExchange>> ExchangesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        observedExchanges.ListAsync(teamSpaceId, cancellationToken);
+
+    public ValueTask<IReadOnlyList<PathPatternDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        pathDecisions.DecisionsAsync(teamSpaceId, cancellationToken);
 }

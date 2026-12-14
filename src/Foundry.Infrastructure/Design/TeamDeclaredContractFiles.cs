@@ -11,4 +11,7 @@ namespace Foundry.Infrastructure.Design;
 public sealed class TeamDeclaredContractFiles(ITeamSpaceContracts contracts) : IDeclaredContractFiles
 {
     public DeclaredContractFiles? Of(TeamSpaceId teamSpaceId) => contracts.DeclaredFilesOf(teamSpaceId);
+
+    public ValueTask<DeclaredContractFiles?> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        contracts.DeclaredFilesOfAsync(teamSpaceId, cancellationToken);
 }

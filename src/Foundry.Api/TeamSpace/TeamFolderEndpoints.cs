@@ -43,12 +43,12 @@ internal static class TeamFolderEndpoints
         folder.MapPost("/dictionary-value/preview", async (MemoryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, ListDictionaryProposalsUseCase proposals, CancellationToken cancellation) =>
         {
             var who = TeamFolderCaller.Of(context, caller);
-            return await Preview(preview, who, Addition(proposals, who, input), cancellation);
+            return await Preview(preview, who, await Addition(proposals, who, input, cancellation), cancellation);
         });
         folder.MapPost("/dictionary-value/pull-request", async (MemoryInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, ListDictionaryProposalsUseCase proposals, IHostApplicationLifetime lifetime) =>
         {
             var who = TeamFolderCaller.Of(context, caller);
-            return await Open(open, who, Addition(proposals, who, input), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping);
+            return await Open(open, who, await Addition(proposals, who, input, context.RequestAborted), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping);
         });
         folder.MapPost("/settings/preview", (SettingsInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
             Preview(preview, TeamFolderCaller.Of(context, caller), new SpaceSettingsEdit(input?.Language, input?.RetentionDays), cancellation));
@@ -63,9 +63,10 @@ internal static class TeamFolderEndpoints
     /// The addition of a value observed in traffic to the dictionary it is proposed to; <c>ObservedValueNotFound</c> when none
     /// proposes it, before any pull request is prepared (E4.7).
     /// </summary>
-    private static DictionaryAddition Addition(ListDictionaryProposalsUseCase proposals, TeamFolderCaller who, MemoryInput? input)
+    private static async Task<DictionaryAddition> Addition(
+        ListDictionaryProposalsUseCase proposals, TeamFolderCaller who, MemoryInput? input, CancellationToken cancellation)
     {
-        var proposed = proposals.Proposed(who.TeamSpace, input?.Field, input?.Value);
+        var proposed = await proposals.ProposedAsync(who.TeamSpace, input?.Field, input?.Value, cancellation);
         return new DictionaryAddition(proposed.Dictionary, proposed.Value);
     }
 

@@ -21,4 +21,16 @@ public interface IObservedExchanges
 
     /// <summary>The team spaces that keep traffic.</summary>
     IReadOnlySet<TeamSpaceId> TeamSpaces();
+
+    /// <summary>Async twin of <see cref="List"/>.</summary>
+    ValueTask<IReadOnlyList<ObservedExchange>> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>Async twin of <see cref="ReceivedAfter"/>.</summary>
+    ValueTask<IReadOnlyList<ReceivedExchange>> ReceivedAfterAsync(TeamSpaceId teamSpaceId, DateTimeOffset? lastCounted, CancellationToken cancellationToken);
+
+    /// <summary>Async twin of <see cref="OldestKept"/>.</summary>
+    ValueTask<DateTimeOffset> OldestKeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>Async twin of <see cref="TeamSpaces"/>.</summary>
+    ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken);
 }

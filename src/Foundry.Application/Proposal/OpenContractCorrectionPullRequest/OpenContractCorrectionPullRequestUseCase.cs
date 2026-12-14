@@ -22,7 +22,7 @@ public sealed class OpenContractCorrectionPullRequestUseCase
     private readonly IPullRequestLanguagesGateway languages;
     private readonly IContractCorrectionWording wording;
     private readonly IPullRequestForgeGateway forge;
-    private readonly IDeliveryChecks checks;
+    private readonly IAsyncDeliveryChecks checks;
     private readonly IContractChangeJournal journal;
 
     public OpenContractCorrectionPullRequestUseCase(
@@ -32,7 +32,7 @@ public sealed class OpenContractCorrectionPullRequestUseCase
         IPullRequestLanguagesGateway languages,
         IContractCorrectionWording wording,
         IPullRequestForgeGateway forge,
-        IDeliveryChecks checks,
+        IAsyncDeliveryChecks checks,
         IContractChangeJournal journal)
     {
         this.correct = correct;
@@ -47,16 +47,20 @@ public sealed class OpenContractCorrectionPullRequestUseCase
 
     public async ValueTask<OpenedPullRequest> HandleAsync(OpenContractCorrectionPullRequestCommand command, CancellationToken cancellationToken)
     {
+        var correction = await correct.CorrectAsync(command.TeamSpaceId, command.Contract, cancellationToken);
         var prepared = ContractCorrections.Prepared(
-            correct.Correct(command.TeamSpaceId, command.Contract),
-            compatibility.Classify,
+            correction,
+            await compatibility.ClassifyAsync(correction.Current, correction.Revised, cancellationToken),
             await languages.OfAsync(command.TeamSpaceId, cancellationToken),
-            (language, correction, compatibility) => new PullRequestText(
-                wording.Title(language, correction.Path),
-                wording.Body(language, command.Author.Name, correction, compatibility)));
+            (language, drafted, classified) => new PullRequestText(
+                wording.Title(language, drafted.Path),
+                wording.Body(language, command.Author.Name, drafted, classified)));
         var reaches = (await reads.SettingsOfAsync(command.TeamSpaceId, cancellationToken))
             .Reaches(CorrectionPullRequests.BaseOf(prepared).Repository, () => reads.BoundTo(command.TeamSpaceId));
-        var opened = await forge.OpenAsync(CorrectionPullRequests.Delivery(prepared, command.Previewed, reaches, checks), cancellationToken);
+        CorrectionPullRequests.Admitted(prepared, command.Previewed, reaches);
+        var candidate = prepared.Candidate();
+        var report = await checks.CheckAsync(candidate, cancellationToken);
+        var opened = await forge.OpenAsync(CorrectionPullRequests.Delivery(prepared, candidate, report), cancellationToken);
         ContractChangeTraces.Trace(journal, command.TeamSpaceId, command.Author, new ChangedContract(ContractChange.Correction, prepared.Path), opened);
         return opened;
     }

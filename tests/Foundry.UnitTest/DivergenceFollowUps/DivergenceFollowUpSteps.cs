@@ -81,6 +81,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     private ProposeMicrocksTestUseCase proposeTest;
     private PreviewContractUpdateUseCase preview;
     private OpenContractUpdatePullRequestUseCase openPullRequest;
+    private RetrieveContractDeparturesUseCase departures;
 
     private DivergenceFollowUpsViewModel? listed;
     private FollowUpViewModel? decided;
@@ -101,7 +102,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     /// <summary>The use cases, wired as the composition root wires them, with the journal's bound of the scenario.</summary>
-    [MemberNotNull(nameof(decide), nameof(followUps), nameof(readFollowUp), nameof(proposeTest), nameof(preview), nameof(openPullRequest))]
+    [MemberNotNull(nameof(decide), nameof(followUps), nameof(readFollowUp), nameof(proposeTest), nameof(preview), nameof(openPullRequest), nameof(departures))]
     private void Wire()
     {
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
@@ -120,8 +121,9 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), new NoTeamAiChoices()))),
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             new CoverageServers());
+        departures = new RetrieveContractDeparturesUseCase(coverage, doubles, journal, bound);
         var update = new ContractUpdateAnswers(
-            new RetrieveContractDeparturesUseCase(coverage, doubles, journal, bound),
+            departures,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
             new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
                     new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
@@ -258,30 +260,30 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     [When(@"^Inès juge le contrat en retard sur l'écart « ([^»]+) » de « ([^»]+) » d'Order API 1\.3$")]
     public async Task InesJudgesTheContractOutdated(string place, string operation)
     {
-        Decide(PaymentsTeam, place, operation, "contract-outdated", Ines);
+        await Decide(PaymentsTeam, place, operation, "contract-outdated", Ines);
         previewed = await RefusedAsync(() => Preview(PaymentsTeam));
     }
 
     [When(@"^Inès juge l'implémentation suspecte sur l'écart « ([^»]+) » de « ([^»]+) » d'Order API 1\.3$")]
-    public void InesJudgesTheImplementationSuspect(string place, string operation)
+    public async Task InesJudgesTheImplementationSuspect(string place, string operation)
     {
-        Decide(PaymentsTeam, place, operation, "implementation-suspect", Ines);
-        proposal = Refused(() => proposeTest.Handle(new ProposeMicrocksTestQuery(PaymentsTeam, OrderApi, new OperationKey(operation.Trim()))));
+        await Decide(PaymentsTeam, place, operation, "implementation-suspect", Ines);
+        proposal = await RefusedAsync(() => proposeTest.HandleAsync(new ProposeMicrocksTestQuery(PaymentsTeam, OrderApi, new OperationKey(operation.Trim())), TestContext.Current.CancellationToken));
     }
 
     [When(@"^Inès ignore la règle de l'écart « ([^»]+) » de « ([^»]+) » d'Order API 1\.3$")]
-    public void InesIgnoresTheRule(string place, string operation) => Decide(PaymentsTeam, place, operation, "rule-ignored", Ines);
+    public async Task InesIgnoresTheRule(string place, string operation) => await Decide(PaymentsTeam, place, operation, "rule-ignored", Ines);
 
     [When(@"^Karim, de shop-team, juge le contrat en retard sur l'écart « ([^»]+) » de « ([^»]+) » d'Order API 1\.3$")]
-    public void KarimJudges(string place, string operation)
+    public async Task KarimJudges(string place, string operation)
     {
         journaledBefore = Journal(ShopTeam).Count + Journal(PaymentsTeam).Count;
-        Decide(ShopTeam, place, operation, "contract-outdated", Karim);
+        await Decide(ShopTeam, place, operation, "contract-outdated", Karim);
     }
 
     [When(@"^Karim, de shop-team, demande le test Microcks de « ([^»]+) » d'Order API 1\.3$")]
-    public void KarimAsksTheTest(string operation) =>
-        Refused(() => proposeTest.Handle(new ProposeMicrocksTestQuery(ShopTeam, OrderApi, new OperationKey(operation.Trim()))));
+    public async Task KarimAsksTheTest(string operation) =>
+        await RefusedAsync(() => proposeTest.HandleAsync(new ProposeMicrocksTestQuery(ShopTeam, OrderApi, new OperationKey(operation.Trim())), TestContext.Current.CancellationToken));
 
     [When(@"^Karim, de shop-team, demande la prévisualisation de la PR d'Order API 1\.3$")]
     public async Task KarimAsksThePreview() => await RefusedAsync(() => Preview(ShopTeam));
@@ -302,11 +304,11 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     }
 
     [When(@"^Inès demande le test Microcks de « ([^»]+) » pour (.+) (\d+\.\d+)$")]
-    public void InesAsksTheTestOf(string operation, string name, string version) =>
-        proposal = Refused(() => proposeTest.Handle(new ProposeMicrocksTestQuery(PaymentsTeam, ApiIdentity.Of(name.Trim(), version), new OperationKey(operation.Trim()))));
+    public async Task InesAsksTheTestOf(string operation, string name, string version) =>
+        proposal = await RefusedAsync(() => proposeTest.HandleAsync(new ProposeMicrocksTestQuery(PaymentsTeam, ApiIdentity.Of(name.Trim(), version), new OperationKey(operation.Trim())), TestContext.Current.CancellationToken));
 
     [When(@"^Foundry détecte les écarts de payments-team$")]
-    public void FoundryDetects() => listed = followUps.Handle(new ListDivergenceFollowUpsQuery(PaymentsTeam));
+    public async Task FoundryDetects() => listed = await followUps.HandleAsync(new ListDivergenceFollowUpsQuery(PaymentsTeam), TestContext.Current.CancellationToken);
 
     [Then(@"^le journal de payments-team trace « ([^»]+) » sur « ([^»]+) » de « ([^»]+) », décidé par Inès$")]
     public void TheJournalTraces(string choice, string place, string operation)
@@ -413,9 +415,9 @@ public sealed class DivergenceFollowUpSteps : IDisposable
                     " | ", Place(followUp.Divergence), followUp.Divergence.Rule, followUp.Treatment, YesNo(followUp.Alert), followUp.PullRequest)));
 
     [Then(@"^payments-team compte (\d+) alertes?$")]
-    public void TheAlerts(int alerts)
+    public async Task TheAlerts(int alerts)
     {
-        listed = followUps.Handle(new ListDivergenceFollowUpsQuery(PaymentsTeam));
+        listed = await followUps.HandleAsync(new ListDivergenceFollowUpsQuery(PaymentsTeam), TestContext.Current.CancellationToken);
         Assert.Equal(alerts, Listed.Alerts);
         Assert.Equal(alerts, Listed.FollowUps.Count(followUp => followUp.Alert));
     }
@@ -430,18 +432,18 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     }
 
     [Then(@"^l'écart « ([^»]+) » de « ([^»]+) » donne une alerte « (oui|non) » et une PR « ([^»]+) »$")]
-    public void TheFollowUpOf(string place, string operation, string alert, string pullRequest)
+    public async Task TheFollowUpOf(string place, string operation, string alert, string pullRequest)
     {
-        listed = followUps.Handle(new ListDivergenceFollowUpsQuery(PaymentsTeam));
+        listed = await followUps.HandleAsync(new ListDivergenceFollowUpsQuery(PaymentsTeam), TestContext.Current.CancellationToken);
         var followUp = Listed.FollowUps.FirstOrDefault(view => view.Divergence.Operation == operation.Trim() && Place(view.Divergence) == place.Trim())
             ?? throw new Xunit.Sdk.XunitException("no follow-up of " + place + " in " + string.Join(", ", Listed.FollowUps));
         Assert.Equal((alert, pullRequest.Trim()), (YesNo(followUp.Alert), followUp.PullRequest));
     }
 
     [Then(@"^l'écart « ([^»]+) » de « ([^»]+) » porte le choix « ([^»]+) »$")]
-    public void TheChoiceOf(string place, string operation, string choice)
+    public async Task TheChoiceOf(string place, string operation, string choice)
     {
-        listed = followUps.Handle(new ListDivergenceFollowUpsQuery(PaymentsTeam));
+        listed = await followUps.HandleAsync(new ListDivergenceFollowUpsQuery(PaymentsTeam), TestContext.Current.CancellationToken);
         var followUp = Listed.FollowUps.FirstOrDefault(view => view.Divergence.Operation == operation.Trim() && Place(view.Divergence) == place.Trim())
             ?? throw new Xunit.Sdk.XunitException("no follow-up of " + place + " in " + string.Join(", ", Listed.FollowUps));
         Assert.Equal(choice.Trim(), followUp.Choice);
@@ -507,7 +509,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         Assert.DoesNotContain(Edits(), edit => edit.ToString()!.Contains(LongStatus, StringComparison.Ordinal));
     }
 
-    private void Decide(TeamSpaceId teamSpaceId, string place, string operation, string choice, Decider decider)
+    private async Task Decide(TeamSpaceId teamSpaceId, string place, string operation, string choice, Decider decider)
     {
         refusal = null;
         decisionRefusal = null;
@@ -517,8 +519,8 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var reference = new DivergenceId(OrderApi.Name.Value, OrderApi.Version.Value, operation.Trim(), part, location, name, rule);
         try
         {
-            decide.Handle(new DecideDivergenceCommand(teamSpaceId, reference, choice, decider));
-            decided = readFollowUp.Handle(new ReadDivergenceFollowUpQuery(teamSpaceId, reference));
+            await decide.HandleAsync(new DecideDivergenceCommand(teamSpaceId, reference, choice, decider), TestContext.Current.CancellationToken);
+            decided = await readFollowUp.HandleAsync(new ReadDivergenceFollowUpQuery(teamSpaceId, reference), TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
         {
@@ -583,8 +585,36 @@ public sealed class DivergenceFollowUpSteps : IDisposable
 
     private static string YesNo(bool alert) => alert ? "oui" : "non";
 
-    private ValueTask<ContractCorrectionPreviewViewModel> Preview(TeamSpaceId teamSpaceId) =>
-        preview.PreviewAsync(new PreviewContractUpdateQuery(teamSpaceId, OrderApi, new Reviewer("ines")), TestContext.Current.CancellationToken);
+    private async ValueTask<ContractCorrectionPreviewViewModel> Preview(TeamSpaceId teamSpaceId)
+    {
+        await AssertTheAsyncDeparturesAreTheSynchronousOnes(teamSpaceId);
+        return await preview.PreviewAsync(new PreviewContractUpdateQuery(teamSpaceId, OrderApi, new Reviewer("ines")), TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>The async twin of the departures answers what the synchronous member answers, or refuses what it refuses.</summary>
+    private async Task AssertTheAsyncDeparturesAreTheSynchronousOnes(TeamSpaceId teamSpaceId)
+    {
+        var query = new RetrieveContractDeparturesQuery(teamSpaceId, OrderApi);
+        (ContractDeparturesViewModel? answer, Exception? refused) synchronous = (null, null);
+        try
+        {
+            synchronous.answer = departures.Retrieve(query);
+        }
+        catch (DivergenceNotFoundException refusedSynchronously)
+        {
+            synchronous.refused = refusedSynchronously;
+        }
+
+        try
+        {
+            var asynchronous = await departures.RetrieveAsync(query, TestContext.Current.CancellationToken);
+            Assert.Equal(synchronous.answer, asynchronous);
+        }
+        catch (DivergenceNotFoundException refusedAsynchronously)
+        {
+            Assert.Equal(synchronous.refused?.Message, refusedAsynchronously.Message);
+        }
+    }
 
     private async Task<T?> RefusedAsync<T>(Func<ValueTask<T>> asked)
         where T : class
@@ -594,22 +624,6 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         try
         {
             return await asked();
-        }
-        catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
-        {
-            refusal = refused;
-            return null;
-        }
-    }
-
-    private T? Refused<T>(Func<T> asked)
-        where T : class
-    {
-        // a refusal left by an earlier step never stands for this one (S8: isolation)
-        refusal = null;
-        try
-        {
-            return asked();
         }
         catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
         {

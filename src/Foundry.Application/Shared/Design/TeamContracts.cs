@@ -74,6 +74,81 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
         }
     }
 
+    /// <summary>The async twin of <see cref="Of"/>: the same decisions over reads that do not block.</summary>
+    public static async ValueTask<TeamContracts> OfAsync(
+        TeamSpaceId teamSpaceId, TeamContractAsyncReads reads, Func<TeamSpaceId, BoundRepositories> bound, CancellationToken cancellationToken)
+    {
+        var contracts = new List<TeamContract>();
+        var unreached = new List<string>();
+        try
+        {
+            contracts.AddRange(await InMicrocksAsync(reads, cancellationToken));
+        }
+        catch (MicrocksUnavailableException)
+        {
+            unreached.Add(TeamContract.Microcks);
+        }
+        DeclaredContractFiles? declared = null;
+        try
+        {
+            declared = await ReadableAsync(teamSpaceId, reads, bound, cancellationToken);
+            contracts.AddRange(declared is null ? [] : await ContractFilesAsync(declared, reads, cancellationToken));
+        }
+        catch (RepositoryUnavailableException)
+        {
+            unreached.Add(TeamContract.Git);
+            declared = null;
+        }
+        return new TeamContracts(contracts, unreached, declared?.Repository);
+    }
+
+    private static async ValueTask<List<TeamContract>> InMicrocksAsync(TeamContractAsyncReads reads, CancellationToken cancellationToken)
+    {
+        var contracts = new List<TeamContract>();
+        foreach (var api in await reads.Imported(cancellationToken))
+        {
+            contracts.AddRange(await ImportedContractAsync(reads, api, cancellationToken));
+        }
+        return contracts;
+    }
+
+    private static async ValueTask<IEnumerable<TeamContract>> ImportedContractAsync(
+        TeamContractAsyncReads reads, OwnedApi api, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await reads.ContractOf(api.Api, cancellationToken) is { } document
+                ? [new TeamContract(TeamContract.Microcks, document.Name, document.Content, api.Owner)]
+                : [];
+        }
+        catch (ContractNotSupportedException)
+        {
+            return [];
+        }
+    }
+
+    private static async ValueTask<DeclaredContractFiles?> ReadableAsync(
+        TeamSpaceId teamSpaceId, TeamContractAsyncReads reads, Func<TeamSpaceId, BoundRepositories> bound, CancellationToken cancellationToken) =>
+        await reads.Declared(teamSpaceId, cancellationToken) is { } declared && bound(teamSpaceId).Covers(declared.Repository) ? declared : null;
+
+    private static async ValueTask<List<TeamContract>> ContractFilesAsync(
+        DeclaredContractFiles declared, TeamContractAsyncReads reads, CancellationToken cancellationToken)
+    {
+        var branch = new RepositoryBranch(declared.Repository, new BranchName(Main));
+        var paths = (await reads.FilesOn(branch, cancellationToken))?.Paths ?? [];
+        var owner = reads.OwnerOfRepository(declared.Repository);
+        var contracts = new List<TeamContract>();
+        foreach (var path in paths.Where(declared.Files.Matches))
+        {
+            var location = new ContractLocation(branch, new ContractPath(path));
+            if (await reads.ContractAt(location, cancellationToken) is { } document)
+            {
+                contracts.Add(new TeamContract(TeamContract.Git, location.Path.Value, document.Content, owner));
+            }
+        }
+        return contracts;
+    }
+
     private static List<TeamContract> InMicrocks(TeamContractReads reads) =>
         [.. reads.Imported().SelectMany(api => ImportedContract(reads, api))];
 

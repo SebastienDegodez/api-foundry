@@ -17,4 +17,7 @@ public interface ITrafficCountsRecording
 
     /// <summary>The calls of a divergence of the operation.</summary>
     void Divergence(OperationKey operation, DivergenceKey divergence, CallCount calls);
+
+    /// <summary>The calls of the operation a named service made (FR-303).</summary>
+    void Caller(OperationKey operation, CallerName caller, CallCount calls);
 }

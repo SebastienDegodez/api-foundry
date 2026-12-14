@@ -41,7 +41,15 @@ internal static class Proposals
     public static string SeedWithContract(IServiceProvider services) =>
         Seed(services, Guid.NewGuid().ToString(), TeamSpace, new SourceContract("order-api-1.3.yaml", Contract));
 
-    private static string Seed(IServiceProvider services, string proposalId, string teamSpace, SourceContract? contract)
+    /// <summary>A new proposal of payments-team whose nominal item holds one value from each of these origins, in their order; its id.</summary>
+    public static string SeedWithOrigins(IServiceProvider services, IReadOnlyList<string> origins) =>
+        Seed(services, Guid.NewGuid().ToString(), TeamSpace, null,
+            [.. origins.Select((origin, rank) => new ValueProvenance("request.parameters.v" + rank, "value " + rank, origin))]);
+
+    private static string Seed(IServiceProvider services, string proposalId, string teamSpace, SourceContract? contract) =>
+        Seed(services, proposalId, teamSpace, contract, [new ValueProvenance("request.parameters.id", "42", "contract")]);
+
+    private static string Seed(IServiceProvider services, string proposalId, string teamSpace, SourceContract? contract, ValueProvenance[] values)
     {
         var id = new ProposalId(proposalId);
         var content = new ProposedContent(
@@ -52,7 +60,7 @@ internal static class Proposals
         services.GetRequiredService<IProposalRepository>().Save(DomainProposal.Submit(id, new TeamSpaceId(teamSpace), new ProposedDelivery(content, contract),
             [
                 ReviewItem.Pending(new ReviewItemKey(key, new ItemName(Nominal)),
-                    new Provenance("nominal", null, new ItemValues([new ValueProvenance("request.parameters.id", "42", "contract")], []))),
+                    new Provenance("nominal", null, new ItemValues([.. values], []))),
                 ReviewItem.Pending(new ReviewItemKey(key, new ItemName(Declared)), new Provenance("declared-error")),
             ],
             [], []));
@@ -103,7 +111,7 @@ internal static class Proposals
     /// The format checks of E1.10, not built on the host yet (it fails them closed), passing every candidate: the domain's
     /// own checks on the files' text still run.
     /// </summary>
-    public sealed class PassingFormatChecks : IDeliveryChecks
+    public sealed class PassingFormatChecks : IAsyncDeliveryChecks
     {
         public CheckReport Check(DeliveryCandidate candidate) => candidate.Report(
             [.. new[] { DeliveryCheck.OpenapiValid, DeliveryCheck.ApiExamplesValid, DeliveryCheck.OperationKeysConform, DeliveryCheck.BodiesConform, DeliveryCheck.ArazzoValid }.Select(CheckResult.Passed)]);
