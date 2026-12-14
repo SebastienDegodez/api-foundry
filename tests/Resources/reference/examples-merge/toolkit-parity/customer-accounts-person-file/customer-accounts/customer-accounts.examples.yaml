@@ -1,0 +1,22 @@
+# Written by a person: the nominal case of our sales demo.
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: Customer accounts
+  version: "1.0.0"
+operations:
+  GET /customers/by-siren/{siren}:
+    nominal:
+      request:
+        parameters:
+          siren: "100000001"
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          customerId: C-1001
+          siren: "100000001"
+          name: Boulangerie Les Délices du Port
+          segment: TPE
+          customerSince: "2015-04-01"
+          declaredHeadcount: 8

@@ -1,0 +1,59 @@
+@pipeline-generation @examples-merge
+Feature: Fusionner la génération dans le fichier d'exemples de l'API et écrire un rapport JSON
+
+  Karim lance foundry generate dans la CI d'un dépôt de contrats rangé apis/<api>/<api>.examples.yaml. Foundry ajoute
+  ses exemples au fichier existant sans rien écraser et lui donne un rapport lisible par une machine, afin de ne plus
+  maintenir de script autour de la CLI et de laisser un agent partir de ce rapport (story #624). Un exemple est identifié
+  par son opération et son nom ; son contenu n'entre pas dans la comparaison.
+
+  @AC-01 @walking-skeleton @happy-path
+  Scenario: S1_Karim fusionne la génération sans écraser le nominal corrigé à la main
+    Given le fichier « apis/customer-accounts/customer-accounts.examples.yaml » contient un « nominal » corrigé à la main pour « GET /customers/by-siren/{siren} »
+    And Foundry propose « nominal » et « declared-error-404 » pour « GET /customers/by-siren/{siren} »
+    When le pipeline de Karim fusionne la génération dans « apis/customer-accounts/customer-accounts.examples.yaml »
+    Then seul « declared-error-404 » est ajouté à « GET /customers/by-siren/{siren} »
+    And le fichier fusionné garde au caractère près le fichier de la personne, commentaires et première ligne compris
+
+  @AC-02 @edge-case
+  Scenario: S2_Un exemple qu'un autre fichier d'exemples de l'API nomme déjà n'est pas ajouté
+    Given le fichier « apis/customer-accounts/customer-accounts.examples.yaml » contient un « nominal » corrigé à la main pour « GET /customers/by-siren/{siren} »
+    And le fichier « apis/customer-accounts/examples.yaml » de la même API a déjà un exemple « declared-error-404 » pour « GET /customers/by-siren/{siren} »
+    And Foundry propose « nominal » et « declared-error-404 » pour « GET /customers/by-siren/{siren} »
+    When le pipeline de Karim fusionne la génération dans « apis/customer-accounts/customer-accounts.examples.yaml »
+    Then aucun exemple n'est ajouté à « GET /customers/by-siren/{siren} »
+    And le rapport dit que « declared-error-404 » de « GET /customers/by-siren/{siren} » est déjà nommé dans « apis/customer-accounts/examples.yaml »
+
+  @AC-03 @edge-case
+  Scenario: S3_Rien de nouveau, le fichier d'exemples n'est pas réécrit
+    Given le fichier « apis/customer-accounts/customer-accounts.examples.yaml » contient déjà « nominal » et « declared-error-404 » pour « GET /customers/by-siren/{siren} »
+    And Foundry propose « nominal » et « declared-error-404 » pour « GET /customers/by-siren/{siren} »
+    When le pipeline de Karim fusionne la génération dans « apis/customer-accounts/customer-accounts.examples.yaml »
+    Then la fusion n'a rien de nouveau à écrire
+
+  @AC-04 @happy-path
+  Scenario: S4_Le fichier d'exemples absent est créé avec les métadonnées APIExamples du contrat
+    Given aucun fichier « apis/customer-accounts/customer-accounts.examples.yaml »
+    And Foundry propose « nominal » et « declared-error-404 » pour « GET /customers/by-siren/{siren} »
+    When le pipeline de Karim fusionne la génération dans « apis/customer-accounts/customer-accounts.examples.yaml »
+    Then le fichier créé porte les métadonnées APIExamples « Customer accounts » « 1.0.0 »
+    And le fichier créé contient « nominal » et « declared-error-404 » pour « GET /customers/by-siren/{siren} »
+
+  @AC-05 @happy-path
+  Scenario: S5_Le rapport pour la machine donne par opération les statuts déclarés, les exemples existants et les nouveaux
+    Given le fichier « apis/customer-accounts/customer-accounts.examples.yaml » contient un « nominal » corrigé à la main pour « GET /customers/by-siren/{siren} »
+    And Foundry propose « nominal » et « declared-error-404 » pour « GET /customers/by-siren/{siren} »
+    When le pipeline de Karim fusionne la génération dans « apis/customer-accounts/customer-accounts.examples.yaml »
+    Then le rapport donne pour « GET /customers/by-siren/{siren} » les statuts déclarés « 200, 404 », les exemples existants « nominal » et les nouveaux « declared-error-404 »
+
+  @AC-06 @happy-path
+  Scenario Outline: S6_Foundry fusionne la génération des API du POC comme le toolkit
+    Given le dépôt de contrats du POC dans l'état « <état> » pour l'API « <api> »
+    When le pipeline de Karim fusionne la génération dans « apis/<api>/<api>.examples.yaml »
+    Then le fichier d'exemples est celui que donne merge-examples.py du toolkit, sans la ligne d'en-tête qu'il ajoute à un fichier neuf
+
+    Examples:
+      | état                                      | api                  |
+      | claims-and-contracts-new-file             | claims-and-contracts |
+      | claims-and-contracts-other-file           | claims-and-contracts |
+      | customer-accounts-person-file             | customer-accounts    |
+      | pastry-person-file                        | pastry               |

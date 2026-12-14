@@ -1,0 +1,23 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: API Pastry - 2.0
+  version: 2.0.0
+operations:
+  GET /pastry/{name}:
+    # Our best seller.
+    nominal:
+      request:
+        parameters:
+          name: Millefeuille
+        headers:
+          Accept: application/json
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          name: Millefeuille
+          description: Delicieux Millefeuille pas calorique du tout
+          size: L
+          price: 4.4
+          status: available

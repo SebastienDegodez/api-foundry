@@ -147,8 +147,11 @@ internal sealed class CommandModel
         Out = new OptionModel(["--out"], "files|zip", "option.out", OptionKind.Text, false, choices: ["files", "zip"]);
         TeamSpace = Text(["--team-space"], "<folder>", "option.team-space");
         Technique = new OptionModel(["--technique"], "<code>", "option.technique", OptionKind.Text, false, repeatable: true);
+        MergeInto = Text(["--merge-into"], "<file>", "option.merge-into");
+        ReportJson = Text(["--report-json"], "<file>", "option.report-json");
+        ReportSchema = new OptionModel(["--report-schema"], null, "option.report-schema", OptionKind.Flag, false);
         ReviewPageUrl = Text(["--review-page-url"], Instance, "option.review-page-url");
-        Generate = Add("generate", Root, "usage.description", [Contract, Out, OutputDirectory, TeamSpace, Technique, AuditLanguage, ReviewPageUrl, MicrocksClientId, MicrocksClientSecretFile, MicrocksTokenUrl, MicrocksUrl]);
+        Generate = Add("generate", Root, "usage.description", [Contract, Out, OutputDirectory, MergeInto, ReportJson, ReportSchema, TeamSpace, Technique, AuditLanguage, ReviewPageUrl, MicrocksClientId, MicrocksClientSecretFile, MicrocksTokenUrl, MicrocksUrl]);
         Review = Add("review", Root, "foundry.review.usage.description", []);
         List = Add("list", Review, "foundry.review.list.usage.description", review);
         Accept = Add("accept", Review, "foundry.review.accept.usage.description", [.. review, Item]);
@@ -219,6 +222,15 @@ internal sealed class CommandModel
     public OptionModel TeamSpace { get; }
 
     public OptionModel Technique { get; }
+
+    /// <summary><c>generate</c>: the API's examples file the new examples are added to, nothing of it overwritten.</summary>
+    public OptionModel MergeInto { get; }
+
+    /// <summary><c>generate</c>: where the report for a machine is written, as JSON.</summary>
+    public OptionModel ReportJson { get; }
+
+    /// <summary><c>generate</c>: prints the JSON schema of that report, and nothing else.</summary>
+    public OptionModel ReportSchema { get; }
 
     public OptionModel ReviewPageUrl { get; }
 
