@@ -19,6 +19,9 @@ public sealed class ReportTransitionCoverageTests
 
     private sealed class NotOpenApi : IWorkflowContractsGateway
     {
+        public ValueTask<WorkflowContract> ReadAsync(ContractDocument contract, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<WorkflowContract>(Read(contract));
+
         public WorkflowContract Read(ContractDocument contract) => throw new ContractNotSupportedException(contract.Name);
     }
 

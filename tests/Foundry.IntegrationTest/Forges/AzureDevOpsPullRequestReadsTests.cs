@@ -28,6 +28,14 @@ public sealed class AzureDevOpsPullRequestReadsTests(SharedInfrastructure infras
     private static ForgeSimulation Simulation => AzureDevOpsSimulation.Simulation;
 
     [Fact]
+    public async Task Lists_the_active_pull_requests_of_an_Azure_DevOps_repository_asynchronously()
+    {
+        var open = await Composed().OpenOnAsync(PaymentsContracts, TestContext.Current.CancellationToken);
+
+        Assert.Equal([Proposal, new OpenPullRequest(43, new Uri(PullRequests + "43"), "b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1")], open);
+    }
+
+    [Fact]
     public void Lists_the_active_pull_requests_of_an_Azure_DevOps_repository_through_the_forge_routes()
     {
         var open = Composed().OpenOn(PaymentsContracts);

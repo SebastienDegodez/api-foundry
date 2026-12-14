@@ -325,6 +325,15 @@ public sealed class GitHubRepositoriesSteps
     /// <summary>Microcks as the scenario imports the APIs: none until a scenario imports one, so the ownership admits the change.</summary>
     private sealed class ServedImports : IMicrocksContractsGateway
     {
+        public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
         private readonly List<ImportedApi> imported = [];
 
         public void Import(ImportedApi api) => imported.Add(api);

@@ -144,6 +144,15 @@ public sealed class ApiOperationsProjectionTest
     /// <summary>Microcks as each scenario makes it answer for the contract of an API: a text, none, or a failure.</summary>
     private sealed class Contracts : IMicrocksContractsGateway
     {
+        public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
         private readonly Dictionary<string, string> answers = [];
 
         public void Answer(string name, string answer) => answers[name] = answer;

@@ -10,4 +10,7 @@ namespace Foundry.Application.Design;
 public interface IWorkflowContractsGateway
 {
     WorkflowContract Read(ContractDocument contract);
+
+    /// <summary>The async twin of <see cref="Read"/>: the same workflow contract, produced without blocking.</summary>
+    ValueTask<WorkflowContract> ReadAsync(ContractDocument contract, CancellationToken cancellationToken);
 }

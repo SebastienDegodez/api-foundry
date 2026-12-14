@@ -6,4 +6,7 @@ namespace Foundry.Application.Shared.Design;
 public interface IRepositoryContractFilesGateway
 {
     RepositoryFiles? FilesOn(RepositoryBranch branch);
+
+    /// <summary>The async twin of <see cref="FilesOn"/>: the same files, read without blocking.</summary>
+    ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken);
 }

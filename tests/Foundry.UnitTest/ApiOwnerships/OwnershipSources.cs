@@ -23,6 +23,21 @@ internal sealed class OwnershipSources :
     IRepositoryContractsGateway,
     IContractAuditsGateway
 {
+    public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ContractDocument?>(ContractAt(location));
+
+    public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+    public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<RepositoryFiles?>(FilesOn(branch));
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
     private readonly Dictionary<ApiIdentity, ImportedApi> imported = [];
     private readonly List<TeamBinding> bindings = [];
     private readonly Dictionary<TeamSpaceId, Dictionary<string, ContractAudited>> audits = [];

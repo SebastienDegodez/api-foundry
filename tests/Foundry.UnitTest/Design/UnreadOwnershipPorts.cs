@@ -27,11 +27,23 @@ internal sealed class UnreadTeamRepositoryReads : ITeamRepositoryReads
 
 internal sealed class UnreadRepositoryContracts : IRepositoryContractsGateway
 {
+    public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ContractDocument?>(ContractAt(location));
+
     public ContractDocument? ContractAt(ContractLocation location) => throw new InvalidOperationException("not read on this path");
 }
 
 internal sealed class UnreadMicrocks : IMicrocksContractsGateway
 {
+    public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
     public IReadOnlyList<ImportedApi> ImportedApis() => throw new InvalidOperationException("not read on this path");
 
     public IReadOnlyList<ImportedApi> ServedApis() => throw new InvalidOperationException("not read on this path");

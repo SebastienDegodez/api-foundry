@@ -131,6 +131,9 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure) : IC
     /// <c>main</c>.</summary>
     private sealed class JavaContractOnGitHub : IRepositoryContractsGateway
     {
+        public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractAt(location));
+
         private static readonly ContractLocation JavaContract = ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml");
 
         public ContractDocument? ContractAt(ContractLocation location) =>

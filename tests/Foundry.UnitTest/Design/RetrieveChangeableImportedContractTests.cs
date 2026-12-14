@@ -38,6 +38,15 @@ public sealed class RetrieveChangeableImportedContractTests
 
     private sealed class FakeMicrocks : IMicrocksContractsGateway
     {
+        public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
         public List<ApiIdentity> Read { get; } = [];
 
         /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>

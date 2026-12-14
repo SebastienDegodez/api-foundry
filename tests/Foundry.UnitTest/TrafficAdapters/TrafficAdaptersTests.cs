@@ -73,6 +73,20 @@ public sealed class TrafficAdaptersTests : IDisposable
         Assert.Null(new MicrocksConsoleServices(new HeldServices(null), "https://microcks.example.com").ServiceOf(ApiIdentity.Of("order-api", "1.3")));
     }
 
+    [Fact]
+    public async Task AMicrocksServiceIsTestedFromTheConsoleFoundryRunsBeside_asynchronously()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var service = new MicrocksService("order-api:1.3", new Uri("/tests/create?service=order-api%3A1.3", UriKind.Relative));
+
+        Assert.Equal("https://microcks.example.com/tests/create?service=order-api%3A1.3",
+            (await new MicrocksConsoleServices(new HeldServices(service), "https://microcks.example.com//")
+                .ServiceOfAsync(ApiIdentity.Of("order-api", "1.3"), token))!.TestLauncher.ToString());
+        Assert.Equal("/tests/create?service=order-api%3A1.3",
+            (await new MicrocksConsoleServices(new HeldServices(service), null).ServiceOfAsync(ApiIdentity.Of("order-api", "1.3"), token))!.TestLauncher.ToString());
+        Assert.Null(await new MicrocksConsoleServices(new HeldServices(null), "https://microcks.example.com").ServiceOfAsync(ApiIdentity.Of("order-api", "1.3"), token));
+    }
+
     private void Configure(TeamSpaceId teamSpace, string yaml)
     {
         var folder = Directory.CreateDirectory(Path.Combine(directory, teamSpace.Value, ".foundry")).FullName;
@@ -81,6 +95,18 @@ public sealed class TrafficAdaptersTests : IDisposable
 
     private sealed class HeldServices(MicrocksService? service) : IMicrocksContractsGateway, IMicrocksServicesGateway
     {
+        public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
+        public ValueTask<MicrocksService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<MicrocksService?>(ServiceOf(api));
+
         /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
         public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 

@@ -106,6 +106,15 @@ public sealed class GitHubConnectorTests(SharedInfrastructure infrastructure) : 
     }
 
     [Fact]
+    public async Task Without_a_GitHub_App_nothing_is_reachable_asynchronously()
+    {
+        var token = TestContext.Current.CancellationToken;
+
+        await Assert.ThrowsAsync<RepositoryUnavailableException>(async () => await GitHubAccess.None().Contracts.ContractAtAsync(
+            ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml"), token));
+    }
+
+    [Fact]
     public void Without_a_GitHub_App_nothing_is_reachable()
     {
         var none = GitHubAccess.None();

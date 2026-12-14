@@ -21,6 +21,18 @@ public sealed class NoMicrocks : IMicrocksContractsGateway, IMicrocksServicesGat
 
     public MicrocksService? ServiceOf(ApiIdentity api) => throw new MicrocksUnavailableException();
 
+    public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromException<IReadOnlyList<ImportedApi>>(new MicrocksUnavailableException());
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromException<IReadOnlyList<ImportedApi>>(new MicrocksUnavailableException());
+
+    public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromException<ContractDocument?>(new MicrocksUnavailableException());
+
+    public ValueTask<MicrocksService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromException<MicrocksService?>(new MicrocksUnavailableException());
+
     public IReadOnlyList<ApiVersion> VersionsOf(ApiName api) => throw new MicrocksUnavailableException();
 
     public MicrocksExamples ExamplesOf(ApiIdentity api) => throw new MicrocksUnavailableException();

@@ -89,6 +89,15 @@ public sealed class CatalogueSourcesAsyncTwinsTest
 
     private sealed class NoPullRequests : IRepositoryPullRequestsGateway
     {
+        public ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<PullRequestContract>>(ContractsOf(repository, pullRequest));
+
+        public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<OpenPullRequest>>(OpenOn(repository));
+
+        public ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<PullRequestOutcome?>(OutcomeOf(repository, number));
+
         public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) => [];
 
         public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) => [];
@@ -113,6 +122,15 @@ public sealed class CatalogueSourcesAsyncTwinsTest
 
     private sealed class Imported : IMicrocksContractsGateway
     {
+        public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
         public IReadOnlyList<ImportedApi> ImportedApis() => [new ImportedApi(Shop, [ShopRepository], [])];
 
         public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();

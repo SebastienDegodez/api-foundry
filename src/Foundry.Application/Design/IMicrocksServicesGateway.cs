@@ -10,6 +10,9 @@ namespace Foundry.Application.Design;
 public interface IMicrocksServicesGateway
 {
     MicrocksService? ServiceOf(ApiIdentity api);
+
+    /// <summary>The async twin of <see cref="ServiceOf"/>: the same service, read without blocking.</summary>
+    ValueTask<MicrocksService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken);
 }
 
 /// <summary>One service Microcks holds: the identifier Microcks gives it and the address of Microcks' test launcher for it (E2.10).</summary>

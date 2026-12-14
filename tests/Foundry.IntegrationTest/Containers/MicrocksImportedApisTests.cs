@@ -19,6 +19,20 @@ public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructur
     private static readonly HttpClient Http = new();
 
     [Fact]
+    public async Task The_asynchronous_reads_answer_what_the_synchronous_ones_do()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var api = ApiIdentity.Of("Order API", "1.3");
+        infrastructure.Microcks.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/order-api-1.3.yaml"));
+        var reader = new MicrocksRestContracts(infrastructure.Microcks.GetHttpEndpoint(), Timeout, MicrocksServiceAccount.Anonymous());
+
+        Assert.Equal(reader.ImportedApis().Select(imported => imported.Api), (await reader.ImportedApisAsync(token)).Select(imported => imported.Api));
+        Assert.Equal(reader.ServedApis().Select(imported => imported.Api), (await reader.ServedApisAsync(token)).Select(imported => imported.Api));
+        Assert.Equal(reader.ContractOf(api), await reader.ContractOfAsync(api, token));
+        Assert.Equal(reader.ServiceOf(api), await reader.ServiceOfAsync(api, token));
+    }
+
+    [Fact]
     public async Task The_contract_read_is_the_one_imported_and_nothing_is_written_to_Microcks()
     {
         var token = TestContext.Current.CancellationToken;

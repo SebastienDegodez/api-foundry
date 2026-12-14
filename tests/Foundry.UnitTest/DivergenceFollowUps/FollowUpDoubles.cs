@@ -17,6 +17,9 @@ internal sealed class FollowUpDoubles :
     IMicrocksServicesGateway,
     IPathDecisionJournalGateway
 {
+    public ValueTask<MicrocksService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<MicrocksService?>(ServiceOf(api));
+
     public const string Microcks = "https://microcks.preprod.local";
 
     private readonly Dictionary<TeamSpaceId, DivergenceMode> modes = [];

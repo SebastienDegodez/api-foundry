@@ -103,6 +103,9 @@ public sealed class SetUpTeamSpaceUseCaseTests
 
     private sealed class AskedFiles(RepositoryFiles? answer) : IRepositoryContractFilesGateway
     {
+        public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<RepositoryFiles?>(FilesOn(branch));
+
         public List<RepositoryBranch> Asked { get; } = [];
 
         public RepositoryFiles? FilesOn(RepositoryBranch branch)

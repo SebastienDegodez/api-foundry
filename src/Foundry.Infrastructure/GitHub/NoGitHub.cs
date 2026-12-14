@@ -27,4 +27,19 @@ internal sealed class NoGitHub : IRepositoryContractsGateway, IRepositoryContrac
     public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) => throw new RepositoryUnavailableException(Forge.GitHub);
 
     public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => throw new RepositoryUnavailableException(Forge.GitHub);
+
+    public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
+        ValueTask.FromException<ContractDocument?>(new RepositoryUnavailableException(Forge.GitHub));
+
+    public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
+        ValueTask.FromException<RepositoryFiles?>(new RepositoryUnavailableException(Forge.GitHub));
+
+    public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
+        ValueTask.FromException<IReadOnlyList<OpenPullRequest>>(new RepositoryUnavailableException(Forge.GitHub));
+
+    public ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken) =>
+        ValueTask.FromException<IReadOnlyList<PullRequestContract>>(new RepositoryUnavailableException(Forge.GitHub));
+
+    public ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken) =>
+        ValueTask.FromException<PullRequestOutcome?>(new RepositoryUnavailableException(Forge.GitHub));
 }

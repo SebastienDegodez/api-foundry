@@ -10,6 +10,15 @@ namespace Foundry.UnitTest.MicrocksContracts;
 /// </summary>
 internal sealed class InMemoryMicrocks : IMicrocksContractsGateway
 {
+    public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
     private readonly OrderedDictionary<ApiIdentity, ContractDocument> imported = [];
     private bool stopped;
 
