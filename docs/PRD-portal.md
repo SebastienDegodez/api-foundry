@@ -4,7 +4,7 @@
 |---|---|
 | Statut | **Validé** : prêt pour le découpage en épics et stories |
 | Date | 2026-12-09 (brouillon du 2026-12-07), revu le 2026-12-14 pour l'accès |
-| Rapport au PRD existant | Complète `docs/PRD.md` sans le modifier. Ce document décrit la phase 2 ; le PRD existant reste la référence de la phase 1. Identité, espaces, propriété et visibilité des API, jetons et connexion des agents : [PRD-access.md](PRD-access.md) |
+| Rapport au PRD existant | Complète `docs/PRD.md` sans le modifier. Ce document décrit la phase 2 ; le PRD existant reste la référence de la phase 1. |
 | Maquettes | Toutes les maquettes de ce document sont des maquettes : rien de ce qu'elles montrent n'existe encore |
 
 ## 1. Résumé
@@ -81,8 +81,8 @@ Les principes de la phase 1 restent vrais. La phase 2 en ajoute :
 1. **Rien de non vérifié.** Chaque élément affiché porte sa preuve : rejoué dans Microcks, confronté au trafic, relu par telle équipe, à telle date. Ce qui n'est pas vérifié est signalé comme tel.
 2. **Le mock d'abord.** Tout essai (page d'opération, SDK, CLI, agent) vise le mock Microcks par défaut. Viser la recette est un choix explicite ; la production n'est jamais branchée.
 3. **Un contenu, plusieurs lecteurs.** La page HTML, le Markdown, le serveur MCP, le SDK et la CLI sortent du même contrat et des mêmes exemples. Aucun ne dit autre chose que les autres.
-4. **Lecture pour les agents, proposition pour l'écriture.** Un agent lit avec les droits que la personne lui a consentis : un espace et des permissions, jamais plus que ses propres droits (A6 de [PRD-access.md](PRD-access.md)). Sa seule écriture est une proposition, relue dans Foundry par l'équipe propriétaire comme toute autre.
-5. **Contexte d'équipe privé.** Chaque espace d'équipe reste isolé, comme en phase 1. Une autre équipe interne voit d'une API interne son contrat, ses exemples relus, des comptes de trafic, ses écarts et le résumé daté de son audit (nombre d'erreurs et d'avertissements). Le détail de l'audit reste à l'équipe propriétaire. Elle ne voit jamais les dictionnaires, la mémoire, les règles ni les skills de l'équipe. Une API privée n'est vue que de son espace ; une API sans propriétaire ne montre que son nom, sa version, son protocole et sa date d'import (A4, A5 de [PRD-access.md](PRD-access.md)).
+4. **Lecture pour les agents, proposition pour l'écriture.** Un agent lit avec les droits que la personne lui a consentis : un espace et des permissions, jamais plus que ses propres droits. Sa seule écriture est une proposition, relue dans Foundry par l'équipe propriétaire comme toute autre.
+5. **Contexte d'équipe privé.** Chaque espace d'équipe reste isolé, comme en phase 1. Une autre équipe interne voit d'une API interne son contrat, ses exemples relus, des comptes de trafic, ses écarts et le résumé daté de son audit (nombre d'erreurs et d'avertissements). Le détail de l'audit reste à l'équipe propriétaire. Elle ne voit jamais les dictionnaires, la mémoire, les règles ni les skills de l'équipe. Une API privée n'est vue que de son espace ; une API sans propriétaire ne montre que son nom, sa version, son protocole et sa date d'import.
 6. **Microcks sert, Foundry publie.** Microcks sert les mocks ; Foundry ne sert aucune réponse simulée lui-même.
 7. **La sécurité avant tout pour l'externe.** Rien n'est ouvert à un partenaire par défaut : chaque API est ouverte explicitement par son équipe propriétaire, à une entreprise nommée. Un partenaire ne voit ni trafic, ni contexte d'équipe, ni nom interne. Ses clés sont limitées, expirantes, révocables et jamais exposées à un agent.
 8. **Les bons outils pour les partenaires.** Un partenaire reçoit les mêmes outils qu'une équipe interne (SDK, CLI, MCP, Markdown), générés depuis la seule partie des contrats qui lui est ouverte.
@@ -139,10 +139,10 @@ On commence petit (décidé, §12) : le Markdown et l'index (P2.1, P2.2) d'abord
 |---|---|
 | P2.1 | Chaque API et chaque opération existe en Markdown, au même contenu que la page |
 | P2.2 | Un index du catalogue lisible par un agent (fichier texte à la racine du portail) pointe vers chaque API |
-| P2.3 | Un serveur MCP, API Foundry MCP (A6.12 de [PRD-access.md](PRD-access.md)), expose le catalogue en outils de lecture : chercher une API, lire une opération, obtenir l'adresse du mock, lire les comptes de trafic et les écarts, obtenir un extrait SDK, lire les changements. Les outils « extrait de code » et « changements » arrivent avec P4 et P3. Le contexte d'une équipe (dictionnaires, mémoire, règles, skills) n'est lisible que par un agent connecté par un membre de cette équipe |
+| P2.3 | Un serveur MCP, API Foundry MCP, expose le catalogue en outils de lecture : chercher une API, lire une opération, obtenir l'adresse du mock, lire les comptes de trafic et les écarts, obtenir un extrait SDK, lire les changements. Les outils « extrait de code » et « changements » arrivent avec P4 et P3. Le contexte d'une équipe (dictionnaires, mémoire, règles, skills) n'est lisible que par un agent connecté par un membre de cette équipe |
 | P2.4 | Une seule écriture, réservée aux équipes internes : proposer une évolution de contrat, envoyée en revue à l'équipe propriétaire. Un partenaire est en lecture seule |
-| P2.5 | Le serveur MCP applique les droits du jeton de l'agent : l'espace et les permissions que la personne a consentis en le connectant, bornés à chaque appel par ses droits actuels (A6.5 à A6.7 de [PRD-access.md](PRD-access.md)). Le contexte d'équipe lu est celui de cet espace seul |
-| P2.6 | La page « Pour les agents » donne l'adresse du serveur et la manière de connecter un agent (flux d'autorisation, aucun jeton à copier), et renvoie vers « Agents connectés » (A6.10 de [PRD-access.md](PRD-access.md)) ; chaque page d'opération a un bouton qui copie son contexte pour un agent |
+| P2.5 | Le serveur MCP applique les droits du jeton de l'agent : l'espace et les permissions que la personne a consentis en le connectant, bornés à chaque appel par ses droits actuels. Le contexte d'équipe lu est celui de cet espace seul |
+| P2.6 | La page « Pour les agents » donne l'adresse du serveur et la manière de connecter un agent (flux d'autorisation, aucun jeton à copier), et renvoie vers « Agents connectés » ; chaque page d'opération a un bouton qui copie son contexte pour un agent |
 
 ### P3 : Changements et migration
 
@@ -331,7 +331,7 @@ Par transition : A : la régénération donne le diff exact, la compilation la l
 | Transition (2026-12-07) | Les trois transitions sont visées : d'une version à la suivante, d'appels à la main à du code typé, vers les agents. Régénérer le code client par une commande dès que l'API change est un objectif (§8) |
 | Pages libres (2026-12-10) | Les équipes peuvent écrire des pages libres (guides, tutoriels) en Markdown, dans leur dépôt, relues en PR. Elles sont marquées comme non vérifiées par Microcks ni par le trafic (ancienne Q18) |
 | Contenu et état (2026-12-10) | Modèle hybride : ce qu'un humain rédige et que Microcks consomme (contrats, exemples, règles de génération, pages, réglages d'équipe) vit dans git et change par PR. Le reste (catalogue, comptes de trafic, audits, décisions, propositions, applications et clés partenaires, journal des exemples livrés) va en base et n'est jamais commité |
-| Accès (2026-12-14) | Identité, espaces, propriété et visibilité des API, jetons et connexion des agents relèvent de [PRD-access.md](PRD-access.md) : « Communes » devient « Sans propriétaire », une API peut être privée, un agent agit avec un espace et des permissions consentis, par API Foundry MCP |
+| Accès (2026-12-14) | Identité, espaces, propriété et visibilité des API, jetons et connexion des agents sont réglés au niveau de l'instance : « Communes » devient « Sans propriétaire », une API peut être privée, un agent agit avec un espace et des permissions consentis, par API Foundry MCP |
 | Stockage de l'état (2026-12-10) | Deux modes derrière les mêmes repositories : fichiers sur le volume partagé (actuel, gardé) ou SQLite. Pas de base serveur pour l'instant. SQLite est accédée par Microsoft.Data.Sqlite et Dapper.AOT derrière les repositories ; une seule réplique écrit. EF Core est écarté tant que son support Native AOT reste expérimental. Passer à PostgreSQL = un nouvel adaptateur (voir l'étude §9) |
 
 ## 13. Maquettes

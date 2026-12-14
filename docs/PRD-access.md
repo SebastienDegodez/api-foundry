@@ -4,7 +4,7 @@
 |---|---|
 | Statut | **Brouillon** : à relire avant le découpage en épics et stories |
 | Date | 2026-12-14 |
-| Rapport aux PRD existants | Complète [PRD.md](PRD.md) (phase 1) et [PRD-portal.md](PRD-portal.md) (phase 2). Là où il les précise, les changements sont listés au §4 |
+| Rapport au PRD existant | Complète [PRD.md](PRD.md) sans le modifier ; là où il le précise, les changements sont listés au §4. Il s'applique à toute l'instance, quelles que soient ses fonctions |
 | Suite prévue | Plusieurs Microcks par espace : un PRD à part (§9) |
 
 ## 1. Résumé
@@ -48,7 +48,7 @@ Une personne peut avoir un rôle dans plusieurs espaces. Il n'y a pas de rôle �
 
 ## 4. Principes
 
-Les principes de la phase 1 et de la phase 2 restent vrais. Celui-ci en ajoute :
+Les principes de la phase 1 restent vrais. Ceux-ci s'y ajoutent :
 
 1. **OIDC ou OAuth2 connecte, Foundry autorise.** Le fournisseur dit qui est la personne et à quels groupes elle appartient ; Foundry décide de ce qu'elle peut faire. Foundry n'impose aucun nom de groupe.
 2. **Une entreprise par instance, un fournisseur à la fois.** Le fournisseur est déclaré dans la configuration, jamais dans l'interface.
@@ -58,15 +58,11 @@ Les principes de la phase 1 et de la phase 2 restent vrais. Celui-ci en ajoute :
 6. **Un agent n'écrit qu'une proposition.** Elle est relue par un humain dans Foundry avant toute PR ; rien ne demande jamais un secret à l'agent.
 7. **Tout est tracé.** Chaque affectation, revendication, validation, changement de visibilité et émission ou révocation de jeton est journalisé avec son auteur (phase 1, §11 Audit).
 
-**Ce qui change par rapport aux PRD existants.** Ces évolutions sont voulues :
+**Ce qui change par rapport à la phase 1.** Ces évolutions sont voulues :
 
 - Phase 1, §11 Isolation, et `docs/architecture/context-map.md` § Team spaces and identity : les espaces ne sont plus déduits des groupes OIDC ; ils sont créés dans Foundry, et les groupes y sont associés à des rôles.
 - Phase 1, H12 : l'authentification autonome peut aussi passer par un fournisseur OAuth2 (GitHub par exemple). Intégré à Microcks, la session de l'hôte reste reprise.
 - Règle de propriété des API (`docs/domain/event-model/api-ownership/`) : une API sans dépôt rattaché n'est plus « commune, modifiable par toutes les équipes ». Elle est sans propriétaire jusqu'à son affectation.
-- Phase 2, P1.1 : le filtre « Communes » devient « Sans propriétaire ».
-- Phase 2, principe 5 et P1.2 : une API privée n'est vue que de son espace.
-- Phase 2, P2.5 : les droits d'un agent sont ceux de son jeton (un espace et des permissions consentis), limités par ceux de la personne (A6) ; il lit le contexte de cet espace seul.
-- Phase 2, P2.6 : la page « Pour les agents » explique la connexion par flux d'autorisation, sans jeton à copier, et renvoie vers « Agents connectés ».
 
 ## 5. Glossaire
 
@@ -146,10 +142,10 @@ Ordre proposé : A1 et A2, puis A3, puis A4 et A5, puis A6.
 
 | ID | Exigence |
 |---|---|
-| A5.1 | Une API est interne par défaut : toutes les équipes de l'instance la lisent au catalogue, comme le prévoit la phase 2 |
+| A5.1 | Une API est interne par défaut : toutes les équipes de l'instance la lisent au catalogue |
 | A5.2 | Un administrateur de l'espace propriétaire la rend privée, ou interne à nouveau ; le changement est tracé |
-| A5.3 | Une API privée n'existe pas pour les autres espaces : ni au catalogue, ni à la recherche, ni par son adresse, qui répond comme une API inexistante (même règle que NFR-P07 de la phase 2) |
-| A5.4 | Une API privée ne peut pas être ouverte à un partenaire (P6 de la phase 2) |
+| A5.3 | Une API privée n'existe pas pour les autres espaces : ni au catalogue, ni à la recherche, ni par son adresse, qui répond comme une API inexistante |
+| A5.4 | Une API privée ne peut pas être ouverte à une entreprise partenaire |
 | A5.5 | Foundry ne cache rien dans Microcks lui-même ; la page de l'API le dit à l'administrateur qui la rend privée |
 
 ### A6 : Jetons et agents
@@ -163,7 +159,7 @@ Ordre proposé : A1 et A2, puis A3, puis A4 et A5, puis A6.
 | A6.5 | Un agent se connecte par un flux d'autorisation OAuth 2.1 (code et PKCE) : la personne se connecte au fournisseur, choisit l'espace, les permissions et la durée, et consent. L'agent ne reçoit jamais un jeton personnel, ni un jeton du fournisseur, ni le cookie de session |
 | A6.6 | Le jeton d'agent est de courte durée, lié à l'adresse du serveur MCP auquel il est destiné, et renouvelé avec rotation. Un jeton présenté à un autre service est refusé |
 | A6.7 | Le serveur MCP ne relaie jamais le jeton qu'il reçoit vers l'API Foundry ; il obtient pour cet appel un jeton qui ne donne pas plus de droits |
-| A6.8 | La seule écriture d'un agent est une proposition (P2.4 de la phase 2) : elle attend la relecture d'un humain dans Foundry, comme toute autre, et rien ne part en PR sans cette relecture. La proposition nomme la personne et l'agent |
+| A6.8 | La seule écriture d'un agent est une proposition d'évolution de contrat : elle attend la relecture d'un humain dans Foundry, comme toute autre, et rien ne part en PR sans cette relecture. La proposition nomme la personne et l'agent |
 | A6.9 | La connexion de l'agent à l'API Foundry passe par une élicitation qui ouvre une page dans le navigateur ; le consentement s'y donne, hors du client MCP et du modèle. Aucune élicitation ne demande un secret ni un identifiant, et le jeton obtenu n'est jamais montré au client ni au modèle |
 | A6.10 | « Agents connectés » montre chaque agent autorisé (client, espace, permissions, dernière activité) ; la personne le déconnecte, ce qui révoque ses jetons |
 | A6.11 | Le journal d'audit nomme, pour chaque action d'un agent ou d'un jeton, la personne et le jeton ou l'agent |
@@ -179,7 +175,7 @@ Ordre proposé : A1 et A2, puis A3, puis A4 et A5, puis A6.
 | NFR-A03 | Les droits sont vérifiés par l'API à chaque appel ; la page ne fait que masquer ce que l'API refuserait |
 | NFR-A04 | Les jetons personnels et d'agent ont un débit limité, par jeton |
 | NFR-A05 | Revue de sécurité de l'authentification, des jetons et du flux d'agent (catégories de l'OWASP API Top 10) avant la première mise en service |
-| NFR-A06 | Les rôles, les propriétés, les revendications et les jetons sont gardés dans le stockage de l'état (fichiers, SQLite, puis PostgreSQL : décision « Stockage de l'état » de la phase 2), jamais dans git |
+| NFR-A06 | Les rôles, les propriétés, les revendications et les jetons sont gardés dans le stockage de l'état (fichiers, SQLite, puis PostgreSQL), jamais dans git |
 
 ## 8. Droits
 
@@ -206,8 +202,8 @@ Ordre proposé : A1 et A2, puis A3, puis A4 et A5, puis A6.
 - La connexion interactive de la CLI (flux par appareil) : la CLI utilise les jetons personnels.
 - La lecture des groupes par une API du fournisseur quand le jeton ne les porte pas (par exemple au-delà de la limite de groupes d'Entra ID).
 - Un rôle Lecteur.
-- Les comptes et droits des partenaires externes : P6 de la phase 2.
-- Le serveur MCP lui-même et ses outils : P2 de la phase 2. Ce PRD n'en fixe que l'accès.
+- Les comptes et droits des partenaires externes.
+- Les outils que le serveur MCP expose : ce PRD n'en fixe que l'accès.
 
 ## 10. Questions ouvertes
 
