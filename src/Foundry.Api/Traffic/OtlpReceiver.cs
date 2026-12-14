@@ -60,6 +60,7 @@ internal sealed partial class OtlpReceiver(
     private ITimer? housekeeping;
     private readonly ConcurrentDictionary<long, Task> keeping = new();
     private long kept;
+    // Stryker disable once String : replaced at start by a name drawn at random, before anything reads it
     private string replica = string.Empty;
     private readonly Lock stopLock = new();
     private Task? stopped;
@@ -229,6 +230,7 @@ internal sealed partial class OtlpReceiver(
         return bound!;
     }
 
+    // Stryker disable once String : exception message of a port read before the start, a programming mistake no client sees
     private static int BoundPort(ListenOptions? endpoint) =>
         endpoint?.EndPoint is IPEndPoint bound ? bound.Port : throw new InvalidOperationException("The OTLP receiver is not started");
 

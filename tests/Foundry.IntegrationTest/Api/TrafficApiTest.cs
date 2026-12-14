@@ -3,6 +3,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -41,9 +43,11 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
     public async Task Opening_candidates_names_the_api_and_finds_its_traffic()
     {
         using var unnamed = await host.SendAsync(HttpMethod.Post, "/api/traffic/candidates", "claims-team", new { apiName = "order-api" });
+        using var empty = await host.SendAsync(HttpMethod.Post, "/api/traffic/candidates", "claims-team", new { });
         using var unknown = await host.SendAsync(HttpMethod.Post, "/api/traffic/candidates", "claims-team", new { apiName = "order-api", apiVersion = "1.3" });
 
-        Assert.Equal(HttpStatusCode.BadRequest, unnamed.StatusCode);
+        await unnamed.AssertMalformedAsync("apiVersion");
+        await empty.AssertMalformedAsync("apiName", "apiVersion");
         var refusal = await unknown.AssertRefusedAsync(HttpStatusCode.NotFound, "TrafficCandidatesNotFound");
         Assert.Equal(["order-api 1.3"], refusal.GetProperty("parameters").Strings());
     }
@@ -94,10 +98,12 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
         using var unnamed = await host.SendAsync(HttpMethod.Get, "/api/traffic/contracts", "claims-team");
         using var unknown = await host.SendAsync(HttpMethod.Get, "/api/traffic/contracts?flow=nowhere", "claims-team");
         using var undigested = await host.SendAsync(HttpMethod.Get, "/api/traffic/contracts/file?flow=nowhere", "claims-team");
+        using var blank = await host.SendAsync(HttpMethod.Get, "/api/traffic/contracts/file?flow=%20&previewed=d", "claims-team");
 
-        Assert.Equal(HttpStatusCode.BadRequest, unnamed.StatusCode);
+        await unnamed.AssertMalformedAsync("flow");
         await unknown.AssertRefusedAsync(HttpStatusCode.NotFound, "TrafficFlowNotFound");
-        Assert.Equal(HttpStatusCode.BadRequest, undigested.StatusCode);
+        await undigested.AssertMalformedAsync("previewed");
+        await blank.AssertMalformedAsync("flow");
     }
 
     [Fact]
@@ -110,6 +116,36 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, json.StatusCode);
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, urlEncoded.StatusCode);
         await missing.AssertRefusedAsync(HttpStatusCode.BadRequest, "ContractFileMissing");
+    }
+
+    // E3.1, §14 H9: the calls of one journey correlated by the header the form names, x-correlation-id when it names none,
+    // and by their trace unless the form turns it off
+    [Fact]
+    public async Task The_workflows_from_traffic_correlate_by_the_header_named_and_by_the_trace_unless_turned_off()
+    {
+        const string Trace = "4bf92f3577b34da6a3ce929d0e0e4736";
+        host.Export("trace-journeys-team", "orders-service",
+            new TrafficCall("POST", "/orders", 201, OrderJson) { Trace = Trace }, new TrafficCall("GET", "/orders/42", 200, OrderJson) { Trace = Trace });
+
+        using var standard = await SendFormAsync(host, "/api/workflows/traffic", "trace-journeys-team", TrafficWorkflowForm());
+        using var untraced = await SendFormAsync(host, "/api/workflows/traffic", "trace-journeys-team", TrafficWorkflowForm(("traceFallback", "false")));
+        using var badHeader = await SendFormAsync(host, "/api/workflows/traffic", "trace-journeys-team", TrafficWorkflowForm(("header", "x session!")));
+
+        Assert.Equal(HttpStatusCode.OK, standard.StatusCode);
+        Assert.NotEmpty((await standard.JsonAsync()).GetProperty("workflows").GetProperty("workflows").EnumerateArray());
+        Assert.Equal(HttpStatusCode.OK, untraced.StatusCode);
+        Assert.Empty((await untraced.JsonAsync()).GetProperty("workflows").GetProperty("workflows").EnumerateArray());
+        await badHeader.AssertRefusedAsync(HttpStatusCode.BadRequest, "CorrelationHeaderInvalid");
+    }
+
+    [Fact]
+    public async Task A_workflow_from_traffic_is_downloaded_naming_its_workflow_and_the_digest_of_its_preview()
+    {
+        using var unnamed = await SendFormAsync(host, "/api/workflows/traffic/file", "claims-team", TrafficWorkflowForm(("previewed", "d")));
+        using var undigested = await SendFormAsync(host, "/api/workflows/traffic/file", "claims-team", TrafficWorkflowForm(("workflow", "w")));
+
+        await unnamed.AssertMalformedAsync("workflow");
+        await undigested.AssertMalformedAsync("previewed");
     }
 
     [Fact]
@@ -149,16 +185,32 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
         Assert.Equal(["0", "32"], (await inflatingTooFar.AssertRefusedAsync(HttpStatusCode.RequestEntityTooLarge, "HarTooLarge")).GetProperty("parameters").Strings());
     }
 
+    // E2.17, §11 Innocuité: a field no browser repeats, and more entries than the import reads, refuse the file naming why
+    [Fact]
+    public async Task A_har_file_that_repeats_a_field_or_holds_more_entries_than_read_is_refused_naming_the_bound()
+    {
+        using var bounded = new OneEntryHost();
+        const string Entry = """{"request":{"method":"GET","url":"https://elsewhere.example.com/orders/42","headers":[],"queryString":[]},"response":{"status":200,"headers":[]}}""";
+        const string Repeated = """{"request":{"method":"GET","url":"https://elsewhere.example.com/orders/42"},"request":{"method":"GET","url":"https://elsewhere.example.com/orders/43"}}""";
+
+        using var twice = await SendBytesAsync(bounded, "claims-team", Encoding.UTF8.GetBytes("""{"log":{"version":"1.2","entries":[""" + Repeated + "]}}"));
+        using var two = await SendBytesAsync(bounded, "claims-team", Encoding.UTF8.GetBytes("""{"log":{"version":"1.2","entries":[""" + Entry + "," + Entry + "]}}"));
+
+        Assert.Equal(["request"], (await twice.AssertRefusedAsync(HttpStatusCode.BadRequest, "HarFieldRepeated")).GetProperty("parameters").Strings());
+        Assert.Equal(["1"], (await two.AssertRefusedAsync(HttpStatusCode.RequestEntityTooLarge, "HarTooManyEntries")).GetProperty("parameters").Strings());
+    }
+
     [Fact]
     public async Task A_har_file_that_carries_credentials_is_refused_naming_them_never_their_values()
     {
         using var response = await SendBytesAsync(sources, "claims-team", Encoding.UTF8.GetBytes(HarWithCredentials()));
 
         var refusal = await response.AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "HarCarriesCredentials");
-        var named = Assert.Single(refusal.GetProperty("parameters").Strings());
-        Assert.Contains("authorization", named, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("api_key", named, StringComparison.Ordinal);
-        Assert.Contains(named, refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        var named = refusal.GetProperty("parameters").Strings();
+        Assert.Equal(2, named.Length);
+        Assert.Contains("authorization", named[0], StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("api_key", named[1], StringComparison.Ordinal);
+        Assert.All(named, credential => Assert.Contains(credential, refusal.GetProperty("detail").GetString(), StringComparison.Ordinal));
         Assert.DoesNotContain("s3cr3t", await response.TextAsync(), StringComparison.Ordinal);
     }
 
@@ -192,10 +244,12 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
     {
         var divergence = new { apiName = "order-api", apiVersion = "1.3", operation = "GET /orders/{orderId}", part = "response.200", location = "body", field = "status", rule = "value-outside-enum" };
         using var incomplete = await host.SendAsync(HttpMethod.Post, "/api/traffic/divergences/decisions", "follow-up-team", divergence);
+        using var empty = await host.SendAsync(HttpMethod.Post, "/api/traffic/divergences/decisions", "follow-up-team", new { });
         using var unknownChoice = await host.SendAsync(HttpMethod.Post, "/api/traffic/divergences/decisions", "follow-up-team", Decision(divergence, "maybe"));
         using var unknown = await host.SendAsync(HttpMethod.Post, "/api/traffic/divergences/decisions", "follow-up-team", Decision(divergence, "contract-outdated"));
 
-        Assert.Equal(HttpStatusCode.BadRequest, incomplete.StatusCode);
+        await incomplete.AssertMalformedAsync("choice");
+        await empty.AssertMalformedAsync("apiName", "apiVersion", "operation", "part", "location", "field", "rule", "choice");
         await unknownChoice.AssertRefusedAsync(HttpStatusCode.BadRequest, "DivergenceChoiceUnknown");
         await unknown.AssertRefusedAsync(HttpStatusCode.NotFound, "DivergenceNotFound");
     }
@@ -204,16 +258,20 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
     public async Task The_test_and_the_update_of_a_contract_name_its_api_and_a_divergence_it_shows()
     {
         using var unnamed = await host.SendAsync(HttpMethod.Get, "/api/traffic/divergences/test-proposal?api=order-api", "follow-up-team");
+        using var nothingNamed = await host.SendAsync(HttpMethod.Get, "/api/traffic/divergences/test-proposal?api=%20", "follow-up-team");
+        using var noOperation = await host.SendAsync(HttpMethod.Get, "/api/traffic/divergences/test-proposal?api=order-api&version=1.3", "follow-up-team");
         using var test = await host.SendAsync(HttpMethod.Get, "/api/traffic/divergences/test-proposal?api=order-api&version=1.3&operation=GET%20%2Forders", "follow-up-team");
         using var update = await host.SendAsync(HttpMethod.Get, "/api/traffic/divergences/contract-update?api=order-api&version=1.3", "follow-up-team");
         using var undigested = await host.SendAsync(HttpMethod.Post, "/api/traffic/divergences/contract-update/pull-request?api=order-api&version=1.3", "follow-up-team");
         using var unversioned = await host.SendAsync(HttpMethod.Post, "/api/traffic/divergences/contract-update/pull-request?api=order-api&digest=d", "follow-up-team");
 
-        Assert.Equal(HttpStatusCode.BadRequest, unnamed.StatusCode);
+        await unnamed.AssertMalformedAsync("version");
+        await nothingNamed.AssertMalformedAsync("api", "version");
+        await noOperation.AssertMalformedAsync("operation");
         await test.AssertRefusedAsync(HttpStatusCode.NotFound, "DivergenceNotFound");
         await update.AssertRefusedAsync(HttpStatusCode.NotFound, "DivergenceNotFound");
         await undigested.AssertRefusedAsync(HttpStatusCode.BadRequest, "PreviewDigestMissing");
-        Assert.Equal(HttpStatusCode.BadRequest, unversioned.StatusCode);
+        await unversioned.AssertMalformedAsync("version");
     }
 
     [Fact]
@@ -241,8 +299,8 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
         Assert.Equal("path.naming v2", listed.GetProperty("algorithm").GetString());
         Assert.Equal("proposed", listed.GetProperty("patterns")[0].GetProperty("status").GetString());
         Assert.Equal(2, listed.GetProperty("patterns")[0].GetProperty("calls").GetInt32());
-        Assert.Equal(HttpStatusCode.BadRequest, unnamed.StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, uncorrected.StatusCode);
+        await unnamed.AssertMalformedAsync("pattern");
+        await uncorrected.AssertMalformedAsync("corrected");
         await unknown.AssertRefusedAsync(HttpStatusCode.NotFound, "PathPatternNotFound");
         Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
         var afterConfirmation = await confirmed.JsonAsync();
@@ -281,6 +339,19 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
         Assert.Equal((false, false), (listener.GetProperty("receiving").GetBoolean(), listener.GetProperty("switchedOff").GetBoolean()));
     }
 
+    // E2.1, Sources screen zone 4: the address a Collector exports to is the deployment's own, an example until it names one
+    [Fact]
+    public async Task The_listener_shows_the_OTLP_address_of_the_deployment_and_an_example_until_it_names_one()
+    {
+        using var unnamed = new UnnamedEndpointHost();
+
+        using var named = await host.SendAsync(HttpMethod.Get, "/api/traffic", "minimal-team");
+        using var example = await unnamed.SendAsync(HttpMethod.Get, "/api/traffic", "minimal-team");
+
+        Assert.Equal("https://foundry.preprod.local:4318", (await named.JsonAsync()).GetProperty("endpoint").GetString());
+        Assert.Equal("https://foundry.example.com:4318", (await example.JsonAsync()).GetProperty("endpoint").GetString());
+    }
+
     [Fact]
     public async Task The_coverage_of_the_contracts_by_their_traffic_is_measured_on_the_teams_window()
     {
@@ -309,6 +380,56 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
         fields["choice"] = choice;
         return fields;
     }
+
+    /// <summary>The traffic host of a deployment that names no OTLP address.</summary>
+    private sealed class UnnamedEndpointHost : TrafficHost
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["foundry:otlp:endpoint"] = null }));
+        }
+    }
+
+    /// <summary>The host of the HAR import reading one entry at most.</summary>
+    private sealed class OneEntryHost : TrafficSourcesHost
+    {
+        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
+        {
+            ["foundry.har.max-file-size"] = "5000",
+            ["foundry.har.max-entries"] = "1",
+        };
+    }
+
+    /// <summary>The contract of the orders-service, then these fields, as the Workflows screen sends them.</summary>
+    private static MultipartFormDataContent TrafficWorkflowForm(params (string Name, string Value)[] fields)
+    {
+        var form = new MultipartFormDataContent { { new StringContent(OrdersContract), "contract", "order-api.yaml" } };
+        foreach (var (name, value) in fields)
+        {
+            form.Add(new StringContent(value), name);
+        }
+
+        return form;
+    }
+
+    private const string OrdersContract = """
+        openapi: 3.0.3
+        info: {title: Order API, version: '1.3'}
+        paths:
+          /orders:
+            post:
+              operationId: createOrder
+              responses:
+                '201': {description: created}
+          /orders/{orderId}:
+            get:
+              operationId: getOrder
+              parameters:
+                - {name: orderId, in: path, required: true, schema: {type: string}}
+              responses:
+                '200': {description: the order}
+        """;
 
     private static string Har() => """
         {"log":{"version":"1.2","entries":[{"request":{"method":"GET","url":"https://elsewhere.example.com/orders/42","headers":[],"queryString":[]},

@@ -17,6 +17,9 @@ internal static class ScenarioUploads
     private const long MostBytes = 4L * ScenarioFileBounds.LongestFile;
     private const char ByteOrderMark = '﻿';
 
+    /// <summary>The repository paths a form sends with its feature files, field <c>featurePaths</c>, at the rank of each file.</summary>
+    public static IReadOnlyList<string> Paths(IFormCollection form) => [.. form["featurePaths"].OfType<string>()];
+
     public static async Task<IReadOnlyList<FeatureDocument>> DocumentsAsync(IReadOnlyList<IFormFile> uploads, IReadOnlyList<string> paths, CancellationToken cancellation)
     {
         if (uploads.Count > ScenarioFileBounds.MostFiles)

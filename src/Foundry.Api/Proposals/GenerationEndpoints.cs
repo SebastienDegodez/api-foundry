@@ -50,7 +50,7 @@ internal static class GenerationEndpoints
             var asking = ProposalCaller.Of(context, caller);
             var id = NewProposalId();
             var contract = await ScenarioContracts.ToChangeAsync(form, asking.TeamSpace, imported, context.RequestAborted);
-            var features = await ScenarioUploads.DocumentsAsync(form.Files.GetFiles("features"), [.. form["featurePaths"].Select(path => path ?? string.Empty)], context.RequestAborted);
+            var features = await ScenarioUploads.DocumentsAsync(form.Files.GetFiles("features"), ScenarioUploads.Paths(form), context.RequestAborted);
             var draft = await propose.HandleAsync(new GenerateExamplesFromScenariosQuery(id, asking.TeamSpace, contract, [.. features]), context.RequestAborted);
             await proposal.Submit.HandleAsync(draft.Submission, lifetime.ApplicationStopping);
             var coverage = await trace.TraceAsync(new TraceScenariosQuery(asking.TeamSpace, contract, [.. features]), context.RequestAborted);
@@ -83,7 +83,7 @@ internal static class GenerationEndpoints
 
             var asking = ProposalCaller.Of(context, caller);
             var id = NewProposalId();
-            var api = ApiIdentity.Of(Field(form, "name")!, Field(form, "version")!);
+            var api = ApiIdentity.Of(MalformedRequestException.Required(Field(form, "name"), "name"), MalformedRequestException.Required(Field(form, "version"), "version"));
             await fill.HandleAsync(
                 new FillExampleGapsCommand(new ProposalId(id), asking.TeamSpace, new ExampleGapSource.ImportedApi(api), Techniques(form), Regeneration(form)),
                 lifetime.ApplicationStopping);
@@ -110,7 +110,7 @@ internal static class GenerationEndpoints
 
     private static string? Field(IFormCollection form, string name) => form.TryGetValue(name, out var value) ? value.ToString() : null;
 
-    private static List<Technique> Techniques(IFormCollection form) => [.. form["technique"].Select(text => Technique.WithText(text ?? string.Empty))];
+    private static List<Technique> Techniques(IFormCollection form) => [.. form["technique"].OfType<string>().Select(Technique.WithText)];
 
     private static AiRegeneration Regeneration(IFormCollection form) =>
         bool.TryParse(form["regenerateAi"].ToString(), out var regenerate) && regenerate ? AiRegeneration.Requested : AiRegeneration.NotRequested;

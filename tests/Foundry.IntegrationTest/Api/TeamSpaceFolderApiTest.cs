@@ -195,6 +195,27 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
         Assert.DoesNotContain("null", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_change_sent_without_its_value_is_a_bad_request_naming_what_it_lacks()
+    {
+        using var dictionary = await Preview("dictionaries/pastry-names.csv", new { });
+        using var dictionaryOpened = await host.SendAsync(HttpMethod.Post, "/api/team-folder/dictionaries/pastry-names.csv/pull-request", Claire,
+            new { repository = "payments/order-api", @base = "main" });
+        using var threshold = await Preview("confidence-threshold", new { });
+        using var thresholdOpened = await host.SendAsync(HttpMethod.Post, "/api/team-folder/confidence-threshold/pull-request", Claire,
+            new { repository = "payments/order-api", @base = "main" });
+        using var memory = await Preview("memory", new { });
+        using var memoryOpened = await host.SendAsync(HttpMethod.Post, "/api/team-folder/memory/pull-request", Claire,
+            new { field = "customer.id", repository = "payments/order-api", @base = "main" });
+
+        await dictionary.AssertMalformedAsync("text");
+        await dictionaryOpened.AssertMalformedAsync("text");
+        await threshold.AssertMalformedAsync("threshold");
+        await thresholdOpened.AssertMalformedAsync("threshold");
+        await memory.AssertMalformedAsync("field", "value");
+        await memoryOpened.AssertMalformedAsync("value");
+    }
+
     private Task<HttpResponseMessage> Preview(string change, object body, string language = "fr") =>
         host.SendAsync(HttpMethod.Post, "/api/team-folder/" + change + "/preview", Claire, body, language);
 }

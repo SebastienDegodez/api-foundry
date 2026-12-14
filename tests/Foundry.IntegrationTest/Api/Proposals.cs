@@ -46,16 +46,22 @@ internal static class Proposals
         Seed(services, Guid.NewGuid().ToString(), TeamSpace, null,
             [.. origins.Select((origin, rank) => new ValueProvenance("request.parameters.v" + rank, "value " + rank, origin))]);
 
+    /// <summary>A new proposal of payments-team that could not vary the id of its operation, no constraint bounding it; its id.</summary>
+    public static Task<string> SeedWithGap(IServiceProvider services) =>
+        Seed(services, Guid.NewGuid().ToString(), TeamSpace, null, [new ValueProvenance("request.parameters.id", "42", "contract")],
+            [new Foundry.Domain.Proposal.CoverageGap(new OperationKey(Operation), "id", new Provenance("boundary-values"), "no-constraint")]);
+
     private static Task<string> Seed(IServiceProvider services, string proposalId, string teamSpace, SourceContract? contract) =>
         Seed(services, proposalId, teamSpace, contract, [new ValueProvenance("request.parameters.id", "42", "contract")]);
 
-    private static async Task<string> Seed(IServiceProvider services, string proposalId, string teamSpace, SourceContract? contract, ValueProvenance[] values)
+    private static async Task<string> Seed(IServiceProvider services, string proposalId, string teamSpace, SourceContract? contract, ValueProvenance[] values,
+        Foundry.Domain.Proposal.CoverageGap[]? gaps = null)
     {
         var id = new ProposalId(proposalId);
         var content = new ProposedContent(
             new ProposalSubject(ApiIdentity.Of("Order API", "1.3"), new FileStem("order-api-1.3")),
             new ProposedFiles([new ProposedFile(ExamplesPath, Examples)]),
-            new CoverageReport([]));
+            new CoverageReport([.. gaps ?? []]));
         var key = new OperationKey(Operation);
         await services.GetRequiredService<IProposalRepository>().SaveAsync(DomainProposal.Submit(id, new TeamSpaceId(teamSpace), new ProposedDelivery(content, contract),
             [

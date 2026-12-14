@@ -483,6 +483,21 @@ operations:
               proposedVersion: 3.0.0
               breaking: 1
               comparedAt: "2026-12-09T09:50:00Z"
+    unknownScope:
+      request:
+        parameters:
+          scope: everyone
+        headers:
+          Accept: application/json
+      response:
+        status: 400
+        mediaType: application/problem+json
+        body:
+          title: Bad Request
+          status: 400
+          detail: the request gives no valid value for scope
+          reason: MalformedRequest
+          parameters: [scope]
   # EP-001-S04: the page of an API the parity host's catalogue holds (the HTTP API contract itself), and of one of its
   # operations, described by the pass the test runs once the contract is imported.
   GET /api/portal/apis/{name}/operations:
@@ -914,6 +929,51 @@ operations:
             deliverable: true
             checks: []
           proposal: null
+    noFlow:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 400
+        mediaType: application/problem+json
+        body:
+          title: Bad Request
+          status: 400
+          detail: the request gives no valid value for flow
+          reason: MalformedRequest
+          parameters: [flow]
+  # E2.17, §11 Innocuité: the refusals of the HAR import, the bound in the parameters (the contract host reads one entry).
+  POST /api/traffic/har:
+    fieldRepeated:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+        body: "{\"log\":{\"version\":\"1.2\",\"entries\":[{\"request\":{\"method\":\"GET\",\"url\":\"https://elsewhere.example.com/orders/42\"},\"request\":{\"method\":\"GET\",\"url\":\"https://elsewhere.example.com/orders/43\"}}]}}"
+      response:
+        status: 400
+        mediaType: application/problem+json
+        body:
+          title: Bad Request
+          status: 400
+          detail: "the HAR file names the field request twice in one object, which no browser exports: export the session again from your browser"
+          reason: HarFieldRepeated
+          parameters: [request]
+    tooManyEntries:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+        body: "{\"log\":{\"version\":\"1.2\",\"entries\":[{\"request\":{\"method\":\"GET\",\"url\":\"https://elsewhere.example.com/orders/42\",\"headers\":[],\"queryString\":[]},\"response\":{\"status\":200,\"headers\":[]}},{\"request\":{\"method\":\"GET\",\"url\":\"https://elsewhere.example.com/orders/42\",\"headers\":[],\"queryString\":[]},\"response\":{\"status\":200,\"headers\":[]}}]}}"
+      response:
+        status: 413
+        mediaType: application/problem+json
+        body:
+          title: Payload Too Large
+          status: 413
+          detail: "the HAR file holds more than 1 entries: record a shorter session"
+          reason: HarTooManyEntries
+          parameters: ["1"]
   GET /api/traffic/divergences:
     none:
       request:
@@ -1088,3 +1148,18 @@ operations:
             workflows: []
             unreadWorkflows: 0
           proposal: null
+    notReadable:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: multipart/form-data; boundary=foundry-parity
+        body: "--foundry-parity\r\nContent-Disposition: form-data; name=\"contract\"; filename=\"parity-api.yaml\"\r\nContent-Type: application/yaml\r\n\r\nopenapi: 3.0.3\ninfo:\n  title: Parity Workflow API\n  version: '1.0'\npaths:\n  /orders/{orderId}:\n    get:\n      operationId: getOrder\n      parameters:\n        - name: orderId\n          in: path\n          required: true\n          schema:\n            type: string\n      responses:\n        '200':\n          description: OK\n\r\n--foundry-parity\r\nContent-Disposition: form-data; name=\"arazzo\"; filename=\"broken.arazzo.yaml\"\r\nContent-Type: application/yaml\r\n\r\narazzo: [\n\r\n--foundry-parity--\r\n"
+      response:
+        status: 422
+        mediaType: application/problem+json
+        body:
+          title: Unprocessable Entity
+          status: 422
+          detail: "broken.arazzo.yaml is not an Arazzo document Foundry can read: the YAML cannot be parsed"
+          reason: ArazzoNotReadable
+          parameters: [broken.arazzo.yaml, the YAML cannot be parsed]

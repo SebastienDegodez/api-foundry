@@ -963,6 +963,17 @@ paths:
                         comparedAt:
                           type: "string"
                           format: "date-time"
+        "400":
+          description: "MalformedRequest: a scope or a state the catalogue does not offer, named in the parameters"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
         default:
           description: "Error answered by the host"
       tags:
@@ -2857,6 +2868,17 @@ paths:
             application/json:
               schema:
                 type: "object"
+        "400":
+          description: "MalformedRequest: the request names no flow, named in the parameters"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
         default:
           description: "Error answered by the host"
       tags:
@@ -3077,6 +3099,28 @@ paths:
             application/json:
               schema:
                 type: "object"
+        "400":
+          description: "A file that is no HAR Foundry reads (HarNotReadable, HarFileMissing), or that names a field twice in one object (HarFieldRepeated, the field in the parameters)"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["HarFileMissing", "HarNotReadable", "HarFieldRepeated"]
+        "413":
+          description: "A file past one of the bounds of the import, the bound in the parameters: its size (HarTooLarge), its entries (HarTooManyEntries), a value (HarValueTooLong), its JSON values (HarTooManyTokens)"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["HarTooLarge", "HarTooManyEntries", "HarValueTooLong", "HarTooManyTokens"]
         default:
           description: "Error answered by the host"
       tags:
@@ -3162,6 +3206,28 @@ paths:
                   examples:
                     type: "object"
                     required: ["file", "submitted", "workflows", "unreadWorkflows"]
+        "400":
+          description: "ArazzoFileMissing: the request carries no Arazzo document"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ArazzoFileMissing"]
+        "422":
+          description: "ArazzoNotReadable: the name of the document, then each finding as a parameter of its own"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ArazzoNotReadable"]
         default:
           description: "Error answered by the host"
       tags:
@@ -3336,3 +3402,22 @@ paths:
           description: "Error answered by the host"
       tags:
         - "design"
+components:
+  schemas:
+    Problem:
+      type: "object"
+      description: "A refusal, RFC 9457 (application/problem+json): the status' phrase as title, the status, the message in the request's language, the reason and its parameters, each item a parameter of its own, so that a client writes the message again in its own language."
+      required: ["title", "status", "detail", "reason", "parameters"]
+      properties:
+        title:
+          type: "string"
+        status:
+          type: "integer"
+        detail:
+          type: "string"
+        reason:
+          type: "string"
+        parameters:
+          type: "array"
+          items:
+            type: "string"
