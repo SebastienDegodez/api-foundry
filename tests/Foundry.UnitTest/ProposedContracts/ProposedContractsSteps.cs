@@ -97,19 +97,19 @@ public sealed class ProposedContractsSteps
     }
 
     [Given(@"^son contrat proposé enregistré le " + Date + " à " + Time + "(?:, en attente de relecture)?$")]
-    public void ItsContractIsProposed(string date, string time)
+    public async Task ItsContractIsProposed(string date, string time)
     {
         clock.Set(At(date, time));
-        Propose();
+        await Propose();
     }
 
     [Given(@"^le contrat proposé du flux ([a-z-]+) en attente de relecture$")]
-    public void TheProposedContractOfTheFlow(string flowName)
+    public async Task TheProposedContractOfTheFlow(string flowName)
     {
         var session = RecordedTraffic.Of(flowName);
         operations = session.Operations();
         Receive(flowName, team.Value, session);
-        Propose();
+        await Propose();
     }
 
     [When(@"^Inès ouvre son espace d'équipe le " + AnyDate + ", après un redéploiement de Foundry$")]
@@ -217,10 +217,10 @@ public sealed class ProposedContractsSteps
     /// The contract of the flow proposed by the preview, kept: the preview names it by the digest of its document, which is its
     /// id (the brief's ProposedContractId).
     /// </summary>
-    private void Propose()
+    private async Task Propose()
     {
         clockAtProposal = clock.Now();
-        preview = foundry.Preview.Preview(new PreviewTrafficContractQuery(team, flow!));
+        preview = await foundry.Preview.PreviewAsync(new PreviewTrafficContractQuery(team, flow!), TestContext.Current.CancellationToken);
         Assert.Equal(operations.Count, preview.Contract.Operations.Count);
         Assert.True(preview.Checks.Deliverable, "the checks of E1.10 block the proposed contract: " + preview.Checks);
     }

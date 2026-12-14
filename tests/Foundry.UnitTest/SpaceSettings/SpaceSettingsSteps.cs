@@ -73,20 +73,20 @@ public sealed class SpaceSettingsSteps
     }
 
     [When(@"^Karim passe la rétention à « ([^»]+) » et prévisualise la PR$")]
-    public void KarimChangesTheRetentionAndPreviews(string days) =>
-        preview = Attempt(() => previewChange.Handle(new PreviewTeamFolderChangeQuery(KarimTeam, new SpaceSettingsEdit(null, days), Karim)));
+    public async Task KarimChangesTheRetentionAndPreviews(string days) =>
+        preview = await AttemptAsync(() => previewChange.HandleAsync(new PreviewTeamFolderChangeQuery(KarimTeam, new SpaceSettingsEdit(null, days), Karim), TestContext.Current.CancellationToken));
 
     [When(@"^Karim passe la rétention à « ([^»]+) » et ouvre la PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
-    public void KarimChangesTheRetentionAndOpens(string days, string branch, string repository) =>
-        Open(new SpaceSettingsEdit(null, days), branch, repository);
+    public async Task KarimChangesTheRetentionAndOpens(string days, string branch, string repository) =>
+        await Open(new SpaceSettingsEdit(null, days), branch, repository);
 
     [When(@"^Karim passe la langue à « ([^»]+) » et ouvre la PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
-    public void KarimChangesTheLanguageAndOpens(string language, string branch, string repository) =>
-        Open(new SpaceSettingsEdit(language, null), branch, repository);
+    public async Task KarimChangesTheLanguageAndOpens(string language, string branch, string repository) =>
+        await Open(new SpaceSettingsEdit(language, null), branch, repository);
 
     [When(@"^Karim passe la langue à « ([^»]+) » et la rétention à « ([^»]+) » et ouvre la PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
-    public void KarimChangesBothAndOpens(string language, string days, string branch, string repository) =>
-        Open(new SpaceSettingsEdit(language, days), branch, repository);
+    public async Task KarimChangesBothAndOpens(string language, string days, string branch, string repository) =>
+        await Open(new SpaceSettingsEdit(language, days), branch, repository);
 
     [Then(@"^la langue des PR et rapports affichée est « ([^»]+) »$")]
     public void TheLanguageShownIs(string language)
@@ -188,9 +188,9 @@ public sealed class SpaceSettingsSteps
         folder.Configure(KarimTeam, text);
     }
 
-    private void Open(SpaceSettingsEdit edit, string branch, string repository) =>
-        Attempt(() => openPullRequest.Handle(new OpenTeamFolderPullRequestCommand(KarimTeam, edit, Karim,
-            RepositoryBranch.Of(Forge.GitHub, repository, branch))));
+    private async Task Open(SpaceSettingsEdit edit, string branch, string repository) =>
+        await AttemptAsync(() => openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(KarimTeam, edit, Karim,
+            RepositoryBranch.Of(Forge.GitHub, repository, branch)), TestContext.Current.CancellationToken));
 
     private T? Attempt<T>(Func<T> action)
         where T : class
@@ -198,6 +198,20 @@ public sealed class SpaceSettingsSteps
         try
         {
             return action();
+        }
+        catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
+        {
+            refusals.Add(refused);
+            return null;
+        }
+    }
+
+    private async Task<T?> AttemptAsync<T>(Func<ValueTask<T>> action)
+        where T : class
+    {
+        try
+        {
+            return await action();
         }
         catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
         {

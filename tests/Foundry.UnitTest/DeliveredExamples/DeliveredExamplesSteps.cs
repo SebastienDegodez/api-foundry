@@ -111,10 +111,10 @@ public sealed class DeliveredExamplesSteps
     }
 
     [When(@"^la PR qui livre « ([^»]+) » s'ouvre$")]
-    public void ThePullRequestOpens(string example)
+    public async Task ThePullRequestOpens(string example)
     {
         Assert.False(string.IsNullOrEmpty(example));
-        Open(new Uri(AutomaticallyAcceptedAddress));
+        await Open(new Uri(AutomaticallyAcceptedAddress));
     }
 
     [Given(@"^la forge dit la PR (\d+) (fusionnée|fermée sans fusion|encore ouverte)$")]
@@ -195,7 +195,7 @@ public sealed class DeliveredExamplesSteps
             [.. TrafficValues(Cell(row, "valeurs du trafic de recette", ""))], []), Cell(row, "API", "acme-payments"), Cell(row, "version", "2.3.0"));
         await new AcceptItemUseCase(proposals, proposals, decisions, clock)
             .HandleAsync(new AcceptItemCommand(proposal, team, new ReviewItemKey(operation, new ItemName(example)), reviewer), TestContext.Current.CancellationToken);
-        Open(address);
+        await Open(address);
     }
 
     private void Submit(ProposalId proposal, ReviewItemDraft item, string api = "acme-payments", string version = "2.3.0")
@@ -205,13 +205,13 @@ public sealed class DeliveredExamplesSteps
             [new SubmittedFile("examples/" + api + "-" + version + ".examples.yaml", ApiExamples)], [item]));
     }
 
-    private void Open(Uri address)
+    private async Task Open(Uri address)
     {
         forge.Next(address);
-        TraceDoubles.OpenPullRequest(proposals, proposals, Gate(), forge, AdminBindings.DeclaredAndBound(new Declared(@base!.Repository)),
+        await TraceDoubles.OpenPullRequest(proposals, proposals, Gate(), forge, AdminBindings.DeclaredAndBound(new Declared(@base!.Repository)),
                 new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), _ => { },
                 TraceDoubles.Journals(decisions, deliveries, clock))
-            .Handle(new OpenPullRequestCommand(ProposalOf(Number(address.OriginalString)), team, @base, new Reviewer(Opener)));
+            .HandleAsync(new OpenPullRequestCommand(ProposalOf(Number(address.OriginalString)), team, @base, new Reviewer(Opener)), TestContext.Current.CancellationToken);
     }
 
     private async Task<List<ExampleRendering>> Space(string teamSpace)

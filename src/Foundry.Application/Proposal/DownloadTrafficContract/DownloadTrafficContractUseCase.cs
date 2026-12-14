@@ -16,9 +16,9 @@ public sealed class DownloadTrafficContractUseCase(
     IDeliveryChecks checks,
     ITrafficContractConsolidation consolidation)
 {
-    public TrafficContractFile Download(DownloadTrafficContractQuery query)
+    public async ValueTask<TrafficContractFile> DownloadAsync(DownloadTrafficContractQuery query, CancellationToken cancellationToken)
     {
-        var proposed = proposedContracts.Find(new ProposedContractId(query.Previewed), query.TeamSpaceId) is { } kept
+        var proposed = await proposedContracts.FindAsync(new ProposedContractId(query.Previewed), query.TeamSpaceId, cancellationToken) is { } kept
             ? ProposedContractReading.Whole(kept)
             : null;
         if (proposed is null || proposed.Flow != query.Flow)

@@ -23,22 +23,22 @@ public sealed class TrafficContractDownloadTests
     private readonly RecordedChecks checks = new();
 
     [Fact]
-    public void ASecretInTheDocumentBlocksTheDownload()
+    public async Task ASecretInTheDocumentBlocksTheDownload()
     {
         Propose("orders-svc", Document + "# aws: AKIAIOSFODNN7EXAMPLE\n");
 
-        var blocked = Assert.Throws<DeliveryBlockedException>(Download);
+        var blocked = await Assert.ThrowsAsync<DeliveryBlockedException>(() => Download().AsTask());
 
         Assert.Equal([DeliveryCheck.NoSecret], blocked.Failed().Select(result => result.Check));
         Assert.Single(checks.Read);
     }
 
     [Fact]
-    public void ADocumentTheChecksPassLeavesUnderTheNameOfItsFlowAndThePullRequestTextNamesIt()
+    public async Task ADocumentTheChecksPassLeavesUnderTheNameOfItsFlowAndThePullRequestTextNamesIt()
     {
         Propose("orders-svc", Document);
 
-        var file = Download();
+        var file = await Download();
 
         Assert.Equal(new TrafficContractFile("orders-svc.openapi.yaml", Document), file);
         var read = Assert.Single(checks.Read);
@@ -52,18 +52,18 @@ public sealed class TrafficContractDownloadTests
     [InlineData("Orders_v2-é", "-rders-v2--.openapi.yaml")]
     [InlineData("orders-svc.2", "orders-svc-2.openapi.yaml")]
     [InlineData("", "traffic.openapi.yaml")]
-    public void TheFileNameKeepsOnlyLowerCaseAsciiLettersDigitsAndDashesOfTheFlow(string flow, string name)
+    public async Task TheFileNameKeepsOnlyLowerCaseAsciiLettersDigitsAndDashesOfTheFlow(string flow, string name)
     {
         Propose(flow, Document);
 
-        Assert.Equal(name, Download(flow).Name);
+        Assert.Equal(name, (await Download(flow)).Name);
     }
 
-    private TrafficContractFile Download() => Download("orders-svc");
+    private ValueTask<TrafficContractFile> Download() => Download("orders-svc");
 
-    private TrafficContractFile Download(string flow) =>
+    private ValueTask<TrafficContractFile> Download(string flow) =>
         new DownloadTrafficContractUseCase(proposedContracts, checks, new TrafficDesign(new OrdersTraffic()).Consolidate)
-            .Download(new DownloadTrafficContractQuery(OrdersTeam, flow, Digest));
+            .DownloadAsync(new DownloadTrafficContractQuery(OrdersTeam, flow, Digest), TestContext.Current.CancellationToken);
 
     /// <summary>The contract a preview of that flow proposed, its document as it is, whatever the checks would have said.</summary>
     private void Propose(string flow, string document) => proposedContracts.Save(ProposedContract.Propose(new ProposedContractId(Digest), OrdersTeam,

@@ -18,8 +18,8 @@ internal static class ContractCorrections
     /// its pull request text in the team space's language. The compatibility and the language are read by the callers'
     /// own ports, given here as functions.
     /// </summary>
-    public static PreparedCorrection Prepared(TeamSpaceId teamSpaceId, ContractCorrectionDraft correction,
-        Func<string, string, ProposedCompatibility> classify, Func<TeamSpaceId, Language> languageOf, Words words)
+    public static PreparedCorrection Prepared(ContractCorrectionDraft correction,
+        Func<string, string, ProposedCompatibility> classify, Language language, Words words)
     {
         var compatibility = classify(correction.Current, correction.Revised);
         return new PreparedCorrection(
@@ -27,7 +27,7 @@ internal static class ContractCorrections
             compatibility,
             new DocumentPath(correction.Path),
             new FileRevision(correction.Current, correction.Revised),
-            words(languageOf(teamSpaceId), correction, compatibility));
+            words(language, correction, compatibility));
     }
 
     /// <summary>

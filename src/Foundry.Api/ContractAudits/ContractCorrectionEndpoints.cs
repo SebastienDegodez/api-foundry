@@ -16,15 +16,15 @@ internal static class ContractCorrectionEndpoints
     public static RouteGroupBuilder MapContractCorrection(this RouteGroupBuilder api)
     {
         var correction = api.MapGroup("/audits/correction");
-        correction.MapGet("/", (string? contract, HttpContext context, CallerTeamSpace caller, PreviewContractCorrectionUseCase preview) =>
+        correction.MapGet("/", async (string? contract, HttpContext context, CallerTeamSpace caller, PreviewContractCorrectionUseCase preview, CancellationToken cancellation) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            return ContractCorrectionPreviewView.Of(preview.Preview(new PreviewContractCorrectionQuery(asking.TeamSpace, contract ?? "null", asking.Reviewer)));
+            return ContractCorrectionPreviewView.Of(await preview.PreviewAsync(new PreviewContractCorrectionQuery(asking.TeamSpace, contract ?? "null", asking.Reviewer), cancellation));
         });
-        correction.MapPost("/pull-request", (string? contract, string? digest, HttpContext context, CallerTeamSpace caller, OpenContractCorrectionPullRequestUseCase open) =>
+        correction.MapPost("/pull-request", async (string? contract, string? digest, HttpContext context, CallerTeamSpace caller, OpenContractCorrectionPullRequestUseCase open, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            var opened = open.Handle(new OpenContractCorrectionPullRequestCommand(asking.TeamSpace, contract ?? "null", PreviewDigestMissingException.Required(digest), asking.Reviewer));
+            var opened = await open.HandleAsync(new OpenContractCorrectionPullRequestCommand(asking.TeamSpace, contract ?? "null", PreviewDigestMissingException.Required(digest), asking.Reviewer), lifetime.ApplicationStopping);
             return TypedResults.Created(opened.Address, new OpenedPullRequestView(opened.Address.ToString(), opened.Branch.Value));
         });
         return api;

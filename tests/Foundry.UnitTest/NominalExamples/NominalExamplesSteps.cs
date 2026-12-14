@@ -109,7 +109,7 @@ public sealed class NominalExamplesSteps
         reviewBeforeApproval = await CurrentReview();
         try
         {
-            downloadArchive.Handle(new DownloadExamplesArchiveQuery(ProposalId(), TeamSpace));
+            await downloadArchive.HandleAsync(new DownloadExamplesArchiveQuery(ProposalId(), TeamSpace), TestContext.Current.CancellationToken);
         }
         catch (ArchiveUnavailableException refusal)
         {
@@ -117,7 +117,7 @@ public sealed class NominalExamplesSteps
         }
 
         await approveProposal.HandleAsync(new ApproveProposalCommand(ProposalId(), TeamSpace), TestContext.Current.CancellationToken);
-        archive = downloadArchive.Handle(new DownloadExamplesArchiveQuery(ProposalId(), TeamSpace));
+        archive = await downloadArchive.HandleAsync(new DownloadExamplesArchiveQuery(ProposalId(), TeamSpace), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^l'archive « ([^»]+) » contient un fichier APIExamples « ([^»]+) » valide contre le schéma v1alpha1$")]
@@ -158,8 +158,8 @@ public sealed class NominalExamplesSteps
     }
 
     [Then("aucun ZIP n'est proposé")]
-    public void NoArchiveIsOffered() =>
-        Assert.Throws<ArchiveUnavailableException>(() => downloadArchive.Handle(new DownloadExamplesArchiveQuery(ProposalId(), TeamSpace)));
+    public async Task NoArchiveIsOffered() =>
+        await Assert.ThrowsAsync<ArchiveUnavailableException>(() => downloadArchive.HandleAsync(new DownloadExamplesArchiveQuery(ProposalId(), TeamSpace), TestContext.Current.CancellationToken).AsTask());
 
     // S4_Karim est refusé quand il charge un contrat qui n'est pas REST
     [Given(@"^le contrat ([^«]+) « ([^»]+) »$")]

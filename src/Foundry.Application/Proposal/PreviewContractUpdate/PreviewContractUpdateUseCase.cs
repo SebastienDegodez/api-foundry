@@ -33,15 +33,15 @@ public sealed class PreviewContractUpdateUseCase
         previews = new CorrectionPreviews(reads, checks);
     }
 
-    public ContractCorrectionPreviewViewModel Preview(PreviewContractUpdateQuery query) =>
-        previews.Preview(
+    public async ValueTask<ContractCorrectionPreviewViewModel> PreviewAsync(PreviewContractUpdateQuery query, CancellationToken cancellationToken) =>
+        await previews.PreviewAsync(
             query.TeamSpaceId,
             ContractCorrections.Prepared(
-                query.TeamSpaceId,
                 update.Update(query.TeamSpaceId, query.Api),
                 compatibility.Classify,
-                languages.Of,
+                await languages.OfAsync(query.TeamSpaceId, cancellationToken),
                 (language, correction, compatibility) => new PullRequestText(
                     wording.Title(language, correction.Path),
-                    wording.Body(language, query.Author.Name, correction, compatibility))));
+                    wording.Body(language, query.Author.Name, correction, compatibility))),
+            cancellationToken);
 }

@@ -30,27 +30,27 @@ public sealed class PreviewContractCorrectionTests
     private static readonly RepositoryName OrderRepository = new(Forge.GitHub, "payments/order-api");
 
     [Fact]
-    public void ThePreviewOfAContractWithNoBranchHasNoTarget()
+    public async Task ThePreviewOfAContractWithNoBranchHasNoTarget()
     {
         var sources = new CorrectionSources();
         sources.ImportApi(OrderApi, "Order API-1.3.yaml", WithBothDefects(), Outline(0, Adress, false));
         sources.Revise(WithBothDefects(), Corrected());
 
-        var preview = Preview(sources, "microcks:Order API-1.3.yaml");
+        var preview = await Preview(sources, "microcks:Order API-1.3.yaml");
 
         Assert.Equal(["microcks:Order API-1.3.yaml", "microcks", string.Empty, string.Empty, string.Empty], [preview.Contract, preview.Source, preview.Target.Forge, preview.Target.Repository, preview.Target.Base]);
     }
 
     [Fact]
-    public void TheDigestIsTheHashOfTheTargetTheFileAndTheCorrectedText()
+    public async Task TheDigestIsTheHashOfTheTargetTheFileAndTheCorrectedText()
     {
-        var preview = PreviewOfGitContract("main");
+        var preview = await PreviewOfGitContract("main");
 
         Assert.Equal(Sha256Hex("github\npayments/order-api\nmain\n" + File + "\n" + Corrected()), preview.Digest);
     }
 
     [Fact]
-    public void TheDigestOfTheSameCorrectedTextChangesWithTheBranchAndWithItsAbsence()
+    public async Task TheDigestOfTheSameCorrectedTextChangesWithTheBranchAndWithItsAbsence()
     {
         var onMain = ContractCorrections.Digest(PreparedOn(RepositoryBranch.Of(Forge.GitHub, OrderRepository.Value, "main")));
         var onRelease = ContractCorrections.Digest(PreparedOn(RepositoryBranch.Of(Forge.GitHub, OrderRepository.Value, "release")));
@@ -63,16 +63,16 @@ public sealed class PreviewContractCorrectionTests
     }
 
     [Fact]
-    public void TheDigestOfTheSameCorrectedTextWithNoBranchIsTheHashOfTheFileAndTheText()
+    public async Task TheDigestOfTheSameCorrectedTextWithNoBranchIsTheHashOfTheFileAndTheText()
     {
         var sources = new CorrectionSources();
         sources.ImportApi(OrderApi, "Order API-1.3.yaml", WithBothDefects(), Outline(0, Adress, false));
         sources.Revise(WithBothDefects(), Corrected());
 
-        var preview = Preview(sources, "microcks:Order API-1.3.yaml");
+        var preview = await Preview(sources, "microcks:Order API-1.3.yaml");
 
         Assert.Equal(Sha256Hex("\n" + preview.Path + "\n" + Corrected()), preview.Digest);
-        Assert.NotEqual(PreviewOfGitContract("main").Digest, preview.Digest);
+        Assert.NotEqual((await PreviewOfGitContract("main")).Digest, preview.Digest);
     }
 
     private static ContractCorrections.PreparedCorrection PreparedOn(RepositoryBranch? branch) =>
@@ -83,7 +83,7 @@ public sealed class PreviewContractCorrectionTests
             new FileRevision(WithBothDefects(), Corrected()),
             new PullRequestText("title", "body"));
 
-    private static ContractCorrectionPreviewViewModel PreviewOfGitContract(string branch)
+    private static ValueTask<ContractCorrectionPreviewViewModel> PreviewOfGitContract(string branch)
     {
         var sources = new CorrectionSources();
         sources.SetUp(PaymentsTeam, new TeamSetup(new ContractSource(OrderRepository, new ContractFilePattern(File)), new DeliveryPlan(DeliveryChannel.Zip, null)));
@@ -94,7 +94,7 @@ public sealed class PreviewContractCorrectionTests
         return Preview(sources, "git:" + File);
     }
 
-    private static ContractCorrectionPreviewViewModel Preview(CorrectionSources sources, string contract) =>
+    private static ValueTask<ContractCorrectionPreviewViewModel> Preview(CorrectionSources sources, string contract) =>
         new CorrectionWiring(sources).Preview(contract);
 
     private static string Sha256Hex(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));

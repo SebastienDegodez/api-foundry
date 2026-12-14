@@ -51,7 +51,7 @@ public sealed class ProposedContractsTests
     [InlineData("reject", "reject")]
     public async Task ADecidedContractRefusesAnyOtherDecisionAndJournalsNothingMore(string first, string second)
     {
-        var id = ProposeTheHealthCheckContract();
+        var id = await ProposeTheHealthCheckContract();
         await Act(first, Payments, id);
 
         await Assert.ThrowsAsync<ProposedContractAlreadyDecidedException>(() => Act(second, Payments, id));
@@ -65,7 +65,7 @@ public sealed class ProposedContractsTests
     [InlineData("reject")]
     public async Task AnotherTeamSpacesContractIsAnAbsentOne(string action)
     {
-        var id = ProposeTheHealthCheckContract();
+        var id = await ProposeTheHealthCheckContract();
 
         var refused = await Assert.ThrowsAsync<ProposedContractNotFoundException>(() => Act(action, Claims, id));
 
@@ -78,14 +78,14 @@ public sealed class ProposedContractsTests
     public async Task TheSameDocumentPreviewedAgainProposesNothingNewAndChangedTrafficProposesANewContract()
     {
         clock.Set(At("2026-12-09T10:00:00Z"));
-        var first = ProposeTheHealthCheckContract();
+        var first = await ProposeTheHealthCheckContract();
         await Accept(Payments, first);
         clock.Set(At("2026-12-10T10:00:00Z"));
 
-        var again = Preview().Proposal;
+        var again = (await Preview()).Proposal;
         Receive(Call.Post(Settlements, "{\"iban\":\"FR7630006000011234567890189\"}", "{\"status\":\"received\"}"));
         Confirm(Settlements);
-        var changed = Preview().Proposal!;
+        var changed = (await Preview()).Proposal!;
 
         Assert.Equal(first, again);
         var listed = await List();
@@ -97,10 +97,10 @@ public sealed class ProposedContractsTests
     public async Task ADocumentWithoutOperationOrThatTheChecksBlockIsNotProposed()
     {
         Receive(Call.Get(Health, "{\"status\":\"UP\"}"));
-        var unconfirmed = Preview();
+        var unconfirmed = await Preview();
         Confirm(Health);
         checks.Finds(DeliveryCheck.OpenapiValid, new CheckFinding(FindingReason.OpenApiInvalid, Flow + ".openapi.yaml", "paths"));
-        var blocked = Preview();
+        var blocked = await Preview();
 
         Assert.Equal((true, null, null, false), (unconfirmed.Contract.Empty, unconfirmed.Proposal, blocked.Proposal, blocked.Checks.Deliverable));
         Assert.Empty(await List());
@@ -113,7 +113,7 @@ public sealed class ProposedContractsTests
         Receive(Call.Post(Settlements, "{\"iban\":\"FR7630006000011234567890189\"}", "{\"status\":\"received\"}"));
         Confirm(Settlements);
 
-        var read = await Retrieve(Payments, Preview().Proposal!);
+        var read = await Retrieve(Payments, (await Preview()).Proposal!);
 
         var operation = Assert.Single(read.Operations);
         Assert.Equal(("POST", Settlements, 2), (operation.Method, operation.Path, operation.Calls));
@@ -127,19 +127,19 @@ public sealed class ProposedContractsTests
     }
 
     /// <summary>The health checks of payment-webhooks received, their path confirmed and previewed: the id of the contract proposed.</summary>
-    private string ProposeTheHealthCheckContract()
+    private async Task<string> ProposeTheHealthCheckContract()
     {
         Receive(Call.Get(Health, "{\"status\":\"UP\"}"));
         Confirm(Health);
-        return Preview().Proposal!;
+        return (await Preview()).Proposal!;
     }
 
     private void Receive(Call call) => traffic.Export(Payments, Flow, [call]);
 
     private void Confirm(string path) => design.Confirm.Handle(new ConfirmPathPatternCommand(Payments, new PathPatternId(path), InesConfirms));
 
-    private TrafficContractPreview Preview() =>
-        new PreviewTrafficContractUseCase(design.Consolidate, checks, proposedContracts, clock).Preview(new PreviewTrafficContractQuery(Payments, Flow));
+    private ValueTask<TrafficContractPreview> Preview() =>
+        new PreviewTrafficContractUseCase(design.Consolidate, checks, proposedContracts, clock).PreviewAsync(new PreviewTrafficContractQuery(Payments, Flow), TestContext.Current.CancellationToken);
 
     /// <summary>Retrieves, accepts or rejects the contract of that id in that team space.</summary>
     private async Task Act(string action, TeamSpaceId teamSpace, string id)

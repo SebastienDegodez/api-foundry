@@ -210,22 +210,22 @@ public sealed class AutomaticMergeSteps
 
     [Given(@"^Karim ouvre la PR sur « ([^»]+) »$")]
     [When(@"^Karim ouvre la PR sur « ([^»]+) »$")]
-    public void KarimOpensThePullRequest(string repository)
+    public async Task KarimOpensThePullRequest(string repository)
     {
         if (proposals.Find(Proposal, team!) is null)
         {
             Submit();
         }
 
-        TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, reads, owners, mergeAutomatically.Schedule,
+        await TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, reads, owners, mergeAutomatically.Schedule,
                 TraceDoubles.Journals(journal, clock))
-            .Handle(new OpenPullRequestCommand(Proposal, team!, RepositoryBranch.Of(Forge.GitHub, repository, "main"),
-                new Reviewer("Karim")));
+            .HandleAsync(new OpenPullRequestCommand(Proposal, team!, RepositoryBranch.Of(Forge.GitHub, repository, "main"),
+                new Reviewer("Karim")), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^Karim ne peut pas ouvrir la PR sur « ([^»]+) », qu'aucun administrateur n'a liée à son équipe$")]
-    public void KarimCannotOpenThePullRequest(string repository) =>
-        Assert.Throws<ForgeRepositoryNotFoundException>(() => KarimOpensThePullRequest(repository));
+    public async Task KarimCannotOpenThePullRequest(string repository) =>
+        await Assert.ThrowsAsync<ForgeRepositoryNotFoundException>(() => KarimOpensThePullRequest(repository));
 
     [When(@"^Foundry relance les fusions en attente$")]
     public void FoundryRetries() => mergeAutomatically.RetryAwaiting();

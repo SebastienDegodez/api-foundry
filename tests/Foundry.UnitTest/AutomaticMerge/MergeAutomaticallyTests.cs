@@ -32,9 +32,9 @@ public sealed class MergeAutomaticallyTests
         """;
 
     [Fact]
-    public void AForgeThatRefusesFoundrysPermissionStopsTheMergeForGood()
+    public async Task AForgeThatRefusesFoundrysPermissionStopsTheMergeForGood()
     {
-        AutomaticMergeSteps merge = AwaitingTheForge();
+        AutomaticMergeSteps merge = await AwaitingTheForge();
         merge.TheForgeFailsWhileTheStatusIsRead(new ForgePermissionMissingException("pull_requests: write"));
         merge.FoundryRetries();
         merge.TheMergeIs("stopped");
@@ -42,9 +42,9 @@ public sealed class MergeAutomaticallyTests
     }
 
     [Fact]
-    public void AnUnexpectedForgeFailureLeavesTheMergeAwaitingTheNextRetry()
+    public async Task AnUnexpectedForgeFailureLeavesTheMergeAwaitingTheNextRetry()
     {
-        AutomaticMergeSteps merge = AwaitingTheForge();
+        AutomaticMergeSteps merge = await AwaitingTheForge();
         merge.TheForgeFailsWhileTheStatusIsRead(new InvalidOperationException("forge unreachable"));
         merge.FoundryRetries();
         merge.TheMergeIs("awaiting");
@@ -56,9 +56,9 @@ public sealed class MergeAutomaticallyTests
 
     // The stop for a moved head ends the attempt: nothing more is tried on the stopped merge, nothing left to a retry
     [Fact]
-    public void AMergeStoppedForAMovedHeadGoesNoFurther()
+    public async Task AMergeStoppedForAMovedHeadGoesNoFurther()
     {
-        AutomaticMergeSteps merge = AwaitingTheForge();
+        AutomaticMergeSteps merge = await AwaitingTheForge();
         merge.TheForgeWillSayReady("e4f5a6b");
         merge.FoundryRetries();
         merge.TheMergeIs("stopped");
@@ -69,9 +69,9 @@ public sealed class MergeAutomaticallyTests
 
     // The forge merged what the rule asked: the merge is the rule's, never also stopped as merged by a person
     [Fact]
-    public void AMergeTheRuleAskedThatTheForgeSaysMergedIsMergedAndNothingMore()
+    public async Task AMergeTheRuleAskedThatTheForgeSaysMergedIsMergedAndNothingMore()
     {
-        AutomaticMergeSteps merge = AwaitingTheForge();
+        AutomaticMergeSteps merge = await AwaitingTheForge();
         merge.TheForgeWillSayReadyThenAnswer("a1b2c3d", ForgeMergeOutcome.Pending);
         merge.FoundryRetries();
         merge.TheMergeIs("merging");
@@ -83,9 +83,9 @@ public sealed class MergeAutomaticallyTests
     }
 
     [Fact]
-    public void AnExpiredMergeStopsWithoutAskingTheForge()
+    public async Task AnExpiredMergeStopsWithoutAskingTheForge()
     {
-        AutomaticMergeSteps merge = AwaitingTheForge();
+        AutomaticMergeSteps merge = await AwaitingTheForge();
         merge.TheTimeIsDaysLater("11:03", 7);
         merge.FoundryRetries();
         merge.TheForgeWasAsked(1);
@@ -94,9 +94,9 @@ public sealed class MergeAutomaticallyTests
     }
 
     [Fact]
-    public void ARepositoryTheTeamNoLongerListsStopsTheMergeBeforeTheForgeIsAsked()
+    public async Task ARepositoryTheTeamNoLongerListsStopsTheMergeBeforeTheForgeIsAsked()
     {
-        AutomaticMergeSteps merge = AwaitingTheForge();
+        AutomaticMergeSteps merge = await AwaitingTheForge();
         merge.TheTeamWrites(Team, NotListed);
         merge.FoundryRetries();
         merge.TheForgeWasAsked(1);
@@ -105,9 +105,9 @@ public sealed class MergeAutomaticallyTests
     }
 
     [Fact]
-    public void ARepositoryNoLongerTheTeamsNamesTheStopBeforeTheProposal()
+    public async Task ARepositoryNoLongerTheTeamsNamesTheStopBeforeTheProposal()
     {
-        AutomaticMergeSteps merge = AwaitingTheForge();
+        AutomaticMergeSteps merge = await AwaitingTheForge();
         merge.KarimCancels(Example);
         merge.TheTeamWrites(Team, NotListed);
         merge.FoundryRetries();
@@ -115,9 +115,9 @@ public sealed class MergeAutomaticallyTests
     }
 
     [Fact]
-    public void TheProposalNamesTheStopBeforeAFailedCheck()
+    public async Task TheProposalNamesTheStopBeforeAFailedCheck()
     {
-        AutomaticMergeSteps merge = AwaitingTheForge();
+        AutomaticMergeSteps merge = await AwaitingTheForge();
         merge.KarimCancels(Example);
         merge.ACheckNowFails();
         merge.FoundryRetries();
@@ -125,7 +125,7 @@ public sealed class MergeAutomaticallyTests
     }
 
     /// <summary>A merge Foundry took for the pull request it opened, which waits for the forge's required checks.</summary>
-    private static AutomaticMergeSteps AwaitingTheForge()
+    private static async Task<AutomaticMergeSteps> AwaitingTheForge()
     {
         AutomaticMergeSteps merge = new();
         merge.TheTimeIs("11:02");
@@ -133,7 +133,7 @@ public sealed class MergeAutomaticallyTests
         merge.TheTeamWrites(Team, Allowed);
         merge.TheTeamGenerates(Team, Example, 4, "contract");
         merge.TheForgeWillSay("en attente", "required checks are running");
-        merge.KarimOpensThePullRequest(Repository);
+        await merge.KarimOpensThePullRequest(Repository);
         merge.TheMergeIs("awaiting");
         return merge;
     }

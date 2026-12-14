@@ -143,10 +143,10 @@ public sealed class ReviewDecisionsSteps
     public async Task ClaireApproves() => await approveProposal.HandleAsync(new ApproveProposalCommand(Pastry, Payments), TestContext.Current.CancellationToken);
 
     [Then(@"^l'archive livrée porte « ([^»]+) » avec « ([^»]+) » à « ([^»]+) » et pas « ([^»]+) »$")]
-    public void TheDeliveredArchiveHolds(string kept, string path, string value, string rejected)
+    public async Task TheDeliveredArchiveHolds(string kept, string path, string value, string rejected)
     {
         var delivered = PlainText.Lines(Encoding.UTF8.GetString(
-            downloadArchive.Handle(new DownloadExamplesArchiveQuery(Pastry, Payments)).Content.Span));
+            (await downloadArchive.HandleAsync(new DownloadExamplesArchiveQuery(Pastry, Payments), TestContext.Current.CancellationToken)).Content.Span));
         Assert.Equal([LineExamples.Line(Key(kept), path, value)], delivered);
         Assert.DoesNotContain(delivered, line => line.Contains(rejected, StringComparison.Ordinal));
     }

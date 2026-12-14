@@ -18,7 +18,7 @@ public sealed class PreviewTrafficContractUseCase(
     IProposedContractRepository proposedContracts,
     IDecisionClock clock)
 {
-    public TrafficContractPreview Preview(PreviewTrafficContractQuery query)
+    public async ValueTask<TrafficContractPreview> PreviewAsync(PreviewTrafficContractQuery query, CancellationToken cancellationToken)
     {
         var contract = consolidation.Consolidate(new ConsolidateTrafficContractQuery(query.TeamSpaceId, query.Flow));
         var delivery = TrafficContractDelivery.Of(contract);
@@ -27,17 +27,18 @@ public sealed class PreviewTrafficContractUseCase(
         bool proposable = !contract.Empty && verdict.Deliverable;
         if (proposable)
         {
-            Propose(query.TeamSpaceId, new ProposedContractId(digest), ProposedContractDraft.Of(contract, delivery));
+            await ProposeAsync(query.TeamSpaceId, new ProposedContractId(digest), ProposedContractDraft.Of(contract, delivery), cancellationToken);
         }
 
         return new TrafficContractPreview(contract, delivery.File(), digest, verdict, proposable ? digest : null);
     }
 
-    private void Propose(TeamSpaceId teamSpaceId, ProposedContractId id, ProposedContractContent content)
+    private async ValueTask ProposeAsync(TeamSpaceId teamSpaceId, ProposedContractId id, ProposedContractContent content,
+        CancellationToken cancellationToken)
     {
-        if (proposedContracts.Find(id, teamSpaceId) is null)
+        if (await proposedContracts.FindAsync(id, teamSpaceId, cancellationToken) is null)
         {
-            proposedContracts.Save(ProposedContract.Propose(id, teamSpaceId, content, clock.Now()));
+            await proposedContracts.SaveAsync(ProposedContract.Propose(id, teamSpaceId, content, clock.Now()), cancellationToken);
         }
     }
 }

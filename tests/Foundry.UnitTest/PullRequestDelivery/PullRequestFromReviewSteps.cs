@@ -80,11 +80,11 @@ public sealed class PullRequestFromReviewSteps
         bindings.Add(new TeamBinding(new TeamSpaceId(team), new RepositoryScope(Forge.GitHub, repository)));
 
     [When(@"^Lina opens the pull request onto ""([^""]+)"" of ""([^""]+)""$")]
-    public void LinaOpensThePullRequest(string @base, string repository)
+    public async Task LinaOpensThePullRequest(string @base, string repository)
     {
         try
         {
-            opened = openPullRequest.Handle(new OpenPullRequestCommand(Proposal, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, repository, @base), Lina));
+            opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Proposal, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, repository, @base), Lina), TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is DeliveryBlockedException or ForgeRepositoryNotFoundException or RepositoryOwnedByAnotherTeamException)
         {

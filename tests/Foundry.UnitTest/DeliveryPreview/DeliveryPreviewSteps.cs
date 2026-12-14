@@ -98,7 +98,7 @@ public sealed class DeliveryPreviewSteps
     }
 
     [When(@"Claire ouvre la prévisualisation")]
-    public void ClaireOpensThePreview() => preview = previewDelivery.Handle(new PreviewDeliveryQuery(Proposal, Payments));
+    public async Task ClaireOpensThePreview() => preview = await previewDelivery.HandleAsync(new PreviewDeliveryQuery(Proposal, Payments), TestContext.Current.CancellationToken);
 
     [Then(@"^elle voit le fichier « ([^»]+) » avec (\d+) lignes ajoutées et (\d+) ligne retirée$")]
     public void SheSeesTheFile(string path, int added, int removed)
@@ -171,7 +171,7 @@ public sealed class DeliveryPreviewSteps
     {
         Assert.False(checkDelivery.Handle(new CheckDeliveryQuery(Proposal.Value, Payments)).Deliverable);
         Assert.False((await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken)).Approved);
-        Assert.Throws<ArchiveUnavailableException>(() => downloadArchive.Handle(new DownloadExamplesArchiveQuery(Proposal, Payments)));
+        await Assert.ThrowsAsync<ArchiveUnavailableException>(() => downloadArchive.HandleAsync(new DownloadExamplesArchiveQuery(Proposal, Payments), TestContext.Current.CancellationToken).AsTask());
         Assert.Empty(packed);
     }
 
@@ -228,7 +228,7 @@ public sealed class DeliveryPreviewSteps
         Submit(ExamplesFile, "kind: APIExamples\nmetadata:\n  name: " + api + "\n");
         await AcceptEveryItem();
         commitsBeforePreview = committed.Count;
-        preview = previewDelivery.Handle(new PreviewDeliveryQuery(Proposal, Payments));
+        preview = await previewDelivery.HandleAsync(new PreviewDeliveryQuery(Proposal, Payments), TestContext.Current.CancellationToken);
     }
 
     [When(@"Claire quitte sans valider")]
@@ -244,7 +244,7 @@ public sealed class DeliveryPreviewSteps
         Assert.Equal([ExamplesFile], preview.Files.Select(file => file.Path));
         Assert.Equal(commitsBeforePreview, committed.Count);
         Assert.False((await retrieveProposal.HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken)).Approved);
-        Assert.Throws<ArchiveUnavailableException>(() => downloadArchive.Handle(new DownloadExamplesArchiveQuery(Proposal, Payments)));
+        await Assert.ThrowsAsync<ArchiveUnavailableException>(() => downloadArchive.HandleAsync(new DownloadExamplesArchiveQuery(Proposal, Payments), TestContext.Current.CancellationToken).AsTask());
         Assert.Empty(packed);
     }
 

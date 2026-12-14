@@ -12,7 +12,15 @@ public sealed class CheckDeliveryUseCase(IProposalRepository proposals, IDeliver
     public DeliveryVerdict Handle(CheckDeliveryQuery query)
     {
         ProposalId id = new(query.ProposalId);
-        var proposal = proposals.Find(id, query.TeamSpaceId) ?? throw new ProposalNotFoundException(id);
-        return DeliveryVerdict.Of(DeliveryGate.Check(proposal, deliveries.Filter, deliveries.Writer(query.TeamSpaceId), deliveries.Checks));
+        return VerdictOf(proposals.Find(id, query.TeamSpaceId) ?? throw new ProposalNotFoundException(id), query);
     }
+
+    public async ValueTask<DeliveryVerdict> HandleAsync(CheckDeliveryQuery query, CancellationToken cancellationToken)
+    {
+        ProposalId id = new(query.ProposalId);
+        return VerdictOf(await proposals.FindAsync(id, query.TeamSpaceId, cancellationToken) ?? throw new ProposalNotFoundException(id), query);
+    }
+
+    private DeliveryVerdict VerdictOf(Foundry.Domain.Proposal.Proposal proposal, CheckDeliveryQuery query) =>
+        DeliveryVerdict.Of(DeliveryGate.Check(proposal, deliveries.Filter, deliveries.Writer(query.TeamSpaceId), deliveries.Checks));
 }

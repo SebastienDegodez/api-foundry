@@ -85,7 +85,7 @@ public sealed class AiGapFillingSteps
     }
 
     [When(@"Karim prévisualise la livraison")]
-    public void KarimPreviews() => preview = previewDelivery.Handle(new PreviewDeliveryQuery(new ProposalId(Proposal), teamSpace!));
+    public async Task KarimPreviews() => preview = await previewDelivery.HandleAsync(new PreviewDeliveryQuery(new ProposalId(Proposal), teamSpace!), TestContext.Current.CancellationToken);
 
     [Then(@"^l'exemple de « ([^»]+) » envoie « ([^»]+) » = ([\d.]+)$")]
     public void TheExampleSendsTheValue(string operation, string field, string value) =>

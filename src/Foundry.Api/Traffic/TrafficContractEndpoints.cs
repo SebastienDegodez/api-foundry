@@ -20,11 +20,11 @@ internal static class TrafficContractEndpoints
     public static RouteGroupBuilder MapTrafficContracts(this RouteGroupBuilder api)
     {
         var contracts = api.MapGroup("/traffic/contracts");
-        contracts.MapGet("", (string? flow, HttpContext context, CallerTeamSpace caller, PreviewTrafficContractUseCase preview) =>
-            TrafficContractPreviewView.Of(preview.Preview(new PreviewTrafficContractQuery(caller.Of(context), Required(flow, "flow")))));
-        contracts.MapGet("/file", (string? flow, string? previewed, HttpContext context, CallerTeamSpace caller, DownloadTrafficContractUseCase download) =>
+        contracts.MapGet("", async (string? flow, HttpContext context, CallerTeamSpace caller, PreviewTrafficContractUseCase preview, IHostApplicationLifetime lifetime) =>
+            TrafficContractPreviewView.Of(await preview.PreviewAsync(new PreviewTrafficContractQuery(caller.Of(context), Required(flow, "flow")), lifetime.ApplicationStopping)));
+        contracts.MapGet("/file", async (string? flow, string? previewed, HttpContext context, CallerTeamSpace caller, DownloadTrafficContractUseCase download, CancellationToken cancellation) =>
         {
-            var file = download.Download(new DownloadTrafficContractQuery(caller.Of(context), Required(flow, "flow"), Required(previewed, "previewed")));
+            var file = await download.DownloadAsync(new DownloadTrafficContractQuery(caller.Of(context), Required(flow, "flow"), Required(previewed, "previewed")), cancellation);
             return Attachment(context, file.Name, file.Content);
         });
         return api;

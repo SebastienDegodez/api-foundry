@@ -178,12 +178,12 @@ public sealed class GitHubRepositoriesSteps
         editDescription.Handle(new EditPullRequestDescriptionCommand(Proposal, Payments, title, body));
 
     [When("^Karim (?:ouvre|tente d'ouvrir) la PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
-    public void KarimOpensThePullRequest(string @base, string repository)
+    public async Task KarimOpensThePullRequest(string @base, string repository)
     {
         try
         {
-            opened = openPullRequest.Handle(new OpenPullRequestCommand(Proposal, Payments, RepositoryBranch.Of(Forge.GitHub, repository, @base),
-                new Reviewer("Karim")));
+            opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Proposal, Payments, RepositoryBranch.Of(Forge.GitHub, repository, @base),
+                new Reviewer("Karim")), TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is DeliveryBlockedException or ForgePermissionMissingException
             or ForgeRepositoryNotFoundException or RepositoryOwnedByAnotherTeamException)

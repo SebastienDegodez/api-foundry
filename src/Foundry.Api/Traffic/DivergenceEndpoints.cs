@@ -41,19 +41,19 @@ internal static class DivergenceEndpoints
         });
         divergences.MapGet("/test-proposal", (string? api, string? version, string? operation, HttpContext context, CallerTeamSpace caller, ProposeMicrocksTestUseCase propose) =>
             propose.Handle(new ProposeMicrocksTestQuery(caller.Of(context), Api(api, version), new OperationKey(operation ?? "null"))));
-        divergences.MapGet("/contract-update", (string? api, string? version, HttpContext context, CallerTeamSpace caller, PreviewContractUpdateUseCase preview) =>
+        divergences.MapGet("/contract-update", async (string? api, string? version, HttpContext context, CallerTeamSpace caller, PreviewContractUpdateUseCase preview, CancellationToken cancellation) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            return ContractUpdatePreviewView.Of(preview.Preview(new PreviewContractUpdateQuery(asking.TeamSpace, Api(api, version), asking.Reviewer)));
+            return ContractUpdatePreviewView.Of(await preview.PreviewAsync(new PreviewContractUpdateQuery(asking.TeamSpace, Api(api, version), asking.Reviewer), cancellation));
         });
-        divergences.MapPost("/contract-update/pull-request", (string? api, string? version, string? digest, HttpContext context, CallerTeamSpace caller,
-            IServiceProvider services) =>
+        divergences.MapPost("/contract-update/pull-request", async (string? api, string? version, string? digest, HttpContext context, CallerTeamSpace caller,
+            IServiceProvider services, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
             var identity = Api(api, version);
             var previewed = PreviewDigestMissingException.Required(digest);
-            var opened = services.GetRequiredService<OpenContractUpdatePullRequestUseCase>()
-                .Handle(new OpenContractUpdatePullRequestCommand(asking.TeamSpace, identity, previewed, asking.Reviewer));
+            var opened = await services.GetRequiredService<OpenContractUpdatePullRequestUseCase>()
+                .HandleAsync(new OpenContractUpdatePullRequestCommand(asking.TeamSpace, identity, previewed, asking.Reviewer), lifetime.ApplicationStopping);
             return TypedResults.Created(opened.Address, new OpenedPullRequestView(opened.Address.ToString(), opened.Branch.Value));
         });
         return api;

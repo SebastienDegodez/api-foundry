@@ -135,9 +135,9 @@ public sealed class DecisionJournalSteps
         await acceptItem.HandleAsync(new AcceptItemCommand(ProposalOf(proposal), Payments, Key(example), new Reviewer("Claire")), TestContext.Current.CancellationToken);
 
     [Then(@"^l'archive livrée de « ([^»]+) » contient l'exemple « ([^»]+) » et pas l'exemple « ([^»]+) »$")]
-    public void TheDeliveredArchiveHoldsOnly(string proposal, string kept, string rejected)
+    public async Task TheDeliveredArchiveHoldsOnly(string proposal, string kept, string rejected)
     {
-        var archive = downloadArchive.Handle(new DownloadExamplesArchiveQuery(ProposalOf(proposal), Payments));
+        var archive = await downloadArchive.HandleAsync(new DownloadExamplesArchiveQuery(ProposalOf(proposal), Payments), TestContext.Current.CancellationToken);
         var delivered = LineRejectionFilter.Lines(Encoding.UTF8.GetString(archive.Content.Span)).ToList();
         Assert.Equal([LineRejectionFilter.Line(Key(kept))], delivered);
         Assert.DoesNotContain(LineRejectionFilter.Line(Key(rejected)), delivered);

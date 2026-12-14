@@ -132,12 +132,12 @@ public sealed class AzureDevOpsRepositoriesSteps
         editDescription.Handle(new EditPullRequestDescriptionCommand(Proposal, Payments, title, body));
 
     [When("^Karim (?:ouvre|tente d'ouvrir) la PR Azure DevOps sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
-    public void KarimOpensThePullRequest(string @base, string repository)
+    public async Task KarimOpensThePullRequest(string @base, string repository)
     {
         try
         {
-            opened = openPullRequest.Handle(new OpenPullRequestCommand(Proposal, Payments, RepositoryBranch.Of(Forge.AzureDevOps, repository, @base),
-                new Reviewer("Karim")));
+            opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Proposal, Payments, RepositoryBranch.Of(Forge.AzureDevOps, repository, @base),
+                new Reviewer("Karim")), TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is DeliveryBlockedException or ForgePermissionMissingException)
         {

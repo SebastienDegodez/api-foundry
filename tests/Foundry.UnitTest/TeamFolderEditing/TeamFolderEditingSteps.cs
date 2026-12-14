@@ -63,7 +63,7 @@ public sealed class TeamFolderEditingSteps
         Store(name, field, [.. Enumerable.Range(1, count).Select(value => "Valeur " + value)]);
 
     [Given(@"^la configuration de l'équipe de Claire avec le seuil de confiance « (.+) »$")]
-    public void TheConfigurationWithTheThreshold(string threshold)
+    public async Task TheConfigurationWithTheThreshold(string threshold)
     {
         configuration = ConfigurationHead + threshold + ConfigurationTail;
         folder.Configure(ClaireTeam, configuration);
@@ -74,18 +74,18 @@ public sealed class TeamFolderEditingSteps
     {
         valuesBefore = (await retrieveTeamFolder.HandleAsync(new RetrieveTeamFolderQuery(ClaireTeam), TestContext.Current.CancellationToken)).Dictionaries
             .Where(editable => editable.Name == dictionary).Select(editable => editable.Values).DefaultIfEmpty(-1).First();
-        preview = Attempt(() => previewChange.Handle(new PreviewTeamFolderChangeQuery(ClaireTeam,
-            new DictionaryEdit(dictionary, dictionaryText + value + "\n"), Claire)));
+        preview = await AttemptAsync(() => previewChange.HandleAsync(new PreviewTeamFolderChangeQuery(ClaireTeam,
+            new DictionaryEdit(dictionary, dictionaryText + value + "\n"), Claire), TestContext.Current.CancellationToken));
     }
 
     [When(@"^Claire y ajoute une ligne vide en (\d+) puis la valeur « (.+) » et valide$")]
-    public void ClaireAddsAnEmptyLineThenAValue(int line, string value)
+    public async Task ClaireAddsAnEmptyLineThenAValue(int line, string value)
     {
         Assert.Equal(line - 1, PlainText.Lines(dictionaryText).Count);
         TeamFolderEdit edit = new DictionaryEdit(dictionary, dictionaryText + "\n" + value + "\n");
-        preview = Attempt(() => previewChange.Handle(new PreviewTeamFolderChangeQuery(ClaireTeam, edit, Claire)));
-        Attempt(() => openPullRequest.Handle(new OpenTeamFolderPullRequestCommand(ClaireTeam, edit, Claire,
-            RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main"))));
+        preview = await AttemptAsync(() => previewChange.HandleAsync(new PreviewTeamFolderChangeQuery(ClaireTeam, edit, Claire), TestContext.Current.CancellationToken));
+        await AttemptAsync(() => openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(ClaireTeam, edit, Claire,
+            RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main")), TestContext.Current.CancellationToken));
     }
 
     [Given(@"^l'administrateur a lié « (.+) » à l'équipe de Claire et « (.+) » à l'équipe « (.+) »$")]
@@ -97,9 +97,9 @@ public sealed class TeamFolderEditingSteps
     }
 
     [When(@"^Claire passe le seuil à « (.+) » et ouvre la PR sur la branche « (.+) » du dépôt « (.+) »$")]
-    public void ClaireRaisesTheThresholdAndOpens(string threshold, string branch, string repository) =>
-        Attempt(() => openPullRequest.Handle(new OpenTeamFolderPullRequestCommand(ClaireTeam,
-            new ConfidenceThresholdEdit(threshold), Claire, RepositoryBranch.Of(Forge.GitHub, repository, branch))));
+    public async Task ClaireRaisesTheThresholdAndOpens(string threshold, string branch, string repository) =>
+        await AttemptAsync(() => openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(ClaireTeam,
+            new ConfidenceThresholdEdit(threshold), Claire, RepositoryBranch.Of(Forge.GitHub, repository, branch)), TestContext.Current.CancellationToken));
 
     [Then(@"^la prévisualisation modifie le seul fichier « (.+) »$")]
     public void ThePreviewChangesTheOnlyFile(string path)
@@ -190,6 +190,20 @@ public sealed class TeamFolderEditingSteps
         try
         {
             return action();
+        }
+        catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
+        {
+            refusals.Add(refused);
+            return null;
+        }
+    }
+
+    private async Task<T?> AttemptAsync<T>(Func<ValueTask<T>> action)
+        where T : class
+    {
+        try
+        {
+            return await action();
         }
         catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
         {

@@ -47,8 +47,8 @@ public sealed class OpenPullRequestTests
             },
             TraceDoubles.Journals(journal, clock), log);
 
-        var opened = openPullRequest.Handle(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
-            new Reviewer("Lina")));
+        var opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
+            new Reviewer("Lina")), TestContext.Current.CancellationToken);
 
         Assert.Equal(new Uri("https://github.com/claims/claims-api/pull/7"), opened.Address);
         Assert.Equal(new PullRequestPin("7", new MergeCommit("abc123")), Assert.Single(scheduled).PullRequest.Pin());
@@ -76,8 +76,8 @@ public sealed class OpenPullRequestTests
             new AnsweringForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
             _ => { }, TraceDoubles.Journals(full, clock), log);
 
-        var opened = openPullRequest.Handle(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
-            new Reviewer("Lina")));
+        var opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
+            new Reviewer("Lina")), TestContext.Current.CancellationToken);
 
         Assert.Equal(new Uri("https://github.com/claims/claims-api/pull/42"), opened.Address);
         Assert.Single(full.Asked);
@@ -104,8 +104,8 @@ public sealed class OpenPullRequestTests
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
             _ => { }, TraceDoubles.Journals(journal, new FullDeliveries(), clock), log);
 
-        var opened = openPullRequest.Handle(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
-            new Reviewer("Lina")));
+        var opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
+            new Reviewer("Lina")), TestContext.Current.CancellationToken);
 
         Assert.Equal(new Uri("https://github.com/claims/claims-api/pull/7"), opened.Address);
         Assert.Equal([PullRequestLogTexts.DeliveredExamplesNotKept(Claims.Value, "delivered examples journal full")], log.Messages);
@@ -134,7 +134,7 @@ public sealed class OpenPullRequestTests
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
             _ => { }, new PullRequestJournals(journal, deliveries, clock, new ApiExamplesStatuses()), log);
 
-        openPullRequest.Handle(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"), new Reviewer("Lina")));
+        await openPullRequest.HandleAsync(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"), new Reviewer("Lina")), TestContext.Current.CancellationToken);
 
         var review = Assert.Single(deliveries.Journal(ClaimsQa).Entries()).Opened.Example.Review;
         Assert.Equal((new Reviewer("Lina"), (DateTimeOffset?)acceptedAt, "422", "declared-error"),
