@@ -172,14 +172,52 @@ internal static class OtlpExports
         return StatusLine(socket);
     }
 
+    /// <summary>
+    /// The whole answer to a request that declares no length at all, neither <c>Content-Length</c> nor chunked: its head
+    /// alone, as an HTTP/1.1 POST without a body may be sent.
+    /// </summary>
+    public static string LengthlessAnswer(int port, string token)
+    {
+        using var socket = Connected(port);
+        socket.ReceiveTimeout = 10_000;
+        socket.Send(Encoding.ASCII.GetBytes("POST /v1/traces HTTP/1.1\r\nHost: localhost\r\nContent-Type: " + Protobuf
+            + "\r\nx-foundry-token: " + token + "\r\n\r\n"));
+        return Answered(socket);
+    }
+
+    /// <summary>
+    /// The whole answer to a request that declares its length, with this token, before any byte of its body is sent: its
+    /// head and text, up to the close of the connection.
+    /// </summary>
+    public static string DeclaredLengthWholeAnswer(int port, string token, long length)
+    {
+        using var socket = Stall(port, token, length);
+        return Answered(socket);
+    }
+
     /// <summary>A request that declares its length, sends ten bytes of it and stalls.</summary>
-    public static Socket Stall(int port, string token, long length)
+    public static Socket Stall(int port, string token, long length) => Stall(port, token, length, string.Empty);
+
+    /// <summary>A request that declares its length and that content encoding (none when empty), sends ten bytes of it and stalls.</summary>
+    public static Socket Stall(int port, string token, long length, string contentEncoding)
     {
         var socket = Connected(port);
         socket.ReceiveTimeout = 10_000;
+        var encoding = contentEncoding.Length == 0 ? string.Empty : "\r\nContent-Encoding: " + contentEncoding;
         socket.Send(Encoding.ASCII.GetBytes("POST /v1/traces HTTP/1.1\r\nHost: localhost\r\nContent-Type: " + Protobuf
-            + "\r\nx-foundry-token: " + token + "\r\nContent-Length: " + length + "\r\n\r\n"));
+            + encoding + "\r\nx-foundry-token: " + token + "\r\nContent-Length: " + length + "\r\n\r\n"));
         socket.Send(new byte[10]);
+        return socket;
+    }
+
+    /// <summary>A kept-alive connection that sends a whole export with this token and reads the head of its answer.</summary>
+    public static Socket Exported(int port, string token, byte[] export, out string head)
+    {
+        var socket = Connected(port);
+        socket.ReceiveTimeout = 10_000;
+        socket.Send([.. Encoding.ASCII.GetBytes("POST /v1/traces HTTP/1.1\r\nHost: localhost\r\nContent-Type: " + Protobuf
+            + "\r\nx-foundry-token: " + token + "\r\nContent-Length: " + export.Length + "\r\n\r\n"), .. export]);
+        head = Head(socket);
         return socket;
     }
 
@@ -208,8 +246,46 @@ internal static class OtlpExports
         }
     }
 
+    /// <summary>The status line and headers the receiver answered on that connection, up to the blank line.</summary>
+    public static string Head(Socket socket)
+    {
+        var head = new StringBuilder();
+        var one = new byte[1];
+        while (!EndsWithBlankLine(head) && socket.Receive(one) == 1)
+        {
+            head.Append((char)one[0]);
+        }
+
+        return head.ToString();
+    }
+
+    /// <summary>
+    /// The head the receiver answered on that connection, then the first chunk of its body (an answer of unknown length is
+    /// chunked), or the body its <c>Content-Length</c> declares.
+    /// </summary>
+    public static string Answered(Socket socket)
+    {
+        var head = Head(socket);
+        var lines = head.Split("\r\n");
+        var declared = lines.FirstOrDefault(line => line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase));
+        var length = declared is null
+            ? int.Parse(Line(socket), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture)
+            : int.Parse(declared["Content-Length:".Length..], System.Globalization.CultureInfo.InvariantCulture);
+        var body = new byte[length];
+        var received = 0;
+        while (received < body.Length)
+        {
+            received += socket.Receive(body, received, body.Length - received, SocketFlags.None);
+        }
+
+        return head + Encoding.UTF8.GetString(body);
+    }
+
     /// <summary>The status line the receiver answered on that connection.</summary>
-    public static string StatusLine(Socket socket)
+    public static string StatusLine(Socket socket) => Line(socket);
+
+    /// <summary>The next line the receiver answered on that connection, its end read and dropped.</summary>
+    private static string Line(Socket socket)
     {
         var line = new StringBuilder();
         var one = new byte[1];
@@ -218,8 +294,12 @@ internal static class OtlpExports
             line.Append((char)one[0]);
         }
 
+        socket.Receive(one);
         return line.ToString();
     }
+
+    private static bool EndsWithBlankLine(StringBuilder head) =>
+        head.Length >= 4 && head[^4] == '\r' && head[^3] == '\n' && head[^2] == '\r' && head[^1] == '\n';
 
     private static Socket Connected(int port)
     {

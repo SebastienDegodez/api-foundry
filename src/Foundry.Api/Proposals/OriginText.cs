@@ -8,7 +8,8 @@ namespace Foundry.Api.Proposals;
 /// </summary>
 internal static class OriginText
 {
-    private static readonly (string Kind, string Prefix)[] Kinds =
+    /// <summary>The kinds in the order they are tried, each with its prefix (a method, not a field read once).</summary>
+    private static (string Kind, string Prefix)[] Kinds() =>
     [
         ("contract", "contract"),
         ("dispatch", "dispatch key"),
@@ -31,5 +32,5 @@ internal static class OriginText
         : messages.Text("origin.generator", origin);
 
     private static (string Kind, string Prefix)? KindOf(string origin) =>
-        Kinds.Where(kind => origin.StartsWith(kind.Prefix, StringComparison.Ordinal)).Select(kind => ((string, string)?)kind).FirstOrDefault();
+        Kinds().Where(kind => origin.StartsWith(kind.Prefix, StringComparison.Ordinal)).Select(kind => ((string, string)?)kind).FirstOrDefault();
 }

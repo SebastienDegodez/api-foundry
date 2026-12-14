@@ -18,11 +18,14 @@ public class TrafficHost : FoundryHost;
 
 /// <summary>
 /// The same host whose contract sources answer: Microcks holds no API, so the HAR import reads the hosts of no contract
-/// instead of refusing.
+/// instead of refusing; it reads HAR files of 5000 bytes at most (not a power of two, so that no size in MiB reads 0 by
+/// overflow).
 /// </summary>
 public class TrafficSourcesHost : TrafficHost
 {
-    protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string> { ["foundry.har.max-file-size"] = "4096" };
+    public const int MaxHarFileSize = 5000;
+
+    protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string> { ["foundry.har.max-file-size"] = "5000" };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

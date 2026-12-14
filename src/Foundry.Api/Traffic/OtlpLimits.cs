@@ -27,7 +27,7 @@ internal sealed record OtlpLimits(
 {
     private const string Prefix = "foundry.otlp.http.";
 
-    public static OtlpLimits Standard { get; } = new(4318, "0.0.0.0", 4_194_304, 8_388_608, 32, 8, 16_777_216, 10, 1024, 32, 4317);
+    public static OtlpLimits Standard => new(4318, "0.0.0.0", 4_194_304, 8_388_608, 32, 8, 16_777_216, 10, 1024, 32, 4317);
 
     public TimeSpan ReadTimeout => TimeSpan.FromSeconds(ReadTimeoutSeconds);
 

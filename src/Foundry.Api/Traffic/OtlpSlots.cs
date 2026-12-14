@@ -35,23 +35,15 @@ internal sealed class OtlpSlots(OtlpLimits limits)
         }
     }
 
-    /// <summary>Frees the slot and the bytes the team space reserved.</summary>
+    /// <summary>
+    /// Frees the slot and the bytes the team space reserved; a team space that reads none then holds nothing, its entry
+    /// kept (one per team space that ever exported).
+    /// </summary>
     public void Release(TeamSpaceId teamSpaceId, long reservation)
     {
         lock (gate)
         {
-            if (!held.TryGetValue(teamSpaceId, out var kept))
-            {
-                return;
-            }
-
-            if (kept.Exports == 1)
-            {
-                held.Remove(teamSpaceId);
-                return;
-            }
-
-            held[teamSpaceId] = kept.Plus(-1, -reservation);
+            held[teamSpaceId] = held[teamSpaceId].Plus(-1, -reservation);
         }
     }
 

@@ -26,6 +26,8 @@ public sealed class CatalogueWithoutContractEntryTest
     [InlineData("?state=without-contract", new[] { "label-printer", "loyalty-points" })]
     [InlineData("?state=proposed", new[] { "loyalty-points" })]
     [InlineData("?scope=common&state=without-contract", new string[0])]
+    [InlineData("?protocol=EVENT", new string[0])]
+    [InlineData("?protocol=%20", new[] { "acme-payments", "label-printer", "loyalty-points" })]
     public async Task The_state_of_the_contract_keeps_the_APIs_without_contract_or_those_whose_proposed_contract_is_under_way(string filters, string[] listed)
     {
         using var host = new CatalogueHost();
@@ -82,6 +84,31 @@ public sealed class CatalogueWithoutContractEntryTest
         var empty = await ContractApiTest.Body(withContract);
         Assert.Equal((JsonValueKind.Null, 0), (empty.GetProperty("name").ValueKind, empty.GetProperty("operations").GetArrayLength()));
         Assert.False(empty.TryGetProperty("owner", out _) || empty.TryGetProperty("proposedContract", out _));
+    }
+
+    // EP-001-S04, EP-003-S02, EP-002-S01: the pages of an API read from the last pass, whatever Microcks answers now; an
+    // API or an operation the pass did not keep refused 404 with its reason and what it names, the « %2F » of an operation
+    // without operationId read back
+    [Fact]
+    public async Task The_pages_of_an_API_are_read_from_the_last_pass_and_what_it_did_not_keep_is_refused_404_naming_it()
+    {
+        using var host = new CatalogueHost();
+        using var client = host.CreateClient();
+
+        using var changes = await Get(client, "/api/portal/apis/acme-payments/changes");
+        using var operations = await Get(client, "/api/portal/apis/acme-payments/operations");
+        using var unknownApi = await Get(client, "/api/portal/apis/never-imported/operations");
+        using var unknownOperation = await Get(client, "/api/portal/apis/acme-payments/operations/GET%20%2Fhealth");
+        using var unknownContext = await Get(client, "/api/portal/apis/acme-payments/operations/refunds.cancel/context.md");
+
+        Assert.Equal(HttpStatusCode.OK, changes.StatusCode);
+        Assert.Equal(JsonValueKind.Array, (await ContractApiTest.Body(changes)).GetProperty("comparisons").ValueKind);
+        Assert.Equal(HttpStatusCode.OK, operations.StatusCode);
+        var page = await ContractApiTest.Body(operations);
+        Assert.Equal(("acme-payments", "2.3.0"), (page.GetProperty("name").GetString(), page.GetProperty("version").GetString()));
+        Assert.Equal(["never-imported"], (await unknownApi.AssertRefusedAsync(HttpStatusCode.NotFound, "ApiNotInCatalogue")).GetProperty("parameters").Strings());
+        Assert.Equal(["acme-payments", "GET /health"], (await unknownOperation.AssertRefusedAsync(HttpStatusCode.NotFound, "OperationNotFound")).GetProperty("parameters").Strings());
+        Assert.Equal(["acme-payments", "refunds.cancel"], (await unknownContext.AssertRefusedAsync(HttpStatusCode.NotFound, "OperationNotFound")).GetProperty("parameters").Strings());
     }
 
     private static async Task<HttpResponseMessage> Get(HttpClient client, string address)
