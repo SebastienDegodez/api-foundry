@@ -17,9 +17,9 @@ public sealed class HarRecordingsTests
     private readonly HarRecordings reader = new(Entries, BodyLimit);
 
     [Fact]
-    public void TheReferenceSessionGives24CallsOf18ToApiPastryAnd6ToItsCdn()
+    public async Task TheReferenceSessionGives24CallsOf18ToApiPastryAnd6ToItsCdn()
     {
-        var recording = reader.Recording(Reference("pastry-session.har"));
+        var recording = await reader.RecordingAsync(Reference("pastry-session.har"), TestContext.Current.CancellationToken);
 
         Assert.Equal(24, recording.Calls.Count);
         Assert.Equal(0, recording.Ignored.Count);
@@ -37,9 +37,9 @@ public sealed class HarRecordingsTests
     }
 
     [Fact]
-    public void ABase64TextBodyIsDecodedAndABinaryOneLeftOut()
+    public async Task ABase64TextBodyIsDecodedAndABinaryOneLeftOut()
     {
-        var recording = reader.Recording(Reference("pastry-session.har"));
+        var recording = await reader.RecordingAsync(Reference("pastry-session.har"), TestContext.Current.CancellationToken);
 
         var pastries = recording.Within(ServedHosts.Named(["api-pastry.preprod.local"])).Exchanges.All.ToList();
         Assert.Equal(18, pastries.Count);
@@ -49,19 +49,19 @@ public sealed class HarRecordingsTests
     }
 
     [Fact]
-    public void TheAuthorizationHeadersOfTheSessionWithATokenAreExposed()
+    public async Task TheAuthorizationHeadersOfTheSessionWithATokenAreExposed()
     {
-        var recording = reader.Recording(Reference("pastry-session-with-token.har"));
+        var recording = await reader.RecordingAsync(Reference("pastry-session-with-token.har"), TestContext.Current.CancellationToken);
 
         Assert.Equal(["authorization"], recording.ExposedCredentials().Headers);
     }
 
     [Fact]
-    public void AnEntryThatIsNoHttpCallIsIgnoredAndCounted()
+    public async Task AnEntryThatIsNoHttpCallIsIgnoredAndCounted()
     {
-        var recording = reader.Recording(Har(
+        var recording = await reader.RecordingAsync(Har(
             Entry("GET", "http://api.local/a", 0), Entry("GET", "ws://api.local/socket", 101), Entry("", "http://api.local/b", 200),
-            Entry("GET", "/relative", 200), Entry("GET", "http://api.local/b?size=S&x=%2F", 200)));
+            Entry("GET", "/relative", 200), Entry("GET", "http://api.local/b?size=S&x=%2F", 200)), TestContext.Current.CancellationToken);
 
         Assert.Equal(4, recording.Ignored.Count);
         Assert.Single(recording.Calls);
@@ -69,14 +69,14 @@ public sealed class HarRecordingsTests
     }
 
     [Fact]
-    public void ARepeatedHeaderIsJoinedAndABodyPastItsBoundLeftOut()
+    public async Task ARepeatedHeaderIsJoinedAndABodyPastItsBoundLeftOut()
     {
         var entry = "{\"request\":{\"method\":\"post\",\"url\":\"https://API.local\",\"headers\":["
             + "{\"name\":\"Accept\",\"value\":\"a\"},{\"name\":\"accept\",\"value\":\"b\"}],"
             + "\"postData\":{\"text\":\"" + new string('x', BodyLimit + 1) + "\"}},"
             + "\"response\":{\"status\":201,\"headers\":[],\"content\":{\"text\":\"" + new string('y', BodyLimit) + "\"}}}";
 
-        var exchange = reader.Recording(Har(entry)).Calls[0].Exchange;
+        var exchange = (await reader.RecordingAsync(Har(entry), TestContext.Current.CancellationToken)).Calls[0].Exchange;
 
         Assert.Equal("POST", exchange.Request.Line.Method.Value);
         Assert.Equal("/", exchange.Request.Line.Target.Path);
@@ -86,12 +86,12 @@ public sealed class HarRecordingsTests
     }
 
     [Fact]
-    public void ABase64BodyWhoseDecodedLengthPassesTheBoundIsLeftOutBeforeItIsDecoded()
+    public async Task ABase64BodyWhoseDecodedLengthPassesTheBoundIsLeftOutBeforeItIsDecoded()
     {
         var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(new string('z', BodyLimit * 6)));
         var within = Convert.ToBase64String(Encoding.UTF8.GetBytes(new string('é', BodyLimit / 2)));
 
-        var recording = reader.Recording(Har(Base64Entry(encoded), Base64Entry(within), Base64Entry("@@@")));
+        var recording = await reader.RecordingAsync(Har(Base64Entry(encoded), Base64Entry(within), Base64Entry("@@@")), TestContext.Current.CancellationToken);
 
         Assert.Null(recording.Calls[0].Exchange.Response.Message.Body);
         Assert.Equal(new string('é', BodyLimit / 2), recording.Calls[1].Exchange.Response.Message.Body!.Content);
@@ -99,13 +99,13 @@ public sealed class HarRecordingsTests
     }
 
     [Fact]
-    public void MoreEntriesThanTheBoundAreRefused()
+    public async Task MoreEntriesThanTheBoundAreRefused()
     {
         var small = new HarRecordings(2, BodyLimit);
         var entry = Entry("GET", "http://api.local/a", 200);
 
-        Assert.Equal(2, small.Recording(Har(entry, entry)).Calls.Count);
-        var refusal = Assert.Throws<RecordingTooLargeException>(() => small.Recording(Har(entry, entry, entry)));
+        Assert.Equal(2, (await small.RecordingAsync(Har(entry, entry), TestContext.Current.CancellationToken)).Calls.Count);
+        var refusal = await Assert.ThrowsAsync<RecordingTooLargeException>(() => small.RecordingAsync(Har(entry, entry, entry), TestContext.Current.CancellationToken).AsTask());
         Assert.Equal((RecordingBound.Entries, 2L), (refusal.Bound, refusal.Limit));
     }
 
@@ -119,44 +119,44 @@ public sealed class HarRecordingsTests
     [InlineData("{\"other\":1}")]
     [InlineData("{\"log\":{\"entries\":[")]
     [InlineData("{\"log\":{\"entries\":[{\"request\":\"x\"}]}}x")]
-    public void WhatIsNotAHarIsRefused(string file)
+    public async Task WhatIsNotAHarIsRefused(string file)
     {
-        Assert.Throws<RecordingNotReadableException>(() => reader.Recording(Bytes(file)));
+        await Assert.ThrowsAsync<RecordingNotReadableException>(() => reader.RecordingAsync(Bytes(file), TestContext.Current.CancellationToken).AsTask());
     }
 
     [Fact]
-    public void AFileNestedDeeperThanTheBoundIsRefusedWithoutQuotingIt()
+    public async Task AFileNestedDeeperThanTheBoundIsRefusedWithoutQuotingIt()
     {
         var deep = "{\"log\":{\"entries\":[" + new string('[', 40) + "\"secret\"" + new string(']', 40) + "]}}";
 
-        var refusal = Assert.Throws<RecordingNotReadableException>(() => reader.Recording(Bytes(deep)));
+        var refusal = await Assert.ThrowsAsync<RecordingNotReadableException>(() => reader.RecordingAsync(Bytes(deep), TestContext.Current.CancellationToken).AsTask());
         Assert.DoesNotContain("secret", refusal.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void OtherFieldsAreSkippedAndAnEntryWithoutRequestIsIgnored()
+    public async Task OtherFieldsAreSkippedAndAnEntryWithoutRequestIsIgnored()
     {
         const string File = "{\"version\":1,\"log\":{\"creator\":{\"name\":\"x\"},\"pages\":[{}],\"entries\":[{}],"
             + "\"comment\":\"c\"},\"after\":[1,2]}";
 
-        var recording = reader.Recording(Bytes(File));
+        var recording = await reader.RecordingAsync(Bytes(File), TestContext.Current.CancellationToken);
 
         Assert.Empty(recording.Calls);
         Assert.Equal(1, recording.Ignored.Count);
     }
 
     [Fact]
-    public void AnEntryFullOfFieldsNoExchangeNeedsIsWalkedWithoutBeingHeld()
+    public async Task AnEntryFullOfFieldsNoExchangeNeedsIsWalkedWithoutBeingHeld()
     {
         var flat = "{\"_x\":[" + string.Join(",", Enumerable.Repeat("{}", 400_000)) + "],"
             + "\"request\":{\"method\":\"GET\",\"url\":\"http://api.local/a\",\"headers\":[],\"extra\":["
             + string.Join(",", Enumerable.Repeat("[1,{\"a\":[]}]", 100_000)) + "]},"
             + "\"response\":{\"status\":200,\"headers\":{\"not\":\"an array\"},\"content\":{\"text\":{\"nested\":1}}}}";
         var file = Har(flat);
-        _ = reader.Recording(file);
+        _ = await reader.RecordingAsync(file, TestContext.Current.CancellationToken);
         var before = GC.GetAllocatedBytesForCurrentThread();
 
-        var recording = reader.Recording(file);
+        var recording = await reader.RecordingAsync(file, TestContext.Current.CancellationToken);
 
         // Allocations of this thread only: no other test, GC timing or machine load moves it. A reader that built the
         // fields it skips would allocate many times the file; one that walks them allocates a few times its size (about 4x measured, the bound is 8x).
@@ -167,35 +167,35 @@ public sealed class HarRecordingsTests
     }
 
     [Fact]
-    public void AtMost512HeadersOfAMessageAreRead()
+    public async Task AtMost512HeadersOfAMessageAreRead()
     {
         var headers = string.Join(",", Enumerable.Range(0, 600).Select(index => "{\"name\":\"x-h" + index + "\",\"value\":\"v\"}"));
         var entry = "{\"request\":{\"method\":\"GET\",\"url\":\"http://api.local/a\",\"headers\":[" + headers
             + "]},\"response\":{\"status\":200,\"headers\":[]}}";
 
-        var recording = reader.Recording(Har(entry));
+        var recording = await reader.RecordingAsync(Har(entry), TestContext.Current.CancellationToken);
 
         Assert.Equal(HarRecordings.MostHeaders, recording.Calls[0].Exchange.Request.Message.Headers.Values.Count);
     }
 
     [Fact]
-    public void AValueLongerThanAnyBodyRefusesTheFileAsTooLarge()
+    public async Task AValueLongerThanAnyBodyRefusesTheFileAsTooLarge()
     {
         var entry = "{\"request\":{\"method\":\"GET\",\"url\":\"http://api.local/a\"},\"response\":{\"status\":200,"
             + "\"content\":{\"text\":\"" + new string('z', HarRecordings.MostValueCharacters + 1) + "\"}}}";
 
-        var refusal = Assert.Throws<RecordingTooLargeException>(() => reader.Recording(Har(entry)));
+        var refusal = await Assert.ThrowsAsync<RecordingTooLargeException>(() => reader.RecordingAsync(Har(entry), TestContext.Current.CancellationToken).AsTask());
         Assert.Equal(RecordingBound.ValueCharacters, refusal.Bound);
     }
 
     [Fact]
-    public void ManyHeadersArraysInOneRequestAreRefusedBeforeTheirHeadersAreRead()
+    public async Task ManyHeadersArraysInOneRequestAreRefusedBeforeTheirHeadersAreRead()
     {
         var headers = "\"headers\":[" + string.Join(",", Enumerable.Repeat("{\"name\":\"x-h\",\"value\":\"v\"}", HarRecordings.MostHeaders)) + "]";
         var entry = "{\"request\":{\"method\":\"GET\",\"url\":\"http://api.local/a\","
             + string.Join(",", Enumerable.Repeat(headers, 200)) + "},\"response\":{\"status\":200}}";
 
-        var refusal = Assert.Throws<RecordingFieldRepeatedException>(() => reader.Recording(Har(entry)));
+        var refusal = await Assert.ThrowsAsync<RecordingFieldRepeatedException>(() => reader.RecordingAsync(Har(entry), TestContext.Current.CancellationToken).AsTask());
         Assert.Equal("request.headers", refusal.Field);
         Assert.DoesNotContain("x-h", refusal.Message, StringComparison.Ordinal);
     }
@@ -208,46 +208,46 @@ public sealed class HarRecordingsTests
     [InlineData("{\"log\":{\"entries\":[{\"response\":{\"content\":{},\"content\":{}}}]}}")]
     [InlineData("{\"log\":{\"entries\":[{\"response\":{\"content\":{\"text\":\"a\",\"text\":\"b\"}}}]}}")]
     [InlineData("{\"log\":{\"entries\":[{\"request\":{\"headers\":[{\"name\":\"a\",\"name\":\"b\"}]}}]}}")]
-    public void AFieldTheReaderReadsNamedTwiceInOneObjectIsRefused(string file)
+    public async Task AFieldTheReaderReadsNamedTwiceInOneObjectIsRefused(string file)
     {
-        Assert.Throws<RecordingFieldRepeatedException>(() => reader.Recording(Bytes(file)));
+        await Assert.ThrowsAsync<RecordingFieldRepeatedException>(() => reader.RecordingAsync(Bytes(file), TestContext.Current.CancellationToken).AsTask());
     }
 
     [Fact]
-    public void UnknownFieldsNamedTwiceAreSkippedAsAnyOther()
+    public async Task UnknownFieldsNamedTwiceAreSkippedAsAnyOther()
     {
-        var recording = reader.Recording(Bytes("{\"log\":{\"x\":1,\"x\":2,\"entries\":[{\"_t\":1,\"_t\":2,"
-            + "\"request\":{\"method\":\"GET\",\"url\":\"http://api.local/a\"},\"response\":{\"status\":200}}]}}"));
+        var recording = await reader.RecordingAsync(Bytes("{\"log\":{\"x\":1,\"x\":2,\"entries\":[{\"_t\":1,\"_t\":2,"
+            + "\"request\":{\"method\":\"GET\",\"url\":\"http://api.local/a\"},\"response\":{\"status\":200}}]}}"), TestContext.Current.CancellationToken);
 
         Assert.Single(recording.Calls);
     }
 
     [Fact]
-    public void OneHeaderRepeatedUpToTheBoundIsJoinedOnceAndTheHeadersOfAMessageAreBounded()
+    public async Task OneHeaderRepeatedUpToTheBoundIsJoinedOnceAndTheHeadersOfAMessageAreBounded()
     {
         var value = new string('v', 1024);
         var repeated = string.Join(",", Enumerable.Repeat("{\"name\":\"x-h\",\"value\":\"" + value + "\"}", HarRecordings.MostHeaders));
-        var recording = reader.Recording(Har("{\"request\":{\"method\":\"GET\",\"url\":\"http://api.local/a\","
-            + "\"headers\":[" + repeated + "]},\"response\":{\"status\":200}}"));
+        var recording = await reader.RecordingAsync(Har("{\"request\":{\"method\":\"GET\",\"url\":\"http://api.local/a\","
+            + "\"headers\":[" + repeated + "]},\"response\":{\"status\":200}}"), TestContext.Current.CancellationToken);
         Assert.Equal(
             (HarRecordings.MostHeaders * (value.Length + 2)) - 2,
             recording.Calls[0].Exchange.Request.Message.Headers.Values["x-h"].Length);
 
         var large = new string('w', HarRecordings.MostValueCharacters / 2);
         var twoLarge = "{\"name\":\"x-a\",\"value\":\"" + large + "\"},{\"name\":\"x-b\",\"value\":\"" + large + "\"}";
-        var refusal = Assert.Throws<RecordingTooLargeException>(() => reader.Recording(Har("{\"request\":{\"method\":\"GET\","
-            + "\"url\":\"http://api.local/a\",\"headers\":[" + twoLarge + "]},\"response\":{\"status\":200}}")));
+        var refusal = await Assert.ThrowsAsync<RecordingTooLargeException>(() => reader.RecordingAsync(Har("{\"request\":{\"method\":\"GET\","
+            + "\"url\":\"http://api.local/a\",\"headers\":[" + twoLarge + "]},\"response\":{\"status\":200}}"), TestContext.Current.CancellationToken).AsTask());
         Assert.Equal(RecordingBound.ValueCharacters, refusal.Bound);
     }
 
     [Fact]
-    public void AScalarWhereAnObjectIsExpectedGivesNoCall()
+    public async Task AScalarWhereAnObjectIsExpectedGivesNoCall()
     {
-        var recording = reader.Recording(Har(
+        var recording = await reader.RecordingAsync(Har(
             "1",
             "{\"request\":3,\"response\":[1]}",
             "{\"request\":{\"method\":{\"a\":1},\"url\":\"http://api.local/a\",\"headers\":3,"
-                + "\"postData\":2},\"response\":{\"status\":\"200\",\"content\":3}}"));
+                + "\"postData\":2},\"response\":{\"status\":\"200\",\"content\":3}}"), TestContext.Current.CancellationToken);
 
         Assert.Equal(3, recording.Ignored.Count);
     }
@@ -259,9 +259,9 @@ public sealed class HarRecordingsTests
     [InlineData("ftp://api.local/a", null)]
     [InlineData("/a", null)]
     [InlineData("not a url", null)]
-    public void AnAbsoluteHttpUrlGivesTheHostPathAndQueryOfTheCall(string url, string? call)
+    public async Task AnAbsoluteHttpUrlGivesTheHostPathAndQueryOfTheCall(string url, string? call)
     {
-        var recording = reader.Recording(Har(Entry("get", url, 200)));
+        var recording = await reader.RecordingAsync(Har(Entry("get", url, 200)), TestContext.Current.CancellationToken);
 
         Assert.Equal(call, recording.Calls.Select(found => found.Host.Value + " " + found.Exchange.Request.Line.Target.Path
             + (found.Exchange.Request.Line.Target.Query is { } query ? " ?" + query : "")).SingleOrDefault());
@@ -272,12 +272,12 @@ public sealed class HarRecordingsTests
     [InlineData("eyJhIjoxfQ==", "{\"a\":1}")]
     [InlineData("YWJj\\r\\nZGVm", "abcdef")]
     [InlineData("not base64", null)]
-    public void ABase64BodyIsDecodedLineBreaksIgnored(string encoded, string? body) =>
-        Assert.Equal(body, reader.Recording(Har(Base64Entry(encoded))).Calls[0].Exchange.Response.Message.Body?.Content);
+    public async Task ABase64BodyIsDecodedLineBreaksIgnored(string encoded, string? body) =>
+        Assert.Equal(body, (await reader.RecordingAsync(Har(Base64Entry(encoded)), TestContext.Current.CancellationToken)).Calls[0].Exchange.Response.Message.Body?.Content);
 
     [Fact]
-    public void AFileWithAUtf8ByteOrderMarkIsRead() =>
-        Assert.Single(reader.Recording((byte[])[0xEF, 0xBB, 0xBF, .. Har(Entry("GET", "http://api.local/a", 200))]).Calls);
+    public async Task AFileWithAUtf8ByteOrderMarkIsRead() =>
+        Assert.Single((await reader.RecordingAsync((byte[])[0xEF, 0xBB, 0xBF, .. Har(Entry("GET", "http://api.local/a", 200))], TestContext.Current.CancellationToken)).Calls);
 
     private static string Entry(string method, string url, int status) =>
         "{\"request\":{\"method\":\"" + method + "\",\"url\":\"" + url + "\",\"headers\":[{\"name\":"

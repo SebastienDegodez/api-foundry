@@ -16,4 +16,8 @@ public sealed class OtlpTraces : ITraceReaderGateway
         TraceEncoding.Json => OtlpJsonTraces.Spans(payload),
         _ => throw new ArgumentOutOfRangeException(nameof(encoding), encoding, null),
     };
+
+    /// <summary>Pure: the spans of the export, read in memory, nothing awaited.</summary>
+    public ValueTask<IReadOnlyList<Span>> SpansAsync(TraceEncoding encoding, ReadOnlyMemory<byte> payload, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Spans(encoding, payload));
 }

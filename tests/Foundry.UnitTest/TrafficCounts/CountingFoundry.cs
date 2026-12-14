@@ -92,19 +92,19 @@ internal sealed class CountingFoundry
     }
 
     /// <summary>The replica receives that export of a Collector at that moment, after the passes due before it.</summary>
-    public void Receive(DateTimeOffset at, TeamSpaceId teamSpaceId, string service, IEnumerable<ReplicaTraffic.ServerCall> calls)
+    public async Task Receive(DateTimeOffset at, TeamSpaceId teamSpaceId, string service, IEnumerable<ReplicaTraffic.ServerCall> calls)
     {
-        AdvanceTo(at);
+        await AdvanceTo(at);
         Started.Traffic.Export(teamSpaceId, service, calls);
     }
 
     /// <summary>Lets the time pass until that moment, each pass due running at its time.</summary>
-    public void AdvanceTo(DateTimeOffset at)
+    public async Task AdvanceTo(DateTimeOffset at)
     {
         while (nextPass <= at)
         {
             Clock.Now = nextPass;
-            Started.CountThenForget();
+            await Started.CountThenForget();
             Project();
             nextPass += Pass;
         }
@@ -112,9 +112,9 @@ internal sealed class CountingFoundry
     }
 
     /// <summary>Stops the replica cleanly at that moment, which counts one last time, then starts a new one (same version).</summary>
-    public void Restart(DateTimeOffset at)
+    public async Task Restart(DateTimeOffset at)
     {
-        AdvanceTo(at);
+        await AdvanceTo(at);
         Started.Count();
         Start(at);
     }
@@ -149,10 +149,10 @@ internal sealed class CountingFoundry
 
         public void Count() => count.Handle(new CountObservedTrafficCommand(name));
 
-        public void CountThenForget()
+        public async Task CountThenForget()
         {
             Count();
-            forget.Forget();
+            await forget.ForgetAsync(TestContext.Current.CancellationToken);
         }
     }
 

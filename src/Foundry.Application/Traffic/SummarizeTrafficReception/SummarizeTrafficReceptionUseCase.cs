@@ -11,20 +11,22 @@ namespace Foundry.Application.Traffic;
 /// </summary>
 public sealed class SummarizeTrafficReceptionUseCase(IExchangeLog log, ITeamTrafficSettingsGateway settings, ITrafficTokensGateway tokens, TimeProvider clock)
 {
-    public TrafficReceptionSummaryViewModel Summarize(TeamSpaceId teamSpaceId)
+    public async ValueTask<TrafficReceptionSummaryViewModel> SummarizeAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
-        var teamSettings = settings.SettingsOf(teamSpaceId);
-        var history = log.History(teamSpaceId).KeptSince(teamSettings.Retention.OldestKept(clock.GetUtcNow()));
+        var teamSettings = await settings.SettingsOfAsync(teamSpaceId, cancellationToken);
+        var history = (await log.HistoryAsync(teamSpaceId, cancellationToken)).KeptSince(teamSettings.Retention.OldestKept(clock.GetUtcNow()));
         var exchanges = history.Exchanges();
+        var token = await tokens.TokenOfAsync(teamSpaceId, cancellationToken);
+        var reception = await settings.ReceptionOfAsync(teamSpaceId, cancellationToken);
         return new TrafficReceptionSummaryViewModel(
             history.LastReceivedAt(),
             exchanges.Count,
             history.IgnoredCount(),
             exchanges.IncompleteCount,
-            tokens.TokenOf(teamSpaceId)?.Masked(),
+            token?.Masked(),
             [.. teamSettings.Bodies.Request.Names],
             [.. teamSettings.Bodies.Response.Names],
             teamSettings.Retention.Days,
-            !settings.ReceptionOf(teamSpaceId).Receives());
+            !reception.Receives());
     }
 }

@@ -50,7 +50,7 @@ public sealed class HarImportSteps
     private readonly ProposeTrafficExamplesUseCase proposeTrafficExamples;
 
     private RecordedSession? session;
-    private Func<HarImportReport>? importing;
+    private Func<Task<HarImportReport>>? importing;
 
     public HarImportSteps()
     {
@@ -111,15 +111,15 @@ public sealed class HarImportSteps
 
     [When(@"^Claire importe « (\S+) » dans l'espace de payments-team$")]
     public void ClaireImportsTheFile(string file)
-        => importing = () => importHarFile.Import(PaymentsTeam, recordings.File(file, Session().Recording()));
+        => importing = () => importHarFile.ImportAsync(PaymentsTeam, recordings.File(file, Session().Recording()), TestContext.Current.CancellationToken).AsTask();
 
     [Then(@"^le rapport d'import compte (-?\d+) échanges ajoutés$")]
-    public void TheReportCountsTheAddedExchanges(int exchanges) => Assert.Equal(exchanges, Importing()().Exchanges);
+    public async Task TheReportCountsTheAddedExchanges(int exchanges) => Assert.Equal(exchanges, (await Importing()()).Exchanges);
 
     [Then(@"^le rapport d'import compte (-?\d+) échanges ajoutés et (-?\d+) requêtes ignorées$")]
-    public void TheReportCountsAddedAndIgnored(int exchanges, int ignored)
+    public async Task TheReportCountsAddedAndIgnored(int exchanges, int ignored)
     {
-        var report = Importing()();
+        var report = await Importing()();
         Assert.Equal([exchanges, ignored], [report.Exchanges, report.Ignored]);
     }
 
@@ -139,9 +139,9 @@ public sealed class HarImportSteps
     public void ClaimsTeamSeesNoImportedExchange() => Assert.Empty(ExchangesOf(ClaimsTeam));
 
     [Then(@"^payments-team ne voit aucun échange importé « GET (\S+) »$")]
-    public void PaymentsTeamSeesNoExchangeOf(string path)
+    public async Task PaymentsTeamSeesNoExchangeOf(string path)
     {
-        Importing()();
+        await Importing()();
         Assert.DoesNotContain(ExchangesOf(PaymentsTeam), exchange => exchange.Path == path);
     }
 
@@ -149,25 +149,25 @@ public sealed class HarImportSteps
     public void PaymentsTeamSeesNoImportedExchange() => Assert.Empty(ExchangesOf(PaymentsTeam));
 
     [Then(@"^l'import est refusé : l'en-tête « (\S+) » est à masquer$")]
-    public void TheImportIsRefused(string header)
+    public async Task TheImportIsRefused(string header)
     {
-        var refusal = Assert.Throws<HarCarriesCredentialsException>(() => Importing()());
+        var refusal = await Assert.ThrowsAsync<HarCarriesCredentialsException>(() => Importing()());
         Assert.Equal([header], refusal.Headers);
         Assert.True(!refusal.Message.Contains("eyJ", StringComparison.Ordinal) && !refusal.Message.Contains("SESSION=", StringComparison.Ordinal), refusal.Message);
     }
 
     [Then(@"^l'import est refusé : le paramètre d'URL « (\S+) » est à masquer$")]
-    public void TheImportIsRefusedForTheQueryParameter(string parameter)
+    public async Task TheImportIsRefusedForTheQueryParameter(string parameter)
     {
-        var refusal = Assert.Throws<HarCarriesCredentialsException>(() => Importing()());
+        var refusal = await Assert.ThrowsAsync<HarCarriesCredentialsException>(() => Importing()());
         Assert.Equal([[], [parameter]], [refusal.Headers, refusal.QueryParameters]);
         Assert.False(refusal.Message.Contains("9f86d081884c7d65", StringComparison.Ordinal), refusal.Message);
     }
 
     [Then(@"^l'import est refusé : les contrats de « (\S+) » n'ont pas pu être lus$")]
-    public void TheImportIsRefusedForAnUnreachableSource(string source)
+    public async Task TheImportIsRefusedForAnUnreachableSource(string source)
     {
-        var refusal = Assert.Throws<ContractSourcesUnreachableException>(() => Importing()());
+        var refusal = await Assert.ThrowsAsync<ContractSourcesUnreachableException>(() => Importing()());
         Assert.Equal([source], refusal.Sources);
     }
 
@@ -197,9 +197,9 @@ public sealed class HarImportSteps
     private RecordedSession Session() => session ?? throw new InvalidOperationException("no HAR file prepared");
 
     [Then(@"^les candidats de la technique traffic d'API Pastry 2\.0 pour « (\S+) (.+)» représentent (-?\d+) appels$")]
-    public void ApiPastryTrafficCandidatesStandFor(string method, string path, int calls)
+    public async Task ApiPastryTrafficCandidatesStandFor(string method, string path, int calls)
     {
-        Importing()();
+        await Importing()();
         var pastry = listTrafficCandidates.List(PaymentsTeam).Apis.First(api => api.Api.Equals(ApiPastry));
         var operation = new OperationKey(method + " " + path.Trim());
         Assert.Equal(calls, pastry.Cases.Stream()
@@ -216,7 +216,7 @@ public sealed class HarImportSteps
         Assert.Equal([BakeryTeam], refusal.Owner.Teams);
     }
 
-    private Func<HarImportReport> Importing() => importing ?? throw new InvalidOperationException("no import started");
+    private Func<Task<HarImportReport>> Importing() => importing ?? throw new InvalidOperationException("no import started");
 
     private IReadOnlyList<ObservedExchange> ExchangesOf(TeamSpaceId teamSpace) => listObservedExchanges.List(teamSpace);
 }

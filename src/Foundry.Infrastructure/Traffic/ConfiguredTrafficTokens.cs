@@ -55,6 +55,14 @@ public sealed class ConfiguredTrafficTokens : ITrafficTokensGateway
 
     public TrafficToken? TokenOf(TeamSpaceId teamSpaceId) => tokens.GetValueOrDefault(teamSpaceId);
 
+    /// <summary>Pure: the tokens are held in memory, nothing is awaited.</summary>
+    public ValueTask<TeamSpaceId?> TeamSpaceOfAsync(TrafficToken token, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(TeamSpaceOf(token));
+
+    /// <summary>Pure: the tokens are held in memory, nothing is awaited.</summary>
+    public ValueTask<TrafficToken?> TokenOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(TokenOf(teamSpaceId));
+
     private static void Issue(Dictionary<TeamSpaceId, TrafficToken> issued, string line)
     {
         var equals = line.IndexOf('=', StringComparison.Ordinal);
