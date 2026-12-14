@@ -48,8 +48,7 @@ public sealed class AiOutputReuseTests
             ApiIdentity.Of("Claims API", "0.9"),
             new ContractPaths(
                 new ContractOperations(
-                    [new ContractOperation(new OperationKey("GET /claims"), new OperationSpecification(new RequestSpecification(ParameterSpecifications.None(), null), new ResponseSpecifications([ContentResponse.Of("204", null)])))]),
-                new UnresolvedReferences([])));
+                    [new ContractOperation(new OperationKey("GET /claims"), new OperationSpecification(new RequestSpecification(ParameterSpecifications.None(), null), new ResponseSpecifications([ContentResponse.Of("204", null)])))])));
 
         await Generate(noGap, store, new Journal(true));
 
@@ -106,13 +105,14 @@ public sealed class AiOutputReuseTests
     private async Task Generate(RestContract contract, IAiOutputsGateway store, IAiUsageJournalGateway journal)
     {
         contractReader.Prepare(ClaimsAiContracts.Document(contract).Name, contract);
-        await new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
+        await new GenerateExamplesBuilder(teamFolder, contractReader)
             .WithAi(aiChoices, engine, journal)
             .WithSkills(new Skills(() => skills))
             .WithOutputs(store)
             .LoggingTo(warnings)
             .Build()
-            .HandleAsync(new GenerateExamplesCommand(Proposal, Claims, ClaimsAiContracts.Document(contract)), TestContext.Current.CancellationToken);
+            .HandleAsync(new GenerateExamplesQuery(Proposal, Claims, ClaimsAiContracts.Document(contract)), TestContext.Current.CancellationToken)
+            .SubmittedIn(proposals, TestContext.Current.CancellationToken);
     }
 
     private async Task<ValueProvenance> Value(OperationKey operation, string field)
@@ -127,9 +127,7 @@ public sealed class AiOutputReuseTests
     private sealed class Skills(Func<List<SkillReading>> read) : ITeamSkillFilesGateway
     {
         public ValueTask<IReadOnlyList<SkillReading>> SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(SkillsOf(teamSpaceId));
-
-        public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId) => read();
+            ValueTask.FromResult<IReadOnlyList<SkillReading>>(read());
     }
 
     /// <summary>The warnings of the gap filling: which one was logged, and the file of a skill left out.</summary>
@@ -184,15 +182,11 @@ public sealed class AiOutputReuseTests
     {
         private bool Record(TeamSpaceId teamSpaceId, AiCalled call) => keeps;
 
-        public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader) => true;
-
-        public IReadOnlyList<TeamSpaceId> TeamSpaces() => [];
-
         public ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, AiCalled call, CancellationToken cancellationToken) => ValueTask.FromResult(Record(teamSpaceId, call));
 
         public ValueTask<bool> ReadAsync(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Read(teamSpaceId, since, reader));
+            ValueTask.FromResult(true);
 
-        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
+        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult<IReadOnlyList<TeamSpaceId>>([]);
     }
 }

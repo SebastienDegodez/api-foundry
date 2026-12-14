@@ -52,7 +52,6 @@ public sealed class LanguagesSteps
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new FixedApiExamplesWriter(),
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
@@ -188,6 +187,6 @@ public sealed class LanguagesSteps
     private async Task Generate(string proposalId, TeamSpaceId teamSpaceId)
     {
         teamFolder.Configure(teamSpaceId, "4211");
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(proposalId, teamSpaceId, contract!), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(proposalId, teamSpaceId, contract!), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
     }
 }

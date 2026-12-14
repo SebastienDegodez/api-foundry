@@ -36,8 +36,7 @@ internal static class OrderContracts
                         new OperationSpecification(
                             new RequestSpecification(ParameterSpecifications.None(), contract),
                             new ResponseSpecifications([ContentResponse.Of("201", null)]))),
-                ]),
-                new UnresolvedReferences([])));
+                ])));
     }
 
     private static SchemaSpecification Text() =>

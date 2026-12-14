@@ -13,7 +13,6 @@ internal sealed record Repetition
 {
     internal const int Longest = 1000;
     private const int UnboundedExtra = 3;
-    private const int Radix = 10;
 
     internal Repetition(int minimum, int maximum)
     {

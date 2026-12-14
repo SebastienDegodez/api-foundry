@@ -7,6 +7,11 @@ updates:
       day: monday
     commit-message:
       prefix: ci
+    groups:
+      # init and analyze must run the same CodeQL version, or the analysis fails: bump them in one pull request.
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
 
   - package-ecosystem: nuget
     directory: /

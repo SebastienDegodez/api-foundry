@@ -16,32 +16,31 @@ public sealed class ContractChangeTraceTests
     private static readonly OpenedPullRequest Opened = new(new Uri("https://github.com/payments/order-api/pull/3"), new BranchName("foundry/openapi-1a2b3c4d"));
 
     [Fact]
-    public void AnOpeningTheJournalCannotKeepIsLoggedAsAPrintableLine()
+    public async Task AnOpeningTheJournalCannotKeepIsLoggedAsAPrintableLine()
     {
         RecordedWarnings log = new();
-        ContractChangeTraces.Trace(new ContractChangeJournal(new FullJournal("journal\nfull"), new FixedDecisionClock(), log), PaymentsTeam,
-            new Reviewer("ines"), new ChangedContract(ContractChange.Correction, new DocumentPath("api/openapi.yaml")), Opened);
+        await Traced(new ContractChangeJournal(new FullJournal("journal\nfull"), new FixedDecisionClock(), log),
+            new ChangedContract(ContractChange.Correction, new DocumentPath("api/openapi.yaml")));
 
         Assert.Equal(["The pull request of api/openapi.yaml opened; the journal could not keep it: journal\\u000afull"], log.Messages);
     }
 
     [Fact]
-    public void AnOpeningTheJournalCannotKeepIsForgottenWhenItsLogKeepsNothing()
+    public async Task AnOpeningTheJournalCannotKeepIsForgottenWhenItsLogKeepsNothing()
     {
-        var journal = new ContractChangeJournal(new FullJournal("journal full"), new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog());
+        IContractChangeJournal journal = new ContractChangeJournal(new FullJournal("journal full"), new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog());
 
-        var untraced = Record.Exception(() => ContractChangeTraces.Trace(journal, PaymentsTeam,
-            new Reviewer("ines"), new ChangedContract(ContractChange.Correction, new DocumentPath("openapi.yaml")), Opened));
+        var untraced = await Record.ExceptionAsync(() => Traced(journal, new ChangedContract(ContractChange.Correction, new DocumentPath("openapi.yaml"))));
 
         Assert.Null(untraced);
     }
 
+    private static Task Traced(IContractChangeJournal journal, ChangedContract changed) =>
+        ContractChangeTraces.TraceAsync(delivered => journal.RecordAsync(PaymentsTeam, delivered, TestContext.Current.CancellationToken), journal.NotKept,
+            journal.Now(), new Reviewer("ines"), changed, Opened);
+
     private sealed class FullJournal(string failure) : IContractChangeJournalGateway
     {
-        public void Record(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered) => throw new InvalidOperationException(failure);
-
-        public IReadOnlyList<ContractChangeDelivered> Deliveries(TeamSpaceId teamSpaceId) => [];
-
         public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered, CancellationToken cancellationToken) =>
             ValueTask.FromException(new InvalidOperationException(failure));
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks that the i18n dictionaries of the product hold the same keys, in
-// the Java resource bundles today and in the .NET and React dictionaries
-// tomorrow. A key present in one language and missing in another shows up
+// the .properties bundles of the .NET host, its .resx files and the React
+// dictionaries. A key present in one language and missing in another shows up
 // to the user as a raw key, and nothing else catches it before then.
 //
 // Usage: node scripts/i18n-sync.mjs [--used <dir>]... [file...]
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const JAVA_DICTIONARIES = [
+const PROPERTIES_DICTIONARIES = [
   'src/Foundry.Infrastructure/Resources/i18n/messages.properties',
   'src/Foundry.Infrastructure/Resources/i18n/messages_fr.properties'
 ];
@@ -41,7 +41,7 @@ function logicalLines(text) {
 }
 
 // The key ends at the first unescaped '=', ':' or white space, as
-// java.util.Properties reads it; the value is irrelevant here.
+// the .properties format reads it; the value is irrelevant here.
 export function parseProperties(text) {
   const keys = new Set();
   for (const line of logicalLines(text)) {
@@ -137,12 +137,12 @@ function walk(directory, accept, found = []) {
   return found;
 }
 
-// Other dictionaries (.resx, i18n/*.json) under src/ are picked up without
+// The .resx and i18n/*.json dictionaries under src/ are picked up without
 // a change here.
 function defaultFiles() {
   const later = walk(join(root, 'src'), path => (/[\\/]Resources[\\/][^\\/]+\.resx$/.test(path)
     || /[\\/]i18n[\\/][^\\/]+\.json$/.test(path)));
-  return [...JAVA_DICTIONARIES.map(file => join(root, file)), ...later];
+  return [...PROPERTIES_DICTIONARIES.map(file => join(root, file)), ...later];
 }
 
 export function run(argv) {
@@ -173,7 +173,7 @@ export function run(argv) {
     const known = new Set(Object.values(dictionaries).flatMap(keys => [...keys]));
     const used = new Map();
     for (const directory of usedDirectories) {
-      for (const file of walk(directory, path => /\.(ts|tsx|js|svelte)$/.test(path))) {
+      for (const file of walk(directory, path => /\.(ts|tsx|js)$/.test(path))) {
         for (const key of usedKeys(readFileSync(file, 'utf8'))) {
           used.set(key, used.get(key) ?? relative(process.cwd(), file));
         }

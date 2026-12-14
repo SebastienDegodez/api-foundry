@@ -88,7 +88,7 @@ internal sealed class InMemoryTraffic : TimeProvider, ITrafficTokensGateway, ITe
     public TrafficToken? TokenOf(TeamSpaceId teamSpaceId) =>
         tokens.Where(issued => issued.Value.Equals(teamSpaceId)).Select(issued => issued.Key).FirstOrDefault();
 
-    public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => settings.GetValueOrDefault(teamSpaceId) ?? TrafficSettings.Standard();
+    private TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => settings.GetValueOrDefault(teamSpaceId) ?? TrafficSettings.Standard();
 
     public ReceptionSwitch ReceptionOf(TeamSpaceId teamSpaceId) => switches.GetValueOrDefault(teamSpaceId, ReceptionSwitch.On);
 

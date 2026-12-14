@@ -8,8 +8,5 @@ namespace Foundry.Application.Design;
 /// </summary>
 public interface IGeneratedDocumentWriterGateway
 {
-    string Write(DocumentMapping document);
-
-    /// <summary>The async twin of <see cref="Write"/>: the same YAML text, written without blocking.</summary>
     ValueTask<string> WriteAsync(DocumentMapping document, CancellationToken cancellationToken);
 }

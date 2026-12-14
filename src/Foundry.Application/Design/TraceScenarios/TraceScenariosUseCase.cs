@@ -8,10 +8,16 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class TraceScenariosUseCase(IContractReaderGateway contractReader, IScenarioLinkSources scenarioSources)
 {
-    public ScenarioCoverage Trace(TraceScenariosQuery query)
+    public async ValueTask<ScenarioCoverage> TraceAsync(TraceScenariosQuery query, CancellationToken cancellationToken)
     {
-        var contract = contractReader.Read(query.Contract);
-        var mappings = scenarioSources.Mappings(query.TeamSpaceId);
-        return ScenarioLinker.Link([.. query.Features.SelectMany(scenarioSources.Read)], mappings, contract.OperationKeys());
+        var contract = await contractReader.ReadAsync(query.Contract, cancellationToken);
+        var mappings = await scenarioSources.MappingsAsync(query.TeamSpaceId, cancellationToken);
+        List<Scenario> scenarios = [];
+        foreach (var feature in query.Features)
+        {
+            scenarios.AddRange(await scenarioSources.ReadAsync(feature, cancellationToken));
+        }
+
+        return ScenarioLinker.Link(scenarios, mappings, contract.OperationKeys());
     }
 }

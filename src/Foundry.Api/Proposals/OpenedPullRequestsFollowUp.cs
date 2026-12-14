@@ -8,7 +8,7 @@ namespace Foundry.Api.Proposals;
 /// and keeps it merged or closed without a merge (FR-104): a hosted service. A round that fails is logged and the next one
 /// comes; the shutdown ends the wait. Every replica runs it; a pull request settles once whatever the replica.
 /// </summary>
-internal sealed partial class OpenedPullRequestsFollowUp(Action round, TimeSpan interval, TimeProvider clock, ILogger<OpenedPullRequestsFollowUp> logger)
+internal sealed partial class OpenedPullRequestsFollowUp(Func<CancellationToken, Task> round, TimeSpan interval, TimeProvider clock, ILogger<OpenedPullRequestsFollowUp> logger)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stopping)
@@ -23,7 +23,7 @@ internal sealed partial class OpenedPullRequestsFollowUp(Action round, TimeSpan 
         {
             while (await ticks.WaitForNextTickAsync(stopping))
             {
-                Follow();
+                await Follow(stopping);
             }
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)
@@ -33,13 +33,13 @@ internal sealed partial class OpenedPullRequestsFollowUp(Action round, TimeSpan 
     }
 
     /// <summary>One round of the follow-up, as the timer runs it: a failure is logged, never thrown.</summary>
-    internal void Follow()
+    internal async Task Follow(CancellationToken stopping)
     {
         try
         {
-            round();
+            await round(stopping);
         }
-        catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException))
+        catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException) && !(failed is OperationCanceledException && stopping.IsCancellationRequested))
         {
             LogRoundFailed(logger, failed.GetType().Name, Printable.Of(failed.Message));
         }

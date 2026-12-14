@@ -106,8 +106,8 @@ public sealed class FileTrafficCountsTest : IDisposable
         var found = await Replicas().FindAsync(PaymentsTeam, new ReplicaId("replica-1"), TestContext.Current.CancellationToken);
 
         Assert.Equal(Recorded(Counts("replica-1")), Recorded(found!));
-        Assert.Equal(Recorded(Counts("replica-1")), Recorded(Assert.Single(Replicas().AllIn(PaymentsTeam))));
-        Assert.Equal([PaymentsTeam], Replicas().TeamSpaces());
+        Assert.Equal(Recorded(Counts("replica-1")), Recorded(Assert.Single((await Replicas().AllInAsync(PaymentsTeam, TestContext.Current.CancellationToken)))));
+        Assert.Equal([PaymentsTeam], await Replicas().TeamSpacesAsync(TestContext.Current.CancellationToken));
         Assert.Equal(["replica-1.json"], Directory.EnumerateFiles(Path.Combine(directory, "payments-team", "traffic-counts")).Select(Path.GetFileName));
     }
 
@@ -133,7 +133,7 @@ public sealed class FileTrafficCountsTest : IDisposable
 
         await Replicas().RemoveAsync(Counts("replica-1"), TestContext.Current.CancellationToken);
 
-        Assert.Equal("replica-2", Recorded(Assert.Single(Replicas().AllIn(PaymentsTeam))).Replica);
+        Assert.Equal("replica-2", Recorded(Assert.Single((await Replicas().AllInAsync(PaymentsTeam, TestContext.Current.CancellationToken)))).Replica);
         Assert.Null(await Replicas().FindAsync(PaymentsTeam, new ReplicaId("replica-1"), TestContext.Current.CancellationToken));
     }
 
@@ -141,8 +141,8 @@ public sealed class FileTrafficCountsTest : IDisposable
     public async Task Before_the_first_counts_there_is_none()
     {
         Assert.Null(await Replicas().FindAsync(PaymentsTeam, new ReplicaId("replica-1"), TestContext.Current.CancellationToken));
-        Assert.Empty(Replicas().AllIn(PaymentsTeam));
-        Assert.Empty(Replicas().TeamSpaces());
+        Assert.Empty(await Replicas().AllInAsync(PaymentsTeam, TestContext.Current.CancellationToken));
+        Assert.Empty(await Replicas().TeamSpacesAsync(TestContext.Current.CancellationToken));
         Assert.Null(await Sums().ReadAsync(PaymentsTeam, TestContext.Current.CancellationToken));
     }
 
@@ -159,7 +159,7 @@ public sealed class FileTrafficCountsTest : IDisposable
         File.WriteAllText(Path.Combine(directory, "payments-team", "traffic-counts", "replica-1.json"), content);
 
         Assert.Null(await Replicas().FindAsync(PaymentsTeam, new ReplicaId("replica-1"), TestContext.Current.CancellationToken));
-        Assert.Empty(Replicas().AllIn(PaymentsTeam));
+        Assert.Empty(await Replicas().AllInAsync(PaymentsTeam, TestContext.Current.CancellationToken));
         Assert.NotEmpty(skipped);
     }
 

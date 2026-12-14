@@ -37,8 +37,6 @@ internal sealed class InMemoryProposalRepository : IProposalRepository, IUnitOfW
     public ValueTask<IReadOnlyList<Foundry.Domain.Proposal.Proposal>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         ValueTask.FromResult(AllIn(teamSpaceId));
 
-    public void Commit(Foundry.Domain.Proposal.Proposal proposal) => Save(proposal);
-
     public ValueTask CommitAsync(Foundry.Domain.Proposal.Proposal proposal, CancellationToken cancellationToken) => SaveAsync(proposal, cancellationToken);
 
     private static Foundry.Domain.Proposal.Proposal Copy(Foundry.Domain.Proposal.Proposal proposal)

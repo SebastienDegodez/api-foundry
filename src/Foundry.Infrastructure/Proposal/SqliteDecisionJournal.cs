@@ -35,27 +35,6 @@ public sealed class SqliteDecisionJournal : IDecisionJournalGateway
         "SELECT proposal_id AS ProposalId, operation AS Operation, item_name AS ItemName, decision AS Decision, reason AS Reason, "
         + "reviewer AS Reviewer, decided_at AS DecidedAt FROM decisions WHERE team_space = @team ORDER BY position";
 
-    public void Record(TeamSpaceId teamSpaceId, ProposalItemDecided decided)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(decided);
-        var line = JournalLine.Of(decided);
-        using var connection = database.Open();
-        connection.Execute(
-            InsertQuery,
-            new
-            {
-                team = teamSpaceId.Value,
-                proposal = line.ProposalId,
-                operation = line.Operation,
-                item = line.ItemName,
-                decision = line.Decision,
-                reason = line.Reason,
-                reviewer = line.Reviewer,
-                decidedAt = line.DecidedAt,
-            });
-    }
-
     public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -65,14 +44,6 @@ public sealed class SqliteDecisionJournal : IDecisionJournalGateway
         await SqliteStateDatabase.ExecuteAsync(connection, InsertQuery, cancellationToken,
             ("@team", teamSpaceId.Value), ("@proposal", line.ProposalId), ("@operation", line.Operation), ("@item", line.ItemName),
             ("@decision", line.Decision), ("@reason", line.Reason), ("@reviewer", line.Reviewer), ("@decidedAt", line.DecidedAt));
-    }
-
-    public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        using var connection = database.Open();
-        return [.. connection.Query<DecisionRow>(DecisionsQuery, new { team = teamSpaceId.Value })
-            .Select(Decided).OfType<ProposalItemDecided>()];
     }
 
     public async ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)

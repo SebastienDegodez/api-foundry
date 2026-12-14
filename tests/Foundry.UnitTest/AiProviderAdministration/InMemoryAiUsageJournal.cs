@@ -33,7 +33,7 @@ internal sealed class InMemoryAiUsageJournal : IAiUsageJournalGateway
         return true;
     }
 
-    public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader)
+    private bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader)
     {
         foreach (var entry in Calls(teamSpaceId).Where(entry => entry.At >= since))
         {
@@ -45,7 +45,7 @@ internal sealed class InMemoryAiUsageJournal : IAiUsageJournalGateway
     /// <summary>Every call the team space's journal keeps, oldest first.</summary>
     public IReadOnlyList<AiCallEntry> Calls(TeamSpaceId teamSpaceId) => [.. journals.GetValueOrDefault(teamSpaceId) ?? []];
 
-    public IReadOnlyList<TeamSpaceId> TeamSpaces() => [.. journals.Keys];
+    private IReadOnlyList<TeamSpaceId> TeamSpaces() => [.. journals.Keys];
 
     public ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, AiCalled call, CancellationToken cancellationToken) => ValueTask.FromResult(Record(teamSpaceId, call));
 

@@ -12,9 +12,6 @@ namespace Foundry.Application.TeamSpace;
 /// </summary>
 public sealed class TeamSpaceContracts(ITeamSetupsGateway setups) : ITeamSpaceContracts
 {
-    public DeclaredContractFiles? DeclaredFilesOf(TeamSpaceId teamSpaceId) =>
-        Declared(setups.Setup(teamSpaceId));
-
     public async ValueTask<DeclaredContractFiles?> DeclaredFilesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         Declared(await setups.SetupAsync(teamSpaceId, cancellationToken));
 

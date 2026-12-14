@@ -15,13 +15,13 @@ public sealed class ApiDivergenceCountsOfDesign(
     IDivergenceDecisionJournalGateway journal,
     DivergenceDecisionsBound bound) : IDesignApiDivergenceCounts
 {
-    public IReadOnlyList<PublishedApiDivergenceCount> CountSince(DateTimeOffset oldestKept)
+    public async ValueTask<IReadOnlyList<PublishedApiDivergenceCount>> CountSinceAsync(DateTimeOffset oldestKept, CancellationToken cancellationToken)
     {
         var observed = new DivergencesByApi();
-        foreach (var teamSpaceId in counts.TeamSpaces())
+        foreach (var teamSpaceId in await counts.TeamSpacesAsync(cancellationToken))
         {
-            var decisions = new DivergenceDecisions(journal.Decisions(teamSpaceId, bound.Most));
-            counts.AllIn(teamSpaceId)
+            var decisions = new DivergenceDecisions(await journal.DecisionsAsync(teamSpaceId, bound.Most, cancellationToken));
+            (await counts.AllInAsync(teamSpaceId, cancellationToken))
                 .Aggregate(TrafficSum.None(), (total, replica) => replica.AddTo(total, oldestKept))
                 .RecordTo(observed.DecidedBy(decisions));
         }

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Dapper;
+using Microsoft.Data.Sqlite;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Domain.Contract;
 using Foundry.Application.Proposal;
@@ -21,6 +21,9 @@ public sealed class SqliteContractAudits : IContractAuditsGateway
 {
     private const string DocumentQuery = "SELECT document FROM contract_audits WHERE team_space = @team";
 
+    private const string ReplaceQuery =
+        "INSERT INTO contract_audits (team_space, document) VALUES (@team, @document) ON CONFLICT (team_space) DO UPDATE SET document = excluded.document";
+
     private readonly SqliteStateDatabase database;
     private readonly Action<string> skipped;
 
@@ -32,26 +35,29 @@ public sealed class SqliteContractAudits : IContractAuditsGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Replace(TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited)
+    public async ValueTask ReplaceAsync(
+        TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(audited);
-        using var connection = database.Open();
-        using var transaction = connection.BeginTransaction();
-        var current = connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = teamSpaceId.Value }, transaction);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        var current = (await SqliteStateDatabase.RowsAsync(connection, transaction, DocumentQuery, row => row.GetString(0), cancellationToken,
+            ("@team", teamSpaceId.Value)).ConfigureAwait(false)).SingleOrDefault();
         var next = FileContractAudits.Replaced(Read(current), source, readFrom, audited);
-        SqliteStateDatabase.Write(transaction,
-            "INSERT INTO contract_audits (team_space, document) VALUES (@team, @document) ON CONFLICT (team_space) DO UPDATE SET document = excluded.document",
-            ("@team", teamSpaceId.Value), ("@document", JsonSerializer.Serialize(StoredAudits.Of(next), StoredAuditsJson.Default.StoredAudits)));
-        transaction.Commit();
+        await SqliteStateDatabase.WriteAsync(transaction, ReplaceQuery, cancellationToken,
+            ("@team", teamSpaceId.Value), ("@document", JsonSerializer.Serialize(StoredAudits.Of(next), StoredAuditsJson.Default.StoredAudits))).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public AuditsKept Kept(TeamSpaceId teamSpaceId)
+    public async ValueTask<AuditsKept> KeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
-        using var connection = database.Open();
-        return Read(connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = teamSpaceId.Value }));
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var document = (await SqliteStateDatabase.RowsAsync(connection, null, DocumentQuery, row => row.GetString(0), cancellationToken,
+            ("@team", teamSpaceId.Value)).ConfigureAwait(false)).SingleOrDefault();
+        return Read(document);
     }
 
     /// <summary>The audits a document keeps; none without one, or when it cannot be read.</summary>

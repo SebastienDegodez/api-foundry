@@ -2,7 +2,7 @@ openapi: "3.0.3"
 info:
   title: "Foundry HTTP API"
   version: "reference"
-  description: "The routes of the Foundry HTTP API; schemas are loose, the contract test (ParityContractTest) checks the host against it."
+  description: "The routes of the Foundry HTTP API; schemas are loose, the contract test (ApiContractTest) checks the host against it."
 paths:
   /api/admin/ai-providers:
     get:

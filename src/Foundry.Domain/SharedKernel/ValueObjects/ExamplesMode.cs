@@ -17,7 +17,7 @@ public sealed record ExamplesMode
 
     /// <summary>
     /// The mode a configuration names, <c>complete</c> when it names none; refused with
-    /// <see cref="ExamplesModeNotSupported"/> when it names another.
+    /// <see cref="ExamplesModeNotSupportedException"/> when it names another.
     /// </summary>
     public static ExamplesMode Configured(string? text) =>
         text is null

@@ -38,29 +38,12 @@ public sealed class SqliteDeliveredExamplesJournal : IDeliveredExamplesJournalGa
     private const string JournalQuery = "SELECT line FROM delivered_examples WHERE team_space = @team ORDER BY position";
     private const string TeamSpacesQuery = "SELECT DISTINCT team_space FROM delivered_examples ORDER BY team_space";
 
-    public void Record(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(opened);
-        using var connection = database.Open();
-        connection.Execute(InsertQuery, new { team = teamSpaceId.Value, line = OpenedText(opened) });
-    }
-
     public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(opened);
         await using var connection = await database.OpenAsync(cancellationToken);
         await SqliteStateDatabase.ExecuteAsync(connection, InsertQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@line", OpenedText(opened)));
-    }
-
-    public bool Settle(TeamSpaceId teamSpaceId, PullRequestSettled settled)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(settled);
-        string line = SettledText(settled);
-        using var connection = database.Open();
-        return connection.Execute(SettleQuery, new { team = teamSpaceId.Value, address = settled.Address.Value, line }) == 1;
     }
 
     public async ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken)
@@ -72,13 +55,6 @@ public sealed class SqliteDeliveredExamplesJournal : IDeliveredExamplesJournalGa
             ("@team", teamSpaceId.Value), ("@address", settled.Address.Value), ("@line", SettledText(settled))) == 1;
     }
 
-    public ExampleDeliveries Journal(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        using var connection = database.Open();
-        return Deliveries(connection.Query<string>(JournalQuery, new { team = teamSpaceId.Value }));
-    }
-
     public async ValueTask<ExampleDeliveries> JournalAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -87,12 +63,6 @@ public sealed class SqliteDeliveredExamplesJournal : IDeliveredExamplesJournalGa
     }
 
     /// <summary>The team spaces that hold a journal, in ordinal order.</summary>
-    public IReadOnlyList<TeamSpaceId> TeamSpaces()
-    {
-        using var connection = database.Open();
-        return [.. connection.Query<string>(TeamSpacesQuery).Select(name => new TeamSpaceId(name))];
-    }
-
     public async ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenAsync(cancellationToken);

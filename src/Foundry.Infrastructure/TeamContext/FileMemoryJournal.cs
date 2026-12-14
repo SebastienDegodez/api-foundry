@@ -41,24 +41,7 @@ public sealed class FileMemoryJournal : IMemoryJournalGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Record(TeamSpaceId teamSpaceId, MemoryEntry entry, string author)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(entry);
-        var line = LineOf(entry, author);
-        if (entry.Verdict != MemoryVerdict.Discarded)
-        {
-            confirmations.Append(teamSpaceId, line);
-            return;
-        }
-
-        if (!discards.Append(teamSpaceId, line, MostDiscards))
-        {
-            throw new TeamMemoryFullException(teamSpaceId);
-        }
-    }
-
-    /// <summary>The async twin of <see cref="Record"/>: the same line, appended under the same locks without blocking.</summary>
+    /// <summary>The line, appended under the same locks without blocking.</summary>
     public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, MemoryEntry entry, string author, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -76,15 +59,7 @@ public sealed class FileMemoryJournal : IMemoryJournalGateway
         }
     }
 
-    public TeamMemory Memory(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        var discarded = discards.ReadFirst(teamSpaceId, MostDiscards, lines => Entries(discards, teamSpaceId, lines));
-        var confirmed = confirmations.ReadLast(teamSpaceId, Tail, lines => Entries(confirmations, teamSpaceId, lines));
-        return new TeamMemory(new ValueList<MemoryEntry>([.. discarded, .. confirmed]));
-    }
-
-    /// <summary>The async twin of <see cref="Memory"/>: the same memory, the journal files read without blocking.</summary>
+    /// <summary>The memory, the journal files read without blocking.</summary>
     public async ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);

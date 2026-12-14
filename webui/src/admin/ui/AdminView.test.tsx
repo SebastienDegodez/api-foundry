@@ -19,7 +19,7 @@ const viewModel = (overrides: Partial<AdminViewModel> = {}): AdminViewModel => (
 afterEach(cleanup);
 
 describe('AdminView', () => {
-  it('writes the crumbs, the header and the link back with the ids and classes of the Svelte screen', () => {
+  it('writes the crumbs, the header and the link back with their ids and classes', () => {
     const open = vi.fn();
     const { container } = render(<AdminView viewModel={viewModel({ back: { text: 'Back to acme-payments', open } })} />);
     expect(container.querySelector('section#administration.administration')).not.toBeNull();

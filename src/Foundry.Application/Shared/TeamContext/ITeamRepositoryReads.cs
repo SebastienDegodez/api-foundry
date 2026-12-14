@@ -10,9 +10,7 @@ namespace Foundry.Application.Shared.TeamContext;
 /// </summary>
 public interface ITeamRepositoryReads
 {
-    AllowedRepositories SettingsOf(TeamSpaceId teamSpaceId);
-
-    /// <summary>The async twin of <see cref="SettingsOf"/>: the same repositories, read without blocking.</summary>
+    /// <summary>The repositories, read without blocking.</summary>
     ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
     BoundRepositories BoundTo(TeamSpaceId teamSpaceId);

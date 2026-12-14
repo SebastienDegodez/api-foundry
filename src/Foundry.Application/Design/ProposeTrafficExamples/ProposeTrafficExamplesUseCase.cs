@@ -6,7 +6,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// Handles <see cref="ProposeTrafficExamplesCommand"/>: the candidate examples of the API, one per class of the exchanges
+/// Handles <see cref="ProposeTrafficExamplesQuery"/>, answering the draft of the proposal: the candidate examples of the API, one per class of the exchanges
 /// that match one of its operations, each review item with the calls it stands for (E2.16), written as its APIExamples
 /// file (method, path values, query, bodies and status: no header, trace or span of the raw traffic, §11 Données) and
 /// submitted as a proposal with the contract, one review item per candidate attached to its operation (E2.3, E1.5). A
@@ -19,28 +19,27 @@ namespace Foundry.Application.Design;
 public sealed class ProposeTrafficExamplesUseCase(
     ITrafficDesignSources sources,
     IApiExamplesWriterGateway apiExamplesWriter,
-    IProposalSubmissions submitProposal,
     IGenerationSettings generationSettings,
     IDrawSource draws)
 {
     private const string MaskedValuesWithoutSeed = "MaskedValuesWithoutSeed";
 
-    public async Task HandleAsync(ProposeTrafficExamplesCommand command, CancellationToken cancellationToken)
+    public async ValueTask<ProposedExamples> HandleAsync(ProposeTrafficExamplesQuery query, CancellationToken cancellationToken)
     {
-        var api = TrafficCandidates.Of(await TrafficReads.Of(sources).ObservedAsync(command.TeamSpaceId, cancellationToken)).Apis.FirstOrDefault(found => found.Api.Equals(command.Api))
-            ?? throw new TrafficCandidatesNotFoundException(command.Api);
-        api.Owner.RequireChangeBy(command.TeamSpaceId, api.Api);
+        var api = TrafficCandidates.Of(await TrafficReads.Of(sources).ObservedAsync(query.TeamSpaceId, cancellationToken)).Apis.FirstOrDefault(found => found.Api.Equals(query.Api))
+            ?? throw new TrafficCandidatesNotFoundException(query.Api);
+        api.Owner.RequireChangeBy(query.TeamSpaceId, api.Api);
         var observed = api.Cases;
         var masked = observed.HoldsMaskedValue();
         // Stryker disable once Conditional : equivalent, without a masked value the resolution is never read, only the settings are read for nothing
-        var resolution = masked ? await Resolution(command.TeamSpaceId, cancellationToken) : null;
+        var resolution = masked ? await Resolution(query.TeamSpaceId, cancellationToken) : null;
         var cases = observed.Unmasked(resolution);
         ValueList<ProposalNoteDraft> notes = masked && resolution is null ? [new ProposalNoteDraft(MaskedValuesWithoutSeed, [])] : [];
         var slug = ApiSlug.Of(api.Api);
-        await submitProposal.SubmitAsync(
+        return new ProposedExamples(
             new SubmitProposalCommand(
-                command.ProposalId,
-                command.TeamSpaceId,
+                query.ProposalId,
+                query.TeamSpaceId,
                 api.Api.Name.Value,
                 api.Api.Version.Value,
                 slug.Value,
@@ -49,8 +48,7 @@ public sealed class ProposeTrafficExamplesUseCase(
                 [],
                 [],
                 notes,
-                new SubmittedFile(api.Contract.Name, api.Contract.Content)),
-            cancellationToken);
+                new SubmittedFile(api.Contract.Name, api.Contract.Content)));
     }
 
     /// <summary>

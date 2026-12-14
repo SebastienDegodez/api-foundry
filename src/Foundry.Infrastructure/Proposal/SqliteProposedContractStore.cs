@@ -18,8 +18,8 @@ namespace Foundry.Infrastructure.Proposal;
 /// writes (<see cref="FileProposedContractStore"/>), structure only, never a value of the traffic (NFR-02), so that both
 /// modes read the same.
 /// <para>
-/// As in the file mode, the id is the SHA-256 of the contract's document (any other id names none); a <see cref="Find"/>
-/// rebuilds a contract of its own and remembers the digest of the document it read; a <see cref="Save"/>, in one
+/// As in the file mode, the id is the SHA-256 of the contract's document (any other id names none); a <see cref="FindAsync"/>
+/// rebuilds a contract of its own and remembers the digest of the document it read; a <see cref="SaveAsync"/>, in one
 /// transaction that holds the database's write lock, writes a contract never found only when no row of its id is kept
 /// (never overwriting it), and refuses with <see cref="ProposalChangedMeanwhileException"/> a found contract whose row
 /// changed or disappeared since; a document longer than <see cref="FileProposedContractStore.MaximumDocumentBytes"/> once
@@ -49,20 +49,6 @@ public sealed class SqliteProposedContractStore : IProposedContractRepository, I
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public ProposedContract? Find(ProposedContractId id, TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(id);
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        if (!FileProposedContractStore.IsDigest(id.Value))
-        {
-            return null;
-        }
-
-        using var connection = database.Open();
-        var contract = Load(connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = teamSpaceId.Value, id = id.Value }));
-        return contract is not null && contract.IsIdentifiedBy(id, teamSpaceId) ? contract : null;
-    }
-
     public async ValueTask<ProposedContract?> FindAsync(ProposedContractId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(id);
@@ -77,24 +63,6 @@ public sealed class SqliteProposedContractStore : IProposedContractRepository, I
             ("@team", teamSpaceId.Value), ("@id", id.Value)).ConfigureAwait(false);
         var contract = Load(documents.SingleOrDefault());
         return contract is not null && contract.IsIdentifiedBy(id, teamSpaceId) ? contract : null;
-    }
-
-    public void Save(ProposedContract contract)
-    {
-        var (stored, document) = Written(contract);
-        using var connection = database.Open();
-        using var transaction = connection.BeginTransaction();
-        var current = connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = stored.TeamSpace, id = stored.Id }, transaction);
-        if (!MayWriteOver(contract, current))
-        {
-            return;
-        }
-
-        SqliteStateDatabase.Write(transaction, WriteQuery(current),
-            ("@team", stored.TeamSpace), ("@id", stored.Id), ("@document", document));
-
-        transaction.Commit();
-        LoadedFrom.AddOrUpdate(contract, Digest(document));
     }
 
     public async ValueTask SaveAsync(ProposedContract contract, CancellationToken cancellationToken)
@@ -143,13 +111,6 @@ public sealed class SqliteProposedContractStore : IProposedContractRepository, I
         return (stored, document);
     }
 
-    public IReadOnlyList<ProposedContract> AllIn(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        using var connection = database.Open();
-        return Recalled(connection.Query<string>(AllInQuery, new { team = teamSpaceId.Value }), teamSpaceId);
-    }
-
     public async ValueTask<IReadOnlyList<ProposedContract>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -163,12 +124,6 @@ public sealed class SqliteProposedContractStore : IProposedContractRepository, I
         [.. documents.Select(Load).OfType<ProposedContract>().Where(contract => contract.BelongsTo(teamSpaceId))];
 
     /// <summary>The team spaces keeping proposed contracts, in ordinal order (EP-001-S15).</summary>
-    public IReadOnlyList<TeamSpaceId> TeamSpaces()
-    {
-        using var connection = database.Open();
-        return [.. connection.Query<string>(TeamSpacesQuery).Select(name => new TeamSpaceId(name))];
-    }
-
     public async ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);

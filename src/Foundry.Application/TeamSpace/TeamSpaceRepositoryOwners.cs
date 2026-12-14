@@ -11,10 +11,7 @@ namespace Foundry.Application.TeamSpace;
 /// </summary>
 public sealed class TeamSpaceRepositoryOwners(IInstanceBindings bindings) : ITeamSpaceRepositoryOwners
 {
-    public ApiOwner OwnerOf(RepositoryName? repository) =>
-        repository is null ? ApiOwner.Common() : bindings.Owners().OwnerOf(repository);
-
-    /// <summary>The bindings are held in memory by the instance, so this twin reads them without waiting on anything.</summary>
+    /// <summary>The bindings are held in memory by the instance, so this reads them without waiting on anything.</summary>
     public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName? repository, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(OwnerOf(repository));
+        ValueTask.FromResult(repository is null ? ApiOwner.Common() : bindings.Owners().OwnerOf(repository));
 }

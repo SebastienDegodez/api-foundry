@@ -8,5 +8,5 @@ namespace Foundry.Application.ImportedApis;
 /// </summary>
 public sealed class ListImportedApisUseCase(IOwnedApis ownership)
 {
-    public ImportedApisViewModel List() => new(ownership.Imported());
+    public async ValueTask<ImportedApisViewModel> ListAsync(CancellationToken cancellationToken) => new(await ownership.ImportedAsync(cancellationToken));
 }

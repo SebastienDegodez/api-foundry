@@ -42,19 +42,7 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
         await ReadAsync<PullRequestOutcome?>(repository, null, async azure =>
             Outcome(await api.GetAsync(azure.Path() + PullRequestsSegment + Number(number), cancellationToken).ConfigureAwait(false))).ConfigureAwait(false);
 
-    private static T Read<T>(RepositoryName repository, T none, Func<AzureDevOpsRepository, T> read)
-    {
-        try
-        {
-            return AzureDevOpsRepository.Of(repository) is { } azure ? read(azure) : none;
-        }
-        catch (AzureDevOpsUnreachableException unreachable)
-        {
-            throw new RepositoryUnavailableException(Forge.AzureDevOps, unreachable);
-        }
-    }
-
-    /// <summary>The asynchronous form of <see cref="Read{T}"/>: the same repository, read without blocking.</summary>
+    /// <summary>The read of a repository Azure DevOps holds; none for another forge.</summary>
     private static async Task<T> ReadAsync<T>(RepositoryName repository, T none, Func<AzureDevOpsRepository, Task<T>> read)
     {
         try
@@ -65,16 +53,6 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
         {
             throw new RepositoryUnavailableException(Forge.AzureDevOps, unreachable);
         }
-    }
-
-    private IReadOnlyList<OpenPullRequest> Open(AzureDevOpsRepository repository)
-    {
-        var found = api.Get(repository.Path());
-        if (found.Is(404))
-        {
-            return [];
-        }
-        return OpenedOf(found.SucceededBody(), api.Get(OpenListPath(repository)).SucceededBody());
     }
 
     private async Task<IReadOnlyList<OpenPullRequest>> OpenAsync(AzureDevOpsRepository repository, CancellationToken cancellation)
@@ -109,20 +87,6 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
             && Uri.TryCreate(web + "/pullrequest/" + Number((int)number), UriKind.Absolute, out var address)
             ? new OpenPullRequest((int)number, address, head)
             : null;
-    }
-
-    private IReadOnlyList<PullRequestContract> Contracts(AzureDevOpsRepository repository, OpenPullRequest pullRequest)
-    {
-        var pullRequestPath = repository.Path() + PullRequestsSegment + Number(pullRequest.Number);
-        var iterations = IterationsOf(api.Get(pullRequestPath + "/iterations").SucceededBody());
-        if (iterations.Count == 0)
-        {
-            return [];
-        }
-        var changes = api.Get(ChangesPath(pullRequestPath, iterations));
-        return [.. ChangedContractPaths(changes.SucceededBody())
-            .Select(path => Contract(repository, path, pullRequest.Head))
-            .OfType<PullRequestContract>()];
     }
 
     private async Task<IReadOnlyList<PullRequestContract>> ContractsAsync(
@@ -161,9 +125,6 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
             .Where(change => !change.Path("changeType").AsText(string.Empty).Contains("delete", StringComparison.OrdinalIgnoreCase))
             .Select(change => change.Path("item").Path("path").AsText(string.Empty))
             .Where(IsContract)];
-
-    private PullRequestContract? Contract(AzureDevOpsRepository repository, string path, string head) =>
-        ContractOf(path, api.Get(ItemPath(repository, path, head)));
 
     private async Task<PullRequestContract?> ContractAsync(AzureDevOpsRepository repository, string path, string head, CancellationToken cancellation) =>
         ContractOf(path, await api.GetAsync(ItemPath(repository, path, head), cancellation).ConfigureAwait(false));

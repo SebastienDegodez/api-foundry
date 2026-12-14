@@ -71,12 +71,12 @@ public sealed class SetUpTeamSpaceUseCaseTests
     }
 
     [Fact]
-    public void ARepositoryOutsideTheBindingIsRefusedAsUnknownEvenAtTheFirstLaunch()
+    public async Task ARepositoryOutsideTheBindingIsRefusedAsUnknownEvenAtTheFirstLaunch()
     {
         var files = new AskedFiles(new RepositoryFiles(["openapi.yaml"], false));
         var finder = new FindRepositoryContractsUseCase(files, PaymentsBinding);
 
-        var refusal = Assert.Throws<RepositoryNotReachedException>(() => finder.Find(Find(ClaimsApi)));
+        var refusal = await Assert.ThrowsAsync<RepositoryNotReachedException>(async () => await finder.FindAsync(Find(ClaimsApi), TestContext.Current.CancellationToken));
 
         Assert.Equal(ClaimsApi, refusal.Repository);
         Assert.Empty(files.Asked);
@@ -131,9 +131,6 @@ public sealed class SetUpTeamSpaceUseCaseTests
 
     private sealed class UnwritableJournal : ISetupJournalGateway
     {
-        public void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup) =>
-            throw new InvalidOperationException("journal unwritable");
-
         public ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("journal unwritable");
     }
