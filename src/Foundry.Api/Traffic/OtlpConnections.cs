@@ -24,6 +24,7 @@ internal sealed class OtlpConnections(OtlpLimits limits, TimeProvider clock)
         var address = Address(connection);
         if (!count.Admitted(address))
         {
+            // Stryker disable once Statement : a connection middleware that returns without its next closes the connection too
             connection.Abort();
             return;
         }

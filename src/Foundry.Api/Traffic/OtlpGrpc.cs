@@ -27,7 +27,10 @@ internal static class OtlpGrpc
     /// <summary>Whether the request is HTTP/2, as every gRPC call is: else answered in HTTP.</summary>
     public static bool Http2(HttpRequest request) => HttpProtocol.IsHttp2(request.Protocol);
 
-    /// <summary>Why the call is refused before its message is read, if it is.</summary>
+    /// <summary>
+    /// Why the call is refused before its message is read, if it is; otherwise the team space its token designates, none
+    /// for a token not issued, which the receiver answers <c>UNAUTHENTICATED</c>.
+    /// </summary>
     public static OtlpAnswer? Refusal(HttpRequest request, ITrafficTokensGateway tokens, out TeamSpaceId? teamSpace)
     {
         teamSpace = null;
@@ -42,7 +45,7 @@ internal static class OtlpGrpc
         }
 
         teamSpace = OtlpRequest.TeamSpace(request, tokens);
-        return teamSpace is null ? OtlpAnswer.Unauthorized() : null;
+        return null;
     }
 
     /// <summary>Why the call is refused once its prefix is read, if it is.</summary>
@@ -105,8 +108,8 @@ internal static class OtlpGrpc
     private static bool IsGrpc(string? contentType)
     {
         var mediaType = OtlpRequest.MediaType(contentType);
-        return mediaType.Equals("application/grpc", StringComparison.OrdinalIgnoreCase)
-            || mediaType.Equals("application/grpc+proto", StringComparison.OrdinalIgnoreCase);
+        return string.Equals(mediaType, "application/grpc", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mediaType, "application/grpc+proto", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool KnownCompression(HttpRequest request)

@@ -29,6 +29,15 @@ internal sealed class ManualClock(DateTimeOffset now) : TimeProvider
         return timer;
     }
 
+    /// <summary>The timers set to fire, whatever their time.</summary>
+    public int Scheduled()
+    {
+        lock (gate)
+        {
+            return timers.Count(timer => timer.DueAt is not null);
+        }
+    }
+
     /// <summary>Moves the clock to that moment, firing every timer due by then, in their order.</summary>
     public void MoveTo(DateTimeOffset moment)
     {
