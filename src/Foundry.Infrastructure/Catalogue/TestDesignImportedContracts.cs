@@ -10,7 +10,8 @@ namespace Foundry.Infrastructure.Catalogue;
 /// Adapter of <see cref="IImportedContracts"/> (FR-301): asks Test design's published
 /// <see cref="IDesignImportedContractTexts"/> and translates its plain record into the contract document of the catalogue.
 /// A contract Microcks does not hold, or holds as no OpenAPI contract, is refused with the catalogue's own
-/// <see cref="CatalogueContractUnavailableException"/>.
+/// <see cref="CatalogueContractUnavailableException"/>; Microcks not answering is the catalogue's own
+/// <see cref="CatalogueMicrocksUnavailableException"/>, which no pass tolerates.
 /// </summary>
 public sealed class TestDesignImportedContracts(IDesignImportedContractTexts texts) : IImportedContracts
 {
@@ -24,6 +25,10 @@ public sealed class TestDesignImportedContracts(IDesignImportedContractTexts tex
         catch (Exception unavailable) when (unavailable is ImportedApiNotFoundException or ContractNotSupportedException)
         {
             throw new CatalogueContractUnavailableException(unavailable);
+        }
+        catch (MicrocksUnavailableException unavailable)
+        {
+            throw new CatalogueMicrocksUnavailableException(unavailable);
         }
     }
 }
