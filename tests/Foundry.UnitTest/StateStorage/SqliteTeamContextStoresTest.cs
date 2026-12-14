@@ -170,7 +170,7 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
     }
 
     [Fact]
-    public async Task Unreadable_rows_read_asynchronously_as_absent_and_are_told()
+    public async Task Unreadable_rows_are_told_and_a_journal_name_that_is_no_team_space_is_not_listed()
     {
         var token = TestContext.Current.CancellationToken;
         SqliteSchema.Execute(path,

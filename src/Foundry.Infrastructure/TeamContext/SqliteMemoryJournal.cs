@@ -28,11 +28,11 @@ public sealed class SqliteMemoryJournal : IMemoryJournalGateway
         "SELECT line FROM (SELECT position, line, SUM(length(CAST(line AS BLOB)) + 1) OVER (ORDER BY position) AS size FROM team_memory "
         + "WHERE team_space = @team AND discarded = 1) WHERE size <= @most ORDER BY position";
 
-    /// <summary>The confirmations of a team space whose lines, counted from the last, fit in the bound.</summary>
     /// <summary>The bytes the discards of a team space hold, each line counted with its end of line.</summary>
     private const string HeldDiscards =
         "SELECT COALESCE(SUM(length(CAST(line AS BLOB)) + 1), 0) FROM team_memory WHERE team_space = @team AND discarded = 1";
 
+    /// <summary>The confirmations of a team space whose lines, counted from the last, fit in the bound.</summary>
     private const string LastConfirmations =
         "SELECT line FROM (SELECT position, line, SUM(length(CAST(line AS BLOB)) + 1) OVER (ORDER BY position DESC) AS size FROM team_memory "
         + "WHERE team_space = @team AND discarded = 0) WHERE size <= @most ORDER BY position";
