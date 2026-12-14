@@ -88,7 +88,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         List<string> names;
         try
         {
-            new ProjectCatalogueUseCase(
+            await new ProjectCatalogueUseCase(
                 ownership,
                 new RestApiIndicators(
                     new ContractGovernanceAudits(audits),
@@ -100,7 +100,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
                     new NoTrafficCounted()),
                 store, TimeProvider.System,
                 new ProposedApisOfTeamSpaces(new ProposedApiList(new FileProposedContractStore(folder.FullName), new FileProposedContractStore(folder.FullName))))
-                .Handle(new ProjectCatalogueCommand());
+                .HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
 
             names = [.. (await new ReadCatalogueUseCase(store, new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System).HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken)).Apis.Select(api => api.Api.Name.Value)];
         }

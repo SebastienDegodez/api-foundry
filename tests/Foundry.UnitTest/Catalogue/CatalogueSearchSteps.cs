@@ -86,30 +86,30 @@ public sealed class CatalogueSearchSteps
     }
 
     [Given(@"^le catalogue liste (\S+), de (\S+), en version (\S+)$")]
-    public void TheCatalogueListsAnApiOfATeam(string name, string team, string version)
+    public async Task TheCatalogueListsAnApiOfATeam(string name, string team, string version)
     {
         ImportWithContract(name, version, team);
-        Pass();
+        await Pass();
     }
 
     [Given(@"^(\S+) (\S+) déclare les opérations refunds\.create, refunds\.get et refunds\.cancel, ces deux dernières portant le champ refundId$")]
-    public void AnApiDeclaresTheRefundOperations(string name, string version)
+    public async Task AnApiDeclaresTheRefundOperations(string name, string version)
     {
         ImportWithContract(name, version);
-        Pass();
+        await Pass();
     }
 
     [Given(@"^le catalogue liste (\S+) (\S+), avec ses opérations refunds\.create, refunds\.get et refunds\.cancel, (\S+) (\S+) et (\S+) (\S+)$")]
-    public void TheCatalogueListsThreeApis(string name, string version, string second, string secondVersion, string third, string thirdVersion)
+    public async Task TheCatalogueListsThreeApis(string name, string version, string second, string secondVersion, string third, string thirdVersion)
     {
         ImportWithContract(name, version);
         ImportWithoutContract(second, secondVersion);
         ImportWithoutContract(third, thirdVersion);
-        Pass();
+        await Pass();
     }
 
     [Given(@"^le catalogue liste (\d+) API nommées (\S+)-01 à \S+-(\d+), en version (\S+)$")]
-    public void TheCatalogueListsNumberedApis(int count, string prefix, int last, string version)
+    public async Task TheCatalogueListsNumberedApis(int count, string prefix, int last, string version)
     {
         Assert.Equal(count, last);
         foreach (var number in Enumerable.Range(1, count))
@@ -117,7 +117,7 @@ public sealed class CatalogueSearchSteps
             ImportWithoutContract(prefix + "-" + number.ToString("00", CultureInfo.InvariantCulture), version);
         }
 
-        Pass();
+        await Pass();
     }
 
     /// <summary>The term is in the dictionary of the team alone, in no contract of the catalogue.</summary>
@@ -133,7 +133,7 @@ public sealed class CatalogueSearchSteps
     {
         passClock.Now = At(day, time);
         ImportWithContract(name, version);
-        Pass();
+        await Pass();
         await Search(text);
     }
 
@@ -145,10 +145,10 @@ public sealed class CatalogueSearchSteps
     }
 
     [When(@"^la passe suivante du projecteur, le " + Day + " à " + Time + @", voit l'import, sans redémarrage du portail$")]
-    public void TheNextPassSeesTheImport(string day, string time)
+    public async Task TheNextPassSeesTheImport(string day, string time)
     {
         passClock.Now = At(day, time);
-        Pass();
+        await Pass();
     }
 
     [When(@"^Karim cherche « (.+) »$")]
@@ -295,10 +295,10 @@ public sealed class CatalogueSearchSteps
     /// <summary>An API Microcks imported without a contract the projection can describe: a common API, its name alone.</summary>
     private void ImportWithoutContract(string name, string version) => sources.ImportApi(new ImportedApi(ApiIdentity.Of(name, version), [], []));
 
-    private void Pass()
+    private async Task Pass()
     {
-        project.Handle(new ProjectCatalogueCommand());
-        projectOperations.Handle(new ProjectApiOperationsCommand());
+        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await projectOperations.HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
     }
 
     private async Task Search(string text)

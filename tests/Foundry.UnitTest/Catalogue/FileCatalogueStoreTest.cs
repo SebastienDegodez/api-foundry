@@ -280,6 +280,31 @@ public sealed class FileCatalogueStoreTest : IDisposable
         Assert.Equal(2, passes);
     }
 
+    [Fact]
+    public async Task A_replica_that_finds_the_projection_lock_held_skips_its_asynchronous_pass()
+    {
+        var passes = 0;
+        var projection = new CatalogueProjectionLock(directory);
+        Task Counted(CancellationToken stopping)
+        {
+            passes++;
+            return Task.CompletedTask;
+        }
+
+        Assert.True(await projection.AloneAsync(Counted, TestContext.Current.CancellationToken));
+
+        bool ran;
+        using (new FileStream(Path.Combine(directory, ".catalogue", "projection.lock"), FileMode.Open, FileAccess.Write, FileShare.None))
+        {
+            ran = await projection.AloneAsync(Counted, TestContext.Current.CancellationToken);
+        }
+
+        Assert.False(ran);
+        Assert.Equal(1, passes);
+        Assert.True(await projection.AloneAsync(Counted, TestContext.Current.CancellationToken));
+        Assert.Equal(2, passes);
+    }
+
     private FileCatalogueStore Store() => new(directory, skipped.Add);
 
     private static string Versions(InternalCatalogue? catalogue) =>

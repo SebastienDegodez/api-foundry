@@ -19,37 +19,46 @@ public sealed class RestApiIndicators(ICatalogueAudits audits, IProposedVersionS
     /// Each entry with the state of its audit at this pass, starting from the one <paramref name="last"/> kept, and the
     /// divergences counted for it: a REST API none of whose traffic was counted has no traffic observed.
     /// </summary>
-    public IEnumerable<CatalogueEntry> Measured(CatalogueEntries entries, InternalCatalogue? last, DateTimeOffset now)
+    public async Task<IReadOnlyList<CatalogueEntry>> MeasuredAsync(
+        CatalogueEntries entries, InternalCatalogue? last, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var observed = ObservedUntil(now);
-        return [.. entries.Select(entry => Observed(Audited(entry, last?.AuditOf(entry) ?? CatalogueAudit.None, now), observed))];
+        var observed = await ObservedUntilAsync(now, cancellationToken);
+        var measured = new List<CatalogueEntry>();
+        foreach (var entry in entries)
+        {
+            measured.Add(Observed(await AuditedAsync(entry, last?.AuditOf(entry) ?? CatalogueAudit.None, now, cancellationToken), observed));
+        }
+
+        return measured;
     }
 
     /// <summary>
     /// The comparisons of the versions proposed for the REST entries at this pass, starting from those <paramref name="last"/>
     /// kept, each API with the bound repositories of every version of its name.
     /// </summary>
-    public VersionComparisons Compared(CatalogueEntries entries, IReadOnlyList<OwnedApi> owned, InternalCatalogue? last, DateTimeOffset now) =>
-        ProposedVersionPass.Compare(
+    public Task<VersionComparisons> ComparedAsync(
+        CatalogueEntries entries, IReadOnlyList<OwnedApi> owned, InternalCatalogue? last, DateTimeOffset now, CancellationToken cancellationToken) =>
+        ProposedVersionPass.CompareAsync(
             sources,
             [.. entries
                 .Where(entry => entry.Api.HasOpenApiContract())
                 .Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name)))],
             last?.Comparisons ?? VersionComparisons.None,
-            now);
+            now,
+            cancellationToken);
 
     /// <summary>
     /// The entry with the state of its audit after the audit of its contract at this pass; an Events or GraphQL API, whose
     /// contract is no OpenAPI one, is never audited and keeps no audit.
     /// </summary>
-    private CatalogueEntry Audited(CatalogueEntry entry, CatalogueAudit audit, DateTimeOffset now)
+    private async Task<CatalogueEntry> AuditedAsync(CatalogueEntry entry, CatalogueAudit audit, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (!entry.Api.HasOpenApiContract())
         {
             return entry;
         }
 
-        var answer = audits.AuditOf(entry.Api.Identity, entry.Import.Owner, audit.PrintToCompare()?.Digest);
+        var answer = await audits.AuditOfAsync(entry.Api.Identity, entry.Import.Owner, audit.PrintToCompare()?.Digest, cancellationToken);
         return entry.AuditedAs(answer switch
         {
             { Outcome: CatalogueAuditOutcome.Audited, Print: { } print } => CatalogueAudit.Succeeded(new AuditedPrint(print), new FindingCounts(answer.Errors, answer.Warnings), now),
@@ -66,8 +75,8 @@ public sealed class RestApiIndicators(ICatalogueAudits audits, IProposedVersionS
         entry.Api.HasOpenApiContract() ? entry.ObservedAs(observed.GetValueOrDefault(entry.Api.Identity, TrafficDivergences.NotObserved)) : entry;
 
     /// <summary>The divergences of each API whose traffic was counted in the window that ends at the pass.</summary>
-    private Dictionary<ApiIdentity, TrafficDivergences> ObservedUntil(DateTimeOffset now) =>
-        divergences.CountedUntil(now).ToDictionary(
+    private async Task<Dictionary<ApiIdentity, TrafficDivergences>> ObservedUntilAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
+        (await divergences.CountedUntilAsync(now, cancellationToken)).ToDictionary(
             counted => counted.Api,
             counted => TrafficDivergences.Of(new DivergenceCounts(counted.Breaking, counted.NonBreaking, counted.Accepted), counted.CheckedAt));
 

@@ -97,10 +97,10 @@ public sealed partial class CatalogueProtocolSteps
 
     /// <summary>A pass of the projection at that moment: the date of the last verification of the catalogue.</summary>
     [Given(@"^le catalogue a été vérifié le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
-    public void TheCatalogueWasVerifiedAt(string day, string time)
+    public async Task TheCatalogueWasVerifiedAt(string day, string time)
     {
         clock.Now = At(day, time);
-        Project().Handle(new ProjectCatalogueCommand());
+        await Project().HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
     }
 
     /// <summary>The catalogue the last pass kept: these three APIs, each served with its protocol.</summary>

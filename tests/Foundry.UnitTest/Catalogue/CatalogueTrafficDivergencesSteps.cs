@@ -278,7 +278,7 @@ public sealed partial class CatalogueTrafficDivergencesSteps
     private async Task<CatalogueViewModel> Read(CatalogueScope scope)
     {
         clock.Now = moment;
-        project.Handle(new ProjectCatalogueCommand());
+        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
         return (await read.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(scope, null), state), TestContext.Current.CancellationToken));
     }
 

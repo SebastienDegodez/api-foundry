@@ -136,11 +136,11 @@ public sealed class ApiOperationPageSteps
 
     [Given("^une passe du catalogue le " + Day + " à " + Time + "$")]
     [Given(@"^\S+ vérifiée pour la dernière fois le " + Day + " à " + Time + "$")]
-    public void APassOfTheCatalogue(string day, string time)
+    public async Task APassOfTheCatalogue(string day, string time)
     {
         passClock.Now = At(day, time);
         readClock.Now = At(day, time);
-        Pass();
+        await Pass();
     }
 
     /// <summary>
@@ -148,11 +148,11 @@ public sealed class ApiOperationPageSteps
     /// does every later one.
     /// </summary>
     [Given(@"^aucune vérification d'\S+ n'a réussi depuis, Microcks arrêté$")]
-    public void NoVerificationSucceededSince()
+    public async Task NoVerificationSucceededSince()
     {
         sources.StopMicrocks();
         passClock.Now += TimeSpan.FromDays(1);
-        TryAPass();
+        await TryAPass();
     }
 
     [When(@"^Karim ouvre la page de (\S+) depuis sa carte du catalogue$")]
@@ -289,18 +289,18 @@ public sealed class ApiOperationPageSteps
             : throw new ArgumentException("the address of the mock of " + name + " " + version + " ends with " + path, nameof(address));
     }
 
-    private void Pass()
+    private async Task Pass()
     {
-        project.Handle(new ProjectCatalogueCommand());
-        projectOperations.Handle(new ProjectApiOperationsCommand());
+        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await projectOperations.HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
     }
 
     /// <summary>A pass as the projector of the instance runs it: a Microcks out of reach fails it, and nothing is written.</summary>
-    private void TryAPass()
+    private async Task TryAPass()
     {
         try
         {
-            Pass();
+            await Pass();
         }
         catch (MicrocksUnavailableException)
         {

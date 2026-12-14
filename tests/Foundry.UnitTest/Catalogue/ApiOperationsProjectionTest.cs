@@ -34,14 +34,14 @@ public sealed class ApiOperationsProjectionTest
     [InlineData("not readable")]
     [InlineData("not supported")]
     [InlineData("Microcks unavailable")]
-    public void An_API_whose_contract_cannot_be_described_keeps_its_operations_and_the_others_are_described(string failure)
+    public async Task An_API_whose_contract_cannot_be_described_keeps_its_operations_and_the_others_are_described(string failure)
     {
         var before = new CatalogueOperationDescription([new CatalogueOperation("GET /payments", "payments.list", null, [])]);
         kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), before, new OperationsTraffic(PassClock.Now, []));
         microcks.Answer("acme-payments", failure);
         microcks.Answer("ledger-export", RefundsContract);
 
-        Projection(["acme-payments", "ledger-export"]).Handle(new ProjectApiOperationsCommand());
+        await Projection(["acme-payments", "ledger-export"]).HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
 
         Assert.Same(before, kept.Read(ApiIdentity.Of("acme-payments", "2.3.0")));
         Assert.Equal(["refunds.create"], kept.Read(ApiIdentity.Of("ledger-export", "2.3.0"))?.Operations.Select(operation => operation.Name));
@@ -52,7 +52,7 @@ public sealed class ApiOperationsProjectionTest
     [Theory]
     [InlineData("EVENT")]
     [InlineData("GRAPHQL")]
-    public void An_Events_or_GraphQL_API_of_the_catalogue_is_never_described(string protocol)
+    public async Task An_Events_or_GraphQL_API_of_the_catalogue_is_never_described(string protocol)
     {
         microcks.Answer("orders-events", RefundsContract);
         microcks.Answer("ledger-export", RefundsContract);
@@ -64,20 +64,20 @@ public sealed class ApiOperationsProjectionTest
             ],
             PassedAt));
 
-        new ProjectApiOperationsUseCase(catalogue, new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks),
-            new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept).Handle(new ProjectApiOperationsCommand());
+        await new ProjectApiOperationsUseCase(catalogue, new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks),
+            new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept).HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
 
         Assert.Null(kept.Read(ApiIdentity.Of("orders-events", "1.2.0")));
         Assert.Equal(["refunds.create"], kept.Read(ApiIdentity.Of("ledger-export", "2.3.0"))?.Operations.Select(operation => operation.Name));
     }
 
     [Fact]
-    public void Before_the_first_pass_of_the_catalogue_no_operation_is_described()
+    public async Task Before_the_first_pass_of_the_catalogue_no_operation_is_described()
     {
         microcks.Answer("acme-payments", RefundsContract);
 
-        new ProjectApiOperationsUseCase(new KeptCatalogue(), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks),
-            new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept).Handle(new ProjectApiOperationsCommand());
+        await new ProjectApiOperationsUseCase(new KeptCatalogue(), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks),
+            new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept).HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
 
         Assert.Null(kept.Read(ApiIdentity.Of("acme-payments", "2.3.0")));
     }

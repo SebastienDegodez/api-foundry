@@ -189,11 +189,11 @@ public sealed class CatalogueAuditSummarySteps
     [Given("^une passe du catalogue le " + Day + " à " + Time + @", qui audite \S+ avec le jeu de règles de \S+ et \S+ avec le jeu de règles commun$")]
     [Given("^une passe du catalogue le " + Day + " à " + Time + ", qui audite les trois API$")]
     [Given("^une passe du catalogue le " + Day + " à " + Time + ", sans que personne ne lance « Run audit »$")]
-    public void APassOfTheCatalogue(string day, string time)
+    public async Task APassOfTheCatalogue(string day, string time)
     {
         lastPass = At(day, time);
         passClock.Now = At(day, time);
-        project.Handle(new ProjectCatalogueCommand());
+        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
     }
 
     [Given(@"^Inès, de \S+, fusionne le " + Day + " à " + Time + @" une modification du contrat d'(\S+), importée dans Microcks$")]

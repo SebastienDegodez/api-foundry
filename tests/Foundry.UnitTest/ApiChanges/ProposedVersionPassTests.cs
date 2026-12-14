@@ -69,9 +69,9 @@ public sealed class ProposedVersionPassTests
     {
         Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
-        Pass(FirstPass);
+        await Pass(FirstPass);
 
-        Pass(NextPass);
+        await Pass(NextPass);
 
         Assert.Equal(1, sources.ContractReads);
         Assert.Equal(FirstPass, Assert.Single((await PageOf(PaymentsApi)).Comparisons).ComparedAt);
@@ -84,10 +84,10 @@ public sealed class ProposedVersionPassTests
         Import(GeoApi, "1.3.0", Reference(GeoApi, "1.3.0"));
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
         sources.AlsoChange(42, "geo-referential.yaml", Reference(GeoApi, "1.4.0"));
-        Pass(FirstPass);
+        await Pass(FirstPass);
         sources.Delete(ApiIdentity.Of(PaymentsApi, "2.4.1"));
 
-        Pass(NextPass);
+        await Pass(NextPass);
 
         Assert.Empty((await PageOf(PaymentsApi)).Comparisons);
         Assert.Equal(["1.3.0 → 1.4.0"], (await Compared(GeoApi)));
@@ -98,10 +98,10 @@ public sealed class ProposedVersionPassTests
     {
         Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
-        Pass(FirstPass);
+        await Pass(FirstPass);
         sources.Unreachable(PaymentsContracts);
 
-        Pass(NextPass);
+        await Pass(NextPass);
 
         Assert.Equal(FirstPass, Assert.Single((await PageOf(PaymentsApi)).Comparisons).ComparedAt);
     }
@@ -114,7 +114,7 @@ public sealed class ProposedVersionPassTests
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
         sources.AlsoChange(42, "geo-referential.yaml", Reference(GeoApi, "1.4.0"));
 
-        Pass(FirstPass);
+        await Pass(FirstPass);
 
         Assert.Empty((await PageOf(PaymentsApi)).Comparisons);
         Assert.Equal(["1.3.0 → 1.4.0"], (await Compared(GeoApi)));
@@ -127,7 +127,7 @@ public sealed class ProposedVersionPassTests
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "z/acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
         sources.AlsoChange(42, "a/acme-payments.yaml", Reference(PaymentsApi, "3.1.0"));
 
-        Pass(FirstPass);
+        await Pass(FirstPass);
 
         Assert.Equal(["2.4.1 → 3.1.0"], (await Compared(PaymentsApi)));
     }
@@ -138,7 +138,7 @@ public sealed class ProposedVersionPassTests
         Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "2.4.1").Replace("The version of acme-payments in force", "Reworded"));
 
-        Pass(FirstPass);
+        await Pass(FirstPass);
 
         Assert.Empty((await PageOf(PaymentsApi)).Comparisons);
     }
@@ -149,7 +149,7 @@ public sealed class ProposedVersionPassTests
         Import(PaymentsApi, "2.4.1", "swagger: '2.0'\ninfo:\n  title: acme-payments\n  version: '2.4.1'\npaths: {}\n");
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
 
-        Pass(FirstPass);
+        await Pass(FirstPass);
 
         var comparison = Assert.Single((await PageOf(PaymentsApi)).Comparisons);
         Assert.True(comparison.Unavailable);
@@ -162,7 +162,7 @@ public sealed class ProposedVersionPassTests
         Import(PaymentsApi, "2.4.1", Refunds("2.4.1", RefundsGet + CancelWith("[id, reason]")));
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Refunds("3.0.0", CancelWith("[id]")));
 
-        Pass(FirstPass);
+        await Pass(FirstPass);
 
         Assert.Equal(
             ["DELETE /refunds/{refundId}/cancel", "refunds.get"],
@@ -175,7 +175,7 @@ public sealed class ProposedVersionPassTests
         Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
 
-        Pass(FirstPass);
+        await Pass(FirstPass);
 
         var page = (await PageOf(PaymentsApi));
         Assert.False(page.FirstVersion);
@@ -188,7 +188,7 @@ public sealed class ProposedVersionPassTests
         Import(PaymentsApi, "2.3.0", Refunds("2.3.0", RefundsGet));
         Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
 
-        Pass(FirstPass);
+        await Pass(FirstPass);
 
         var page = (await PageOf(PaymentsApi));
         Assert.False(page.FirstVersion);
@@ -205,7 +205,7 @@ public sealed class ProposedVersionPassTests
             Reference(PaymentsApi, "2.4.1"));
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
 
-        Pass(FirstPass);
+        await Pass(FirstPass);
 
         Assert.Equal(0, sources.PullRequestListings);
         Assert.Equal(0, sources.ContractReads);
@@ -216,7 +216,7 @@ public sealed class ProposedVersionPassTests
     public async Task The_page_of_an_API_the_catalogue_does_not_hold_is_empty()
     {
         Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
-        Pass(FirstPass);
+        await Pass(FirstPass);
 
         var page = (await PageOf("unknown-api"));
 
@@ -265,10 +265,10 @@ public sealed class ProposedVersionPassTests
     private void Import(string name, string version, string contract) =>
         sources.Import(new ImportedApi(ApiIdentity.Of(name, version), [PaymentsContracts], []) { ImportedAt = FirstPass }, contract);
 
-    private void Pass(DateTimeOffset at)
+    private async Task Pass(DateTimeOffset at)
     {
         clock.Now = at;
-        project.Handle(new ProjectCatalogueCommand());
+        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
     }
 
     private Task<ApiChangesViewModel> PageOf(string name) => readChanges.HandleAsync(new ReadApiChangesQuery(new ApiName(name)), TestContext.Current.CancellationToken);

@@ -93,21 +93,21 @@ public sealed class CatalogueWithoutContractTests
 
     private async Task<CatalogueViewModel> Read(ContractState? state = null)
     {
-        Project();
+        await Project();
         return (await new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock())
             .HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null), state), TestContext.Current.CancellationToken));
     }
 
     private async Task<ProposedApiContractViewModel> ReadProposed(string name)
     {
-        Project();
+        await Project();
         return (await new ReadProposedContractUseCase(sources).HandleAsync(new ReadProposedContractQuery(new ApiName(name)), TestContext.Current.CancellationToken));
     }
 
-    private void Project()
+    private async Task Project()
     {
         var shapes = new YamlContractShapes();
-        new ProjectCatalogueUseCase(
+        await new ProjectCatalogueUseCase(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
                 new ContractGovernanceAudits(new ImportedContractAudits(
@@ -121,7 +121,7 @@ public sealed class CatalogueWithoutContractTests
                 sources),
             sources,
             new PassClock(),
-            new ProposedApis(proposed)).Handle(new ProjectCatalogueCommand());
+            new ProposedApis(proposed)).HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
     }
 
     private static ProposedApiRecord Proposal(string api, string team, DateTimeOffset proposedAt, ProposalReviewState state, DateTimeOffset? decidedAt) =>

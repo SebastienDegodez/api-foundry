@@ -75,11 +75,11 @@ public sealed class CatalogueStateStorageSteps : IDisposable
     }
 
     [Given(@"^(\S+) v(\S+), de (\S+), vérifiée par une passe du catalogue le " + Date + " à " + Time + "$")]
-    public void AnApiVerifiedByAPass(string name, string version, string team, string date, string time)
+    public async Task AnApiVerifiedByAPass(string name, string version, string team, string date, string time)
     {
         Import(name, version, team);
         clock.Now = At(date, time);
-        foundry!.Pass();
+        await foundry!.Pass();
     }
 
     [When(@"^Foundry redémarre sur la même base d'état$")]
@@ -98,7 +98,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
 
     [Given(@"^le même état écrit en mode « (file) » puis en mode « (sqlite) » : (\d+) appels de « ([^»]+) » d'(\S+) v(\S+) comptés pour (\S+) le " + Date + " à " + Time
         + @", dont (\d+) écart non cassant accepté par (\S+) le " + Date + " à " + Time + ", puis une passe du catalogue le " + Date + " à " + Time + "$")]
-    public void TheSameStateWrittenInBothModes(string fileMode, string sqliteMode, int calls, string operation, string name, string version, string team,
+    public async Task TheSameStateWrittenInBothModes(string fileMode, string sqliteMode, int calls, string operation, string name, string version, string team,
         string countedDate, string countedTime, int divergences, string decider, string decidedDate, string decidedTime, string passDate, string passTime)
     {
         Import(name, version, team);
@@ -119,7 +119,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
                     new DivergenceStamp(new Decider(decider), At(decidedDate, decidedTime))),
                 DivergenceDecisionsBound.Standard, _ => true);
             clock.Now = At(passDate, passTime);
-            writing.Pass();
+            await writing.Pass();
         }
     }
 
@@ -249,10 +249,10 @@ public sealed class CatalogueStateStorageSteps : IDisposable
         public IDivergenceDecisionJournalGateway Divergences => stores.Divergences;
 
         /// <summary>One pass of the projection, as the projector of the instance runs it: the catalogue, its operations, the sum of the counts.</summary>
-        public void Pass()
+        public async Task Pass()
         {
-            project.Handle(new ProjectCatalogueCommand());
-            projectOperations.Handle(new ProjectApiOperationsCommand());
+            await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+            await projectOperations.HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
             sum.Handle(new SumTrafficCountsCommand());
         }
 

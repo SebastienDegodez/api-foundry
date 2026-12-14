@@ -127,7 +127,7 @@ public sealed class CatalogueWithoutContractSteps : IDisposable
     }
 
     [Given(@"^une passe du catalogue faite après (?:cette proposition|ces propositions|ce rejet)$")]
-    public void APassOfTheCatalogue() => project.Handle(new ProjectCatalogueCommand());
+    public Task APassOfTheCatalogue() => project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
 
     [When(@"^Karim ouvre le catalogue$")]
     [When(@"^Karim, de checkout-team, regarde la carte label-printer$")]

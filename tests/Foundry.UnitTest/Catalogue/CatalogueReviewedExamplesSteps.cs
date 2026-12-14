@@ -279,22 +279,22 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
     }
 
     /// <summary>A pass of the projection: the catalogue, the examples delivered of each API, the operations of each API.</summary>
-    private void Pass()
+    private async Task Pass()
     {
-        project.Handle(new ProjectCatalogueCommand());
-        projectExamples.Handle(new ProjectApiExamplesCommand());
-        projectOperations.Handle(new ProjectApiOperationsCommand());
+        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await projectExamples.HandleAsync(new ProjectApiExamplesCommand(), TestContext.Current.CancellationToken);
+        await projectOperations.HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
     }
 
     private async Task OpenCatalogue()
     {
-        Pass();
+        await Pass();
         catalogue = (await readCatalogue.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken));
     }
 
     private async Task OpenPage(string operation)
     {
-        Pass();
+        await Pass();
         page = (await readOperation.HandleAsync(new ReadApiOperationQuery(new ApiName(api), operation), TestContext.Current.CancellationToken));
     }
 

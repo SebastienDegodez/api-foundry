@@ -8,7 +8,7 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// The pass of the comparison of the proposed versions (FR-301, NFR-03): each read of <see cref="IProposedVersionSources"/> is
-/// asked where, and only when, the comparison needs it, the reads being passed as delegates. Holds no port.
+/// asked where, and only when, the comparison needs it, as the domain's lazy delegates ask for it. Holds no port of its own.
 /// </summary>
 internal static class ProposedVersionPass
 {
@@ -20,38 +20,58 @@ internal static class ProposedVersionPass
     /// with its verdict, dated by the pass. What is kept, compared again, withdrawn or merged is the rule of
     /// <see cref="VersionComparisons"/>.
     /// </summary>
-    public static VersionComparisons Compare(
+    public static Task<VersionComparisons> CompareAsync(
         IProposedVersionSources sources,
         IReadOnlyList<BoundApi> apis,
         VersionComparisons previous,
-        DateTimeOffset now) =>
-        new Pass(sources.OpenOn, sources.ContractsOf, sources.OutcomeOf, sources.Identify, sources.InForce, sources.Classify)
-            .Compare(apis, previous, now);
+        DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        new Pass(sources.OpenOnAsync, sources.ContractsOfAsync, sources.OutcomeOfAsync, sources.IdentifyAsync, sources.InForceAsync, sources.ClassifyAsync)
+            .CompareAsync(apis, previous, now, cancellationToken);
 
-    /// <summary>One pass of the comparisons, which reads the text of each version in force once.</summary>
+    /// <summary>
+    /// One pass of the comparisons, which reads the text of each version in force once. The domain asks for some reads through
+    /// synchronous delegates, lazily (the shape in force, the end of a pull request, the comparison to make): each of them is
+    /// first asked of what this pass already read, and the value it lacks is read, once, before the same question is asked again,
+    /// so that the reads are the ones the domain asks for, in its order, never more.
+    /// </summary>
     private sealed class Pass(
-        Func<RepositoryName, IReadOnlyList<OpenPullRequest>> openOn,
-        Func<RepositoryName, OpenPullRequest, IReadOnlyList<PullRequestContract>> contractsOf,
-        Func<RepositoryName, int, PullRequestOutcome?> outcomeOf,
-        Func<string, ProposedVersionIdentity?> identify,
-        Func<ApiIdentity, ContractDocument> inForceOf,
-        Func<string, string, CatalogueCompatibility> classify)
+        Func<RepositoryName, CancellationToken, ValueTask<IReadOnlyList<OpenPullRequest>>> openOn,
+        Func<RepositoryName, OpenPullRequest, CancellationToken, ValueTask<IReadOnlyList<PullRequestContract>>> contractsOf,
+        Func<RepositoryName, int, CancellationToken, ValueTask<PullRequestOutcome?>> outcomeOf,
+        Func<string, CancellationToken, ValueTask<ProposedVersionIdentity?>> identify,
+        Func<ApiIdentity, CancellationToken, ValueTask<ContractDocument>> inForceOf,
+        Func<string, string, CancellationToken, ValueTask<CatalogueCompatibility>> classify)
     {
         private readonly Dictionary<ApiIdentity, ContractInForce?> inForce = [];
 
-        public VersionComparisons Compare(IReadOnlyList<BoundApi> apis, VersionComparisons previous, DateTimeOffset now) =>
-            VersionComparisons.KeptOf(apis.SelectMany(api => api.Repositories).Distinct()
-                .SelectMany(repository => ComparisonsOn(repository, [.. apis.Where(api => api.Repositories.Contains(repository))], previous, now)));
+        public async Task<VersionComparisons> CompareAsync(
+            IReadOnlyList<BoundApi> apis, VersionComparisons previous, DateTimeOffset now, CancellationToken cancellationToken)
+        {
+            var compared = new List<VersionComparison>();
+            foreach (var repository in apis.SelectMany(api => api.Repositories).Distinct())
+            {
+                compared.AddRange(await ComparisonsOnAsync(repository, [.. apis.Where(api => api.Repositories.Contains(repository))], previous, now, cancellationToken));
+            }
 
-        private IReadOnlyList<VersionComparison> ComparisonsOn(
-            RepositoryName repository, IReadOnlyList<BoundApi> apis, VersionComparisons previous, DateTimeOffset now)
+            return VersionComparisons.KeptOf(compared);
+        }
+
+        private async Task<IReadOnlyList<VersionComparison>> ComparisonsOnAsync(
+            RepositoryName repository, IReadOnlyList<BoundApi> apis, VersionComparisons previous, DateTimeOffset now, CancellationToken cancellationToken)
         {
             try
             {
-                var open = openOn(repository);
-                return [
-                    .. open.SelectMany(pullRequest => ProposedBy(repository, pullRequest, apis, previous, now)),
-                    .. previous.NoLongerOpenOn(repository, [.. open.Select(pullRequest => new PullRequestKey(repository, new PullRequestNumber(pullRequest.Number)))], EndOf)];
+                var open = await openOn(repository, cancellationToken);
+                var compared = new List<VersionComparison>();
+                foreach (var pullRequest in open)
+                {
+                    compared.AddRange(await ProposedByAsync(repository, pullRequest, apis, previous, now, cancellationToken));
+                }
+
+                compared.AddRange(await NoLongerOpenOnAsync(
+                    repository, previous, [.. open.Select(pullRequest => new PullRequestKey(repository, new PullRequestNumber(pullRequest.Number)))], cancellationToken));
+                return compared;
             }
             catch (RepositoryUnavailableException)
             {
@@ -63,35 +83,98 @@ internal static class ProposedVersionPass
         /// The comparisons of an open pull request: those of the previous pass as they are while nothing they compared moved,
         /// so that no file is read; otherwise the comparisons of the files read at its head.
         /// </summary>
-        private IEnumerable<VersionComparison> ProposedBy(
-            RepositoryName repository, OpenPullRequest open, IReadOnlyList<BoundApi> apis, VersionComparisons previous, DateTimeOffset now)
+        private async Task<IEnumerable<VersionComparison>> ProposedByAsync(
+            RepositoryName repository, OpenPullRequest open, IReadOnlyList<BoundApi> apis, VersionComparisons previous, DateTimeOffset now, CancellationToken cancellationToken)
         {
             var key = new PullRequestKey(repository, new PullRequestNumber(open.Number));
             var head = new PullRequestHead(open.Address, new CommitId(open.Head));
-            if (previous.UnchangedFor(key, head.Commit, api => PrintInForce(api, apis)) is { } unchanged)
+            if (await UnchangedForAsync(previous, key, head.Commit, apis, cancellationToken) is { } unchanged)
             {
                 return unchanged;
             }
 
-            var proposals = Proposals(repository, open);
+            var proposals = await ProposalsAsync(repository, open, cancellationToken);
             var pullRequest = new ProposingPullRequest(key, head);
             var previousOfPullRequest = previous.ProposedBy(key);
-            return apis
-                .Select(api => proposals.FirstOrDefault(proposal => proposal.Names(api.InForce.Name)) is { } proposal
-                    ? ComparisonOf(api, pullRequest, proposal, previousOfPullRequest, now)
-                    : null)
-                .OfType<VersionComparison>();
+            var compared = new List<VersionComparison>();
+            foreach (var api in apis)
+            {
+                if (proposals.FirstOrDefault(proposal => proposal.Names(api.InForce.Name)) is { } proposal
+                    && await ComparisonOfAsync(api, pullRequest, proposal, previousOfPullRequest, now, cancellationToken) is { } comparison)
+                {
+                    compared.Add(comparison);
+                }
+            }
+
+            return compared;
         }
 
-        /// <summary>The print of the shape in force of this API; none when it is not bound here or Microcks holds no contract of it.</summary>
-        private OperationsPrint? PrintInForce(ApiName name, IReadOnlyList<BoundApi> apis) =>
-            apis.FirstOrDefault(api => api.InForce.Name == name) is { } api ? InForce(api.InForce)?.Print() : null;
+        /// <summary>The comparisons kept as they are, the text of a version in force being read only when the domain asks for its print.</summary>
+        private async Task<VersionComparisons?> UnchangedForAsync(
+            VersionComparisons previous, PullRequestKey key, CommitId head, IReadOnlyList<BoundApi> apis, CancellationToken cancellationToken)
+        {
+            while (true)
+            {
+                ApiIdentity? unread = null;
+                var unchanged = previous.UnchangedFor(key, head, name =>
+                {
+                    if (apis.FirstOrDefault(api => api.InForce.Name == name) is not { } bound)
+                    {
+                        return null;
+                    }
+
+                    if (inForce.TryGetValue(bound.InForce, out var known))
+                    {
+                        return known?.Print();
+                    }
+
+                    unread = bound.InForce;
+                    return null;
+                });
+                if (unread is null)
+                {
+                    return unchanged;
+                }
+
+                await InForceAsync(unread, cancellationToken);
+            }
+        }
+
+        /// <summary>What became of the pull requests of this repository no longer listed open, as their forge tells it, each one asked once, when the domain asks for it.</summary>
+        private async Task<IReadOnlyList<VersionComparison>> NoLongerOpenOnAsync(
+            RepositoryName repository, VersionComparisons previous, IReadOnlyCollection<PullRequestKey> open, CancellationToken cancellationToken)
+        {
+            var ends = new Dictionary<PullRequestKey, PullRequestEnd>();
+            while (true)
+            {
+                var unread = new List<PullRequestKey>();
+                var ended = previous.NoLongerOpenOn(repository, open, pullRequest =>
+                {
+                    if (ends.TryGetValue(pullRequest, out var end))
+                    {
+                        return end;
+                    }
+
+                    unread.Add(pullRequest);
+                    return PullRequestEnd.Unknown;
+                });
+                if (unread.Count == 0)
+                {
+                    return [.. ended];
+                }
+
+                foreach (var pullRequest in unread)
+                {
+                    ends[pullRequest] = await EndOfAsync(pullRequest, cancellationToken);
+                }
+            }
+        }
 
         /// <summary>What became of a pull request no longer listed open, as its forge tells it.</summary>
-        private PullRequestEnd EndOf(PullRequestKey pullRequest)
+        private async Task<PullRequestEnd> EndOfAsync(PullRequestKey pullRequest, CancellationToken cancellationToken)
         {
             var (repository, number) = pullRequest;
-            return outcomeOf(repository, number.Value) switch
+            return await outcomeOf(repository, number.Value, cancellationToken) switch
             {
                 { State: PullRequestState.Closed } => PullRequestEnd.Closed,
                 { State: PullRequestState.Merged, MergedAt: { } mergedAt } => PullRequestEnd.MergedOn(mergedAt),
@@ -100,33 +183,54 @@ internal static class ProposedVersionPass
         }
 
         /// <summary>The contract files the pull request changes, read at its head, by path order, that are an OpenAPI 3.x document within the bounds.</summary>
-        private List<ProposedContract> Proposals(RepositoryName repository, OpenPullRequest open) =>
-            [.. contractsOf(repository, open)
-                .OrderBy(file => file.Path, StringComparer.Ordinal)
-                .Select(file => identify(file.Content) is { } identified ? new ProposedContract(file.Content, identified) : null)
-                .OfType<ProposedContract>()];
+        private async Task<List<ProposedContract>> ProposalsAsync(RepositoryName repository, OpenPullRequest open, CancellationToken cancellationToken)
+        {
+            var proposals = new List<ProposedContract>();
+            foreach (var file in (await contractsOf(repository, open, cancellationToken)).OrderBy(file => file.Path, StringComparer.Ordinal))
+            {
+                if (await identify(file.Content, cancellationToken) is { } identified)
+                {
+                    proposals.Add(new ProposedContract(file.Content, identified));
+                }
+            }
+
+            return proposals;
+        }
 
         /// <summary>The comparison of a proposed version, as <see cref="VersionComparisons.KeptOrComparedAgain"/> decides it among those of the previous pass.</summary>
-        private VersionComparison? ComparisonOf(
-            BoundApi api, ProposingPullRequest pullRequest, ProposedContract proposal, VersionComparisons previousOfPullRequest, DateTimeOffset now)
+        private async Task<VersionComparison?> ComparisonOfAsync(
+            BoundApi api, ProposingPullRequest pullRequest, ProposedContract proposal, VersionComparisons previousOfPullRequest, DateTimeOffset now, CancellationToken cancellationToken)
         {
-            if (InForce(api.InForce) is not { } current)
+            if (await InForceAsync(api.InForce, cancellationToken) is not { } current)
             {
                 return null;
             }
 
             var print = new ComparisonPrint(current.Print(), new OperationsPrint(proposal.Identified.Print));
+            var compare = false;
+            // The first question only tells whether the domain has to compare; the classification is read, once, only then.
+            var kept = previousOfPullRequest.KeptOrComparedAgain(api.InForce.Name, print, pullRequest.Head, () =>
+            {
+                compare = true;
+                return null!;
+            });
+            if (!compare)
+            {
+                return kept;
+            }
+
+            var changes = await ChangesAsync(current, proposal, cancellationToken);
             return previousOfPullRequest.KeptOrComparedAgain(api.InForce.Name, print, pullRequest.Head, () => new VersionComparison(
                 new ComparisonSubject(api.InForce.Name, pullRequest),
                 new ComparisonOutcome(
                     new ComparisonBasis(new ComparedVersions(api.InForce.Version, new ApiVersion(proposal.Identified.Version)), print),
-                    new ComparisonFindings(ComparisonState.ProposedAt(now), Changes(current, proposal)))));
+                    new ComparisonFindings(ComparisonState.ProposedAt(now), changes))));
         }
 
         /// <summary>The changes <c>diff.classifier v1</c> gives, grouped by operation, each operation named by its <c>operationId</c> in the proposed contract, else in the contract in force.</summary>
-        private ChangedOperations Changes(ContractInForce current, ProposedContract proposal)
+        private async Task<ChangedOperations> ChangesAsync(ContractInForce current, ProposedContract proposal, CancellationToken cancellationToken)
         {
-            var classified = classify(current.Text, proposal.Text);
+            var classified = await classify(current.Text, proposal.Text, cancellationToken);
             IReadOnlyList<NamedOperation> named = [
                 .. proposal.Identified.Operations.Select(NamedOf),
                 .. current.Identified?.Operations.Select(NamedOf) ?? []];
@@ -146,23 +250,23 @@ internal static class ProposedVersionPass
             new ChangeJudgement(new ChangeSign(change.Sign), new ChangeVerdict(change.Verdict))));
 
         /// <summary>The text Microcks holds of the version in force, read once a pass; none when Microcks holds no OpenAPI contract of it.</summary>
-        private ContractInForce? InForce(ApiIdentity api)
+        private async Task<ContractInForce?> InForceAsync(ApiIdentity api, CancellationToken cancellationToken)
         {
             if (!inForce.TryGetValue(api, out var known))
             {
-                known = Retrieved(api);
+                known = await RetrievedAsync(api, cancellationToken);
                 inForce[api] = known;
             }
 
             return known;
         }
 
-        private ContractInForce? Retrieved(ApiIdentity api)
+        private async Task<ContractInForce?> RetrievedAsync(ApiIdentity api, CancellationToken cancellationToken)
         {
             try
             {
-                var text = inForceOf(api).Content;
-                return new ContractInForce(text, identify(text));
+                var text = (await inForceOf(api, cancellationToken)).Content;
+                return new ContractInForce(text, await identify(text, cancellationToken));
             }
             catch (Exception unavailable) when (unavailable is ImportedApiNotFoundException or ContractNotSupportedException)
             // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
