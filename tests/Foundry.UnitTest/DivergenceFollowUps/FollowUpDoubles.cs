@@ -63,7 +63,7 @@ internal sealed class FollowUpDoubles :
 
     public IReadOnlyList<PathPatternDecided> Decisions(TeamSpaceId teamSpaceId) => [.. paths.GetValueOrDefault(teamSpaceId) ?? []];
 
-    public MicrocksService? ServiceOf(ApiIdentity api) =>
+    private MicrocksService? ServiceOf(ApiIdentity api) =>
         services.TryGetValue(api, out var identifier)
             ? new MicrocksService(identifier, new Uri(Microcks + "/tests/create?service=" + identifier))
             : null;

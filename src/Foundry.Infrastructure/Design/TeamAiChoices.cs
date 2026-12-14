@@ -10,8 +10,6 @@ namespace Foundry.Infrastructure.Design;
 /// </summary>
 public sealed class TeamAiChoices(ITeamSpaceSettings settings) : IAiChoices
 {
-    public AiChoice Of(TeamSpaceId teamSpaceId) => settings.AiChoiceOf(teamSpaceId);
-
     public ValueTask<AiChoice> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         settings.AiChoiceOfAsync(teamSpaceId, cancellationToken);
 }

@@ -9,20 +9,13 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public interface IReplicaTrafficCountsRepository
 {
-    /// <summary>The counts that replica kept for the team space; none before its first.</summary>
-    ReplicaTrafficCounts? Find(TeamSpaceId teamSpaceId, ReplicaId replica);
-
     /// <summary>The counts of every replica of the team space.</summary>
     IReadOnlyList<ReplicaTrafficCounts> AllIn(TeamSpaceId teamSpaceId);
 
     /// <summary>The team spaces some replica kept counts for.</summary>
     IReadOnlySet<TeamSpaceId> TeamSpaces();
 
-    void Save(ReplicaTrafficCounts counts);
-
-    void Remove(ReplicaTrafficCounts counts);
-
-    /// <summary>The async twin of <see cref="Find"/>: the same counts, read without blocking.</summary>
+    /// <summary>The counts that replica kept for the team space; none before its first.</summary>
     ValueTask<ReplicaTrafficCounts?> FindAsync(TeamSpaceId teamSpaceId, ReplicaId replica, CancellationToken cancellationToken);
 
     /// <summary>The async twin of <see cref="AllIn"/>.</summary>
@@ -31,9 +24,9 @@ public interface IReplicaTrafficCountsRepository
     /// <summary>The async twin of <see cref="TeamSpaces"/>.</summary>
     ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken);
 
-    /// <summary>The async twin of <see cref="Save"/>: the same counts kept, without blocking.</summary>
+    /// <summary>The same counts kept, without blocking.</summary>
     ValueTask SaveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken);
 
-    /// <summary>The async twin of <see cref="Remove"/>: the same counts removed, without blocking.</summary>
+    /// <summary>The same counts removed, without blocking.</summary>
     ValueTask RemoveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken);
 }

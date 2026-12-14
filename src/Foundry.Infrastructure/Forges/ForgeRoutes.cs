@@ -82,13 +82,6 @@ public sealed class ForgeRoutes : IRepositoryContractsGateway, IRepositoryContra
         return await (pullRequests.GetValueOrDefault(forge) ?? throw new ForgeUnavailableException(forge)).OpenAsync(delivery, cancellationToken).ConfigureAwait(false);
     }
 
-    public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) => PullRequestsOn(repository).OpenOn(repository);
-
-    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) =>
-        PullRequestsOn(repository).ContractsOf(repository, pullRequest);
-
-    public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => PullRequestsOn(repository).OutcomeOf(repository, number);
-
     public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         PullRequestsOn(repository).OpenOnAsync(repository, cancellationToken);
 

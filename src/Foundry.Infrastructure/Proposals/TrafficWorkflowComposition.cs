@@ -13,12 +13,6 @@ namespace Foundry.Infrastructure.Proposals;
 /// </summary>
 internal sealed class TrafficWorkflowComposition(IDesignTrafficWorkflows traffic) : ITrafficWorkflowComposition
 {
-    public TrafficWorkflows Traffic(TeamSpaceId teamSpaceId, ContractDocument contract, CorrelationView correlation) =>
-        ToTraffic(traffic.TrafficWorkflowsOf(
-            teamSpaceId,
-            new PublishedContractDocument(contract.Name, contract.Content),
-            new PublishedCorrelation(correlation.Header, correlation.TraceFallback)));
-
     public async ValueTask<TrafficWorkflows> TrafficAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CorrelationView correlation, CancellationToken cancellationToken) =>
         ToTraffic(await traffic.TrafficWorkflowsOfAsync(
             teamSpaceId,

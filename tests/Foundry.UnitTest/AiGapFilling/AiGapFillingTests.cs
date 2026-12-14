@@ -39,8 +39,7 @@ public sealed class AiGapFillingTests
     {
         public IReadOnlyList<EnabledEngine> Enabled() => inner.Enabled();
 
-        public AiAnswer? Fill(AiQuestion question) => inner.Fill(question) is { } answer ? answer with { Model = model } : null;
-
-        public ValueTask<AiAnswer?> FillAsync(AiQuestion question, CancellationToken cancellationToken) => ValueTask.FromResult(Fill(question));
+        public async ValueTask<AiAnswer?> FillAsync(AiQuestion question, CancellationToken cancellationToken) =>
+            await inner.FillAsync(question, cancellationToken) is { } answer ? answer with { Model = model } : null;
     }
 }

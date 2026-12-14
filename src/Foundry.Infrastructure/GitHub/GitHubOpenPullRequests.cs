@@ -26,16 +26,6 @@ internal sealed class GitHubOpenPullRequests(GitHubApp app) : IRepositoryPullReq
 
     private static readonly string[] ContractExtensions = [".yaml", ".yml", ".json"];
 
-    public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) =>
-        Read<IReadOnlyList<OpenPullRequest>>(repository, [], (path, token) => OpenedOf(app.Api.Get(OpenPath(path), token)));
-
-    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) =>
-        Read<IReadOnlyList<PullRequestContract>>(repository, [], (path, token) =>
-            [.. FilesOf(app.Api.Get(FilesPath(path, pullRequest.Number), token)).Select(file => Contract(path, file, pullRequest.Head, token)).OfType<PullRequestContract>()]);
-
-    public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) =>
-        Read<PullRequestOutcome?>(repository, null, (path, token) => Outcome(app.Api.Get(path + "/pulls/" + Number(number), token)));
-
     public async ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         await ReadAsync<IReadOnlyList<OpenPullRequest>>(repository, [], async (path, token) =>
             OpenedOf(await app.Api.GetAsync(OpenPath(path), token, cancellationToken).ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
@@ -120,9 +110,6 @@ internal sealed class GitHubOpenPullRequests(GitHubApp app) : IRepositoryPullReq
             ? new OpenPullRequest((int)number, address, head)
             : null;
     }
-
-    private PullRequestContract? Contract(string repository, string file, string head, string token) =>
-        ContractOf(file, app.Api.Get(ContentPath(repository, file, head), token));
 
     private async Task<PullRequestContract?> ContractAsync(string repository, string file, string head, string token, CancellationToken cancellation) =>
         ContractOf(file, await app.Api.GetAsync(ContentPath(repository, file, head), token, cancellation).ConfigureAwait(false));

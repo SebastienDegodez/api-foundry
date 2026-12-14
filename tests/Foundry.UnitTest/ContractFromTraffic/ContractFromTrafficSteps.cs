@@ -145,11 +145,6 @@ public sealed class ContractFromTrafficSteps
     {
         var query = new ConsolidateTrafficContractQuery(OrdersTeam, flow);
         consolidated = await AttemptAsync(() => consolidate.ConsolidateAsync(query, TestContext.Current.CancellationToken));
-        var refusedAsynchronously = refusal;
-        var synchronous = Attempt(() => consolidate.Consolidate(query));
-        Assert.Equal(synchronous, consolidated);
-        Assert.Equal(refusal?.GetType(), refusedAsynchronously?.GetType());
-        refusal = refusedAsynchronously;
     }
 
     [When(@"^Karim télécharge l'OpenAPI du flux « (\S+) » sans l'avoir prévisualisé$")]

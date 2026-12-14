@@ -9,9 +9,7 @@ namespace Foundry.Application.Design.Published;
 /// </summary>
 public interface IDesignTrafficWorkflows
 {
-    PublishedTrafficWorkflows TrafficWorkflowsOf(TeamSpaceId teamSpaceId, PublishedContractDocument contract, PublishedCorrelation correlation);
-
-    /// <summary>The async twin of <see cref="TrafficWorkflowsOf"/>: the same workflows, composed without blocking.</summary>
+    /// <summary>The same workflows, composed without blocking.</summary>
     ValueTask<PublishedTrafficWorkflows> TrafficWorkflowsOfAsync(
         TeamSpaceId teamSpaceId, PublishedContractDocument contract, PublishedCorrelation correlation, CancellationToken cancellationToken);
 }

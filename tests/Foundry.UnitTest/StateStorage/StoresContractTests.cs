@@ -125,14 +125,14 @@ public abstract class StoresContractTests : IDisposable
     }
 
     [Fact]
-    public void Path_decisions_are_read_in_the_order_they_were_kept_by_their_team_space_only()
+    public async Task Path_decisions_are_read_in_the_order_they_were_kept_by_their_team_space_only()
     {
         var stores = Start();
         var confirmed = Decided(new PathConfirmation(Pattern("/payments/{paymentId}")), "Inès", Noon);
         var corrected = Decided(new PathCorrection(Pattern("/refunds/{id}"), Pattern("/refunds/{refundId}")), "Malik", Noon.AddMinutes(5));
-        stores.PathDecisions.Record(Payments, confirmed);
-        stores.PathDecisions.Record(Claims, Decided(new PathConfirmation(Pattern("/claims/{claimId}")), "Inès", Noon));
-        stores.PathDecisions.Record(Payments, corrected);
+        await stores.PathDecisions.RecordAsync(Payments, confirmed, TestContext.Current.CancellationToken);
+        await stores.PathDecisions.RecordAsync(Claims, Decided(new PathConfirmation(Pattern("/claims/{claimId}")), "Inès", Noon), TestContext.Current.CancellationToken);
+        await stores.PathDecisions.RecordAsync(Payments, corrected, TestContext.Current.CancellationToken);
 
         var read = Start().PathDecisions.Decisions(Payments);
 

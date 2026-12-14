@@ -35,15 +35,6 @@ public sealed class SqliteReplicaTrafficCounts : IReplicaTrafficCountsRepository
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public ReplicaTrafficCounts? Find(TeamSpaceId teamSpaceId, ReplicaId replica)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(replica);
-        using var connection = database.Open();
-        var document = connection.QuerySingleOrDefault<string>(FindQuery, new { team = teamSpaceId.Value, replica = replica.Value });
-        return document is null ? null : Recalled(teamSpaceId, document);
-    }
-
     public async ValueTask<ReplicaTrafficCounts?> FindAsync(TeamSpaceId teamSpaceId, ReplicaId replica, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -87,17 +78,6 @@ public sealed class SqliteReplicaTrafficCounts : IReplicaTrafficCountsRepository
         return teams.Select(team => new TeamSpaceId(team)).ToHashSet();
     }
 
-    public void Save(ReplicaTrafficCounts counts)
-    {
-        ArgumentNullException.ThrowIfNull(counts);
-        var (teamSpaceId, stored) = StoredReplicaCounts.Of(counts);
-        var written = Written(stored);
-        using var connection = database.Open();
-        using var transaction = connection.BeginTransaction();
-        SqliteStateDatabase.Write(transaction, SaveQuery, ("@team", teamSpaceId.Value), ("@replica", stored.Replica), ("@document", written));
-        transaction.Commit();
-    }
-
     public async ValueTask SaveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(counts);
@@ -107,14 +87,6 @@ public sealed class SqliteReplicaTrafficCounts : IReplicaTrafficCountsRepository
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
         await SqliteStateDatabase.WriteAsync(transaction, SaveQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@replica", stored.Replica), ("@document", written));
         await transaction.CommitAsync(cancellationToken);
-    }
-
-    public void Remove(ReplicaTrafficCounts counts)
-    {
-        ArgumentNullException.ThrowIfNull(counts);
-        var (teamSpaceId, stored) = StoredReplicaCounts.Of(counts);
-        using var connection = database.Open();
-        connection.Execute(RemoveQuery, new { team = teamSpaceId.Value, replica = stored.Replica });
     }
 
     public async ValueTask RemoveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken)

@@ -31,19 +31,19 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
         ValueTask.FromResult<ContractDocument?>(ContractOf(api));
 
     public ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<PullRequestContract>>(ContractsOf(repository, pullRequest));
+        ValueTask.FromResult<IReadOnlyList<PullRequestContract>>([]);
 
     public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
         ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
     public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<OpenPullRequest>>(OpenOn(repository));
+        ValueTask.FromResult<IReadOnlyList<OpenPullRequest>>([]);
 
     public ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken) =>
-        ValueTask.FromResult<PullRequestOutcome?>(OutcomeOf(repository, number));
+        ValueTask.FromResult<PullRequestOutcome?>(null);
 
     public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(microcksStopped ? throw new MicrocksUnavailableException() : [.. imported]);
 
     private readonly List<ImportedApi> imported = [];
     private readonly Dictionary<ApiIdentity, DateTimeOffset> others = [];
@@ -75,7 +75,6 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     public IReadOnlyList<ImportedApi> ImportedApis() =>
         microcksStopped ? throw new MicrocksUnavailableException() : [.. imported.Where(api => api.Protocol == ImportedApiProtocol.Rest)];
 
-    public IReadOnlyList<ImportedApi> ServedApis() => microcksStopped ? throw new MicrocksUnavailableException() : [.. imported];
 
     public ContractDocument? ContractOf(ApiIdentity api) => microcksStopped ? throw new MicrocksUnavailableException() : contracts.GetValueOrDefault(api);
 
@@ -86,11 +85,8 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
 
     public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => rules.GetValueOrDefault(teamSpaceId);
 
-    public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) => [];
 
-    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) => [];
 
-    public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => null;
 
     public Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken)
     {

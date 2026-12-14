@@ -107,12 +107,6 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         executable is null ? [] : [new EnabledEngine(Provider, model, spaces, new EngineConnection(executable, Token))];
 
     /// <summary>
-    /// The answer of the executable to this question, waited for here: the synchronous port stays until the contract leaf
-    /// and takes the shutdown as its token, so that it is stopped by <see cref="Dispose"/> only.
-    /// </summary>
-    public AiAnswer? Fill(AiQuestion question) => FillAsync(question, shutdown.Token).AsTask().GetAwaiter().GetResult();
-
-    /// <summary>
     /// The answer of the executable to this question, none for another provider, beyond the concurrent runs (without waiting)
     /// and for every failure; a run the caller cancels is cancelled, a run the shutdown stops answers none.
     /// </summary>

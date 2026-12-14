@@ -9,9 +9,7 @@ namespace Foundry.Application.Design;
 /// </summary>
 public interface IMicrocksServicesGateway
 {
-    MicrocksService? ServiceOf(ApiIdentity api);
-
-    /// <summary>The async twin of <see cref="ServiceOf"/>: the same service, read without blocking.</summary>
+    /// <summary>The same service, read without blocking.</summary>
     ValueTask<MicrocksService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken);
 }
 

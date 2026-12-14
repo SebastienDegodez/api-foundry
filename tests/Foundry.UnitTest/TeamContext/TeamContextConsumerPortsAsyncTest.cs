@@ -33,11 +33,10 @@ public sealed class TeamContextConsumerPortsAsyncTest : IDisposable
         var choices = new TeamAiChoices(settings);
 
         var read = await generation.OfAsync(Payments, Token);
-        Assert.Equal(generation.Of(Payments) with { Disabled = read.Disabled }, read);
-        Assert.Equal(generation.Of(Payments).Disabled.Names, read.Disabled.Names);
-        Assert.Equal(generation.IfSeeded(Payments)!.Seed, (await generation.IfSeededAsync(Payments, Token))!.Seed);
-        Assert.Equal(disabled.Of(Payments).Names, (await disabled.OfAsync(Payments, Token)).Names);
-        Assert.Equal(choices.Of(Payments), await choices.OfAsync(Payments, Token));
+        Assert.Equal([new AlgorithmName("pairwise")], read.Disabled.Names);
+        Assert.Equal(read.Seed, (await generation.IfSeededAsync(Payments, Token))!.Seed);
+        Assert.Equal([new AlgorithmName("pairwise")], (await disabled.OfAsync(Payments, Token)).Names);
+        Assert.Equal(new AiProvider("openai"), (await choices.OfAsync(Payments, Token)).Provider);
     }
 
     [Fact]

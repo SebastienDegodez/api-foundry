@@ -11,9 +11,7 @@ namespace Foundry.Application.Design;
 /// </summary>
 public interface IExampleGapFilling
 {
-    ExampleDesign Design(TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration);
-
-    /// <summary>The async twin of <see cref="Design"/>: the same design, its AI calls awaited, cancelled by the caller's token.</summary>
+    /// <summary>The same design, its AI calls awaited, cancelled by the caller's token.</summary>
     ValueTask<ExampleDesign> DesignAsync(
         TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration, CancellationToken cancellationToken);
 }

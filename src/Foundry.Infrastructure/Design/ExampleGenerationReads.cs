@@ -17,8 +17,6 @@ public sealed class ExampleGenerationReads(
     IDrawSource draws,
     AlgorithmCatalog catalog) : IExampleGenerationReads
 {
-    public GenerationSettings Settings(TeamSpaceId teamSpaceId) => settings.Of(teamSpaceId);
-
     public ValueTask<GenerationSettings> SettingsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         settings.OfAsync(teamSpaceId, cancellationToken);
 

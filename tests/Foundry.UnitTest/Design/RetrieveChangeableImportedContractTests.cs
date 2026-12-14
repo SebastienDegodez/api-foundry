@@ -45,12 +45,11 @@ public sealed class RetrieveChangeableImportedContractTests
             ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
         public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
         public List<ApiIdentity> Read { get; } = [];
 
         /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
-        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 
         public IReadOnlyList<ImportedApi> ImportedApis() => [new ImportedApi(Shop, [ShopRepository], [])];
 

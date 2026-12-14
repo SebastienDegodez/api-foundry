@@ -21,28 +21,7 @@ public sealed class ConsolidateTrafficContractUseCase(
 {
     private static readonly ValueList<string> Algorithms = new(new[] { SchemaInferenceV1.Reference.Text(), PathNamingV2.Reference.Text() });
 
-    public ConsolidatedContractViewModel Consolidate(ConsolidateTrafficContractQuery query)
-    {
-        var teamSpaceId = query.TeamSpaceId;
-        var flow = new FlowName(query.Flow.Trim());
-        var exchanges = sources.Exchanges(teamSpaceId)
-            .Where(exchange => exchange.Service is { } service && new FlowName(service).Key == flow.Key)
-            .ToList();
-        if (exchanges.Count == 0)
-        {
-            throw new TrafficFlowNotFoundException(query.Flow);
-        }
-
-        if (TrafficFlows.BindingOf(sources, teamSpaceId, flow) is { } api)
-        {
-            throw new TrafficFlowBoundException(query.Flow, api);
-        }
-
-        var consolidated = Consolidated(exchanges, PathPatternCatalogs.Decided(patterns, sources.Decisions, teamSpaceId));
-        return View(flow, consolidated, writer.Write(consolidated.Document));
-    }
-
-    /// <summary>The async twin of <see cref="Consolidate"/>: the same reads, in the same order, awaited.</summary>
+    /// <summary>Consolidates the flow: the exchanges, the binding and the decided patterns read in turn, the document written.</summary>
     public async ValueTask<ConsolidatedContractViewModel> ConsolidateAsync(ConsolidateTrafficContractQuery query, CancellationToken cancellationToken)
     {
         var teamSpaceId = query.TeamSpaceId;

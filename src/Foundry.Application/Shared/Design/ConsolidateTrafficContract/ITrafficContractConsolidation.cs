@@ -9,8 +9,6 @@ namespace Foundry.Application.Shared.Design;
 /// </summary>
 public interface ITrafficContractConsolidation
 {
-    ConsolidatedContractViewModel Consolidate(ConsolidateTrafficContractQuery query);
-
-    /// <summary>The async twin of <see cref="Consolidate"/>: the same document, the same refusals.</summary>
+    /// <summary>The same document, the same refusals.</summary>
     ValueTask<ConsolidatedContractViewModel> ConsolidateAsync(ConsolidateTrafficContractQuery query, CancellationToken cancellationToken);
 }

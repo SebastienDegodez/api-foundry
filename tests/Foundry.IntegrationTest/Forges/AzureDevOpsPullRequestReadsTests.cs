@@ -36,9 +36,9 @@ public sealed class AzureDevOpsPullRequestReadsTests(SharedInfrastructure infras
     }
 
     [Fact]
-    public void Lists_the_active_pull_requests_of_an_Azure_DevOps_repository_through_the_forge_routes()
+    public async Task Lists_the_active_pull_requests_of_an_Azure_DevOps_repository_through_the_forge_routes()
     {
-        var open = Composed().OpenOn(PaymentsContracts);
+        var open = await Composed().OpenOnAsync(PaymentsContracts, TestContext.Current.CancellationToken);
 
         Assert.Equal([Proposal, new OpenPullRequest(43, new Uri(PullRequests + "43"), "b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1")], open);
     }
@@ -46,7 +46,7 @@ public sealed class AzureDevOpsPullRequestReadsTests(SharedInfrastructure infras
     [Fact]
     public async Task Reads_the_contract_files_a_pull_request_changes_at_its_head_commit()
     {
-        var contracts = Reads().ContractsOf(PaymentsContracts, Proposal);
+        var contracts = await Reads().ContractsOfAsync(PaymentsContracts, Proposal, TestContext.Current.CancellationToken);
 
         Assert.Equal([new PullRequestContract("acme-payments.yaml",
             await File.ReadAllTextAsync(SharedInfrastructure.Simulation("reference/api-changes/acme-payments-3.0.0.yaml"), TestContext.Current.CancellationToken))],
@@ -57,19 +57,19 @@ public sealed class AzureDevOpsPullRequestReadsTests(SharedInfrastructure infras
     [InlineData(42, PullRequestState.Open, null)]
     [InlineData(40, PullRequestState.Merged, "2026-12-10T14:05:00Z")]
     [InlineData(41, PullRequestState.Closed, null)]
-    public void Tells_what_became_of_a_pull_request(int number, PullRequestState state, string? mergedAt) =>
+    public async Task Tells_what_became_of_a_pull_request(int number, PullRequestState state, string? mergedAt) =>
         Assert.Equal(new PullRequestOutcome(state, mergedAt is null ? null : DateTimeOffset.Parse(mergedAt, System.Globalization.CultureInfo.InvariantCulture)),
-            Reads().OutcomeOf(PaymentsContracts, number));
+            await Reads().OutcomeOfAsync(PaymentsContracts, number, TestContext.Current.CancellationToken));
 
     [Theory]
     [InlineData(44)]
     [InlineData(45)]
-    public void A_status_not_foreseen_or_a_merge_without_its_date_gives_no_outcome(int number) =>
-        Assert.Null(Reads().OutcomeOf(PaymentsContracts, number));
+    public async Task A_status_not_foreseen_or_a_merge_without_its_date_gives_no_outcome(int number) =>
+        Assert.Null(await Reads().OutcomeOfAsync(PaymentsContracts, number, TestContext.Current.CancellationToken));
 
     [Fact]
-    public void A_pull_request_Azure_DevOps_does_not_know_has_no_outcome() =>
-        Assert.Null(Reads().OutcomeOf(PaymentsContracts, 99));
+    public async Task A_pull_request_Azure_DevOps_does_not_know_has_no_outcome() =>
+        Assert.Null(await Reads().OutcomeOfAsync(PaymentsContracts, 99, TestContext.Current.CancellationToken));
 
     [Fact]
     public async Task Reads_no_repository_of_another_forge()
@@ -77,19 +77,19 @@ public sealed class AzureDevOpsPullRequestReadsTests(SharedInfrastructure infras
         var onGitHub = new RepositoryName(Forge.GitHub, "acme/payments-contracts");
         var before = await Simulation.SettledCallsAsync(infrastructure);
 
-        Assert.Empty(Reads().OpenOn(onGitHub));
-        Assert.Empty(Reads().ContractsOf(onGitHub, Proposal));
-        Assert.Null(Reads().OutcomeOf(onGitHub, 42));
+        Assert.Empty(await Reads().OpenOnAsync(onGitHub, TestContext.Current.CancellationToken));
+        Assert.Empty(await Reads().ContractsOfAsync(onGitHub, Proposal, TestContext.Current.CancellationToken));
+        Assert.Null(await Reads().OutcomeOfAsync(onGitHub, 42, TestContext.Current.CancellationToken));
 
         Assert.Equal(before, await Simulation.SettledCallsAsync(infrastructure));
     }
 
     [Fact]
-    public void A_read_the_simulation_does_not_expect_or_no_token_is_unavailable()
+    public async Task A_read_the_simulation_does_not_expect_or_no_token_is_unavailable()
     {
-        Assert.Equal(Forge.AzureDevOps, Assert.Throws<RepositoryUnavailableException>(
-            () => Reads().OpenOn(new RepositoryName(Forge.AzureDevOps, "contoso/Payments/order-api"))).Forge);
-        Assert.Equal(Forge.AzureDevOps, Assert.Throws<RepositoryUnavailableException>(() => AzureDevOpsAccess.None().PullRequestReads.OpenOn(PaymentsContracts)).Forge);
+        Assert.Equal(Forge.AzureDevOps, (await Assert.ThrowsAsync<RepositoryUnavailableException>(
+            async () => await Reads().OpenOnAsync(new RepositoryName(Forge.AzureDevOps, "contoso/Payments/order-api"), TestContext.Current.CancellationToken))).Forge);
+        Assert.Equal(Forge.AzureDevOps, (await Assert.ThrowsAsync<RepositoryUnavailableException>(async () => await AzureDevOpsAccess.None().PullRequestReads.OpenOnAsync(PaymentsContracts, TestContext.Current.CancellationToken))).Forge);
     }
 
     private IRepositoryPullRequestsGateway Reads() =>

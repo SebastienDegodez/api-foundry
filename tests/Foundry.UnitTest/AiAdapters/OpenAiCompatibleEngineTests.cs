@@ -97,31 +97,31 @@ public sealed class OpenAiCompatibleEngineTests : IDisposable
     }
 
     [Fact]
-    public void AnswersOnlyForItsProvider()
+    public async Task AnswersOnlyForItsProvider()
     {
         using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, Payments, Timeout, 1);
 
-        Assert.Null(engine.Fill(new AiQuestion(new AiProvider("copilot-cli"), Price.Fields)));
+        Assert.Null(await engine.FillAsync(new AiQuestion(new AiProvider("copilot-cli"), Price.Fields), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AnEndpointThatCannotBeReachedIsNoAnswer()
+    public async Task AnEndpointThatCannotBeReachedIsNoAnswer()
     {
         var warnings = new List<string>();
         using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, Payments, Timeout, 1, warnings.Add);
 
-        Assert.Null(engine.Fill(Price));
+        Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
         Assert.Contains("could not be reached", Assert.Single(warnings), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void AKeyRemovedSinceTheStartIsNoAnswer()
+    public async Task AKeyRemovedSinceTheStartIsNoAnswer()
     {
         var key = Key("sk-test");
         using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", key, Payments, Timeout, 1, Quiet);
         File.Delete(key);
 
-        Assert.Null(engine.Fill(Price));
+        Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -188,12 +188,12 @@ public sealed class OpenAiCompatibleEngineTests : IDisposable
     }
 
     [Fact]
-    public void AShutdownBetweenItsCheckAndTheSlotAnswersNothingSynchronously()
+    public async Task AShutdownBetweenItsCheckAndTheSlotAnswersNothingSynchronously()
     {
         OpenAiCompatibleEngine? engine = null;
         engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, Payments, Timeout, 1, Quiet, null) { AfterShutdownCheck = () => engine!.Dispose() };
 
-        Assert.Null(engine.Fill(Price));
+        Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
     }
 
     private static void Quiet(string warning)

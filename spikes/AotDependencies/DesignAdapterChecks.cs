@@ -11,12 +11,12 @@ namespace AotDependencies;
 /// <summary>The production design adapters, natively: read a 3.0 contract, draw, write the APIExamples file, refuse a hostile contract.</summary>
 internal static class DesignAdapterChecks
 {
-    public static Task Run(string root)
+    public static async Task<Task> Run(string root)
     {
         var pastry = new ContractDocument("api-pastry-2.0.yaml", Repository.Read(root, "tests/Resources/reference/delivery-checks/api-pastry-2.0.yaml"));
         var contract = new OpenApiContractReader().Read(pastry);
         var resolution = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete, ValueLanguage.French, new DigestDrawSource());
-        var written = new YamlApiExamplesWriter().Write(contract.Api, ExampleDesigner.Standard().Design(contract, resolution).Examples);
+        var written = await new YamlApiExamplesWriter().WriteAsync(contract.Api, ExampleDesigner.Standard().Design(contract, resolution).Examples, SpikeToken.Token);
         Assert.That(written.Contains("GET /pastry/{name}:", StringComparison.Ordinal) && written.Contains("status: \"200\"", StringComparison.Ordinal), "examples file not written: " + written);
 
         var hostile = new ContractDocument("F.yaml", Repository.Read(root, "tests/Resources/openapi/hostile/F.yaml").Replace("${server}", "http://127.0.0.1:1", StringComparison.Ordinal));

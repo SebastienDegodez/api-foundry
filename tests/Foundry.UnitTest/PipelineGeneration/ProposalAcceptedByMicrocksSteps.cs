@@ -358,7 +358,7 @@ public sealed class ProposalAcceptedByMicrocksSteps
     private sealed class Writer(string? instead) : IApiExamplesWriterGateway
     {
 
-        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
-        public string Write(ApiIdentity api, ExampleSet examples) => instead ?? new YamlApiExamplesWriter().Write(api, examples);
+        public async ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) =>
+            instead ?? await new YamlApiExamplesWriter().WriteAsync(api, examples, cancellationToken);
     }
 }

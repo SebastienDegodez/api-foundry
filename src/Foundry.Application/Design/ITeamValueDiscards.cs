@@ -11,8 +11,5 @@ namespace Foundry.Application.Design;
 /// </summary>
 public interface ITeamValueDiscards
 {
-    IReadOnlyList<DiscardedValue> Discarded(TeamSpaceId teamSpaceId);
-
-    /// <summary>Async twin of <see cref="Discarded"/>.</summary>
     ValueTask<IReadOnlyList<DiscardedValue>> DiscardedAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

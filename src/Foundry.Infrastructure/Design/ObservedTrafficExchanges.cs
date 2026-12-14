@@ -12,13 +12,6 @@ public sealed class ObservedTrafficExchanges(IObservedTraffic traffic) : IObserv
 {
     public IReadOnlyList<ObservedExchange> List(TeamSpaceId teamSpaceId) => traffic.List(teamSpaceId);
 
-    public IReadOnlyList<ReceivedExchange> ReceivedAfter(TeamSpaceId teamSpaceId, DateTimeOffset? lastCounted) =>
-        traffic.ReceivedAfter(teamSpaceId, lastCounted);
-
-    public DateTimeOffset OldestKept(TeamSpaceId teamSpaceId) => traffic.OldestKept(teamSpaceId);
-
-    public IReadOnlySet<TeamSpaceId> TeamSpaces() => traffic.TeamSpaces();
-
     public ValueTask<IReadOnlyList<ObservedExchange>> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         traffic.ListAsync(teamSpaceId, cancellationToken);
 

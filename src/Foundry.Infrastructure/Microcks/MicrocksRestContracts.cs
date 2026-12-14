@@ -13,7 +13,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// Anti-Corruption Layer that turns Microcks services into <see cref="ImportedApi"/> values and their OpenAPI resource into
 /// a <see cref="ContractDocument"/>. Only REST services are offered: Foundry reads OpenAPI 3.x contracts only (E1.11);
 /// the catalogue alone also reads the Events (<c>EVENT</c>) and GraphQL (<c>GRAPHQL</c>) services, with their protocol
-/// (FR-101, <see cref="ServedApis"/>), never the gRPC nor SOAP ones. The
+/// (FR-101, <see cref="ServedApisAsync"/>), never the gRPC nor SOAP ones. The
 /// repository of an API is the one the importer job of its main artifact reads (<c>GET /api/jobs</c>: its
 /// <c>repositoryUrl</c> and <c>serviceRefs</c>; a job of a secondary artifact, such as an APIExamples file, never decides
 /// it); a main-artifact importer whose last import failed (<c>lastImportError</c>) no longer names its APIs, so its
@@ -63,13 +63,8 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
 
     public IReadOnlyList<ImportedApi> ImportedApis() => ImportedApisOf(RestServices(), MainJobs());
 
-    /// <summary>The REST, Events and GraphQL services, each with its protocol: the catalogue's reading (FR-101), never gRPC nor SOAP.</summary>
-    public IReadOnlyList<ImportedApi> ServedApis() => ImportedApisOf(ProtocolledServices(Services()), MainJobs());
-
     public ContractDocument? ContractOf(ApiIdentity api) =>
         ServiceOfApi(RestServices(), api) is { } service ? Contract(service, api) : null;
-
-    public MicrocksService? ServiceOf(ApiIdentity api) => ServiceIn(RestServices(), api);
 
     public async ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
         ImportedApisOf(await RestServicesAsync(cancellationToken).ConfigureAwait(false), await MainJobsAsync(cancellationToken).ConfigureAwait(false));

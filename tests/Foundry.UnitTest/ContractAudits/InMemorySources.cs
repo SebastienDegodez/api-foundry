@@ -40,7 +40,7 @@ internal class InMemorySources :
         ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
     public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
     public static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-12-03T14:02:00Z", System.Globalization.CultureInfo.InvariantCulture);
 
@@ -139,7 +139,6 @@ internal class InMemorySources :
     }
 
     /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
-    public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 
     public IReadOnlyList<ImportedApi> ImportedApis()
     {

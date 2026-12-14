@@ -36,13 +36,6 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public ReplicaTrafficCounts? Find(TeamSpaceId teamSpaceId, ReplicaId replica)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(replica);
-        return Read(teamSpaceId, FileOf(teamSpaceId, replica.Value));
-    }
-
     public async ValueTask<ReplicaTrafficCounts?> FindAsync(TeamSpaceId teamSpaceId, ReplicaId replica, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -92,25 +85,6 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
                 .ToHashSet()
             : new HashSet<TeamSpaceId>();
 
-    public void Save(ReplicaTrafficCounts counts)
-    {
-        ArgumentNullException.ThrowIfNull(counts);
-        var (teamSpaceId, stored) = StoredReplicaCounts.Of(counts);
-        var file = FileOf(teamSpaceId, stored.Replica);
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        var gate = StoreFiles.InProcess(file);
-        gate.Wait();
-        try
-        {
-            StoreFiles.RefuseLinks(file);
-            StoreFiles.Replace(file, Document(stored));
-        }
-        finally
-        {
-            gate.Release();
-        }
-    }
-
     public async ValueTask SaveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(counts);
@@ -123,25 +97,6 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
         {
             StoreFiles.RefuseLinks(file);
             await StoreFiles.ReplaceAsync(file, Document(stored), cancellationToken);
-        }
-        finally
-        {
-            gate.Release();
-        }
-    }
-
-    public void Remove(ReplicaTrafficCounts counts)
-    {
-        ArgumentNullException.ThrowIfNull(counts);
-        var (teamSpaceId, stored) = StoredReplicaCounts.Of(counts);
-        var file = FileOf(teamSpaceId, stored.Replica);
-        var gate = StoreFiles.InProcess(file);
-        gate.Wait();
-        try
-        {
-            StoreFiles.RefuseLinks(file);
-            File.Delete(file);
-            kept.TryRemove(file, out _);
         }
         finally
         {

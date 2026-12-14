@@ -125,17 +125,6 @@ public sealed class OtlpPassDuringStopTest
     {
         public IReadOnlyList<ObservedExchange> List(TeamSpaceId teamSpaceId) => inner.List(teamSpaceId);
 
-        public IReadOnlyList<ReceivedExchange> ReceivedAfter(TeamSpaceId teamSpaceId, DateTimeOffset? lastCounted) =>
-            inner.ReceivedAfter(teamSpaceId, lastCounted);
-
-        public DateTimeOffset OldestKept(TeamSpaceId teamSpaceId) => inner.OldestKept(teamSpaceId);
-
-        public IReadOnlySet<TeamSpaceId> TeamSpaces()
-        {
-            trail.Steps.Enqueue("counted");
-            return inner.TeamSpaces();
-        }
-
         public ValueTask<IReadOnlyList<ObservedExchange>> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             inner.ListAsync(teamSpaceId, cancellationToken);
 

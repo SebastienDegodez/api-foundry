@@ -151,7 +151,7 @@ public sealed class ApiOperationsProjectionTest
             ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
         public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>([]);
 
         private readonly Dictionary<string, string> answers = [];
 
@@ -159,7 +159,6 @@ public sealed class ApiOperationsProjectionTest
 
         public IReadOnlyList<ImportedApi> ImportedApis() => [];
 
-        public IReadOnlyList<ImportedApi> ServedApis() => [];
 
         public ContractDocument? ContractOf(ApiIdentity api) => answers[api.Name.Value] switch
         {

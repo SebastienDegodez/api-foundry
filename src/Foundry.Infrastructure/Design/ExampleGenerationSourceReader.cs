@@ -15,8 +15,6 @@ namespace Foundry.Infrastructure.Design;
 internal sealed class ExampleGenerationSourceReader(IExampleGenerationReads reads, IExampleOwnershipReads ownership, IScenarioLinkSources scenarios)
     : IScenarioExampleSources
 {
-    public GenerationSettings Settings(TeamSpaceId teamSpaceId) => reads.Settings(teamSpaceId);
-
     public ValueTask<GenerationSettings> SettingsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         reads.SettingsAsync(teamSpaceId, cancellationToken);
 

@@ -71,7 +71,7 @@ public sealed class CatalogueSourcesAsyncTwinsTest
 
         Assert.Equal(owned.Imported().Select(api => api.Api), (await owned.ImportedAsync(token)).Select(api => api.Api));
         Assert.Equal([Shop], (await owned.ServedAsync(token)).Select(api => api.Api));
-        Assert.Equal(owned.OfImported(Shop), await owned.OfImportedAsync(Shop, token));
+        Assert.Equal(await owned.OfImportedAsync(Shop, TestContext.Current.CancellationToken), await owned.OfImportedAsync(Shop, token));
         Assert.Equal(owned.OfRepository(ShopRepository), await owned.OfRepositoryAsync(ShopRepository, token));
     }
 
@@ -90,19 +90,16 @@ public sealed class CatalogueSourcesAsyncTwinsTest
     private sealed class NoPullRequests : IRepositoryPullRequestsGateway
     {
         public ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<PullRequestContract>>(ContractsOf(repository, pullRequest));
+            ValueTask.FromResult<IReadOnlyList<PullRequestContract>>([]);
 
         public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<OpenPullRequest>>(OpenOn(repository));
+            ValueTask.FromResult<IReadOnlyList<OpenPullRequest>>([]);
 
         public ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<PullRequestOutcome?>(OutcomeOf(repository, number));
+            ValueTask.FromResult<PullRequestOutcome?>(null);
 
-        public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) => [];
 
-        public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) => [];
 
-        public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => null;
     }
 
     private sealed class NoVersions : IContractVersions
@@ -129,11 +126,10 @@ public sealed class CatalogueSourcesAsyncTwinsTest
             ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
         public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
         public IReadOnlyList<ImportedApi> ImportedApis() => [new ImportedApi(Shop, [ShopRepository], [])];
 
-        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 
         public ContractDocument? ContractOf(ApiIdentity api) => null;
     }

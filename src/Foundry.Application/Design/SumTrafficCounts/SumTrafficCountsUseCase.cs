@@ -20,7 +20,7 @@ public sealed class SumTrafficCountsUseCase(
     public async Task HandleAsync(SumTrafficCountsCommand command, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        foreach (var teamSpaceId in counts.TeamSpaces())
+        foreach (var teamSpaceId in await counts.TeamSpacesAsync(cancellationToken))
         {
             await SumAsync(teamSpaceId, now, cancellationToken);
         }
@@ -30,21 +30,21 @@ public sealed class SumTrafficCountsUseCase(
     {
         var retention = (await settings.SettingsOfAsync(teamSpaceId, cancellationToken)).Retention;
         var oldestKept = retention.OldestKept(now);
-        var replicas = counts.AllIn(teamSpaceId);
+        var replicas = await counts.AllInAsync(teamSpaceId, cancellationToken);
         foreach (var expired in replicas.Where(replica => replica.ExpiredAt(oldestKept)))
         {
-            counts.Remove(expired);
+            await counts.RemoveAsync(expired, cancellationToken);
         }
 
         var sum = replicas
             .Where(replica => !replica.ExpiredAt(oldestKept))
             .Aggregate(TrafficSum.None(), (total, replica) => replica.AddTo(total, oldestKept));
         var next = SummedTrafficCounts.Of(now, retention, sum);
-        if (summed.Read(teamSpaceId) is { } previous && previous.Same(next))
+        if (await summed.ReadAsync(teamSpaceId, cancellationToken) is { } previous && previous.Same(next))
         {
             return;
         }
 
-        summed.Write(teamSpaceId, next);
+        await summed.WriteAsync(teamSpaceId, next, cancellationToken);
     }
 }
