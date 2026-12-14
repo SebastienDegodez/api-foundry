@@ -9,4 +9,7 @@ namespace Foundry.Application.Shared.TeamContext;
 public interface ITeamMappingsGateway
 {
     GherkinMappings Gherkin(TeamSpaceId teamSpaceId);
+
+    /// <summary>The async twin of <see cref="Gherkin"/>: the same mappings, read without blocking.</summary>
+    ValueTask<GherkinMappings> GherkinAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

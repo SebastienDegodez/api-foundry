@@ -22,7 +22,7 @@ namespace AotDependencies;
 /// </summary>
 internal static class StateStorageChecks
 {
-    public static Task Run(string root)
+    public static async Task Run(string root)
     {
         var folder = Directory.CreateTempSubdirectory("foundry-sqlite-state-").FullName;
         try
@@ -61,29 +61,30 @@ internal static class StateStorageChecks
             Assert.That(proposals.TeamSpaces().SequenceEqual([team]) && proposals.AllIn(team).Count == 1, "the SQLite store did not list the proposal");
             proposals.ForgetSubmittedBefore(team, DateTimeOffset.MaxValue);
             Assert.That(proposals.AllIn(team).Count == 0, "the SQLite store did not forget the proposal");
-            CatalogueAndCounts(database, team);
+            await CatalogueAndCountsAsync(database, team);
         }
         finally
         {
             SqliteConnection.ClearAllPools();
             Directory.Delete(folder, recursive: true);
         }
-
-        return Task.CompletedTask;
     }
 
     /// <summary>The catalogue, the operations of an API, the counts of a replica, their sum and a divergence decision, written and read back.</summary>
-    private static void CatalogueAndCounts(SqliteStateDatabase database, TeamSpaceId team)
+    private static async Task CatalogueAndCountsAsync(SqliteStateDatabase database, TeamSpaceId team)
     {
         var api = ApiIdentity.Of("acme-payments", "2.3.0");
         var catalogue = new SqliteCatalogueStore(database);
-        catalogue.Write(InternalCatalogue.Of([new CatalogueEntry(new ServedApi(api, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([team]), new ImportDate(null)))],
-            DateTimeOffset.UnixEpoch));
-        Assert.That(catalogue.Read()?.Entries.Count() == 1 && new SqliteCatalogueStore(database).Read()?.Entries.Count() == 1, "the SQLite store did not give the catalogue back");
+        await catalogue.WriteAsync(InternalCatalogue.Of([new CatalogueEntry(new ServedApi(api, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([team]), new ImportDate(null)))],
+            DateTimeOffset.UnixEpoch), CancellationToken.None);
+        Assert.That(await catalogue.ReadAsync(CancellationToken.None) is { } read && read.Entries.Count() == 1
+            && await new SqliteCatalogueStore(database).ReadAsync(CancellationToken.None) is { } again && again.Entries.Count() == 1,
+            "the SQLite store did not give the catalogue back");
         var operations = new SqliteApiOperationsStore(database);
-        operations.Write(api, new CatalogueOperationDescription([new CatalogueOperation("POST /refunds", "refunds.create", null, [])]),
-            new OperationsTraffic(DateTimeOffset.UnixEpoch, [new OperationTraffic("POST /refunds", 3, [])]));
-        Assert.That(operations.Read(api)?.Operations.Count == 1 && operations.TrafficOf(api)?.Operations.Count == 1,
+        await operations.WriteAsync(api, new CatalogueOperationDescription([new CatalogueOperation("POST /refunds", "refunds.create", null, [])]),
+            new OperationsTraffic(DateTimeOffset.UnixEpoch, [new OperationTraffic("POST /refunds", 3, [])]), CancellationToken.None);
+        Assert.That((await operations.ReadAsync(api, CancellationToken.None))?.Operations.Count == 1
+            && (await operations.TrafficOfAsync(api, CancellationToken.None))?.Operations.Count == 1,
             "the SQLite store did not give the operations and their traffic back");
         var hour = new DateTimeOffset(2027, 1, 6, 9, 0, 0, TimeSpan.Zero);
         var refunds = new OperationKey("POST /refunds");

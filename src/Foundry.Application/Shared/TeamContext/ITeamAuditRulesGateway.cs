@@ -7,4 +7,7 @@ namespace Foundry.Application.Shared.TeamContext;
 public interface ITeamAuditRulesGateway
 {
     AuditRuleChoices? Read(TeamSpaceId teamSpaceId);
+
+    /// <summary>The async twin of <see cref="Read"/>: the same rules, read without blocking.</summary>
+    ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

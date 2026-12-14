@@ -39,6 +39,16 @@ public sealed class FileSetupJournalTest : IDisposable
     }
 
     [Fact]
+    public async Task Each_first_launch_appends_its_line_to_the_journal_asynchronously()
+    {
+        await Journal().RecordAsync(Payments, new SetupAuthor("nadia"), Setup(null), TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            ["""{"setAt":"2026-12-02T12:00:00Z","author":"nadia","repository":"payments/order-api","contractFiles":"**/openapi.yaml","delivery":"zip","microcks":"skipped"}"""],
+            File.ReadAllLines(FileOf(Payments)));
+    }
+
+    [Fact]
     public void A_journal_linked_outside_the_store_is_refused_and_nothing_is_written_there()
     {
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;

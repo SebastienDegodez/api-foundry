@@ -400,7 +400,7 @@ graph TD
   YTr2["[x] {YTr2} Traffic use cases, the use cases become async (HandleAsync with a CancellationToken last), await the async port members, and their callers follow in the same commit: Api endpoints bind a CancellationToken parameter (RequestAborted), Cli commands pass the Ctrl+C token of YC1, Reqnroll bindings await; no CancellationToken.None (YT4): IngestTraces, ImportHarFile, KeepQueuedTraces, ForgetExpiredTraffic, SummarizeTrafficReception, ListObservedExchanges, RetrieveObservationWindow; Foundry.Api Traffic endpoints, TrafficCommand. test: harness + Gherkin features + Api tests. Revised during the leaf: ListObservedExchanges stays sync (its port is the sync Published IObservedTraffic), RetrieveObservationWindow does not exist (IObservedTraffic.Window), Cli TrafficCommand calls no use case (HTTP ImportHar) and waits for the Cli RunAsync leaf<br/>discovered: 28e0438<br/>error: src/Foundry.Application/Traffic: seven synchronous use cases"]
   YTr3["[ ] {YTr3} Traffic, contract: the sync port members and their sync adapter code are deleted; the build proves no caller is left. test: harness<br/>discovered: 28e0438<br/>error: after YTr2: the sync members of Traffic ports have no caller"]
   YTr2b["[ ] {YTr2b} Traffic Published, async: IObservedTraffic gains async twins (History, CompleteSince, Window, ...) and its Design consumers (TrafficObservations.cs:20,25,31, SumTrafficCountsUseCase.cs:31 SettingsOf) await them; ListObservedExchanges becomes async with GET /traffic/exchanges binding the token. test: harness + traffic Api tests<br/>discovered: 287e025f9<br/>error: src/Foundry.Application/Traffic/TrafficObservations.cs:20,25,31 and SumTrafficCountsUseCase.cs:31: synchronous IObservedTraffic members and SettingsOf"]
-  YTr2bA["[ ] {YTr2bA} Traffic, sum counts async: SumTrafficCountsUseCase.HandleAsync awaits ITeamTrafficSettingsGateway.SettingsOfAsync (its line 31); the Catalogue projection pass that runs it (CatalogueComposition.cs:47-63, sync Action steps) becomes async with the Catalogue use cases it runs (ProjectCatalogue, ProjectApiExamples, ProjectApiOperations, ReadMicrocksExamples); CountingFoundry.cs:126 and CatalogueStateStorageSteps.cs:256 await. test: harness + Catalogue and counts features<br/>discovered: ecf3f7eb2<br/>error: src/Foundry.Api/Catalogue/CatalogueComposition.cs:58: CS1061 sum.Handle absent after the async conversion of SumTrafficCountsUseCase; the sum step cannot await inside a sync Action"]
+  YTr2bA["[x] {YTr2bA} Traffic, sum counts async: SumTrafficCountsUseCase.HandleAsync awaits ITeamTrafficSettingsGateway.SettingsOfAsync (its line 31); the Catalogue projection pass that runs it (CatalogueComposition.cs:47-63, sync Action steps) becomes async with the Catalogue use cases it runs (ProjectCatalogue, ProjectApiExamples, ProjectApiOperations, ReadMicrocksExamples); CountingFoundry.cs:126 and CatalogueStateStorageSteps.cs:256 await. test: harness + Catalogue and counts features<br/>discovered: ecf3f7eb2<br/>error: src/Foundry.Api/Catalogue/CatalogueComposition.cs:58: CS1061 sum.Handle absent after the async conversion of SumTrafficCountsUseCase; the sum step cannot await inside a sync Action"]
   YTr2bB["[x] {YTr2bB} Traffic Published, async twins: IObservedTraffic gains ListAsync, ReceivedAfterAsync, OldestKeptAsync, TeamSpacesAsync, WindowAsync, implemented by TrafficObservations over the YTr1 port twins; ListObservedExchanges becomes ListAsync with GET /traffic/exchanges binding the token; the three Reqnroll steps await. test: harness + traffic Api tests<br/>discovered: ecf3f7eb2<br/>error: src/Foundry.Application/Traffic/TrafficObservations.cs: sync IObservedTraffic members only; ListObservedExchangesUseCase.cs: sync List"]
   YC2["[x] {YC2} Cli, async run: ICommandRun.RunAsync(CancellationToken) returns Task of int; TrafficCommand awaits FoundryInstance.ImportHarAsync; every command passes the token on; no command drops it. test: harness + Cli tests<br/>discovered: 287e025f9<br/>error: src/Foundry.Cli/ICommandRun.cs:12: int Run(CancellationToken), synchronous; src/Foundry.Cli/TrafficCommand.cs:20: foundry.ImportHar(...) synchronous"]
   YCg1["[ ] {YCg1} Contract governance ports and adapters, expand: each port gains an async twin returning Task or ValueTask with a CancellationToken last, its adapter implements it with the async API (no blocking); the sync member stays until the contract leaf; adapter tests call the async member; YT2 green: IContractAuditsGateway, the audit store adapters. test: harness + adapter tests<br/>discovered: 28e0438<br/>error: src/Foundry.Application/Shared/ContractAudits/IContractAuditsGateway.cs: synchronous"]
@@ -411,8 +411,8 @@ graph TD
   YCa1b["[x] {YCa1b} Catalogue remaining ports, expand: async twins of IOperationTrafficGateway.CountedUntil, ICatalogueAudits.AuditOf, the six IProposedVersionSources members and the IOwnedApis members (Imported, Served, OfImported, OfRepository), each returning Task or ValueTask with a CancellationToken last; adapters TestDesignOperationTraffic, ContractGovernanceAudits, ProposedVersionSourcesReader and OwnedApis implement them with the async API (forge and Microcks reads through the YS3 twins, files and SQLite through YS1 and YS2, pure ones ValueTask.FromResult); the sync members stay until the contract leaf; test doubles implement the twins; a test calls each new async member. test: harness + adapter tests<br/>discovered: deeae8bed<br/>error: src/Foundry.Application/Catalogue/ProjectApiOperations/IOperationTrafficGateway.cs:12: CountedUntil is synchronous, no twin; src/Foundry.Application/Catalogue/ProjectCatalogue/ICatalogueAudits.cs:14: AuditOf is synchronous; src/Foundry.Application/Catalogue/ProjectCatalogue/IProposedVersionSources.cs:18-28: six synchronous members; src/Foundry.Application/Shared/Design/IOwnedApis.cs:13-21: synchronous members, owned by no leaf"]
   YCa2a["[x] {YCa2a} Catalogue six twinned use cases, the use cases become async (HandleAsync with a CancellationToken last), await the async port twins of YCa1, and their callers follow in the same commit: Api endpoints bind a CancellationToken parameter (RequestAborted), Reqnroll bindings and tests await with TestContext.Current.CancellationToken; no CancellationToken.None (YT4): ReadApiChanges, ReadApiOperation, ReadCatalogue, ReadProposedContract, SearchCatalogue, ProjectApiExamples; Catalogue endpoints. WriteOperationContext stays synchronous when its wording port does no I/O. test: harness + Gherkin features + Api tests<br/>discovered: deeae8bed<br/>error: src/Foundry.Application/Catalogue/ReadCatalogue/ReadCatalogueUseCase.cs:30: the use case is synchronous; the six use cases with twinned ports have no async Handle"]
   YCa2b["[x] {YCa2b} Catalogue, async projection pass: ProjectCatalogueUseCase, ProjectApiOperationsUseCase, ProjectApiExamplesUseCase become async; RestApiIndicators and ProposedVersionPass await the async twins (AuditOfAsync, CountedUntilAsync, ServedAsync, the IProposedVersionSources twins); CatalogueProjectionLock gets an async variant over a SemaphoreSlim and an awaited file lock; CatalogueProjection.Project and CatalogueComposition.PassOf/StepsOf become async with the stopping token; SumTrafficCounts stays sync inside its async step. test: harness + Gherkin features + Api tests<br/>discovered: ce06b26e5<br/>error: src/Foundry.Api/Catalogue/CatalogueComposition.cs:47-63: sync Action steps"]
-  YCa3["[ ] {YCa3} Catalogue, contract: the sync port members and their sync adapter code are deleted; the build proves no caller is left. test: harness<br/>discovered: 28e0438<br/>error: after YCa2: the sync members of Catalogue ports have no caller"]
-  YTc1["[ ] {YTc1} Team context ports and adapters, expand: each port gains an async twin returning Task or ValueTask with a CancellationToken last, its adapter implements it with the async API (no blocking); the sync member stays until the contract leaf; adapter tests call the async member; YT2 green: the 13 gateways of Shared/TeamContext (ITeamFolderGateway, ITeamFolderFilesGateway, IMemoryJournalGateway, ITeamSetupsGateway, ...) and ISetupJournalGateway; DeclarationFiles awaits its reading with Task.WhenAny and the token instead of GetAwaiter().GetResult() (YT1 gap removed). test: harness + adapter tests<br/>discovered: 28e0438<br/>error: src/Foundry.Infrastructure/TeamContext/DeclarationFiles.cs:41-42: GetAwaiter().GetResult() on a file reading"]
+  YCa3["[x] {YCa3} Catalogue, contract: the sync port members and their sync adapter code are deleted; the build proves no caller is left. test: harness<br/>discovered: 28e0438<br/>error: after YCa2: the sync members of Catalogue ports have no caller"]
+  YTc1["[x] {YTc1} Team context ports and adapters, expand: each port gains an async twin returning Task or ValueTask with a CancellationToken last, its adapter implements it with the async API (no blocking); the sync member stays until the contract leaf; adapter tests call the async member; YT2 green: the 13 gateways of Shared/TeamContext (ITeamFolderGateway, ITeamFolderFilesGateway, IMemoryJournalGateway, ITeamSetupsGateway, ...) and ISetupJournalGateway; DeclarationFiles awaits its reading with Task.WhenAny and the token instead of GetAwaiter().GetResult() (YT1 gap removed). test: harness + adapter tests<br/>discovered: 28e0438<br/>error: src/Foundry.Infrastructure/TeamContext/DeclarationFiles.cs:41-42: GetAwaiter().GetResult() on a file reading"]
   YTc2["[ ] {YTc2} Team context use cases, the use cases become async (HandleAsync with a CancellationToken last), await the async port members, and their callers follow in the same commit: Api endpoints bind a CancellationToken parameter (RequestAborted), Cli commands pass the Ctrl+C token of YC1, Reqnroll bindings await; no CancellationToken.None (YT4): the use cases of TeamSpace, FirstLaunch and Shared/TeamContext (about 30); TeamSpace endpoints. test: harness + Gherkin features + Api tests<br/>discovered: 28e0438<br/>error: src/Foundry.Application/Shared/TeamContext: about 20 synchronous use cases"]
   YTc3["[ ] {YTc3} Team context, contract: the sync port members and their sync adapter code are deleted; the build proves no caller is left. test: harness<br/>discovered: 28e0438<br/>error: after YTc2: the sync members of Team context ports have no caller"]
   YDe1["[ ] {YDe1} Design Microcks and repositories, expand: each port gains an async twin returning Task or ValueTask with a CancellationToken last, its adapter implements it with the async API (no blocking); the sync member stays until the contract leaf; adapter tests call the async member; YT2 green: IMicrocksContractsGateway, IMicrocksServicesGateway, IRepositoryContractsGateway, IRepositoryContractFilesGateway, IRepositoryPullRequestsGateway, IWorkflowContractsGateway. test: harness + Microcks integration tests<br/>discovered: 28e0438<br/>error: src/Foundry.Application/Shared/Design: six synchronous gateways to Microcks and the forges"]
@@ -454,12 +454,13 @@ graph TD
   YTr3 --> YTr2b
   YTr2b --> YTr2bA
   YTr2b --> YTr2bB
+  YTr2b -.requires.-> YDe5
   YTr2bA -.requires.-> YCa2
   YTr3 --> YC2
   Y --> YCg1
   YCg1 -.requires.-> YT2
   YCg1 -.requires.-> YS1
-  YCg1 -.requires.-> YTr3
+  YCg1 -.requires.-> YTr2bA
   Y --> YCg2
   YCg2 -.requires.-> YCg1
   YCg2 -.requires.-> YC1
@@ -487,7 +488,7 @@ graph TD
   Y --> YTc1
   YTc1 -.requires.-> YT2
   YTc1 -.requires.-> YS1
-  YTc1 -.requires.-> YTr3
+  YTc1 -.requires.-> YTr2bA
   Y --> YTc2
   YTc2 -.requires.-> YTc1
   YTc2 -.requires.-> YC1
@@ -496,7 +497,7 @@ graph TD
   Y --> YDe1
   YDe1 -.requires.-> YT2
   YDe1 -.requires.-> YS3
-  YDe1 -.requires.-> YTr3
+  YDe1 -.requires.-> YTr2bA
   Y --> YDe2
   YDe2 -.requires.-> YDe1
   Y --> YDe3
@@ -517,7 +518,7 @@ graph TD
   YPr1 -.requires.-> YT3
   YPr1 -.requires.-> YS1
   YPr1 -.requires.-> YS2
-  YPr1 -.requires.-> YTr3
+  YPr1 -.requires.-> YTr2bA
   Y --> YPr2
   YPr2 -.requires.-> YPr1
   YPr2 -.requires.-> YS3

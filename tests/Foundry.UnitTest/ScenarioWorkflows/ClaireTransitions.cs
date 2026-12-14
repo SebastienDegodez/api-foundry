@@ -14,4 +14,7 @@ internal sealed class ClaireTransitions(TeamSpaceId teamSpaceId) : ITeamTransiti
     internal void Declare(string field, string from, string to) => transitions.Add(new ITeamTransitionFilesGateway.DeclaredTransition(field, from, to));
 
     public IReadOnlyList<ITeamTransitionFilesGateway.DeclaredTransition> Transitions(TeamSpaceId teamSpace) => teamSpaceId.Equals(teamSpace) ? [.. transitions] : [];
+
+    public ValueTask<IReadOnlyList<ITeamTransitionFilesGateway.DeclaredTransition>> TransitionsAsync(TeamSpaceId teamSpace, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Transitions(teamSpace));
 }

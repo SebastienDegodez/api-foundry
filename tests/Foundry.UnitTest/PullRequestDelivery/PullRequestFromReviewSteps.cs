@@ -164,6 +164,9 @@ public sealed class PullRequestFromReviewSteps
 
     private sealed class DeclaredRepositories(params RepositoryName[] repositories) : ITeamRepositoriesGateway
     {
+        public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Repositories(teamSpaceId));
+
         public AllowedRepositories Repositories(TeamSpaceId teamSpaceId) => new(repositories);
     }
 

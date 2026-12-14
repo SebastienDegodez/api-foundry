@@ -15,4 +15,16 @@ internal sealed class InMemoryTeamSetups : ITeamSetupsGateway
     public TeamSetup? Setup(TeamSpaceId teamSpaceId) => recorded.GetValueOrDefault(teamSpaceId);
 
     public void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => recorded[teamSpaceId] = setup;
+
+    public ValueTask<SetupState> StateAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(State(teamSpaceId));
+
+    public ValueTask<TeamSetup?> SetupAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Setup(teamSpaceId));
+
+    public ValueTask RecordAsync(TeamSpaceId teamSpaceId, TeamSetup setup, CancellationToken cancellationToken)
+    {
+        Record(teamSpaceId, setup);
+        return ValueTask.CompletedTask;
+    }
 }

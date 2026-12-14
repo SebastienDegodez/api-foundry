@@ -165,6 +165,51 @@ public sealed class FileSystemTeamMappingsTest : IDisposable
         Assert.Single(Mappings().Gherkin(shop).Steps);
     }
 
+    [Fact]
+    public async Task The_asynchronous_members_read_the_same_sections_and_none_without_a_file()
+    {
+        Assert.Equal(TrafficMappings.None(), await Mappings().TrafficAsync(QaTeam, TestContext.Current.CancellationToken));
+        Assert.Equal(GherkinMappings.None(), await Mappings().GherkinAsync(QaTeam, TestContext.Current.CancellationToken));
+
+        Write(QaTeam, """
+            traffic:
+              - service: orders-svc
+                api: Order API
+                version: "1.3"
+              - service: checkout-svc
+                api: Payment API
+            gherkin:
+              scenarios:
+                - ref: features/pastry.feature#commander-un-millefeuille
+                  operation: GET /pastry/{name}
+              steps:
+                - pattern: "Claire paie"
+                  operation: POST /payments
+            """);
+
+        Assert.Equal(
+            new TrafficMappings([new TrafficMapping("orders-svc", ApiIdentity.Of("Order API", "1.3"))]),
+            await Mappings().TrafficAsync(QaTeam, TestContext.Current.CancellationToken));
+        Assert.Equal(
+            new GherkinMappings(
+                [new GherkinMapping("features/pastry.feature#commander-un-millefeuille", new OperationKey("GET /pastry/{name}"))],
+                [new GherkinMapping("Claire paie", new OperationKey("POST /payments"))]),
+            await Mappings().GherkinAsync(QaTeam, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_file_linked_out_of_the_team_folder_reads_as_no_mapping_asynchronously()
+    {
+        var shop = new TeamSpaceId("shop-team");
+        Write(shop, "gherkin:\n  steps:\n    - {pattern: Karim achète, operation: POST /carts}\n");
+        var own = Path.Combine(directory, "qa-team", ".foundry", "mappings.yaml");
+        Directory.CreateDirectory(Path.GetDirectoryName(own)!);
+        File.CreateSymbolicLink(own, Path.Combine(directory, "shop-team", ".foundry", "mappings.yaml"));
+
+        Assert.Equal(GherkinMappings.None(), await Mappings().GherkinAsync(QaTeam, TestContext.Current.CancellationToken));
+        Assert.Equal(TrafficMappings.None(), await Mappings().TrafficAsync(QaTeam, TestContext.Current.CancellationToken));
+    }
+
     [Theory]
     [InlineData("Traffic")]
     [InlineData("Gherkin")]

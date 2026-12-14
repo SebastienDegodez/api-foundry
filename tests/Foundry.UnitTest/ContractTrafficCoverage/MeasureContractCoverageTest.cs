@@ -170,12 +170,27 @@ public sealed class MeasureContractCoverageTest
     /// <summary>A team folder whose dictionaries are none, or whose reading fails with that exception; it counts its reads.</summary>
     private sealed class FixedTeamFolder(Exception? failure) : ITeamFolderGateway
     {
+        public ValueTask<global::Foundry.Domain.SharedKernel.DisabledAlgorithms> DisabledAlgorithmsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(global::Foundry.Domain.SharedKernel.DisabledAlgorithms.None());
+
+        public ValueTask<IReadOnlyList<TeamDictionary>> ReadMemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<TeamDictionary>>([]);
+
         /// <summary>How many times the dictionaries were read.</summary>
         public int ReadCount { get; private set; }
 
+        public ValueTask<TeamConfiguration> ConfigurationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Configuration(teamSpaceId));
+
         public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) => throw new NotSupportedException();
 
+        public ValueTask<DictionaryNames> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Dictionaries(teamSpaceId));
+
         public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) => DictionaryNames.None;
+
+        public ValueTask<IReadOnlyList<TeamDictionary>> ReadDictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ReadDictionaries(teamSpaceId));
 
         public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId)
         {
@@ -186,6 +201,9 @@ public sealed class MeasureContractCoverageTest
 
     private sealed class NoTrafficMappings : ITeamTrafficMappingsGateway
     {
+        public ValueTask<TrafficMappings> TrafficAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Traffic(teamSpaceId));
+
         public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => new([]);
     }
 }

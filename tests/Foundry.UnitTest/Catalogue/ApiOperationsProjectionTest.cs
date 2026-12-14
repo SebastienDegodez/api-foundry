@@ -37,14 +37,14 @@ public sealed class ApiOperationsProjectionTest
     public async Task An_API_whose_contract_cannot_be_described_keeps_its_operations_and_the_others_are_described(string failure)
     {
         var before = new CatalogueOperationDescription([new CatalogueOperation("GET /payments", "payments.list", null, [])]);
-        kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), before, new OperationsTraffic(PassClock.Now, []));
+        await kept.WriteAsync(ApiIdentity.Of("acme-payments", "2.3.0"), before, new OperationsTraffic(PassClock.Now, []), TestContext.Current.CancellationToken);
         microcks.Answer("acme-payments", failure);
         microcks.Answer("ledger-export", RefundsContract);
 
         await Projection(["acme-payments", "ledger-export"]).HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
 
-        Assert.Same(before, kept.Read(ApiIdentity.Of("acme-payments", "2.3.0")));
-        Assert.Equal(["refunds.create"], kept.Read(ApiIdentity.Of("ledger-export", "2.3.0"))?.Operations.Select(operation => operation.Name));
+        Assert.Same(before, (await kept.ReadAsync(ApiIdentity.Of("acme-payments", "2.3.0"), TestContext.Current.CancellationToken)));
+        Assert.Equal(["refunds.create"], (await kept.ReadAsync(ApiIdentity.Of("ledger-export", "2.3.0"), TestContext.Current.CancellationToken))?.Operations.Select(operation => operation.Name));
     }
 
     // EP-001-S16 (Q1): Microcks holds no OpenAPI contract of an Events or GraphQL API, so none is described, and the
@@ -57,18 +57,18 @@ public sealed class ApiOperationsProjectionTest
         microcks.Answer("orders-events", RefundsContract);
         microcks.Answer("ledger-export", RefundsContract);
         var catalogue = new KeptCatalogue();
-        catalogue.Write(InternalCatalogue.Of(
+        await catalogue.WriteAsync(InternalCatalogue.Of(
             [
                 new CatalogueEntry(new ServedApi(ApiIdentity.Of("orders-events", "1.2.0"), new ApiProtocol(protocol)), new ApiImport(ApiOwner.Common(), new ImportDate(null))),
                 new CatalogueEntry(new ServedApi(ApiIdentity.Of("ledger-export", "2.3.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Common(), new ImportDate(null))),
             ],
-            PassedAt));
+            PassedAt), TestContext.Current.CancellationToken);
 
         await new ProjectApiOperationsUseCase(catalogue, new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks),
             new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept).HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
 
-        Assert.Null(kept.Read(ApiIdentity.Of("orders-events", "1.2.0")));
-        Assert.Equal(["refunds.create"], kept.Read(ApiIdentity.Of("ledger-export", "2.3.0"))?.Operations.Select(operation => operation.Name));
+        Assert.Null(await kept.ReadAsync(ApiIdentity.Of("orders-events", "1.2.0"), TestContext.Current.CancellationToken));
+        Assert.Equal(["refunds.create"], (await kept.ReadAsync(ApiIdentity.Of("ledger-export", "2.3.0"), TestContext.Current.CancellationToken))?.Operations.Select(operation => operation.Name));
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public sealed class ApiOperationsProjectionTest
         await new ProjectApiOperationsUseCase(new KeptCatalogue(), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks),
             new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept).HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
 
-        Assert.Null(kept.Read(ApiIdentity.Of("acme-payments", "2.3.0")));
+        Assert.Null(await kept.ReadAsync(ApiIdentity.Of("acme-payments", "2.3.0"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -93,11 +93,11 @@ public sealed class ApiOperationsProjectionTest
     [Fact]
     public async Task The_page_of_an_API_lists_its_operations_asks_none_and_has_no_mock_when_Foundry_knows_no_Microcks()
     {
-        kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription(
+        await kept.WriteAsync(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription(
         [
             new CatalogueOperation("POST /refunds", "refunds.create", "remboursements", []),
             new CatalogueOperation("GET /health", null, null, []),
-        ]), new OperationsTraffic(PassClock.Now, []));
+        ]), new OperationsTraffic(PassClock.Now, []), TestContext.Current.CancellationToken);
 
         var page = await Page(["acme-payments"], null).HandleAsync(new ReadApiOperationQuery(new ApiName("acme-payments"), null), TestContext.Current.CancellationToken);
 
@@ -110,10 +110,10 @@ public sealed class ApiOperationsProjectionTest
     [Fact]
     public async Task The_page_of_an_operation_kept_before_the_counts_were_kept_shows_no_traffic()
     {
-        kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription(
+        await kept.WriteAsync(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription(
         [
             new CatalogueOperation("POST /refunds", "refunds.create", "remboursements", []),
-        ]), new OperationsTraffic(PassClock.Now, []));
+        ]), new OperationsTraffic(PassClock.Now, []), TestContext.Current.CancellationToken);
 
         var page = await Page(["acme-payments"], null).HandleAsync(new ReadApiOperationQuery(new ApiName("acme-payments"), "refunds.create"), TestContext.Current.CancellationToken);
 
@@ -137,14 +137,9 @@ public sealed class ApiOperationsProjectionTest
     private ReadApiOperationUseCase Page(string[] names, Uri? mocks) =>
         new(Catalogue(names), kept, new StalenessThreshold(TimeSpan.FromDays(7)), mocks, new PassClock());
 
-    private static KeptCatalogue Catalogue(string[] names)
-    {
-        var catalogue = new KeptCatalogue();
-        catalogue.Write(InternalCatalogue.Of(
-            [.. names.Select(name => new CatalogueEntry(new ServedApi(ApiIdentity.Of(name, "2.3.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Common(), new ImportDate(null))))],
-            PassedAt));
-        return catalogue;
-    }
+    private static KeptCatalogue Catalogue(string[] names) => new(InternalCatalogue.Of(
+        [.. names.Select(name => new CatalogueEntry(new ServedApi(ApiIdentity.Of(name, "2.3.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Common(), new ImportDate(null))))],
+        PassedAt));
 
     /// <summary>Microcks as each scenario makes it answer for the contract of an API: a text, none, or a failure.</summary>
     private sealed class Contracts : IMicrocksContractsGateway
@@ -173,25 +168,18 @@ public sealed class ApiOperationsProjectionTest
     {
         private readonly Dictionary<ApiIdentity, CatalogueOperationDescription> operations = [];
 
-        public void Write(ApiIdentity api, CatalogueOperationDescription described, OperationsTraffic traffic) => operations[api] = described;
-
-        public CatalogueOperationDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
-
-        public OperationsTraffic? TrafficOf(ApiIdentity api) => null;
-
         public Task WriteAsync(ApiIdentity api, CatalogueOperationDescription described, OperationsTraffic traffic, CancellationToken cancellationToken)
         {
-            Write(api, described, traffic);
+            operations[api] = described;
             return Task.CompletedTask;
         }
 
-        public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult(Read(api));
+        public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            Task.FromResult(operations.GetValueOrDefault(api));
 
-        public Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult(TrafficOf(api));
-
-        public IReadOnlyList<ObservedApiTraffic> CountedUntil(DateTimeOffset pass) => [];
+        public Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult<OperationsTraffic?>(null);
 
         public ValueTask<IReadOnlyList<ObservedApiTraffic>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(CountedUntil(pass));
+            ValueTask.FromResult<IReadOnlyList<ObservedApiTraffic>>([]);
     }
 }

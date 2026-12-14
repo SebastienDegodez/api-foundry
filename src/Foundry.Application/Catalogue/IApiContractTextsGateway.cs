@@ -15,14 +15,8 @@ public interface IApiContractTextsGateway
     /// The text of the contract Microcks holds for the API; none when it holds none. Refused with
     /// <see cref="MicrocksUnavailableException"/> when Microcks does not answer.
     /// </summary>
-    ImportedContractText? TextOf(ApiIdentity api);
-
-    /// <summary>The operations the text describes; none when it is no OpenAPI 3.x document or is beyond the bounds of its description.</summary>
-    CatalogueOperationDescription? Operations(string content);
-
-    /// <summary>The async twin of <see cref="TextOf"/>; by the sync answer, which the adapter keeps pure.</summary>
     ValueTask<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken);
 
-    /// <summary>The async twin of <see cref="Operations"/>; by the sync answer, which the adapter keeps pure.</summary>
+    /// <summary>The operations the text describes; none when it is no OpenAPI 3.x document or is beyond the bounds of its description.</summary>
     ValueTask<CatalogueOperationDescription?> OperationsAsync(string content, CancellationToken cancellationToken);
 }

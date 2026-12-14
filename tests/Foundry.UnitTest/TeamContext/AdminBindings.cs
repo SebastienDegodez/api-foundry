@@ -28,6 +28,9 @@ internal static class AdminBindings
 
     private sealed class FunctionSettings(Func<TeamSpaceId, AllowedRepositories> repositories) : ITeamRepositoriesGateway
     {
+        public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Repositories(teamSpaceId));
+
         public AllowedRepositories Repositories(TeamSpaceId teamSpaceId) => repositories(teamSpaceId);
     }
 

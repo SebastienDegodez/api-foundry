@@ -15,5 +15,8 @@ internal sealed class InMemoryTeamAiChoices : ITeamAiChoicesGateway
     /// <summary>The team space names this provider under the key ai of its config.yaml.</summary>
     public void Choose(TeamSpaceId teamSpaceId, AiProvider provider) => choices[teamSpaceId] = provider;
 
+    public ValueTask<AiProvider?> AiProviderOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(AiProviderOf(teamSpaceId));
+
     public AiProvider? AiProviderOf(TeamSpaceId teamSpaceId) => choices.GetValueOrDefault(teamSpaceId);
 }
