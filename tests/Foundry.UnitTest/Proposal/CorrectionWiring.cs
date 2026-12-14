@@ -67,7 +67,7 @@ internal sealed class CorrectionWiring
             new PlainWording(),
             new ScriptedDeliveryChecks()).Preview(new PreviewContractCorrectionQuery(PaymentsTeam, contract, new Reviewer("ines")));
 
-    public OpenContractCorrectionPullRequestUseCase OpenPullRequest(IContractChangeJournal journal, IContractChangeLog log) =>
+    public OpenContractCorrectionPullRequestUseCase OpenPullRequest(IContractChangeJournal journal) =>
         new(
             correct,
             new ClassifyCompatibilityUseCase(sources),
@@ -76,8 +76,7 @@ internal sealed class CorrectionWiring
             new PlainWording(),
             sources,
             new ScriptedDeliveryChecks(),
-            journal,
-            log);
+            journal);
 
     private sealed class GitIsPrimary : ITeamContractSourcesGateway
     {

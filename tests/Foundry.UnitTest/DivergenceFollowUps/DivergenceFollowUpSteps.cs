@@ -135,7 +135,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             new PlainWording(),
             sources,
             new ScriptedDeliveryChecks(),
-            new ContractChangeJournal(contractChanges, new FixedDecisionClock()), TraceDoubles.SilentContractChangeLog());
+            new ContractChangeJournal(contractChanges, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
     }
 
     private ContractCorrectionPreviewViewModel Previewed => previewed ?? throw new Xunit.Sdk.XunitException("no preview: " + refusal);

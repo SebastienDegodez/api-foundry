@@ -21,7 +21,6 @@ public sealed class OpenContractUpdatePullRequestUseCase
     private readonly IPullRequestForgeGateway forge;
     private readonly IDeliveryChecks checks;
     private readonly IContractChangeJournal journal;
-    private readonly IContractChangeLog log;
 
     public OpenContractUpdatePullRequestUseCase(
         UpdateContractToTrafficUseCase update,
@@ -31,7 +30,7 @@ public sealed class OpenContractUpdatePullRequestUseCase
         IContractUpdateWording wording,
         IPullRequestForgeGateway forge,
         IDeliveryChecks checks,
-        IContractChangeJournal journal, IContractChangeLog log)
+        IContractChangeJournal journal)
     {
         this.update = update;
         this.classify = classify;
@@ -41,7 +40,6 @@ public sealed class OpenContractUpdatePullRequestUseCase
         this.forge = forge;
         this.checks = checks;
         this.journal = journal;
-        this.log = log;
     }
 
     public OpenedPullRequest Handle(OpenContractUpdatePullRequestCommand command) =>
@@ -61,6 +59,5 @@ public sealed class OpenContractUpdatePullRequestUseCase
             repository => reads.SettingsOf(command.TeamSpaceId).Reaches(repository, () => reads.BoundTo(command.TeamSpaceId)),
             forge,
             checks,
-            journal,
-            log);
+            journal);
 }

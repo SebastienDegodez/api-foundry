@@ -19,7 +19,7 @@ public sealed class ContractChangeTraceTests
     public void AnOpeningTheJournalCannotKeepIsLoggedAsAPrintableLine()
     {
         RecordedWarnings log = new();
-        ContractChangeTraces.Trace(new ContractChangeJournal(new FullJournal("journal\nfull"), new FixedDecisionClock()), log, PaymentsTeam,
+        ContractChangeTraces.Trace(new ContractChangeJournal(new FullJournal("journal\nfull"), new FixedDecisionClock(), log), PaymentsTeam,
             new Reviewer("ines"), new ChangedContract(ContractChange.Correction, new DocumentPath("api/openapi.yaml")), Opened);
 
         Assert.Equal(["The pull request of api/openapi.yaml opened; the journal could not keep it: journal\\u000afull"], log.Messages);
@@ -28,9 +28,9 @@ public sealed class ContractChangeTraceTests
     [Fact]
     public void AnOpeningTheJournalCannotKeepIsForgottenWhenItsLogKeepsNothing()
     {
-        var journal = new ContractChangeJournal(new FullJournal("journal full"), new FixedDecisionClock());
+        var journal = new ContractChangeJournal(new FullJournal("journal full"), new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog());
 
-        var untraced = Record.Exception(() => ContractChangeTraces.Trace(journal, TraceDoubles.SilentContractChangeLog(), PaymentsTeam,
+        var untraced = Record.Exception(() => ContractChangeTraces.Trace(journal, PaymentsTeam,
             new Reviewer("ines"), new ChangedContract(ContractChange.Correction, new DocumentPath("openapi.yaml")), Opened));
 
         Assert.Null(untraced);

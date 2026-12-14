@@ -94,7 +94,7 @@ public sealed class ContractCompatibilitySteps
             new CompatibilityWording(),
             sources,
             new ScriptedDeliveryChecks(),
-            new ContractChangeJournal(new InMemoryContractChangeJournal(), new FixedDecisionClock()), TraceDoubles.SilentContractChangeLog());
+            new ContractChangeJournal(new InMemoryContractChangeJournal(), new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
     }
 
     [Given(@"^Order API 1\.3\.0 dans « openapi\.yaml » du dépôt payments/order-api de payments-team, auditée$")]

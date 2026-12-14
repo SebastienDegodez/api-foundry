@@ -5,13 +5,13 @@ namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// Traces in the team space's contract changes journal the pull request a person opened to correct or update a contract
-/// file, in their name, with its address (E1.13, PRD §11 Audit). An entry the journal could not keep is logged, the
-/// opening stands.
+/// file, in their name, with its address (E1.13, PRD §11 Audit). An entry the journal could not keep is logged through the
+/// journal's own log, the opening stands.
 /// </summary>
 internal static class ContractChangeTraces
 {
-    internal static void Trace(IContractChangeJournal journal, IContractChangeLog log, TeamSpaceId teamSpaceId, Reviewer author,
-        ChangedContract changed, OpenedPullRequest opened)
+    internal static void Trace(IContractChangeJournal journal, TeamSpaceId teamSpaceId, Reviewer author, ChangedContract changed,
+        OpenedPullRequest opened)
     {
         ContractChangeDelivered delivered = new(
             changed,
@@ -22,7 +22,7 @@ internal static class ContractChangeTraces
         }
         catch (Exception failed) when (failed is not OutOfMemoryException)
         {
-            log.JournalNotKept(changed.File.Value, failed.Message);
+            journal.NotKept(changed.File.Value, failed.Message);
         }
     }
 }

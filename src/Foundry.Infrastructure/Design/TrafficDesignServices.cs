@@ -179,8 +179,7 @@ public static class TrafficDesignServices
             provider.GetRequiredService<ITeamRepositoryReads>(), provider.GetRequiredService<IPullRequestLanguagesGateway>(),
             provider.GetRequiredService<IContractUpdateWording>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
             provider.GetRequiredService<IDeliveryChecks>(),
-            provider.GetRequiredService<IContractChangeJournal>(),
-            provider.GetRequiredService<IContractChangeLog>()));
+            provider.GetRequiredService<IContractChangeJournal>()));
     }
 
     /// <summary>The contract (E2.4) and the workflows (E3.1, §14 H9) built from traffic, previewed with the checks of E1.10.</summary>

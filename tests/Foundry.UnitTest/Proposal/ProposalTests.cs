@@ -693,6 +693,7 @@ public sealed class ProposalTests
         IReadOnlyList<ProposalItemDecided> entries = proposal.JournalPullRequest(opened);
         Assert.Equal([new ProposalItemDecided(new DecidedItem(ProposalIdentifier, withdrawn), opened),
             new ProposalItemDecided(new DecidedItem(ProposalIdentifier, ListPastries), opened)], entries);
+        Assert.Equal(entries, proposal.JournalPullRequest(opened));
         Assert.Equal(VerdictKind.PullRequestOpened, opened.Verdict.Decision);
         Assert.Equal(Decision.Accepted, VerdictKind.PullRequestOpened.ItemDecision());
         Assert.Equal(0, proposal.PendingCount());
