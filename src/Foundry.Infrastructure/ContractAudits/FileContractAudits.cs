@@ -89,28 +89,7 @@ public sealed class FileContractAudits : IContractAuditsGateway
         return new AuditsKept([.. byKey.Values], source == SourceKind.Git ? readFrom : kept.ReadFrom);
     }
 
-    private AuditsKept Read(string file)
-    {
-        StoreFiles.RefuseLinks(file);
-        if (!File.Exists(file) && !Directory.Exists(file))
-        {
-            return StoredAudits.None;
-        }
-
-        byte[] content;
-        try
-        {
-            content = File.ReadAllBytes(file);
-        }
-        catch (FileNotFoundException)
-        {
-            return StoredAudits.None;
-        }
-
-        return Recalled(file, content);
-    }
-
-    /// <summary>The asynchronous form of <see cref="Read"/>: the document is read without blocking the thread.</summary>
+    /// <summary>The document is read without blocking the thread.</summary>
     private async ValueTask<AuditsKept> ReadAsync(string file, CancellationToken cancellationToken)
     {
         StoreFiles.RefuseLinks(file);

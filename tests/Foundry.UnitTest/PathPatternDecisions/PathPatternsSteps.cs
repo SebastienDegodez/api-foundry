@@ -15,7 +15,6 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
-using Foundry.Domain.TeamSpace;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TrafficReception;
 using Reqnroll;

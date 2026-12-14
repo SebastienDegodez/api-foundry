@@ -86,8 +86,7 @@ public sealed class ArchitectureTests
             UseCaseKnownGaps.FeaturesReachingAnotherFeature));
 
     /// <summary>
-    /// The published shared code uses no feature folder, except a feature's Published namespace. One known gap remains, the
-    /// transition coverage report (ReportTransitionCoverageUseCase), to route through the published API of its feature.
+    /// The published shared code uses no feature folder, except a feature's Published namespace.
     /// </summary>
     [Fact]
     public void Application_shared_uses_no_feature() =>
@@ -189,12 +188,11 @@ public sealed class ArchitectureTests
         Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application.", "Shared", exemptPublished: true, knownGaps);
 
     /// <summary>
-    /// A bounded context of the domain uses only itself and the shared kernel . Known gap, outside the Test design
-    /// core: TeamContext uses <c>TeamSpace.DictionaryName(s)</c>, a team context type placed in TeamSpace.
+    /// A bounded context of the domain uses only itself and the shared kernel.
     /// </summary>
     [Fact]
     public void Domain_contexts_use_no_other_context_but_the_shared_kernel() =>
-        Assert.Empty(Rules.FeaturesAreIndependent(Layer.Domain, "Foundry.Domain.", "SharedKernel", ("TeamContext", "TeamSpace")));
+        Assert.Empty(Rules.FeaturesAreIndependent(Layer.Domain, "Foundry.Domain.", "SharedKernel"));
 
     [Fact]
     public void Domain_shared_kernel_uses_no_context() =>

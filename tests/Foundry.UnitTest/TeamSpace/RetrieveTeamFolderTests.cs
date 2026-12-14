@@ -2,7 +2,6 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
-using Foundry.Domain.TeamSpace;
 using Foundry.UnitTest.TeamContext;
 using static Foundry.Application.TeamSpace.TeamFolderOverviewViewModel;
 using Foundry.Infrastructure.TeamContext;

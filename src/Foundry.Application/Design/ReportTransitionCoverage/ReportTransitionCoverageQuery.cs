@@ -1,7 +1,7 @@
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// Query of the open host service: the transitions of the lifecycles of this contract covered on those possible, for this

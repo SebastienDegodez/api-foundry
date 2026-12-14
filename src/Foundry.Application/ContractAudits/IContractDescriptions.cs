@@ -1,6 +1,6 @@
 using Foundry.Application.ContractAudits.Published;
 
-namespace Foundry.Application.Shared.Contract;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// Port of the description of a contract text (FR-103): each operation with the fields of its request, their types and the
