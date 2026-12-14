@@ -95,6 +95,9 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         calls = new SemaphoreSlim(Math.Max(1, concurrentCalls));
     }
 
+    /// <summary>The seam of the tests: run between the check of the shutdown and the taking of a slot, where a shutdown may race.</summary>
+    internal Action? AfterShutdownCheck { get; init; }
+
     public IReadOnlyList<EnabledEngine> Enabled() => [engine];
 
     /// <summary>
@@ -111,12 +114,19 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
     public async ValueTask<AiAnswer?> FillAsync(AiQuestion question, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(question);
+        if (cancellationToken != shutdown.Token)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
         if (!Provider.Equals(question.Provider) || shutdown.IsCancellationRequested)
         {
             return null;
         }
 
-        if (!calls.Wait(0, cancellationToken))
+        AfterShutdownCheck?.Invoke();
+
+        if (!TakeSlot())
         {
             warn("The OpenAI-compatible endpoint is already called as many times as allowed: the gaps of this generation stay without AI value");
             return null;
@@ -131,6 +141,9 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
             calls.Release();
         }
     }
+
+    /// <summary>A slot, without waiting and without a token: a shutdown that races the check must still answer none, never throw.</summary>
+    private bool TakeSlot() => calls.Wait(0);
 
     /// <summary>
     /// Ends the calls in flight, which answer none, and closes the connections; a question asked afterwards answers none.
@@ -166,6 +179,11 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         catch (Exception stopped) when (shutdown.IsCancellationRequested && !StoreFiles.IsFatal(stopped))
         {
             return Failed("was stopped by the shutdown");
+        }
+        catch (Exception cancelled) when (cancellation.IsCancellationRequested && !shutdown.IsCancellationRequested && !StoreFiles.IsFatal(cancelled))
+        {
+            cancellation.ThrowIfCancellationRequested();
+            throw;
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {

@@ -263,14 +263,27 @@ public sealed class FileAiUsageJournal : IAiUsageJournalGateway
             await SetAsideAsync(stream, FileOf(teamSpaceId, PreviousName), cancellationToken).ConfigureAwait(false);
         }
 
-        if (!await EndsALineAsync(stream, cancellationToken).ConfigureAwait(false))
+        var leading = !await EndsALineAsync(stream, cancellationToken).ConfigureAwait(false);
+        var record = new byte[(leading ? 1 : 0) + line.Length + 1];
+        if (leading)
         {
-            await stream.WriteAsync(new[] { NewLine }, cancellationToken).ConfigureAwait(false);
+            record[0] = NewLine;
         }
 
-        await stream.WriteAsync(line, cancellationToken).ConfigureAwait(false);
-        await stream.WriteAsync(new[] { NewLine }, cancellationToken).ConfigureAwait(false);
-        await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+        line.CopyTo(record, leading ? 1 : 0);
+        record[^1] = NewLine;
+
+        // The caller may stop the call before the first byte only: once the line starts, it is written whole and flushed,
+        // so that a cancelled call never keeps nor tears a line.
+        cancellationToken.ThrowIfCancellationRequested();
+        await WriteWholeAsync(stream, record).ConfigureAwait(false);
+    }
+
+    /// <summary>The record written in one piece and flushed to disk, with no token: once started, it is never cut.</summary>
+    private static async Task WriteWholeAsync(FileStream stream, byte[] record)
+    {
+        await stream.WriteAsync(record).ConfigureAwait(false);
+        await stream.FlushAsync().ConfigureAwait(false);
         stream.Flush(flushToDisk: true);
     }
 

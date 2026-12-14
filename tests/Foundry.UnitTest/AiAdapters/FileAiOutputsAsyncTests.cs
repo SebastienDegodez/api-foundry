@@ -264,6 +264,11 @@ public sealed class FileAiOutputsAsyncTests : IDisposable
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => updated);
         Assert.Single((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, Token)).Operations);
+        await held.DisposeAsync();
+        var later = Outputs().UpdateAsync(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None(), Token).AsTask();
+        Assert.Same(later, await Task.WhenAny(later, Task.Delay(TimeSpan.FromSeconds(30), Token)));
+        await later;
+        Assert.Empty((await Outputs().WrittenAsync(Claims, Copilot, ClaimsApi, Token)).Operations);
     }
 
     [Fact]

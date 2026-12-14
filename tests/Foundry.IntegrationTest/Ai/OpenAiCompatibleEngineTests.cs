@@ -39,6 +39,14 @@ public sealed class OpenAiCompatibleEngineTests(SharedInfrastructure infrastruct
     }
 
     [Fact]
+    public void AnswersWithTheModelVersionOfTheProviderAndOneValuePerGapSynchronously()
+    {
+        var answer = Engine("gpt-4o-mini", Timeout).Fill(Price);
+
+        Assert.Equal(new AiAnswer("gpt-4o-mini", [new AiReply("12.50", null)]), answer);
+    }
+
+    [Fact]
     public async Task AQuotaExceededIsNoAnswer() => Assert.Null(await Engine("quota-model", Timeout).FillAsync(Price, TestContext.Current.CancellationToken));
 
     [Fact]
@@ -93,6 +101,40 @@ public sealed class OpenAiCompatibleEngineTests(SharedInfrastructure infrastruct
         await held.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
 
         var second = await one.FillAsync(Price, TestContext.Current.CancellationToken);
+        release.SetResult();
+
+        Assert.Null(second);
+        Assert.Equal("gpt-4o-mini", (await first)?.Model);
+        await served;
+        Assert.Contains(warnings, warning => warning.Contains("already called as many times as allowed", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AnswersNothingBeyondItsConcurrentCallsWithoutWaitingSynchronously()
+    {
+        // A real HTTP listener that tells when it holds the first call and answers it when released: no guess on timing.
+        var port = FreePort();
+        using var listener = new HttpListener();
+        listener.Prefixes.Add($"http://127.0.0.1:{port}/v1/");
+        listener.Start();
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var served = Task.Run(
+            async () =>
+            {
+                var context = await listener.GetContextAsync();
+                held.SetResult();
+                await release.Task;
+                var completion = """{"model":"gpt-4o-mini","choices":[{"message":{"role":"assistant","content":"{\"1\": 12.50}"}}]}"""u8.ToArray();
+                await context.Response.OutputStream.WriteAsync(completion);
+                context.Response.Close();
+            },
+            TestContext.Current.CancellationToken);
+        var one = Engine("gpt-4o-mini", TimeSpan.FromMinutes(2), new Uri($"http://127.0.0.1:{port}/v1"));
+        var first = Task.Run(() => one.Fill(Price), TestContext.Current.CancellationToken);
+        await held.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+
+        var second = one.Fill(Price);
         release.SetResult();
 
         Assert.Null(second);

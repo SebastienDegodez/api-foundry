@@ -171,6 +171,31 @@ public sealed class OpenAiCompatibleEngineTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await engine.FillAsync(Price, caller.Token));
     }
 
+    [Fact]
+    public async Task ACallItsCallerCancelsWhileTheEndpointHoldsItIsCancelled()
+    {
+        using var endpoint = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        endpoint.Start();
+        var port = ((System.Net.IPEndPoint)endpoint.LocalEndpoint).Port;
+        using var engine = new OpenAiCompatibleEngine(new Uri($"http://127.0.0.1:{port}/v1"), "gpt-4o-mini", null, Payments, TimeSpan.FromMinutes(2), 1, Quiet);
+        using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+
+        var asked = engine.FillAsync(Price, caller.Token).AsTask();
+        using var held = await endpoint.AcceptTcpClientAsync(TestContext.Current.CancellationToken);
+        await caller.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => asked);
+    }
+
+    [Fact]
+    public void AShutdownBetweenItsCheckAndTheSlotAnswersNothingSynchronously()
+    {
+        OpenAiCompatibleEngine? engine = null;
+        engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, Payments, Timeout, 1, Quiet, null) { AfterShutdownCheck = () => engine!.Dispose() };
+
+        Assert.Null(engine.Fill(Price));
+    }
+
     private static void Quiet(string warning)
     {
     }

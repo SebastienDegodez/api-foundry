@@ -100,6 +100,9 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         runs = new SemaphoreSlim(capacity);
     }
 
+    /// <summary>The seam of the tests: run between the check of the shutdown and the taking of a slot, where a shutdown may race.</summary>
+    internal Action? AfterShutdownCheck { get; init; }
+
     public IReadOnlyList<EnabledEngine> Enabled() =>
         executable is null ? [] : [new EnabledEngine(Provider, model, spaces, new EngineConnection(executable, Token))];
 
@@ -116,12 +119,19 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
     public async ValueTask<AiAnswer?> FillAsync(AiQuestion question, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(question);
+        if (cancellationToken != shutdown.Token)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
         if (executable is null || !Provider.Equals(question.Provider) || shutdown.IsCancellationRequested)
         {
             return null;
         }
 
-        if (!runs.Wait(0, cancellationToken))
+        AfterShutdownCheck?.Invoke();
+
+        if (!TakeSlot())
         {
             warn("Copilot CLI already runs as many times as allowed: the gaps of this generation stay without AI value");
             return null;
@@ -137,6 +147,9 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
             runs.Release();
         }
     }
+
+    /// <summary>A slot, without waiting and without a token: a shutdown that races the check must still answer none, never throw.</summary>
+    private bool TakeSlot() => runs.Wait(0);
 
     /// <summary>
     /// Ends the runs in flight, which answer none, and waits up to <see cref="ShutdownPatience"/> for each to have killed its
@@ -167,7 +180,7 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
             using var answer = output is null ? null : AiAnswerText.JsonObject(output);
             return answer is null ? null : new AiAnswer(model, AiAnswerText.Replies(answer.RootElement, question.Fields.Count));
         }
-        catch (Exception failed) when (!Stores.StoreFiles.IsFatal(failed) && !CancelledByCaller(cancellation))
+        catch (Exception failed) when (!Stores.StoreFiles.IsFatal(failed) && !(failed is OperationCanceledException && CancelledByCaller(cancellation)))
         {
             warn("Copilot CLI answered something unreadable (" + failed.GetType().Name + "): the gaps of this generation stay without AI value");
             return null;

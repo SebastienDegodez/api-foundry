@@ -87,15 +87,27 @@ public sealed class CopilotCliEngineTests : IDisposable
     public async Task ARunItsCallerCancelsIsCancelledAndItsProcessKilled()
     {
         OnUnix();
+        var environment = new Dictionary<string, string> { ["PATH"] = Environment.GetEnvironmentVariable("PATH")!, ["COPILOT_HOME"] = scripts.Folder };
+        using var engine = new CopilotCliEngine(scripts.Path("marksItsEnd"), "gpt-4.1", Timeout, 1, environment, EnabledSpaces.Every(), Warn);
         using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var started = Stopwatch.StartNew();
 
-        var asked = Engine("slow", Timeout).FillAsync(Question(Price), caller.Token).AsTask();
-        await Task.Delay(300, TestContext.Current.CancellationToken);
+        var asked = engine.FillAsync(Question(Price), caller.Token).AsTask();
+        await Marked(Path.Combine(scripts.Folder, "started"));
         await caller.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => asked);
-        Assert.True(started.Elapsed < HangBound, "the run was not cut when its caller cancelled: " + started.Elapsed);
+        await Task.Delay(TimeSpan.FromSeconds(4), TestContext.Current.CancellationToken);
+        Assert.False(File.Exists(Path.Combine(scripts.Folder, "finished")), "the process went on after its caller cancelled");
+    }
+
+    [Fact]
+    public void AShutdownBetweenItsCheckAndTheSlotAnswersNothingSynchronously()
+    {
+        OnUnix();
+        CopilotCliEngine? engine = null;
+        engine = new CopilotCliEngine(scripts.Path("answers"), "gpt-4.1", Timeout, 2, null, EnabledSpaces.Every(), Warn) { AfterShutdownCheck = () => engine!.Dispose() };
+
+        Assert.Null(engine.Fill(Question(Price)));
     }
 
     [Fact]
