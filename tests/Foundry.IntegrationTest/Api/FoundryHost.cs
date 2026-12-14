@@ -8,8 +8,8 @@ namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
 /// The Api host in process, its OTLP receiver on ports the system picks, so that no test run depends on 4317 and 4318
-/// being free; OIDC off and the caller given by <see cref="TestIdentity"/>, the test settings of
-/// <c>application.properties</c> (the test team folders, the test token file, the preproduction OTLP endpoint).
+/// being free; OIDC off and the caller given by <see cref="TestIdentity"/>, the test settings
+/// (the test team folders, the test token file, the preproduction OTLP endpoint).
 /// </summary>
 public class FoundryHost : WebApplicationFactory<Program>
 {

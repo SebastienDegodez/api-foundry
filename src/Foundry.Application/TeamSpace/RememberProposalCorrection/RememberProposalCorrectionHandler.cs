@@ -1,5 +1,4 @@
 using Foundry.Application.Proposal.Published;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.TeamContext;
 using Foundry.SharedKernel.Events;
 

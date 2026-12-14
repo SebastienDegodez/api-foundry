@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 // Bindings of ai-output-reuse.feature: Lina's team space with an in-memory team folder, AI choice, journal and AI outputs
 // (InMemoryAiOutputs), generating through ProposeContractExamplesUseCase with the AI simulated at its port (SimulatedAiEngine), and
 // reading each example's values and origins in the proposal review (RetrieveProposalUseCase). Each generation is a proposal
@@ -6,7 +7,6 @@ using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;

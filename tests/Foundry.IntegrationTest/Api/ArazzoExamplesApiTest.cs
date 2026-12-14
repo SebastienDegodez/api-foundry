@@ -57,6 +57,19 @@ public sealed class ArazzoExamplesApiTest(FoundryHost host) : IClassFixture<Foun
     }
 
     [Theory]
+    [InlineData("latin", "not UTF-8 text")]
+    [InlineData("large", "larger than 1 MiB")]
+    public async Task A_document_refused_before_it_is_read_names_why_after_its_name(string hostile, string why)
+    {
+        byte[] document = hostile == "latin" ? [(byte)'a', (byte)'r', 0xE9, 0xFF] : Encoding.UTF8.GetBytes("#" + new string('x', Largest));
+
+        var (status, refusal, _) = await Complete(Form(Examples + "order-api-1.3.yaml", document, "hostile.arazzo.yaml"));
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ArazzoNotReadable"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal(["hostile.arazzo.yaml", why], refusal.GetProperty("parameters").Strings());
+    }
+
+    [Theory]
     [InlineData("arazzo: [")]
     [InlineData("deep")]
     [InlineData("latin")]

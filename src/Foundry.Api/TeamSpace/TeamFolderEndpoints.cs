@@ -29,13 +29,13 @@ internal static class TeamFolderEndpoints
             settings.HandleAsync(new RetrieveSpaceSettingsQuery(caller.Of(context)), cancellation));
 
         folder.MapPost("/dictionaries/{name}/preview", (string name, DictionaryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
-            Preview(preview, TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, input?.Text ?? string.Empty), cancellation));
+            Preview(preview, TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, Text(input)), cancellation));
         folder.MapPost("/dictionaries/{name}/pull-request", (string name, DictionaryInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, IHostApplicationLifetime lifetime) =>
-            Open(open, TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, input?.Text ?? string.Empty), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping));
+            Open(open, TeamFolderCaller.Of(context, caller), new DictionaryEdit(name, Text(input)), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping));
         folder.MapPost("/confidence-threshold/preview", (ThresholdInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
-            Preview(preview, TeamFolderCaller.Of(context, caller), new ConfidenceThresholdEdit(input?.Threshold ?? string.Empty), cancellation));
+            Preview(preview, TeamFolderCaller.Of(context, caller), Threshold(input), cancellation));
         folder.MapPost("/confidence-threshold/pull-request", (ThresholdInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, IHostApplicationLifetime lifetime) =>
-            Open(open, TeamFolderCaller.Of(context, caller), new ConfidenceThresholdEdit(input?.Threshold ?? string.Empty), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping));
+            Open(open, TeamFolderCaller.Of(context, caller), Threshold(input), input?.Forge, input?.Repository, input?.Base, lifetime.ApplicationStopping));
         folder.MapPost("/memory/preview", (MemoryInput? input, HttpContext context, CallerTeamSpace caller, PreviewTeamFolderChangeUseCase preview, CancellationToken cancellation) =>
             Preview(preview, TeamFolderCaller.Of(context, caller), Promotion(input), cancellation));
         folder.MapPost("/memory/pull-request", (MemoryInput? input, HttpContext context, CallerTeamSpace caller, OpenTeamFolderPullRequestUseCase open, IHostApplicationLifetime lifetime) =>
@@ -57,7 +57,26 @@ internal static class TeamFolderEndpoints
         return api;
     }
 
-    private static MemoryPromotion Promotion(MemoryInput? input) => new(input?.Field ?? string.Empty, input?.Value ?? string.Empty);
+    /// <summary>The text of a dictionary edit: <c>MalformedRequest</c> naming <c>text</c> when the body has none (an empty text is one).</summary>
+    private static string Text(DictionaryInput? input)
+    {
+        MalformedRequestException.RequireNamed(("text", input?.Text));
+        return input!.Text!;
+    }
+
+    /// <summary>The threshold edited: <c>MalformedRequest</c> naming <c>threshold</c> when the body has none.</summary>
+    private static ConfidenceThresholdEdit Threshold(ThresholdInput? input)
+    {
+        MalformedRequestException.RequireNamed(("threshold", input?.Threshold));
+        return new ConfidenceThresholdEdit(input!.Threshold!);
+    }
+
+    /// <summary>The learned value promoted: <c>MalformedRequest</c> naming <c>field</c> or <c>value</c> when the body leaves it out.</summary>
+    private static MemoryPromotion Promotion(MemoryInput? input)
+    {
+        MalformedRequestException.RequireNamed(("field", input?.Field), ("value", input?.Value));
+        return new MemoryPromotion(input!.Field!, input.Value!);
+    }
 
     /// <summary>
     /// The addition of a value observed in traffic to the dictionary it is proposed to; <c>ObservedValueNotFound</c> when none
@@ -88,6 +107,6 @@ internal static class TeamFolderEndpoints
     private sealed record TeamFolderCaller(TeamSpaceId TeamSpace, Reviewer Author, Language Language)
     {
         public static TeamFolderCaller Of(HttpContext context, CallerTeamSpace caller) =>
-            new(caller.Of(context), new Reviewer(context.User.Identity?.Name ?? string.Empty), RequestLanguage.Of(context.Request));
+            new(caller.Of(context), CallerName.Of(context), RequestLanguage.Of(context.Request));
     }
 }

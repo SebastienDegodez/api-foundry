@@ -1,5 +1,8 @@
 using System.Net;
 using System.Text.Json;
+using Foundry.Api.ContractAudits;
+using Foundry.Domain.Contract;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -66,6 +69,17 @@ public sealed class ContractAuditApiTest
         Assert.Equal("Unresolved reference #/components/schemas/Adress. The schema this $ref points to does not exist in the contract: consumers, code"
             + " generators and Microcks cannot read the operation as written. (audit.references v1)",
             results[0].GetProperty("message").GetProperty("text").GetString());
+    }
+
+    // AC-03 — Export SARIF (FR-119): the file is named by its API, never starting nor ending with a dash
+    [Fact]
+    public void The_SARIF_file_of_an_API_whose_name_starts_with_a_sign_is_named_without_dash_at_its_edges()
+    {
+        // The report is not read: only the API names the file.
+        var audited = new ContractAudited(new ContractAudit(new AuditedContract(ApiIdentity.Of("(Order API)", "1.3!"), new ContractOrigin(SourceKind.File, "openapi.yaml")), null!),
+            DateTimeOffset.UnixEpoch);
+
+        Assert.Equal("order-api-1.3.sarif", ContractAuditEndpoints.FileName(audited));
     }
 
     // §11 Isolation: audit-team's audits exist, and another team space sees none of them.

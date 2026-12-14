@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Foundry.IntegrationTest.Traffic;
 
 /// <summary>
-/// The Api host every OTLP receiver test shares: the test settings of <c>application.properties</c> (read timeout 2 s, 24
+/// The Api host every OTLP receiver test shares: the test settings (read timeout 2 s, 24
 /// connections from one address, 25 in all, so that the bound per address shows, the test token file, the test team folders <c>tests/Resources/team-spaces</c>, linked: payments-team reads
 /// its response bodies also from <c>response_body</c>, paused-team switched its reception off). A host of other bounds
 /// derives from it and sets its own after these.

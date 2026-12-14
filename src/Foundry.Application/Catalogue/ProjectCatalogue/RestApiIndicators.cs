@@ -7,26 +7,27 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// What a pass of the projection measures of the REST APIs of the catalogue, whose contract is an OpenAPI one: the audit
-/// of each contract that changed (<see cref="ICatalogueAudits"/>, EP-001-S03), dated by the pass, the contract / traffic
-/// divergences counted in the window of traffic that ends at the pass (<see cref="ITrafficDivergencesGateway"/>,
+/// of each contract that changed (<see cref="IProposedVersionSources.AuditOfAsync"/>, EP-001-S03), dated by the pass, the contract / traffic
+/// divergences counted in the window of traffic that ends at the pass (<see cref="IProposedVersionSources.CountedUntilAsync"/>,
 /// EP-001-S10), and the comparison of the versions the pull requests of their bound repositories propose
 /// (<see cref="ProposedVersionPass"/>, FR-301). An Events or GraphQL API, of which Microcks holds no OpenAPI contract,
-/// is never audited, never compared and keeps no divergence (EP-001-S16, Q1).
+/// is never audited, never compared and keeps no divergence (EP-001-S16, Q1). Holds no port field: it reads through the one
+/// sources port its caller gives it as an argument.
 /// </summary>
-public sealed class RestApiIndicators(ICatalogueAudits audits, IProposedVersionSources sources, ITrafficDivergencesGateway divergences)
+internal static class RestApiIndicators
 {
     /// <summary>
     /// Each entry with the state of its audit at this pass, starting from the one <paramref name="last"/> kept, and the
     /// divergences counted for it: a REST API none of whose traffic was counted has no traffic observed.
     /// </summary>
-    public async Task<IReadOnlyList<CatalogueEntry>> MeasuredAsync(
-        CatalogueEntries entries, InternalCatalogue? last, DateTimeOffset now, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<CatalogueEntry>> MeasuredAsync(
+        IProposedVersionSources sources, CatalogueEntries entries, InternalCatalogue? last, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var observed = await ObservedUntilAsync(now, cancellationToken);
+        var observed = await ObservedUntilAsync(sources.CountedUntilAsync, now, cancellationToken);
         var measured = new List<CatalogueEntry>();
         foreach (var entry in entries)
         {
-            measured.Add(Observed(await AuditedAsync(entry, last?.AuditOf(entry) ?? CatalogueAudit.None, now, cancellationToken), observed));
+            measured.Add(Observed(await AuditedAsync(sources.AuditOfAsync, entry, last?.AuditOf(entry) ?? CatalogueAudit.None, now, cancellationToken), observed));
         }
 
         return measured;
@@ -36,8 +37,8 @@ public sealed class RestApiIndicators(ICatalogueAudits audits, IProposedVersionS
     /// The comparisons of the versions proposed for the REST entries at this pass, starting from those <paramref name="last"/>
     /// kept, each API with the bound repositories of every version of its name.
     /// </summary>
-    public Task<VersionComparisons> ComparedAsync(
-        CatalogueEntries entries, IReadOnlyList<OwnedApi> owned, InternalCatalogue? last, DateTimeOffset now, CancellationToken cancellationToken) =>
+    public static Task<VersionComparisons> ComparedAsync(
+        IProposedVersionSources sources, CatalogueEntries entries, IReadOnlyList<OwnedApi> owned, InternalCatalogue? last, DateTimeOffset now, CancellationToken cancellationToken) =>
         ProposedVersionPass.CompareAsync(
             sources,
             [.. entries
@@ -51,14 +52,14 @@ public sealed class RestApiIndicators(ICatalogueAudits audits, IProposedVersionS
     /// The entry with the state of its audit after the audit of its contract at this pass; an Events or GraphQL API, whose
     /// contract is no OpenAPI one, is never audited and keeps no audit.
     /// </summary>
-    private async Task<CatalogueEntry> AuditedAsync(CatalogueEntry entry, CatalogueAudit audit, DateTimeOffset now, CancellationToken cancellationToken)
+    private static async Task<CatalogueEntry> AuditedAsync(Func<ApiIdentity, ApiOwner, string?, CancellationToken, ValueTask<CatalogueAuditSummary>> auditOf, CatalogueEntry entry, CatalogueAudit audit, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (!entry.Api.HasOpenApiContract())
         {
             return entry;
         }
 
-        var answer = await audits.AuditOfAsync(entry.Api.Identity, entry.Import.Owner, audit.PrintToCompare()?.Digest, cancellationToken);
+        var answer = await auditOf(entry.Api.Identity, entry.Import.Owner, audit.PrintToCompare()?.Digest, cancellationToken);
         return entry.AuditedAs(answer switch
         {
             { Outcome: CatalogueAuditOutcome.Audited, Print: { } print } => CatalogueAudit.Succeeded(new AuditedPrint(print), new FindingCounts(answer.Errors, answer.Warnings), now),
@@ -75,8 +76,8 @@ public sealed class RestApiIndicators(ICatalogueAudits audits, IProposedVersionS
         entry.Api.HasOpenApiContract() ? entry.ObservedAs(observed.GetValueOrDefault(entry.Api.Identity, TrafficDivergences.NotObserved)) : entry;
 
     /// <summary>The divergences of each API whose traffic was counted in the window that ends at the pass.</summary>
-    private async Task<Dictionary<ApiIdentity, TrafficDivergences>> ObservedUntilAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
-        (await divergences.CountedUntilAsync(now, cancellationToken)).ToDictionary(
+    private static async Task<Dictionary<ApiIdentity, TrafficDivergences>> ObservedUntilAsync(Func<DateTimeOffset, CancellationToken, ValueTask<IReadOnlyList<CountedApiDivergences>>> countedUntil, DateTimeOffset now, CancellationToken cancellationToken) =>
+        (await countedUntil(now, cancellationToken)).ToDictionary(
             counted => counted.Api,
             counted => TrafficDivergences.Of(new DivergenceCounts(counted.Breaking, counted.NonBreaking, counted.Accepted), counted.CheckedAt));
 

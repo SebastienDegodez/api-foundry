@@ -35,15 +35,14 @@ internal static class FoundrySecurity
             {
                 ValidAudience = audience,
                 RoleClaimType = RoleClaim,
-                NameClaimType = "preferred_username",
+                NameClaimType = CallerName.Claim,
             };
         });
         // Closed by default, everything but the probes: a route mapped outside /api is never anonymous by mistake.
         services.AddAuthorization(options => options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
         services.AddSingleton(new FoundryAdministrators(FoundrySettings.Text(configuration, "foundry.admin.group") is { Length: > 0 } group ? group : "foundry-admins"));
         services.AddSingleton<CallerTeamSpace>();
-        var origins = (Setting(configuration, "FOUNDRY_HOST_ORIGINS") ?? string.Empty)
-            .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var origins = Setting(configuration, "FOUNDRY_HOST_ORIGINS")?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];
         services.AddCors(cors => cors.AddPolicy(HostOrigins, policy => policy
             .WithOrigins(origins).AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("Content-Disposition")));
         return services;

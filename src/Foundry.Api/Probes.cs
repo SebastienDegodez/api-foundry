@@ -15,6 +15,7 @@ internal static class Probes
 
     public static IServiceCollection AddFoundryProbes(this IServiceCollection services)
     {
+        // Stryker disable once String : the name of the check, which the answer never lists (its checks are always [])
         services.AddHealthChecks()
             .AddCheck("alive", () => HealthCheckResult.Healthy(), [Live, Ready, Started]);
         return services;

@@ -16,11 +16,11 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public sealed class ReadCatalogueUseCase
 {
-    private readonly ICatalogueStoreGateway store;
+    private readonly IKeptCatalogueGateway store;
     private readonly StalenessThreshold threshold;
     private readonly TimeProvider clock;
 
-    public ReadCatalogueUseCase(ICatalogueStoreGateway store, StalenessThreshold threshold, TimeProvider clock)
+    public ReadCatalogueUseCase(IKeptCatalogueGateway store, StalenessThreshold threshold, TimeProvider clock)
     {
         this.store = store;
         this.threshold = threshold;

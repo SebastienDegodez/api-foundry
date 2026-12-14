@@ -12,7 +12,7 @@ namespace Foundry.Application.Proposal;
 /// is escaped, a mention (<c>@team</c>) included, and kept on one line, so it can neither open a link nor a heading.
 /// Foundry's text keeps to GitHub's limits: a title or body too long for them is cut, and the body says so.
 /// </summary>
-public sealed partial class PullRequestMarkdown
+public static partial class PullRequestMarkdown
 {
     private const string Ellipsis = "…";
 
@@ -26,23 +26,16 @@ public sealed partial class PullRequestMarkdown
     [GeneratedRegex("[^`]+")]
     private static partial Regex NotBackticks { get; }
 
-    private readonly IPullRequestWording wording;
-    private readonly ReviewPage reviewPage;
-
-    public PullRequestMarkdown(IPullRequestWording wording, ReviewPage reviewPage)
-    {
-        this.wording = wording;
-        this.reviewPage = reviewPage;
-    }
-
-    internal PullRequestText Write(ProposalId proposal, PullRequestDescription.Described content, Language language)
+    internal static PullRequestText Write(ProposalId proposal, PullRequestDescription.Described content, Language language,
+        IPullRequestWording wording, ReviewPage reviewPage)
     {
         string api = content.Subject.Api.DisplayName();
         string files = string.Join("\n", content.FilePaths.Select(path => "- " + Code(path)));
-        string groups = string.Concat(content.Groups.Select(group => Group(proposal, group, language)));
+        string groups = string.Concat(content.Groups.Select(group => Group(proposal, group, language, wording, reviewPage)));
+
         string body = Escaped(wording.Summary(language, content.ItemCount, api)) + "\n\n## "
             + Escaped(wording.FilesHeading(language)) + "\n\n" + files + "\n" + groups;
-        return new PullRequestText(FittedTitle(OneLine(wording.Title(language, api))), FittedBody(body, language));
+        return new PullRequestText(FittedTitle(OneLine(wording.Title(language, api))), FittedBody(body, language, wording));
     }
 
     /// <summary>A title cut to GitHub's limit, its cut marked with an ellipsis.</summary>
@@ -57,7 +50,7 @@ public sealed partial class PullRequestMarkdown
     }
 
     /// <summary>A body cut after its last whole line that fits GitHub's limit, then a note that the review page shows every change.</summary>
-    private string FittedBody(string body, Language language)
+    private static string FittedBody(string body, Language language, IPullRequestWording wording)
     {
         if (body.Length <= PullRequestBody.Limit)
         {
@@ -80,15 +73,16 @@ public sealed partial class PullRequestMarkdown
         return text[..length];
     }
 
-    private string Group(ProposalId proposal, PullRequestDescription.SeverityGroup group, Language language)
+    private static string Group(ProposalId proposal, PullRequestDescription.SeverityGroup group, Language language,
+        IPullRequestWording wording, ReviewPage reviewPage)
     {
         return "\n## " + Escaped(wording.GroupHeading(language, group.Severity, group.Changes.Count)) + "\n\n"
-            + string.Join("\n", group.Changes.Select(change => "- " + Change(proposal, change, group.Severity)))
+            + string.Join("\n", group.Changes.Select(change => "- " + Change(proposal, change, group.Severity, reviewPage)))
             + "\n";
     }
 
     /// <summary>A change as a line; a breaking change links to its review on the web page.</summary>
-    private string Change(ProposalId proposal, ReviewItemKey key, Severity severity)
+    private static string Change(ProposalId proposal, ReviewItemKey key, Severity severity, ReviewPage reviewPage)
     {
         string name = Escaped(key.Operation.Value) + " · " + Escaped(key.ItemName.Value);
         if (severity != Severity.Breaking)

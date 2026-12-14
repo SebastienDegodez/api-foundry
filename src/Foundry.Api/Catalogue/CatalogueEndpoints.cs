@@ -46,7 +46,7 @@ internal static class CatalogueEndpoints
                 "text/markdown; charset=utf-8"));
         // EP-001-S05: the APIs, operations and fields whose name a word typed starts, as the last pass kept them (FR-106, NFR-02).
         api.MapGet("/portal/search", async (string? q, SearchCatalogueUseCase search, CancellationToken cancellationToken) =>
-            CatalogueSearchView.Of(await search.HandleAsync(new SearchCatalogueQuery(q ?? string.Empty), cancellationToken)));
+            CatalogueSearchView.Of(await search.HandleAsync(new SearchCatalogueQuery(Term(q)), cancellationToken)));
         // EP-001-S15: the proposed contract of an API without contract, as the last pass kept it (FR-107, NFR-02).
         api.MapGet("/portal/apis/{name}/proposed-contract", async (string name, ReadProposedContractUseCase read, CancellationToken cancellationToken) =>
             ProposedContractPageView.Of(await read.HandleAsync(new ReadProposedContractQuery(new ApiName(name)), cancellationToken)));
@@ -59,7 +59,7 @@ internal static class CatalogueEndpoints
         null or "" or "all" => CatalogueScope.All,
         "mine" => CatalogueScope.Mine(teams()),
         "common" => CatalogueScope.Common,
-        _ => throw new MalformedRequestException("scope is all, mine or common"),
+        _ => throw new MalformedRequestException("scope"),
     };
 
     /// <summary>The state of the contract the request names: every state when it names none (EP-001-S15, EP-001-S10).</summary>
@@ -69,8 +69,12 @@ internal static class CatalogueEndpoints
         "without-contract" => ContractState.WithoutContract,
         "proposed" => ContractState.Proposed,
         "divergences" => ContractState.WithDivergences,
-        _ => throw new MalformedRequestException("state is without-contract, proposed or divergences"),
+        _ => throw new MalformedRequestException("state"),
     };
+
+    /// <summary>The term searched: none is the empty one, which finds nothing.</summary>
+    // Stryker disable once String : a missing term searches the empty one, which finds nothing, as any term no name starts with does
+    private static string Term(string? q) => q ?? string.Empty;
 
     /// <summary>The operation the address names, the « %2F » of the path of one without operationId read back.</summary>
     private static string OperationOf(string operation) => operation.Replace("%2F", "/", StringComparison.OrdinalIgnoreCase);

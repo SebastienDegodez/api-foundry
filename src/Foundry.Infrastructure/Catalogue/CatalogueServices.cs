@@ -64,9 +64,11 @@ public static class CatalogueServices
         services.TryAddSingleton<ITrafficDivergencesGateway, TestDesignTrafficDivergences>();
         // EP-001-S15: the APIs without contract, through the contracts Proposal and decision proposed from traffic.
         services.TryAddSingleton<IProposedApisGateway, ProposedApisOfTeamSpaces>();
-        services.TryAddSingleton<RestApiIndicators>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<ProjectCatalogueUseCase>();
+        // One store, one instance and one gate per process: the read ports are the same instance as the gateways.
+        services.TryAddSingleton<IKeptCatalogueGateway>(provider => provider.GetRequiredService<ICatalogueStoreGateway>());
+        services.TryAddSingleton<IKeptApiOperationsGateway>(provider => provider.GetRequiredService<IApiOperationsStoreGateway>());
         services.TryAddSingleton<ReadCatalogueUseCase>();
         services.TryAddSingleton<ReadApiChangesUseCase>();
         // EP-001-S04: the page of an operation, its fields, types and rules, and the address of the mock of its API.
@@ -80,7 +82,7 @@ public static class CatalogueServices
         services.TryAddSingleton<IOperationTrafficGateway, TestDesignOperationTraffic>();
         services.TryAddSingleton<ProjectApiOperationsUseCase>();
         services.TryAddSingleton(provider => new ReadApiOperationUseCase(
-            provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IApiOperationsStoreGateway>(),
+            provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
             provider.GetRequiredService<StalenessThreshold>(), MocksOf(configuration), provider.GetRequiredService<TimeProvider>()));
         // EP-002-S01: the context of an operation for an agent, the page of the operation written in Markdown.
         services.TryAddSingleton<IOperationContextWording, MessagesOperationContextWording>();

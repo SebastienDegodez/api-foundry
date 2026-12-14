@@ -22,17 +22,17 @@ internal static class PathPatternEndpoints
         patterns.MapPost("/confirmation", async (PathPatternRequest? request, HttpContext context, CallerTeamSpace caller, ConfirmPathPatternUseCase confirm,
             ListPathPatternsUseCase list, IHostApplicationLifetime lifetime) =>
         {
-            var pattern = request?.Pattern ?? throw new MalformedRequestException("pattern is required");
+            MalformedRequestException.RequireNamed(("pattern", request?.Pattern));
             var asking = ProposalCaller.Of(context, caller);
-            await confirm.HandleAsync(new ConfirmPathPatternCommand(asking.TeamSpace, new PathPatternId(pattern), new Decider(asking.Reviewer.Name)), lifetime.ApplicationStopping);
+            await confirm.HandleAsync(new ConfirmPathPatternCommand(asking.TeamSpace, new PathPatternId(request!.Pattern!), new Decider(asking.Reviewer.Name)), lifetime.ApplicationStopping);
             return PathPatternsView.Of(await list.ListAsync(asking.TeamSpace, context.RequestAborted));
         });
         patterns.MapPost("/correction", async (PathPatternRequest? request, HttpContext context, CallerTeamSpace caller, CorrectPathPatternUseCase correct,
             ListPathPatternsUseCase list, IHostApplicationLifetime lifetime) =>
         {
-            var named = request is { Pattern: not null, Corrected: not null } ? request : throw new MalformedRequestException("pattern and corrected are required");
+            MalformedRequestException.RequireNamed(("pattern", request?.Pattern), ("corrected", request?.Corrected));
             var asking = ProposalCaller.Of(context, caller);
-            await correct.HandleAsync(new CorrectPathPatternCommand(asking.TeamSpace, new PathPatternId(named.Pattern!), named.Corrected!.Trim(), new Decider(asking.Reviewer.Name)), lifetime.ApplicationStopping);
+            await correct.HandleAsync(new CorrectPathPatternCommand(asking.TeamSpace, new PathPatternId(request!.Pattern!), request.Corrected!.Trim(), new Decider(asking.Reviewer.Name)), lifetime.ApplicationStopping);
             return PathPatternsView.Of(await list.ListAsync(asking.TeamSpace, context.RequestAborted));
         });
         api.MapGet("/traffic/coverage", async (HttpContext context, CallerTeamSpace caller, MeasureContractCoverageUseCase measure, CancellationToken cancellation) =>
@@ -74,6 +74,9 @@ internal sealed record PathPatternsView(
         list.Unreached,
         [.. list.Decisions.Select(Decided)]);
 
+    // Stryker disable once String : exception message of a decision kind this version cannot list, unreachable, never answered
+    private static InvalidOperationException UnknownDecision() => new("a path decision this version does not know");
+
     private static PathDecisionView Decided(PathPatternDecided decided)
     {
         var decider = decided.Stamp.Decider.Name;
@@ -82,7 +85,7 @@ internal sealed record PathPatternsView(
         {
             PathCorrection correction => new PathDecisionView("corrected", correction.Proposed.Text(), correction.Corrected.Text(), decider, at),
             PathConfirmation confirmation => new PathDecisionView("confirmed", confirmation.Pattern.Text(), null, decider, at),
-            _ => throw new InvalidOperationException("a path decision this version does not know"),
+            _ => throw UnknownDecision(),
         };
     }
 }

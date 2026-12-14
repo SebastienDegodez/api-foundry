@@ -5,7 +5,6 @@ using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -121,13 +120,12 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
             var noForge = new ForgeRoutes(new Dictionary<Forge, IRepositoryContractsGateway>(), new Dictionary<Forge, IPullRequestForgeGateway>());
             await new ProjectCatalogueUseCase(
                 ownership,
-                new RestApiIndicators(
+                new ProposedVersionSourcesReader(
+                    noForge,
+                    new ContractGovernanceVersions(new ContractIdentities(shapes)),
+                    new TestDesignImportedContracts(new ImportedContractTextsOfDesign(contracts)),
+                    new ContractGovernanceCompatibility(new ContractCompatibilities(shapes)),
                     new ContractGovernanceAudits(audits),
-                    new ProposedVersionSourcesReader(
-                        noForge,
-                        new ContractGovernanceVersions(new ContractIdentities(shapes)),
-                        new TestDesignImportedContracts(new ImportedContractTextsOfDesign(contracts)),
-                        new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                     new NoTrafficCounted()),
                 store, clock, new NoProposedApis())
                 .HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);

@@ -31,9 +31,9 @@ internal static class DivergenceEndpoints
         divergences.MapPost("/decisions", async (DivergenceDecisionRequest? request, HttpContext context, CallerTeamSpace caller, DecideDivergenceUseCase decide,
             ReadDivergenceFollowUpUseCase readFollowUp, IHostApplicationLifetime lifetime) =>
         {
-            var named = request is { ApiName: not null, ApiVersion: not null, Operation: not null, Part: not null, Location: not null, Field: not null, Rule: not null, Choice: not null }
-                ? request
-                : throw new MalformedRequestException("apiName, apiVersion, operation, part, location, field, rule and choice are required");
+            MalformedRequestException.RequireNamed(("apiName", request?.ApiName), ("apiVersion", request?.ApiVersion), ("operation", request?.Operation), ("part", request?.Part),
+                ("location", request?.Location), ("field", request?.Field), ("rule", request?.Rule), ("choice", request?.Choice));
+            var named = request!;
             var asking = ProposalCaller.Of(context, caller);
             var divergence = new DivergenceId(named.ApiName!, named.ApiVersion!, named.Operation!, named.Part!, named.Location!, named.Field!, named.Rule!);
             await decide.HandleAsync(new DecideDivergenceCommand(asking.TeamSpace, divergence, named.Choice!, new Decider(asking.Reviewer.Name)), lifetime.ApplicationStopping);
@@ -41,7 +41,7 @@ internal static class DivergenceEndpoints
         });
         divergences.MapGet("/test-proposal", async (string? api, string? version, string? operation, HttpContext context, CallerTeamSpace caller,
             ProposeMicrocksTestUseCase propose, CancellationToken cancellation) =>
-            await propose.HandleAsync(new ProposeMicrocksTestQuery(caller.Of(context), Api(api, version), new OperationKey(operation ?? "null")), cancellation));
+            await propose.HandleAsync(new ProposeMicrocksTestQuery(caller.Of(context), Api(api, version), new OperationKey(MalformedRequestException.Required(operation, "operation"))), cancellation));
         divergences.MapGet("/contract-update", async (string? api, string? version, HttpContext context, CallerTeamSpace caller, PreviewContractUpdateUseCase preview, CancellationToken cancellation) =>
         {
             var asking = ProposalCaller.Of(context, caller);
@@ -60,11 +60,12 @@ internal static class DivergenceEndpoints
         return api;
     }
 
-    /// <summary>The API a query names: a bare 400 when it names no name or no version.</summary>
-    private static ApiIdentity Api(string? name, string? version) =>
-        !string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(version)
-            ? ApiIdentity.Of(name, version)
-            : throw new MalformedRequestException("api and version are required");
+    /// <summary>The API a query names: <c>MalformedRequest</c> naming <c>api</c> or <c>version</c> when it leaves it out.</summary>
+    private static ApiIdentity Api(string? name, string? version)
+    {
+        MalformedRequestException.RequireGiven(("api", name), ("version", version));
+        return ApiIdentity.Of(name!, version!);
+    }
 }
 
 /// <summary>

@@ -269,6 +269,34 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public object Use() => new[] { a, b, c, d, e, f };
     }
 
+    /// <summary>Counter-example: a service that is not a use case and takes seven interface parameters.</summary>
+    internal sealed class CrowdedService(Infrastructure.ICrowdingPart a, Infrastructure.ICrowdingPart b, Infrastructure.ICrowdingPart c, Infrastructure.ICrowdingPart d, Infrastructure.ICrowdingPart e, Infrastructure.ICrowdingPart f, Infrastructure.ICrowdingPart g)
+    {
+        public object Use() => new[] { a, b, c, d, e, f, g };
+    }
+
+    /// <summary>Spared: a positional record, whose public constructor takes seven parameters (data, not a service).</summary>
+    internal sealed record CrowdedRecord(object A, object B, object C, object D, object E, object F, object G);
+
+    /// <summary>Spared: a data class, whose seven-parameter constructor takes no dependency.</summary>
+    internal sealed class CrowdedData(string a, string b, string c, string d, string e, string f, string g)
+    {
+        public string Joined() => a + b + c + d + e + f + g;
+    }
+
+    /// <summary>Spared: a class whose seven-parameter constructor is private, so nothing outside builds it with them.</summary>
+    internal sealed class PrivatelyCrowdedService
+    {
+        private PrivatelyCrowdedService(Infrastructure.ICrowdingPart a, Infrastructure.ICrowdingPart b, Infrastructure.ICrowdingPart c, Infrastructure.ICrowdingPart d, Infrastructure.ICrowdingPart e, Infrastructure.ICrowdingPart f, Infrastructure.ICrowdingPart g)
+        {
+            Parts = [a, b, c, d, e, f, g];
+        }
+
+        public Infrastructure.ICrowdingPart[] Parts { get; }
+
+        public static PrivatelyCrowdedService Of(Infrastructure.ICrowdingPart part) => new(part, part, part, part, part, part, part);
+    }
+
     /// <summary>Counter-example: another class, named as the pipeline's old composition class, that runs the guarded use case.</summary>
     internal sealed class GenerationPipeline
     {
@@ -290,6 +318,9 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure
 {
+    /// <summary>A dependency of the crowded fixtures of Application, held from outside the Application root.</summary>
+    internal interface ICrowdingPart;
+
     internal sealed class AnInfrastructureType;
 
     /// <summary>Counter-example: an adapter that reaches an entry point.</summary>
@@ -427,6 +458,19 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering
     internal sealed class PriceCalculator(IOrderGateway orders)
     {
         public object? Price() => orders.Find();
+    }
+
+    /// <summary>
+    /// An internal static that takes a port as an argument is allowed, even when its async method and its lambda make the
+    /// compiler generate a state machine and a closure that hold the port in fields.
+    /// </summary>
+    internal static class PriceFromPort
+    {
+        public static async Task<int> PriceAsync(IOrderGateway orders, IReadOnlyList<int> lines)
+        {
+            await Task.Yield();
+            return lines.Count(line => orders.Find() is null && line > 0);
+        }
     }
 
     /// <summary>A use case may hold its ports: allowed.</summary>
@@ -665,5 +709,32 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Pricing
     internal interface IPriceRepository
     {
         System.Threading.Tasks.Task<AsyncPrice?> FindAsync(System.Threading.CancellationToken cancellationToken);
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
+{
+    /// <summary>A team space identifier, as the commands of the TeamSpace context carry it.</summary>
+    internal sealed record TeamSpaceId(Guid Value);
+
+    /// <summary>A command outside the TeamSpace context that carries only the team space that scopes it.</summary>
+    internal sealed record ScopedOnlyCommand(TeamSpaceId TeamSpaceId);
+
+    /// <summary>Counter-example: a command handler outside the TeamSpace context whose command carries only a team space.</summary>
+    internal sealed class ScopedOnlyUseCase
+    {
+        public void Handle(ScopedOnlyCommand command) { }
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.TeamSpace
+{
+    /// <summary>A command of the TeamSpace context: the team space is its aggregate, so its identifier counts.</summary>
+    internal sealed record ChangeMemoryCommand(TeamSpaceId TeamSpaceId);
+
+    /// <summary>A command handler of the TeamSpace context whose command carries the team space: allowed.</summary>
+    internal sealed class ChangingMemoryUseCase
+    {
+        public void Handle(ChangeMemoryCommand command) { }
     }
 }

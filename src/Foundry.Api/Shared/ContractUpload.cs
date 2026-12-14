@@ -61,7 +61,37 @@ internal sealed class ContractFileMissingException() : Exception(Reason)
 }
 
 /// <summary>
-/// A request the entry point cannot read (a JSON body without its required fields): 400 without body, as JAX-RS answers
-/// its <c>BadRequestException</c>.
+/// A request the entry point cannot read: a field it must name missing, blank or out of its values (a JSON body without its
+/// required fields, a query parameter outside the values it takes): <c>MalformedRequest</c> (400), naming those fields as the
+/// request names them.
 /// </summary>
-internal sealed class MalformedRequestException(string message) : Exception(message);
+internal sealed class MalformedRequestException(params string[] fields) : Exception(Reason)
+{
+    public const string Reason = "MalformedRequest";
+
+    /// <summary>The fields the request did not give a valid value, as the request names them.</summary>
+    public IReadOnlyList<string> Fields { get; } = fields;
+
+    /// <summary>A field the request must give, not blank: <see cref="MalformedRequestException"/> naming it otherwise.</summary>
+    public static string Required(string? value, string field)
+    {
+        RequireGiven((field, value));
+        return value!;
+    }
+
+    /// <summary>Refuses a request that leaves any of these fields out or blank, naming each one it leaves so.</summary>
+    public static void RequireGiven(params (string Field, string? Value)[] fields) =>
+        Refuse([.. fields.Where(field => string.IsNullOrWhiteSpace(field.Value)).Select(field => field.Field)]);
+
+    /// <summary>Refuses a request that leaves any of these fields out, naming each one it leaves out; a blank one is given.</summary>
+    public static void RequireNamed(params (string Field, string? Value)[] fields) =>
+        Refuse([.. fields.Where(field => field.Value is null).Select(field => field.Field)]);
+
+    private static void Refuse(string[] missing)
+    {
+        if (missing.Length > 0)
+        {
+            throw new MalformedRequestException(missing);
+        }
+    }
+}

@@ -1,6 +1,6 @@
+using Foundry.Application.TeamSpace;
 using System.Collections.Concurrent;
 using System.Text;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.Stores;

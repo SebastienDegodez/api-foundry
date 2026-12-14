@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 
 namespace Foundry.Application.Proposal;
@@ -13,38 +12,32 @@ namespace Foundry.Application.Proposal;
 public sealed class PreviewContractUpdateUseCase
 {
     private readonly IContractTrafficUpdates update;
-    private readonly IProposedCompatibility compatibility;
-    private readonly IPullRequestLanguagesGateway languages;
+    private readonly IContractChangeSources sources;
     private readonly IContractUpdateWording wording;
-    private readonly CorrectionPreviews previews;
 
     public PreviewContractUpdateUseCase(
         IContractTrafficUpdates update,
-        IProposedCompatibility compatibility,
-        ITeamRepositoryReads reads,
-        IPullRequestLanguagesGateway languages,
-        IContractUpdateWording wording,
-        IAsyncDeliveryChecks checks)
+        IContractChangeSources sources,
+        IContractUpdateWording wording)
     {
         this.update = update;
-        this.compatibility = compatibility;
-        this.languages = languages;
+        this.sources = sources;
         this.wording = wording;
-        previews = new CorrectionPreviews(reads, checks);
     }
 
     public async ValueTask<ContractCorrectionPreviewViewModel> PreviewAsync(PreviewContractUpdateQuery query, CancellationToken cancellationToken)
     {
         var correction = await update.UpdateAsync(query.TeamSpaceId, query.Api, cancellationToken);
-        return await previews.PreviewAsync(
+        return await CorrectionPreviews.PreviewAsync(
             query.TeamSpaceId,
             ContractCorrections.Prepared(
                 correction,
-                await compatibility.ClassifyAsync(correction.Current, correction.Revised, cancellationToken),
-                await languages.OfAsync(query.TeamSpaceId, cancellationToken),
+                await sources.ClassifyAsync(correction.Current, correction.Revised, cancellationToken),
+                await sources.LanguageOfAsync(query.TeamSpaceId, cancellationToken),
                 (language, drafted, classified) => new PullRequestText(
                     wording.Title(language, drafted.Path),
                     wording.Body(language, query.Author.Name, drafted, classified))),
+            sources,
             cancellationToken);
     }
 }
