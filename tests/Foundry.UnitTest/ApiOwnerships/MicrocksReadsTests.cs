@@ -214,6 +214,134 @@ public sealed class MicrocksReadsTests
         Assert.Equal(importedAt is null ? null : DateTimeOffset.Parse(importedAt, System.Globalization.CultureInfo.InvariantCulture), Assert.Single(Reader(microcks).ImportedApis()).ImportedAt);
     }
 
+    [Fact]
+    public async Task The_async_read_answers_the_object_and_none_on_404()
+    {
+        using var microcks = new Answers((path, _) => path == "/api/one" ? Json("{\"name\":\"Order API\"}") : new Answer(404, [], []));
+        var reads = new MicrocksReads(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous());
+
+        var one = await reads.GetAsync("/api/one", CancellationToken.None);
+        var missing = await reads.GetOrNoneAsync("/api/missing", CancellationToken.None);
+
+        Assert.Equal("Order API", one.Path("name").AsText());
+        Assert.Null(missing);
+    }
+
+    [Fact]
+    public async Task The_async_read_of_an_unavailable_Microcks_is_Microcks_unavailable()
+    {
+        using var microcks = new Answers((_, _) => new Answer(500, [], []));
+        var reads = new MicrocksReads(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous());
+
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(() => reads.GetAsync("/api/one", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task The_async_token_is_requested_with_the_client_credentials_grant_and_sent_as_a_bearer()
+    {
+        using var microcks = new Answers((path, _) => path == "/token" ? Json("{\"access_token\":\"abc\",\"expires_in\":3600.0}") : Json("{}"));
+        var reads = new MicrocksReads(microcks.Uri, Timeout, new MicrocksServiceAccount(new Uri(microcks.Url + "token"), "reader", "secret"));
+
+        await reads.GetAsync("/api/one", TestContext.Current.CancellationToken);
+
+        var token = Assert.Single(microcks.Requests, request => request.Path == "/token");
+        Assert.Equal("POST", token.Method);
+        Assert.Equal("Basic " + Convert.ToBase64String("reader:secret"u8.ToArray()), token.Authorization);
+        Assert.Equal("grant_type=client_credentials", token.Body);
+        Assert.Equal("application/x-www-form-urlencoded", token.ContentType);
+        Assert.Equal("Bearer abc", Assert.Single(microcks.Requests, request => request.Path == "/api/one").Authorization);
+    }
+
+    [Theory]
+    [InlineData("9223372036854775807", 1)]
+    [InlineData("4611686018427387904", 1)]
+    [InlineData("1e30", 1)]
+    [InlineData("\"99999999999999999999\"", 1)]
+    [InlineData("-9223372036854775808", 2)]
+    [InlineData("0", 2)]
+    public async Task The_async_token_is_kept_while_it_lives_and_renewed_once_it_is_expired(string lifetime, int tokens)
+    {
+        using var microcks = new Answers((path, _) => path == "/token" ? Json("{\"access_token\":\"t\",\"expires_in\":" + lifetime + "}") : Json("{}"));
+        var reads = new MicrocksReads(microcks.Uri, Timeout, new MicrocksServiceAccount(new Uri(microcks.Url + "token"), "reader", "secret"));
+
+        await reads.GetAsync("/api/one", TestContext.Current.CancellationToken);
+        await reads.GetAsync("/api/one", TestContext.Current.CancellationToken);
+
+        Assert.Equal(tokens, microcks.Requests.Count(request => request.Path == "/token"));
+    }
+
+    [Theory]
+    [InlineData(301)]
+    [InlineData(302)]
+    [InlineData(404)]
+    [InlineData(500)]
+    public async Task An_async_read_answering_outside_2xx_is_Microcks_unavailable(int status)
+    {
+        using var microcks = new Answers((_, _) => new Answer(status, [], []));
+        var reads = new MicrocksReads(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous());
+
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(() => reads.GetAsync("/api/one", TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData(301)]
+    [InlineData(302)]
+    [InlineData(500)]
+    public async Task An_async_optional_read_answering_outside_2xx_except_404_is_Microcks_unavailable(int status)
+    {
+        using var microcks = new Answers((_, _) => new Answer(status, [], []));
+        var reads = new MicrocksReads(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous());
+
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(() => reads.GetOrNoneAsync("/api/one", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task An_async_redirect_is_not_followed_even_for_a_read_that_may_find_nothing()
+    {
+        using var elsewhere = new Answers((_, _) => Json("{\"name\":\"Order API\"}"));
+        using var microcks = new Answers((_, _) => new Answer(302, [("Location", elsewhere.Url + "api/one")], []));
+        var reads = new MicrocksReads(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous());
+
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(() => reads.GetOrNoneAsync("/api/one", TestContext.Current.CancellationToken));
+        Assert.Empty(elsewhere.Requests);
+    }
+
+    [Fact]
+    public async Task An_async_token_request_refused_is_Microcks_unavailable_and_no_read_is_sent()
+    {
+        using var microcks = new Answers((path, _) => path == "/token" ? new Answer(401, [], []) : Json("{}"));
+        var reads = new MicrocksReads(microcks.Uri, Timeout, new MicrocksServiceAccount(new Uri(microcks.Url + "token"), "reader", "wrong"));
+
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(() => reads.GetAsync("/api/one", TestContext.Current.CancellationToken));
+        Assert.DoesNotContain(microcks.Requests, request => request.Path == "/api/one");
+    }
+
+    [Fact]
+    public async Task An_async_read_of_a_Microcks_nobody_listens_to_is_Microcks_unavailable()
+    {
+        using var probe = new TcpListener(IPAddress.Loopback, 0);
+        probe.Start();
+        var port = ((IPEndPoint)probe.LocalEndpoint).Port;
+        probe.Stop();
+        var reads = new MicrocksReads(new Uri("http://127.0.0.1:" + port + "/"), Timeout, MicrocksServiceAccount.Anonymous());
+
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(() => reads.GetAsync("/api/one", TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_cancelled_async_read_is_a_cancellation_and_not_Microcks_unavailable(bool withToken)
+    {
+        using var microcks = new Answers((_, _) => Json("{}"));
+        var account = withToken ? new MicrocksServiceAccount(new Uri(microcks.Url + "token"), "reader", "secret") : MicrocksServiceAccount.Anonymous();
+        var reads = new MicrocksReads(microcks.Uri, Timeout, account);
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reads.GetAsync("/api/one", cancelled.Token));
+    }
+
     private static MicrocksRestContracts Reader(Answers microcks) => new(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous());
 
     private static Answer Json(string body) => new(200, [("Content-Type", "application/json")], Encoding.UTF8.GetBytes(body));

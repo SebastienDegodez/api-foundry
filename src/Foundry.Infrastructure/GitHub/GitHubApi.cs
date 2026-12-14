@@ -34,6 +34,18 @@ internal sealed class GitHubApi
 
     public GitHubAnswer Delete(string path, string bearer) => Send(HttpMethod.Delete, path, bearer, null);
 
+    public Task<GitHubAnswer> GetAsync(string path, string bearer, CancellationToken cancellation) =>
+        SendAsync(HttpMethod.Get, path, bearer, null, cancellation);
+
+    public Task<GitHubAnswer> PostAsync(string path, string bearer, JsonNode body, CancellationToken cancellation) =>
+        SendAsync(HttpMethod.Post, path, bearer, body, cancellation);
+
+    public Task<GitHubAnswer> PutAsync(string path, string bearer, JsonNode body, CancellationToken cancellation) =>
+        SendAsync(HttpMethod.Put, path, bearer, body, cancellation);
+
+    public Task<GitHubAnswer> DeleteAsync(string path, string bearer, CancellationToken cancellation) =>
+        SendAsync(HttpMethod.Delete, path, bearer, null, cancellation);
+
     private GitHubAnswer Send(HttpMethod method, string path, string bearer, JsonNode? body)
     {
         using var request = ForgeHttp.Request(method, @base + path, Headers(bearer), body);
@@ -43,6 +55,20 @@ internal sealed class GitHubApi
             return new GitHubAnswer(status, Body(text));
         }
         catch (Exception unreachable) when (ForgeHttp.Unanswered(unreachable) || unreachable is FormatException)
+        {
+            throw new GitHubUnreachableException(unreachable);
+        }
+    }
+
+    private async Task<GitHubAnswer> SendAsync(HttpMethod method, string path, string bearer, JsonNode? body, CancellationToken cancellation)
+    {
+        using var request = ForgeHttp.Request(method, @base + path, Headers(bearer), body);
+        try
+        {
+            var (status, text) = await http.SendAsync(request, cancellation).ConfigureAwait(false);
+            return new GitHubAnswer(status, Body(text));
+        }
+        catch (Exception unreachable) when ((ForgeHttp.Unanswered(unreachable) || unreachable is FormatException) && !cancellation.IsCancellationRequested)
         {
             throw new GitHubUnreachableException(unreachable);
         }

@@ -1,12 +1,14 @@
 using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Infrastructure.Proposals;
-// Bindings of team-memory.feature: Claire's corrections entering Team context through its published RememberCorrection, her
-// team's memory read and discarded through the use cases of Team context, the promotion previewed and opened through those
-// of Proposal and decision (PreviewTeamFolderChange, OpenTeamFolderPullRequest) onto an in-memory forge, and a generation
-// through GenerateExamples. Scenario names start with their number (S1_, S2_).
+// Bindings of team-memory.feature: Claire's corrections entering Team context through the published event
+// ProposalItemCorrected (handled by RememberProposalCorrectionHandler), her team's memory read and discarded through the
+// use cases of Team context, the promotion previewed and opened through those of Proposal and decision
+// (PreviewTeamFolderChange, OpenTeamFolderPullRequest) onto an in-memory forge, and a generation through GenerateExamples.
+// Scenario names start with their number (S1_, S2_).
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
@@ -34,7 +36,7 @@ public sealed class TeamMemorySteps
     private readonly MemoryTeamFolder folder = new();
     private readonly RecordingForge forge = new();
     private readonly Dictionary<TeamSpaceId, string> repositories = new() { [ClaireTeam] = "payments/order-api" };
-    private readonly RememberCorrectionUseCase remember;
+    private readonly RememberProposalCorrectionHandler remember;
     private readonly RetrieveTeamMemoryUseCase retrieveMemory;
     private readonly DiscardLearnedValueUseCase discard;
     private readonly PreviewTeamFolderChangeUseCase previewChange;
@@ -55,7 +57,7 @@ public sealed class TeamMemorySteps
             repositories.TryGetValue(teamSpace, out var repository)
                 ? new AllowedRepositories([new RepositoryName(Forge.GitHub, repository)])
                 : AllowedRepositories.None()));
-        remember = new RememberCorrectionUseCase(journal);
+        remember = new RememberProposalCorrectionHandler(journal);
         retrieveMemory = new RetrieveTeamMemoryUseCase(journal, folder);
         discard = new DiscardLearnedValueUseCase(journal, folder);
         ITeamFolderRevisionSources revise = new TeamFolderRevisionSources(folder, folder, journal);
@@ -72,21 +74,22 @@ public sealed class TeamMemorySteps
     }
 
     [Given(@"^Claire a corrigé « ([^»]+) » en « ([^»]+) » dans (\d+) propositions?$")]
-    public void ClaireCorrectedTheFieldInProposals(string field, string value, int proposalCount)
+    public async Task ClaireCorrectedTheFieldInProposals(string field, string value, int proposalCount)
     {
         for (var proposal = 0; proposal < proposalCount; proposal++)
         {
-            Correct(field, value);
+            await Correct(field, value);
         }
     }
 
     [Given(@"^Claire a corrigé « ([^»]+) » en « ([^»]+) » (\d+) fois dans la même proposition$")]
-    public void ClaireCorrectedTheFieldTimesInOneProposal(string field, string value, int times)
+    public async Task ClaireCorrectedTheFieldTimesInOneProposal(string field, string value, int times)
     {
         var proposal = NextProposal();
         for (var time = 0; time < times; time++)
         {
-            remember.Remember(new RememberCorrectionCommand(ClaireTeam, proposal, "request.body." + field, value, Claire.Name));
+            await remember.HandleAsync(new ProposalItemCorrected(ClaireTeam, proposal, "request.body." + field, value, Claire.Name),
+                TestContext.Current.CancellationToken);
         }
     }
 
@@ -123,7 +126,7 @@ public sealed class TeamMemorySteps
         discard.Handle(new DiscardLearnedValueCommand(ClaireTeam, field, value, Claire.Name));
 
     [When(@"^Claire corrige encore « ([^»]+) » en « ([^»]+) »$")]
-    public void ClaireCorrectsAgain(string field, string value) => Correct(field, value);
+    public Task ClaireCorrectsAgain(string field, string value) => Correct(field, value);
 
     [When(@"^Claire génère les exemples de l'API Customers$")]
     public void ClaireGeneratesTheExamplesOfApiCustomers()
@@ -205,8 +208,9 @@ public sealed class TeamMemorySteps
         Assert.Empty(forge.Opened());
     }
 
-    private void Correct(string field, string value) =>
-        remember.Remember(new RememberCorrectionCommand(ClaireTeam, NextProposal(), "request.body." + field, value, Claire.Name));
+    private Task Correct(string field, string value) =>
+        remember.HandleAsync(new ProposalItemCorrected(ClaireTeam, NextProposal(), "request.body." + field, value, Claire.Name),
+            TestContext.Current.CancellationToken);
 
     private string NextProposal()
     {
