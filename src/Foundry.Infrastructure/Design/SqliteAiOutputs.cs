@@ -1,6 +1,5 @@
 using System.Text;
 using System.Text.Json;
-using Dapper;
 using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -17,7 +16,7 @@ namespace Foundry.Infrastructure.Design;
 /// the next document whole. A next document beyond <see cref="FileAiOutputs.LargestDocument"/> bytes is not kept, reported
 /// to <c>skipped</c>: the AI is asked again. A document it cannot read, or written for another provider, API or version,
 /// counts as no output, reported to <c>skipped</c>: the next output replaces it. A database that cannot be read is no output
-/// from <see cref="Written"/> and an error from <see cref="Update"/>. A team space reads only its own documents (§11 Isolation).
+/// from <see cref="WrittenAsync"/> and an error from <see cref="UpdateAsync"/>. A team space reads only its own documents (§11 Isolation).
 /// </summary>
 public sealed class SqliteAiOutputs : IAiOutputsGateway
 {
@@ -39,44 +38,7 @@ public sealed class SqliteAiOutputs : IAiOutputsGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public WrittenAiOutputs Written(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(provider);
-        ArgumentNullException.ThrowIfNull(api);
-        try
-        {
-            using var connection = database.Open();
-            return Read(connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = teamSpaceId.Value, provider = provider.Identifier, api = api.Name.Value, version = api.Version.Value }), provider, api);
-        }
-        catch (SqliteException unreadable)
-        {
-            // Stryker disable once String : log text; no output is the tested contract
-            skipped("Cannot read the AI outputs of " + teamSpaceId.Value + " in the database: " + unreadable.GetType().Name);
-            return WrittenAiOutputs.None();
-        }
-    }
-
-    public void Update(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(provider);
-        ArgumentNullException.ThrowIfNull(api);
-        ArgumentNullException.ThrowIfNull(change);
-        using var connection = database.Open();
-        using var transaction = connection.BeginTransaction();
-        var current = Read(connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = teamSpaceId.Value, provider = provider.Identifier, api = api.Name.Value, version = api.Version.Value }, transaction), provider, api);
-        if (Next(teamSpaceId, provider, api, change(current)) is not { } next)
-        {
-            return;
-        }
-
-        SqliteStateDatabase.Write(transaction, Upsert,
-            ("@team", teamSpaceId.Value), ("@provider", provider.Identifier), ("@api", api.Name.Value), ("@version", api.Version.Value), ("@document", next));
-        transaction.Commit();
-    }
-
-    /// <summary>The async twin of <see cref="Written"/>: the same row, read through the ADO.NET asynchronous API.</summary>
+    /// <summary>The outputs kept for this API and provider, read through the ADO.NET asynchronous API; none when none is.</summary>
     public async ValueTask<WrittenAiOutputs> WrittenAsync(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -96,8 +58,8 @@ public sealed class SqliteAiOutputs : IAiOutputsGateway
     }
 
     /// <summary>
-    /// The async twin of <see cref="Update"/>: the same read, change and replacement in one transaction, through the ADO.NET
-    /// asynchronous API (Dapper.AOT does not take a command definition with a token).
+    /// Reads the current outputs, changes them and replaces them in one transaction, through the ADO.NET asynchronous API
+    /// (Dapper.AOT does not take a command definition with a token).
     /// </summary>
     public async ValueTask UpdateAsync(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change, CancellationToken cancellationToken)
     {

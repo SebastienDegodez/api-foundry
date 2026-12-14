@@ -98,24 +98,7 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
     }
 
     [Fact]
-    public void A_full_slice_of_AI_calls_starts_the_next_one_and_the_slice_before_it_is_deleted()
-    {
-        var journal = new SqliteAiUsageJournal(database, new Fixed(Noon), skipped.Add);
-        Assert.True(journal.Record(Payments, Call("first")));
-        Calls(slice: 0, FileAiUsageJournal.LargestFile);
-        Assert.True(journal.Record(Payments, Call("second")));
-        Calls(slice: 1, FileAiUsageJournal.LargestFile);
-        Assert.True(journal.Record(Payments, Call("third")));
-
-        var read = new List<string>();
-        Assert.True(journal.Read(Payments, Noon, entry => read.Add(entry.Call.Input)));
-
-        Assert.Equal(["second", "third"], read);
-        Assert.Equal([1L, 2L], Slices());
-    }
-
-    [Fact]
-    public async Task An_async_call_into_a_full_slice_starts_the_next_one_and_the_slice_before_it_is_deleted()
+    public async Task A_full_slice_of_AI_calls_starts_the_next_one_and_the_slice_before_it_is_deleted()
     {
         var token = TestContext.Current.CancellationToken;
         var journal = new SqliteAiUsageJournal(database, new Fixed(Noon), skipped.Add);
@@ -133,7 +116,7 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
     }
 
     [Fact]
-    public async Task An_async_call_into_a_slice_up_to_its_bound_stays_in_it()
+    public async Task A_slice_up_to_its_bound_takes_one_more_call()
     {
         var token = TestContext.Current.CancellationToken;
         var journal = new SqliteAiUsageJournal(database, new Fixed(Noon), skipped.Add);
@@ -146,27 +129,16 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
     }
 
     [Fact]
-    public void A_slice_up_to_its_bound_takes_one_more_call()
+    public async Task Calls_kept_before_the_time_asked_are_not_given()
     {
-        var journal = new SqliteAiUsageJournal(database, new Fixed(Noon), skipped.Add);
-        Assert.True(journal.Record(Payments, Call("first")));
-        Calls(slice: 0, FileAiUsageJournal.LargestFile - Count("SELECT sum(length(CAST(line AS BLOB)) + 1) FROM ai_calls"));
-
-        Assert.True(journal.Record(Payments, Call("second")));
-
-        Assert.Equal([0L], Slices());
-    }
-
-    [Fact]
-    public void Calls_kept_before_the_time_asked_are_not_given()
-    {
+        var token = TestContext.Current.CancellationToken;
         var clock = new Fixed(Noon);
         var journal = new SqliteAiUsageJournal(database, clock, skipped.Add);
-        Assert.True(journal.Record(Payments, Call("before")));
+        Assert.True(await journal.RecordAsync(Payments, Call("before"), token));
         clock.At = Noon.AddSeconds(1);
-        Assert.True(journal.Record(Payments, Call("at")));
+        Assert.True(await journal.RecordAsync(Payments, Call("at"), token));
         clock.At = Noon.AddSeconds(2);
-        Assert.True(journal.Record(Payments, Call("after")));
+        Assert.True(await journal.RecordAsync(Payments, Call("after"), token));
 
         var read = new List<string>();
         Assert.True(journal.Read(Payments, Noon.AddSeconds(1), entry => read.Add(entry.Call.Input)));
@@ -175,8 +147,9 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
     }
 
     [Fact]
-    public void Unreadable_rows_read_as_absent_and_are_told()
+    public async Task Unreadable_rows_read_as_absent_and_are_told()
     {
+        var token = TestContext.Current.CancellationToken;
         SqliteSchema.Execute(path,
             "INSERT INTO team_memory (team_space, discarded, line) VALUES ('payments-team', 0, 'not json'),"
             + "('payments-team', 1, '{\"field\":\"currency\",\"value\":\"GBP\",\"verdict\":\"FORGOTTEN\"}'),"
@@ -190,40 +163,27 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
         var read = new List<AiCallEntry>();
         Assert.True(new SqliteAiUsageJournal(database, skipped: skipped.Add).Read(Payments, DateTimeOffset.MinValue, read.Add));
         Assert.Empty(read);
-        Assert.Empty(new SqliteAiOutputs(database, skipped.Add).Written(Payments, OpenAi, AcmePayments).Operations);
-        Assert.Empty(new SqliteAiOutputs(database, skipped.Add).Written(Payments, new AiProvider("copilot-cli"), AcmePayments).Operations);
-        Assert.Empty(new SqliteAiOutputs(database, skipped.Add).Written(Payments, new AiProvider("other"), AcmePayments).Operations);
+        Assert.Empty((await new SqliteAiOutputs(database, skipped.Add).WrittenAsync(Payments, OpenAi, AcmePayments, token)).Operations);
+        Assert.Empty((await new SqliteAiOutputs(database, skipped.Add).WrittenAsync(Payments, new AiProvider("copilot-cli"), AcmePayments, token)).Operations);
+        Assert.Empty((await new SqliteAiOutputs(database, skipped.Add).WrittenAsync(Payments, new AiProvider("other"), AcmePayments, token)).Operations);
         Assert.Equal(7, skipped.Count);
     }
 
     [Fact]
-    public void Unreadable_AI_outputs_are_replaced_by_the_next_ones()
+    public async Task Unreadable_AI_outputs_are_replaced_by_the_next_ones()
     {
+        var token = TestContext.Current.CancellationToken;
         SqliteSchema.Execute(path,
             "INSERT INTO ai_outputs (team_space, provider, api, version, document) VALUES ('payments-team', 'openai', 'acme-payments', '2.3.0', 'not json')");
         var outputs = new SqliteAiOutputs(database, skipped.Add);
 
-        outputs.Update(Payments, OpenAi, AcmePayments, current => current.Operations.Count == 0 ? new WrittenAiOutputs([Answered()]) : current);
+        await outputs.UpdateAsync(Payments, OpenAi, AcmePayments, current => current.Operations.Count == 0 ? new WrittenAiOutputs([Answered()]) : current, token);
 
-        Assert.Equal([Answered().Print], outputs.Written(Payments, OpenAi, AcmePayments).Operations.Select(operation => operation.Print));
+        Assert.Equal([Answered().Print], (await outputs.WrittenAsync(Payments, OpenAi, AcmePayments, token)).Operations.Select(operation => operation.Print));
     }
 
     [Fact]
-    public void A_database_that_cannot_be_read_or_written_is_answered_as_the_files_answer()
-    {
-        SqliteSchema.Execute(path, "DROP TABLE ai_calls; DROP TABLE ai_outputs");
-        var journal = new SqliteAiUsageJournal(database, new Fixed(Noon), skipped.Add);
-        var outputs = new SqliteAiOutputs(database, skipped.Add);
-
-        Assert.False(journal.Record(Payments, Call("lost")));
-        Assert.False(journal.Read(Payments, Noon, _ => { }));
-        Assert.Empty(outputs.Written(Payments, OpenAi, AcmePayments).Operations);
-        Assert.Throws<SqliteException>(() => outputs.Update(Payments, OpenAi, AcmePayments, current => current));
-        Assert.Equal(3, skipped.Count);
-    }
-
-    [Fact]
-    public async Task A_database_that_cannot_be_read_or_written_is_answered_asynchronously_as_the_files_answer()
+    public async Task A_database_that_cannot_be_read_or_written_is_answered_as_the_files_answer()
     {
         var token = TestContext.Current.CancellationToken;
         SqliteSchema.Execute(path, "DROP TABLE ai_calls; DROP TABLE ai_outputs");
@@ -290,7 +250,6 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
         var memory = new SqliteMemoryJournal(database);
         var setups = new SqliteSetupJournal(database);
         var journal = new SqliteAiUsageJournal(database);
-        var outputs = new SqliteAiOutputs(database);
 
         Assert.Throws<ArgumentNullException>(() => new SqliteMemoryJournal(null!));
         Assert.Throws<ArgumentNullException>(() => new SqliteSetupJournal(null!));
@@ -302,17 +261,8 @@ public sealed class SqliteTeamContextStoresTest : IDisposable
         Assert.Throws<ArgumentNullException>(() => setups.Record(null!, new SetupAuthor("nadia"), Setup()));
         Assert.Throws<ArgumentNullException>(() => setups.Record(Payments, null!, Setup()));
         Assert.Throws<ArgumentNullException>(() => setups.Record(Payments, new SetupAuthor("nadia"), null!));
-        Assert.Throws<ArgumentNullException>(() => journal.Record(null!, Call("x")));
-        Assert.Throws<ArgumentNullException>(() => journal.Record(Payments, null!));
         Assert.Throws<ArgumentNullException>(() => journal.Read(null!, Noon, _ => { }));
         Assert.Throws<ArgumentNullException>(() => journal.Read(Payments, Noon, null!));
-        Assert.Throws<ArgumentNullException>(() => outputs.Written(null!, OpenAi, AcmePayments));
-        Assert.Throws<ArgumentNullException>(() => outputs.Written(Payments, null!, AcmePayments));
-        Assert.Throws<ArgumentNullException>(() => outputs.Written(Payments, OpenAi, null!));
-        Assert.Throws<ArgumentNullException>(() => outputs.Update(null!, OpenAi, AcmePayments, current => current));
-        Assert.Throws<ArgumentNullException>(() => outputs.Update(Payments, null!, AcmePayments, current => current));
-        Assert.Throws<ArgumentNullException>(() => outputs.Update(Payments, OpenAi, null!, current => current));
-        Assert.Throws<ArgumentNullException>(() => outputs.Update(Payments, OpenAi, AcmePayments, null!));
     }
 
     public void Dispose()

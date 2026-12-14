@@ -43,37 +43,6 @@ public sealed class SqliteAiUsageJournal : IAiUsageJournalGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public bool Record(TeamSpaceId teamSpaceId, AiCalled call)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(call);
-        try
-        {
-            var kept = AiCallLine.Of(time.GetUtcNow(), call);
-            var line = JsonSerializer.Serialize(kept, AiCallLineJson.Default.AiCallLine);
-            using var connection = database.Open();
-            using var transaction = connection.BeginTransaction();
-            var slice = connection.QuerySingle<long>(LastSlice, new { team = teamSpaceId.Value }, transaction);
-            var held = connection.QuerySingle<long>(HeldBySlice, new { team = teamSpaceId.Value, slice }, transaction);
-            if (held > FileAiUsageJournal.LargestFile)
-            {
-                SqliteStateDatabase.Write(transaction, DeleteOlder, ("@team", teamSpaceId.Value), ("@slice", slice));
-                slice++;
-            }
-
-            SqliteStateDatabase.Write(transaction, InsertCall,
-                ("@team", teamSpaceId.Value), ("@slice", slice), ("@keptAt", StoreFiles.Instant(kept.At).UtcTicks), ("@line", line));
-            transaction.Commit();
-            return true;
-        }
-        catch (Exception failed) when (failed is SqliteException or JsonException or ArgumentException or InvalidOperationException)
-        {
-            // Stryker disable once String : log text; the answer false is the tested contract
-            skipped("Cannot keep a call in the AI usage journal of the database: " + failed.GetType().Name);
-            return false;
-        }
-    }
-
     public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -111,8 +80,8 @@ public sealed class SqliteAiUsageJournal : IAiUsageJournalGateway
     }
 
     /// <summary>
-    /// The async twin of <see cref="Record"/>: the same slices and row, in one transaction, through the ADO.NET asynchronous
-    /// API (Dapper.AOT does not take a command definition with a token).
+    /// Keeps the call in its slice, the next one started when it is full, in one transaction, through the ADO.NET
+    /// asynchronous API (Dapper.AOT does not take a command definition with a token).
     /// </summary>
     public async ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, AiCalled call, CancellationToken cancellationToken)
     {

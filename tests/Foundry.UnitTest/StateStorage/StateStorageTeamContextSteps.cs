@@ -88,27 +88,27 @@ public sealed partial class StateStorageSteps
 
     [Given(Prefix + "un appel à l'IA le " + Date + " à " + Time + " pour combler les trous de « ([^»]+) » d'([a-z-]+) ([0-9.]+) et un autre le "
         + Date + " à " + Time + " demandé à nouveau$")]
-    public void TheSameAiUsage(string teamSpace, string fileMode, string sqliteMode, string calledDate, string calledTime, string operation,
+    public async Task TheSameAiUsage(string teamSpace, string fileMode, string sqliteMode, string calledDate, string calledTime, string operation,
         string api, string version, string againDate, string againTime)
     {
         var input = api + " " + version + " " + operation;
         foreach (var context in BothModesOfTheContext(teamSpace, fileMode, sqliteMode))
         {
             clock.Set(At(calledDate, calledTime));
-            Assert.True(context.Usage.Record(team, new AiCalled(OpenAi, Model, Skill, input, new AiScore(1, 1), AiCallReason.UnwrittenGaps)));
+            Assert.True(await context.Usage.RecordAsync(team, new AiCalled(OpenAi, Model, Skill, input, new AiScore(1, 1), AiCallReason.UnwrittenGaps), CancellationToken.None));
             clock.Set(At(againDate, againTime));
-            Assert.True(context.Usage.Record(team, new AiCalled(OpenAi, Model, Skill, input, new AiScore(1, 1), AiCallReason.RequestedRegeneration)));
+            Assert.True(await context.Usage.RecordAsync(team, new AiCalled(OpenAi, Model, Skill, input, new AiScore(1, 1), AiCallReason.RequestedRegeneration), CancellationToken.None));
         }
     }
 
     [Given(Prefix + "la réponse ([0-9.]+) de l'IA au trou (\\S+) de « ([^»]+) » d'([a-z-]+) ([0-9.]+)$")]
-    public void TheSameAiOutput(string teamSpace, string fileMode, string sqliteMode, string answer, string path, string operation, string api, string version)
+    public async Task TheSameAiOutput(string teamSpace, string fileMode, string sqliteMode, string answer, string path, string operation, string api, string version)
     {
         var answered = new AnsweredOperation(new OperationPrint(new OperationKey(operation), Digest),
             new Dictionary<ValuePath, GapAnswer> { [new ValuePath(path)] = new(answer, ValueOrigin.SuggestedBy(OpenAi, Model)) });
         foreach (var context in BothModesOfTheContext(teamSpace, fileMode, sqliteMode))
         {
-            context.Outputs.Update(team, OpenAi, ApiIdentity.Of(api, version), _ => new WrittenAiOutputs([answered]));
+            await context.Outputs.UpdateAsync(team, OpenAi, ApiIdentity.Of(api, version), _ => new WrittenAiOutputs([answered]), CancellationToken.None);
         }
     }
 
@@ -155,7 +155,7 @@ public sealed partial class StateStorageSteps
         "la mémoire" => JsonSerializer.Serialize(await new RetrieveTeamMemoryUseCase(context.Memory, context.Folder).HandleAsync(new RetrieveTeamMemoryQuery(teamSpace), CancellationToken.None))
             + "\ndiscarded " + string.Join(", ", context.Memory.Memory(teamSpace).Discarded().Select(value => value.Field.Name + " = " + value.Value.Text)),
         "l'usage de l'IA" => JsonSerializer.Serialize(new ListAiUsageUseCase(context.Usage).List(new ListAiUsageQuery(UsageSince))),
-        _ => string.Join('\n', context.Outputs.Written(teamSpace, OpenAi, ApiIdentity.Of("acme-payments", "2.3.0")).Operations.SelectMany(operation =>
+        _ => string.Join('\n', (await context.Outputs.WrittenAsync(teamSpace, OpenAi, ApiIdentity.Of("acme-payments", "2.3.0"), CancellationToken.None)).Operations.SelectMany(operation =>
             operation.Answers.Select(answer => operation.Print.Operation.Value + " " + operation.Print.Digest + " " + answer.Key.Text + " "
                 + answer.Value.Json + " " + answer.Value.Origin.Source))),
     };
