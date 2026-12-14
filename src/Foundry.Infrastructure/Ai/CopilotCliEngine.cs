@@ -133,6 +133,11 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
 
         if (!TakeSlot())
         {
+            if (shutdown.IsCancellationRequested)
+            {
+                return null;
+            }
+
             warn("Copilot CLI already runs as many times as allowed: the gaps of this generation stay without AI value");
             return null;
         }
@@ -148,8 +153,18 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         }
     }
 
-    /// <summary>A slot, without waiting and without a token: a shutdown that races the check must still answer none, never throw.</summary>
-    private bool TakeSlot() => runs.Wait(0);
+    /// <summary>A slot, without waiting: a shutdown that races the check takes none (the caller then answers none), never throws.</summary>
+    private bool TakeSlot()
+    {
+        try
+        {
+            return runs.Wait(0, shutdown.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>
     /// Ends the runs in flight, which answer none, and waits up to <see cref="ShutdownPatience"/> for each to have killed its

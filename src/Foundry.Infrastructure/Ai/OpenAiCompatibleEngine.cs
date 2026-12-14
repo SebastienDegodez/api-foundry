@@ -128,6 +128,11 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
 
         if (!TakeSlot())
         {
+            if (shutdown.IsCancellationRequested)
+            {
+                return null;
+            }
+
             warn("The OpenAI-compatible endpoint is already called as many times as allowed: the gaps of this generation stay without AI value");
             return null;
         }
@@ -142,8 +147,18 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         }
     }
 
-    /// <summary>A slot, without waiting and without a token: a shutdown that races the check must still answer none, never throw.</summary>
-    private bool TakeSlot() => calls.Wait(0);
+    /// <summary>A slot, without waiting: a shutdown that races the check takes none (the caller then answers none), never throws.</summary>
+    private bool TakeSlot()
+    {
+        try
+        {
+            return calls.Wait(0, shutdown.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>
     /// Ends the calls in flight, which answer none, and closes the connections; a question asked afterwards answers none.

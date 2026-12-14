@@ -263,10 +263,12 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
     {
         var all = new List<JsonTree>();
         var page = reads.Get(pages(0)).Elements().ToList();
-        for (var number = 1; page.Count == PageSize; number++)
+        var number = 1;
+        while (page.Count == PageSize)
         {
             all.AddRange(page);
             page = [.. reads.Get(pages(number)).Elements()];
+            number++;
         }
         all.AddRange(page);
         return all;
@@ -277,10 +279,12 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
     {
         var all = new List<JsonTree>();
         var page = (await reads.GetAsync(pages(0), cancellationToken).ConfigureAwait(false)).Elements().ToList();
-        for (var number = 1; page.Count == PageSize; number++)
+        var number = 1;
+        while (page.Count == PageSize)
         {
             all.AddRange(page);
             page = [.. (await reads.GetAsync(pages(number), cancellationToken).ConfigureAwait(false)).Elements()];
+            number++;
         }
         all.AddRange(page);
         return all;

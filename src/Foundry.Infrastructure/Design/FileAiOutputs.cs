@@ -156,7 +156,7 @@ public sealed class FileAiOutputs : IAiOutputsGateway
     /// </summary>
     private static FileStream HoldLock(string guard)
     {
-        for (var attempt = 0; ; attempt++)
+        for (var attempt = 0; attempt < 3; attempt++)
         {
             if (!StoreFiles.IsRegularFile(guard))
             {
@@ -167,17 +167,24 @@ public sealed class FileAiOutputs : IAiOutputsGateway
             {
                 return StoreFiles.Open(guard, FileMode.Open, FileAccess.Write, FileShare.None);
             }
-            catch (FileNotFoundException) when (attempt < 3)
+            catch (FileNotFoundException)
             {
                 // It vanished meanwhile: published again.
             }
         }
+
+        // The last attempt lets the failure through.
+        if (!StoreFiles.IsRegularFile(guard))
+        {
+            Publish(guard, overwrite: File.Exists(guard));
+        }
+        return StoreFiles.Open(guard, FileMode.Open, FileAccess.Write, FileShare.None);
     }
 
     /// <summary>The asynchronous form of <see cref="HoldLock"/>: the wait for another replica honours the token.</summary>
     private static async Task<FileStream> HoldLockAsync(string guard, CancellationToken cancellationToken)
     {
-        for (var attempt = 0; ; attempt++)
+        for (var attempt = 0; attempt < 3; attempt++)
         {
             if (!StoreFiles.IsRegularFile(guard))
             {
@@ -188,11 +195,18 @@ public sealed class FileAiOutputs : IAiOutputsGateway
             {
                 return await StoreFiles.OpenAsync(guard, FileMode.Open, FileAccess.Write, FileShare.None, cancellationToken).ConfigureAwait(false);
             }
-            catch (FileNotFoundException) when (attempt < 3)
+            catch (FileNotFoundException)
             {
                 // It vanished meanwhile: published again.
             }
         }
+
+        // The last attempt lets the failure through.
+        if (!StoreFiles.IsRegularFile(guard))
+        {
+            Publish(guard, overwrite: File.Exists(guard));
+        }
+        return await StoreFiles.OpenAsync(guard, FileMode.Open, FileAccess.Write, FileShare.None, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A lock file of one byte, written beside the guard and moved in place; kept as it is when another replica published it first.</summary>
