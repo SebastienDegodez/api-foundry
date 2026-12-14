@@ -8,9 +8,11 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class PreparePullRequestDescriptionUseCase(IProposalRepository proposals, IDeliverySources deliveries)
 {
-    public PullRequestDescription Handle(PreparePullRequestDescriptionQuery query)
+    public async Task<PullRequestDescription> HandleAsync(PreparePullRequestDescriptionQuery query, CancellationToken cancellationToken)
     {
-        return deliveries.Describe(proposals.Find(query.ProposalId, query.TeamSpaceId)
-            ?? throw new ProposalNotFoundException(query.ProposalId), query.TeamSpaceId);
+        return await deliveries.DescribeAsync(
+            await proposals.FindAsync(query.ProposalId, query.TeamSpaceId, cancellationToken)
+                ?? throw new ProposalNotFoundException(query.ProposalId),
+            query.TeamSpaceId, cancellationToken);
     }
 }

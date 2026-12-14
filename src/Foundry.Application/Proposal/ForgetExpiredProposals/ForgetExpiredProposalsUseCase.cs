@@ -17,12 +17,12 @@ public sealed class ForgetExpiredProposalsUseCase(
 {
     private readonly IProposalRetentionLog log = log ?? new NoProposalRetentionLog();
 
-    public void Handle(ForgetExpiredProposalsCommand command)
+    public async Task HandleAsync(ForgetExpiredProposalsCommand command, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        foreach (var teamSpace in proposals.TeamSpaces())
+        foreach (var teamSpace in await proposals.TeamSpacesAsync(cancellationToken))
         {
-            Forget(teamSpace, now);
+            await ForgetAsync(teamSpace, now, cancellationToken);
         }
     }
 
@@ -30,13 +30,14 @@ public sealed class ForgetExpiredProposalsUseCase(
     /// One team space at a time: one whose retention cannot be read, or whose proposals cannot be forgotten, is logged and
     /// kept for the next round, the others are forgotten all the same.
     /// </summary>
-    private void Forget(TeamSpaceId teamSpace, DateTimeOffset now)
+    private async Task ForgetAsync(TeamSpaceId teamSpace, DateTimeOffset now, CancellationToken cancellationToken)
     {
         try
         {
-            proposals.ForgetSubmittedBefore(teamSpace, settings.SettingsOf(teamSpace).Retention.OldestKept(now));
+            await proposals.ForgetSubmittedBeforeAsync(teamSpace,
+                (await settings.SettingsOfAsync(teamSpace, cancellationToken)).Retention.OldestKept(now), cancellationToken);
         }
-        catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException))
+        catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException) && !(failed is OperationCanceledException && cancellationToken.IsCancellationRequested))
         {
             log.NotForgotten(teamSpace.Value, Printable.Of(failed.Message));
         }

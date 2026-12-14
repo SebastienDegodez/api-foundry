@@ -14,7 +14,8 @@ public sealed class ApproveProposalUseCase(IProposalRepository proposals, IUnitO
     {
         var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken)
             ?? throw new ProposalNotFoundException(command.ProposalId);
-        DeliveryGate.Approve(proposal, deliveries.Filter, deliveries.Writer(command.TeamSpaceId), deliveries.Checks);
+        var writer = await deliveries.WriterAsync(command.TeamSpaceId, cancellationToken);
+        DeliveryGate.Approve(proposal, deliveries.Filter, writer, deliveries.Checks);
         await unitOfWork.CommitAsync(proposal, cancellationToken);
     }
 }

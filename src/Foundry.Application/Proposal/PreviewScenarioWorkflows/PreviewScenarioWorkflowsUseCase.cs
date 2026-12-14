@@ -16,25 +16,26 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class PreviewScenarioWorkflowsUseCase(
     IScenarioWorkflowComposition composition,
-    IDeliveryChecks checks,
+    IAsyncDeliveryChecks checks,
     IContractLinkProposals links)
 {
     public async ValueTask<ScenarioWorkflowsPreview> PreviewAsync(PreviewScenarioWorkflowsQuery query, CancellationToken cancellationToken)
     {
         var workflows = await WorkflowsAsync(query.TeamSpaceId, query.Contract, query.Features, cancellationToken);
         var built = workflows.Workflows.Where(workflow => workflow.Built).ToList();
-        var reports = checks.CheckEach([.. built.Select(workflow => new WorkflowDelivery(workflow, query.Contract).Candidate())]);
+        var reports = await checks.CheckEachAsync([.. built.Select(workflow => new WorkflowDelivery(workflow, query.Contract).Candidate())], cancellationToken);
         return new ScenarioWorkflowsPreview(
             workflows,
             Enumerable.Range(0, built.Count).Select(index => Delivery(built[index], reports[index])).ToValueList(),
-            Patch(query.Contract, workflows.DeducedLinks).Preview);
+            (await PatchAsync(query.Contract, workflows.DeducedLinks, cancellationToken)).Preview);
     }
 
     internal ValueTask<ScenarioWorkflows> WorkflowsAsync(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> features, CancellationToken cancellationToken) =>
         composition.ScenarioAsync(teamSpaceId, contract, features, cancellationToken);
 
     /// <summary>The links added to the contract; none when no link is deduced.</summary>
-    internal ContractLinksPatch Patch(ContractDocument contract, IReadOnlyList<ScenarioWorkflows.DeducedLinkView> deduced)
+    internal async ValueTask<ContractLinksPatch> PatchAsync(
+        ContractDocument contract, IReadOnlyList<ScenarioWorkflows.DeducedLinkView> deduced, CancellationToken cancellationToken)
     {
         if (deduced.Count == 0)
         {
@@ -42,7 +43,7 @@ public sealed class PreviewScenarioWorkflowsUseCase(
         }
 
         var named = deduced.Where(link => link.TargetId.Length != 0).ToList();
-        var proposal = links.Propose(contract.Content, named.Select(Proposed).ToValueList());
+        var proposal = await links.ProposeAsync(contract.Content, named.Select(Proposed).ToValueList(), cancellationToken);
         bool Refused(ScenarioWorkflows.DeducedLinkView link) => link.TargetId.Length == 0 || proposal.Refused.Contains(Proposed(link));
         var added = deduced.Where(link => !Refused(link)).ToList();
         var revised = added.Count == 0 ? contract.Content : proposal.Revised;

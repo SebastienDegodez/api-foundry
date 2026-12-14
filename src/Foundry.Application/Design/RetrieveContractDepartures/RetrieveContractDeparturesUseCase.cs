@@ -29,24 +29,46 @@ public sealed class RetrieveContractDeparturesUseCase(
 
     public ContractDeparturesViewModel Retrieve(RetrieveContractDeparturesQuery query)
     {
-        var api = query.Api;
         var listed = FieldDivergenceLists.Listed(coverage, query.TeamSpaceId);
         var handling = settings.HandlingOf(query.TeamSpaceId);
         var decisions = new DivergenceDecisions(journal.Decisions(query.TeamSpaceId, bound.Most));
-        var team = FollowedDivergenceViews.Of(listed, new DivergenceFollowUps(handling, decisions));
-        var apiDivergences = team.Of(api);
+        var plan = Planned(query, listed, handling, decisions);
+        return plan.Answer(plan.AddsOperations ? Additions(query, plan.Read) : ContractDeparturesViewModel.Additions.None());
+    }
+
+    /// <summary>
+    /// The async twin of <see cref="Retrieve"/>: the same reads, awaited; the traffic is read once, for the divergences and
+    /// for the coverage that measures the same copy.
+    /// </summary>
+    public async ValueTask<ContractDeparturesViewModel> RetrieveAsync(RetrieveContractDeparturesQuery query, CancellationToken cancellationToken)
+    {
+        var observed = await TrafficReads.Of(coverage).ObservedAsync(query.TeamSpaceId, cancellationToken);
+        var handling = await settings.HandlingOfAsync(query.TeamSpaceId, cancellationToken);
+        var decisions = new DivergenceDecisions(await journal.DecisionsAsync(query.TeamSpaceId, bound.Most, cancellationToken));
+        var plan = Planned(query, FieldDivergenceLists.Listed(query.TeamSpaceId, observed), handling, decisions);
+        return plan.Answer(plan.AddsOperations ? await AdditionsAsync(query, plan.Read, observed, cancellationToken) : ContractDeparturesViewModel.Additions.None());
+    }
+
+    /// <summary>What the API departs from, before the operations an update adds are measured: refused when its divergences are none.</summary>
+    private static Plan Planned(RetrieveContractDeparturesQuery query, FieldDivergenceListViewModel listed, DivergenceHandling handling, DivergenceDecisions decisions)
+    {
+        var api = query.Api;
+        var apiDivergences = FollowedDivergenceViews.Of(listed, new DivergenceFollowUps(handling, decisions)).Of(api);
         var read = apiDivergences.Count != 0 ? apiDivergences[0].Api : throw new DivergenceNotFoundException(api.DisplayName());
-        var update = handling.Policy.Update;
         var departures = apiDivergences
             .Where(divergence => divergence.FollowUp.Departs(divergence.Choice()))
             .Select(Departure)
             .ToValueList();
-        return new ContractDeparturesViewModel(
-            read.Source,
-            read.Artifact,
-            update.Identifier(),
-            departures,
-            update.AddsOperations() && departures.Count != 0 ? Additions(query, read) : ContractDeparturesViewModel.Additions.None());
+        return new Plan(read, handling.Policy.Update, departures);
+    }
+
+    private sealed record Plan(FieldDivergenceListViewModel.ApiDivergences Read, ContractUpdateMode Update, ValueList<DepartureView> Departures)
+    {
+        /// <summary>The « add the new operations » mode adds operations, and only along with a divergence that departs.</summary>
+        internal bool AddsOperations => Update.AddsOperations() && Departures.Count != 0;
+
+        internal ContractDeparturesViewModel Answer(ContractDeparturesViewModel.Additions additions) =>
+            new(Read.Source, Read.Artifact, Update.Identifier(), Departures, additions);
     }
 
     /// <summary>
@@ -59,14 +81,37 @@ public sealed class RetrieveContractDeparturesUseCase(
         var patterns = new Lazy<Func<ObservedPath, DecidedPattern>>(
             () => PathPatternCatalogs.Decided(
                 coverage.Contracts, coverage.Read, coverage.Paths, coverage.Dictionaries, coverage.Decisions, query.TeamSpaceId));
-        var undocumented = ContractCoverage
+        return Added(ContractCoverage
             .Measure(
                 new MeasureContractCoverageQuery(query.TeamSpaceId, ApiIdentity.Of(read.ApiName, read.ApiVersion)),
                 coverage,
-                path => patterns.Value(path))
-            .Apis
-            .SelectMany(api => api.Undocumented())
-            .ToList();
+                path => patterns.Value(path)));
+    }
+
+    /// <summary>
+    /// The async twin of <see cref="Additions"/>: the patterns of the paths are read only when a bound call matches no
+    /// operation (<see cref="DeferredPatterns"/>), the coverage measured again with them.
+    /// </summary>
+    private async ValueTask<ContractDeparturesViewModel.Additions> AdditionsAsync(
+        RetrieveContractDeparturesQuery query, FieldDivergenceListViewModel.ApiDivergences read, TrafficCalls.Observed observed,
+        CancellationToken cancellationToken)
+    {
+        var only = new MeasureContractCoverageQuery(query.TeamSpaceId, ApiIdentity.Of(read.ApiName, read.ApiVersion));
+        var window = await coverage.WindowAsync(query.TeamSpaceId, cancellationToken);
+        var patterns = new DeferredPatterns();
+        var measured = ContractCoverage.Measure(only, observed, window, coverage.QueryKeysOf, patterns.Pending);
+        if (patterns.Needed)
+        {
+            await patterns.LoadAsync(PathReads.Of(coverage).DecidedAsync(query.TeamSpaceId, cancellationToken));
+            measured = ContractCoverage.Measure(only, observed, window, coverage.QueryKeysOf, patterns.Loaded);
+        }
+
+        return Added(measured);
+    }
+
+    private static ContractDeparturesViewModel.Additions Added(ContractCoverage.MeasuredCoverage measured)
+    {
+        var undocumented = measured.Apis.SelectMany(api => api.Undocumented()).ToList();
         return new ContractDeparturesViewModel.Additions(
             Views(undocumented.Where(operation => !operation.Operation.PatternOnlyProposed)),
             Views(undocumented.Where(operation => operation.Operation.PatternOnlyProposed)));

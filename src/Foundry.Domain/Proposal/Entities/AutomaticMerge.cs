@@ -81,18 +81,47 @@ public sealed class AutomaticMerge
     [MethodImpl(MethodImplOptions.Synchronized)]
     public void Merge(MergeCommit commit, Action<Verdict> journal)
     {
-        RequireAwaiting();
-        journal(Verdict.AutomaticallyMerged(new DecisionReason(PullRequest().Address().OriginalString + " · " + commit.Value)));
-        status = MergeStatus.Merged(commit);
+        journal(MergeVerdict(commit));
+        Merged(commit);
     }
 
     [MethodImpl(MethodImplOptions.Synchronized)]
     public void Stop(MergeStopCause cause, string words, Action<Verdict> journal)
     {
+        journal(StopVerdict(cause, words));
+        Stopped(cause, words);
+    }
+
+    /// <summary>The verdict to journal before the merge changes: it merged that commit. Nothing changes; <see cref="Merged"/> keeps it.</summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public Verdict MergeVerdict(MergeCommit commit)
+    {
         RequireAwaiting();
-        MergeStatus stopped = MergeStatus.Stopped(cause, words);
-        journal(Verdict.AutomaticMergeStopped(new DecisionReason(Reason(cause, stopped.Outcome))));
-        status = stopped;
+        return Verdict.AutomaticallyMerged(new DecisionReason(PullRequest().Address().OriginalString + " · " + commit.Value));
+    }
+
+    /// <summary>Keeps the merge of that commit, once the caller journaled <see cref="MergeVerdict"/>.</summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void Merged(MergeCommit commit)
+    {
+        RequireAwaiting();
+        status = MergeStatus.Merged(commit);
+    }
+
+    /// <summary>The verdict to journal before the merge stops: it stopped for that cause. Nothing changes; <see cref="Stopped"/> keeps it.</summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public Verdict StopVerdict(MergeStopCause cause, string words)
+    {
+        RequireAwaiting();
+        return Verdict.AutomaticMergeStopped(new DecisionReason(Reason(cause, MergeStatus.Stopped(cause, words).Outcome)));
+    }
+
+    /// <summary>Keeps the stop for that cause, once the caller journaled <see cref="StopVerdict"/>.</summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void Stopped(MergeStopCause cause, string words)
+    {
+        RequireAwaiting();
+        status = MergeStatus.Stopped(cause, words);
     }
 
     private static string Reason(MergeStopCause cause, MergeOutcome outcome)

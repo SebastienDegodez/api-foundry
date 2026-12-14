@@ -7,8 +7,9 @@ namespace Foundry.Application.Shared.TeamContext;
 /// <summary>
 /// Port: what a revision of a team space's <c>.foundry</c> folder reads (E5.3, E4.2): the text of a dictionary, of the
 /// configuration and of a memory file, how a generation reads a dictionary text or a configuration text, the memory files
-/// and the team's memory. Synchronous while its callers are: an adapter never blocks on a Task. The adapter forwards each
-/// read and owns no rule: <see cref="TeamFolderRevisions"/> decides from what is read, in the order it reads them.
+/// and the team's memory. Each read has an async twin, with a <see cref="CancellationToken"/> last, that an async use case
+/// awaits; the synchronous members stay for the callers that are synchronous. The adapter forwards each read and owns no
+/// rule: <see cref="TeamFolderRevisions"/> decides from what is read, in the order it reads them.
 /// </summary>
 public interface ITeamFolderRevisionSources
 {
@@ -32,4 +33,25 @@ public interface ITeamFolderRevisionSources
 
     /// <summary>The memory the team space's journal keeps (E4.2).</summary>
     TeamMemory Memory(TeamSpaceId teamSpaceId);
+
+    /// <summary>The async twin of <see cref="DictionaryText"/>.</summary>
+    ValueTask<string?> DictionaryTextAsync(TeamSpaceId teamSpaceId, DictionaryName dictionary, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="ConfigurationTextOf"/>.</summary>
+    ValueTask<string?> ConfigurationTextOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="ReadDictionary"/>.</summary>
+    ValueTask<TeamDictionary> ReadDictionaryAsync(DictionaryName dictionary, string text, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="MemoryText"/>.</summary>
+    ValueTask<string?> MemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName file, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="ReadConfiguration"/>.</summary>
+    ValueTask<ConfiguredSettings> ReadConfigurationAsync(string text, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="ReadMemory"/>.</summary>
+    ValueTask<IReadOnlyList<TeamDictionary>> ReadMemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Memory"/>.</summary>
+    ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

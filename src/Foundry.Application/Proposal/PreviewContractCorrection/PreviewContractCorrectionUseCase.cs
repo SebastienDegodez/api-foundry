@@ -25,7 +25,7 @@ public sealed class PreviewContractCorrectionUseCase
         ITeamRepositoryReads reads,
         IPullRequestLanguagesGateway languages,
         IContractCorrectionWording wording,
-        IDeliveryChecks checks)
+        IAsyncDeliveryChecks checks)
     {
         this.correct = correct;
         this.compatibility = compatibility;
@@ -34,15 +34,18 @@ public sealed class PreviewContractCorrectionUseCase
         previews = new CorrectionPreviews(reads, checks);
     }
 
-    public async ValueTask<ContractCorrectionPreviewViewModel> PreviewAsync(PreviewContractCorrectionQuery query, CancellationToken cancellationToken) =>
-        await previews.PreviewAsync(
+    public async ValueTask<ContractCorrectionPreviewViewModel> PreviewAsync(PreviewContractCorrectionQuery query, CancellationToken cancellationToken)
+    {
+        var correction = await correct.CorrectAsync(query.TeamSpaceId, query.Contract, cancellationToken);
+        return await previews.PreviewAsync(
             query.TeamSpaceId,
             ContractCorrections.Prepared(
-                correct.Correct(query.TeamSpaceId, query.Contract),
-                compatibility.Classify,
+                correction,
+                await compatibility.ClassifyAsync(correction.Current, correction.Revised, cancellationToken),
                 await languages.OfAsync(query.TeamSpaceId, cancellationToken),
-                (language, correction, compatibility) => new PullRequestText(
-                    wording.Title(language, correction.Path),
-                    wording.Body(language, query.Author.Name, correction, compatibility))),
+                (language, drafted, classified) => new PullRequestText(
+                    wording.Title(language, drafted.Path),
+                    wording.Body(language, query.Author.Name, drafted, classified))),
             cancellationToken);
+    }
 }

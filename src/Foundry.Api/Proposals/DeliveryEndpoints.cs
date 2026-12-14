@@ -22,8 +22,8 @@ internal static class DeliveryEndpoints
                 RepositoryBranch.Of(Forge.Named(onto.Forge ?? "github"), onto.Repository!, onto.Base!), asking.Reviewer), lifetime.ApplicationStopping);
             return TypedResults.Created(opened.Address, new OpenedPullRequestView(opened.Address.ToString(), opened.Branch.Value));
         });
-        proposals.MapGet("/{id}/automatic-merge", (string id, HttpContext context, CallerTeamSpace caller, RetrieveAutomaticMergeUseCase retrieve) =>
-            AutomaticMergeView.Of(retrieve.Handle(new RetrieveAutomaticMergeQuery(new ProposalId(id), caller.Of(context)))));
+        proposals.MapGet("/{id}/automatic-merge", async (string id, HttpContext context, CallerTeamSpace caller, RetrieveAutomaticMergeUseCase retrieve, CancellationToken cancellation) =>
+            AutomaticMergeView.Of(await retrieve.HandleAsync(new RetrieveAutomaticMergeQuery(new ProposalId(id), caller.Of(context)), cancellation)));
         return proposals;
     }
 }

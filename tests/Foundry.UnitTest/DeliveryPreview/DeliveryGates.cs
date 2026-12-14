@@ -1,14 +1,14 @@
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
-using DomainProposal = Foundry.Domain.Proposal.Proposal;
+using Foundry.Infrastructure.Proposal;
 
 namespace Foundry.UnitTest.DeliveryPreview;
 
 /// <summary>
 /// The delivery sources of the core tests: the rejection filter and the checks the gate runs, and the pull request writer
-/// of each team space, worded as the message files of the entry point word it (French and English). Its review links
-/// point to <see cref="ReviewPageOfTheTests"/>.
+/// of each team space (the production <see cref="DeliverySources"/>), worded as the message files of the entry point word
+/// it (French and English). Its review links point to <see cref="ReviewPageOfTheTests"/>.
 /// </summary>
 internal static class DeliveryGates
 {
@@ -17,13 +17,13 @@ internal static class DeliveryGates
     public static readonly IRejectionFilter KeepFiles = new KeepingFilter();
 
     /// <summary>Sources where every team space writes its pull requests in that language.</summary>
-    public static IDeliverySources Sources(IRejectionFilter filter, Language language, IDeliveryChecks checks) =>
+    public static IDeliverySources Sources(IRejectionFilter filter, Language language, IAsyncDeliveryChecks checks) =>
         Sources(filter, new SameLanguage(language), checks);
 
-    public static IDeliverySources Sources(IRejectionFilter filter, IDeliveryChecks checks) => Sources(filter, Language.English, checks);
+    public static IDeliverySources Sources(IRejectionFilter filter, IAsyncDeliveryChecks checks) => Sources(filter, Language.English, checks);
 
-    public static IDeliverySources Sources(IRejectionFilter filter, IPullRequestLanguagesGateway languages, IDeliveryChecks checks) =>
-        new TestSources(filter, checks, languages, new BundleWording(), ReviewPageOfTheTests);
+    public static IDeliverySources Sources(IRejectionFilter filter, IPullRequestLanguagesGateway languages, IAsyncDeliveryChecks checks) =>
+        new DeliverySources(filter, checks, languages, new BundleWording(), ReviewPageOfTheTests);
 
     /// <summary>Sources that describe pull requests in the languages given, for the description use cases.</summary>
     public static IDeliverySources Sources(IPullRequestLanguagesGateway languages) =>
@@ -40,28 +40,6 @@ internal static class DeliveryGates
             ValueTask.FromResult(Of(teamSpaceId));
 
         public Language Of(TeamSpaceId teamSpaceId) => language;
-    }
-
-    /// <summary>The test's own sources: they own no rule, they hand the production texts the ports they are given.</summary>
-    private sealed class TestSources(IRejectionFilter filter, IDeliveryChecks checks, IPullRequestLanguagesGateway languages,
-        IPullRequestWording wording, ReviewPage reviewPage) : IDeliverySources
-    {
-        private readonly PullRequestMarkdown markdown = new(wording, reviewPage);
-
-        public IRejectionFilter Filter => filter;
-
-        public IDeliveryChecks Checks => checks;
-
-        public IPullRequestWriter Writer(TeamSpaceId teamSpace) => new Writing(languages, teamSpace, markdown);
-
-        public PullRequestDescription Describe(DomainProposal proposal, TeamSpaceId teamSpace) =>
-            PullRequestTexts.Describe(proposal, languages.Of, teamSpace, markdown);
-
-        private sealed class Writing(IPullRequestLanguagesGateway languages, TeamSpaceId teamSpace, PullRequestMarkdown markdown) : IPullRequestWriter
-        {
-            public PullRequestText Write(DomainProposal proposal) =>
-                PullRequestTexts.Generated(proposal, languages.Of, teamSpace, markdown);
-        }
     }
 
     /// <summary>The words of the message files, in French and English.</summary>

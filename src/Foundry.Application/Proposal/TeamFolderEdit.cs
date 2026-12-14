@@ -17,6 +17,10 @@ public abstract record TeamFolderEdit
 
     public abstract TeamFolderRevision RevisedBy(ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId);
 
+    /// <summary>The async twin of <see cref="RevisedBy"/>: the same revision, its reads awaited.</summary>
+    public abstract ValueTask<TeamFolderRevision> RevisedByAsync(
+        ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
     /// <summary>
     /// The no-secret check of E1.10 on the revised file and the pull request text: strict, any secret refused with
     /// <c>DeliveryBlocked</c>, for what a person did not write in the team folder themselves (a learned value, a value

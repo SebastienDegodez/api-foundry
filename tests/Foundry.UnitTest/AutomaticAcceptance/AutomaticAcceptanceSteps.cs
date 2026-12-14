@@ -57,7 +57,7 @@ public sealed class AutomaticAcceptanceSteps
         rules = new Rules(teamSpace => Setting(retrieveAcceptance.Handle(new RetrieveAutomaticAcceptanceQuery(teamSpace))));
         failing = new Journal(journal);
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, failing, clock, gate, rules);
-        submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.Handle, ISubmissionLog.Silent);
+        submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.Handle, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals, journal, clock, filter);
         withdrawals = new RetrieveWithdrawalUseCase(proposals);
     }
@@ -103,13 +103,13 @@ public sealed class AutomaticAcceptanceSteps
 
     [Given(@"^la génération se termine$")]
     [When(@"^la génération se termine$")]
-    public void TheGenerationEnds()
+    public async Task TheGenerationEnds()
     {
         proposal = new ProposalId("order-api-1.3");
-        submitProposal.Handle(new SubmitProposalCommand(proposal.Value, team!, "Order API", "1.3", "order-api-1.3",
+        await submitProposal.HandleAsync(new SubmitProposalCommand(proposal.Value, team!, "Order API", "1.3", "order-api-1.3",
             [new SubmittedFile(File, string.Join("\n", proposed.Keys.Select(example => LineRejectionFilter.Line(Key(example))).Concat(extraLines)))],
             [.. proposed.Select(example => new ReviewItemDraft(Operation, example.Key, "nominal", null,
-                [.. example.Value.Values], [.. example.Value.Notes]))]));
+                [.. example.Value.Values], [.. example.Value.Notes]))]), TestContext.Current.CancellationToken);
     }
 
     [Given(@"^Karim approuve la proposition de l'Order API$")]
@@ -127,14 +127,14 @@ public sealed class AutomaticAcceptanceSteps
 
     [Given(@"^Karim annule la fusion automatique de « ([^»]+) »$")]
     [When(@"^Karim annule la fusion automatique de « ([^»]+) »$")]
-    public void KarimCancels(string example)
+    public async Task KarimCancels(string example)
     {
         try
         {
             cancellations++;
             var withdrawalId = new ProposalId("withdrawal-" + cancellations);
-            cancel.Handle(new CancelAutomaticAcceptanceCommand(proposal!, team!, Key(example), new Reviewer("Karim"), withdrawalId));
-            withdrawal = withdrawals.Handle(new RetrieveWithdrawalQuery(team!, withdrawalId));
+            await cancel.HandleAsync(new CancelAutomaticAcceptanceCommand(proposal!, team!, Key(example), new Reviewer("Karim"), withdrawalId), TestContext.Current.CancellationToken);
+            withdrawal = await withdrawals.HandleAsync(new RetrieveWithdrawalQuery(team!, withdrawalId), TestContext.Current.CancellationToken);
         }
         catch (AutomaticAcceptanceNotFoundException refused)
         {

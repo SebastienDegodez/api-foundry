@@ -181,7 +181,7 @@ public static class TrafficDesignServices
             provider.GetRequiredService<IContractTrafficUpdates>(), provider.GetRequiredService<IProposedCompatibility>(),
             provider.GetRequiredService<ITeamRepositoryReads>(), provider.GetRequiredService<IPullRequestLanguagesGateway>(),
             provider.GetRequiredService<IContractUpdateWording>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
-            provider.GetRequiredService<IDeliveryChecks>(),
+            provider.GetRequiredService<IAsyncDeliveryChecks>(),
             provider.GetRequiredService<IContractChangeJournal>()));
     }
 

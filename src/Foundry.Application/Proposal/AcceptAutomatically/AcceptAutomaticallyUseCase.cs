@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using DomainProposal = Foundry.Domain.Proposal.Proposal;
@@ -20,6 +21,13 @@ public sealed class AcceptAutomaticallyUseCase(
     IDeliverySources deliveries,
     ITeamAcceptanceRules rules)
 {
+    /// <summary>The time the journal entries may take once the first one starts; a test shortens it.</summary>
+    internal TimeSpan JournalBudget { get; init; } = WriteBudget.Default;
+
+    /// <summary>
+    /// The synchronous entry of <see cref="Foundry.Application.Shared.Proposal.SubmitProposalUseCase.Handle"/>, which the
+    /// pipeline generation still calls (YPg); <see cref="HandleAsync"/> is the one of every other caller.
+    /// </summary>
     public void Handle(AcceptAutomaticallyCommand command)
     {
         var proposal = proposals.Find(command.ProposalId, command.TeamSpaceId)
@@ -28,6 +36,84 @@ public sealed class AcceptAutomaticallyUseCase(
         {
             Accept(proposal, rule, command);
         }
+    }
+
+    /// <summary>The asynchronous form of <see cref="Handle"/>: every read, journal write and save is awaited.</summary>
+    public async Task HandleAsync(AcceptAutomaticallyCommand command, CancellationToken cancellationToken)
+    {
+        var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken)
+            ?? throw new ProposalNotFoundException(command.ProposalId);
+        if ((await rules.OfAsync(command.TeamSpaceId, cancellationToken)).Rule() is { } rule)
+        {
+            await AcceptAsync(proposal, rule, command, cancellationToken);
+        }
+    }
+
+    private async Task AcceptAsync(DomainProposal proposal, AcceptanceRule rule, AcceptAutomaticallyCommand command, CancellationToken cancellationToken)
+    {
+        bool deliverable = proposal.AwaitsApproval() && await CheckedAsync(proposal, command, cancellationToken);
+        IReadOnlyList<ProposalItemDecided> decisions = proposal.AutomaticAcceptances(rule, clock.Now(), deliverable);
+        if (decisions.Count == 0)
+        {
+            return;
+        }
+
+        // What the proposal would refuse to keep is refused before anything is journaled.
+        proposal.RequireKeepable(decisions);
+        // Before the first journal entry the stop token cuts; from then on the entries finish under a budget, and the
+        // commit, which saves what they kept, under a budget of its own: the entries cannot use up the commit's time.
+        using WriteBudget journalBudget = WriteBudget.After(JournalBudget, cancellationToken);
+        int kept = 0;
+        try
+        {
+            foreach (ProposalItemDecided decided in decisions)
+            {
+                await journal.RecordAsync(command.TeamSpaceId, decided, journalBudget.Token);
+                proposal.KeepAutomaticAcceptance(decided);
+                kept++;
+            }
+        }
+        catch (Exception)
+        {
+            await CommitWithoutHidingAsync(proposal, kept);
+            throw;
+        }
+
+        await CommitKeptAsync(proposal, kept);
+    }
+
+    /// <summary>
+    /// Saves what the journal kept before it failed; a failure of that commit never hides the failure of the journal,
+    /// which the caller rethrows.
+    /// </summary>
+    private async Task CommitWithoutHidingAsync(DomainProposal proposal, int kept)
+    {
+        try
+        {
+            await CommitKeptAsync(proposal, kept);
+        }
+#pragma warning disable CA1031 // The commit's own failure must not hide the failure of the journal, which is rethrown.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            // Dropped on purpose: the journal's failure is the one reported.
+        }
+    }
+
+    private async Task CommitKeptAsync(DomainProposal proposal, int kept)
+    {
+        if (kept > 0)
+        {
+            using WriteBudget commitBudget = new();
+            await unitOfWork.CommitAsync(proposal, commitBudget.Token);
+        }
+    }
+
+    private async Task<bool> CheckedAsync(DomainProposal proposal, AcceptAutomaticallyCommand command, CancellationToken cancellationToken)
+    {
+        IPullRequestWriter writer = await deliveries.WriterAsync(command.TeamSpaceId, cancellationToken);
+        CheckReport report = await deliveries.CheckAsync(DeliveryGate.Candidate(proposal, deliveries.Filter, writer), cancellationToken);
+        return report.Results().All(result => result.Outcome() == CheckOutcome.Passed);
     }
 
     private bool Checked(DomainProposal proposal, AcceptAutomaticallyCommand command)

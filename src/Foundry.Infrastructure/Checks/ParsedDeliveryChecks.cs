@@ -1,3 +1,4 @@
+using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 
 namespace Foundry.Infrastructure.Checks;
@@ -7,7 +8,7 @@ namespace Foundry.Infrastructure.Checks;
 /// v1alpha1 JSON schema of Microcks, their operation keys against the contract and their bodies against its schemas, the Arazzo files against the Arazzo JSON
 /// schema; the domain adds its checks on the files' text. Nothing is kept between two calls.
 /// </summary>
-public sealed class ParsedDeliveryChecks : IDeliveryChecks
+public sealed class ParsedDeliveryChecks : IAsyncDeliveryChecks
 {
     public CheckReport Check(DeliveryCandidate candidate)
     {
@@ -20,6 +21,20 @@ public sealed class ParsedDeliveryChecks : IDeliveryChecks
     {
         var parsed = new Dictionary<SourceContract, ParsedContract>();
         return [.. candidates.Select(candidate => Check(candidate, ParsedFor(parsed, candidate.Contract)))];
+    }
+
+    /// <summary>The async twin of <see cref="Check(DeliveryCandidate)"/>: the parsing computes, nothing is waited for.</summary>
+    public ValueTask<CheckReport> CheckAsync(DeliveryCandidate candidate, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult(Check(candidate));
+    }
+
+    /// <summary>The async twin of <see cref="CheckEach"/>.</summary>
+    public ValueTask<IReadOnlyList<CheckReport>> CheckEachAsync(IReadOnlyList<DeliveryCandidate> candidates, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult(CheckEach(candidates));
     }
 
     private static ParsedContract ParsedFor(Dictionary<SourceContract, ParsedContract> parsed, SourceContract? contract)

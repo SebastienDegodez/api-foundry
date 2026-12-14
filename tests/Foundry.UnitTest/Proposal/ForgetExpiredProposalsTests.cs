@@ -28,31 +28,31 @@ public sealed class ForgetExpiredProposalsTests
     public ForgetExpiredProposalsTests() => store = new InMemoryProposalStore(clock);
 
     [Fact]
-    public void AProposalOlderThanTheRetentionIsForgottenAndARecentOneIsKept()
+    public async Task AProposalOlderThanTheRetentionIsForgottenAndARecentOneIsKept()
     {
         SubmitAt("old", Payments, Now.AddDays(-8));
         SubmitAt("recent", Payments, Now.AddDays(-6));
 
-        Forget();
+        await Forget();
 
         Assert.Null(store.Find(new ProposalId("old"), Payments));
         Assert.NotNull(store.Find(new ProposalId("recent"), Payments));
     }
 
     [Fact]
-    public void AProposalSubmittedExactlyAtTheCutoffIsKeptAndOneASecondBeforeIsForgotten()
+    public async Task AProposalSubmittedExactlyAtTheCutoffIsKeptAndOneASecondBeforeIsForgotten()
     {
         SubmitAt("at-cutoff", Payments, Now.AddDays(-7));
         SubmitAt("just-before", Payments, Now.AddDays(-7).AddSeconds(-1));
 
-        Forget();
+        await Forget();
 
         Assert.NotNull(store.Find(new ProposalId("at-cutoff"), Payments));
         Assert.Null(store.Find(new ProposalId("just-before"), Payments));
     }
 
     [Fact]
-    public void EachTeamSpaceForgetsWhatIsOlderThanItsOwnRetention()
+    public async Task EachTeamSpaceForgetsWhatIsOlderThanItsOwnRetention()
     {
         retentions.Set(Payments, 7);
         retentions.Set(Claims, 2);
@@ -60,7 +60,7 @@ public sealed class ForgetExpiredProposalsTests
         SubmitAt("c-3-days", Claims, Now.AddDays(-3));
         SubmitAt("p-8-days", Payments, Now.AddDays(-8));
 
-        Forget();
+        await Forget();
 
         Assert.NotNull(store.Find(new ProposalId("p-3-days"), Payments));
         Assert.Null(store.Find(new ProposalId("c-3-days"), Claims));
@@ -68,36 +68,36 @@ public sealed class ForgetExpiredProposalsTests
     }
 
     [Fact]
-    public void ATeamSpaceWithoutSettingsKeepsItsProposalsSevenDays()
+    public async Task ATeamSpaceWithoutSettingsKeepsItsProposalsSevenDays()
     {
         SubmitAt("six-days", Lonely, Now.AddDays(-6));
         SubmitAt("eight-days", Lonely, Now.AddDays(-8));
 
-        Forget();
+        await Forget();
 
         Assert.Equal([new ProposalId("six-days")], IdsOf(Lonely));
     }
 
     [Fact]
-    public void ASavedAgainProposalKeepsItsFirstSubmissionSoItsRetentionDoesNotRestart()
+    public async Task ASavedAgainProposalKeepsItsFirstSubmissionSoItsRetentionDoesNotRestart()
     {
         SubmitAt("old", Payments, Now.AddDays(-8));
         clock.Set(Now);
         store.Save(store.Find(new ProposalId("old"), Payments)!);
 
-        Forget();
+        await Forget();
 
         Assert.Null(store.Find(new ProposalId("old"), Payments));
     }
 
     [Fact]
-    public void ATeamSpaceWhoseRetentionCannotBeReadDoesNotKeepTheOthersFromForgetting()
+    public async Task ATeamSpaceWhoseRetentionCannotBeReadDoesNotKeepTheOthersFromForgetting()
     {
         retentions.Unreadable(Claims);
         SubmitAt("c-old", Claims, Now.AddDays(-30));
         SubmitAt("p-old", Payments, Now.AddDays(-30));
 
-        Forget();
+        await Forget();
 
         Assert.NotNull(store.Find(new ProposalId("c-old"), Claims));
         Assert.Null(store.Find(new ProposalId("p-old"), Payments));
@@ -105,40 +105,40 @@ public sealed class ForgetExpiredProposalsTests
     }
 
     [Fact]
-    public void AFailureIsLoggedOnOneLineWhateverItsMessageHolds()
+    public async Task AFailureIsLoggedOnOneLineWhateverItsMessageHolds()
     {
         retentions.Unreadable(Claims, "line one\nforged line");
         SubmitAt("c-old", Claims, Now.AddDays(-30));
 
-        Forget();
+        await Forget();
 
         Assert.Equal(["claims-team: line one\\u000aforged line"], logged);
     }
 
     [Fact]
-    public void NothingIsForgottenWhenNoTeamSpaceHoldsProposals()
+    public async Task NothingIsForgottenWhenNoTeamSpaceHoldsProposals()
     {
-        Forget();
+        await Forget();
 
         Assert.Empty(store.TeamSpaces());
         Assert.Empty(logged);
     }
 
     [Fact]
-    public void ATeamSpaceWhoseProposalsAreAllForgottenHoldsNoneAnyMore()
+    public async Task ATeamSpaceWhoseProposalsAreAllForgottenHoldsNoneAnyMore()
     {
         SubmitAt("old", Payments, Now.AddDays(-9));
 
-        Forget();
+        await Forget();
 
         Assert.Empty(store.TeamSpaces());
     }
 
-    private void Forget()
+    private async Task Forget()
     {
         clock.Set(Now);
-        new ForgetExpiredProposalsUseCase(retentions, store, clock, new CollectedLog(logged))
-            .Handle(new ForgetExpiredProposalsCommand());
+        await new ForgetExpiredProposalsUseCase(retentions, store, clock, new CollectedLog(logged))
+            .HandleAsync(new ForgetExpiredProposalsCommand(), TestContext.Current.CancellationToken);
     }
 
     private void SubmitAt(string id, TeamSpaceId teamSpace, DateTimeOffset submittedAt)

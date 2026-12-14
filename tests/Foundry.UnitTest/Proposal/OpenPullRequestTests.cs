@@ -40,7 +40,7 @@ public sealed class OpenPullRequestTests
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
-            command =>
+            (command, _) =>
             {
                 scheduled.Add(command);
                 throw new InvalidOperationException("rule\nforged line");
@@ -74,7 +74,7 @@ public sealed class OpenPullRequestTests
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new AnsweringForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
-            _ => { }, TraceDoubles.Journals(full, clock), log);
+            (_, _) => Task.CompletedTask, TraceDoubles.Journals(full, clock), log);
 
         var opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
             new Reviewer("Lina")), TestContext.Current.CancellationToken);
@@ -102,7 +102,7 @@ public sealed class OpenPullRequestTests
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
-            _ => { }, TraceDoubles.Journals(journal, new FullDeliveries(), clock), log);
+            (_, _) => Task.CompletedTask, TraceDoubles.Journals(journal, new FullDeliveries(), clock), log);
 
         var opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
             new Reviewer("Lina")), TestContext.Current.CancellationToken);
@@ -132,7 +132,7 @@ public sealed class OpenPullRequestTests
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
-            _ => { }, new PullRequestJournals(journal, deliveries, clock, new ApiExamplesStatuses()), log);
+            (_, _) => Task.CompletedTask, new PullRequestJournals(journal, deliveries, clock, new ApiExamplesStatuses()), log);
 
         await openPullRequest.HandleAsync(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"), new Reviewer("Lina")), TestContext.Current.CancellationToken);
 

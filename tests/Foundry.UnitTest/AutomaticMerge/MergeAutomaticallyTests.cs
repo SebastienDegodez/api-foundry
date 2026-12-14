@@ -36,8 +36,8 @@ public sealed class MergeAutomaticallyTests
     {
         AutomaticMergeSteps merge = await AwaitingTheForge();
         merge.TheForgeFailsWhileTheStatusIsRead(new ForgePermissionMissingException("pull_requests: write"));
-        merge.FoundryRetries();
-        merge.TheMergeIs("stopped");
+        await merge.FoundryRetries();
+        await merge.TheMergeIs("stopped");
         merge.TheJournalKeeps(Team, Example, "automatic_merge_stopped", "team rule", "11:02", "forge-refused · ForgePermissionMissing");
     }
 
@@ -46,12 +46,12 @@ public sealed class MergeAutomaticallyTests
     {
         AutomaticMergeSteps merge = await AwaitingTheForge();
         merge.TheForgeFailsWhileTheStatusIsRead(new InvalidOperationException("forge unreachable"));
-        merge.FoundryRetries();
-        merge.TheMergeIs("awaiting");
+        await merge.FoundryRetries();
+        await merge.TheMergeIs("awaiting");
         Assert.Equal(["7f3a9c2e-order-api"], merge.LeftToTheNextRetry);
         merge.TheForgeWillSayReady("a1b2c3d");
-        merge.FoundryRetries();
-        merge.TheMergeIs("merged");
+        await merge.FoundryRetries();
+        await merge.TheMergeIs("merged");
     }
 
     // The stop for a moved head ends the attempt: nothing more is tried on the stopped merge, nothing left to a retry
@@ -60,8 +60,8 @@ public sealed class MergeAutomaticallyTests
     {
         AutomaticMergeSteps merge = await AwaitingTheForge();
         merge.TheForgeWillSayReady("e4f5a6b");
-        merge.FoundryRetries();
-        merge.TheMergeIs("stopped");
+        await merge.FoundryRetries();
+        await merge.TheMergeIs("stopped");
         merge.TheForgeMergedNothing();
         merge.TheJournalKeeps(Team, Example, "automatic_merge_stopped", "team rule", "11:02", "head-changed · #42 · e4f5a6b");
         Assert.Empty(merge.LeftToTheNextRetry);
@@ -73,11 +73,11 @@ public sealed class MergeAutomaticallyTests
     {
         AutomaticMergeSteps merge = await AwaitingTheForge();
         merge.TheForgeWillSayReadyThenAnswer("a1b2c3d", ForgeMergeOutcome.Pending);
-        merge.FoundryRetries();
-        merge.TheMergeIs("merging");
+        await merge.FoundryRetries();
+        await merge.TheMergeIs("merging");
         merge.TheForgeWillSayMerged("9f8e7d6", "a1b2c3d");
-        merge.FoundryRetries();
-        merge.TheMergeIs("merged");
+        await merge.FoundryRetries();
+        await merge.TheMergeIs("merged");
         merge.TheJournalKeeps(Team, Example, "automatically_merged", "team rule", "11:02", ScriptedForge.Address + " · 9f8e7d6");
         Assert.Empty(merge.LeftToTheNextRetry);
     }
@@ -87,9 +87,9 @@ public sealed class MergeAutomaticallyTests
     {
         AutomaticMergeSteps merge = await AwaitingTheForge();
         merge.TheTimeIsDaysLater("11:03", 7);
-        merge.FoundryRetries();
+        await merge.FoundryRetries();
         merge.TheForgeWasAsked(1);
-        merge.TheMergeIs("stopped");
+        await merge.TheMergeIs("stopped");
         merge.TheJournalKeeps(Team, Example, "automatic_merge_stopped", "team rule", "11:03", 7, "expired · PT168H");
     }
 
@@ -98,9 +98,9 @@ public sealed class MergeAutomaticallyTests
     {
         AutomaticMergeSteps merge = await AwaitingTheForge();
         merge.TheTeamWrites(Team, NotListed);
-        merge.FoundryRetries();
+        await merge.FoundryRetries();
         merge.TheForgeWasAsked(1);
-        merge.TheMergeIs("stopped");
+        await merge.TheMergeIs("stopped");
         merge.TheJournalKeeps(Team, Example, "automatic_merge_stopped", "team rule", "11:02", "not-team-repository");
     }
 
@@ -108,9 +108,9 @@ public sealed class MergeAutomaticallyTests
     public async Task ARepositoryNoLongerTheTeamsNamesTheStopBeforeTheProposal()
     {
         AutomaticMergeSteps merge = await AwaitingTheForge();
-        merge.KarimCancels(Example);
+        await merge.KarimCancels(Example);
         merge.TheTeamWrites(Team, NotListed);
-        merge.FoundryRetries();
+        await merge.FoundryRetries();
         merge.TheJournalKeeps(Team, Example, "automatic_merge_stopped", "team rule", "11:02", "not-team-repository");
     }
 
@@ -118,10 +118,26 @@ public sealed class MergeAutomaticallyTests
     public async Task TheProposalNamesTheStopBeforeAFailedCheck()
     {
         AutomaticMergeSteps merge = await AwaitingTheForge();
-        merge.KarimCancels(Example);
+        await merge.KarimCancels(Example);
         merge.ACheckNowFails();
-        merge.FoundryRetries();
+        await merge.FoundryRetries();
         merge.TheJournalKeeps(Team, Example, "automatic_merge_stopped", "team rule", "11:02", "not-accepted-by-rule");
+    }
+
+    // A shutdown that comes after the forge merged, between the journal entry and the save, must not leave the journal
+    // ahead of the store: nothing retries the merge afterwards.
+    [Fact]
+    public async Task AShutdownAfterTheForgeMergedStillSavesTheMergeTheJournalKeeps()
+    {
+        AutomaticMergeSteps merge = await AwaitingTheForge();
+        merge.TheForgeWillSayReady("a1b2c3d");
+        using CancellationTokenSource stop = new();
+
+        await merge.FoundryRetriesUntilTheJournalStopsIt(stop);
+
+        Assert.True(stop.IsCancellationRequested);
+        await merge.TheMergeIs("merged");
+        merge.TheJournalKeeps(Team, Example, "automatically_merged", "team rule", "11:02", ScriptedForge.Address + " · 9f8e7d6");
     }
 
     /// <summary>A merge Foundry took for the pull request it opened, which waits for the forge's required checks.</summary>
@@ -134,7 +150,7 @@ public sealed class MergeAutomaticallyTests
         merge.TheTeamGenerates(Team, Example, 4, "contract");
         merge.TheForgeWillSay("en attente", "required checks are running");
         await merge.KarimOpensThePullRequest(Repository);
-        merge.TheMergeIs("awaiting");
+        await merge.TheMergeIs("awaiting");
         return merge;
     }
 }

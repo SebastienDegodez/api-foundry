@@ -19,4 +19,23 @@ public sealed class InMemoryAutomaticMerges : IAutomaticMerges
     public AutomaticMerge? Find(ProposalId proposal, TeamSpaceId teamSpace) => merges.GetValueOrDefault((teamSpace, proposal));
 
     public IReadOnlyList<AutomaticMerge> Awaiting() => [.. merges.Values.Where(merge => merge.IsAwaiting())];
+
+    public ValueTask SaveAsync(AutomaticMerge merge, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Save(merge);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<AutomaticMerge?> FindAsync(ProposalId proposal, TeamSpaceId teamSpace, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult(Find(proposal, teamSpace));
+    }
+
+    public ValueTask<IReadOnlyList<AutomaticMerge>> AwaitingAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult(Awaiting());
+    }
 }

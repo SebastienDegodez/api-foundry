@@ -31,7 +31,7 @@ public sealed class ExpiredProposalsPurgeTest : IDisposable
         return purge;
     }
 
-    private ExpiredProposalsPurge Purge(TimeSpan interval) => new(() =>
+    private ExpiredProposalsPurge Purge(TimeSpan interval) => new(_ =>
     {
         Interlocked.Increment(ref count);
         try
@@ -42,6 +42,8 @@ public sealed class ExpiredProposalsPurgeTest : IDisposable
         {
             rounds.Release();
         }
+
+        return Task.CompletedTask;
     }, interval, time, logger);
 
     [Fact]

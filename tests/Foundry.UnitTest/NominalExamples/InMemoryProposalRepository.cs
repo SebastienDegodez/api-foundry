@@ -29,6 +29,7 @@ internal sealed class InMemoryProposalRepository : IProposalRepository, IUnitOfW
 
     public ValueTask SaveAsync(Foundry.Domain.Proposal.Proposal proposal, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         Save(proposal);
         return ValueTask.CompletedTask;
     }

@@ -92,7 +92,8 @@ public static class ProposalServices
         services.AddFoundryWorkflowReaders();
 
         // The delivery checks and the editing of the proposed APIExamples files, an edited value held against the contract.
-        services.TryAddSingleton<IDeliveryChecks, ParsedDeliveryChecks>();
+        services.TryAddSingleton<IAsyncDeliveryChecks, ParsedDeliveryChecks>();
+        services.TryAddSingleton<IDeliveryChecks>(provider => provider.GetRequiredService<IAsyncDeliveryChecks>());
         services.TryAddSingleton<IRejectionFilter, YamlRejectionFilter>();
         services.TryAddSingleton<IExampleCorrector, YamlExampleCorrector>();
         services.TryAddSingleton<IValueConformance, ContractValueConformance>();
@@ -138,7 +139,7 @@ public static class ProposalServices
             provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
             provider.GetRequiredService<ITeamRepositoryReads>(),
             provider.GetRequiredService<Foundry.Application.Proposal.IRepositoryOwners>(),
-            provider.GetRequiredService<MergeAutomaticallyUseCase>().Schedule,
+            provider.GetRequiredService<MergeAutomaticallyUseCase>().ScheduleAsync,
             new PullRequestJournals(provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDeliveredExamplesJournalGateway>(),
                 provider.GetRequiredService<IDecisionClock>(), new ApiExamplesStatuses()),
             new StandardErrorPullRequestLog()));
@@ -193,7 +194,8 @@ public static class ProposalServices
             provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<ITeamAcceptanceRules>()));
         services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton(provider => new SubmitProposalUseCase(
-            provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().Handle, ISubmissionLog.Silent));
+            provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().Handle,
+            provider.GetRequiredService<AcceptAutomaticallyUseCase>().HandleAsync, ISubmissionLog.Silent));
         services.TryAddSingleton(_ => AlgorithmCatalog.Of([]));
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IAiChoices, TeamAiChoices>();

@@ -64,8 +64,8 @@ public sealed class DeliveredExamplesSteps
         proposals = new InMemoryProposalStore(time);
         var retrieveAcceptance = new RetrieveAutomaticAcceptanceUseCase(new ConfigurationTexts(configurations));
         var rules = new Rules(teamSpace => Setting(retrieveAcceptance.Handle(new RetrieveAutomaticAcceptanceQuery(teamSpace))));
-        submitProposal = new SubmitProposalUseCase(proposals,
-            new AcceptAutomaticallyUseCase(proposals, proposals, decisions, clock, Gate(), rules).Handle, ISubmissionLog.Silent);
+        var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, decisions, clock, Gate(), rules);
+        submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.Handle, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
     }
 
     [Given(@"^([a-z-]+) livre les exemples d'([a-z-]+) par PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
@@ -94,17 +94,17 @@ public sealed class DeliveredExamplesSteps
     {
         retentions.Set(new TeamSpaceId(teamSpace), days);
         SetClocks(date);
-        new ForgetExpiredProposalsUseCase(retentions, proposals, time).Handle(new ForgetExpiredProposalsCommand());
+        await new ForgetExpiredProposalsUseCase(retentions, proposals, time).HandleAsync(new ForgetExpiredProposalsCommand(), TestContext.Current.CancellationToken);
         await Assert.ThrowsAsync<ProposalNotFoundException>(() => new RetrieveProposalUseCase(proposals)
             .HandleAsync(new RetrieveProposalQuery(proposalOf[example], team), TestContext.Current.CancellationToken));
     }
 
     [Given(@"^la règle automatique de ([a-z-]+) a accepté, sans personne, l'exemple « ([^»]+) »$")]
-    public void TheTeamRuleAccepted(string teamSpace, string example)
+    public async Task TheTeamRuleAccepted(string teamSpace, string example)
     {
         configurations[new TeamSpaceId(teamSpace)] = AutomaticAcceptance;
         SetClocks("2026-12-10");
-        Submit(ProposalOf(Number(AutomaticallyAcceptedAddress)), new ReviewItemDraft(new OperationKey("refunds.create"), example,
+        await Submit(ProposalOf(Number(AutomaticallyAcceptedAddress)), new ReviewItemDraft(new OperationKey("refunds.create"), example,
             "boundary-values", null, [.. Enumerable.Range(1, 4).Select(index => new ValueDraft("body.v" + index, "\"v" + index + "\"", "contract"))], []));
         Assert.Contains(decisions.Decisions(team), decided => decided.Item.Key.ItemName.Value == example
             && decided.Ruling.Verdict.Decision == VerdictKind.AutomaticallyAccepted);
@@ -191,25 +191,25 @@ public sealed class DeliveredExamplesSteps
         SetClocks(Cell(row, "ouverte le", "2026-12-10"));
         var proposal = ProposalOf(Number(address.OriginalString));
         var operation = new OperationKey(Cell(row, "opération", "refunds.create"));
-        Submit(proposal, new ReviewItemDraft(operation, example, TechniqueOf(Cell(row, "technique", "")), null,
+        await Submit(proposal, new ReviewItemDraft(operation, example, TechniqueOf(Cell(row, "technique", "")), null,
             [.. TrafficValues(Cell(row, "valeurs du trafic de recette", ""))], []), Cell(row, "API", "acme-payments"), Cell(row, "version", "2.3.0"));
         await new AcceptItemUseCase(proposals, proposals, decisions, clock)
             .HandleAsync(new AcceptItemCommand(proposal, team, new ReviewItemKey(operation, new ItemName(example)), reviewer), TestContext.Current.CancellationToken);
         await Open(address);
     }
 
-    private void Submit(ProposalId proposal, ReviewItemDraft item, string api = "acme-payments", string version = "2.3.0")
+    private async Task Submit(ProposalId proposal, ReviewItemDraft item, string api = "acme-payments", string version = "2.3.0")
     {
         proposalOf[item.ItemName] = proposal;
-        submitProposal.Handle(new SubmitProposalCommand(proposal.Value, team, api, version, api + "-" + version,
-            [new SubmittedFile("examples/" + api + "-" + version + ".examples.yaml", ApiExamples)], [item]));
+        await submitProposal.HandleAsync(new SubmitProposalCommand(proposal.Value, team, api, version, api + "-" + version,
+            [new SubmittedFile("examples/" + api + "-" + version + ".examples.yaml", ApiExamples)], [item]), TestContext.Current.CancellationToken);
     }
 
     private async Task Open(Uri address)
     {
         forge.Next(address);
         await TraceDoubles.OpenPullRequest(proposals, proposals, Gate(), forge, AdminBindings.DeclaredAndBound(new Declared(@base!.Repository)),
-                new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), _ => { },
+                new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), (_, _) => Task.CompletedTask,
                 TraceDoubles.Journals(decisions, deliveries, clock))
             .HandleAsync(new OpenPullRequestCommand(ProposalOf(Number(address.OriginalString)), team, @base, new Reviewer(Opener)), TestContext.Current.CancellationToken);
     }

@@ -22,6 +22,11 @@ internal sealed record PathReads(
     internal static PathReads Of(IPathPatternSources sources, IPathDecisionJournalGateway journal) =>
         new(sources.ContractsAsync, sources.ReadAsync, sources.PathsAsync, sources.DictionariesAsync, journal.DecisionsAsync);
 
+    /// <summary>The reads of these sources, the decisions read through the function given.</summary>
+    internal static PathReads Of(
+        IPathPatternSources sources, Func<TeamSpaceId, CancellationToken, ValueTask<IReadOnlyList<PathPatternDecided>>> decisions) =>
+        new(sources.ContractsAsync, sources.ReadAsync, sources.PathsAsync, sources.DictionariesAsync, decisions);
+
     /// <summary>The reads of the coverage sources, whose decisions are the journal's.</summary>
     internal static PathReads Of(IContractCoverageSources sources) =>
         new(sources.ContractsAsync, sources.ReadAsync, sources.PathsAsync, sources.DictionariesAsync, sources.DecisionsAsync);

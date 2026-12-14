@@ -57,7 +57,7 @@ public sealed class AutomaticMergeSteps
     private readonly SubmitProposalUseCase submitProposal;
     private readonly Dictionary<string, List<ValueDraft>> proposed = [];
 
-    private Thread? otherDesk;
+    private Task? otherDesk;
     private TeamSpaceId? team;
     private ProposalId? withdrawal;
 
@@ -76,8 +76,8 @@ public sealed class AutomaticMergeSteps
             forge, mergeJournal, clock, locks, retryLog);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals, journal, clock, filter, locks);
         withdrawals = new RetrieveWithdrawalUseCase(proposals);
-        submitProposal = new SubmitProposalUseCase(proposals,
-            new AcceptAutomaticallyUseCase(proposals, proposals, journal, clock, gate, rules).Handle, ISubmissionLog.Silent);
+        var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals, journal, clock, gate, rules);
+        submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.Handle, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
     }
 
     [Given(@"^l'heure de la fusion est (\d{2}:\d{2})$")]
@@ -108,7 +108,7 @@ public sealed class AutomaticMergeSteps
     [Given(@"^Karim accepte lui-même « ([^»]+) »$")]
     public async Task KarimAcceptsHimself(string example)
     {
-        Submit();
+        await Submit();
         await new AcceptItemUseCase(proposals, proposals, journal, clock)
             .HandleAsync(new AcceptItemCommand(Proposal, team!, Key(example), new Reviewer("Karim")), TestContext.Current.CancellationToken);
     }
@@ -149,18 +149,18 @@ public sealed class AutomaticMergeSteps
     public void KarimCancelsWhileTheForgeAnswers(string example) => forge.WhileTheStatusIsRead(() => KarimCancels(example));
 
     /// <summary>The forge fails, once, while Foundry reads the status: for the paths no scenario reads (MergeAutomaticallyTests).</summary>
-    internal void TheForgeFailsWhileTheStatusIsRead(Exception failure) => forge.WhileTheStatusIsRead(() => throw failure);
+    internal void TheForgeFailsWhileTheStatusIsRead(Exception failure) => forge.WhileTheStatusIsRead(() => Task.FromException(failure));
 
     [Given(@"^Karim annule l'acceptation de « ([^»]+) » depuis un autre poste pendant que Foundry lit la PR$")]
     public void KarimCancelsFromAnotherDesk(string example)
     {
-        forge.WhileTheStatusIsRead(() =>
+        forge.WhileTheStatusIsRead(async () =>
         {
-            Thread desk = new(() =>
+            Task desk = AnotherDesk(async () =>
             {
                 try
                 {
-                    KarimCancels(example);
+                    await KarimCancels(example);
                     happenings.Enqueue("cancelled");
                 }
 #pragma warning disable CA1031 // A failure on the other desk must fail the scenario, not the test process.
@@ -171,10 +171,18 @@ public sealed class AutomaticMergeSteps
                 }
             });
             otherDesk = desk;
-            desk.Start();
-            desk.Join(TimeSpan.FromMilliseconds(300));
-            happenings.Enqueue(desk.IsAlive ? "cancellation waits" : "cancelled meanwhile");
+            await Task.WhenAny(desk, Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken));
+            happenings.Enqueue(desk.IsCompleted ? "cancelled meanwhile" : "cancellation waits");
         });
+    }
+
+    /// <summary>Another desk is another flow of execution: it holds none of the locks of this one.</summary>
+    private static Task AnotherDesk(Func<Task> work)
+    {
+        using (ExecutionContext.SuppressFlow())
+        {
+            return Task.Run(work);
+        }
     }
 
     [Given(@"^l'administrateur lie aussi « ([^»]+) » à l'équipe « ([^»]+) »$")]
@@ -182,17 +190,17 @@ public sealed class AutomaticMergeSteps
     public void TheAdministratorAlsoBinds(string repository, string teamSpace) => TheAdministratorBinds(repository, teamSpace);
 
     [When(@"^Foundry reçoit de nouveau la PR ouverte$")]
-    public void FoundryReceivesThePullRequestAgain() =>
-        mergeAutomatically.Schedule(new ScheduleAutomaticMergeCommand(Proposal, team!,
+    public async Task FoundryReceivesThePullRequestAgain() =>
+        await mergeAutomatically.ScheduleAsync(new ScheduleAutomaticMergeCommand(Proposal, team!,
             new PullRequestLocation(
                 new PullRequestBranches(RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main"),
                     new BranchName("foundry/order-api-1.3-7f3a9c2e")),
-                ScriptedForge.Address, new PullRequestPin("42", new MergeCommit(ScriptedForge.Pushed)))));
+                ScriptedForge.Address, new PullRequestPin("42", new MergeCommit(ScriptedForge.Pushed)))), TestContext.Current.CancellationToken);
 
     [Then(@"^l'annulation a attendu la fin de la fusion$")]
-    public void TheCancellationWaited()
+    public async Task TheCancellationWaited()
     {
-        otherDesk!.Join(TimeSpan.FromSeconds(5));
+        await Task.WhenAny(otherDesk!, Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
         Assert.Equal(["cancellation waits", "cancelled"], happenings.ToList());
     }
 
@@ -214,10 +222,10 @@ public sealed class AutomaticMergeSteps
     {
         if (proposals.Find(Proposal, team!) is null)
         {
-            Submit();
+            await Submit();
         }
 
-        await TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, reads, owners, mergeAutomatically.Schedule,
+        await TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, reads, owners, mergeAutomatically.ScheduleAsync,
                 TraceDoubles.Journals(journal, clock))
             .HandleAsync(new OpenPullRequestCommand(Proposal, team!, RepositoryBranch.Of(Forge.GitHub, repository, "main"),
                 new Reviewer("Karim")), TestContext.Current.CancellationToken);
@@ -228,18 +236,25 @@ public sealed class AutomaticMergeSteps
         await Assert.ThrowsAsync<ForgeRepositoryNotFoundException>(() => KarimOpensThePullRequest(repository));
 
     [When(@"^Foundry relance les fusions en attente$")]
-    public void FoundryRetries() => mergeAutomatically.RetryAwaiting();
+    public async Task FoundryRetries() => await mergeAutomatically.RetryAwaitingAsync(TestContext.Current.CancellationToken);
+
+    /// <summary>Retries while the journal is told to cancel <paramref name="stop"/> after its first entry.</summary>
+    public async Task FoundryRetriesUntilTheJournalStopsIt(CancellationTokenSource stop)
+    {
+        mergeJournal.StopsAfterTheFirstWrite = stop;
+        await mergeAutomatically.RetryAwaitingAsync(stop.Token);
+    }
 
     [When(@"^un contrôle d'E1\.10 échoue désormais sur la proposition$")]
     public void ACheckNowFails() =>
         checks.Finds(DeliveryCheck.ApiExamplesValid, new CheckFinding(FindingReason.SchemaViolation, File, "unknown property comment"));
 
     [When(@"^Karim annule l'acceptation fusionnée de « ([^»]+) »$")]
-    public void KarimCancels(string example)
+    public async Task KarimCancels(string example)
     {
         var withdrawalId = new ProposalId("withdrawal-1");
-        cancel.Handle(new CancelAutomaticAcceptanceCommand(Proposal, team!, Key(example), new Reviewer("Karim"), withdrawalId));
-        withdrawal = withdrawals.Handle(new RetrieveWithdrawalQuery(team!, withdrawalId));
+        await cancel.HandleAsync(new CancelAutomaticAcceptanceCommand(Proposal, team!, Key(example), new Reviewer("Karim"), withdrawalId), TestContext.Current.CancellationToken);
+        withdrawal = await withdrawals.HandleAsync(new RetrieveWithdrawalQuery(team!, withdrawalId), TestContext.Current.CancellationToken);
     }
 
     /// <summary>What the operator log said was left to the next retry: for the paths no scenario reads (MergeAutomaticallyTests).</summary>
@@ -268,9 +283,9 @@ public sealed class AutomaticMergeSteps
     public void TheForgeWasAsked(int times) => Assert.Equal(times, forge.StatusReads);
 
     [Then(@"^la fusion automatique est « (none|awaiting|merging|merged|stopped) »$")]
-    public void TheMergeIs(string state)
+    public async Task TheMergeIs(string state)
     {
-        var review = Review();
+        var review = await Review();
         string read = review.Status is { } status ? status.State.ToString().ToLowerInvariant() : "none";
         Assert.Equal(state, read);
         Assert.Equal(review.Status, merges.Saved(Proposal, team!));
@@ -281,7 +296,7 @@ public sealed class AutomaticMergeSteps
     }
 
     [Then(@"^la fusion automatique n'est pas autorisée$")]
-    public void TheMergeIsNotAllowed() => Assert.False(Review().Allowed);
+    public async Task TheMergeIsNotAllowed() => Assert.False((await Review()).Allowed);
 
     [Then(@"^le journal de fusion de « ([^»]+) » garde « ([^»]+) » « ([a-z_]+) » par « ([^»]+) » à (\d{2}:\d{2}) pour « ([^»]+) »$")]
     public void TheJournalKeeps(string teamSpace, string example, string decision, string reviewer, string time, string reason) =>
@@ -315,7 +330,7 @@ public sealed class AutomaticMergeSteps
     }
 
     [Then(@"^une PR de retrait de « ([^»]+) » est proposée$")]
-    public void AWithdrawalIsProposed(string example)
+    public async Task AWithdrawalIsProposed(string example)
     {
         Assert.Equal(new ProposalId("withdrawal-1"), withdrawal);
         Assert.True(proposals.Find(withdrawal!, team!)!.AutomaticMergeHold() is not null,
@@ -323,13 +338,13 @@ public sealed class AutomaticMergeSteps
         Assert.Equal(MergeState.Merged, merges.Find(Proposal, team!)!.Status().State);
     }
 
-    private void Submit() =>
-        submitProposal.Handle(new SubmitProposalCommand(Proposal.Value, team!, "Order API", "1.3", "order-api-1.3",
+    private async Task Submit() =>
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Proposal.Value, team!, "Order API", "1.3", "order-api-1.3",
             [new SubmittedFile(File, string.Join("\n", proposed.Keys.Select(example => LineRejectionFilter.Line(Key(example)))))],
-            [.. proposed.Select(example => new ReviewItemDraft(Operation, example.Key, "nominal", null, [.. example.Value], []))]));
+            [.. proposed.Select(example => new ReviewItemDraft(Operation, example.Key, "nominal", null, [.. example.Value], []))]), TestContext.Current.CancellationToken);
 
-    private AutomaticMergeReviewViewModel Review() =>
-        new RetrieveAutomaticMergeUseCase(proposals, merges, rules).Handle(new RetrieveAutomaticMergeQuery(Proposal, team!));
+    private async Task<AutomaticMergeReviewViewModel> Review() =>
+        await new RetrieveAutomaticMergeUseCase(proposals, merges, rules).HandleAsync(new RetrieveAutomaticMergeQuery(Proposal, team!), TestContext.Current.CancellationToken);
 
     private List<ProposalItemDecided> Entries(TeamSpaceId teamSpace, string example) =>
         [.. journal.Decisions(teamSpace).Where(decided => decided.Item.Key == Key(example))];
@@ -393,6 +408,9 @@ public sealed class AutomaticMergeSteps
 
         public int Failing { get; set; }
 
+        /// <summary>Cancelled right after the first entry is kept: the stop of a shutdown that comes between two writes.</summary>
+        public CancellationTokenSource? StopsAfterTheFirstWrite { get; set; }
+
         public void Record(TeamSpaceId teamSpaceId, ProposalItemDecided decided)
         {
             writes++;
@@ -406,10 +424,15 @@ public sealed class AutomaticMergeSteps
 
         public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => journal.Decisions(teamSpaceId);
 
-        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
+        public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             Record(teamSpaceId, decided);
-            return ValueTask.CompletedTask;
+            if (StopsAfterTheFirstWrite is { } stop)
+            {
+                StopsAfterTheFirstWrite = null;
+                await stop.CancelAsync();
+            }
         }
 
         public ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
@@ -438,6 +461,19 @@ public sealed class AutomaticMergeSteps
             kept.FirstOrDefault(merge => merge.IsFor(proposal, teamSpace));
 
         public IReadOnlyList<Foundry.Domain.Proposal.AutomaticMerge> Awaiting() => [.. kept.Where(merge => merge.IsAwaiting())];
+
+        public ValueTask SaveAsync(Foundry.Domain.Proposal.AutomaticMerge merge, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Save(merge);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<Foundry.Domain.Proposal.AutomaticMerge?> FindAsync(ProposalId proposal, TeamSpaceId teamSpace, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Find(proposal, teamSpace));
+
+        public ValueTask<IReadOnlyList<Foundry.Domain.Proposal.AutomaticMerge>> AwaitingAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Awaiting());
     }
 
     /// <summary>The <c>config.yaml</c> texts of the team folders, by team space.</summary>
