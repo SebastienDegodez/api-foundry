@@ -73,13 +73,13 @@ public sealed partial class OperationContextSteps
         project = new ProjectCatalogueUseCase(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new ProposedVersionSourcesReader(
-sources,
-new ContractGovernanceVersions(new ContractIdentities(shapes)),
-new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
-new ContractGovernanceCompatibility(new ContractCompatibilities(shapes)),
-new ContractGovernanceAudits(new ImportedContractAudits(
+                sources,
+                new ContractGovernanceVersions(new ContractIdentities(shapes)),
+                new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
+                new ContractGovernanceCompatibility(new ContractCompatibilities(shapes)),
+                new ContractGovernanceAudits(new ImportedContractAudits(
                     new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(), new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)))),
-sources),
+                sources),
             sources,
             passClock,
             NoProposedApis.Instance);

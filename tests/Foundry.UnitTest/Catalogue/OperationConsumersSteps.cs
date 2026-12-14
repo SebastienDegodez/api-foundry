@@ -77,12 +77,12 @@ public sealed partial class OperationConsumersSteps
         project = new ProjectCatalogueUseCase(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new ProposedVersionSourcesReader(
-sources,
-new ContractGovernanceVersions(new ContractIdentities(shapes)),
-new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
-new ContractGovernanceCompatibility(new ContractCompatibilities(shapes)),
-new ContractGovernanceAudits(audits),
-sources),
+                sources,
+                new ContractGovernanceVersions(new ContractIdentities(shapes)),
+                new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
+                new ContractGovernanceCompatibility(new ContractCompatibilities(shapes)),
+                new ContractGovernanceAudits(audits),
+                sources),
             sources,
             passClock,
             NoProposedApis.Instance);

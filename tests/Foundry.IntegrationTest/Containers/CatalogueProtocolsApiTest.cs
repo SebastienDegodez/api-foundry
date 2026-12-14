@@ -122,12 +122,12 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
             await new ProjectCatalogueUseCase(
                 ownership,
                 new ProposedVersionSourcesReader(
-noForge,
-new ContractGovernanceVersions(new ContractIdentities(shapes)),
-new TestDesignImportedContracts(new ImportedContractTextsOfDesign(contracts)),
-new ContractGovernanceCompatibility(new ContractCompatibilities(shapes)),
-new ContractGovernanceAudits(audits),
-new NoTrafficCounted()),
+                    noForge,
+                    new ContractGovernanceVersions(new ContractIdentities(shapes)),
+                    new TestDesignImportedContracts(new ImportedContractTextsOfDesign(contracts)),
+                    new ContractGovernanceCompatibility(new ContractCompatibilities(shapes)),
+                    new ContractGovernanceAudits(audits),
+                    new NoTrafficCounted()),
                 store, clock, new NoProposedApis())
                 .HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
             return (await new ReadCatalogueUseCase(store, new StalenessThreshold(TimeSpan.FromDays(7)), clock)
