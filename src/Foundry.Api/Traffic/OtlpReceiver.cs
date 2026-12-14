@@ -63,7 +63,8 @@ internal sealed partial class OtlpReceiver(
     private string replica = string.Empty;
     private readonly Lock stopLock = new();
     private Task? stopped;
-    private readonly Lock passLock = new();
+    private readonly SemaphoreSlim passGate = new(1, 1);
+    private readonly CancellationTokenSource lifetime = new();
     private bool countedLast;
 
     /// <summary>The port the HTTP receiver listens on, the one it was given unless it was 0.</summary>
@@ -106,7 +107,7 @@ internal sealed partial class OtlpReceiver(
         await started.StartAsync(new OtlpApplication(Handle), cancellationToken);
         server = started;
         replica = Guid.NewGuid().ToString("N");
-        housekeeping = clock.CreateTimer(_ => CountThenForget(), null, PassEvery, PassEvery);
+        housekeeping = clock.CreateTimer(state => _ = PassAsync(), null, PassEvery, PassEvery);
         LogListening(logger, limits.Host, Port, OtlpRequest.Traces, GrpcPort);
     }
 
@@ -128,7 +129,7 @@ internal sealed partial class OtlpReceiver(
         }
 
         await DrainAsync(cancellationToken);
-        CountLast();
+        await CountLastAsync();
     }
 
     /// <summary>
@@ -150,6 +151,7 @@ internal sealed partial class OtlpReceiver(
     public async ValueTask DisposeAsync()
     {
         housekeeping?.Dispose();
+        lifetime.Cancel();
         server?.Dispose();
         if (services is not null)
         {
@@ -222,7 +224,7 @@ internal sealed partial class OtlpReceiver(
         {
             var body = await OtlpRequest.BodyAsync(context, limits);
             unread = false;
-            answer = Ingest(export, body, gzip, inflationLimit);
+            answer = await IngestAsync(export, body, gzip, inflationLimit, context.RequestAborted);
         }
         catch (Exception failure)
         {
@@ -278,7 +280,7 @@ internal sealed partial class OtlpReceiver(
         try
         {
             var message = await OtlpGrpc.MessageAsync(context, frame, clock);
-            answer = Ingest(export, message, frame.Compressed, OtlpGrpc.InflationLimit(frame, limits));
+            answer = await IngestAsync(export, message, frame.Compressed, OtlpGrpc.InflationLimit(frame, limits), context.RequestAborted);
         }
         catch (Exception failure)
         {
@@ -292,9 +294,9 @@ internal sealed partial class OtlpReceiver(
     private sealed record Export(TeamSpaceId TeamSpace, long Reservation, string? Token, TraceEncoding Encoding);
 
     /// <summary>The export's spans read and queued; once queued, kept off the request, its reservation freed then.</summary>
-    private OtlpAnswer Ingest(Export export, byte[] body, bool gzip, long inflationLimit)
+    private async Task<OtlpAnswer> IngestAsync(Export export, byte[] body, bool gzip, long inflationLimit, CancellationToken cancellation)
     {
-        ingestTraces.Ingest(export.Token, export.Encoding, OtlpRequest.Payload(body, gzip, inflationLimit));
+        await ingestTraces.IngestAsync(export.Token, export.Encoding, OtlpRequest.Payload(body, gzip, inflationLimit), cancellation);
         Keep(export);
         return OtlpAnswer.Accepted();
     }
@@ -313,16 +315,16 @@ internal sealed partial class OtlpReceiver(
     private void Keep(Export export)
     {
         var id = Interlocked.Increment(ref kept);
-        var keepingOne = Task.Run(() => KeepOne(export));
+        var keepingOne = Task.Run(() => KeepOneAsync(export));
         keeping[id] = keepingOne;
-        _ = keepingOne.ContinueWith(_ => keeping.TryRemove(id, out var _), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+        _ = keepingOne.ContinueWith(_ => keeping.TryRemove(id, out var _), TaskScheduler.Default);
     }
 
-    private void KeepOne(Export export)
+    private async Task KeepOneAsync(Export export)
     {
         try
         {
-            keepQueuedTraces.Keep();
+            await keepQueuedTraces.KeepAsync(lifetime.Token);
         }
         catch (Exception failure)
         {
@@ -336,11 +338,20 @@ internal sealed partial class OtlpReceiver(
 
     /// <summary>
     /// The pass every ten minutes: the replica counts what it received, then forgets what expired; none once the stop
-    /// counted for the last time (disposing the timer does not wait for a pass under way).
+    /// counted for the last time (disposing the timer does not wait for a pass under way, so the pass waits for the gate).
     /// </summary>
-    private void CountThenForget()
+    private async Task PassAsync()
     {
-        lock (passLock)
+        try
+        {
+            await passGate.WaitAsync(lifetime.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        try
         {
             if (countedLast)
             {
@@ -348,17 +359,26 @@ internal sealed partial class OtlpReceiver(
             }
 
             Count();
-            Forget();
+            await ForgetExpiredAsync();
+        }
+        finally
+        {
+            passGate.Release();
         }
     }
 
     /// <summary>The last count of a clean stop, after the pass under way if any: no pass counts after it.</summary>
-    private void CountLast()
+    private async Task CountLastAsync()
     {
-        lock (passLock)
+        await passGate.WaitAsync(lifetime.Token);
+        try
         {
             countedLast = true;
             Count();
+        }
+        finally
+        {
+            passGate.Release();
         }
     }
 
@@ -375,11 +395,11 @@ internal sealed partial class OtlpReceiver(
         }
     }
 
-    private void Forget()
+    private async Task ForgetExpiredAsync()
     {
         try
         {
-            forgetExpiredTraffic.Forget();
+            await forgetExpiredTraffic.ForgetAsync(lifetime.Token);
         }
         catch (Exception failure)
         {
