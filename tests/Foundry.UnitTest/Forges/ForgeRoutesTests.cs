@@ -98,6 +98,9 @@ public sealed class ForgeRoutesTests
 
     private sealed class Opening(string address) : IPullRequestForgeGateway
     {
+        public ValueTask<Uri?> AddressOfAsync(Foundry.Domain.SharedKernel.RepositoryName repository, Foundry.Domain.SharedKernel.BranchName head, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<Uri?>(null);
+
         public ValueTask<OpenedPullRequest> OpenAsync(global::Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
             ValueTask.FromResult(Open(delivery));
 

@@ -122,7 +122,9 @@ public static class TeamSpaceModule
         services.TryAddSingleton<PreviewTeamFolderChangeUseCase>();
         services.TryAddSingleton<Foundry.Application.Proposal.IRepositoryOwners, Foundry.Infrastructure.Proposals.ProposalRepositoryOwners>();
         services.TryAddSingleton<IOpenTeamFolderSources, OpenTeamFolderSources>();
-        services.TryAddSingleton<OpenTeamFolderPullRequestUseCase>();
+        // Scoped: it publishes the opening through the scoped publisher of the domain events.
+        services.TryAddScoped<OpenTeamFolderPullRequestUseCase>();
+        services.TryAddSingleton<RetrieveOpenedTeamFolderPullRequestUseCase>();
 
         // Team memory, skills and the values the traffic proposes (E4.1, E4.2, E4.7).
         services.TryAddSingleton<RetrieveTeamMemoryUseCase>();

@@ -15,7 +15,9 @@ namespace Foundry.Infrastructure.GitHub;
 /// walked tree by tree, which must be the one the change was computed from, else nothing is written
 /// (<see cref="TeamFolderOutdatedException"/>); one tree holding every file with its content, one commit whose message is
 /// the pull request title, the branch, and the pull request with the frozen title and body. A pull request GitHub does not
-/// open has its branch deleted, so nothing is left behind.
+/// open has its branch deleted, so nothing is left behind. The pull request opened from a branch is read back with a token
+/// that may only read (<c>GET /repos/{owner}/{repo}/pulls?head={owner}:{branch}&amp;state=all</c>, the most recent first):
+/// none on another forge, on a repository the App is not installed on, or when GitHub lists none.
 /// </summary>
 internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGateway
 {
@@ -45,6 +47,34 @@ internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGatew
             throw new ForgeUnavailableException(Forge.GitHub, unreachable);
         }
     }
+
+    public async ValueTask<Uri?> AddressOfAsync(RepositoryName repository, BranchName head, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (repository.Forge != Forge.GitHub
+                || await app.InstallationOnAsync(repository, cancellationToken).ConfigureAwait(false) is not { } installation)
+            {
+                return null;
+            }
+            var token = await app.TokenForAsync(installation, repository, GitHubApp.ReadPullRequests, cancellationToken).ConfigureAwait(false);
+            var listed = await app.Api.GetAsync(HeadPath(repository, head), token.Value, cancellationToken).ConfigureAwait(false);
+            return GitHubApp.Succeeded(listed).Elements()
+                .Select(pullRequest => pullRequest.Path("html_url").AsText(string.Empty))
+                .Where(address => address.Length > 0)
+                .Select(address => new Uri(address, UriKind.RelativeOrAbsolute))
+                .FirstOrDefault();
+        }
+        catch (GitHubUnreachableException unreachable)
+        {
+            throw new ForgeUnavailableException(Forge.GitHub, unreachable);
+        }
+    }
+
+    /// <summary><c>/repos/{owner}/{repo}/pulls?head={owner}:{branch}&amp;state=all</c>.</summary>
+    private static string HeadPath(RepositoryName repository, BranchName head) =>
+        "/repos/" + repository.Value + "/pulls?head=" + Uri.EscapeDataString(repository.Value[..repository.Value.IndexOf('/', StringComparison.Ordinal)] + ":" + head.Value)
+        + "&state=all";
 
     /// <summary>Refuses a repository of another forge, before anything is asked.</summary>
     private static void ForgeKnown(PullRequestDelivery delivery)

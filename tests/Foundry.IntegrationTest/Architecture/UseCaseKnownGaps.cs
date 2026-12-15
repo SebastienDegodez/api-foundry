@@ -60,7 +60,6 @@ internal static class UseCaseKnownGaps
     /// <summary>The command handlers that break CQS today (a use case name: its command carries no identifier, or it returns a value), measured.</summary>
     public static readonly string[] CommandHandlersBreakingCqs =
     [
-        "Foundry.Application.Proposal.OpenTeamFolderPullRequestUseCase",
     ];
 
     /// <summary>The use cases that handle a query and hold a port whose members also write (a use case name), measured.</summary>

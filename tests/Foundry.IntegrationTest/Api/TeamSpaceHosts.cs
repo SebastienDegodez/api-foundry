@@ -137,6 +137,9 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
     /// <summary>The forge opens pull request 43 of its base repository on the branch Foundry chose.</summary>
     private sealed class OpeningForge : IPullRequestForgeGateway
     {
+        public ValueTask<Uri?> AddressOfAsync(Foundry.Domain.SharedKernel.RepositoryName repository, Foundry.Domain.SharedKernel.BranchName head, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<Uri?>(new Uri("https://github.com/payments/order-api/pull/43"));
+
         public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
             ValueTask.FromResult(new OpenedPullRequest(new Uri("https://github.com/payments/order-api/pull/43"), delivery.Branches.Head));
     }

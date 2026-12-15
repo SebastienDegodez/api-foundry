@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Proposal;
 using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.TeamFolderEditing;
 using Foundry.Infrastructure.Proposals;
@@ -36,6 +37,7 @@ public sealed class SpaceSettingsSteps
     private readonly RetrieveSpaceSettingsUseCase retrieveSettings;
     private readonly PreviewTeamFolderChangeUseCase previewChange;
     private readonly OpenTeamFolderPullRequestUseCase openPullRequest;
+    private readonly RetrieveOpenedTeamFolderPullRequestUseCase retrieveOpened;
     private readonly List<Exception> refusals = [];
 
     private string configuration = "";
@@ -58,7 +60,8 @@ public sealed class SpaceSettingsSteps
             new OpenTeamFolderSources(reads,
                 new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new FixedOwners(new RepositoryOwners(bindings)))),
                 new FrenchPullRequests()),
-            revise, new FrenchTeamFolderWording(), forge);
+            revise, new FrenchTeamFolderWording(), forge, new PublishedEvents());
+        retrieveOpened = new RetrieveOpenedTeamFolderPullRequestUseCase(revise, forge);
     }
 
     [Given(@"^la configuration de l'espace de Karim avec la langue « ([^»]+) » et une rétention de (\d+) jours$")]
@@ -191,8 +194,8 @@ public sealed class SpaceSettingsSteps
     }
 
     private async Task Open(SpaceSettingsEdit edit, string branch, string repository) =>
-        await AttemptAsync(() => openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(KarimTeam, edit, Karim,
-            RepositoryBranch.Of(Forge.GitHub, repository, branch)), TestContext.Current.CancellationToken));
+        await AttemptAsync(() => OpenedAsync(KarimTeam, edit, Karim,
+            RepositoryBranch.Of(Forge.GitHub, repository, branch)));
 
     private T? Attempt<T>(Func<T> action)
         where T : class
@@ -206,6 +209,14 @@ public sealed class SpaceSettingsSteps
             refusals.Add(refused);
             return null;
         }
+    }
+
+    /// <summary>Opens the pull request of that change as the entry point does: the command, then the query that reads it back.</summary>
+    private async ValueTask<OpenedPullRequest> OpenedAsync(TeamSpaceId teamSpaceId, TeamFolderEdit edit, Reviewer author, RepositoryBranch @base)
+    {
+        var change = new TeamFolderChangeId(edit, @base);
+        await openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(teamSpaceId, change, author), TestContext.Current.CancellationToken);
+        return await retrieveOpened.HandleAsync(new RetrieveOpenedTeamFolderPullRequestQuery(teamSpaceId, change), TestContext.Current.CancellationToken);
     }
 
     private async Task<T?> AttemptAsync<T>(Func<ValueTask<T>> action)

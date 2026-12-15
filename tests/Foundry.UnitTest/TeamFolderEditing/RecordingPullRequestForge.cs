@@ -1,5 +1,6 @@
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.TeamFolderEditing;
 
@@ -21,5 +22,11 @@ internal sealed class RecordingPullRequestForge : IPullRequestForgeGateway
         opened.Add(delivery);
         return new OpenedPullRequest(
             new Uri("https://github.com/" + delivery.Base().Repository.Value + "/pull/" + opened.Count), delivery.Branch());
+    }
+
+    public ValueTask<Uri?> AddressOfAsync(RepositoryName repository, BranchName head, CancellationToken cancellationToken)
+    {
+        var number = opened.FindLastIndex(delivery => delivery.Base().Repository == repository && delivery.Branch() == head) + 1;
+        return ValueTask.FromResult(number == 0 ? null : new Uri("https://github.com/" + repository.Value + "/pull/" + number));
     }
 }

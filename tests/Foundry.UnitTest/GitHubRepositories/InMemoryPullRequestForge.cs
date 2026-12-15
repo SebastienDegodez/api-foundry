@@ -17,6 +17,9 @@ internal sealed class InMemoryPullRequestForge : IPullRequestForgeGateway
 
     public IReadOnlyList<Foundry.Domain.Proposal.PullRequestDelivery> Opened() => [.. opened];
 
+    public ValueTask<Uri?> AddressOfAsync(Foundry.Domain.SharedKernel.RepositoryName repository, Foundry.Domain.SharedKernel.BranchName head, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<Uri?>(null);
+
     public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
         ValueTask.FromResult(Open(delivery));
 

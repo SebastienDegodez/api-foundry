@@ -111,6 +111,9 @@ public sealed class OpenContractCorrectionPullRequestTests
 
     private sealed class StoppingForge(IPullRequestForgeGateway forge, CancellationTokenSource stop) : IPullRequestForgeGateway
     {
+        public ValueTask<Uri?> AddressOfAsync(Foundry.Domain.SharedKernel.RepositoryName repository, Foundry.Domain.SharedKernel.BranchName head, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<Uri?>(null);
+
         public async ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken)
         {
             var opened = await forge.OpenAsync(delivery, cancellationToken);

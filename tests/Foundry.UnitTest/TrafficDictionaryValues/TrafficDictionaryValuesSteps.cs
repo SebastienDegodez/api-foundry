@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Proposal;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.TeamSpace;
@@ -43,6 +44,7 @@ public sealed class TrafficDictionaryValuesSteps
     private readonly DiscardTeamValueUseCase discard;
     private readonly PreviewTeamFolderChangeUseCase previewChange;
     private readonly OpenTeamFolderPullRequestUseCase openPullRequest;
+    private readonly RetrieveOpenedTeamFolderPullRequestUseCase retrieveOpened;
     private readonly List<Exception> refusals = [];
 
     private DictionaryProposalListViewModel? proposals;
@@ -65,7 +67,8 @@ public sealed class TrafficDictionaryValuesSteps
         openPullRequest = new OpenTeamFolderPullRequestUseCase(
             new OpenTeamFolderSources(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())),
                 new FrenchPullRequests()),
-            revise, new FrenchTeamFolderWording(), forge);
+            revise, new FrenchTeamFolderWording(), forge, new PublishedEvents());
+        retrieveOpened = new RetrieveOpenedTeamFolderPullRequestUseCase(revise, forge);
     }
 
     [Given(@"^l'équipe de Claire tient le dictionnaire « ([^»]+) », champ « ([^»]+) », avec (.+)$")]
@@ -104,8 +107,8 @@ public sealed class TrafficDictionaryValuesSteps
 
     [When(@"^Claire accepte « ([^»]+) » de « ([^»]+) » et ouvre la PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
     public async Task ClaireAcceptsAndOpens(string value, string field, string branch, string repository) =>
-        await AttemptAsync(async () => await openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(ClaireTeam, await Accepted(ClaireTeam, field, value), Claire,
-            RepositoryBranch.Of(Forge.GitHub, repository, branch)), TestContext.Current.CancellationToken));
+        await AttemptAsync(async () => await OpenedAsync(ClaireTeam, await Accepted(ClaireTeam, field, value), Claire,
+            RepositoryBranch.Of(Forge.GitHub, repository, branch)));
 
     [When(@"^Claire écarte la valeur du trafic « ([^»]+) » de « ([^»]+) »$")]
     public async Task ClaireDiscards(string value, string field)
@@ -163,8 +166,8 @@ public sealed class TrafficDictionaryValuesSteps
     private async Task RefusedAcceptance(TeamSpaceId teamSpaceId, string field, string value)
     {
         await AttemptAsync(async () => await previewChange.HandleAsync(new PreviewTeamFolderChangeQuery(teamSpaceId, await Accepted(teamSpaceId, field, value), Claire), TestContext.Current.CancellationToken));
-        await AttemptAsync(async () => await openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(teamSpaceId, await Accepted(teamSpaceId, field, value), Claire,
-            RepositoryBranch.Of(Forge.GitHub, repositories[teamSpaceId], "main")), TestContext.Current.CancellationToken));
+        await AttemptAsync(async () => await OpenedAsync(teamSpaceId, await Accepted(teamSpaceId, field, value), Claire,
+            RepositoryBranch.Of(Forge.GitHub, repositories[teamSpaceId], "main")));
         Assert.True(refusals.Count == 2, string.Join(", ", refusals));
         Assert.All(refusals, refusal => Assert.IsType<ObservedValueNotFoundException>(refusal));
         Assert.Empty(forge.Opened());
@@ -198,6 +201,14 @@ public sealed class TrafficDictionaryValuesSteps
             refusals.Add(refusal);
             return null;
         }
+    }
+
+    /// <summary>Opens the pull request of that change as the entry point does: the command, then the query that reads it back.</summary>
+    private async ValueTask<OpenedPullRequest> OpenedAsync(TeamSpaceId teamSpaceId, TeamFolderEdit edit, Reviewer author, RepositoryBranch @base)
+    {
+        var change = new TeamFolderChangeId(edit, @base);
+        await openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(teamSpaceId, change, author), TestContext.Current.CancellationToken);
+        return await retrieveOpened.HandleAsync(new RetrieveOpenedTeamFolderPullRequestQuery(teamSpaceId, change), TestContext.Current.CancellationToken);
     }
 
     private async Task<T?> AttemptAsync<T>(Func<ValueTask<T>> action)

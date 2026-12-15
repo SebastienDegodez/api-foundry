@@ -156,6 +156,9 @@ public sealed class PullRequestFromReviewSteps
     {
         public List<Foundry.Domain.Proposal.PullRequestDelivery> Sent { get; } = [];
 
+        public ValueTask<Uri?> AddressOfAsync(Foundry.Domain.SharedKernel.RepositoryName repository, Foundry.Domain.SharedKernel.BranchName head, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<Uri?>(null);
+
         public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
             ValueTask.FromResult(Open(delivery));
 

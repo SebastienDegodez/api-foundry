@@ -21,6 +21,9 @@ internal sealed class DeliveredExamplesForge : IPullRequestForgeGateway, IPullRe
     /// <summary>What the forge says, from now on, of the pull request of that number.</summary>
     public void Says(string number, MergeReadiness said) => readiness[number] = said;
 
+    public ValueTask<Uri?> AddressOfAsync(Foundry.Domain.SharedKernel.RepositoryName repository, Foundry.Domain.SharedKernel.BranchName head, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<Uri?>(null);
+
     public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
         ValueTask.FromResult(Open(delivery));
 
