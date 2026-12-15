@@ -1,0 +1,17 @@
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+
+namespace Foundry.Application.Design;
+
+/// <summary>
+/// Port: the two reads Test design's reach decision needs (§11 Isolation, E1.1): the repositories a team space's settings
+/// name and the repositories an administrator bound to it. The rule is <see cref="AllowedRepositories.Reaches"/>, decided by
+/// the use case. Answered by Team context's published query.
+/// </summary>
+public interface IDesignRepositoryReads
+{
+    /// <summary>The repositories, read without blocking.</summary>
+    ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    BoundRepositories BoundTo(TeamSpaceId teamSpaceId);
+}

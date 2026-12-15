@@ -41,12 +41,12 @@ public sealed class TeamFolderEditingSteps
 
     public TeamFolderEditingSteps()
     {
-        ITeamRepositoryReads access = new TeamRepositoryReads(
+        IProposalRepositoryReads access = new RepositoryReads(new TeamRepositoryReads(
             AdminBindings.Settings(teamSpace => ClaireTeam.Equals(teamSpace)
                 ? new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")])
                 : AllowedRepositories.None()),
             AdminBindings.Bindings(teamSpace => new BoundRepositories(bindings
-                .Where(binding => binding.TeamSpace.Equals(teamSpace)).Select(binding => binding.Scope))));
+                .Where(binding => binding.TeamSpace.Equals(teamSpace)).Select(binding => binding.Scope)))));
         IRepositoryOwners owners = new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new InstanceOwners(bindings)));
         ITeamFolderRevisionSources revise = TeamFolderReads.Of(folder);
         retrieveTeamFolder = new RetrieveTeamFolderUseCase(folder, folder, new TeamRepositoryReads(

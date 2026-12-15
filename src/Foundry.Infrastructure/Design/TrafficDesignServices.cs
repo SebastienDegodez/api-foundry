@@ -170,6 +170,8 @@ public static class TrafficDesignServices
     private static void AddContractUpdate(IServiceCollection services)
     {
         services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
+        services.TryAddSingleton<ITeamSpaceRepositoryReads, TeamSpaceRepositoryReads>();
+        services.TryAddSingleton<IDesignRepositoryReads, DesignRepositoryReads>();
         services.TryAddSingleton<IContractCompatibilities, ContractCompatibilities>();
         services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
         services.TryAddSingleton<IDesignTeamContracts, TeamContractsOfDesign>();

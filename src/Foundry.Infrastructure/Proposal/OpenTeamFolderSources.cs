@@ -7,7 +7,7 @@ namespace Foundry.Infrastructure.Proposal;
 
 /// <summary>Adapter of <see cref="IOpenTeamFolderSources"/>: forwards each read to its own source, decides nothing.</summary>
 internal sealed class OpenTeamFolderSources(
-    ITeamRepositoryReads reads,
+    IProposalRepositoryReads reads,
     IRepositoryOwners owners,
     IPullRequestLanguagesGateway languages) : IOpenTeamFolderSources
 {
