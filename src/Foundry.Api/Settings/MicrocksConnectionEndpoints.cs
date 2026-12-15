@@ -15,7 +15,7 @@ internal static class MicrocksConnectionEndpoints
     public static RouteGroupBuilder MapMicrocksConnection(this RouteGroupBuilder api, IConfiguration configuration)
     {
         var probe = new MicrocksProbe(
-            TestDesignServices.MicrocksUrlOf(configuration), TestDesignServices.MicrocksClientIdOf(configuration), TestDesignServices.MicrocksTimeoutOf(configuration));
+            DesignModule.MicrocksUrlOf(configuration), DesignModule.MicrocksClientIdOf(configuration), DesignModule.MicrocksTimeoutOf(configuration));
         api.MapGet("/microcks/connection", (HttpContext context, CallerTeamSpace caller, CancellationToken cancellation) =>
         {
             caller.Of(context);

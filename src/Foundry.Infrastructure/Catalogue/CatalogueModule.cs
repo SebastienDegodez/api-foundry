@@ -58,7 +58,7 @@ public static class CatalogueModule
         services.TryAddSingleton<IContractCompatibility, ContractGovernanceCompatibility>();
         services.TryAddSingleton<IProposedVersionSources, ProposedVersionSourcesReader>();
         // EP-001-S10: the contract / traffic divergences of each API, counted by Test design from the counts of every
-        // replica and the divergence decisions of each team space, as AddFoundryTrafficDesign keeps them.
+        // replica and the divergence decisions of each team space, as AddDesignModule keeps them.
         services.TryAddSingleton<IDesignApiDivergenceCounts, ApiDivergenceCountsOfDesign>();
         services.TryAddSingleton<ITrafficDivergencesGateway, TestDesignTrafficDivergences>();
         // EP-001-S15: the APIs without contract, through the contracts Proposal and decision proposed from traffic.
@@ -78,7 +78,7 @@ public static class CatalogueModule
         services.TryAddSingleton<IDesignImportedContractTexts, ImportedContractTextsOfDesign>();
         services.TryAddSingleton<IApiContractTextsGateway, PublishedContractTexts>();
         // EP-001-S11: the calls of each operation and of each field of its request, counted by Test design from the counts
-        // of every replica, as AddFoundryTrafficDesign keeps them.
+        // of every replica, as AddDesignModule keeps them.
         services.TryAddSingleton<IDesignOperationTraffic, OperationTrafficOfDesign>();
         services.TryAddSingleton<IOperationTrafficGateway, TestDesignOperationTraffic>();
         services.TryAddSingleton<ProjectApiOperationsUseCase>();

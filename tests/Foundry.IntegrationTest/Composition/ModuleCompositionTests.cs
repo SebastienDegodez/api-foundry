@@ -81,15 +81,13 @@ public sealed class ModuleCompositionTests : IDisposable
         services.TryAddSingleton<IContractAuditLog, SilentLogs>();
         services.TryAddSingleton<IContractChangeLog, SilentLogs>();
         services.AddTrafficModule(configuration);
-        services.AddFoundryContracts(configuration);
+        services.AddDesignModule(configuration);
         services.AddFoundryDomainEvents();
         services.AddFoundryProposals(configuration);
         services.AddContractAuditsModule(configuration);
-        services.AddFoundryTrafficDesign(configuration);
 
         services.AddFoundryAi(configuration);
         services.AddFoundryAiUseCases();
-        services.AddFoundryScenarioWorkflows();
         services.AddTeamSpaceModule(configuration);
     }
 
@@ -112,7 +110,7 @@ public sealed class ModuleCompositionTests : IDisposable
         var services = Services(configuration);
         Cluster(services, configuration);
         services.RemoveAll<Foundry.Application.Proposal.IProposalRepositoryReads>();
-        services.AddFoundryTrafficDesign(configuration);
+        services.AddDesignModule(configuration);
 
         using var provider = services.BuildServiceProvider(Validated);
 

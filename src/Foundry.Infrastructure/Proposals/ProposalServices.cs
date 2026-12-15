@@ -91,7 +91,6 @@ public static class ProposalServices
         services.TryAddSingleton<ITeamSpaceTrafficSettings, TeamSpaceTrafficSettings>();
         services.TryAddSingleton<IProposalRetention, TeamProposalRetention>();
 
-        services.AddFoundryWorkflowReaders();
 
         // The delivery checks and the editing of the proposed APIExamples files, an edited value held against the contract.
         services.TryAddSingleton<IAsyncDeliveryChecks, ParsedDeliveryChecks>();

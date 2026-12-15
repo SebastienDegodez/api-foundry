@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.Design;
 /// <see cref="ITeamSpaceSettings"/> (E1.1, E2.8): the read is delegated to it. A dictionary it refuses as unreadable is refused
 /// with Test design's own <see cref="TeamDictionaryNotReadableException"/>.
 /// </summary>
-public sealed class TeamDictionaryFiles(ITeamSpaceSettings settings) : ITeamDictionaries
+internal sealed class TeamDictionaryFiles(ITeamSpaceSettings settings) : ITeamDictionaries
 {
     public async ValueTask<IReadOnlyList<DictionaryValues>> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {

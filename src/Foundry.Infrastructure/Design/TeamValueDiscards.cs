@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Design;
 /// Test design's port <see cref="ITeamValueDiscards"/> answered by Team context's published query
 /// <see cref="ITeamSpaceDiscards"/> (E4.7): the read is delegated to the query, no use case is called.
 /// </summary>
-public sealed class TeamValueDiscards(ITeamSpaceDiscards discards) : ITeamValueDiscards
+internal sealed class TeamValueDiscards(ITeamSpaceDiscards discards) : ITeamValueDiscards
 {
     public ValueTask<IReadOnlyList<DiscardedValue>> DiscardedAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         discards.DiscardedOfAsync(teamSpaceId, cancellationToken);

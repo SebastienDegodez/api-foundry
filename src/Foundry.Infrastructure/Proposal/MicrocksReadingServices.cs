@@ -28,14 +28,14 @@ public static class MicrocksReadingServices
 
     private static IMicrocksExamplesGateway MicrocksOf(IConfiguration configuration)
     {
-        if (TestDesignServices.MicrocksUrlOf(configuration) is not { } url)
+        if (DesignModule.MicrocksUrlOf(configuration) is not { } url)
         {
             return new NoMicrocks();
         }
 
         var tokenUrl = FoundrySettings.Text(configuration, "foundry.microcks.token-url") is { Length: > 0 } token ? new Uri(token) : null;
-        var account = MicrocksServiceAccount.WithSecretFile(tokenUrl, TestDesignServices.MicrocksClientIdOf(configuration),
+        var account = MicrocksServiceAccount.WithSecretFile(tokenUrl, DesignModule.MicrocksClientIdOf(configuration),
             FoundrySettings.Text(configuration, "foundry.microcks.client-secret-path") is { Length: > 0 } secret ? secret : null);
-        return new MicrocksRestExamples(new Uri(url), TestDesignServices.MicrocksTimeoutOf(configuration), account);
+        return new MicrocksRestExamples(new Uri(url), DesignModule.MicrocksTimeoutOf(configuration), account);
     }
 }

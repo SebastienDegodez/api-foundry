@@ -7,9 +7,9 @@ namespace Foundry.Infrastructure.Design;
 
 /// <summary>
 /// Forwarding adapter of <see cref="IExampleGenerationReads"/>: answers each read with the collaborator it holds and decides
-/// nothing. Public for the command line's composition root, which builds the reads of its pipeline from its own adapters.
+/// nothing. Built by <c>DesignModule.ExampleGenerationReadsOf</c> for the command line's composition root.
 /// </summary>
-public sealed class ExampleGenerationReads(
+internal sealed class ExampleGenerationReads(
     IGenerationSettings settings,
     IContractReaderGateway contractReader,
     IApiExamplesWriterGateway writer,

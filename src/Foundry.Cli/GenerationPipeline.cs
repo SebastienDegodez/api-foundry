@@ -44,7 +44,7 @@ internal sealed class GenerationPipeline
         var proposals = new InMemoryProposalStore();
         var deliveries = new DeliverySources(new YamlRejectionFilter(), new ParsedDeliveryChecks(),
             new TeamFolderPullRequestLanguages(settings), new MessagesPullRequestWording(), reviewPage);
-        var generation = new ExampleGenerationReads(new TeamGenerationSettings(settings), contractReader,
+        var generation = DesignModule.ExampleGenerationReadsOf(settings, contractReader,
             new YamlApiExamplesWriter(), new DigestDrawSource(), AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
         generate = new GeneratePipelineExamplesUseCase(generation);
         submit = new SubmitProposalUseCase(proposals);
