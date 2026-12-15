@@ -1,5 +1,7 @@
-{{- if include "foundry.sqlite" . }}
-# The chart's schema project (schema/): Atlas' configuration and the declarative SQLite schema the schema Job applies.
+{{- $sqlite := include "foundry.sqlite" . }}
+{{- if or $sqlite (include "foundry.postgresql" .) }}
+# The chart's schema project (schema/): Atlas' configuration and the declarative schema of the mode (SQLite or
+# PostgreSQL) the schema Job applies.
 # A hook created before the Job, so that the Job finds it at install as at upgrade; deleted once every hook succeeded
 # (a hook is never removed by helm uninstall), kept after a failure for the Job's next attempt.
 apiVersion: v1
@@ -17,5 +19,5 @@ data:
   atlas.hcl: |-
     {{- .Files.Get "schema/atlas.hcl" | nindent 4 }}
   schema.sql: |-
-    {{- .Files.Get "schema/sqlite/schema.sql" | nindent 4 }}
+    {{- .Files.Get (printf "schema/%s/schema.sql" (ternary "sqlite" "postgresql" (not (empty $sqlite)))) | nindent 4 }}
 {{- end }}

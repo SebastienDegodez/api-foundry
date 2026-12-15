@@ -25,6 +25,7 @@
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="Dapper" />
     <PackageReference Include="Dapper.AOT" />
+    <PackageReference Include="Npgsql" />
   </ItemGroup>
   <ItemGroup>
     <!-- The design adapters (OpenAPI reader, APIExamples writer, draws) run natively too. -->

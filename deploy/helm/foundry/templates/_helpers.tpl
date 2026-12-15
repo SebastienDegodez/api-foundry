@@ -80,3 +80,34 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 true
 {{- end -}}
 {{- end -}}
+
+{{/* Directory where the connection Secret of the PostgreSQL database is mounted read-only (storage.mode postgresql). */}}
+{{- define "foundry.postgresqlSecretDir" -}}
+/var/run/secrets/foundry/postgresql
+{{- end -}}
+
+{{/* The file of the connection URI in that directory: the path Foundry and the schema Job are given, never the URI. */}}
+{{- define "foundry.postgresqlConnectionFile" -}}
+{{ include "foundry.postgresqlSecretDir" . }}/connection-uri
+{{- end -}}
+
+{{/* Whether the instance keeps its state in PostgreSQL; refuses the mode without its connection Secret. */}}
+{{- define "foundry.postgresql" -}}
+{{- if eq .Values.storage.mode "postgresql" -}}
+{{- if not .Values.storage.postgresql.connectionSecret.name -}}
+{{- fail "storage.mode postgresql : postgresql.connectionSecret est requis" -}}
+{{- end -}}
+true
+{{- end -}}
+{{- end -}}
+
+{{/* The volume of the connection Secret, its key mounted as the file connection-uri, readable by Foundry's group only. */}}
+{{- define "foundry.postgresqlSecretVolume" -}}
+- name: postgresql
+  secret:
+    secretName: {{ .Values.storage.postgresql.connectionSecret.name }}
+    defaultMode: 0440
+    items:
+      - key: {{ .Values.storage.postgresql.connectionSecret.key }}
+        path: connection-uri
+{{- end -}}

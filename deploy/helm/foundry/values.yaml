@@ -181,7 +181,8 @@ storage:
   # below before Foundry starts, never by Foundry, which refuses to start on another
   # version. Switching an instance from file to sqlite imports nothing: the files
   # stay on decisions.volume, the database starts empty. In sqlite mode no state is
-  # kept in files: decisions.volume is not mounted.
+  # kept in files: decisions.volume is not mounted. postgresql: an existing
+  # PostgreSQL database shared by every replica (storage.postgresql).
   mode: file
   sqlite:
     # Volume source of the database, required in sqlite mode: a ReadWriteOnce
@@ -189,14 +190,33 @@ storage:
     # locks and write-ahead log need a local file system), for instance
     #   persistentVolumeClaim: {claimName: foundry-state}
     volume: {}
-  # The schema Job (sqlite mode): Atlas applies the chart's declarative schema
-  # (schema/sqlite/schema.sql) to the database at each install and upgrade, before
-  # Foundry starts (Helm pre-install and pre-upgrade hook).
+  postgresql:
+    # The existing Secret holding the connection URI of the PostgreSQL database,
+    # required in postgresql mode: its name and the key of the URI, for instance
+    #   postgresql://foundry:<password>@db.example:5432/foundry?sslmode=require
+    # Never the URI itself in these values. The Secret is mounted read-only, and
+    # Foundry and the schema Job are given only the path of its file. The database is
+    # Foundry's own; its tables live in the schema public. Until every state is in
+    # the database, decisions.volume stays required beyond one replica.
+    connectionSecret:
+      name: ""
+      key: connection-uri
+  # The schema Job (sqlite and postgresql modes): Atlas applies the chart's
+  # declarative schema (schema/sqlite/schema.sql or schema/postgresql/schema.sql)
+  # to the database at each install and upgrade, before Foundry starts (Helm
+  # pre-install and pre-upgrade hook).
   schemaJob:
     image:
       repository: arigaio/atlas
       tag: 1.4.4-community
       pullPolicy: IfNotPresent
+    # postgresql mode: Atlas evaluates the desired schema in an ephemeral PostgreSQL
+    # the Job runs beside it (its dev database), never in the instance's database.
+    devDatabase:
+      image:
+        repository: postgres
+        tag: 17-alpine
+        pullPolicy: IfNotPresent
 
 microcks:
   # Microcks base URL, for instance http://microcks.microcks:8080. The wellness

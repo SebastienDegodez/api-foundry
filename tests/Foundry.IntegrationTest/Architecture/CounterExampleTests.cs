@@ -114,6 +114,10 @@ public sealed class CounterExampleTests
             Rules.DependsOnNone(new Layer(Here, Fixtures + ".Cli"), Rules.DatabaseAccess));
 
     [Fact]
+    public void Npgsql_rule_fails_on_a_use_case_that_opens_a_PostgreSQL_connection() =>
+        Assert.Contains(Fixtures + ".Application.ApplicationOpeningAPostgreSqlConnection", Rules.DependsOnNone(Application, "Npgsql"));
+
+    [Fact]
     public void Adapter_rule_fails_on_an_adapter_and_on_a_root_not_named_module_that_depend_on_a_use_case_but_spares_the_module()
     {
         var violations = Rules.TypesDependingOnAUseCase(Infrastructure, Fixtures + ".Application");

@@ -1,7 +1,12 @@
-{{- if include "foundry.sqlite" . }}
-# The schema Job (storage.mode sqlite, Q3 of #617): Atlas applies the chart's declarative schema to the SQLite database
-# before Foundry starts, at each install and upgrade. Foundry never applies it: it reads its version at start and refuses
-# another one. On the database's ReadWriteOnce volume, so it prefers the node of a running Foundry pod (an upgrade).
+{{- $sqlite := include "foundry.sqlite" . }}
+{{- $postgresql := include "foundry.postgresql" . }}
+{{- if or $sqlite $postgresql }}
+# The schema Job (storage.mode sqlite or postgresql, Q3 of #617, AC-06 of #618): Atlas applies the chart's declarative
+# schema to the database before Foundry starts, at each install and upgrade. Foundry never applies it: it reads its
+# version at start and refuses another one. sqlite: on the database's ReadWriteOnce volume, so it prefers the node of a
+# running Foundry pod (an upgrade). postgresql: the URL is read by Atlas from the file of the connection Secret mounted
+# read-only (atlas.hcl), never an argument nor a variable; Atlas evaluates the desired schema in an ephemeral PostgreSQL
+# beside it in the pod, its dev database, which has no right on the instance's database.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -36,6 +41,50 @@ spec:
         fsGroup: 1654
         seccompProfile:
           type: RuntimeDefault
+      {{- if $postgresql }}
+      initContainers:
+        # A native sidecar (Kubernetes 1.29+): started before Atlas, ready once it answers, stopped with the Job.
+        - name: dev-database
+          image: "{{ .Values.storage.schemaJob.devDatabase.image.repository }}:{{ .Values.storage.schemaJob.devDatabase.image.tag }}"
+          imagePullPolicy: {{ .Values.storage.schemaJob.devDatabase.image.pullPolicy }}
+          restartPolicy: Always
+          args: ["-c", "listen_addresses=localhost"]
+          env:
+            - name: POSTGRES_USER
+              value: atlas
+            - name: POSTGRES_DB
+              value: atlas
+            # Empty and reachable from the pod only (localhost): no password to keep.
+            - name: POSTGRES_HOST_AUTH_METHOD
+              value: trust
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          startupProbe:
+            exec:
+              command: ["pg_isready", "-h", "localhost", "-U", "atlas"]
+            periodSeconds: 1
+            failureThreshold: 60
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: dev-data
+              mountPath: /var/lib/postgresql/data
+            - name: dev-run
+              mountPath: /var/run/postgresql
+            - name: tmp
+              mountPath: /tmp
+      {{- end }}
       containers:
         - name: atlas
           image: "{{ .Values.storage.schemaJob.image.repository }}:{{ .Values.storage.schemaJob.image.tag }}"
@@ -45,9 +94,13 @@ spec:
             - schema
             - apply
             - --env
+            {{- if $sqlite }}
             - sqlite
             - --url
             - {{ printf "sqlite://%s" (include "foundry.sqliteDatabase" .) | quote }}
+            {{- else }}
+            - postgresql
+            {{- end }}
             - --auto-approve
           env:
             - name: HOME
@@ -69,8 +122,14 @@ spec:
             - name: schema
               mountPath: /schema
               readOnly: true
+            {{- if $sqlite }}
             - name: state
               mountPath: {{ include "foundry.stateDir" . }}
+            {{- else }}
+            - name: postgresql
+              mountPath: {{ include "foundry.postgresqlSecretDir" . }}
+              readOnly: true
+            {{- end }}
             - name: tmp
               mountPath: /tmp
       volumes:
@@ -81,11 +140,20 @@ spec:
               - key: atlas.hcl
                 path: atlas.hcl
               - key: schema.sql
-                path: sqlite/schema.sql
+                path: {{ ternary "sqlite" "postgresql" (not (empty $sqlite)) }}/schema.sql
+        {{- if $sqlite }}
         - name: state
           {{- toYaml .Values.storage.sqlite.volume | nindent 10 }}
+        {{- else }}
+        {{- include "foundry.postgresqlSecretVolume" . | nindent 8 }}
+        - name: dev-data
+          emptyDir: {}
+        - name: dev-run
+          emptyDir: {}
+        {{- end }}
         - name: tmp
           emptyDir: {}
+      {{- if $sqlite }}
       affinity:
         podAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
@@ -95,6 +163,7 @@ spec:
                 labelSelector:
                   matchLabels:
                     {{- include "foundry.selectorLabels" . | nindent 20 }}
+      {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

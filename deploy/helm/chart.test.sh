@@ -50,7 +50,7 @@ refuses "AC-03 sqlite with three replicas" \
 refuses "sqlite without its volume" "storage.sqlite.volume is required" "${oidc[@]}" --set storage.mode=sqlite --set replicaCount=1
 refuses "sqlite on an emptyDir" "storage.sqlite.volume is required" "${oidc[@]}" --set storage.mode=sqlite --set replicaCount=1 \
   --set-json 'storage.sqlite.volume={"emptyDir":{}}'
-refuses "a storage mode the chart does not know" "storage/mode" "${oidc[@]}" --set storage.mode=postgresql --set replicaCount=1
+refuses "a storage mode the chart does not know" "storage/mode" "${oidc[@]}" --set storage.mode=mysql --set replicaCount=1
 
 output="$(render "${sqlite[@]}" --set replicaCount=1)" || fail "AC-08 sqlite with one replica: $output"
 if grep -q 'kind: Job' <<<"$output" && grep -q '"helm.sh/hook": pre-install,pre-upgrade' <<<"$output" \
@@ -77,6 +77,51 @@ elif ! grep -q 'FOUNDRY_DECISIONS_DIRECTORY' <<<"$output" || ! grep -q 'name: de
   fail "AC-02 the file mode does not mount the decisions directory"
 else
   pass "AC-02 / AC-08 the default storage is file, with no schema Job"
+fi
+
+# Storage of the state in PostgreSQL (#618): the connection string stays in an existing Secret, mounted read-only.
+postgresql=("${oidc[@]}" --set storage.mode=postgresql --set replicaCount=3 --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions)
+withSecret=("${postgresql[@]}" --set storage.postgresql.connectionSecret.name=foundry-postgresql)
+secretDir=/var/run/secrets/foundry/postgresql
+
+# S6 (AC-03): refused without the Secret, never a connection string as a value nor in the rendering, the Secret mounted
+# read-only, Foundry given only the path of its file (default key connection-uri, design D9).
+refuses "S6 AC-03 postgresql without its connection secret" \
+  "storage.mode postgresql : postgresql.connectionSecret est requis" "${postgresql[@]}"
+refuses "S6 AC-03 a connection string given as a value of the chart" "connectionString" \
+  "${withSecret[@]}" --set storage.postgresql.connectionString=postgresql://foundry:secret@db.example:5432/foundry
+output="$(render "${withSecret[@]}")" || fail "S6 AC-03 postgresql with its connection secret: $output"
+if grep -q 'postgresql://' <<<"$output"; then
+  fail "S6 AC-03 the rendered chart holds a connection string"
+elif ! grep -A1 'FOUNDRY_STORAGE_POSTGRESQL_CONNECTION_PATH' <<<"$output" | grep -q "value: \"$secretDir/connection-uri\""; then
+  fail "S6 AC-03 Foundry is not given the path of the file of the connection Secret"
+elif ! grep -A1 "mountPath: $secretDir" <<<"$output" | grep -q 'readOnly: true' || ! grep -q 'secretName: foundry-postgresql' <<<"$output"; then
+  fail "S6 AC-03 the connection Secret is not mounted read-only"
+else
+  pass "S6 AC-03 postgresql gives Foundry only the path of the file of the connection Secret, mounted read-only"
+fi
+
+# Given of AC-01, no scenario of its own: an instance in postgresql mode runs three replicas, rolled one at a time.
+if grep -q 'type: Recreate' <<<"$output" || ! grep -q 'replicas: 3' <<<"$output"; then
+  fail "AC-01 postgresql limits the replicas or stops them all at an upgrade"
+else
+  pass "AC-01 postgresql runs three replicas rolled one at a time"
+fi
+
+# Non-regression until every state is in the database (PR 4 of #618 inverts it): decisions.volume stays required beyond
+# one replica in postgresql mode.
+refuses "postgresql with three replicas and no decisions.volume, until PR 4" "decisions.volume is required" \
+  "${oidc[@]}" --set storage.mode=postgresql --set replicaCount=3 --set storage.postgresql.connectionSecret.name=foundry-postgresql
+
+# S7 (AC-06): the schema is applied by the chart's Atlas Job before the start, never by Foundry. Rendered again: refuses
+# above leaves its own output in $output.
+output="$(render "${withSecret[@]}")" || fail "S7 AC-06 postgresql with its connection secret: $output"
+job="$(sed -n '/^kind: Job/,/^---/p' <<<"$output")"
+if [[ -n "$job" ]] && grep -q '"helm.sh/hook": pre-install,pre-upgrade' <<<"$job" \
+  && grep -A1 -- '- --env' <<<"$job" | grep -q 'postgresql' && grep -q "mountPath: $secretDir" <<<"$job"; then
+  pass "S7 AC-06 postgresql renders the Atlas schema Job before the start, on the env postgresql, with the connection Secret mounted"
+else
+  fail "S7 AC-06 postgresql renders no Atlas schema Job hook on the env postgresql with the connection Secret mounted"
 fi
 
 if (( failures > 0 )); then
