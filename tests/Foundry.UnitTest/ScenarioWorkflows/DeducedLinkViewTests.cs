@@ -2,7 +2,7 @@ using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
-using Workflows = Foundry.Application.Shared.Design.ScenarioWorkflows;
+using Workflows = Foundry.Application.Design.Published.PublishedScenarioWorkflows;
 
 namespace Foundry.UnitTest.ScenarioWorkflows;
 

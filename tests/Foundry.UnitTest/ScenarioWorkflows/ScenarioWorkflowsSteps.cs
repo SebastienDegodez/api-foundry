@@ -25,7 +25,7 @@ using Foundry.UnitTest.ContractAudits;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
-using Workflows = Foundry.Application.Shared.Design.ScenarioWorkflows;
+using Workflows = Foundry.Application.Proposal.ScenarioWorkflows;
 
 namespace Foundry.UnitTest.ScenarioWorkflows;
 

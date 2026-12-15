@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// Read Model of Test design's open host service (E2.4, PRD §8): the OpenAPI document consolidated from the traffic of one

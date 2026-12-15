@@ -223,8 +223,8 @@ internal static class Refusals
 
         // Traffic: candidates, contract and workflows from traffic (E2.3, E2.4, E3.1).
         TrafficCandidatesNotFoundException refusal => (404, TrafficCandidatesNotFoundException.Reason, [refusal.Api.DisplayName()]),
-        TrafficFlowNotFoundException refusal => (404, "TrafficFlowNotFound", [refusal.Flow]),
-        TrafficFlowBoundException refusal => (409, "TrafficFlowBound", [refusal.Flow, refusal.Api.DisplayName()]),
+        ProposedFlowNotFoundException refusal => (404, "TrafficFlowNotFound", [refusal.Flow]),
+        ProposedFlowBoundException refusal => (409, "TrafficFlowBound", [refusal.Flow, refusal.Api.DisplayName()]),
         TrafficContractOutdatedException refusal => (409, "TrafficContractOutdated", [refusal.Flow]),
         TrafficContractEmptyException refusal => (409, "TrafficContractEmpty", [refusal.Flow]),
         CorrelationHeaderInvalidException => (400, CorrelationHeaderInvalidException.Reason, []),

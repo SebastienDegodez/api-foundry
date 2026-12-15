@@ -188,8 +188,8 @@ public static class TrafficDesignServices
     /// <summary>The contract (E2.4) and the workflows (E3.1, §14 H9) built from traffic, previewed with the checks of E1.10.</summary>
     private static void AddDeliveries(IServiceCollection services)
     {
-        services.TryAddSingleton<ConsolidateTrafficContractUseCase>();
-        services.TryAddSingleton<ITrafficContractConsolidation>(provider => provider.GetRequiredService<ConsolidateTrafficContractUseCase>());
+        services.TryAddSingleton<IDesignTrafficContracts, TrafficContractsOfDesign>();
+        services.TryAddSingleton<ITrafficContractConsolidation, TrafficContractConsolidation>();
         services.TryAddSingleton<PreviewTrafficContractUseCase>();
         services.TryAddSingleton<DownloadTrafficContractUseCase>();
         services.TryAddSingleton<IWorkflowTeamInputsGateway, Foundry.Infrastructure.Design.TeamWorkflowInputs>();

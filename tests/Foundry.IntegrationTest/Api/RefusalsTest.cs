@@ -170,7 +170,7 @@ public sealed class RefusalsTest
     {
         Assert.Equal(
             (409, "TrafficFlowBound", "orders-service is bound to Order API 1.3: Foundry compares it with that contract", "orders-service|Order API 1.3"),
-            Flat(Refusals.Of(new TrafficFlowBoundException("orders-service", ApiIdentity.Of("Order API", "1.3")), Language.English)));
+            Flat(Refusals.Of(new ProposedFlowBoundException("orders-service", ApiIdentity.Of("Order API", "1.3"), new TrafficFlowBoundException("orders-service", ApiIdentity.Of("Order API", "1.3"))), Language.English)));
     }
 
     [Fact]

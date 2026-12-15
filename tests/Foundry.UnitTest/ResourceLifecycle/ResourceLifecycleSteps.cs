@@ -23,7 +23,7 @@ using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.ScenarioWorkflows;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
-using Workflows = Foundry.Application.Shared.Design.ScenarioWorkflows;
+using Workflows = Foundry.Application.Proposal.ScenarioWorkflows;
 
 namespace Foundry.UnitTest.ResourceLifecycle;
 

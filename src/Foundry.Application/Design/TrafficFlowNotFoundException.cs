@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// The team space observed no exchange of this flow: there is nothing to consolidate (E2.4); another team's flow is never

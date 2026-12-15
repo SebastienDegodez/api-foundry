@@ -31,13 +31,13 @@ public sealed class ScenarioWorkflowsOfDesign(
 
     public async ValueTask<PublishedScenarioWorkflows> ScenarioWorkflowsOfAsync(
         TeamSpaceId teamSpaceId, PublishedContractDocument contract, ValueList<PublishedFeatureDocument> features, CancellationToken cancellationToken) =>
-        PublishedWorkflowViews.Scenario(await ComposeAsync(
+        await ComposeAsync(
             teamSpaceId,
             new ContractDocument(contract.Name, contract.Content),
             features.Select(feature => new FeatureDocument(feature.Path, feature.Content)).ToValueList(),
-            cancellationToken));
+            cancellationToken);
 
-    private async ValueTask<ScenarioWorkflows> ComposeAsync(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> documents, CancellationToken cancellationToken)
+    private async ValueTask<PublishedScenarioWorkflows> ComposeAsync(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> documents, CancellationToken cancellationToken)
     {
         await rights.RequireChangeOfAsync(teamSpaceId, contract, cancellationToken);
         var read = ScenarioFeatureReads.Read(documents, await ReadScenariosAsync(documents, cancellationToken));
@@ -78,7 +78,7 @@ public sealed class ScenarioWorkflowsOfDesign(
         return document => read.GetValueOrDefault(document);
     }
 
-    private static ScenarioWorkflows View(Composition composition, Func<ScenarioWorkflow, string> document) =>
+    private static PublishedScenarioWorkflows View(Composition composition, Func<ScenarioWorkflow, string> document) =>
         new(
             composition.Scenarios.Workflows.Select(workflow => View(workflow, document, Gherkin))
                 .Concat(composition.Lifecycles.Workflows.Select(workflow => View(workflow, document, StateTransitions)))
@@ -87,7 +87,7 @@ public sealed class ScenarioWorkflowsOfDesign(
             composition.Deduced.ChainedIn(composition.Workflows()).Select(link => WorkflowViews.Deduced(link, composition.Contract)).ToValueList());
 
     /// <summary>The view of a composed workflow: its document is asked only when it is built.</summary>
-    private static ScenarioWorkflows.ScenarioWorkflowView View(ScenarioWorkflow workflow, Func<ScenarioWorkflow, string> document, string builtFrom) =>
+    private static PublishedScenarioWorkflows.ScenarioWorkflowView View(ScenarioWorkflow workflow, Func<ScenarioWorkflow, string> document, string builtFrom) =>
         WorkflowViews.View(
             workflow,
             workflow.Heading.Title.Reference.Text(),
@@ -121,12 +121,12 @@ public sealed class ScenarioWorkflowsOfDesign(
 
         public IEnumerable<ScenarioWorkflow> Built() => Workflows().Where(workflow => workflow.Built());
 
-        public ValueList<ScenarioWorkflows.UnreadView> Unread() =>
+        public ValueList<PublishedScenarioWorkflows.UnreadView> Unread() =>
             new[]
             {
-                new[] { new ScenarioWorkflows.UnreadView("feature", Read.Unread) },
-                [.. Scenarios.Omissions.Omissions.Select(omission => new ScenarioWorkflows.UnreadView(omission.Kind, omission.Count))],
-                [.. Lifecycles.Omissions.Omissions.Select(omission => new ScenarioWorkflows.UnreadView(omission.Kind, omission.Count))],
+                new[] { new PublishedScenarioWorkflows.UnreadView("feature", Read.Unread) },
+                [.. Scenarios.Omissions.Omissions.Select(omission => new PublishedScenarioWorkflows.UnreadView(omission.Kind, omission.Count))],
+                [.. Lifecycles.Omissions.Omissions.Select(omission => new PublishedScenarioWorkflows.UnreadView(omission.Kind, omission.Count))],
             }.SelectMany(unread => unread).Where(unread => unread.Count > 0).ToValueList();
 
         /// <summary>None when the team switched <c>state.transitions</c> off in its config.yaml (E1.12).</summary>

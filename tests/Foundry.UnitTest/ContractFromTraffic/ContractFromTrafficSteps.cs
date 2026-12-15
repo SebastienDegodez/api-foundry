@@ -1,9 +1,11 @@
+using Foundry.Application.Design.Published;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic;
+using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-from-traffic.feature: the Collector's exports are kept in the in-memory OrdersTraffic as the OTLP
-// reception keeps them; the scenarios enter through Test design's ConsolidateTrafficContractUseCase and
+// reception keeps them; the scenarios enter through Test design's TrafficContractsOfDesign and
 // ConfirmPathPatternUseCase, and Proposal and decision's PreviewTrafficContractUseCase and DownloadTrafficContractUseCase,
 // wired as the composition root wires them. Microcks is the in-memory CorrectionSources; the document is written by the
 // real YamlGeneratedDocuments and read back by FlatYaml; the format checks pass (ScriptedDeliveryChecks), the domain's own
@@ -24,7 +26,7 @@ using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.PathPatternDecisions;
 using Reqnroll;
-using static Foundry.Application.Shared.Design.ConsolidatedContractViewModel;
+using static Foundry.Application.Design.Published.PublishedConsolidatedContract;
 using static Foundry.UnitTest.ContractFromTraffic.OrdersTraffic;
 using ContractReferences = Foundry.Domain.Contract.ContractReferences;
 
@@ -48,11 +50,11 @@ public sealed class ContractFromTrafficSteps
     private readonly OrdersTraffic traffic = new();
     private readonly InMemoryPathDecisions decisions = new();
     private readonly ConfirmPathPatternUseCase confirm;
-    private readonly ConsolidateTrafficContractUseCase consolidate;
+    private readonly TrafficContractsOfDesign consolidate;
     private readonly PreviewTrafficContractUseCase preview;
     private readonly DownloadTrafficContractUseCase download;
 
-    private ConsolidatedContractViewModel? consolidated;
+    private PublishedConsolidatedContract? consolidated;
     private TrafficContractPreview? previewed;
     private TrafficContractFile? downloaded;
     private Exception? refusal;
@@ -69,7 +71,7 @@ public sealed class ContractFromTrafficSteps
             sources);
         var patterns = new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(decisions, new NoTeamAiChoices())));
         confirm = new ConfirmPathPatternUseCase(patterns, decisions, decisions);
-        consolidate = new ConsolidateTrafficContractUseCase(
+        consolidate = new TrafficContractsOfDesign(
             new TrafficDesignSourceReader(
                 teamContracts,
                 contractReader,
@@ -81,8 +83,8 @@ public sealed class ContractFromTrafficSteps
             new YamlGeneratedDocuments());
         var checks = new ScriptedDeliveryChecks();
         var proposedContracts = new InMemoryProposedContractStore();
-        preview = new PreviewTrafficContractUseCase(consolidate, checks, proposedContracts, new FixedDecisionClock());
-        download = new DownloadTrafficContractUseCase(proposedContracts, checks, consolidate);
+        preview = new PreviewTrafficContractUseCase(new TrafficContractConsolidation(consolidate), checks, proposedContracts, new FixedDecisionClock());
+        download = new DownloadTrafficContractUseCase(proposedContracts, checks, new TrafficContractConsolidation(consolidate));
     }
 
     [Given(@"^Order API 1\.3, avec « POST /orders », importée dans Microcks avec le label « foundry-service-name=orders-svc »$")]
@@ -142,8 +144,7 @@ public sealed class ContractFromTrafficSteps
     [When(@"^Karim demande la consolidation du flux « (\S+) »$")]
     public async Task KarimConsolidates(string flow)
     {
-        var query = new ConsolidateTrafficContractQuery(OrdersTeam, flow);
-        consolidated = await AttemptAsync(() => consolidate.ConsolidateAsync(query, TestContext.Current.CancellationToken));
+        consolidated = await AttemptAsync(() => consolidate.ConsolidateAsync(OrdersTeam, flow, TestContext.Current.CancellationToken));
     }
 
     [When(@"^Karim télécharge l'OpenAPI du flux « (\S+) » sans l'avoir prévisualisé$")]
@@ -376,7 +377,7 @@ public sealed class ContractFromTrafficSteps
     [Then(@"^l'aperçu compte, de ce que l'inférence n'a ni lu ni écrit, exactement :$")]
     public void PreviewUnread(DataTable unread) =>
         Assert.Equal(
-            unread.Rows.Select(row => new UnreadView(row["genre"], int.Parse(row["nombre"], System.Globalization.CultureInfo.InvariantCulture))).ToList(),
+            unread.Rows.Select(row => new Application.Proposal.ConsolidatedContractViewModel.UnreadView(row["genre"], int.Parse(row["nombre"], System.Globalization.CultureInfo.InvariantCulture))).ToList(),
             Previewed().Contract.Unread.ToList());
 
     [Then(@"^les « tags » du corps de requête de « POST /orders » écrivent (\d+) propriétés? et (un|aucun) dictionnaire additionalProperties$")]
@@ -444,7 +445,7 @@ public sealed class ContractFromTrafficSteps
         Consolidated().Operations.FirstOrDefault(operation => operation.Method == method && operation.Path == path)
             ?? throw new Xunit.Sdk.XunitException("no operation " + method + " " + path + " in " + Consolidated().Operations);
 
-    private ConsolidatedContractViewModel Consolidated()
+    private PublishedConsolidatedContract Consolidated()
     {
         Assert.True(refusal is null, "refused: " + refusal);
         return consolidated!;

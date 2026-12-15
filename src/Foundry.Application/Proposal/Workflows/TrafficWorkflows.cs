@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// Read model of Shared: the workflow of each journey the traffic correlates, built or not, and what was not read (E3.1,

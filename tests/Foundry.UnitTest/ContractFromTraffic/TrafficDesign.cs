@@ -1,3 +1,5 @@
+using Foundry.Application.Proposal;
+using Foundry.Infrastructure.Proposals;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic;
@@ -42,13 +44,13 @@ internal sealed class TrafficDesign
         var mappings = new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()));
         var divergences = new TrafficDesignSourceReader(teamContracts, contractReader, sources, mappings, observedExchanges, patterns);
         Confirm = new ConfirmPathPatternUseCase(pathPatterns, patterns, patterns);
-        Consolidate = new ConsolidateTrafficContractUseCase(divergences, pathPatterns, new YamlGeneratedDocuments());
+        Consolidate = new TrafficContractConsolidation(new TrafficContractsOfDesign(divergences, pathPatterns, new YamlGeneratedDocuments()));
         BindFlows = new BindTrafficFlowsUseCase(teamContracts, contractReader, sources, mappings, observedExchanges);
     }
 
     public ConfirmPathPatternUseCase Confirm { get; }
 
-    public ConsolidateTrafficContractUseCase Consolidate { get; }
+    public ITrafficContractConsolidation Consolidate { get; }
 
     public BindTrafficFlowsUseCase BindFlows { get; }
 

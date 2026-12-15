@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// Published language: how the calls of a journey are correlated (§14 H9): the business header the team chose
