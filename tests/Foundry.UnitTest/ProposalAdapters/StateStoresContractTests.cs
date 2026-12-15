@@ -407,7 +407,7 @@ public abstract class StateStoresContractTests : IDisposable
 
     private static string IdOf(string flow) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Document(flow))));
 
-    private static async Task<ProposedContractViewModel> ViewOf(ProposedContract contract) =>
+    protected static async Task<ProposedContractViewModel> ViewOf(ProposedContract contract) =>
         await new RetrieveProposedContractUseCase(new OneProposedContract(contract)).HandleAsync(new RetrieveProposedContractQuery(Payments, "any"), TestContext.Current.CancellationToken);
 
     private static ProposalItemDecided Decided(string item, Verdict verdict, DateTimeOffset at) =>

@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Text;
 using Foundry.Api.Traffic;
 using Foundry.Application.Proposal;
+using Foundry.Domain.Proposal;
 using Foundry.IntegrationTest.Api;
 using Foundry.IntegrationTest.Containers;
 using Foundry.IntegrationTest.Traffic;
@@ -33,13 +34,19 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
     private const string Flow = "payment-webhooks";
     private const string DecidedAt = "2027-01-06T10:00:00Z";
 
-    /// <summary>The role and the password of S4's connection secret: a marker no concurrent test holds.</summary>
-    private const string S4Role = "s4_replica";
-    private const string S4Password = "s4-replica-connection-secret-618";
+    /// <summary>The role and the password of the connection secret of the replica whose logs S4 reads: a marker no concurrent test holds.</summary>
+    private const string LoggedReplicaRole = "s4_replica";
+    private const string LoggedReplicaPassword = "s4-replica-connection-secret-618";
 
     /// <summary>The role and the password of the connection secret of a refused start: a marker no concurrent test holds.</summary>
     private const string RefusedRole = "refused_replica";
     private const string RefusedPassword = "refused-replica-connection-secret-618";
+
+    /// <summary>
+    /// A message logged at Trace, in a category appsettings.json raises to Warning, as the start resolves the state storage:
+    /// found in the logs, it proves they hold every level of every category, the start refused or not.
+    /// </summary>
+    private const string TraceMarker = "trace-marker-of-the-state-storage-618";
 
     private static readonly string[] Paths = ["/webhooks/settlements", "/webhooks/chargebacks", "/webhooks/health"];
 
@@ -72,7 +79,7 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
     public async Task S4_the_connection_string_of_the_secret_appears_in_no_log_of_a_replica_keeping_its_state_in_PostgreSQL()
     {
         var database = await postgres.AppliedDatabaseAsync();
-        var secret = await postgres.SecretOf(database, S4Role, S4Password);
+        var secret = await postgres.SecretOf(database, LoggedReplicaRole, LoggedReplicaPassword);
         var logs = new Logs();
         var errors = TextWriter.Synchronized(new StringWriter(CultureInfo.InvariantCulture));
         var standardError = Console.Error;
@@ -89,15 +96,16 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
             {
             }
 
-            Assert.True(await postgres.ConnectionsOfAsync(database, S4Role) > 0, "the replica never opened its database with the role of the connection secret");
+            Assert.True(await postgres.ConnectionsOfAsync(database, LoggedReplicaRole) > 0, "the replica never opened its database with the role of the connection secret");
         }
         finally
         {
             Console.SetError(standardError);
         }
 
+        Assert.True(logs.Text().Contains(TraceMarker, StringComparison.Ordinal), "the replica's Trace messages never reached the logs the test reads");
         var written = logs.Text() + errors;
-        Assert.DoesNotContain(S4Password, written, StringComparison.Ordinal);
+        Assert.DoesNotContain(LoggedReplicaPassword, written, StringComparison.Ordinal);
         Assert.DoesNotContain(await File.ReadAllTextAsync(secret, TestContext.Current.CancellationToken), written, StringComparison.Ordinal);
     }
 
@@ -149,6 +157,8 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
         }
 
         Assert.NotNull(refused);
+        Assert.Contains("schema version 0", refused.Message, StringComparison.Ordinal);
+        Assert.True(logs.Text().Contains(TraceMarker, StringComparison.Ordinal), "the refused start's Trace messages never reached the logs the test reads");
         var written = refused.Message + errors + logs.Text();
         Assert.DoesNotContain(RefusedPassword, written, StringComparison.Ordinal);
         Assert.DoesNotContain(await File.ReadAllTextAsync(secret, TestContext.Current.CancellationToken), written, StringComparison.Ordinal);
@@ -255,10 +265,25 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
             base.ConfigureWebHost(builder);
             if (logs is not null)
             {
-                builder.ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(logs));
+                // Every category at Trace for these logs, whatever the Logging:LogLevel rules of appsettings.json say: a rule
+                // of the provider itself outranks the rules of the configuration, which stop at Information.
+                builder.ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(logs).AddFilter<Logs>(null, LogLevel.Trace));
+                builder.ConfigureTestServices(services => TraceMarked(services));
             }
 
             builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<IDecisionClock>(new FixedClock())));
+        }
+
+        /// <summary>The state storage of the start, resolved once the <see cref="TraceMarker"/> is logged.</summary>
+        private static void TraceMarked(IServiceCollection services)
+        {
+            var storage = services.Last(descriptor => descriptor.ServiceType == typeof(IProposalRepository));
+            services.Replace(ServiceDescriptor.Singleton<IProposalRepository>(provider =>
+            {
+                provider.GetRequiredService<ILoggerFactory>().CreateLogger("Microsoft.AspNetCore.Hosting")
+                    .Log(LogLevel.Trace, default, TraceMarker, null, (message, _) => message);
+                return (IProposalRepository)storage.ImplementationFactory!(provider);
+            }));
         }
 
         private sealed class FixedClock : IDecisionClock

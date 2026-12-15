@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
@@ -67,6 +68,10 @@ public sealed class PostgresStateStoresTests(PostgresServer postgres) : StateSto
 
             Assert.Single(refusals, refusal => refusal is null);
             Assert.Single(refusals, refusal => refusal is ProposalChangedMeanwhileException);
+            var kept = await Replica().FindAsync(id, Payments, token);
+            Assert.NotNull(kept);
+            var view = await ViewOf(kept);
+            Assert.Equal(refusals[0] is null ? ("Inès", Decision.Accepted) : ("Malik", Decision.Rejected), (view.DecidedBy, view.State));
         }
     }
 

@@ -15,17 +15,17 @@ public sealed class PostgresConnectionUriTests : IDisposable
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-postgresql-uri-").FullName;
 
     [Theory]
-    [InlineData("postgresql://malik:" + Password + "@db.example:6543/foundry?sslmode=require", "db.example", 6543, "foundry", SslMode.Require)]
-    [InlineData("postgres://malik:" + Password + "@10.0.0.7/foundry_state?sslmode=verify-full&connect_timeout=5", "10.0.0.7", 5432, "foundry_state", SslMode.VerifyFull)]
-    [InlineData("postgresql://malik:malik-connection%2Fsecret%40618@[::1]/foundry", "::1", 5432, "foundry", SslMode.Prefer)]
+    [InlineData("postgresql://malik:" + Password + "@db.example:6543/foundry?sslmode=require", "db.example", 6543, "foundry", SslMode.Require, Password)]
+    [InlineData("postgres://malik:" + Password + "@10.0.0.7/foundry_state?sslmode=verify-full&connect_timeout=5", "10.0.0.7", 5432, "foundry_state", SslMode.VerifyFull, Password)]
+    [InlineData("postgresql://malik:malik-connection%2Fsecret%40618@[::1]/foundry", "::1", 5432, "foundry", SslMode.Prefer, "malik-connection/secret@618")]
     public void The_URI_of_the_secret_file_becomes_the_settings_of_Npgsql_without_persisting_its_password(
-        string uri, string host, int port, string database, SslMode sslMode)
+        string uri, string host, int port, string database, SslMode sslMode, string password)
     {
         var settings = new NpgsqlConnectionStringBuilder(PostgresConnectionUri.Read(Written(uri)));
 
         Assert.Equal((host, port, database, "malik", sslMode, false), (settings.Host, settings.Port, settings.Database, settings.Username, settings.SslMode,
             settings.PersistSecurityInfo));
-        Assert.StartsWith("malik-connection", settings.Password, StringComparison.Ordinal);
+        Assert.Equal(password, settings.Password);
     }
 
     [Theory]

@@ -33,7 +33,7 @@ if (PostgresChecks.Given)
 }
 else
 {
-    Console.Out.WriteLine($"SKIP PostgreSQL: {PostgresChecks.Variable} names no server, the publication alone is checked");
+    await Console.Out.WriteLineAsync($"SKIP PostgreSQL: {PostgresChecks.Variable} names no server, the publication alone is checked");
 }
 
 using var timeout = SpikeToken.Start();

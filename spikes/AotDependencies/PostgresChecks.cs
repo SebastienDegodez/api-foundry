@@ -115,15 +115,16 @@ internal static class PostgresChecks
     /// <summary>The Npgsql settings of the URI, through the conversion Foundry applies to the file of its Secret.</summary>
     private static string ConnectionString(Uri uri)
     {
-        var file = Path.GetTempFileName();
+        var folder = Directory.CreateTempSubdirectory("foundry-postgresql-uri-").FullName;
         try
         {
+            var file = Path.Combine(folder, "connection-uri");
             File.WriteAllText(file, uri.AbsoluteUri);
             return PostgresConnectionUri.Read(file);
         }
         finally
         {
-            File.Delete(file);
+            Directory.Delete(folder, recursive: true);
         }
     }
 
