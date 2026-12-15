@@ -43,7 +43,7 @@ public sealed class PostgresqlStateStorageSteps : IDisposable
     private readonly Dictionary<string, Replica> replicas = [];
 
     private TeamSpaceId team = new("payments-team");
-    private string? flow;
+    private string? proposedContractId;
     private ProposedContractSummary? shown;
     private Dictionary<string, string?> settings = [];
     private Exception? refused;
@@ -65,19 +65,19 @@ public sealed class PostgresqlStateStorageSteps : IDisposable
     public async Task AProposalAcceptedOnReplica(string teamSpace, string proposedDate, string proposedTime, string flowName, string date, string time, string replica)
     {
         team = new TeamSpaceId(teamSpace);
-        flow = await Propose(flowName, At(proposedDate, proposedTime));
+        proposedContractId = await Propose(flowName, At(proposedDate, proposedTime));
         decisionClock.Set(At(date, time));
-        await replicas[replica].Accept.HandleAsync(new AcceptProposedContractCommand(team, new ProposedContractId(flow), new Reviewer("Inès")),
+        await replicas[replica].Accept.HandleAsync(new AcceptProposedContractCommand(team, new ProposedContractId(proposedContractId), new Reviewer("Inès")),
             TestContext.Current.CancellationToken);
     }
 
     [When(@"^Inès ouvre son espace d'équipe sur la réplique ([A-Z])$")]
     public async Task InesOpensHerTeamSpaceOn(string replica) =>
         shown = (await replicas[replica].List.HandleAsync(new ListProposedContractsQuery(team), TestContext.Current.CancellationToken)).Contracts
-            .SingleOrDefault(contract => contract.Id == flow);
+            .SingleOrDefault(contract => contract.Id == proposedContractId);
 
     [Then(@"^la proposition est « ([^»]+) »$")]
-    public void TheProposalIs(string label) => Assert.Equal(label, shown is null ? "(no proposed contract " + flow + " shown)" : Label(shown));
+    public void TheProposalIs(string label) => Assert.Equal(label, shown is null ? "(no proposed contract " + proposedContractId + " shown)" : Label(shown));
 
     [Given(@"^une instance de Foundry dont le mode de stockage est « (postgresql) », sans secret de connexion$")]
     public void AnInstanceWithoutConnectionSecret(string mode) => settings = new()

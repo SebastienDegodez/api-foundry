@@ -89,10 +89,10 @@ public sealed class PostgresStateReadingsTest(PostgresServer postgres) : IClassF
         StringBuilder reading = new();
         foreach (var proposal in new[] { "p-0900", "p-0930" })
         {
-            reading.Append(proposal).Append(": ").AppendLine(await Read(() => foundry.Retrieve.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposal), team), token)));
+            reading.Append(proposal).Append(": ").AppendLine(await Read(() => foundry.RetrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposal), team), token)));
         }
 
-        reading.Append("proposed contracts: ").AppendLine(await Read(() => foundry.List.HandleAsync(new ListProposedContractsQuery(team), token)));
+        reading.Append("proposed contracts: ").AppendLine(await Read(() => foundry.ListProposedContracts.HandleAsync(new ListProposedContractsQuery(team), token)));
         foreach (var flow in new[] { "payment-webhooks", "legacy-batch" })
         {
             reading.Append(flow).Append(": ").AppendLine(await Read(() => foundry.RetrieveContract.HandleAsync(new RetrieveProposedContractQuery(team, IdOf(flow)), token)));
@@ -201,10 +201,10 @@ public sealed class PostgresStateReadingsTest(PostgresServer postgres) : IClassF
         IProposedContractRepository ProposedContracts,
         AcceptProposedContractUseCase Accept,
         RejectProposedContractUseCase Reject,
-        ListProposedContractsUseCase List,
+        ListProposedContractsUseCase ListProposedContracts,
         RetrieveProposedContractUseCase RetrieveContract,
         ListDecisionsUseCase Decisions,
-        RetrieveProposalUseCase Retrieve);
+        RetrieveProposalUseCase RetrieveProposal);
 
     private sealed class MovingClock(DateTimeOffset now) : TimeProvider
     {

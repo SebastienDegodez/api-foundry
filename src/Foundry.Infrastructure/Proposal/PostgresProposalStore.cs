@@ -22,7 +22,7 @@ namespace Foundry.Infrastructure.Proposal;
 internal sealed class PostgresProposalStore : IProposalRepository, IKeptProposalsGateway
 {
     /// <summary>The kind of rows of the lock a save takes per team space (design D4).</summary>
-    private const int ProposalRows = 1;
+    private const int ProposalsLock = 1;
 
     private const string DocumentQuery = "SELECT document FROM proposals WHERE team_space = @team AND id = @id";
 
@@ -56,11 +56,11 @@ internal sealed class PostgresProposalStore : IProposalRepository, IKeptProposal
         var stored = StoredProposal.Of(proposal, DateTimeOffset.UnixEpoch);
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        await PostgresStateDatabase.LockAsync(transaction, ProposalRows, stored.TeamSpace, cancellationToken).ConfigureAwait(false);
+        await PostgresStateDatabase.LockAsync(transaction, ProposalsLock, stored.TeamSpace, cancellationToken).ConfigureAwait(false);
         var current = (await PostgresStateDatabase.RowsAsync(connection, transaction, DocumentQuery, reader => reader.GetString(0), cancellationToken,
             ("@team", stored.TeamSpace), ("@id", stored.Id)).ConfigureAwait(false)).SingleOrDefault();
-        var (submittedAt, document) = documents.Next(proposal, stored, current);
-        await PostgresStateDatabase.WriteAsync(transaction, WriteQuery(current), cancellationToken, ("@team", stored.TeamSpace), ("@id", stored.Id),
+        var (submittedAt, document) = documents.WrittenOverUnchanged(proposal, stored, current);
+        await PostgresStateDatabase.ExecuteInTransactionAsync(transaction, WriteQuery(current), cancellationToken, ("@team", stored.TeamSpace), ("@id", stored.Id),
             ("@submitted", submittedAt.UtcTicks), ("@document", document)).ConfigureAwait(false);
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);

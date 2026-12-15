@@ -23,7 +23,7 @@ internal sealed class PostgresStateDatabase : IDisposable, IAsyncDisposable
         "SELECT column_default FROM information_schema.columns "
         + "WHERE table_schema = current_schema() AND table_name = 'foundry_schema' AND column_name = 'version'";
 
-    private const string LockQuery = "SELECT pg_advisory_xact_lock(@rows, hashtext(@team))";
+    private const string LockQuery = "SELECT pg_advisory_xact_lock(@kind, hashtext(@team))";
 
     private readonly NpgsqlDataSource dataSource;
 
@@ -50,14 +50,14 @@ internal sealed class PostgresStateDatabase : IDisposable, IAsyncDisposable
     /// Holds, until the transaction ends, the lock of the rows of that kind of that team space (design D4): a reading that
     /// decides a writing in the same transaction never sees a row another replica is changing meanwhile.
     /// </summary>
-    internal static async Task LockAsync(NpgsqlTransaction transaction, int rows, string teamSpace, CancellationToken token) =>
-        await WriteAsync(transaction, LockQuery, token, ("@rows", rows), ("@team", teamSpace)).ConfigureAwait(false);
+    internal static async Task LockAsync(NpgsqlTransaction transaction, int lockKind, string teamSpace, CancellationToken token) =>
+        await ExecuteInTransactionAsync(transaction, LockQuery, token, ("@kind", lockKind), ("@team", teamSpace)).ConfigureAwait(false);
 
     /// <summary>
     /// Runs one statement of a transaction with its named parameters. Through Npgsql itself: Dapper.AOT does not intercept
     /// an <c>Execute</c> given a transaction, and Dapper's reflection would then reach Native AOT.
     /// </summary>
-    internal static async Task WriteAsync(NpgsqlTransaction transaction, string sql, CancellationToken token, params (string Name, object Value)[] parameters)
+    internal static async Task ExecuteInTransactionAsync(NpgsqlTransaction transaction, string sql, CancellationToken token, params (string Name, object Value)[] parameters)
     {
         await using var command = Command(transaction.Connection!, transaction, sql, parameters);
         await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);

@@ -39,7 +39,7 @@ internal sealed class ProposalDocuments
     /// The first submission time and the document to write over the row now kept: refused when the proposal was loaded
     /// from a row that changed or disappeared since, or when too long.
     /// </summary>
-    public (DateTimeOffset SubmittedAt, string Document) Next(Domain.Proposal.Proposal proposal, StoredProposal stored, string? current)
+    public (DateTimeOffset SubmittedAt, string Document) WrittenOverUnchanged(Domain.Proposal.Proposal proposal, StoredProposal stored, string? current)
     {
         if (LoadedFrom.TryGetValue(proposal, out var loaded) && (current is null || Digest(current) != loaded))
         {

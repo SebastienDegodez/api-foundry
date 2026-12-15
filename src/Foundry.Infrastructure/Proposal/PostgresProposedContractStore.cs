@@ -20,7 +20,7 @@ namespace Foundry.Infrastructure.Proposal;
 internal sealed class PostgresProposedContractStore : IProposedContractRepository, IProposedContractSpacesGateway
 {
     /// <summary>The kind of rows of the lock a save takes per team space (design D4).</summary>
-    private const int ProposedContractRows = 2;
+    private const int ProposedContractsLock = 2;
 
     private const string DocumentQuery = "SELECT document FROM proposed_contracts WHERE team_space = @team AND id = @id";
 
@@ -59,7 +59,7 @@ internal sealed class PostgresProposedContractStore : IProposedContractRepositor
         var (stored, document) = ProposedContractDocuments.Written(contract);
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        await PostgresStateDatabase.LockAsync(transaction, ProposedContractRows, stored.TeamSpace, cancellationToken).ConfigureAwait(false);
+        await PostgresStateDatabase.LockAsync(transaction, ProposedContractsLock, stored.TeamSpace, cancellationToken).ConfigureAwait(false);
         var current = (await PostgresStateDatabase.RowsAsync(connection, transaction, DocumentQuery, reader => reader.GetString(0), cancellationToken,
             ("@team", stored.TeamSpace), ("@id", stored.Id)).ConfigureAwait(false)).SingleOrDefault();
         if (!ProposedContractDocuments.MayWriteOver(contract, current))
@@ -67,7 +67,7 @@ internal sealed class PostgresProposedContractStore : IProposedContractRepositor
             return;
         }
 
-        await PostgresStateDatabase.WriteAsync(transaction, WriteQuery(current), cancellationToken,
+        await PostgresStateDatabase.ExecuteInTransactionAsync(transaction, WriteQuery(current), cancellationToken,
             ("@team", stored.TeamSpace), ("@id", stored.Id), ("@document", document)).ConfigureAwait(false);
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);

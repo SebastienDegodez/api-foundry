@@ -54,7 +54,7 @@ internal sealed class SqliteProposalStore : IProposalRepository, IKeptProposalsG
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         var current = (await SqliteStateDatabase.RowsAsync(connection, transaction, DocumentQuery, reader => reader.GetString(0), cancellationToken,
             ("@team", stored.TeamSpace), ("@id", stored.Id)).ConfigureAwait(false)).SingleOrDefault();
-        var (submittedAt, document) = documents.Next(proposal, stored, current);
+        var (submittedAt, document) = documents.WrittenOverUnchanged(proposal, stored, current);
         await SqliteStateDatabase.WriteAsync(transaction, WriteQuery(current), cancellationToken, ("@team", stored.TeamSpace), ("@id", stored.Id),
             ("@submitted", submittedAt.UtcTicks), ("@document", document)).ConfigureAwait(false);
 
