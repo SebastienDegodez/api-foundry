@@ -28,7 +28,7 @@ namespace Foundry.Infrastructure.Ai;
 /// instructions (E4.1): they never add an argument, a tool or a setting, the argument list above being fixed; neither
 /// the prompt nor the output is reported.
 /// </summary>
-public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
+internal sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
 {
     internal const int LongestOutput = 64 * 1024;
     internal const int LongestPrompt = AiPrompt.Longest;

@@ -6,7 +6,7 @@ namespace Foundry.Infrastructure.Ai;
 /// The AI engines of the instance behind the one gateway (E4.5): their enabled engines together, and each question to the
 /// first engine that enables the question's provider.
 /// </summary>
-public sealed class InstanceAiEngines : IAiEngineGateway, IDisposable
+internal sealed class InstanceAiEngines : IAiEngineGateway, IDisposable
 {
     private readonly IReadOnlyList<IAiEngineGateway> engines;
 

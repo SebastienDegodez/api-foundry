@@ -2,6 +2,7 @@ using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Microcks;
 
@@ -42,5 +43,5 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
     }
 
     private static Uri Address(string option, string value) =>
-        HttpAddresses.Of(value) ?? throw new UsageRefusedException("usage.address", option, value);
+        DesignModule.HttpAddressOf(value) ?? throw new UsageRefusedException("usage.address", option, value);
 }

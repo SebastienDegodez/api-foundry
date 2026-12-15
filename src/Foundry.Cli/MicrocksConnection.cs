@@ -1,4 +1,5 @@
 using Foundry.Application.Design;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Microcks;
 
 namespace Foundry.Cli;
@@ -37,14 +38,13 @@ internal sealed class MicrocksConnection
     }
 
     public IMicrocksContractsGateway Contracts() =>
-        address is null ? new NoMicrocks() : new MicrocksRestContracts(address, Timeout, Reader());
-
-    private static Uri Address(string option, string value) =>
-        HttpAddresses.Of(value) ?? throw new UsageRefusedException("usage.address", option, value);
-
-    private MicrocksServiceAccount Reader() =>
-        MicrocksServiceAccount.WithSecretFile(
+        DesignModule.MicrocksContractsOf(
+            address,
+            Timeout,
             environment.Value(options.TokenUrl, "FOUNDRY_MICROCKS_TOKEN_URL") is { } tokenUrl ? new Uri(tokenUrl) : null,
             environment.Value(options.ClientId, "FOUNDRY_MICROCKS_CLIENT_ID") ?? "foundry-reader",
             environment.Value(options.ClientSecretFile, "FOUNDRY_MICROCKS_CLIENT_SECRET_PATH"));
+
+    private static Uri Address(string option, string value) =>
+        DesignModule.HttpAddressOf(value) ?? throw new UsageRefusedException("usage.address", option, value);
 }

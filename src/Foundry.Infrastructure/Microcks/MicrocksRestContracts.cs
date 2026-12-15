@@ -24,7 +24,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// an API gives the test Foundry proposes (E2.10): its identifier and the path of Microcks' test launcher for it,
 /// <c>/tests/create?service=&lt;id&gt;</c>, Foundry never launching it (principles 5 and 7).
 /// </summary>
-public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocksServicesGateway
+internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocksServicesGateway
 {
     private const int PageSize = 100;
     private const string Rest = "REST";

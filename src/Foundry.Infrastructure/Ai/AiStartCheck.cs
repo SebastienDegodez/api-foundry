@@ -7,7 +7,7 @@ namespace Foundry.Infrastructure.Ai;
 /// endpoint must hold a key. The host awaits <see cref="RunAsync"/> before it serves; a setting that cannot be used
 /// stops the start, naming it.
 /// </summary>
-public sealed class AiStartCheck(IAiEngineGateway engines)
+internal sealed class AiStartCheck(IAiEngineGateway engines)
 {
     /// <summary>Checks the engines of the instance; throws <see cref="ArgumentException"/> naming the setting that cannot be used.</summary>
     /// <param name="cancellationToken">Ends the check, which is then cancelled.</param>

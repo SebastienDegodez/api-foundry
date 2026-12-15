@@ -93,13 +93,6 @@ internal static class UseCaseKnownGaps
     /// </summary>
     public static readonly string[] PublicInfrastructureTypes =
     [
-        // Built or called by an entry point to reach Microcks or the AI start check, no module wraps them yet.
-        "Foundry.Infrastructure.Ai.AiStartCheck",
-        "Foundry.Infrastructure.Microcks.HttpAddresses",
-        "Foundry.Infrastructure.Microcks.MicrocksHealth",
-        "Foundry.Infrastructure.Microcks.MicrocksRestContracts",
-        "Foundry.Infrastructure.Microcks.MicrocksServiceAccount",
-        "Foundry.Infrastructure.Microcks.NoMicrocks",
         // The command line's and the Api's own client and settings types, not adapters of a port: they belong to the entry points'
         // support code, to move out of Infrastructure or behind a module.
         "Foundry.Infrastructure.FoundryInstances.CommandFiles",
@@ -112,22 +105,5 @@ internal static class UseCaseKnownGaps
         "Foundry.Infrastructure.Messages.MissingMessageException",
         "Foundry.Infrastructure.Settings.FoundryDurations",
         "Foundry.Infrastructure.Settings.FoundrySettings",
-        // Public with no use outside Infrastructure found by search, formerly hidden by the exemption of the technical folders
-        // (Ai, Forges, Microcks, Stores): to make internal after checking their public signatures.
-        "Foundry.Infrastructure.Ai.CopilotCliEngine",
-        "Foundry.Infrastructure.Ai.CopilotCliEngineOptions",
-        "Foundry.Infrastructure.Ai.InstanceAiEngines",
-        "Foundry.Infrastructure.Ai.OpenAiCompatibleEngine",
-        "Foundry.Infrastructure.Ai.OpenAiEngineOptions",
-        "Foundry.Infrastructure.Forges.ConsoleForgeLog",
-        "Foundry.Infrastructure.Forges.ForgeMergeRoutes",
-        "Foundry.Infrastructure.Forges.ForgeRoutes",
-        "Foundry.Infrastructure.Forges.IForgeLog",
-        "Foundry.Infrastructure.Microcks.ConsoleImporterLog",
-        "Foundry.Infrastructure.Microcks.IImporterLog",
-        "Foundry.Infrastructure.Microcks.ImporterRepositories",
-        "Foundry.Infrastructure.Microcks.MicrocksConsoleServices",
-        "Foundry.Infrastructure.Microcks.MicrocksRestExamples",
-        "Foundry.Infrastructure.Stores.SqliteStateDatabase",
     ];
 }

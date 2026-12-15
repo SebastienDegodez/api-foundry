@@ -17,7 +17,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// imported example has its last test, at most <see cref="MostTestPages"/> pages of <see cref="PageSize"/> tests: an
 /// example no test of the most recent ones replayed reads as never tested.
 /// </summary>
-public sealed class MicrocksRestExamples : IMicrocksExamplesGateway
+internal sealed class MicrocksRestExamples : IMicrocksExamplesGateway
 {
     private const int PageSize = 100;
     private const int MostTestPages = 20;
