@@ -35,6 +35,8 @@ namespace Foundry.Infrastructure.TeamContext;
 /// </summary>
 public static class TeamSpaceModule
 {
+    private const string TeamSpacesDirectory = "foundry.team-spaces.directory";
+
     public static IServiceCollection AddTeamSpaceModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddForgesModule(configuration);
@@ -141,5 +143,4 @@ public static class TeamSpaceModule
     /// </summary>
     internal static string TeamSpacesDirectoryOf(IConfiguration configuration) =>
         FoundrySettings.Text(configuration, TeamSpacesDirectory) is { Length: > 0 } directory ? directory : "team-spaces";
-    private const string TeamSpacesDirectory = "foundry.team-spaces.directory";
 }

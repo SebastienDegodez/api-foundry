@@ -41,10 +41,9 @@ namespace Foundry.Infrastructure.Design;
 /// the workflows of an Arazzo document, what a contract offers a workflow). The traffic routes: the binding of the flows, the traffic candidates, the contract and the
 /// workflows built from traffic, the HAR import, the field divergences and their follow-up, the path patterns and the coverage
 /// of the contracts. The divergence settings are read from each team's <c>config.yaml</c> (<see cref="FileSystemTeamFolder"/>),
-/// the divergence decisions and the traffic counts kept where <see cref="StateStorageModule"/> says, the services
-/// Microcks holds read with its read-only service account;
+/// the divergence decisions and the traffic counts kept where <see cref="StateStorageModule"/> says;
 /// the path decisions and the contract changes are journaled by the stores (<see cref="StoresModule"/>), the traffic mappings
-/// and the first launches read from the team folder. Needs Traffic observation, the contracts, the proposals and the team space
+/// and the first launches read from the team folder. Needs Traffic observation, the proposals and the team space
 /// composed too.
 /// </summary>
 public static class DesignModule

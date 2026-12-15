@@ -20,11 +20,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Foundry.IntegrationTest.Composition;
 
 /// <summary>
-/// The Infrastructure modules (<c>AddFoundry…</c>) build with only what they document as required. The container is
+/// The Infrastructure modules (<c>Add…Module</c>) build with only what they document as required. The container is
 /// validated at build (every registered service resolvable, no scoped service captured by a singleton), so a port that a
 /// module's use case needs and nobody registers fails here, not at the first request.
 /// The leaf modules (traffic observation, forges, stores, domain events) build alone. The modules of the contract cluster
-/// (contracts, proposals, contract audits, traffic design, scenario workflows, team space) need one another as their
+/// (design, proposals, contract audits, team space, and the catalogue that reads them) need one another as their
 /// summaries document, so they are composed together in the order of the host.
 /// A module that reads a port another module registers registers it too, with <c>TryAdd</c> (the first registration wins):
 /// the tests that follow compose the cluster, remove that port, then compose the module again: it must bring the port back.

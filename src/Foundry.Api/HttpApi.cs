@@ -43,7 +43,7 @@ internal static class HttpApi
         services.TryAddSingleton<IContractAuditLog, LoggedContractAudit>();
         services.TryAddSingleton<IContractChangeLog, LoggedContractChanges>();
         services.AddContractAuditsModule(configuration);
-        // EP-014-S03: the AI engines (a setting that cannot be used stops the start) and the workflows from scenarios.
+        // EP-014-S03: the AI engines (a setting that cannot be used stops the start) and their use cases.
         services.AddAiModule(configuration);
         services.AddHostedService<AiStartCheckService>();
         services.AddAiUseCases();
