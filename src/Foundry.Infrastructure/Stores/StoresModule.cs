@@ -17,15 +17,15 @@ namespace Foundry.Infrastructure.Stores;
 /// journal (<c>contract-changes.jsonl</c>), the delivered examples journal (<c>delivered-examples.jsonl</c>) and the last
 /// reading of Microcks for its examples (<c>microcks-reading.json</c>), the path
 /// decisions journal (<c>path-decisions.jsonl</c>) and the last audits (<c>audits.json</c>). With <c>foundry.storage.mode</c>
-/// <c>sqlite</c>, the same stores in the SQLite database of the instance instead (<see cref="StateStorage"/>), whatever the
+/// <c>sqlite</c>, the same stores in the SQLite database of the instance instead (<see cref="StateStorageModule"/>), whatever the
 /// order in which the compositions call this. Building them touches no file.
 /// </summary>
-public static class StoreServices
+public static class StoresModule
 {
     /// <summary>The setting naming the folder of the stores.</summary>
     public const string DecisionsDirectory = "foundry.decisions.directory";
 
-    public static IServiceCollection AddFoundryStores(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddStoresModule(this IServiceCollection services, IConfiguration configuration)
     {
         if (services.TryAddStateDatabase(configuration))
         {

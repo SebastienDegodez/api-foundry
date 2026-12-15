@@ -17,7 +17,7 @@ namespace Foundry.Infrastructure.Design;
 /// decision a later version wrote) is skipped and reported to <c>skipped</c>. A team space reads only its own decisions
 /// (§11 Isolation).
 /// </summary>
-public sealed class SqliteDivergenceDecisionJournal : IDivergenceDecisionJournalGateway
+internal sealed class SqliteDivergenceDecisionJournal : IDivergenceDecisionJournalGateway
 {
     private const string DecisionsQuery =
         "SELECT api AS Api, version AS Version, operation AS Operation, part AS Part, location AS Location, field AS Field, rule AS Rule, "

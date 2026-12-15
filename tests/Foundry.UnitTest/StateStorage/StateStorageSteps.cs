@@ -1,5 +1,5 @@
 // Bindings of state-storage.feature: one start of Foundry builds the repositories and gateways of the state from its
-// settings, as the composition root does (StateStorage.AddFoundryStateStorage), over a decisions directory and a SQLite
+// settings, as the composition root does (StateStorageModule.AddStateStorageModule), over a decisions directory and a SQLite
 // database of the scenario; a restart builds them again over the same ones. The use cases are built over them as the
 // composition root builds them: AcceptProposedContractUseCase, RejectProposedContractUseCase,
 // ListProposedContractsUseCase, ListDecisionsUseCase, RetrieveProposalUseCase and ForgetExpiredProposalsUseCase, a clock
@@ -322,7 +322,7 @@ public sealed partial class StateStorageSteps : IDisposable
     private Foundry Start()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
-        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddFoundryStateStorage(configuration).BuildServiceProvider();
+        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddStateStorageModule(configuration).BuildServiceProvider();
         var proposals = provider.GetRequiredService<IProposalRepository>();
         var proposedContracts = provider.GetRequiredService<IProposedContractRepository>();
         var journal = provider.GetRequiredService<IDecisionJournalGateway>();

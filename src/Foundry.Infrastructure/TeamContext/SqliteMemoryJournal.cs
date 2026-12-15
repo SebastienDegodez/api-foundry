@@ -19,7 +19,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// write lock. A row is counted as its line and its end of line, as in the file. A row it cannot read, or whose field or
 /// value is out of bounds, is skipped and reported to <c>skipped</c>. A team space reads only its own rows (§11 Isolation).
 /// </summary>
-public sealed class SqliteMemoryJournal : IMemoryJournalGateway
+internal sealed class SqliteMemoryJournal : IMemoryJournalGateway
 {
     private const string Insert = "INSERT INTO team_memory (team_space, discarded, line) VALUES (@team, @discarded, @line)";
 

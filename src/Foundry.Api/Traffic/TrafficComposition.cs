@@ -14,7 +14,7 @@ internal static class TrafficComposition
 {
     public static IServiceCollection AddFoundryTraffic(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddFoundryTrafficObservation(configuration);
+        services.AddTrafficModule(configuration);
         services.TryAddSingleton(_ => OtlpLimits.From(configuration));
         services.TryAddSingleton(provider => new OtlpReceiver(
             provider.GetRequiredService<IngestTracesUseCase>(), provider.GetRequiredService<KeepQueuedTracesUseCase>(),

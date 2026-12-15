@@ -15,7 +15,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// cannot read (written by a later version) counts as no catalogue, is never kept and is reported to <c>skipped</c>: the
 /// next pass writes it again.
 /// </summary>
-public sealed class SqliteCatalogueStore : ICatalogueStoreGateway
+internal sealed class SqliteCatalogueStore : ICatalogueStoreGateway
 {
     private const string GenerationQuery = "SELECT generation FROM catalogue WHERE id = 1";
 

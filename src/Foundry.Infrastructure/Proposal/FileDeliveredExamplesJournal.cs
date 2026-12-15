@@ -18,7 +18,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// later version) is skipped and reported to <c>skipped</c>; unknown fields are ignored. No line holds a value of an example
 /// (NFR-02). A team space reads only its own file (§11 Isolation).
 /// </summary>
-public sealed class FileDeliveredExamplesJournal : IDeliveredExamplesJournalGateway
+internal sealed class FileDeliveredExamplesJournal : IDeliveredExamplesJournalGateway
 {
     private const string FileName = "delivered-examples.jsonl";
 

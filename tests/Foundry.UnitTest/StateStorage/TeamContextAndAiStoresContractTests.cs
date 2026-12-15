@@ -16,8 +16,8 @@ namespace Foundry.UnitTest.StateStorage;
 /// <summary>
 /// One suite of the team context and the AI stores, played against each adapter an instance may choose (#617, AC-04): the
 /// files of <c>foundry.decisions.directory</c> and the SQLite database whose schema the chart's schema project gives. Each
-/// adapter is built as a start of Foundry builds it, from <c>foundry.storage.mode</c> (<c>AddFoundryTeamSpace</c>,
-/// <c>AddFoundryAi</c>); every reading comes from a new start, so that it survives a restart.
+/// adapter is built as a start of Foundry builds it, from <c>foundry.storage.mode</c> (<c>AddTeamSpaceModule</c>,
+/// <c>AddAiModule</c>); every reading comes from a new start, so that it survives a restart.
 /// </summary>
 public abstract class TeamContextAndAiStoresContractTests : IDisposable
 {
@@ -147,7 +147,7 @@ public abstract class TeamContextAndAiStoresContractTests : IDisposable
         var settings = Settings();
         settings["foundry:team-spaces:directory"] = Path.Combine(Folder, "team-spaces");
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
-        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddFoundryTeamSpace(configuration).AddFoundryAi(configuration).BuildServiceProvider();
+        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddTeamSpaceModule(configuration).AddAiModule(configuration).BuildServiceProvider();
         return new Stores(provider.GetRequiredService<IMemoryJournalGateway>(), provider.GetRequiredService<ISetupJournalGateway>(),
             provider.GetRequiredService<IAiUsageJournalGateway>(), provider.GetRequiredService<IAiOutputsGateway>());
     }

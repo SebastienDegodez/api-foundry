@@ -19,9 +19,9 @@ namespace Foundry.Infrastructure.Forges;
 /// request of that forge then unavailable), routed by the forge of each repository. A bad setting stops the start.
 /// Registered with <c>TryAdd</c>: one composition, whichever feature asks first.
 /// </summary>
-public static class ForgeServices
+public static class ForgesModule
 {
-    public static IServiceCollection AddFoundryForges(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddForgesModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(_ => GitHubOf(configuration));
         services.TryAddSingleton(_ => AzureDevOpsOf(configuration));

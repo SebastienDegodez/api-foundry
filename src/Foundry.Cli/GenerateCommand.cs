@@ -30,7 +30,7 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
         var folder = TeamSpaceFolder.Of(scan.Value(model.TeamSpace) ?? ".", workingDirectory);
         var techniques = scan.Values(model.Technique).Select(Technique.WithText).ToList();
         var format = Enum.Parse<OutputFormat>(scan.Value(model.Out) ?? "files", ignoreCase: true);
-        var document = await ContractSources.Of(scan.Value(model.Contract)!, new ContractFiles(workingDirectory), () => new RetrieveImportedContractUseCase(connection.Contracts())).ReadAsync(cancellation);
+        var document = await ContractSources.Of(scan.Value(model.Contract)!, workingDirectory, () => new RetrieveImportedContractUseCase(connection.Contracts())).ReadAsync(cancellation);
 
         var pipeline = new GenerationPipeline(folder, reviewPage);
         var result = await pipeline.RunAsync(document, techniques, cancellation);

@@ -114,11 +114,11 @@ public sealed class CounterExampleTests
             Rules.DependsOnNone(new Layer(Here, Fixtures + ".Cli"), Rules.DatabaseAccess));
 
     [Fact]
-    public void Adapter_rule_fails_on_an_adapter_that_depends_on_a_use_case_but_spares_the_composition_root()
+    public void Adapter_rule_fails_on_an_adapter_and_on_a_root_not_named_module_that_depend_on_a_use_case_but_spares_the_module()
     {
-        var violations = Rules.TypesDependingOnAUseCase(Infrastructure, Fixtures + ".Application", Rules.CompositionRoots);
+        var violations = Rules.TypesDependingOnAUseCase(Infrastructure, Fixtures + ".Application");
 
-        Assert.Equal([Fixtures + ".Infrastructure.AdapterCallingUseCase"], violations);
+        Assert.Equal([Fixtures + ".Infrastructure.AdapterCallingUseCase", Fixtures + ".Infrastructure.CompositionRootServices"], violations);
     }
 
     [Fact]
@@ -134,6 +134,24 @@ public sealed class CounterExampleTests
                 Fixtures + ".Infrastructure.Technical.AdapterOfOrdersReadingShippingDirectly",
                 Fixtures + ".Infrastructure.Unlisted (folder mapped to no context and not technical)",
             ],
+            violations);
+    }
+
+    [Fact]
+    public void Public_surface_rule_flags_every_public_type_that_is_no_module_and_spares_a_module_and_an_internal_type()
+    {
+        var surface = new Layer(Here, Fixtures + ".PublicSurface");
+
+        var violations = Rules.PublicTypesOutsideModules(surface);
+
+        Assert.Equal(
+        [
+            Fixtures + ".PublicSurface.Orders.NestedHolderModule+Options",
+            Fixtures + ".PublicSurface.Orders.NoExtensionStatics",
+            Fixtures + ".PublicSurface.Orders.OrdersServices",
+            Fixtures + ".PublicSurface.Orders.PublicAdapter",
+            Fixtures + ".PublicSurface.Technical.ExposedByATechnicalFolder",
+        ],
             violations);
     }
 

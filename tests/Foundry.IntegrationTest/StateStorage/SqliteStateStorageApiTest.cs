@@ -91,7 +91,7 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
         Assert.False(Directory.Exists(Path.Combine(folder, "decisions", ".catalogue")), "the catalogue and its lock are kept in the database");
     }
 
-    // Walking skeleton of the stores of StoreServices in sqlite mode (S3, AC-04): whatever the order in which the composition
+    // Walking skeleton of the stores of StoresModule in sqlite mode (S3, AC-04): whatever the order in which the composition
     // registers them, the path decisions go to the database and are read back from it after a restart.
     [Fact]
     public async Task Path_decisions_confirmed_before_a_restart_are_listed_after_it_from_the_SQLite_database()

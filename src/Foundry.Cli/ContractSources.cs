@@ -14,9 +14,9 @@ internal interface IContractSource
 }
 
 /// <summary>A contract file on disk, named after its file name.</summary>
-internal sealed class FileContractSource(string file, ContractFiles files) : IContractSource
+internal sealed class FileContractSource(string workingDirectory, string file) : IContractSource
 {
-    public ValueTask<ContractDocument> ReadAsync(CancellationToken cancellationToken) => ValueTask.FromResult(files.Read(file));
+    public ValueTask<ContractDocument> ReadAsync(CancellationToken cancellationToken) => new(ContractAuditsModule.ReadContractAsync(workingDirectory, file, cancellationToken));
 }
 
 /// <summary>The contract of an API Microcks already imported, read with the same query as the web page (<c>microcks:&lt;API name&gt;:&lt;version&gt;</c>).</summary>
@@ -34,12 +34,12 @@ internal static partial class ContractSources
 {
     private const string Microcks = "microcks";
 
-    public static IContractSource Of(string value, ContractFiles files, Func<RetrieveImportedContractUseCase> microcks)
+    public static IContractSource Of(string value, string workingDirectory, Func<RetrieveImportedContractUseCase> microcks)
     {
         var scheme = Scheme().Match(value);
         if (!scheme.Success)
         {
-            return new FileContractSource(value, files);
+            return new FileContractSource(workingDirectory, value);
         }
         if (scheme.Groups[1].Value != Microcks)
         {

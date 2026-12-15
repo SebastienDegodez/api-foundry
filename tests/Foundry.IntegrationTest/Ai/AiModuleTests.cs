@@ -14,7 +14,7 @@ namespace Foundry.IntegrationTest.Ai;
 /// the team's choice; a setting that cannot be used stops the start naming it; nothing is registered over what a test or a
 /// host registered first.
 /// </summary>
-public sealed class AiServicesTests : IDisposable
+public sealed class AiModuleTests : IDisposable
 {
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-ai-services-").FullName;
 
@@ -183,7 +183,7 @@ public sealed class AiServicesTests : IDisposable
         var services = new ServiceCollection();
         var own = new FileAiUsageJournal(directory);
         services.AddSingleton<IAiUsageJournalGateway>(own);
-        services.AddFoundryAi(new ConfigurationBuilder().Build());
+        services.AddAiModule(new ConfigurationBuilder().Build());
         using var provider = services.BuildServiceProvider();
 
         Assert.Same(own, provider.GetRequiredService<IAiUsageJournalGateway>());
@@ -192,7 +192,7 @@ public sealed class AiServicesTests : IDisposable
     private static ServiceProvider Provider(Dictionary<string, string?> settings)
     {
         var services = new ServiceCollection();
-        services.AddFoundryAi(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
+        services.AddAiModule(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
         return services.BuildServiceProvider();
     }
 }

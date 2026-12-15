@@ -1,8 +1,10 @@
 using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Ai;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.DomainEvents;
@@ -18,11 +20,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Foundry.IntegrationTest.Composition;
 
 /// <summary>
-/// The Infrastructure modules (<c>AddFoundry…</c>) build with only what they document as required. The container is
+/// The Infrastructure modules (<c>Add…Module</c>) build with only what they document as required. The container is
 /// validated at build (every registered service resolvable, no scoped service captured by a singleton), so a port that a
 /// module's use case needs and nobody registers fails here, not at the first request.
 /// The leaf modules (traffic observation, forges, stores, domain events) build alone. The modules of the contract cluster
-/// (contracts, proposals, contract audits, traffic design, scenario workflows, team space) need one another as their
+/// (design, proposals, contract audits, team space, and the catalogue that reads them) need one another as their
 /// summaries document, so they are composed together in the order of the host.
 /// A module that reads a port another module registers registers it too, with <c>TryAdd</c> (the first registration wins):
 /// the tests that follow compose the cluster, remove that port, then compose the module again: it must bring the port back.
@@ -33,12 +35,12 @@ public sealed class ModuleCompositionTests : IDisposable
 
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
-    private IConfiguration Settings() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    private IConfiguration Settings(params (string Key, string Value)[] more) => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
         ["foundry:team-spaces:directory"] = Path.Combine(directory, "teams"),
         ["foundry:state:directory"] = Path.Combine(directory, "state"),
         ["foundry:decisions:directory"] = Path.Combine(directory, "decisions"),
-    }).Build();
+    }.Concat(more.Select(setting => KeyValuePair.Create<string, string?>(setting.Key, setting.Value)))).Build();
 
     private static ServiceCollection Services(IConfiguration configuration)
     {
@@ -52,10 +54,10 @@ public sealed class ModuleCompositionTests : IDisposable
 
     private static readonly Dictionary<string, Action<IServiceCollection, IConfiguration>> Modules = new()
     {
-        ["TrafficObservation"] = (services, configuration) => services.AddFoundryTrafficObservation(configuration),
-        ["Forges"] = (services, configuration) => services.AddFoundryForges(configuration),
-        ["Stores"] = (services, configuration) => services.AddFoundryStores(configuration),
-        ["DomainEvents"] = (services, _) => services.AddFoundryDomainEvents(),
+        ["TrafficObservation"] = (services, configuration) => services.AddTrafficModule(configuration),
+        ["Forges"] = (services, configuration) => services.AddForgesModule(configuration),
+        ["Stores"] = (services, configuration) => services.AddStoresModule(configuration),
+        ["DomainEvents"] = (services, _) => services.AddDomainEventsModule(),
     };
 
     public static TheoryData<string> LeafModules() => new(Modules.Keys);
@@ -80,17 +82,15 @@ public sealed class ModuleCompositionTests : IDisposable
         services.TryAddSingleton<IGapFillingLog, SilentLogs>();
         services.TryAddSingleton<IContractAuditLog, SilentLogs>();
         services.TryAddSingleton<IContractChangeLog, SilentLogs>();
-        services.AddFoundryTrafficObservation(configuration);
-        services.AddFoundryContracts(configuration);
-        services.AddFoundryDomainEvents();
-        services.AddFoundryProposals(configuration);
-        services.AddFoundryContractAudits(configuration);
-        services.AddFoundryTrafficDesign(configuration);
+        services.AddTrafficModule(configuration);
+        services.AddDesignModule(configuration);
+        services.AddDomainEventsModule();
+        services.AddProposalModule(configuration);
+        services.AddContractAuditsModule(configuration);
 
-        services.AddFoundryAi(configuration);
-        services.AddFoundryAiUseCases();
-        services.AddFoundryScenarioWorkflows();
-        services.AddFoundryTeamSpace(configuration);
+        services.AddAiModule(configuration);
+        services.AddAiUseCases();
+        services.AddTeamSpaceModule(configuration);
     }
 
     [Fact]
@@ -105,6 +105,67 @@ public sealed class ModuleCompositionTests : IDisposable
         Assert.NotNull(provider);
     }
 
+    private const string OneOperation = """
+        openapi: 3.0.0
+        info:
+          title: Orders
+          version: '1'
+        paths:
+          /orders:
+            get:
+              responses:
+                '200':
+                  description: ok
+                  content:
+                    application/json:
+                      schema:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+        """;
+
+    [Fact]
+    public void The_shape_reader_of_the_host_honours_the_max_facts_setting()
+    {
+        var configuration = Settings(("foundry:compatibility:max-facts", "1"));
+        var services = Services(configuration);
+        Cluster(services, configuration);
+
+        using var provider = services.BuildServiceProvider(Validated);
+        var refused = Assert.Throws<ContractNotReadableException>(() => provider.GetRequiredService<IContractShapes>().Shape(OneOperation));
+
+        Assert.Equal(ContractNotReadableReason.TooLarge, refused.Reason);
+    }
+
+    [Fact]
+    public void The_catalogue_module_brings_the_reading_of_microcks_its_pass_runs()
+    {
+        var configuration = Settings();
+        var services = Services(configuration);
+        Cluster(services, configuration);
+        services.RemoveAll<IMicrocksExamplesGateway>();
+        services.RemoveAll<ReadMicrocksExamplesUseCase>();
+        services.AddCatalogueModule(configuration);
+
+        using var provider = services.BuildServiceProvider(Validated);
+
+        Assert.NotNull(provider.GetRequiredService<ReadMicrocksExamplesUseCase>());
+    }
+
+    [Fact]
+    public void The_catalogue_module_builds_validated_with_the_cluster_of_the_host()
+    {
+        var configuration = Settings();
+        var services = Services(configuration);
+        Cluster(services, configuration);
+        services.AddCatalogueModule(configuration);
+
+        using var provider = services.BuildServiceProvider(Validated);
+
+        Assert.NotNull(CatalogueModule.ProjectionPassOf(provider));
+    }
+
     [Fact]
     public void Traffic_design_brings_the_proposal_reads_its_contract_changes_need()
     {
@@ -112,7 +173,7 @@ public sealed class ModuleCompositionTests : IDisposable
         var services = Services(configuration);
         Cluster(services, configuration);
         services.RemoveAll<Foundry.Application.Proposal.IProposalRepositoryReads>();
-        services.AddFoundryTrafficDesign(configuration);
+        services.AddDesignModule(configuration);
 
         using var provider = services.BuildServiceProvider(Validated);
 
@@ -126,7 +187,7 @@ public sealed class ModuleCompositionTests : IDisposable
         var services = Services(configuration);
         Cluster(services, configuration);
         services.RemoveAll<Foundry.Application.Proposal.IProposalRepositoryReads>();
-        services.AddFoundryTeamSpace(configuration);
+        services.AddTeamSpaceModule(configuration);
 
         using var provider = services.BuildServiceProvider(Validated);
 

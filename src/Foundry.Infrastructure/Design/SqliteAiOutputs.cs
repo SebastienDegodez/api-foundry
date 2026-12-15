@@ -18,7 +18,7 @@ namespace Foundry.Infrastructure.Design;
 /// counts as no output, reported to <c>skipped</c>: the next output replaces it. A database that cannot be read is no output
 /// from <see cref="WrittenAsync"/> and an error from <see cref="UpdateAsync"/>. A team space reads only its own documents (§11 Isolation).
 /// </summary>
-public sealed class SqliteAiOutputs : IAiOutputsGateway
+internal sealed class SqliteAiOutputs : IAiOutputsGateway
 {
     private const string DocumentQuery =
         "SELECT document FROM ai_outputs WHERE team_space = @team AND provider = @provider AND api = @api AND version = @version";

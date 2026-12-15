@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// (<see cref="FileSetupJournal"/>): when, who and what, never rewritten. A row that cannot be added is an error: the
 /// first launch stops before its choices are written.
 /// </summary>
-public sealed class SqliteSetupJournal : ISetupJournalGateway
+internal sealed class SqliteSetupJournal : ISetupJournalGateway
 {
     private const string Insert = "INSERT INTO team_setups (team_space, line) VALUES (@team, @line)";
 

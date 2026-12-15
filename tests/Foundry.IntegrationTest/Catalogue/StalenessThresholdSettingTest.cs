@@ -25,7 +25,7 @@ public sealed class StalenessThresholdSettingTest
     [InlineData("12h", 12)]
     public void Reads_the_threshold_as_a_Foundry_duration_seven_days_by_default(string? staleAfter, int hours)
     {
-        using var services = new ServiceCollection().AddFoundryCatalogue(Settings(staleAfter)).BuildServiceProvider();
+        using var services = new ServiceCollection().AddCatalogueModule(Settings(staleAfter)).BuildServiceProvider();
 
         Assert.Equal(TimeSpan.FromHours(hours), services.GetRequiredService<StalenessThreshold>().Duration);
     }
@@ -48,7 +48,7 @@ public sealed class StalenessThresholdSettingTest
     public void A_threshold_the_host_registered_first_is_kept_and_the_setting_left_unread()
     {
         using var services = new ServiceCollection().AddSingleton(new StalenessThreshold(TimeSpan.FromHours(1)))
-            .AddFoundryCatalogue(Settings("a week")).BuildServiceProvider();
+            .AddCatalogueModule(Settings("a week")).BuildServiceProvider();
 
         Assert.Equal(TimeSpan.FromHours(1), services.GetRequiredService<StalenessThreshold>().Duration);
     }
@@ -60,7 +60,7 @@ public sealed class StalenessThresholdSettingTest
     {
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
-            [CatalogueServices.StaleAfter] = staleAfter,
+            [CatalogueModule.StaleAfter] = staleAfter,
         };
     }
 }

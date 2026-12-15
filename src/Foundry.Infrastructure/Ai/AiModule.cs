@@ -17,7 +17,7 @@ namespace Foundry.Infrastructure.Ai;
 /// <c>foundry.decisions.directory</c>, or in the SQLite database of the instance as <c>foundry.storage.mode</c> says; and the AI each team space chose in its <c>.foundry/config.yaml</c> (the team folder). Settings <c>foundry.ai.*</c>, and their
 /// environment variables (<c>FOUNDRY_AI_OPENAI_URL</c>…). Building touches no file and starts no process.
 /// </summary>
-public static class AiServices
+public static class AiModule
 {
     private const string CopilotSpaces = "foundry.ai.copilot-cli.spaces";
     private const string OpenAiSpaces = "foundry.ai.openai.spaces";
@@ -29,7 +29,7 @@ public static class AiServices
     /// <c>timeout</c> 30 s, <c>concurrent-calls</c> 4), serving no team space until its <c>spaces</c> are named (<c>*</c>
     /// for every one: deny by default). A setting that cannot be used stops the start, naming it.
     /// </summary>
-    public static IServiceCollection AddFoundryAi(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddAiModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton<IAiEngineGateway>(_ => Engines(configuration));
         services.TryAddSingleton<AiStartCheck>();
@@ -43,19 +43,19 @@ public static class AiServices
         else
         {
             services.TryAddSingleton<IAiUsageJournalGateway>(provider =>
-                new FileAiUsageJournal(StoreServices.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
-            services.TryAddSingleton<IAiOutputsGateway>(_ => new FileAiOutputs(StoreServices.DecisionsDirectoryOf(configuration)));
+                new FileAiUsageJournal(StoresModule.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+            services.TryAddSingleton<IAiOutputsGateway>(_ => new FileAiOutputs(StoresModule.DecisionsDirectoryOf(configuration)));
         }
 
-        services.AddFoundryTeamFolder(configuration);
+        services.AddTeamFolder(configuration);
         return services;
     }
 
     /// <summary>
     /// The use cases of the AI engines (E4.5, §11 Audit): those a team space reads with the provider it chose, and the
-    /// providers and usage the administrator reads. The adapters come from <see cref="AddFoundryAi"/>.
+    /// providers and usage the administrator reads. The adapters come from <see cref="AddAiModule"/>.
     /// </summary>
-    public static IServiceCollection AddFoundryAiUseCases(this IServiceCollection services)
+    public static IServiceCollection AddAiUseCases(this IServiceCollection services)
     {
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IAiChoices, TeamAiChoices>();

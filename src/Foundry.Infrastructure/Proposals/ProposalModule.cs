@@ -41,17 +41,18 @@ namespace Foundry.Infrastructure.Proposals;
 /// wired to their adapters, built once (singletons, constructor activation or explicit factories, no reflection). The forges
 /// (<c>foundry.github-app.*</c>, <c>foundry.azure-devops.*</c>), Microcks (<c>foundry.microcks.*</c>) and the team bindings
 /// (<c>foundry.*.team-bindings</c>) are read here, a bad setting stopping the start. The proposals, the decision journal and the proposed contracts are kept where
-/// <see cref="StateStorage"/> says, the automatic merges in the replica's memory; the contract changes journal, the path decisions journal and the audits are files (<see cref="StoreServices"/>).
+/// <see cref="StateStorageModule"/> says, the automatic merges in the replica's memory; the contract changes journal, the path decisions journal and the audits are files (<see cref="StoresModule"/>).
 /// Every adapter not built yet is a <c>Pending…</c> one, which fails closed; each is swapped here when its story lands
 /// (the Gherkin reader and the workflow contracts among them).
 /// </summary>
-public static class ProposalServices
+public static class ProposalModule
 {
-    public static IServiceCollection AddFoundryProposals(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddProposalModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.AddFoundryStores(configuration);
+        services.AddStoresModule(configuration);
         AddAdapters(services, configuration);
+        AddMicrocksReading(services, configuration);
         AddTeamContext(services);
         AddDelivery(services, configuration);
         AddReview(services);
@@ -59,10 +60,33 @@ public static class ProposalServices
         return services;
     }
 
+    /// <summary>
+    /// The proposals of one run of the command line, kept in memory, as the two ports the use cases take: the repository the
+    /// proposal is read from and the unit of work it is committed through (one instance, so a committed proposal is found).
+    /// </summary>
+    public static (IProposalRepository Proposals, IUnitOfWork UnitOfWork) InMemoryProposals()
+    {
+        var store = new InMemoryProposalStore();
+        return (store, store);
+    }
+
+    /// <summary>
+    /// The sources of the delivery (the checks, the text of the pull request in the language of the team space and the review page),
+    /// for a host that composes by hand (the command line) and holds no adapter of its own.
+    /// </summary>
+    public static IDeliverySources DeliverySourcesOf(ITeamSpaceSettings settings, IPullRequestWording wording, ReviewPage reviewPage) =>
+        new DeliverySources(new YamlRejectionFilter(), new ParsedDeliveryChecks(), PullRequestLanguagesOf(settings), wording, reviewPage);
+
+    /// <summary>The archive writer of the exports (a ZIP), for a host that composes by hand.</summary>
+    public static IArchiveWriterGateway ArchiveWriter() => new ZipArchiveWriter();
+
+    /// <summary>The pull request languages of the team spaces whose settings are <paramref name="settings"/>, for a host that composes by hand.</summary>
+    internal static IPullRequestLanguagesGateway PullRequestLanguagesOf(ITeamSpaceSettings settings) => new TeamFolderPullRequestLanguages(settings);
+
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
         // The proposals, the contracts proposed from traffic and the decision journal, in files or in SQLite (foundry.storage.mode).
-        services.AddFoundryStateStorage(configuration);
+        services.AddStateStorageModule(configuration);
         services.TryAddSingleton<IUnitOfWork, RepositoryUnitOfWork>();
         services.TryAddSingleton<IProposedApis, ProposedApiList>();
         services.TryAddSingleton<IMergedExamples, MergedExampleList>();
@@ -76,7 +100,7 @@ public static class ProposalServices
             FoundrySettings.Text(configuration, "foundry.azure-devops.team-bindings")));
         services.TryAddSingleton<ITeamBindings>(provider => provider.GetRequiredService<ConfiguredTeamBindings>());
         services.TryAddSingleton<IInstanceBindings>(provider => provider.GetRequiredService<ConfiguredTeamBindings>());
-        services.AddFoundryForges(configuration);
+        services.AddForgesModule(configuration);
         services.TryAddSingleton<IPullRequestMergesGateway>(provider => new ForgeMergeRoutes(new Dictionary<Forge, IPullRequestMergesGateway>
         {
             [Forge.GitHub] = provider.GetRequiredService<GitHubAccess>().Merges,
@@ -87,11 +111,10 @@ public static class ProposalServices
         // The APIExamples file and the seeded draws, as the command line writes and draws them.
         services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();
         services.TryAddSingleton<IDrawSource, DigestDrawSource>();
-        services.AddFoundryTeamFolder(configuration);
+        services.AddTeamFolder(configuration);
         services.TryAddSingleton<ITeamSpaceTrafficSettings, TeamSpaceTrafficSettings>();
         services.TryAddSingleton<IProposalRetention, TeamProposalRetention>();
 
-        services.AddFoundryWorkflowReaders();
 
         // The delivery checks and the editing of the proposed APIExamples files, an edited value held against the contract.
         services.TryAddSingleton<IAsyncDeliveryChecks, ParsedDeliveryChecks>();
@@ -266,4 +289,29 @@ public static class ProposalServices
     /// <summary>The folder of the proposals and decisions (<c>foundry.decisions.directory</c>, <c>decisions</c> by default).</summary>
     public static string DecisionsDirectoryOf(IConfiguration configuration) =>
         FoundrySettings.Text(configuration, "foundry.decisions.directory") is { Length: > 0 } directory ? directory : "decisions";
+
+    /// <summary>
+    /// The reading of Microcks for the delivered examples (FR-104, EP-001-S12): Microcks at <c>foundry.microcks.url</c>, read with
+    /// Foundry's read-only service account (<c>foundry.microcks.token-url</c>, <c>foundry.microcks.client-id</c>,
+    /// <c>foundry.microcks.client-secret-path</c>) within <c>foundry.microcks.timeout</c>, none without an address; the store of the
+    /// last reading of each team space; and the use case the projection runs.
+    /// </summary>
+    internal static void AddMicrocksReading(IServiceCollection services, IConfiguration configuration)
+    {
+        services.TryAddSingleton<IMicrocksExamplesGateway>(_ => MicrocksExamplesOf(configuration));
+        services.TryAddSingleton<ReadMicrocksExamplesUseCase>();
+    }
+
+    private static IMicrocksExamplesGateway MicrocksExamplesOf(IConfiguration configuration)
+    {
+        if (DesignModule.MicrocksUrlOf(configuration) is not { } url)
+        {
+            return new NoMicrocks();
+        }
+
+        var tokenUrl = FoundrySettings.Text(configuration, "foundry.microcks.token-url") is { Length: > 0 } token ? new Uri(token) : null;
+        var account = MicrocksServiceAccount.WithSecretFile(tokenUrl, DesignModule.MicrocksClientIdOf(configuration),
+            FoundrySettings.Text(configuration, "foundry.microcks.client-secret-path") is { Length: > 0 } secret ? secret : null);
+        return new MicrocksRestExamples(new Uri(url), DesignModule.MicrocksTimeoutOf(configuration), account);
+    }
 }

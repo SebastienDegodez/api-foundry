@@ -33,25 +33,23 @@ internal static class HttpApi
     {
         services.AddFoundrySecurity(configuration);
         services.AddFoundryJson();
-        services.AddFoundryContracts(configuration);
+        services.AddDesignModule(configuration);
         services.TryAddSingleton<IGapFillingLog, LoggedGapFilling>();
-        services.AddFoundryDomainEvents();
-        services.AddFoundryProposals(configuration);
+        services.AddDomainEventsModule();
+        services.AddProposalModule(configuration);
         services.AddFoundryProposalPurge(configuration);
         services.AddFoundryPullRequestFollowUp(configuration);
         // EP-014-S05: after the proposals, whose Microcks, forges, bindings and checks it reads.
         services.TryAddSingleton<IContractAuditLog, LoggedContractAudit>();
         services.TryAddSingleton<IContractChangeLog, LoggedContractChanges>();
-        services.AddFoundryContractAudits(configuration);
-        services.AddFoundryTrafficDesign(configuration);
-        // EP-014-S03: the AI engines (a setting that cannot be used stops the start) and the workflows from scenarios.
-        services.AddFoundryAi(configuration);
+        services.AddContractAuditsModule(configuration);
+        // EP-014-S03: the AI engines (a setting that cannot be used stops the start) and their use cases.
+        services.AddAiModule(configuration);
         services.AddHostedService<AiStartCheckService>();
-        services.AddFoundryAiUseCases();
-        services.AddFoundryScenarioWorkflows();
+        services.AddAiUseCases();
         services.AddSingleton<HarImports>();
         // EP-014-S02: after the other compositions, so an adapter they register first wins (TryAdd).
-        services.AddFoundryTeamSpace(configuration);
+        services.AddTeamSpaceModule(configuration);
         // EP-001-S01: the catalogue of the portal, after the proposals, whose Microcks and bindings its projection reads.
         services.AddFoundryCatalogueProjection(configuration);
         services.AddExceptionHandler<RefusalHandler>();

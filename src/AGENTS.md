@@ -94,9 +94,10 @@ Rules to maintain:
 - domain services (the files of a `Services` folder of `Foundry.Domain`) reference no infrastructure port;
 - a domain context uses only itself and the shared kernel;
 - an Application feature uses another feature only through its `Published` namespace, or `Shared`; `Shared` may use a `Published` namespace;
-- no Infrastructure adapter depends on a `*UseCase`, except composition roots (e.g. `ProposalServices`);
+- no Infrastructure adapter depends on a `*UseCase`, except composition roots (e.g. `ProposalModule`);
 - adapters reach another context only through its `Published` namespace (or `Shared`): the rule denies by default, every folder of `Foundry.Infrastructure` is mapped to a context or listed as technical (a new unlisted folder fails), a type of a technical folder takes its context from the Application ports it implements, and only the static classes of `IServiceCollection` extension methods (the composition roots) are exempt, whatever their name;
 - no use case in `Shared`;
+- `Foundry.Infrastructure` exposes only its modules (a static class named `*Module` with an `Add*Module` `IServiceCollection` extension method); every other type, nested ones included, is `internal`, no folder is exempt. The public types that remain are a measured known-gaps list that only shrinks;
 - Application catches only exceptions of its own feature, of `Shared`, of the domain and of `System` (the exception handlers and the type tests of a `when` filter are read from the IL); Infrastructure is exempt, it is where another context's failure is translated;
 - `Published` depends only on the domain and itself, and contains no `*UseCase` and no domain entity; a published event implements `IDomainEvent` of `Foundry.SharedKernel.Events` (that interface alone: never the publisher), the one kernel besides the domain's it may reference;
 - a command handler (any public method of a use case taking one `*Command`) returns nothing (`void` or `Task`), and its command carries an identifier (`Guid` or a `*Id`; in the TeamSpace context `TeamSpaceId` is that identifier, §6). The architecture test counts `TeamSpaceId` only for a command whose namespace is `Foundry.Application.TeamSpace` or below; in every other context the team space alone does not count;

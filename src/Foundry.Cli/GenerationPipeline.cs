@@ -12,7 +12,7 @@ using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Draws;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Plugin;
-using Foundry.Infrastructure.Proposal;
+using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Rejections;
 using Foundry.Infrastructure.TeamContext;
 
@@ -39,20 +39,17 @@ internal sealed class GenerationPipeline
     public GenerationPipeline(TeamSpaceFolder folder, ReviewPage reviewPage)
     {
         this.folder = folder;
-        var contractReader = new OpenApiContractReader();
-        var teamFolder = new FileSystemTeamFolder(folder.Directory);
-        var proposals = new InMemoryProposalStore();
-        var deliveries = new DeliverySources(new YamlRejectionFilter(), new ParsedDeliveryChecks(),
-            new TeamFolderPullRequestLanguages(new TeamSpaceSettings(teamFolder, teamFolder)), new MessagesPullRequestWording(), reviewPage);
-        var generation = new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, teamFolder)), contractReader,
-            new YamlApiExamplesWriter(), new DigestDrawSource(), AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
+        var settings = TeamSpaceModule.SettingsOf(folder.Directory);
+        var (proposals, unitOfWork) = ProposalModule.InMemoryProposals();
+        var deliveries = ProposalModule.DeliverySourcesOf(settings, new MessagesPullRequestWording(), reviewPage);
+        var generation = DesignModule.ExampleGenerationReadsOf(settings);
         generate = new GeneratePipelineExamplesUseCase(generation);
-        submit = new SubmitProposalUseCase(proposals);
+        submit = new SubmitProposalUseCase(unitOfWork);
         coverage = new ReportOperationCoverageUseCase(proposals);
         notes = new ReportValueNotesUseCase(proposals);
         check = new CheckDeliveryUseCase(proposals, deliveries);
-        export = new ExportDeliveryUseCase(proposals, deliveries, new ZipArchiveWriter());
-        undeclaredErrors = new ListUndeclaredErrorsUseCase(new YamlContractOutlines());
+        export = new ExportDeliveryUseCase(proposals, deliveries, ProposalModule.ArchiveWriter());
+        undeclaredErrors = new ListUndeclaredErrorsUseCase(ContractAuditsModule.Outlines());
     }
 
     public async Task<PipelineGenerationReport> RunAsync(ContractDocument contract, IReadOnlyList<Technique> techniques, CancellationToken cancellationToken)

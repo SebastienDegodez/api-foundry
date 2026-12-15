@@ -15,7 +15,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// never through a link (§11 Isolation). A line that cannot be appended is an error: the first launch stops before its
 /// choices are written.
 /// </summary>
-public sealed class FileSetupJournal : ISetupJournalGateway
+internal sealed class FileSetupJournal : ISetupJournalGateway
 {
     private const string FileName = "setups.jsonl";
 

@@ -3,6 +3,7 @@ using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
+using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Design;
@@ -26,26 +27,38 @@ namespace Foundry.Infrastructure.TeamContext;
 /// Each team's <c>.foundry/</c> folder is read from disk by <see cref="FileSystemTeamFolder"/> under
 /// <c>foundry.team-spaces.directory</c> (registered with <c>AddSingleton</c>: the real adapter overrides any placeholder
 /// composed before it); the company's and each team's skills by <see cref="FileSystemTeamSkills"/> under the same directory;
-/// the forges by <see cref="ForgeServices"/>; the team bindings by <see cref="ConfiguredTeamBindings"/>; the team memory and
+/// the forges by <see cref="ForgesModule"/>; the team bindings by <see cref="ConfiguredTeamBindings"/>; the team memory and
 /// first-launch journals by <see cref="FileMemoryJournal"/> and <see cref="FileSetupJournal"/> beside the decisions, or by their
 /// SQLite adapters as <c>foundry.storage.mode</c> says. Each port
 /// is registered with <c>TryAdd</c> so that an adapter composed first (a test double) takes its place. Needs Traffic
-/// observation (<c>AddFoundryTrafficObservation</c>) for the exchanges the dictionary proposals read through
+/// observation (<c>AddTrafficModule</c>) for the exchanges the dictionary proposals read through
 /// <see cref="ObservedTrafficExchanges"/>.
 /// </summary>
-public static class TeamSpaceServices
+public static class TeamSpaceModule
 {
-    public static IServiceCollection AddFoundryTeamSpace(this IServiceCollection services, IConfiguration configuration)
+    private const string TeamSpacesDirectory = "foundry.team-spaces.directory";
+
+    public static IServiceCollection AddTeamSpaceModule(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddFoundryForges(configuration);
+        services.AddForgesModule(configuration);
         AddAdapters(services, configuration);
         AddUseCases(services);
         return services;
     }
 
+    /// <summary>
+    /// The team space settings read from the <c>.foundry/</c> folder under <paramref name="directory"/>, for a host that
+    /// composes by hand (the command line) and holds no adapter of its own.
+    /// </summary>
+    public static ITeamSpaceSettings SettingsOf(string directory)
+    {
+        var folder = new FileSystemTeamFolder(directory);
+        return new TeamSpaceSettings(folder, folder);
+    }
+
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddFoundryTeamFolder(configuration);
+        services.AddTeamFolder(configuration);
         AddJournals(services, configuration);
         services.TryAddSingleton(_ => ConfiguredTeamBindings.Of(
             FoundrySettings.Text(configuration, "foundry.github.team-bindings"),
@@ -54,12 +67,12 @@ public static class TeamSpaceServices
         services.TryAddSingleton<IInstanceBindings>(provider => provider.GetRequiredService<ConfiguredTeamBindings>());
         services.TryAddSingleton<IPullRequestLanguagesGateway, TeamFolderPullRequestLanguages>();
         services.TryAddSingleton<ITeamFolderWording, MessagesTeamFolderWording>();
-        services.TryAddSingleton<ITeamSkillFilesGateway>(_ => new FileSystemTeamSkills(TeamFolderServices.TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamSkillFilesGateway>(_ => new FileSystemTeamSkills(TeamSpacesDirectoryOf(configuration)));
     }
 
     /// <summary>
     /// The memory journal and the first-launch journal: beside the decisions, or with <c>foundry.storage.mode</c>
-    /// <c>sqlite</c> in the SQLite database of the instance (<see cref="StateStorage"/>), whatever the order of the compositions.
+    /// <c>sqlite</c> in the SQLite database of the instance (<see cref="StateStorageModule"/>), whatever the order of the compositions.
     /// </summary>
     private static void AddJournals(IServiceCollection services, IConfiguration configuration)
     {
@@ -73,9 +86,9 @@ public static class TeamSpaceServices
         }
 
         services.TryAddSingleton<IMemoryJournalGateway>(provider =>
-            new FileMemoryJournal(StoreServices.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+            new FileMemoryJournal(StoresModule.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
         services.TryAddSingleton<ISetupJournalGateway>(provider =>
-            new FileSetupJournal(StoreServices.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+            new FileSetupJournal(StoresModule.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
     }
 
     private static void AddUseCases(IServiceCollection services)
@@ -122,4 +135,31 @@ public static class TeamSpaceServices
         // The example editor's validation (E5.5).
         services.TryAddSingleton<ValidateEditedValueUseCase>();
     }
+
+    internal static IServiceCollection AddTeamFolder(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.TryAddSingleton(_ => new FileSystemTeamFolder(TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamFolderGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamFolderFilesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamTrafficSettingsGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamDivergenceSettingsGateway>(_ => new FileSystemTeamDivergenceSettings(TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamContractSourcesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamRepositoriesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamAiChoicesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamSetupsGateway>(_ => new FileSystemTeamSetups(TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamAuditRulesGateway>(_ => new FileSystemTeamAuditRules(TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton(_ => new FileSystemTeamMappings(TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamTrafficMappingsGateway>(provider => provider.GetRequiredService<FileSystemTeamMappings>());
+        services.TryAddSingleton<ITeamMappingsGateway>(provider => provider.GetRequiredService<FileSystemTeamMappings>());
+        services.TryAddSingleton<ITeamLinkFilesGateway>(_ => new FileSystemTeamLinks(TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamTransitionFilesGateway>(_ => new FileSystemTeamTransitions(TeamSpacesDirectoryOf(configuration)));
+        return services;
+    }
+
+    /// <summary>
+    /// The directory of the team spaces: <c>foundry.team-spaces.directory</c>, else <c>team-spaces</c>; an empty value is
+    /// a missing one, as SmallRye Config reads it.
+    /// </summary>
+    internal static string TeamSpacesDirectoryOf(IConfiguration configuration) =>
+        FoundrySettings.Text(configuration, TeamSpacesDirectory) is { Length: > 0 } directory ? directory : "team-spaces";
 }

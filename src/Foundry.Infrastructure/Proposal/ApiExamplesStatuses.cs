@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// delivery give (<c>operations.&lt;operation&gt;.&lt;example&gt;.response.status</c>), read from their text only. A file it
 /// cannot read, an example without a status, gives none; the first file that gives one to an example decides.
 /// </summary>
-public sealed class ApiExamplesStatuses : IExampleStatuses
+internal sealed class ApiExamplesStatuses : IExampleStatuses
 {
     public ExampleStatuses Of(ProposedFiles files)
     {

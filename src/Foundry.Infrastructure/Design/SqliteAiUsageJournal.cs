@@ -19,7 +19,7 @@ namespace Foundry.Infrastructure.Design;
 /// error. A team space reads only its own rows; the team spaces with a journal are those with a row, at most
 /// <see cref="FileAiUsageJournal.Spaces"/>.
 /// </summary>
-public sealed class SqliteAiUsageJournal : IAiUsageJournalGateway
+internal sealed class SqliteAiUsageJournal : IAiUsageJournalGateway
 {
     private const string LastSlice = "SELECT COALESCE(MAX(slice), 0) FROM ai_calls WHERE team_space = @team";
     private const string HeldBySlice = "SELECT COALESCE(SUM(length(CAST(line AS BLOB)) + 1), 0) FROM ai_calls WHERE team_space = @team AND slice = @slice";

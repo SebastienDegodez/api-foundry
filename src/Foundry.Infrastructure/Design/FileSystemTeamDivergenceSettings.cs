@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.Design;
 /// (<see cref="DivergenceSettingsBlock"/>), the file read without blocking; the defaults without one. A file linked outside
 /// its team space reads as absent (§11 Isolation).
 /// </summary>
-public sealed class FileSystemTeamDivergenceSettings : ITeamDivergenceSettingsGateway
+internal sealed class FileSystemTeamDivergenceSettings : ITeamDivergenceSettingsGateway
 {
     private const string ConfigurationFile = "config.yaml";
 

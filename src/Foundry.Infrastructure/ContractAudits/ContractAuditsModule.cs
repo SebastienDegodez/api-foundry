@@ -5,6 +5,9 @@ using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
+using Foundry.Domain.Contract;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractCorrection;
 using Foundry.Infrastructure.Design;
@@ -21,23 +24,49 @@ namespace Foundry.Infrastructure.ContractAudits;
 
 /// <summary>
 /// Composition of the contract audit and its correction (EP-014-S05): the audits kept on disk
-/// (<see cref="StoreServices"/>), the team folder's setups, contract sources and audit rules, the YAML outline reader
+/// (<see cref="StoresModule"/>), the team folder's setups, contract sources and audit rules, the YAML outline reader
 /// and editor, the shape reader of the compatibility (<c>foundry.compatibility.max-facts</c>, 250000 by default) and the
-/// words of the correction's pull request. It runs after <c>AddFoundryProposals</c>, which composes Microcks, the
+/// words of the correction's pull request. It runs after <c>AddProposalModule</c>, which composes Microcks, the
 /// forges, the team bindings, the checks of E1.10 and the pull request languages it reads; the host registers the two
 /// logs (<see cref="IContractAuditLog"/>, <see cref="IContractChangeLog"/>) before it.
 /// </summary>
-public static class ContractAuditServices
+public static class ContractAuditsModule
 {
-    public static IServiceCollection AddFoundryContractAudits(this IServiceCollection services, IConfiguration configuration)
+    /// <summary>The outlines of the contracts, for a host that composes by hand (the command line) and holds no adapter of its own.</summary>
+    public static IContractOutlines Outlines() => new YamlContractOutlines();
+
+    /// <summary>The contract file under <paramref name="workingDirectory"/>, named after its file name, for the command line (E1.1).</summary>
+    public static Task<ContractDocument> ReadContractAsync(string workingDirectory, string file, CancellationToken cancellationToken) =>
+        ContractFiles.ReadAsync(workingDirectory, file, cancellationToken);
+
+    /// <summary>Writes the report under <paramref name="workingDirectory"/> as UTF-8 without a byte order mark (E1.19).</summary>
+    public static Task WriteReportAsync(string workingDirectory, string file, string text, CancellationToken cancellationToken) =>
+        ContractFiles.WriteAsync(workingDirectory, file, text, cancellationToken);
+
+    /// <summary>The path as written, normalized: repeated separators are one, a trailing one is dropped.</summary>
+    public static string Displayed(string path) => ContractFiles.Displayed(path);
+
+    /// <summary>Where the SARIF report locates the contract file: relative to the working directory, or a <c>file:</c> URI outside it.</summary>
+    public static string LocationOf(string path, string workingDirectory) => ArtifactLocation.Of(path, workingDirectory);
+
+    /// <summary>What <c>foundry audit</c> prints, in the words of <paramref name="messages"/>, one line per entry.</summary>
+    public static IReadOnlyList<string> ConsoleLines(MessageBundle messages, ContractAudit audit) => new AuditConsoleReport(messages).Lines(audit);
+
+    /// <summary>The SARIF report the command line writes, its rules worded by the message files of the command line.</summary>
+    public static string SarifOfCommandLine(Language language, ContractAudit audit) =>
+        new SarifReport(new MessageRuleWording(MessageBundle.ForCommandLine(language))).Write(audit);
+
+    /// <summary>The SARIF report the HTTP API serves, its rules worded by the message files of the web page.</summary>
+    public static string SarifOfHttpApi(Language language, ContractAudit audit) => new SarifReport(MessageRuleWording.OfHttpApi(language)).Write(audit);
+
+    public static IServiceCollection AddContractAuditsModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.AddFoundryStores(configuration);
-        services.AddFoundryTeamFolder(configuration);
+        services.AddStoresModule(configuration);
+        services.AddTeamFolder(configuration);
         services.TryAddSingleton<IContractOutlines, YamlContractOutlines>();
         services.TryAddSingleton<IContractEditor, YamlContractEditor>();
-        services.TryAddSingleton<IContractShapes>(_ => new YamlContractShapes(
-            FoundrySettings.LargeNumber(configuration, "foundry.compatibility.max-facts", YamlContractShapes.FactLimit)));
+        services.TryAddSingleton<IContractShapes>(_ => YamlContractShapes.From(configuration));
         services.TryAddSingleton<IContractCorrectionWording, MessagesContractCorrectionWording>();
 
         services.TryAddSingleton<ITeamSpaceContracts, TeamSpaceContracts>();

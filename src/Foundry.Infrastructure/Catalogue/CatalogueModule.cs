@@ -6,11 +6,13 @@ using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Messages;
+using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
 using Microsoft.Extensions.Configuration;
@@ -21,15 +23,15 @@ namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
 /// Composition of the catalogue (FR-101, FR-102): the store of its internal view and the lock that lets one replica
-/// project at a time where <see cref="StateStorage"/> keeps them, the projection and the reading of the catalogue, with the staleness
+/// project at a time where <see cref="StateStorageModule"/> keeps them, the projection and the reading of the catalogue, with the staleness
 /// threshold of the instance (NFR-03): <c>foundry.catalogue.stale-after</c> (<c>FOUNDRY_CATALOGUE_STALE_AFTER</c>), an
 /// ISO-8601 duration (<c>P7D</c>, the default) or a number and a unit (<c>7d</c>, <c>12h</c>), read when the threshold is
 /// first resolved, which the composition root does at the start: one that cannot be read, zero or negative stops the start
 /// naming it. A threshold registered before is kept and the setting left unread. The pass audits the contract of each API
-/// whose contract changed (EP-001-S03) with the contract audits of Contract governance (<c>AddFoundryContractAudits</c>:
+/// whose contract changed (EP-001-S03) with the contract audits of Contract governance (<c>AddContractAuditsModule</c>:
 /// the outlines and the rulesets of the teams), the text of the contract read from Microcks.
 /// </summary>
-public static class CatalogueServices
+public static class CatalogueModule
 {
     public const string StaleAfter = "foundry.catalogue.stale-after";
 
@@ -37,18 +39,18 @@ public static class CatalogueServices
 
     private static readonly string[] MockSettings = ["foundry.microcks.console-url", "foundry.microcks.url"];
 
-    public static IServiceCollection AddFoundryCatalogue(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddCatalogueModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
         // The internal view, the operations of each API and the projection lock, in files or in SQLite (foundry.storage.mode).
-        services.AddFoundryStateStorage(configuration);
+        services.AddStateStorageModule(configuration);
         services.TryAddSingleton(_ => StalenessThresholdOf(configuration));
         // EP-001-S03: the dated summary of the audit of each contract that changed.
         services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();
         services.TryAddSingleton<IImportedContractAudits, ImportedContractAudits>();
         services.TryAddSingleton<ICatalogueAudits, ContractGovernanceAudits>();
         // EP-003-S02: the versions the pull requests of the bound repositories propose, compared with the version in force.
-        services.AddFoundryForges(configuration);
+        services.AddForgesModule(configuration);
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
         services.TryAddSingleton<IContractIdentities, ContractIdentities>();
         services.TryAddSingleton<IContractVersions, ContractGovernanceVersions>();
@@ -57,7 +59,7 @@ public static class CatalogueServices
         services.TryAddSingleton<IContractCompatibility, ContractGovernanceCompatibility>();
         services.TryAddSingleton<IProposedVersionSources, ProposedVersionSourcesReader>();
         // EP-001-S10: the contract / traffic divergences of each API, counted by Test design from the counts of every
-        // replica and the divergence decisions of each team space, as AddFoundryTrafficDesign keeps them.
+        // replica and the divergence decisions of each team space, as AddDesignModule keeps them.
         services.TryAddSingleton<IDesignApiDivergenceCounts, ApiDivergenceCountsOfDesign>();
         services.TryAddSingleton<ITrafficDivergencesGateway, TestDesignTrafficDivergences>();
         // EP-001-S15: the APIs without contract, through the contracts Proposal and decision proposed from traffic.
@@ -77,7 +79,7 @@ public static class CatalogueServices
         services.TryAddSingleton<IDesignImportedContractTexts, ImportedContractTextsOfDesign>();
         services.TryAddSingleton<IApiContractTextsGateway, PublishedContractTexts>();
         // EP-001-S11: the calls of each operation and of each field of its request, counted by Test design from the counts
-        // of every replica, as AddFoundryTrafficDesign keeps them.
+        // of every replica, as AddDesignModule keeps them.
         services.TryAddSingleton<IDesignOperationTraffic, OperationTrafficOfDesign>();
         services.TryAddSingleton<IOperationTrafficGateway, TestDesignOperationTraffic>();
         services.TryAddSingleton<ProjectApiOperationsUseCase>();
@@ -93,10 +95,69 @@ public static class CatalogueServices
         services.TryAddSingleton<IMergedExamples, MergedExampleList>();
         services.TryAddSingleton<IMergedExamplesGateway, ProposalMergedExamples>();
         services.TryAddSingleton<ProjectApiExamplesUseCase>();
+        // EP-001-S12: the examples of every team space read in Microcks, which the pass of the projection runs (TryAdd: the proposals compose it too).
+        ProposalModule.AddMicrocksReading(services, configuration);
         // EP-001-S05: the search of the catalogue, on the index of the internal view kept in memory.
         services.TryAddSingleton<SearchCatalogueUseCase>();
         return services;
     }
+
+    /// <summary>
+    /// The pass of the projection the host runs: the catalogue, the operations of each API and the delivered examples it listed
+    /// (FR-103), the traffic counts of every replica summed (FR-102, FR-103), then the examples read in Microcks (FR-104,
+    /// EP-001-S12), all under the projection lock: one replica at a time, a pass that finds it held is skipped. A failure of the
+    /// catalogue (Microcks out of reach) does not keep the counts from being summed, nor the examples read; the operations are
+    /// kept only after a catalogue pass that succeeded.
+    /// </summary>
+    public static Func<PassId, CancellationToken, Task> ProjectionPassOf(IServiceProvider provider)
+    {
+        var projection = provider.GetRequiredService<CatalogueProjectionLock>();
+        var project = provider.GetRequiredService<ProjectCatalogueUseCase>();
+        var delivered = provider.GetRequiredService<ProjectApiExamplesUseCase>();
+        var operations = provider.GetRequiredService<ProjectApiOperationsUseCase>();
+        var sum = provider.GetRequiredService<SumTrafficCountsUseCase>();
+        var examples = provider.GetRequiredService<ReadMicrocksExamplesUseCase>();
+        var steps = StepsOf(
+            async (pass, stopping) =>
+            {
+                await project.HandleAsync(new ProjectCatalogueCommand(pass), stopping);
+                await delivered.HandleAsync(new ProjectApiExamplesCommand(pass), stopping);
+                await operations.HandleAsync(new ProjectApiOperationsCommand(pass), stopping);
+            },
+            async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping),
+            async (pass, stopping) => await examples.HandleAsync(new ReadMicrocksExamplesCommand(pass), stopping));
+        return (pass, stopping) => projection.AloneAsync(token => steps(pass, token), stopping);
+    }
+
+    /// <summary>
+    /// These steps, run one after the other, each whatever the ones before it did; their failures, if any, are thrown at the
+    /// end, together, in their order, as an <see cref="AggregateException"/>, so that none hides another. A stop of the host
+    /// ends the pass at once.
+    /// </summary>
+    internal static Func<PassId, CancellationToken, Task> StepsOf(params Func<PassId, CancellationToken, Task>[] steps) => async (pass, stopping) =>
+    {
+        var failures = new List<Exception>();
+        foreach (var step in steps)
+        {
+            try
+            {
+                await step(pass, stopping);
+            }
+            catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException))
+            {
+                failures.Add(failed);
+            }
+        }
+
+        if (failures.Count > 0)
+        {
+            throw new AggregateException(failures);
+        }
+    };
 
     /// <summary>
     /// The Microcks whose mocks the browser reaches: <c>foundry.microcks.console-url</c>, else <c>foundry.microcks.url</c>;

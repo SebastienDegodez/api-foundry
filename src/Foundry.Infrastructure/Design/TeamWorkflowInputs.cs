@@ -9,7 +9,7 @@ namespace Foundry.Infrastructure.Design;
 /// Adapter of <see cref="IWorkflowTeamInputsGateway"/>: asks the published queries of Team context and of Traffic observation.
 /// The composition of the contexts lives here, never in a use case.
 /// </summary>
-public sealed class TeamWorkflowInputs(
+internal sealed class TeamWorkflowInputs(
     ITeamSpaceMappings mappings,
     ITeamSpaceLinks links,
     ITeamSpaceTransitions transitions,

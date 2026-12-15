@@ -2,6 +2,8 @@ using Foundry.Application.ContractAudits.Published;
 using System.Text;
 using Foundry.Application.ContractAudits;
 using Foundry.Domain.Contract;
+using Foundry.Infrastructure.Settings;
+using Microsoft.Extensions.Configuration;
 using YamlDotNet.Core;
 using Foundry.Infrastructure.ContractAudits;
 
@@ -13,7 +15,7 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 /// file or a URL: a local reference (<c>#/components/…</c>) is followed here, a reference to another file or one already being followed (a recursive schema) is left as it is, a local reference that names nothing is a fact of its own. A contract whose
 /// shape would hold more facts than four per character of its text, or than a limit whatever its length (a schema referenced again and again, a reference chain deeper than its budget), is refused as too large: its shape is never expanded without bound.
 /// </summary>
-public sealed class YamlContractShapes(long factLimit) : IContractShapes
+internal sealed class YamlContractShapes(long factLimit) : IContractShapes
 {
     /// <summary>The most facts a shape holds whatever the length of its text, so a contract padded with text cannot buy itself a shape larger than the heap.</summary>
     public const long FactLimit = 250_000;
@@ -28,6 +30,10 @@ public sealed class YamlContractShapes(long factLimit) : IContractShapes
         : this(FactLimit)
     {
     }
+
+    /// <summary>The reader of the host: its fact limit is <c>foundry.compatibility.max-facts</c>, <see cref="FactLimit"/> by default.</summary>
+    internal static YamlContractShapes From(IConfiguration configuration) =>
+        new(FoundrySettings.LargeNumber(configuration, "foundry.compatibility.max-facts", FactLimit));
 
     public ContractShape Shape(string content)
     {

@@ -9,7 +9,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// Team context's published <see cref="ITeamSpaceSettings"/>, English when it names none (E1.21, §11 Langues). It translates Team context's
 /// <c>PullRequestLanguage</c> into the shared kernel's <see cref="Language"/>, so Proposal never sees a type of Team context.
 /// </summary>
-public sealed class TeamFolderPullRequestLanguages(ITeamSpaceSettings settings) : IPullRequestLanguagesGateway
+internal sealed class TeamFolderPullRequestLanguages(ITeamSpaceSettings settings) : IPullRequestLanguagesGateway
 {
     public async ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         Language.PreferredAmong([await settings.PullRequestLanguageOfAsync(teamSpaceId, cancellationToken).ConfigureAwait(false)]);

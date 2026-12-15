@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Checks;
 /// v1alpha1 JSON schema of Microcks, their operation keys against the contract and their bodies against its schemas, the Arazzo files against the Arazzo JSON
 /// schema; the domain adds its checks on the files' text. Nothing is kept between two calls.
 /// </summary>
-public sealed class ParsedDeliveryChecks : IAsyncDeliveryChecks
+internal sealed class ParsedDeliveryChecks : IAsyncDeliveryChecks
 {
     public CheckReport Check(DeliveryCandidate candidate)
     {

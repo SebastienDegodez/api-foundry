@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// the read is delegated to it, and what it answers is carried as a <see cref="TeamAuditChoices"/>, decided by none. Its refusal
 /// of a rule file that cannot be read is translated into Contract governance's own <see cref="AuditRulesUnreadableException"/>.
 /// </summary>
-public sealed class TeamAuditRuleChoices(ITeamSpaceAuditRules rules) : IAuditRuleChoices
+internal sealed class TeamAuditRuleChoices(ITeamSpaceAuditRules rules) : IAuditRuleChoices
 {
     public async ValueTask<TeamAuditChoices> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {

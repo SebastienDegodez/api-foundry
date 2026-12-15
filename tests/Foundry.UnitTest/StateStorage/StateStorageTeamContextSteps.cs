@@ -1,6 +1,6 @@
 // Bindings of state-storage.feature for the team context and the AI (#617, AC-01, AC-04): one start builds the memory
 // journal, the AI usage journal and the AI outputs from its settings, as the composition root does
-// (TeamSpaceServices.AddFoundryTeamSpace, AiServices.AddFoundryAi), over the decisions directory, the team spaces directory
+// (TeamSpaceModule.AddTeamSpaceModule, AiModule.AddAiModule), over the decisions directory, the team spaces directory
 // and the SQLite database of the scenario. The memory is read through RetrieveTeamMemory, with the values it discarded for
 // good, and a value is discarded through DiscardLearnedValue; the AI usage is read through ListAiUsage; the AI outputs
 // through their gateway, as the generation reads them. A start in sqlite mode is given a decisions directory of its own
@@ -129,7 +129,7 @@ public sealed partial class StateStorageSteps
     }
 
     /// <summary>
-    /// One start of Foundry: the team context and the AI of these settings, as TeamSpaceServices and AiServices register them;
+    /// One start of Foundry: the team context and the AI of these settings, as TeamSpaceModule and AiModule register them;
     /// in sqlite mode, on a decisions directory of its own.
     /// </summary>
     private TeamContextAndAi StartTeamContext(Dictionary<string, string?> of)
@@ -141,7 +141,7 @@ public sealed partial class StateStorageSteps
         }
 
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(started).Build();
-        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddFoundryTeamSpace(configuration).AddFoundryAi(configuration).BuildServiceProvider();
+        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddTeamSpaceModule(configuration).AddAiModule(configuration).BuildServiceProvider();
         return new TeamContextAndAi(provider.GetRequiredService<IMemoryJournalGateway>(), provider.GetRequiredService<ITeamFolderGateway>(),
             provider.GetRequiredService<IAiUsageJournalGateway>(), provider.GetRequiredService<IAiOutputsGateway>());
     }
