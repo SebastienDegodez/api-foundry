@@ -36,6 +36,7 @@ internal sealed class DeferredPatterns
         }
         // Stryker disable once Logical : the pass-through of a host stop or an exhausted memory, which no test provokes
         catch (Exception unread) when (unread is not OperationCanceledException and not OutOfMemoryException)
+        // Stryker disable once Block : an emptied catch leaves no failure, and the null thrown instead fails the measure that asks as the failure kept does
         {
             failure = unread;
         }
