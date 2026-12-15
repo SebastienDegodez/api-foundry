@@ -314,6 +314,6 @@ public sealed partial class PipelineDispatchersSteps : IDisposable
         public void Fixes(OperationKey operation, string file) => fixedDispatchers.Add(new FixedDispatcher(operation, file));
 
         public ValueTask<ApiMetadataFolder> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(new ApiMetadataFolder(fixedDispatchers, [.. fixedDispatchers.Select(found => found.File)]));
+            ValueTask.FromResult(new ApiMetadataFolder(fixedDispatchers));
     }
 }

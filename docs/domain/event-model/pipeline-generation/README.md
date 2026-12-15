@@ -26,6 +26,7 @@ timeline
     UndeclaredErrors : per operation, the expected error responses it does not declare
     Dispatchers : per operation, the dispatcher written with its rule in plain words, the examples no request reaches, the error responses not generated, the dispatchers kept
     ExamplesMerge : the merged text, and per operation its declared statuses, existing, new and skipped examples
+    MetadataMerge : the merged text of the API's APIMetadata file, none when no dispatcher is new
 ```
 
 ## Run a pipeline generation
@@ -81,10 +82,28 @@ Rules:
 - `DispatchEvaluator` replays each example's request on the rule (with the credential, unless the example answers its absence): an example that its own request does not reach is a generation error, reported, and no dispatcher is written for its operation (AC-05). The generation designs no such example: an error response no request of the contract tells apart from the nominal one (a 404 on a body-only operation, a 403 beside a 401, a 409, a 429, a 500) gets no example, and is reported « réponse <status> non générée, inatteignable dans un mock : <reason> (déduit, à relire) » ([Declared errors](../declared-errors/README.md)). On every contract of `tests/Resources`, no generated example is left unreached.
 - Nothing is written for an operation whose rule only routes on path and query parameters and falls back on the nominal example: Microcks infers its dispatcher (URI_PARTS, URI_PARAMS, URI_ELEMENTS, AC-01).
 - `DeclarativeEmitter` writes a single criterion (every choice tests the same path, query or body value against one text) as `FALLBACK` over `URI_PARTS` or `URI_PARAMS`, or `JSON_BODY` with `equals` unless a case is a number Jackson's `asText()` writes otherwise (`0.00` is read back as `0.0`); `JsEmitter` writes any other rule as `JS`, the body of a function ending with the fallback, every value and name written as a JSON string, the value read compared as text, and a body value also as a number when the known text is a JSON number (`String(0.00)` is `"0"`) (AC-03, AC-04). Foundry never runs the script (AC-09): it evaluates the tree.
-- `DispatchDescriber` gives the rule in plain words, printed under « Dispatchers déduits, à relire » (« Dispatchers deduced, to review »), one line per choice (AC-06).
-- A dispatcher an APIMetadata file of the API's folder (the folder the examples are written to, same `metadata.name` and `version`) already fixes for an operation is never replaced: it is reported « dispatcher déjà fixé dans <file>, gardé » and the operation is left out. The APIMetadata file of the API, when the folder already holds it, is not rewritten (AC-07); its merge comes with `--merge-into` (#624).
+- `DispatchDescriber` gives the rule in plain words, printed under « Dispatchers déduits, à relire » (« Dispatchers deduced, to review »), one line per choice, and in the report of `--report-json`, per operation: `dispatcher` (its `kind`, its `rule`, `review: deduced-to-review`), `keptDispatcher` (the file that fixes it), `unreachableExamples` and `notGenerated` (status, reason, `review: deduced-to-review`), optional properties of schema v1 (AC-06).
+- A dispatcher an APIMetadata file of the API's folder (the folder of `--merge-into`, else the folder the examples are written to; same `metadata.name` and `version`) already fixes for an operation is never replaced: it is reported « dispatcher déjà fixé dans <file>, gardé » and the operation is left out of the APIMetadata file of the run (AC-07).
 
-Observed: the file `examples/<api>.metadata.yaml`; under « Dispatchers déduits, à relire », per operation written its dispatcher and its rule, each example its own request does not reach, each error response not generated with its reason, each dispatcher kept, the file not rewritten.
+Observed: the file `examples/<api>.metadata.yaml`; under « Dispatchers déduits, à relire », per operation written its dispatcher and its rule, each example its own request does not reach, each error response not generated with its reason, each dispatcher kept.
+
+## Merge the dispatchers into the API's APIMetadata file
+
+Trigger: the same `foundry generate`, once the run above has answered its export with an APIMetadata file (#626 AC-07). The CLI sends this query, then writes the merged text itself; with `--out zip` the archive holds the file of the run as it is.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `PlanMetadataMerge` | `Proposal: ProposedFile` (the APIMetadata file of the export), `Into: text` (the full path of the API's APIMetadata file: `<api>.metadata.yaml` beside the `<api>.examples.yaml` of `--merge-into`, else `examples/<api>.metadata.yaml` of the output directory) |
+| Outcome | Read Model | `MetadataMerge` | `Merged: text` (the file to write; none when no dispatcher is new to it) |
+
+Rules:
+
+- A dispatcher is keyed by its operation alone (`DispatchersMerge`), where an example is keyed by its operation and its name: a proposed operation the API's file already fixes is not added, whatever its rule. The generation already left out each dispatcher another APIMetadata file of the API fixes.
+- The merge works on the text (`IApiMetadataText`, the adapter `YamlApiMetadataText`, which shares the line copying of the examples, `OperationsTextMerge`): each added dispatcher is copied as the generation wrote it, in a new operation at the end of `operations`, or at the end of an operation the file names without a dispatcher, an entry the file already names never added again; no line of the file changes. With no file yet, the file is the APIMetadata file of the run, without a header line. A file the text merge cannot handle is refused, as for the examples: nothing is written, exit code `1`.
+- Without `--merge-into`, the API's APIMetadata file of the output directory is merged into the same way, never overwritten.
+- With `--merge-into`, the exit code is `3` only when neither the examples file nor the APIMetadata file gets anything new; the report names each file, « Écrit : <file> » or « Rien de nouveau : <file> reste tel quel. »; the APIMetadata file is named when the run proposes dispatchers for it or when it exists. The report for a machine gives it as `metadataInto`, and `written` lists each file written.
+
+Observed: the API's APIMetadata file, with only the new dispatchers added, or created, or untouched; exit code `0` or `3`; one line per file; `metadataInto` in the JSON report.
 
 ## Merge into the API's examples file and report for a machine
 
@@ -100,7 +119,7 @@ Rules:
 - An example is identified by its operation and its name (`NamedExample`); its content never enters the comparison. The examples the API already holds are those every APIExamples file of the folder of `--merge-into` names (`.yaml` and `.yml`), when its metadata names the contract's API and version (`HeldExamples`): Microcks reads every APIExamples file of an API, so a name another file holds (a person's `examples.yaml`) would make two examples compete for the same mock.
 - A proposed example no file of the API names is added; any other one is left out, with the first file that names it (`ExamplesMerge`, reason `already-named` in the report). Nothing held is ever replaced: an example a person wrote, or corrected after a merge, keeps every character.
 - The merge works on the text (`IApiExamplesText`, the adapter `YamlApiExamplesText`): each added example is copied from the proposal as Foundry wrote it, at the indentation of the file, at the end of its operation or in a new operation at the end of `operations`; no line of the file changes, comments and first line included, so a review shows only the lines added. With no file yet, the file is the proposal with only the added examples, under the APIExamples metadata of the contract, after the header line the toolkit writes, `# Proposed by API Foundry (level 1), review needed.`; a file that exists never gets that line. A file the text merge cannot handle (not one YAML document whose root is a mapping, `operations` or the examples of an operation to add to in flow style) is refused: nothing is written, exit code `1`.
-- The exit code: `0` when examples were added; `3` when none is new, the file left as it is (not rewritten), so a pipeline opens no pull request; `2` when a check failed, nothing merged; `64` for `--merge-into` with `--out zip`.
+- The exit code: `0` when examples were added; `3` when none is new, the file left as it is (not rewritten), so a pipeline opens no pull request, unless new dispatchers go to the APIMetadata file beside it (#626, below); `2` when a check failed, nothing merged; `64` for `--merge-into` with `--out zip`.
 - `--report-json <file>` writes, for the run's API, the version and commit of Foundry (the commit after the `+` of its version, `unknown` otherwise), the techniques that ran (those of `--technique`, else the standard ones), `--merge-into` and the files written, per operation of the contract its declared statuses, existing, new and skipped examples, the values to complete or review with their reason, the expected errors not declared and the verdict of each check with its findings (`bodies-conform` included). A run whose check failed still writes it, with no operation and no file written. Without `--merge-into`, every proposed example is new. Its JSON schema is published in `schemas/` and printed by `foundry generate --report-schema` (which needs no contract); `schemaVersion` is `1`, and a later report only adds properties. The text report does not change.
 - Each merge of the three APIs of the POC gives, byte for byte, the file `merge-examples.py` gives on the same proposal, the header line of a new file included (`tests/Resources/reference/examples-merge`).
 
@@ -110,6 +129,7 @@ Observed: the API's examples file, with only the new examples added, or untouche
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
-| Deduce the dispatchers of the mock | #626 AC-01 to AC-05, AC-06 (the text report), AC-07 (detection), AC-08 (`MicrocksDispatchersTests`), AC-09 (E1.2, E1.6, PRD §5) |
+| Deduce the dispatchers of the mock | #626 AC-01 to AC-05, AC-06 (the text report and the report for a machine), AC-07 (detection), AC-08 (`MicrocksDispatchersTests`), AC-09 (E1.2, E1.6, PRD §5) |
+| Merge the dispatchers into the API's APIMetadata file | #626 AC-07 (E1.6) |
 | Run a pipeline generation | #31 AC-01 (E1.6), AC-02 (E1.6, E1.10), AC-03 (E1.6); #615 AC-01, AC-02 (the values to complete named, the bodies off their schema flagged, the files still written), AC-04 (E1.6, E1.10); the expected errors not declared, #616 AC-06 (E1.2, E1.9) |
 | Merge into the API's examples file and report for a machine | #624 AC-01 to AC-06 (E1.6) |

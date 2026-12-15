@@ -57,9 +57,7 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
         var merge = run.ExamplesFile() is { } examples && (mergeInto ?? reportJson) is not null
             ? await pipeline.PlanMergeAsync(run, examples, mergeInto, cancellation)
             : null;
-        var metadata = format == OutputFormat.Files && run.MetadataFile() is { } proposed
-            ? await MetadataDelivery.PlanAsync(pipeline, proposed, Path.Combine(apiFolder, MetadataDelivery.Name(mergeInto, proposed)), cancellation)
-            : null;
+        var metadata = format == OutputFormat.Files ? await MetadataDelivery.PlanAsync(pipeline, run, apiFolder, mergeInto, cancellation) : null;
         var (exitCode, written) = Deliver(run, report, format, mergeInto, merge, metadata);
         if (reportJson is not null)
         {
@@ -85,7 +83,7 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
             var files = new DeliveryFiles(OutputDirectory()).Write(format, metadata?.Merged(export) ?? export);
             return (report.Written(files), files);
         }
-        IReadOnlyList<(string File, string? Text)> targets = [(mergeInto, merge?.Merged), .. metadata is null ? [] : new[] { (metadata.Into, metadata.Merge.Merged) }];
+        IReadOnlyList<(string File, string? Text)> targets = [(mergeInto, merge?.Merged), .. metadata?.Concerned() == true ? new[] { (metadata.Into, metadata.Text) } : []];
         var written = targets.Where(target => target.Text is not null).Select(target => DeliveryFiles.Save(target.File, target.Text!)).ToList();
         return (report.Merged(written, [.. targets.Where(target => target.Text is null).Select(target => target.File)]), written);
     }

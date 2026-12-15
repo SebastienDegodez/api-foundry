@@ -77,7 +77,8 @@ public sealed class ExamplesMergeCommandTests : IDisposable
             await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken));
     }
 
-    // S5 (AC-05): the report for a machine, valid against the schema the command line publishes; the text report unchanged
+    // S5 (AC-05): the report for a machine, valid against the schema the command line publishes; the text report unchanged,
+    // compared with the same merge into a twin of the API's folder without the report
     [Fact]
     public async Task The_json_report_follows_its_published_schema_and_leaves_the_text_report_unchanged()
     {
@@ -86,16 +87,17 @@ public sealed class ExamplesMergeCommandTests : IDisposable
         var report = Path.Combine(workspace, "out", "report.json");
         string[] arguments = ["generate", "--contract", Path.Combine(api, "openapi.yaml"), "--team-space", TeamSpace, "--output-directory", Path.Combine(workspace, "plain")];
 
-        var plain = await CliRun.Of(arguments);
+        var twin = Path.Combine(Repository("customer-accounts-person-file", "customer-accounts", "twin"), "customer-accounts.examples.yaml");
+        var plain = await CliRun.Of([.. arguments, "--merge-into", twin, "--technique", "nominal", "--technique", "declared-error"]);
         var run = await Run([.. arguments, "--merge-into", target, "--report-json", report, "--technique", "nominal", "--technique", "declared-error"], "1.2.3+0123abc");
         var schema = await Run(["generate", "--report-schema"], "1.2.3+0123abc");
 
         Assert.True(run.ExitCode == 0, run.Described);
-        Assert.Equal(Text(plain.Output), Text(run.Output));
+        Assert.Equal(Text(plain.Output.Replace(Path.Combine(workspace, "twin"), Path.Combine(workspace, "apis"), StringComparison.Ordinal)), Text(run.Output));
         Assert.True(schema.ExitCode == 0, schema.Described);
         Assert.Equal(await File.ReadAllTextAsync(Path.Combine(CliRun.Workspace, "examples-merge", "generate-report.v1.json"), TestContext.Current.CancellationToken), schema.Output);
         var json = JsonNode.Parse(await File.ReadAllTextAsync(report, TestContext.Current.CancellationToken))!;
-        var verdict = JsonSchema.FromText(schema.Output).Evaluate(JsonDocument.Parse(json.ToJsonString()).RootElement, new EvaluationOptions { OutputFormat = Json.Schema.OutputFormat.List });
+        var verdict = JsonSchema.FromText(schema.Output, new BuildOptions { SchemaRegistry = new SchemaRegistry() }).Evaluate(JsonDocument.Parse(json.ToJsonString()).RootElement, new EvaluationOptions { OutputFormat = Json.Schema.OutputFormat.List });
         Assert.True(verdict.IsValid, json.ToJsonString());
         Assert.Equal(1, (int)json["schemaVersion"]!);
         Assert.Equal("0123abc", (string)json["foundry"]!["commit"]!);
@@ -144,7 +146,9 @@ public sealed class ExamplesMergeCommandTests : IDisposable
         Assert.Equal([Path.Combine(workspace, "build", "examples", "customer-accounts-1.0.examples.yaml")], json["written"]!.AsArray().Select(file => (string)file!));
         var operation = Assert.Single(json["operations"]!.AsArray())!;
         Assert.Empty(operation["existingExamples"]!.AsArray());
-        Assert.Equal(["nominal", "declared-error-400"], operation["newExamples"]!.AsArray().Select(name => (string)name!));
+        Assert.Equal(["nominal"], operation["newExamples"]!.AsArray().Select(name => (string)name!));
+        var notGenerated = Assert.Single(operation["notGenerated"]!.AsArray())!;
+        Assert.Equal(("400", "NoViolatedConstraint"), ((string)notGenerated["status"]!, (string)notGenerated["reason"]!));
         Assert.Equal(["nominal", "declared-error"], json["foundry"]!["techniques"]!.AsArray().Select(technique => (string)technique!));
         Assert.Contains(json["undeclaredErrors"]!.AsArray(), error => (string)error!["operation"]! == "GET /customers/by-siren/{siren}" && (string)error["status"]! == "404");
     }
@@ -196,9 +200,9 @@ public sealed class ExamplesMergeCommandTests : IDisposable
     private static string[] Text(string output) => [.. output.Split('\n').Where(line => !line.StartsWith("Written: ", StringComparison.Ordinal))];
 
     /// <summary>A copy of the API's folder of a case of the POC, with its contract: the folder of the API.</summary>
-    private string Repository(string state, string name)
+    private string Repository(string state, string name, string root = "apis")
     {
-        var api = Path.Combine(workspace, "apis", name);
+        var api = Path.Combine(workspace, root, name);
         Directory.CreateDirectory(api);
         var files = Path.Combine(Data, "toolkit-parity", state, name);
         foreach (var file in Directory.Exists(files) ? Directory.GetFiles(files) : [])

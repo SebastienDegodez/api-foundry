@@ -175,7 +175,7 @@ public sealed class GenerateDispatchersTests : IDisposable
 
         Assert.True(run.ExitCode == 0, run.Described);
         var json = JsonNode.Parse(File.ReadAllText(report))!;
-        var verdict = JsonSchema.FromText(schema.Output).Evaluate(JsonDocument.Parse(json.ToJsonString()).RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
+        var verdict = JsonSchema.FromText(schema.Output, new BuildOptions { SchemaRegistry = new SchemaRegistry() }).Evaluate(JsonDocument.Parse(json.ToJsonString()).RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
         Assert.True(verdict.IsValid, json.ToJsonString());
         Assert.Equal(metadata, (string)json["metadataInto"]!);
         Assert.Equal([examples, metadata], json["written"]!.AsArray().Select(file => (string)file!));

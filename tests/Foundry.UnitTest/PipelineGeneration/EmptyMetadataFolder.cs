@@ -8,5 +8,5 @@ namespace Foundry.UnitTest.PipelineGeneration;
 internal sealed class EmptyMetadataFolder : IApiMetadataFolderGateway
 {
     public ValueTask<ApiMetadataFolder> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(new ApiMetadataFolder([], []));
+        ValueTask.FromResult(new ApiMetadataFolder([]));
 }

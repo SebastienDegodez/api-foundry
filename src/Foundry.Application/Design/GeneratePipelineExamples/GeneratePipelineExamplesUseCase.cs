@@ -12,7 +12,8 @@ namespace Foundry.Application.Design;
 /// <c>Propose*</c> use cases, the decisions stay in <see cref="ExampleGenerations"/>.
 /// <para>
 /// It also writes the API's APIMetadata file beside the examples (#626), with the dispatchers <see cref="DispatchPlan"/>
-/// deduces from the examples and the APIMetadata files the API's folder already holds, and answers what it did with them.
+/// deduces from the examples that no APIMetadata file of the API's folder fixes yet, and answers what it did with them; the
+/// entry point merges that file into the API's own (<c>PlanMetadataMerge</c>), which it never overwrites.
 /// </para>
 /// </summary>
 public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads reads, IApiMetadataWriterGateway metadataWriter, IApiMetadataFolderGateway metadataFolder)
@@ -29,17 +30,16 @@ public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads read
         var files = await ExampleGenerations.FilesAsync(
             (examples, token) => reads.Writer().WriteAsync(contract.Api, examples, token), slug, design.Examples, cancellationToken);
         var plan = DispatchPlan.Of(contract, design.Examples.WithoutAi(), await metadataFolder.ReadAsync(contract.Api, cancellationToken));
-        var metadata = new MetadataFileName(slug);
-        if (plan.Writes(metadata))
+        if (plan.Written() is { Count: > 0 } written)
         {
-            var dispatchers = plan.Written().Select(dispatch => new OperationDispatcher(dispatch.Operation(), dispatch.Dispatcher())).ToList();
-            files = [.. files, new SubmittedFile(metadata.Path(), await metadataWriter.WriteAsync(contract.Api, dispatchers, cancellationToken))];
+            var dispatchers = written.Select(dispatch => new OperationDispatcher(dispatch.Operation(), dispatch.Dispatcher())).ToList();
+            files = [.. files, new SubmittedFile(new MetadataFileName(slug).Path(), await metadataWriter.WriteAsync(contract.Api, dispatchers, cancellationToken))];
         }
 
         return new PipelineExamples(
             ExampleGenerations.Submission(query, contract, slug, design, dictionaries, files), contract)
         {
-            Dispatchers = DispatchersViewModel.Of(plan, metadata, design.Unreachable()),
+            Dispatchers = DispatchersViewModel.Of(plan, design.Unreachable()),
         };
     }
 }

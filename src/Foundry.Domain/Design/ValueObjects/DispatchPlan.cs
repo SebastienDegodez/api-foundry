@@ -27,12 +27,6 @@ public sealed class DispatchPlan(IReadOnlyList<DeducedDispatch> deduced, ApiMeta
     public IReadOnlyList<FixedDispatcher> Kept() =>
         [.. deduced.Where(dispatch => dispatch.Needed()).Select(FixedFor).OfType<FixedDispatcher>()];
 
-    /// <summary>Whether the file is written: there are rules to write, and the folder does not hold it already.</summary>
-    public bool Writes(MetadataFileName file) => Written().Count > 0 && !folder.Holds(file.Name());
-
-    /// <summary>Whether the folder holds the file already, which then stays as it is while there are rules to write.</summary>
-    public bool Keeps(MetadataFileName file) => Written().Count > 0 && folder.Holds(file.Name());
-
     private FixedDispatcher? FixedFor(DeducedDispatch dispatch) =>
         folder.FixedDispatchers().FirstOrDefault(found => found.Operation == dispatch.Operation());
 }

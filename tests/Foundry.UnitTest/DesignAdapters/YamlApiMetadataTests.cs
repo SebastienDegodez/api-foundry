@@ -61,9 +61,6 @@ public sealed class YamlApiMetadataTests : IDisposable
         var read = await new YamlApiMetadataFolder(folder).ReadAsync(Quotes, TestContext.Current.CancellationToken);
 
         Assert.Equal([new FixedDispatcher(new OperationKey("GET /a"), "overrides.metadata.yaml")], read.FixedDispatchers());
-        Assert.True(read.Holds("notes.txt"));
-        Assert.True(read.Holds("broken.yaml"));
-        Assert.False(read.Holds("contract-quotes-1.0.metadata.yaml"));
     }
 
     [Fact]
@@ -72,7 +69,6 @@ public sealed class YamlApiMetadataTests : IDisposable
         var read = await new YamlApiMetadataFolder(Path.Combine(folder, "missing")).ReadAsync(Quotes, TestContext.Current.CancellationToken);
 
         Assert.Empty(read.FixedDispatchers());
-        Assert.False(read.Holds("contract-quotes-1.0.metadata.yaml"));
     }
 
     public void Dispose() => Directory.Delete(folder, recursive: true);

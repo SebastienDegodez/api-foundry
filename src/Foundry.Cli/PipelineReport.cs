@@ -96,10 +96,6 @@ internal sealed class PipelineReport(MessageBundle messages, TextWriter output, 
         dispatchers.NotGenerated.ToList().ForEach(error => Out("  " + messages.Text(
             "dispatcher.not-generated", error.Operation, error.Status, messages.Required("unreachable." + error.Reason))));
         dispatchers.Fixed.ToList().ForEach(kept => Out("  " + messages.Text("dispatcher.kept", kept.Operation, kept.File)));
-        if (dispatchers.KeptFile is { } file)
-        {
-            Out("  " + messages.Text("dispatcher.file-kept", file));
-        }
     }
 
     private void Print(WrittenDispatcherViewModel dispatcher)

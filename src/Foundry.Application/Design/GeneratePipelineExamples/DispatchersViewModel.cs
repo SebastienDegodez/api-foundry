@@ -5,8 +5,7 @@ namespace Foundry.Application.Design;
 /// <summary>
 /// What the generation did with the dispatchers of the API (#626): each one it wrote, with its rule in plain words, deduced
 /// and to review (AC-06); each example no request reaches (AC-05); each declared error response it gave no example because
-/// no request of the contract reaches it, with the reason; each dispatcher already fixed, kept (AC-07); and the APIMetadata
-/// file it did not rewrite because it exists, if any.
+/// no request of the contract reaches it, with the reason; and each dispatcher already fixed, kept (AC-07).
 /// </summary>
 public sealed record DispatchersViewModel(
     IReadOnlyList<WrittenDispatcherViewModel> Written,
@@ -16,28 +15,24 @@ public sealed record DispatchersViewModel(
 {
     public static DispatchersViewModel None => new([], [], [], []);
 
-    /// <summary>
-    /// What the plan writes, finds unreached and keeps, the error responses the design left without example, and the file the
-    /// plan keeps as it is.
-    /// </summary>
-    public static DispatchersViewModel Of(DispatchPlan plan, MetadataFileName file, IEnumerable<UnreachableError> notGenerated) =>
+    /// <summary>What the plan writes, finds unreached and keeps, and the error responses the design left without example.</summary>
+    public static DispatchersViewModel Of(DispatchPlan plan, IEnumerable<UnreachableError> notGenerated) =>
         new(
             [.. plan.Written().Select(dispatch => new WrittenDispatcherViewModel(dispatch.Operation().Value, dispatch.Dispatcher().Kind, dispatch.Description()))],
             [.. plan.Unreachable().Select(found => new UnreachableExampleViewModel(found.Operation.Value, found.Example.Example.Value, found.Example.Reached.Value))],
             [.. notGenerated.Select(error => new NotGeneratedErrorViewModel(error.Operation.Value, error.Response.Status, error.Response.Reason.Text()))],
-            [.. plan.Kept().Select(kept => new FixedDispatcherViewModel(kept.Operation.Value, kept.File))])
-        {
-            KeptFile = plan.Keeps(file) ? file.Path() : null,
-        };
+            [.. plan.Kept().Select(kept => new FixedDispatcherViewModel(kept.Operation.Value, kept.File))]);
 
     /// <summary>Whether there is nothing to report: no dispatcher written, no example unreached or not generated, none kept.</summary>
     public bool IsEmpty() => Written.Count == 0 && Unreachable.Count == 0 && NotGenerated.Count == 0 && Fixed.Count == 0;
 
     /// <summary>What the generation did with the dispatcher of one operation, as the report for a machine gives it per operation.</summary>
-    public OperationDispatchersViewModel For(string operation) => new(null, null, [.. Unreachable.Where(_ => operation.Length < 0)], []);
-
-    /// <summary>The APIMetadata file the folder already holds, left as it is; none when the file was written or not needed.</summary>
-    public string? KeptFile { get; init; }
+    public OperationDispatchersViewModel For(string operation) =>
+        new(
+            Written.FirstOrDefault(written => written.Operation == operation),
+            Fixed.FirstOrDefault(kept => kept.Operation == operation),
+            [.. Unreachable.Where(example => example.Operation == operation)],
+            [.. NotGenerated.Where(error => error.Operation == operation)]);
 }
 
 /// <summary>

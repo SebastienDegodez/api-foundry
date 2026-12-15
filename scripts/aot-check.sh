@@ -94,4 +94,15 @@ set -e
 [ ! -e "$team/refused" ] || { echo "Files written despite a failed check"; exit 1; }
 (cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0/openapi.yaml" --out zip --output-directory archive >/dev/null)
 [ -s "$team/archive/order-api-1.0-examples.zip" ] || { echo "No archive written by --out zip"; exit 1; }
-echo "Native foundry generate: coverage report, examples file and failed check as the tests"
+# --merge-into (#624, #626): the new examples and dispatchers are added to the API's files, the APIMetadata file beside the
+# examples file, and the report for a machine names it; a second run finds nothing new for either file (exit code 3).
+api="$team/apis/order-api"
+(cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0/openapi.yaml" --merge-into "$api/order-api.examples.yaml" --report-json "$work/generate/report.json" >/dev/null)
+grep -q "kind: APIMetadata" "$api/order-api.metadata.yaml" || { echo "No metadata file merged into"; exit 1; }
+grep -qF "\"metadataInto\": \"$api/order-api.metadata.yaml\"" "$work/generate/report.json" || { cat "$work/generate/report.json"; echo "No metadata file in the report"; exit 1; }
+set +e
+(cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0/openapi.yaml" --merge-into "$api/order-api.examples.yaml" >/dev/null)
+code=$?
+set -e
+[ "$code" -eq 3 ] || { echo "Unexpected exit code $code when nothing is new"; exit 1; }
+echo "Native foundry generate: coverage report, examples and metadata files, merge and failed check as the tests"
