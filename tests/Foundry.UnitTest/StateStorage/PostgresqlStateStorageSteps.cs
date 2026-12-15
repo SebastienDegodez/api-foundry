@@ -3,9 +3,10 @@
 // gateways, in memory here (the proposed contracts and the decision journal), standing for the database they share; the
 // decision clock is fixed by the step. S3: one start of Foundry builds the repositories and gateways of the state from its
 // settings, as the composition root does (StateStorageModule.AddStateStorageModule), then the use cases over them, and
-// serves the list of the proposed contracts. No PostgreSQL here: the walking skeleton of S1 and the scenarios that need a
-// real database are the integration tests of Foundry.IntegrationTest/StateStorage. A label of the team space is rendered
-// with the product's French labels (MessageBundle). Scenario names start with their number (S1_, S3_).
+// serves the list of the proposed contracts and the decision journal. No PostgreSQL here: the walking skeleton of S1 and
+// the scenarios that need a real database are the integration tests of Foundry.IntegrationTest/StateStorage. A label of
+// the team space is rendered with the product's French labels (MessageBundle). Scenario names start with their number
+// (S1_, S3_).
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -97,15 +98,16 @@ public sealed class PostgresqlStateStorageSteps : IDisposable
 
     /// <summary>
     /// One start of Foundry: the repositories and gateways of its settings, the use cases over them, then the list of the
-    /// proposed contracts of the team space served once.
+    /// proposed contracts and the decision journal of the team space served once.
     /// </summary>
     private async Task StartAndServe()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         await using var provider = new ServiceCollection().AddSingleton(TimeProvider.System).AddStateStorageModule(configuration).BuildServiceProvider();
         var proposedContracts = provider.GetRequiredService<IProposedContractRepository>();
-        _ = new AcceptProposedContractUseCase(proposedContracts, provider.GetRequiredService<IDecisionJournalGateway>(), decisionClock);
         await new ListProposedContractsUseCase(proposedContracts).HandleAsync(new ListProposedContractsQuery(team), TestContext.Current.CancellationToken);
+        await new ListDecisionsUseCase(provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IProposalRepository>())
+            .HandleAsync(ListDecisionsQuery.Of(team), TestContext.Current.CancellationToken);
     }
 
     /// <summary>The contract proposed from the traffic of that flow at that time, kept: its id is the digest of its document.</summary>

@@ -37,6 +37,10 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
     private const string S4Role = "s4_replica";
     private const string S4Password = "s4-replica-connection-secret-618";
 
+    /// <summary>The role and the password of the connection secret of a refused start: a marker no concurrent test holds.</summary>
+    private const string RefusedRole = "refused_replica";
+    private const string RefusedPassword = "refused-replica-connection-secret-618";
+
     private static readonly string[] Paths = ["/webhooks/settlements", "/webhooks/chargebacks", "/webhooks/health"];
 
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-postgresql-state-").FullName;
@@ -101,6 +105,7 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
     // table (AC-06)
     [Theory]
     [InlineData("CREATE TABLE foundry_schema (version bigint NOT NULL DEFAULT 0)", "0")]
+    [InlineData("CREATE TABLE foundry_schema (version bigint NOT NULL DEFAULT 2)", "2")]
     [InlineData("", "none")]
     public async Task S5_Foundry_does_not_start_on_a_PostgreSQL_database_at_another_schema_version_and_creates_or_changes_no_table(string schema, string found)
     {
@@ -118,6 +123,35 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
         Assert.Contains("schema version " + found, refused?.Message ?? "(Foundry started)", StringComparison.Ordinal);
         Assert.Contains("expects version 1", refused?.Message ?? "(Foundry started)", StringComparison.Ordinal);
         Assert.Equal(before, await postgres.TablesOfAsync(database));
+    }
+
+    // A start refused on another schema version never names the connection string (design D9): neither in the message of
+    // the refusal nor on the standard error nor in a log. Its red is its precondition: the start must be refused.
+    [Fact]
+    public async Task A_start_refused_on_another_schema_version_never_names_the_connection_string_of_the_secret()
+    {
+        var database = await postgres.EmptyDatabaseAsync();
+        await postgres.ExecuteAsync(database, "CREATE TABLE foundry_schema (version bigint NOT NULL DEFAULT 0)");
+        var secret = await postgres.SecretOf(database, RefusedRole, RefusedPassword);
+        var logs = new Logs();
+        var errors = TextWriter.Synchronized(new StringWriter(CultureInfo.InvariantCulture));
+        var standardError = Console.Error;
+        Console.SetError(errors);
+        Exception? refused;
+        try
+        {
+            await using var replica = Host(secret, "replica-a", logs);
+            refused = Record.Exception(() => replica.CreateClient());
+        }
+        finally
+        {
+            Console.SetError(standardError);
+        }
+
+        Assert.NotNull(refused);
+        var written = refused.Message + errors + logs.Text();
+        Assert.DoesNotContain(RefusedPassword, written, StringComparison.Ordinal);
+        Assert.DoesNotContain(await File.ReadAllTextAsync(secret, TestContext.Current.CancellationToken), written, StringComparison.Ordinal);
     }
 
     public void Dispose() => Directory.Delete(folder, recursive: true);

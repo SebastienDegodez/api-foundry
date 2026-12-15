@@ -44,6 +44,7 @@ public sealed class SqliteStateDatabaseTests : IDisposable
         var refused = Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddStateStorageModule(configuration));
 
         Assert.Contains("foundry.storage.mode", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("postgresql", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]
