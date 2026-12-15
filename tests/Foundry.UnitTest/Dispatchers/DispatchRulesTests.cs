@@ -99,6 +99,40 @@ public sealed class DispatchRulesTests
         Assert.Equal(new MicrocksDispatcher(kind, rules), DeclarativeEmitter.Emit(rule));
     }
 
+    [Theory]
+    [InlineData("0.00")]
+    [InlineData("1000.00")]
+    [InlineData("1e2")]
+    [InlineData("-0")]
+    public void A_body_number_Jackson_reads_as_another_text_needs_the_JS_dispatcher(string known)
+    {
+        // JSON_BODY compares Jackson's asText(): 0.00 is "0.0", 1000.00 "1000.0", 1e2 "100.0", -0 "0".
+        var rule = new DispatchRule([Choice(new BodyValue("/amount"), known, "bound"), Choice(new BodyValue("/amount"), "5", "five")], new ExampleName("nominal"));
+
+        Assert.Null(DeclarativeEmitter.Emit(rule));
+        Assert.Equal("JS", (DeclarativeEmitter.Emit(rule) ?? JsEmitter.Emit(rule)).Kind);
+    }
+
+    [Fact]
+    public void The_JS_dispatcher_compares_a_body_number_as_a_number_too()
+    {
+        // String(JSON.parse("0.00")) is "0": the text alone misses the example's own request.
+        var rule = new DispatchRule(
+            [
+                new DispatchChoice(new OneOfCondition(new BodyValue("/amount"), new KnownValues(["0.00", "007", "text"])), new ExampleName("bound")),
+                new DispatchChoice(new OneOfCondition(new QueryValue("page"), new KnownValues(["2.50"])), new ExampleName("page")),
+            ],
+            new ExampleName("nominal"));
+
+        Assert.EndsWith(
+            """
+            if (["0.00", "007", "text"].includes(String(at(body, "/amount"))) || [0.00].includes(at(body, "/amount"))) return "bound";
+            if (["2.50"].includes(String(query("page")))) return "page";
+            return "nominal";
+            """,
+            JsEmitter.Emit(rule).Rules);
+    }
+
     public static TheoryData<DispatchRule> RulesNoDeclarativeDispatcherWrites() =>
     [
         new DispatchRule([], new ExampleName("nominal")),

@@ -7,7 +7,8 @@ namespace Foundry.Domain.Design;
 /// review (#626 AC-03): every choice tests one value, the same one, against one known text. On a path parameter it is
 /// <c>FALLBACK</c> over <c>URI_PARTS</c>, on a query parameter <c>FALLBACK</c> over <c>URI_PARAMS</c> (Microcks serves the
 /// example whose own request holds the value, the fallback otherwise), on a value of the body <c>JSON_BODY</c> with
-/// <c>equals</c>. None otherwise: a header, a missing value, several values or several criteria need the JS dispatcher.
+/// <c>equals</c>, unless a case is a number Jackson reads back as another text (<c>0.00</c> as <c>0.0</c>). None otherwise:
+/// a header, a missing value, several values, several criteria or such a number need the JS dispatcher.
 /// </summary>
 public static class DeclarativeEmitter
 {
@@ -28,7 +29,7 @@ public static class DeclarativeEmitter
     private sealed class Criterion(DispatchRule rule, IReadOnlyList<string> cases) : IDispatchValueVisitor<MicrocksDispatcher?>
     {
         public MicrocksDispatcher? Body(BodyValue value) =>
-            value.Location.Length == 0
+            value.Location.Length == 0 || !cases.All(JsonNumbers.ReadBackAsWritten)
                 ? null
                 : new MicrocksDispatcher(JsonBody, string.Create(CultureInfo.InvariantCulture,
                     $"{{\"exp\": {JsonStrings.Quoted(value.Location)}, \"operator\": \"equals\", \"cases\": {{{Cases()}, \"default\": {JsonStrings.Quoted(rule.Otherwise.Value)}}}}}"));

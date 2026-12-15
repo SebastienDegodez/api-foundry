@@ -81,7 +81,48 @@ public sealed class MicrocksDispatchersTests(SharedInfrastructure infrastructure
         Assert.Equal(HttpStatusCode.BadRequest, await StatusAsync(Post(renewals, "\"not-an-object\""), token));
     }
 
+    [Fact]
+    public async Task A_decimal_bound_of_the_body_answers_its_own_request_in_the_Microcks_mock()
+    {
+        // The bounds keep their scale (0.00, 1000.00): Jackson reads 1000.00 back as "1000.0" and JS as "1000".
+        var token = TestContext.Current.CancellationToken;
+        var contract = Path.Combine(directory, "contract-premiums-1.0.yaml");
+        File.WriteAllText(contract, Premiums);
+        var output = Path.Combine(directory, "build");
+        var run = await CliRun.Of(
+            "generate", "--contract", contract, "--team-space", TeamSpaces.Karim(directory), "--output-directory", output,
+            "--technique", "nominal", "--technique", "boundary-values");
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Contains("POST /premiums : JS", run.Output, StringComparison.Ordinal);
+        infrastructure.Microcks.ImportAsMainArtifact(contract);
+        infrastructure.Microcks.ImportAsSecondaryArtifact(Path.Combine(output, "examples", "contract-premiums-1.0.examples.yaml"));
+        infrastructure.Microcks.ImportAsSecondaryArtifact(Path.Combine(output, "examples", "contract-premiums-1.0.metadata.yaml"));
+        var premiums = infrastructure.Microcks.GetRestMockEndpoint("Contract Premiums", "1.0").ToString().TrimEnd('/') + "/premiums";
+
+        foreach (var (amount, status) in new[] { ("1000.00", HttpStatusCode.BadRequest), ("-0.01", HttpStatusCode.BadRequest), ("0.00", HttpStatusCode.OK), ("500", HttpStatusCode.OK) })
+        {
+            Assert.Equal(status, await StatusAsync(Post(premiums, "{\"amount\":" + amount + "}"), token));
+        }
+    }
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
+
+    /// <summary>A body of one decimal amount between two bounds written with two decimals, 200 or 400.</summary>
+    private const string Premiums = """
+        openapi: 3.0.3
+        info: {title: Contract Premiums, version: "1.0"}
+        paths:
+          /premiums:
+            post:
+              requestBody:
+                required: true
+                content:
+                  application/json:
+                    schema: {type: object, required: [amount], properties: {amount: {type: number, minimum: 0.00, maximum: 999.99}}}
+              responses:
+                "200": {description: priced, content: {application/json: {schema: {type: object, properties: {premium: {type: number}}}}}}
+                "400": {description: invalid, content: {application/problem+json: {schema: {type: object, properties: {title: {type: string}}}}}}
+        """;
 
     /// <summary>A body of one required text, 200 or 400: the negatives of the generation vary the body only.</summary>
     private const string Renewals = """

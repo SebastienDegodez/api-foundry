@@ -5,7 +5,8 @@ namespace Foundry.Domain.Design;
 /// <summary>
 /// Writes a dispatch rule as the JS dispatcher of Microcks (#626 AC-03, AC-04): the body of a function, one
 /// <c>if (…) return "…";</c> per choice, in order, then always <c>return</c> the fallback. Every known value and every
-/// name is written as a JSON string; a value of the request is compared as text (<c>String(…)</c>). The helpers it needs
+/// name is written as a JSON string; a value of the request is compared as text (<c>String(…)</c>), and a value of the body
+/// also as a number when the known text is a JSON number (<c>String(0.00)</c> is <c>"0"</c>). The helpers it needs
 /// come first: the body read as JSON (else its raw text, none when the request sends none) with <c>at</c> for a JSON pointer, a header in either case (Microcks
 /// answers an empty array for a missing one), a query parameter; a path parameter is <c>getURIParameter</c>.
 /// </summary>
@@ -64,8 +65,13 @@ public static class JsEmitter
     {
         internal static readonly Conditions Instance = new();
 
-        public string OneOf(OneOfCondition condition) =>
-            "[" + string.Join(", ", condition.Known.Texts.Select(JsonStrings.Quoted)) + "].includes(String(" + condition.Value.Accept(Values.Instance) + "))";
+        public string OneOf(OneOfCondition condition)
+        {
+            var value = condition.Value.Accept(Values.Instance);
+            var texts = "[" + string.Join(", ", condition.Known.Texts.Select(JsonStrings.Quoted)) + "].includes(String(" + value + "))";
+            var numbers = condition.Value is BodyValue ? condition.Known.Texts.Where(JsonNumbers.IsNumber).ToList() : [];
+            return numbers.Count == 0 ? texts : texts + " || [" + string.Join(", ", numbers) + "].includes(" + value + ")";
+        }
 
         public string Missing(MissingCondition condition) => condition.Value.Accept(Values.Instance) + " === undefined";
 
