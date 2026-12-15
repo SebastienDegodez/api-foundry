@@ -1,5 +1,4 @@
 using Foundry.Application.Proposal.Published;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 

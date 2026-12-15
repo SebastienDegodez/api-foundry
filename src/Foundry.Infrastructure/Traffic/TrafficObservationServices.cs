@@ -1,3 +1,5 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Traffic;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Traffic;
@@ -26,6 +28,8 @@ public static class TrafficObservationServices
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ITrafficTokensGateway>(_ => ConfiguredTrafficTokens.Read(FoundrySettings.Text(configuration, "foundry.traffic.tokens-path")));
         services.AddFoundryTeamFolder(configuration);
+        services.TryAddSingleton<ITeamSpaceTrafficSettings, TeamSpaceTrafficSettings>();
+        services.TryAddSingleton<ITrafficSettings, TrafficSettingsOfTeam>();
         services.TryAddSingleton<IExchangeLog>(_ => new InMemoryExchangeLog(
             FoundrySettings.Number(configuration, "foundry.traffic.receptions-per-team-space", 1000),
             FoundrySettings.LargeNumber(configuration, "foundry.traffic.characters-per-team-space", 8_388_608),

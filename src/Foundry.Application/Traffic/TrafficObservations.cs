@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
@@ -11,7 +10,7 @@ namespace Foundry.Application.Traffic;
 /// (§11 Isolation), within its retention, as plain records: no type of <c>Foundry.Domain.Traffic</c> leaves it. No entry
 /// point: the use cases and the downstream adapters of Test design and Traffic observation call it through the interface.
 /// </summary>
-public sealed class TrafficObservations(IExchangeLog log, ITeamTrafficSettingsGateway settings, TimeProvider clock) : IObservedTraffic
+public sealed class TrafficObservations(IExchangeLog log, ITrafficSettings settings, TimeProvider clock) : IObservedTraffic
 {
     public async ValueTask<IReadOnlyList<ObservedExchange>> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         [.. (await ReceivedAfterAsync(teamSpaceId, null, cancellationToken)).Select(received => received.Exchange)];

@@ -13,7 +13,6 @@ using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Catalogue;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -43,7 +42,7 @@ public sealed class CatalogueSteps
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                 new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
         project = new ProjectCatalogueUseCase(
-            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),

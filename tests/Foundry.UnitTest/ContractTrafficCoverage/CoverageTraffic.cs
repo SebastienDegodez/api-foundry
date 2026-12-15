@@ -12,7 +12,7 @@ namespace Foundry.UnitTest.ContractTrafficCoverage;
 /// each team space keeps its traffic 7 days, the standard retention. The OTLP readers are proven by the infrastructure
 /// tests, the reception by the integration tests.
 /// </summary>
-internal sealed class CoverageTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
+internal sealed class CoverageTraffic : TimeProvider, IExchangeLog, ITrafficSettings
 {
     public ValueTask AppendAsync(TeamSpaceId teamSpaceId, ReceivedTraffic traffic, CancellationToken cancellationToken)
     {

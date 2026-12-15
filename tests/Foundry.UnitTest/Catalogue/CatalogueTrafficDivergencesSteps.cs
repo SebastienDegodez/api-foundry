@@ -18,7 +18,6 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -77,7 +76,7 @@ public sealed partial class CatalogueTrafficDivergencesSteps
         var threshold = new StalenessThreshold(TimeSpan.FromDays(7));
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),

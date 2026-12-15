@@ -1,6 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Infrastructure.JsonTrees;
 
 namespace Foundry.Infrastructure.Microcks;

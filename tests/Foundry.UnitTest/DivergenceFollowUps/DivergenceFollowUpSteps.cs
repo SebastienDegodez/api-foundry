@@ -8,7 +8,7 @@ using Foundry.UnitTest.TeamSpace;
 // ListDivergenceFollowUpsUseCase and ProposeMicrocksTestUseCase, and through Proposal and decision's
 // PreviewContractUpdateUseCase and OpenContractUpdatePullRequestUseCase, wired as the composition root wires them to the
 // field divergences (TrafficDesignSourceReader, the listing of FieldDivergenceLists), Contract governance's
-// ContractUpdateAnswers (through Test design's RetrieveContractDeparturesUseCase) and the published queries of
+// ContractUpdateAnswers (through Test design's ContractDeparturesOfDesign) and the published queries of
 // Traffic observation and Team context. The traffic
 // is the in-memory DivergenceTraffic of the field divergences; the repository, the administrator's bindings, the YAML editor
 // and the forge are the in-memory CorrectionSources of the contract correction, the editor answering the revised text a
@@ -20,7 +20,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
@@ -87,6 +86,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     private OpenedPullRequest? openedPullRequest;
     private Exception? refusal;
     private Exception? decisionRefusal;
+    private Type refusalOfTheRequest = typeof(DivergenceNotFoundException);
     private int journaledBefore;
 
     public DivergenceFollowUpSteps()
@@ -118,7 +118,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), new NoTeamAiChoices()))),
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             new CoverageServers());
-        var departures = new RetrieveContractDeparturesUseCase(coverage, doubles, journal, bound);
+        var departures = new DesignContractDepartures(new ContractDeparturesOfDesign(coverage, doubles, journal, bound));
         var update = new ContractUpdateAnswers(
             departures,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
@@ -277,11 +277,18 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     }
 
     [When(@"^Karim, de shop-team, demande le test Microcks de « ([^»]+) » d'Order API 1\.3$")]
-    public async Task KarimAsksTheTest(string operation) =>
+    public async Task KarimAsksTheTest(string operation)
+    {
+        refusalOfTheRequest = typeof(DivergenceNotFoundException);
         await RefusedAsync(() => proposeTest.HandleAsync(new ProposeMicrocksTestQuery(ShopTeam, OrderApi, new OperationKey(operation.Trim())), TestContext.Current.CancellationToken));
+    }
 
     [When(@"^Karim, de shop-team, demande la prévisualisation de la PR d'Order API 1\.3$")]
-    public async Task KarimAsksThePreview() => await RefusedAsync(() => Preview(ShopTeam));
+    public async Task KarimAsksThePreview()
+    {
+        refusalOfTheRequest = typeof(ProposedDivergenceNotFoundException);
+        await RefusedAsync(() => Preview(ShopTeam));
+    }
 
     [Given(@"^Microcks connaît aussi le service « ([^»]+) » de (.+) (\d+\.\d+)$")]
     public void MicrocksKnowsAnotherService(string identifier, string name, string version) =>
@@ -299,8 +306,11 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     }
 
     [When(@"^Inès demande le test Microcks de « ([^»]+) » pour (.+) (\d+\.\d+)$")]
-    public async Task InesAsksTheTestOf(string operation, string name, string version) =>
+    public async Task InesAsksTheTestOf(string operation, string name, string version)
+    {
+        refusalOfTheRequest = typeof(DivergenceNotFoundException);
         proposal = await RefusedAsync(() => proposeTest.HandleAsync(new ProposeMicrocksTestQuery(PaymentsTeam, ApiIdentity.Of(name.Trim(), version), new OperationKey(operation.Trim())), TestContext.Current.CancellationToken));
+    }
 
     [When(@"^Foundry détecte les écarts de payments-team$")]
     public async Task FoundryDetects() => listed = await followUps.HandleAsync(new ListDivergenceFollowUpsQuery(PaymentsTeam), TestContext.Current.CancellationToken);
@@ -474,12 +484,12 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     [Then(@"^la décision est refusée : « ([^»]+) », rien n'est écrit$")]
     public async Task TheDecisionIsRefused(string reason)
     {
-        AssertRefused(reason, decisionRefusal);
+        AssertRefused(reason, decisionRefusal, typeof(DivergenceNotFoundException));
         Assert.Equal(journaledBefore, (await Journal(ShopTeam)).Count + (await Journal(PaymentsTeam)).Count);
     }
 
     [Then(@"^la demande est refusée : « ([^»]+) »$")]
-    public void TheRequestIsRefused(string reason) => AssertRefused(reason, refusal);
+    public void TheRequestIsRefused(string reason) => AssertRefused(reason, refusal, refusalOfTheRequest);
 
     [Then(@"^la prévisualisation de la PR d'Order API 1\.3 laisse « ([^»]+) » en l'état : « ([^»]+) »$")]
     public void ThePreviewLeavesIt(string place, string outcome)
@@ -602,7 +612,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     }
 
     /// <summary>The decision keeps its own refusal: a preview or proposal step that follows it never hides or replaces it.</summary>
-    private void AssertRefused(string reason, Exception? refusal)
+    private void AssertRefused(string reason, Exception? refusal, Type kind)
     {
         Assert.Equal(reason.Trim(), refusal?.Message ?? "none");
         if (reason.Trim() == DivergenceDecisionsFullException.Reason)
@@ -610,7 +620,14 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             Assert.Equal(bound.Most, Assert.IsType<DivergenceDecisionsFullException>(refusal).Limit);
             return;
         }
-        Assert.False(string.IsNullOrWhiteSpace(Assert.IsType<DivergenceNotFoundException>(refusal).Divergence));
+        Assert.IsType(kind, refusal);
+        var named = refusal switch
+        {
+            DivergenceNotFoundException notFound => notFound.Divergence,
+            ProposedDivergenceNotFoundException notFound => notFound.Api,
+            _ => throw new Xunit.Sdk.XunitException("not a DivergenceNotFound refusal: " + refusal),
+        };
+        Assert.False(string.IsNullOrWhiteSpace(named));
     }
 
     private CorrectionFinding CorrectionAt(string operation, string rule) =>

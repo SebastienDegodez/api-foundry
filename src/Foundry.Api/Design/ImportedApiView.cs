@@ -1,4 +1,4 @@
-using Foundry.Application.Shared.Design;
+using Foundry.Application.ImportedApis;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Api.Design;
@@ -11,7 +11,7 @@ namespace Foundry.Api.Design;
 internal sealed record ImportedApiView(
     string Name, string Version, IReadOnlyList<string> Owners, bool Common, bool Mine, bool Changeable, IReadOnlyList<string> Labels)
 {
-    public static ImportedApiView Of(OwnedApi owned, TeamSpaceId caller) =>
+    public static ImportedApiView Of(ImportedApiOwnership owned, TeamSpaceId caller) =>
         new(owned.Api.Name.Value, owned.Api.Version.Value, [.. owned.Owner.Teams.Select(team => team.Value)],
             owned.Owner.IsCommon(), owned.Owner.Teams.Contains(caller), owned.Owner.Admits(caller), owned.Labels);
 }

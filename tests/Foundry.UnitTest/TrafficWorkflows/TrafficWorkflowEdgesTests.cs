@@ -5,7 +5,6 @@ using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -108,7 +107,7 @@ public sealed class TrafficWorkflowEdgesTests
             Call("POST", "/orders", 201, "http.request.header.x-other", "j-1"),
             Call("GET", "/orders/A", 200, "http.request.header.x-other", "j-1"));
 
-        Assert.Equal([new Application.Shared.Design.ScenarioWorkflows.UnreadView("uncorrelated", 2)], (await BuildAsync(new CorrelationView("", false))).Unread);
+        Assert.Equal([new Application.Proposal.ScenarioWorkflows.UnreadView("uncorrelated", 2)], (await BuildAsync(new CorrelationView("", false))).Unread);
         await Assert.ThrowsAsync<CorrelationHeaderInvalidException>(async () => await BuildAsync(new CorrelationView("x correlation", true)));
     }
 
@@ -138,7 +137,7 @@ public sealed class TrafficWorkflowEdgesTests
         Assert.Equal([DeliveryCheck.ArazzoValid], blocked.Failed().Select(result => result.Check));
     }
 
-    private async Task<Application.Shared.Design.TrafficWorkflows> BuildAsync(CorrelationView correlation) =>
+    private async Task<Application.Proposal.TrafficWorkflows> BuildAsync(CorrelationView correlation) =>
         await composition.TrafficAsync(Team, Contract, correlation, TestContext.Current.CancellationToken);
 
     private void Export(params Span[] spans) =>

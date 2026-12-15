@@ -11,7 +11,7 @@ namespace Foundry.UnitTest.ContractFromTraffic;
 /// it, its spans read by the domain into exchanges with their <c>service.name</c>, request and response bodies and query.
 /// The OTLP readers are proven by the traffic adapter tests, the reception by the receiver's integration tests.
 /// </summary>
-internal sealed class OrdersTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
+internal sealed class OrdersTraffic : TimeProvider, IExchangeLog, ITrafficSettings
 {
     public ValueTask AppendAsync(TeamSpaceId teamSpaceId, ReceivedTraffic traffic, CancellationToken cancellationToken)
     {

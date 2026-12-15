@@ -9,7 +9,6 @@ using System.Text.Json;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Contract;
@@ -166,7 +165,7 @@ public sealed partial class StateStorageSteps
     {
         var sources = new InMemorySources();
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
-        var owned = new OwnedAuditSourceReader(audits, ownership,
+        var owned = new OwnedAuditSourceReader(audits, new OwnedApisOfDesign(ownership),
             new TeamDeclaredRepositories(new TeamSpaceContracts(sources)), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         var listed = await new ListContractAuditsUseCase(owned).ListAsync(teamSpace, TestContext.Current.CancellationToken);
         var retrieve = new RetrieveContractAuditUseCase(owned);

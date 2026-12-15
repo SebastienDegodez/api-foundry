@@ -235,7 +235,7 @@ public sealed class ArchitectureTests
     public void The_catalogue_reaches_no_dictionary_memory_or_decision_journal_of_a_team() =>
         Assert.Empty(Rules.FeatureReachesNone(Layer.Application, "Foundry.Application.Catalogue",
             "Foundry.Application.TeamSpace.ITeamFolderGateway",
-            "Foundry.Application.TeamSpace.ITeamFolderFilesGateway",
+            "Foundry.Application.Shared.TeamContext.ITeamFolderFilesGateway",
             "Foundry.Application.TeamSpace.IMemoryJournalGateway",
             "Foundry.Application.Shared.TeamContext.ITeamFolderRevisionSources",
             "Foundry.Application.Proposal.IDecisionJournalGateway",

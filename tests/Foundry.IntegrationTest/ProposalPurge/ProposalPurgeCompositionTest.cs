@@ -1,5 +1,5 @@
 using Foundry.Api.Proposals;
-using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
@@ -75,22 +75,15 @@ public sealed class ProposalPurgeCompositionTest
 
         if (settings)
         {
-            services.AddSingleton<ITeamTrafficSettingsGateway>(new NoSettings());
+            services.AddSingleton<IProposalRetention>(new NoSettings());
         }
 
         return services.BuildServiceProvider();
     }
 
-    private sealed class NoSettings : ITeamTrafficSettingsGateway
+    private sealed class NoSettings : IProposalRetention
     {
-        public ValueTask<TrafficSettings> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(SettingsOf(teamSpaceId));
-
-        public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReceptionOf(teamSpaceId));
-
-        public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => throw new NotSupportedException();
-
-        public ReceptionSwitch ReceptionOf(TeamSpaceId teamSpaceId) => throw new NotSupportedException();
+        public ValueTask<RetentionPeriod> RetentionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 }

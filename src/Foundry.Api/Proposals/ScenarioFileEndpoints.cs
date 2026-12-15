@@ -1,7 +1,6 @@
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Design;
 
 namespace Foundry.Api.Proposals;
 

@@ -1,6 +1,5 @@
 using Foundry.Application.Design;
 using Foundry.Application.ImportedApis;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 

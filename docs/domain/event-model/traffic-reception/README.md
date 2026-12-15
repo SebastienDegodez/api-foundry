@@ -29,7 +29,7 @@ Trigger: a Collector's `otlp` exporter calls the gRPC method `opentelemetry.prot
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `IngestTraces` (`Foundry.Application.Traffic`) | `Token: text`, `Encoding: TraceEncoding` (`PROTOBUF` for gRPC and HTTP/protobuf, `JSON`), `Payload: stream` (the export, inflated as it is read) |
-| Reads | Port | `ITrafficTokensGateway`, `ITeamTrafficSettingsGateway`, `ITraceReaderGateway`, `ITrafficQueue` | the team space of the token; its reception switch; the spans of the payload in its encoding; the spans queued in all and for the team space |
+| Reads | Port | `ITrafficTokensGateway`, `ITrafficSettings`, `ITraceReaderGateway`, `ITrafficQueue` | the team space of the token; its reception switch; the spans of the payload in its encoding; the spans queued in all and for the team space |
 | State change | Domain Event | `TracesQueued` (a `QueuedTraces` offered to the `ITrafficQueue`) | `TeamSpaceId`, `Spans` |
 | Outcome | Read Model | `QueuedTraces` | the receiver answers: HTTP 200 with an empty `ExportTraceServiceResponse` (`{}` in JSON), gRPC `OK` |
 
@@ -48,7 +48,7 @@ Trigger: the receiver, once per export it queued, off the event loop.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `KeepQueuedTraces` (`Foundry.Application.Traffic`) | none |
-| Reads | Port | `ITrafficQueue` (the oldest export), `ITeamTrafficSettingsGateway`, `TimeProvider` | its team space and spans; the body aliases and the retention of `.foundry/config.yaml` |
+| Reads | Port | `ITrafficQueue` (the oldest export), `ITrafficSettings`, `TimeProvider` | its team space and spans; the body aliases and the retention of `.foundry/config.yaml` |
 | State change | Domain Event | `TrafficReceived` (a `ReceivedTraffic` appended to the `IExchangeLog`) | `ReceivedAt: time`, `Reception` (`Exchanges`, `IgnoredSpans: count`) |
 | Outcome | Read Model | `KeptTraces` | the `QueuedTraces` kept, its `ReceptionReport` (`Exchanges: count`, `IgnoredSpans: count`, `Incomplete: count`); none when the queue is empty |
 

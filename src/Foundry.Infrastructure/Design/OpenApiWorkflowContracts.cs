@@ -15,7 +15,7 @@ namespace Foundry.Infrastructure.Design;
 /// top-level properties of that success body, the <c>links</c> of that success response (by <c>operationId</c> or local
 /// <c>operationRef</c>) and its named examples with the scalar values of their parameters and success body by JSON pointer.
 /// The contract passes <see cref="ContractGuard"/> first, as for <see cref="OpenApiContractReader"/>: anything but one
-/// OpenAPI 3.x document is <see cref="Application.Shared.Design.ContractNotSupportedException"/>. A hostile contract is
+/// OpenAPI 3.x document is <see cref="Application.Design.ContractNotSupportedException"/>. A hostile contract is
 /// bounded: <see cref="MostOperations"/> operations, <see cref="MostExamples"/> examples an operation,
 /// <see cref="MostScalars"/> scalars an example read to depth <see cref="Deepest"/>, <see cref="MostLinks"/> links of
 /// <see cref="MostLinks"/> parameters, <see cref="MostFields"/> enumerated fields of <see cref="MostValues"/> values;

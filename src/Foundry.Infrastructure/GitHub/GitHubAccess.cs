@@ -1,6 +1,6 @@
+using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Infrastructure.Forges;
 
 namespace Foundry.Infrastructure.GitHub;

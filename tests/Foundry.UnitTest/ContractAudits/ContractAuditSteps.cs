@@ -8,7 +8,6 @@ using Foundry.Infrastructure.Design;
 using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -68,7 +67,7 @@ public sealed class ContractAuditSteps
         var choices = new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources));
         var owned = new OwnedAuditSourceReader(
             sources,
-            ownership,
+            new OwnedApisOfDesign(ownership),
             new TeamDeclaredRepositories(declaredFiles),
             new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources,
