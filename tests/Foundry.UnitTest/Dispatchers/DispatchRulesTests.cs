@@ -191,9 +191,11 @@ public sealed class DispatchRulesTests
         DispatchDeduction.Of(Examples(credential, examples)) ?? throw new InvalidOperationException("no rule");
 
     private static OperationExamples Examples(RequiredCredential? credential, params Example[] examples) =>
-        new(new SecuredOperation(
-            new ContractOperation(Search, new OperationSpecification(new RequestSpecification(ParameterSpecifications.None(), null), new ResponseSpecifications([]))),
-            credential), [.. examples]);
+        new(new ContractOperation(Search, new OperationSpecification(
+            new RequestSpecification(
+                new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification>(), new Dictionary<string, IReadOnlyList<ExampleValue>>(), new RequestRequirements([], credential)),
+                null),
+            new ResponseSpecifications([]))), [.. examples]);
 
     private static ExampleParameters Parameters(params (string Name, string Json)[] parameters) =>
         new(parameters.ToDictionary(parameter => parameter.Name, parameter => new ExampleValue(parameter.Json)));

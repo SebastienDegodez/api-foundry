@@ -11,8 +11,7 @@ public sealed class DispatchPlan(IReadOnlyList<DeducedDispatch> deduced, ApiMeta
 {
     public static DispatchPlan Of(RestContract contract, ExampleSet examples, ApiMetadataFolder folder) =>
         new([.. contract.OperationKeys()
-            .Select(key => new OperationExamples(
-                new SecuredOperation(contract.Operation(key)!, contract.Credential(key)), [.. examples.Stream().Where(example => example.Operation() == key)]))
+            .Select(key => new OperationExamples(contract.Operation(key)!, [.. examples.Stream().Where(example => example.Operation() == key)]))
             .Select(DispatchDeduction.Of)
             .OfType<DeducedDispatch>()], folder);
 

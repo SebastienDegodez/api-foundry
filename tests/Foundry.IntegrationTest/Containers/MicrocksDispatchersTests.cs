@@ -9,8 +9,9 @@ namespace Foundry.IntegrationTest.Containers;
 /// #626 AC-08: the APIMetadata file <c>foundry generate</c> writes makes each generated example reachable in the real
 /// Microcks of the run. The contract Contract Quotes 1.0, the examples and the metadata the command line wrote are
 /// imported, then the mock is called: each example by its own request, an unknown identifier (404 for any one, through the
-/// FALLBACK and JS dispatchers) and a request without a token (401, JS). JS dispatchers need Microcks' JVM image, the one
-/// of the run.
+/// FALLBACK and JS dispatchers), a request without a token (401, JS) and one without its required query parameter (400, JS).
+/// The 403 the contract declares next to its 401 is not generated: no request of the contract tells it apart. JS
+/// dispatchers need Microcks' JVM image, the one of the run.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class MicrocksDispatchersTests(SharedInfrastructure infrastructure) : IDisposable, IClassFixture<StartedContainers>
@@ -46,6 +47,11 @@ public sealed class MicrocksDispatchersTests(SharedInfrastructure infrastructure
         Assert.Equal(HttpStatusCode.OK, await StatusAsync(Authorized(Get($"{mock}/holders/holderId-1")), token));
         Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(Authorized(Get($"{mock}/holders/unknown-holderId-404")), token));
         Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(Authorized(Get($"{mock}/holders/H-999")), token));
+
+        // JS: the required query parameter left out reaches the validation error, any value of it the nominal.
+        Assert.Equal(HttpStatusCode.BadRequest, await StatusAsync(Get($"{mock}/contracts"), token));
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(Get($"{mock}/contracts?holderId=H-001"), token));
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(Get($"{mock}/contracts?holderId=H-999"), token));
 
         // JSON_BODY: each bound of the amount, and the nominal for any other amount.
         foreach (var amount in new[] { "0", "10000", "5000" })

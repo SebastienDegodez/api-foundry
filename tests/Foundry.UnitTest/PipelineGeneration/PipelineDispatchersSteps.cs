@@ -1,8 +1,9 @@
 // Bindings of pipeline-dispatchers.feature: the generation of a pipeline (GeneratePipelineExamples) on the Contract Quotes
 // contract, read by the real OpenAPI reader and written by the real APIExamples and APIMetadata writers; the folder of the
 // API is in memory. The CLI integration tests print the report and write the files; MicrocksDispatchersTests calls the mock.
-// Scenario names start with their number (S1_…S7_).
+// Scenario names start with their number (S1_…S8_).
 using System.Diagnostics.CodeAnalysis;
+using System.Text.RegularExpressions;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared.TeamContext;
@@ -24,7 +25,7 @@ namespace Foundry.UnitTest.PipelineGeneration;
 [Binding]
 [Scope(Tag = "pipeline-dispatchers")]
 [SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
-public sealed class PipelineDispatchersSteps
+public sealed partial class PipelineDispatchersSteps
 {
     private static readonly TeamSpaceId TeamSpace = new("payments-team");
 
@@ -77,9 +78,11 @@ public sealed class PipelineDispatchersSteps
         Assert.Equal(version, Scalar(metadata, "version"));
     }
 
-    [Then(@"^il fixe le dispatcher de « ([^»]+) », « ([^»]+) » et « ([^»]+) », et d'aucune autre opération$")]
-    public void ItFixesTheDispatchersOf(string first, string second, string third) =>
-        Assert.Equal(new[] { first, second, third }.Order(StringComparer.Ordinal), Operations().Keys.Order(StringComparer.Ordinal));
+    [Then(@"^il fixe le dispatcher de (.+), et d'aucune autre opération$")]
+    public void ItFixesTheDispatchersOf(string operations) =>
+        Assert.Equal(
+            Quoted().Matches(operations).Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal),
+            Operations().Keys.Order(StringComparer.Ordinal));
 
     [Then(@"^aucun dispatcher n'est fixé pour « ([^»]+) »(?:, dont Microcks infère le dispatcher)?$")]
     public void NoDispatcherIsFixedFor(string operation)
@@ -116,12 +119,28 @@ public sealed class PipelineDispatchersSteps
     public void ItEndsWith(string line) =>
         Assert.Equal(line, Rules("GET /holders/{holderId}").Split('\n')[^1]);
 
-    // S5_Le rapport de Karim signale l'exemple qu'aucune requête n'atteint
-    [Then(@"^le rapport signale l'exemple « ([^»]+) » de « ([^»]+) », dont la requête atteint « ([^»]+) »$")]
-    public void TheReportNamesTheUnreachableExample(string example, string operation, string reached)
+    // S5_Karim n'obtient pas l'exemple d'erreur qu'aucune requête du contrat ne distingue
+    [Then(@"^« ([^»]+) » n'a aucun exemple « ([^»]+) »$")]
+    public void TheOperationHasNoExample(string operation, string example)
     {
         Assert.NotNull(generated);
-        Assert.Equal([new UnreachableExampleViewModel(operation, example, reached)], generated.Dispatchers.Unreachable);
+        Assert.Contains(generated.Draft.Items, item => item.Operation.Value == operation);
+        Assert.DoesNotContain(generated.Draft.Items, item => item.Operation.Value == operation && item.ItemName == example);
+    }
+
+    [Then(@"^le rapport signale la réponse (\d{3}) de « ([^»]+) » non générée, inatteignable dans un mock : (\w+)$")]
+    public void TheReportNamesTheErrorNotGenerated(string status, string operation, string reason)
+    {
+        Assert.NotNull(generated);
+        Assert.Contains(new NotGeneratedErrorViewModel(operation, status, reason), generated.Dispatchers.NotGenerated);
+    }
+
+    // S8_Chaque exemple que Karim obtient est atteint par sa propre requête
+    [Then("le rapport ne signale aucun exemple qu'aucune requête n'atteint")]
+    public void TheReportNamesNoUnreachableExample()
+    {
+        Assert.NotNull(generated);
+        Assert.Empty(generated.Dispatchers.Unreachable);
     }
 
     // S6_Le rapport de Karim donne en clair la règle déduite
@@ -180,6 +199,9 @@ public sealed class PipelineDispatchersSteps
 
     private static string Scalar(YamlMappingNode node, string key) =>
         ((YamlScalarNode)node.Children[new YamlScalarNode(key)]).Value ?? string.Empty;
+
+    [GeneratedRegex("« ([^»]+) »")]
+    private static partial Regex Quoted();
 
     /// <summary>The APIMetadata files of the API's folder, in memory: the dispatchers they already fix.</summary>
     private sealed class InMemoryMetadataFolder : IApiMetadataFolderGateway

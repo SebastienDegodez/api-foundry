@@ -19,7 +19,7 @@ public static class DispatchDeduction
 
     private static DispatchRule Rule(OperationExamples examples, Example nominal)
     {
-        var paths = examples.Operation.Contract.PathParameters();
+        var paths = examples.Operation.PathParameters();
         var security = examples.Security();
         var fallback = examples.Examples.FirstOrDefault(example =>
             example != nominal && example != security && example.Response().Status == NotFound && OnPathOnly(nominal, example, paths));
@@ -31,7 +31,7 @@ public static class DispatchDeduction
     }
 
     private static DispatchChoice? Credential(OperationExamples examples, Example? security) =>
-        security is null ? null : new DispatchChoice(new MissingCondition(new HeaderValue(examples.Operation.Credential!.Header)), new ExampleName(security.Name()));
+        security is null ? null : new DispatchChoice(new MissingCondition(new HeaderValue(examples.Operation.Credential()!.Header)), new ExampleName(security.Name()));
 
     private static bool OnPathOnly(Example nominal, Example example, IReadOnlySet<string> paths) =>
         RequestDifferences.Between(nominal.Request(), example.Request(), paths) is { Count: > 0 } differences

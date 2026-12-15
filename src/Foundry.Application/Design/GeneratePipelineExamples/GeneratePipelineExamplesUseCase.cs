@@ -39,7 +39,7 @@ public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads read
         return new PipelineExamples(
             ExampleGenerations.Submission(query, contract, slug, design, dictionaries, files), contract)
         {
-            Dispatchers = DispatchersViewModel.Of(plan, metadata),
+            Dispatchers = DispatchersViewModel.Of(plan, metadata, design.Unreachable()),
         };
     }
 }

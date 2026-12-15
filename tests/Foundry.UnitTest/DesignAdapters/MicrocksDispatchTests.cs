@@ -92,17 +92,20 @@ public sealed class MicrocksDispatchTests
         return value!;
     }
 
+    // #626: the 404 an unknown name reaches.
     private static ContractDocument Operation(string nominal, string nominalContent, string error, string errorContent) =>
-        Contracts.Of("3.0.3", $"""
-              /pastry:
+        Contracts.Of("3.0.3", $$$"""
+              /pastry/{name}:
                 get:
+                  parameters:
+                    - {name: name, in: path, required: true, schema: {type: string}}
                   responses:
-                    "{nominal}":
+                    "{{{nominal}}}":
                       description: found
-            {nominalContent}
-                    "{error}":
+            {{{nominalContent}}}
+                    "{{{error}}}":
                       description: answer
-            {errorContent}
+            {{{errorContent}}}
             """);
 
     private static async Task<IReadOnlyList<Example>> Design(ContractDocument document)

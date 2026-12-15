@@ -38,15 +38,18 @@ internal sealed class OpenApiSchemas
     private int nextComponent;
     private int mapped;
 
-    internal RequestSpecification Request(IList<IOpenApiParameter>? pathParameters, IList<IOpenApiParameter>? operationParameters, IOpenApiRequestBody? body) =>
-        new(Parameters(pathParameters, operationParameters), RequestBody(body));
+    /// <summary>The request of an operation: its parameters, what a request must send, the credential included (#626), and its body.</summary>
+    internal RequestSpecification Request(
+        IList<IOpenApiParameter>? pathParameters, IList<IOpenApiParameter>? operationParameters, IOpenApiRequestBody? body, RequiredCredential? credential) =>
+        new(Parameters(pathParameters, operationParameters, credential), RequestBody(body));
 
     /// <summary>
     /// The path and query parameters an example gives values to, by name, as Microcks reads them: an operation's parameter
     /// replaces its path item's of the same name and place, a header or a cookie is no example parameter, and a query
-    /// parameter named as a path parameter gives way to it; with the values the named examples of the path parameters take.
+    /// parameter named as a path parameter gives way to it; with the values the named examples of the path parameters take,
+    /// and what a request must send: the parameters marked required and the credential (#626).
     /// </summary>
-    private ParameterSpecifications Parameters(IList<IOpenApiParameter>? pathParameters, IList<IOpenApiParameter>? operationParameters)
+    private ParameterSpecifications Parameters(IList<IOpenApiParameter>? pathParameters, IList<IOpenApiParameter>? operationParameters, RequiredCredential? credential)
     {
         var byPlace = new OrderedDictionary<string, IOpenApiParameter>();
         foreach (var parameter in (pathParameters ?? []).Concat(operationParameters ?? []).Where(parameter => parameter.Name is not null && IsExamplePlace(Place(parameter))))
@@ -66,7 +69,9 @@ internal sealed class OpenApiSchemas
             }
         }
 
-        return new ParameterSpecifications(parameters, Served(byPlace.Values.Where(parameter => Place(parameter) == Path)));
+        var required = byPlace.Values.Where(parameter => parameter.Required).Select(parameter => parameter.Name!);
+        return new ParameterSpecifications(
+            parameters, Served(byPlace.Values.Where(parameter => Place(parameter) == Path)), new RequestRequirements([.. required.Distinct()], credential));
     }
 
     /// <summary>

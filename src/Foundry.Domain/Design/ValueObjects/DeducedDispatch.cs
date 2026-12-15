@@ -9,7 +9,7 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed class DeducedDispatch(OperationExamples examples, DispatchRule rule)
 {
-    public OperationKey Operation() => examples.Operation.Contract.Operation;
+    public OperationKey Operation() => examples.Operation.Operation;
 
     /// <summary>
     /// Whether the rule must be written: Microcks infers a dispatcher on path and query parameters alone (URI_PARTS,

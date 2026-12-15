@@ -23,7 +23,7 @@ timeline
     DeliveryVerdict : deliverable, one verdict per check
     DeliveryExport : the checked files and their archive
     UndeclaredErrors : per operation, the expected error responses it does not declare
-    Dispatchers : per operation, the dispatcher written with its rule in plain words, the examples no request reaches, the dispatchers kept
+    Dispatchers : per operation, the dispatcher written with its rule in plain words, the examples no request reaches, the error responses not generated, the dispatchers kept
 ```
 
 ## Run a pipeline generation
@@ -49,7 +49,7 @@ Trigger: a pipeline step running `foundry generate --contract <source>`. The com
 Rules:
 
 - The coverage of an operation lists, in item order and once each, the technique codes of the items that would leave (an item not rejected, E1.13): `nominal`, `declared-error`, `constraint-negative`, `boundary-values`, `equivalence-partitions`, `gherkin`. An operation of the contract with no such item has none. The report follows the order of the operations it is given.
-- An operation is covered by a nominal when one of its techniques is `nominal`; by an error when one is `declared-error` or `constraint-negative` (the examples of the error responses the contract declares, E1.2, E1.17). The printed summary is « 6/6 opérations avec un nominal, 4/6 avec une erreur » (« 6/6 operations with a nominal, 4/6 with an error »).
+- An operation is covered by a nominal when one of its techniques is `nominal`; by an error when one is `declared-error` or `constraint-negative` (the examples of the error responses the contract declares, E1.2, E1.17). The printed summary of Order API 1.0 is « 6/6 opérations avec un nominal, 3/6 avec une erreur » (« 6/6 operations with a nominal, 3/6 with an error »).
 - `ReportValueNotes` lists, in item order, the notes on the values of the items that would leave (a rejected item's notes no longer concern the delivery): a required value no rank resolves (`RequiredValueToComplete`), a required boolean or error code deduced from the contract alone (`DeducedValueToReview`, « valeur déduite du contrat, à relire »), an identifier numbered after its name (`GenericPlaceholder`), see [value resolution](../value-resolution/README.md). The CLI prints them after the checks, under « Valeurs à compléter ou à relire » (« Values to complete or review »), one line per note: « GET /customers/{customerId}/open-items nominal : response.body.openClaims[0].type (valeur obligatoire à compléter) »; no such section when there is none. A note never changes the exit code: the check `bodies-conform` flags the same bodies ([checks](../delivery-preview/README.md#the-checks)), so a proposal Microcks would refuse never leaves without saying what remains to complete.
 - `ExportDelivery` reads the same `DeliveryCandidate` as the checks, through `IDeliverySources` and the static `DeliveryGate`: the files without the examples of rejected items. It runs the checks itself on that candidate and answers its files only when no check failed (P-I5); a flagged check does not block. Nothing is stored, no event is raised, no snapshot is frozen: the proposal stays unapproved.
 - The CLI writes the exported files under `--output-directory` (the current directory by default), at their repository paths with `--out files` (the default; every path is checked to stay under the directory before the first file is written), or the archive `<file-name stem>-examples.zip` with `--out zip`. It writes nothing when a check failed. It opens no branch and no pull request and sends nothing to Microcks: what a pipeline writes reaches a repository or Microcks only through a later step a person controls (E1.5).
@@ -61,7 +61,7 @@ Rules:
 
 Refusals (none raises an event): `ProposalNotFound` (P-I4) and `DeliveryBlocked` (P-I5) on `ReportOperationCoverage` and `ExportDelivery`; on the CLI, the exit codes above.
 
-Observed: the exit code; the expected errors not declared, one line each; the coverage lines (« 6/6 opérations avec un nominal, 4/6 avec une erreur ») and one line per operation with its techniques; the verdict of each check and the failed check named; the values to complete or review; the files or the archive written, or none.
+Observed: the exit code; the expected errors not declared, one line each; the coverage lines (« 6/6 opérations avec un nominal, 3/6 avec une erreur »: the 409 of `POST /orders` is not generated, #626) and one line per operation with its techniques; the verdict of each check and the failed check named; the values to complete or review; the files or the archive written, or none.
 
 ## Deduce the dispatchers of the mock
 
@@ -70,19 +70,19 @@ Trigger: the same `foundry generate`. Besides the APIExamples file, `GeneratePip
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `GenerateExamples` (pipeline) | as above; the API's folder read through `IApiMetadataFolderGateway` (`ApiMetadataFolder`: the dispatchers its APIMetadata files fix, its file names) |
-| Outcome | Read Model | `PipelineExamples.Dispatchers` | `Written: list of (Operation: text, Dispatcher: FALLBACK, JSON_BODY or JS, Rule: list of text)`, `Unreachable: list of (Operation, Example, Reached: text)`, `Fixed: list of (Operation, File: text)`, `KeptFile: text` |
+| Outcome | Read Model | `PipelineExamples.Dispatchers` | `Written: list of (Operation: text, Dispatcher: FALLBACK, JSON_BODY or JS, Rule: list of text)`, `Unreachable: list of (Operation, Example, Reached: text)`, `NotGenerated: list of (Operation, Status, Reason: text)`, `Fixed: list of (Operation, File: text)`, `KeptFile: text` |
 
 Rules:
 
 - The rule of an operation is an expression tree (`DispatchRule`): choices `when <condition> → <example>` in order, then `otherwise → <example>`. Values: `BodyValue` (a JSON pointer), `PathValue`, `QueryValue`, `HeaderValue`. Conditions: `OneOfCondition` (the value is one of known texts), `MissingCondition`, `AllCondition`. Every name is the exact name of a generated example.
 - `DispatchDeduction` builds it from what the generation varied (AC-02), in a stable order: first, when the operation is secured (its security scheme sends a header: `Authorization`, or the header of an API key), `when header Authorization is missing →` its first 401, else its first 403; then each other example, routed by what its request changes from the nominal one (a parameter, a header, a scalar of the body, a member removed); last, the 404 whose request changes only path parameters is the fallback, the nominal routed by its own path values before it. Without such a 404 the first nominal example is the fallback.
-- `DispatchEvaluator` replays each example's request on the rule (with the credential, unless the example answers its absence): an example that its own request does not reach is a generation error, reported, and no dispatcher is written for its operation (AC-05). An example whose request changes nothing from the nominal one (a 404 on a body-only operation, a 403 beside a 401) is such an example.
+- `DispatchEvaluator` replays each example's request on the rule (with the credential, unless the example answers its absence): an example that its own request does not reach is a generation error, reported, and no dispatcher is written for its operation (AC-05). The generation designs no such example: an error response no request of the contract tells apart from the nominal one (a 404 on a body-only operation, a 403 beside a 401, a 409, a 429, a 500) gets no example, and is reported « réponse <status> non générée, inatteignable dans un mock : <reason> (déduit, à relire) » ([Declared errors](../declared-errors/README.md)). On every contract of `tests/Resources`, no generated example is left unreached.
 - Nothing is written for an operation whose rule only routes on path and query parameters and falls back on the nominal example: Microcks infers its dispatcher (URI_PARTS, URI_PARAMS, URI_ELEMENTS, AC-01).
 - `DeclarativeEmitter` writes a single criterion (every choice tests the same path, query or body value against one text) as `FALLBACK` over `URI_PARTS` or `URI_PARAMS`, or `JSON_BODY` with `equals` unless a case is a number Jackson's `asText()` writes otherwise (`0.00` is read back as `0.0`); `JsEmitter` writes any other rule as `JS`, the body of a function ending with the fallback, every value and name written as a JSON string, the value read compared as text, and a body value also as a number when the known text is a JSON number (`String(0.00)` is `"0"`) (AC-03, AC-04). Foundry never runs the script (AC-09): it evaluates the tree.
 - `DispatchDescriber` gives the rule in plain words, printed under « Dispatchers déduits, à relire » (« Dispatchers deduced, to review »), one line per choice (AC-06).
 - A dispatcher an APIMetadata file of the API's folder (the folder the examples are written to, same `metadata.name` and `version`) already fixes for an operation is never replaced: it is reported « dispatcher déjà fixé dans <file>, gardé » and the operation is left out. The APIMetadata file of the API, when the folder already holds it, is not rewritten (AC-07); its merge comes with `--merge-into` (#624).
 
-Observed: the file `examples/<api>.metadata.yaml`; under « Dispatchers déduits, à relire », per operation written its dispatcher and its rule, each example its own request does not reach, each dispatcher kept, the file not rewritten.
+Observed: the file `examples/<api>.metadata.yaml`; under « Dispatchers déduits, à relire », per operation written its dispatcher and its rule, each example its own request does not reach, each error response not generated with its reason, each dispatcher kept, the file not rewritten.
 
 ## Traceability
 

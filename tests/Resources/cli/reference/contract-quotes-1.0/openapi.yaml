@@ -9,7 +9,9 @@ paths:
         - {name: contractId, in: path, required: true, schema: {type: string}}
       responses:
         "200": {description: ok, content: {application/json: {schema: {type: object, properties: {id: {type: string}}}}}}
+        "401": {description: no token, content: {application/problem+json: {schema: {type: object, properties: {title: {type: string}}}}}}
         "404": {description: unknown, content: {application/problem+json: {schema: {type: object, properties: {title: {type: string}}}}}}
+        "429": {description: too many requests, content: {application/problem+json: {schema: {type: object, properties: {title: {type: string}}}}}}
   /ranks/{rank}:
     get:
       parameters:
@@ -24,6 +26,7 @@ paths:
       responses:
         "200": {description: ok, content: {application/json: {schema: {type: object, properties: {name: {type: string}}}}}}
         "401": {description: no token, content: {application/problem+json: {schema: {type: object, properties: {title: {type: string}}}}}}
+        "403": {description: not a holder of the caller, content: {application/problem+json: {schema: {type: object, properties: {title: {type: string}}}}}}
         "404": {description: unknown, content: {application/problem+json: {schema: {type: object, properties: {title: {type: string}}}}}}
   /contracts/quotes:
     post:
@@ -52,6 +55,13 @@ paths:
       responses:
         "200": {description: renewed, content: {application/json: {schema: {type: object, properties: {renewed: {type: boolean}}}}}}
         "404": {description: unknown, content: {application/problem+json: {schema: {type: object, properties: {title: {type: string}}}}}}
+  /contracts:
+    get:
+      parameters:
+        - {name: holderId, in: query, required: true, schema: {type: string}, example: H-001}
+      responses:
+        "200": {description: contracts, content: {application/json: {schema: {type: object, properties: {count: {type: integer}}}}}}
+        "400": {description: no holder, content: {application/problem+json: {schema: {type: object, properties: {title: {type: string}}}}}}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer}

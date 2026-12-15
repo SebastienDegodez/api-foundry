@@ -4,9 +4,9 @@ namespace Foundry.IntegrationTest.Cli;
 /// <c>fr</c>.</summary>
 internal static class TeamSpaces
 {
-    public const string SummaryFrench = "6/6 opérations avec un nominal, 4/6 avec une erreur";
+    public const string SummaryFrench = "6/6 opérations avec un nominal, 3/6 avec une erreur";
 
-    public const string SummaryEnglish = "6/6 operations with a nominal, 4/6 with an error";
+    public const string SummaryEnglish = "6/6 operations with a nominal, 3/6 with an error";
 
     /// <summary>Copies Karim's team space under this directory, in a folder named after the team space.</summary>
     public static string Karim(string directory)

@@ -19,6 +19,24 @@ public sealed record RequestSpecification(ParameterSpecifications Parameters, Sc
     internal ExampleRequest AbsentRequest(IReadOnlySet<string> pathParameters, string status, ExampleValues values) =>
         new(Parameters.AbsentValues(pathParameters, status, values), NominalBody(values));
 
+    /// <summary>
+    /// The nominal request without that parameter, for the negative that leaves it out; none when the nominal request does
+    /// not send it (#626).
+    /// </summary>
+    internal ExampleRequest? Omitting(string parameter, ExampleValues values) =>
+        Parameters.NominalValues(values) is var nominal && nominal.Value(parameter) is not null
+            ? new ExampleRequest(nominal.Without(parameter), NominalBody(values))
+            : null;
+
+    /// <summary>The required parameters a request may leave out without naming another path, in contract order (#626).</summary>
+    internal IEnumerable<string> Omissible(IReadOnlySet<string> pathParameters) => Parameters.Omissible(pathParameters);
+
+    /// <summary>The credential a request must send; none when the operation is not secured (#626).</summary>
+    internal RequiredCredential? Credential() => Parameters.Credential();
+
+    /// <summary>Whether it declares one of these parameters, so that a request can give it another value (#626).</summary>
+    internal bool Declares(IReadOnlySet<string> names) => Parameters.Names().Any(names.Contains);
+
     /// <summary>Whether its body offers a stream: a boolean property <c>stream</c>, the OpenAI-compatible convention (E1.4).</summary>
     internal bool OffersStream() => Body is { } schema && schema.DeclaresBoolean(Stream);
 

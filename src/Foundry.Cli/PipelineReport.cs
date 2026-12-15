@@ -7,8 +7,9 @@ namespace Foundry.Cli;
 /// <summary>
 /// Prints what a pipeline run answered, in the person's language: the coverage of each operation and its summary, each
 /// error response expected and not declared, the verdict of each check with its findings, the notes on the values when
-/// there are any (what remains to complete), the dispatchers deduced, to review, with the examples no request reaches and
-/// the dispatchers kept (#626), then what was written, or the failed checks on the error output. Codes, paths, operation
+/// there are any (what remains to complete), the dispatchers deduced, to review, with the examples no request reaches, the
+/// declared error responses given no example because no request of the contract reaches them, and the dispatchers kept
+/// (#626), then what was written, or the failed checks on the error output. Codes, paths, operation
 /// keys and rules are printed as they are.
 /// </summary>
 internal sealed class PipelineReport(MessageBundle messages, TextWriter output, TextWriter errors)
@@ -82,6 +83,8 @@ internal sealed class PipelineReport(MessageBundle messages, TextWriter output, 
         Out(messages.Text("dispatchers.heading"));
         dispatchers.Written.ToList().ForEach(Print);
         dispatchers.Unreachable.ToList().ForEach(example => Out("  " + messages.Text("dispatcher.unreachable", example.Operation, example.Example, example.Reached)));
+        dispatchers.NotGenerated.ToList().ForEach(error => Out("  " + messages.Text(
+            "dispatcher.not-generated", error.Operation, error.Status, messages.Required("unreachable." + error.Reason))));
         dispatchers.Fixed.ToList().ForEach(kept => Out("  " + messages.Text("dispatcher.kept", kept.Operation, kept.File)));
         if (dispatchers.KeptFile is { } file)
         {

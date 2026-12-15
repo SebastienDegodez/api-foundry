@@ -18,11 +18,17 @@ public sealed record ExampleDesign(ExampleSet Examples, DesignReport Report)
     /// <summary>A design of these examples, with nothing to report.</summary>
     internal static ExampleDesign Of(IReadOnlyList<Example> examples) => new(new ExampleSet(examples), DesignReport.None());
 
+    /// <summary>A design of no example, reporting the error response no request of the contract reaches (#626).</summary>
+    internal static ExampleDesign Unreached(UnreachableError error) => new(new ExampleSet([]), new DesignReport([], new DesignNotices([], [error])));
+
     /// <summary>The fields the techniques could not cover, in design order.</summary>
     public ValueList<CoverageGap> Gaps() => Report.Gaps;
 
     /// <summary>The notices on operations, in design order.</summary>
-    public ValueList<DesignNotice> Notices() => Report.Notices;
+    public ValueList<DesignNotice> Notices() => Report.Notices.OnOperations;
+
+    /// <summary>The declared error responses no request of the contract reaches, given no example, in design order (#626).</summary>
+    public ValueList<UnreachableError> Unreachable() => Report.Notices.OnErrors;
 
     /// <summary>This design followed by the other one.</summary>
     public ExampleDesign Plus(ExampleDesign other) => new(Examples.Plus(other.Examples), Report.Plus(other.Report));

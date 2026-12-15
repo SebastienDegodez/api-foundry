@@ -61,6 +61,10 @@ public sealed class ExampleParameters
     internal string? Header(string name) =>
         headers.Where(header => string.Equals(header.Key, name, StringComparison.OrdinalIgnoreCase)).Select(header => header.Value).FirstOrDefault();
 
+    /// <summary>The same parameters and headers, without the parameter of that name (#626).</summary>
+    internal ExampleParameters Without(string name) =>
+        new(new OrderedDictionary<string, ExampleValue>(parameters.Where(parameter => parameter.Key != name)), headers);
+
     /// <summary>The same parameters, the request asking for that media type by <c>Accept</c>.</summary>
     internal ExampleParameters Accepting(MediaType mediaType) =>
         new(parameters, new Dictionary<string, string>(headers) { [Accept] = mediaType.Value });

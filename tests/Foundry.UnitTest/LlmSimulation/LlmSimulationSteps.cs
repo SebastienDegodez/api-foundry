@@ -23,13 +23,6 @@ public sealed partial class LlmSimulationSteps
     private static readonly TeamSpaceId TeamSpace = new("default");
     private static readonly ProposalId Proposal = new("proposal-llm-simulation");
 
-    /// <summary>The techniques as the scenarios name them, and as the review shows them.</summary>
-    private static readonly Dictionary<string, string> Techniques = new()
-    {
-        ["erreur déclarée"] = "declared-error",
-        ["nominal"] = "nominal",
-    };
-
     /// <summary>
     /// The notices as the scenarios read them, and the reason the core returns; the message files of the API hold the text,
     /// asserted by the integration tests.
@@ -46,7 +39,6 @@ public sealed partial class LlmSimulationSteps
     private readonly RetrieveProposalUseCase retrieveProposal;
 
     private OpenAiCompatibleContract? contract;
-    private Example? observed;
 
     public LlmSimulationSteps()
     {
@@ -141,7 +133,7 @@ public sealed partial class LlmSimulationSteps
             new Regex("\"id\"\\s*:\\s*" + Regex.Escape(Quoted(model)), RegexOptions.None, TimeSpan.FromSeconds(5)).IsMatch(ResponseBody(Nominal("la liste des modèles"))),
             "le modèle « " + model + " »");
 
-    // S2_Karim obtient un exemple qui reproduit la réponse « quota dépassé » du fournisseur
+    // S2_Karim n'obtient pas d'exemple de la réponse « quota dépassé » du fournisseur, qu'aucune requête du contrat ne déclenche
     [Given(@"^le contrat compatible OpenAI « ([^»]+) » dont la complétion de chat déclare la réponse (\d{3}) « ([^»]+) »$")]
     public void AContractDeclaringAProviderError(string contractName, string status, string message)
     {
@@ -149,21 +141,12 @@ public sealed partial class LlmSimulationSteps
         contract.DeclareError("la complétion de chat", status, "{\"error\":{\"message\":" + Quoted(message) + ",\"type\":\"insufficient_quota\"}}");
     }
 
-    [Then(@"^un exemple de la complétion de chat reproduit la réponse (\d{3}) « ([^»]+) »$")]
-    public void AnExampleReproducesTheProviderError(string status, string message)
-    {
-        var errors = ExamplesOf(OpenAiCompatibleContract.Operation("la complétion de chat")).Where(example => status == example.Response().Status).ToList();
-        Assert.True(errors.Count == 1, "un exemple reproduit la réponse " + status);
-        observed = errors[0];
-        Assert.True(ResponseBody(observed).Contains(Quoted(message), StringComparison.Ordinal), "la réponse porte « " + message + " »");
-    }
+    [Then(@"^aucun exemple de la complétion de chat ne reproduit la réponse (\d{3})$")]
+    public void NoExampleReproducesTheProviderError(string status) =>
+        Assert.DoesNotContain(ExamplesOf(OpenAiCompatibleContract.Operation("la complétion de chat")), example => status == example.Response().Status);
 
-    [Then(@"^l'exemple de la réponse (\d{3}) porte la technique « ([^»]+) »$")]
-    public async Task TheProviderErrorExampleCarriesTheTechnique(string status, string technique)
-    {
-        Assert.NotNull(observed);
-        Assert.Equal(Techniques[technique], await TechniqueOf(observed));
-    }
+    [Then("la complétion de chat garde son exemple nominal")]
+    public void TheChatCompletionKeepsItsNominalExample() => Assert.NotNull(Nominal("la complétion de chat"));
 
     // S3_Karim n'obtient aucun exemple de streaming que le contrat ne décrit pas
     [Given(@"^le contrat compatible OpenAI « ([^»]+) » dont la complétion de chat reçoit une demande en streaming \(« stream » à true\) sans que le contrat décrive le flux$")]

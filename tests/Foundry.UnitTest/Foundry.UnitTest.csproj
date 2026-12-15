@@ -68,6 +68,15 @@
     <None Include="../Resources/cli/reference/contract-quotes-1.0/openapi.yaml"
           Link="PipelineGeneration/reference/contract-quotes-1.0.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- #626: every contract of tests/Resources Foundry reads, whose generated examples must each be reached in the mock. -->
+  <ItemGroup>
+    <None Include="../Resources/api/foundry-api.yaml;../Resources/azure-devops/azure-devops-rest-api.yaml;../Resources/cli/golden/cli/instance/foundry-instance.openapi.yaml;../Resources/openai/*.yaml"
+          Link="Dispatchers/reference/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/cli/reference/**/*.yaml"
+          Link="Dispatchers/reference/cli/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/**/*.yaml"
+          Link="Dispatchers/reference/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <!-- EP-001-S03: the contracts the in-memory Microcks of the scenarios of the audit summary of the catalogue holds. -->
   <ItemGroup>
     <None Include="../Resources/reference/api-catalogue/*.yaml"

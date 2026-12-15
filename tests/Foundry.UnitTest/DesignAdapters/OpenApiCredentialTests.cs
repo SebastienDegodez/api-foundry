@@ -34,7 +34,7 @@ public sealed class OpenApiCredentialTests
     {
         var contract = await new OpenApiContractReader().ReadAsync(Document(operationSecurity, documentSecurity), TestContext.Current.CancellationToken);
 
-        Assert.Equal(header, contract.Credential(new OperationKey("GET /holders"))?.Header);
+        Assert.Equal(header, contract.Operation(new OperationKey("GET /holders"))?.Credential()?.Header);
     }
 
     private static ContractDocument Document(string operationSecurity, string documentSecurity) => new("holders.yaml", $$"""

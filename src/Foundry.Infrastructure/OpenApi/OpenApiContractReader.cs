@@ -33,7 +33,7 @@ public sealed class OpenApiContractReader : IContractReaderGateway
         {
             return new RestContract(
                 ApiIdentity.Of(info.Title, info.Version),
-                new ContractPaths(new ContractOperations(Operations(api, new OpenApiSchemas()), Credentials(api))));
+                new ContractPaths(new ContractOperations(Operations(api, new OpenApiSchemas()))));
         }
         catch (Exception unreadable) when (unreadable is OpenApiSchemas.TooLargeException or InvalidOperationException)
         {
@@ -58,24 +58,16 @@ public sealed class OpenApiContractReader : IContractReaderGateway
 
     private static List<ContractOperation> Operations(OpenApiDocument api, OpenApiSchemas schemas) =>
     [
-        .. (api.Paths ?? []).SelectMany(path => (path.Value.Operations ?? []).Select(operation => Operation(path.Key, path.Value, operation, schemas))),
+        .. (api.Paths ?? []).SelectMany(path => (path.Value.Operations ?? []).Select(operation =>
+            Operation(path.Key, path.Value, operation, Credential(operation.Value.Security ?? api.Security ?? []), schemas))),
     ];
 
-    /// <summary>The credential each secured operation requires, by operation key (#626).</summary>
-    private static Dictionary<OperationKey, RequiredCredential> Credentials(OpenApiDocument api) =>
-        (api.Paths ?? []).SelectMany(path => (path.Value.Operations ?? [])
-                .Select(operation => (Key: Key(path.Key, operation.Key), Credential: Credential(operation.Value.Security ?? api.Security ?? []))))
-            .Where(secured => secured.Credential is not null)
-            .GroupBy(secured => secured.Key)
-            .ToDictionary(secured => secured.Key, secured => secured.First().Credential!);
-
-    private static OperationKey Key(string path, HttpMethod method) => new(method.Method.ToUpperInvariant() + " " + path);
-
-    private static ContractOperation Operation(string path, IOpenApiPathItem item, KeyValuePair<HttpMethod, OpenApiOperation> operation, OpenApiSchemas schemas) =>
+    private static ContractOperation Operation(
+        string path, IOpenApiPathItem item, KeyValuePair<HttpMethod, OpenApiOperation> operation, RequiredCredential? credential, OpenApiSchemas schemas) =>
         new(
-            Key(path, operation.Key),
+            new OperationKey(operation.Key.Method.ToUpperInvariant() + " " + path),
             new OperationSpecification(
-                schemas.Request(item.Parameters, operation.Value.Parameters, operation.Value.RequestBody),
+                schemas.Request(item.Parameters, operation.Value.Parameters, operation.Value.RequestBody, credential),
                 schemas.Responses(operation.Value.Responses)));
 
     /// <summary>

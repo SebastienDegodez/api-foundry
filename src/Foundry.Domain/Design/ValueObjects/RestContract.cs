@@ -14,9 +14,6 @@ public sealed record RestContract(ApiIdentity Api, ContractPaths Paths)
     /// <summary>The operation of this key, if the contract declares it.</summary>
     internal ContractOperation? Operation(OperationKey key) => Paths.Operation(key);
 
-    /// <summary>The credential the operation requires, if it is secured (#626).</summary>
-    internal RequiredCredential? Credential(OperationKey key) => Paths.Operations.Credential(key);
-
     /// <summary>What the techniques design for each operation, joined in contract order.</summary>
     public ExampleDesign Design(Func<ContractOperation, ExampleDesign> techniques) => Paths.Design(techniques);
 }

@@ -25,9 +25,10 @@ public sealed class GenerateDispatchersTests : IDisposable
         Assert.StartsWith("apiVersion: mocks.microcks.io/v1alpha1\nkind: APIMetadata\nmetadata:\n  name: Contract Quotes\n", File.ReadAllText(metadata), StringComparison.Ordinal);
     }
 
-    // S5 and S6: the report gives each rule in plain words, deduced, to review, and the example no request reaches
+    // S5, S6 and S8: the report gives each rule in plain words, deduced, to review, and each declared error not generated
+    // because no request of the contract tells it apart; no generated example is left unreached
     [Fact]
-    public async Task The_report_gives_each_deduced_rule_to_review_and_the_example_no_request_reaches()
+    public async Task The_report_gives_each_deduced_rule_to_review_and_each_error_no_request_reaches()
     {
         var run = await GenerateAsync("--language", "fr");
 
@@ -43,7 +44,10 @@ public sealed class GenerateDispatchersTests : IDisposable
                 "    otherwise → \"declared-error-404\"",
             ],
             lines.SkipWhile(line => line != "  GET /holders/{holderId} : JS").Take(4));
-        Assert.Contains("  POST /contracts/renewals : l'exemple « declared-error-404 » n'est pas atteint par sa propre requête, qui atteint « nominal »", lines);
+        Assert.Contains(
+            "  POST /contracts/renewals : réponse 404 non générée, inatteignable dans un mock : aucun paramètre de chemin ne nomme la ressource, aucun identifiant inconnu ne l'atteint (déduit, à relire)",
+            lines);
+        Assert.DoesNotContain(lines, line => line.Contains("n'est pas atteint par sa propre requête", StringComparison.Ordinal));
         var metadata = File.ReadAllText(Path.Combine(Output, "examples", "contract-quotes-1.0.metadata.yaml"));
         Assert.DoesNotContain("renewals", metadata, StringComparison.Ordinal);
         Assert.DoesNotContain("ranks", metadata, StringComparison.Ordinal);
