@@ -3,7 +3,6 @@ using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;

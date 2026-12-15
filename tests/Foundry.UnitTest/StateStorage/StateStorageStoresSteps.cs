@@ -9,7 +9,6 @@ using System.Text.Json;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Contract;

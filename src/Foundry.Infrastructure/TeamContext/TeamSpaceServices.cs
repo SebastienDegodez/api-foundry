@@ -1,5 +1,6 @@
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared.TeamContext;
@@ -76,6 +77,8 @@ public static class TeamSpaceServices
         services.TryAddSingleton<ListDictionariesUseCase>();
         services.TryAddSingleton<RetrieveTeamSetupUseCase>();
         services.TryAddSingleton<SetUpTeamSpaceUseCase>();
+        services.TryAddSingleton<IBranchFiles, DesignBranchFiles>();
+        services.TryAddSingleton<IDesignRepositoryFiles, RepositoryFilesOfDesign>();
         services.TryAddSingleton<FindRepositoryContractsUseCase>();
 
         // Team folder and its pull requests (E5.3, E4.2, E4.7, PRD §19).

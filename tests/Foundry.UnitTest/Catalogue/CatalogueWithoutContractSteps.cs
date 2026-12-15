@@ -15,7 +15,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;

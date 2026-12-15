@@ -3,7 +3,6 @@ using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Infrastructure.ContractCompatibility;
@@ -48,6 +47,7 @@ public static class ContractAuditServices
         services.TryAddSingleton<ITeamSpaceAuditRules, TeamSpaceAuditRules>();
         services.TryAddSingleton<IAuditRuleChoices, TeamAuditRuleChoices>();
         services.TryAddSingleton<IDeclaredRepositories, TeamDeclaredRepositories>();
+        services.TryAddSingleton<IContractDepartures, DesignContractDepartures>();
         services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
         services.TryAddSingleton<IDesignTeamContracts, TeamContractsOfDesign>();
         services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();

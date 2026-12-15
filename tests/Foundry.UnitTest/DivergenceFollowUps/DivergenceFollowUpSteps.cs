@@ -8,7 +8,7 @@ using Foundry.UnitTest.TeamSpace;
 // ListDivergenceFollowUpsUseCase and ProposeMicrocksTestUseCase, and through Proposal and decision's
 // PreviewContractUpdateUseCase and OpenContractUpdatePullRequestUseCase, wired as the composition root wires them to the
 // field divergences (TrafficDesignSourceReader, the listing of FieldDivergenceLists), Contract governance's
-// ContractUpdateAnswers (through Test design's RetrieveContractDeparturesUseCase) and the published queries of
+// ContractUpdateAnswers (through Test design's ContractDeparturesOfDesign) and the published queries of
 // Traffic observation and Team context. The traffic
 // is the in-memory DivergenceTraffic of the field divergences; the repository, the administrator's bindings, the YAML editor
 // and the forge are the in-memory CorrectionSources of the contract correction, the editor answering the revised text a
@@ -20,7 +20,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
@@ -118,7 +117,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), new NoTeamAiChoices()))),
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             new CoverageServers());
-        var departures = new RetrieveContractDeparturesUseCase(coverage, doubles, journal, bound);
+        var departures = new DesignContractDepartures(new ContractDeparturesOfDesign(coverage, doubles, journal, bound));
         var update = new ContractUpdateAnswers(
             departures,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
@@ -610,7 +609,13 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             Assert.Equal(bound.Most, Assert.IsType<DivergenceDecisionsFullException>(refusal).Limit);
             return;
         }
-        Assert.False(string.IsNullOrWhiteSpace(Assert.IsType<DivergenceNotFoundException>(refusal).Divergence));
+        var named = refusal switch
+        {
+            DivergenceNotFoundException notFound => notFound.Divergence,
+            ContractDeparturesNotFoundException notFound => notFound.Api,
+            _ => throw new Xunit.Sdk.XunitException("not a DivergenceNotFound refusal: " + refusal),
+        };
+        Assert.False(string.IsNullOrWhiteSpace(named));
     }
 
     private CorrectionFinding CorrectionAt(string operation, string rule) =>

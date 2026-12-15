@@ -1,6 +1,6 @@
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 

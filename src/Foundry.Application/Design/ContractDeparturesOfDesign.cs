@@ -1,13 +1,13 @@
 using System.Globalization;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
-using static Foundry.Application.Shared.Design.ContractDeparturesViewModel;
+using static Foundry.Application.Design.Published.PublishedContractDepartures;
 
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// Handles <see cref="RetrieveContractDeparturesQuery"/> (E2.10, E2.13), Test design's <see cref="IContractDepartures"/>:
+/// The implementation of <see cref="IDesignContractDepartures"/> (E2.10, E2.13), answering <see cref="RetrieveContractDeparturesQuery"/>:
 /// the divergences of that API the team space sees now that go into its contract — those a person judged the contract
 /// outdated on and, in the « alert and PR » and « PR only » modes, those nobody judged yet; never an ignored one nor one
 /// whose implementation was judged suspect. Each carries the values its divergence names only: a withheld value never
@@ -18,23 +18,23 @@ namespace Foundry.Application.Design;
 /// operation on a pattern only proposed is listed as left out, so that the preview says so. An API the team space sees no
 /// divergence of is <see cref="DivergenceNotFoundException"/> (§11 Isolation). Reads only.
 /// </summary>
-public sealed class RetrieveContractDeparturesUseCase(
+public sealed class ContractDeparturesOfDesign(
     IContractCoverageSources coverage,
     ITeamDivergenceSettingsGateway settings,
     IKeptDivergenceDecisionsGateway journal,
-    DivergenceDecisionsBound bound) : IContractDepartures
+    DivergenceDecisionsBound bound) : IDesignContractDepartures
 {
     /// <summary>The operations an update adds at most.</summary>
     public const int MostAdditions = 100;
 
     /// <summary>The traffic is read once, for the divergences and for the coverage that measures the same copy.</summary>
-    public async ValueTask<ContractDeparturesViewModel> RetrieveAsync(RetrieveContractDeparturesQuery query, CancellationToken cancellationToken)
+    public async ValueTask<PublishedContractDepartures> RetrieveAsync(RetrieveContractDeparturesQuery query, CancellationToken cancellationToken)
     {
         var observed = await TrafficReads.Of(coverage).ObservedAsync(query.TeamSpaceId, cancellationToken);
         var handling = await settings.HandlingOfAsync(query.TeamSpaceId, cancellationToken);
         var decisions = new DivergenceDecisions(await journal.DecisionsAsync(query.TeamSpaceId, bound.Most, cancellationToken));
         var plan = Planned(query, FieldDivergenceLists.Listed(query.TeamSpaceId, observed), handling, decisions);
-        return plan.Answer(plan.AddsOperations ? await AdditionsAsync(query, plan.Read, observed, cancellationToken) : ContractDeparturesViewModel.Additions.None());
+        return plan.Answer(plan.AddsOperations ? await AdditionsAsync(query, plan.Read, observed, cancellationToken) : PublishedContractDepartures.Additions.None());
     }
 
     /// <summary>What the API departs from, before the operations an update adds are measured: refused when its divergences are none.</summary>
@@ -55,7 +55,7 @@ public sealed class RetrieveContractDeparturesUseCase(
         /// <summary>The « add the new operations » mode adds operations, and only along with a divergence that departs.</summary>
         internal bool AddsOperations => Update.AddsOperations() && Departures.Count != 0;
 
-        internal ContractDeparturesViewModel Answer(ContractDeparturesViewModel.Additions additions) =>
+        internal PublishedContractDepartures Answer(PublishedContractDepartures.Additions additions) =>
             new(Read.Source, Read.Artifact, Update.Identifier(), Departures, additions);
     }
 
@@ -63,7 +63,7 @@ public sealed class RetrieveContractDeparturesUseCase(
     /// The coverage of that API only, which measures the copy its divergences were read on: the patterns of the paths are read
     /// only when a bound call matches no operation (<see cref="DeferredPatterns"/>), the coverage measured again with them.
     /// </summary>
-    private async ValueTask<ContractDeparturesViewModel.Additions> AdditionsAsync(
+    private async ValueTask<PublishedContractDepartures.Additions> AdditionsAsync(
         RetrieveContractDeparturesQuery query, FieldDivergenceListViewModel.ApiDivergences read, TrafficCalls.Observed observed,
         CancellationToken cancellationToken)
     {
@@ -80,10 +80,10 @@ public sealed class RetrieveContractDeparturesUseCase(
         return Added(measured);
     }
 
-    private static ContractDeparturesViewModel.Additions Added(ContractCoverage.MeasuredCoverage measured)
+    private static PublishedContractDepartures.Additions Added(ContractCoverage.MeasuredCoverage measured)
     {
         var undocumented = measured.Apis.SelectMany(api => api.Undocumented()).ToList();
-        return new ContractDeparturesViewModel.Additions(
+        return new PublishedContractDepartures.Additions(
             Views(undocumented.Where(operation => !operation.Operation.PatternOnlyProposed)),
             Views(undocumented.Where(operation => operation.Operation.PatternOnlyProposed)));
     }

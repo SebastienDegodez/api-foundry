@@ -5,7 +5,6 @@ using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Design;
@@ -145,7 +144,7 @@ public static class TrafficDesignServices
         services.TryAddSingleton<ReadDivergenceFollowUpUseCase>();
         services.TryAddSingleton<DecideDivergenceUseCase>();
         services.TryAddSingleton<ProposeMicrocksTestUseCase>();
-        services.TryAddSingleton<IContractDepartures, RetrieveContractDeparturesUseCase>();
+        services.TryAddSingleton<IDesignContractDepartures, ContractDeparturesOfDesign>();
     }
 
     /// <summary>
@@ -170,6 +169,7 @@ public static class TrafficDesignServices
     {
         services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
         services.TryAddSingleton<IContractCompatibilities, ContractCompatibilities>();
+        services.TryAddSingleton<IContractDepartures, DesignContractDepartures>();
         services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
         services.TryAddSingleton<IDesignTeamContracts, TeamContractsOfDesign>();
         services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();

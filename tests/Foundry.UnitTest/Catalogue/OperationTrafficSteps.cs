@@ -18,7 +18,6 @@ using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;

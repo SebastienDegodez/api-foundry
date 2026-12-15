@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// Refusal: Microcks does not answer. The audit goes on with the other sources; the correction of a contract Microcks

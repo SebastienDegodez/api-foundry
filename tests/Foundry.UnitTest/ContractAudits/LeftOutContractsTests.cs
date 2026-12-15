@@ -3,7 +3,6 @@ using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.NominalExamples;
 

@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>Refusal: the forge does not answer.</summary>
 public sealed class RepositoryUnavailableException : Exception

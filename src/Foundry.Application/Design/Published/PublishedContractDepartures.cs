@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design.Published;
 
 /// <summary>
 /// Published language: what one API's contract departs from in its traffic (E2.10, E2.13): the contract, by its source
@@ -8,12 +8,12 @@ namespace Foundry.Application.Shared.Design;
 /// <c>add-new</c> mode, each operation its traffic uses and it does not document, and those left out because their path
 /// pattern is only proposed.
 /// </summary>
-public sealed record ContractDeparturesViewModel(
+public sealed record PublishedContractDepartures(
     string Source,
     string Artifact,
     string Update,
-    ValueList<ContractDeparturesViewModel.DepartureView> Departures,
-    ContractDeparturesViewModel.Additions Added)
+    ValueList<PublishedContractDepartures.DepartureView> Departures,
+    PublishedContractDepartures.Additions Added)
 {
     /// <summary>
     /// The operations an <c>add-new</c> update adds, and those it leaves out until a person confirms or corrects their path

@@ -1,5 +1,5 @@
 using Foundry.Application.Catalogue;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.AzureDevOps;
 using Foundry.Infrastructure.Forges;

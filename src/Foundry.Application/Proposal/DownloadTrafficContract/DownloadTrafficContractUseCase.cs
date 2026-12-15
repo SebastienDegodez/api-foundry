@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Proposal;
 
 namespace Foundry.Application.Proposal;

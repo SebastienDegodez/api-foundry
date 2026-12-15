@@ -1,6 +1,6 @@
 using Foundry.Application.Design.Published;
 using Foundry.Application.ImportedApis;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 
 namespace Foundry.Infrastructure.ImportedApis;
 

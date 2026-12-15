@@ -1,5 +1,5 @@
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.SharedKernel;
+
 
 namespace Foundry.Application.TeamSpace;
 
@@ -8,7 +8,7 @@ namespace Foundry.Application.TeamSpace;
 /// binding is refused with <see cref="RepositoryNotReachedException"/> before the forge is asked, exactly as one the forge
 /// does not reach, so the answer never tells whether another team's repository exists (§11 Isolation).
 /// </summary>
-public sealed class FindRepositoryContractsUseCase(IRepositoryContractFilesGateway files, ITeamBindings bindings)
+public sealed class FindRepositoryContractsUseCase(IBranchFiles files, ITeamBindings bindings)
 {
     public async ValueTask<FoundContractsViewModel> FindAsync(FindRepositoryContractsQuery query, CancellationToken cancellationToken)
     {

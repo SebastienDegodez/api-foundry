@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// Refusal of a decision, a test proposal or a contract update on a divergence the team space does not see now (E2.10,

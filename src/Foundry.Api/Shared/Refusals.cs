@@ -8,7 +8,6 @@ using Foundry.Application.Design;
 using Foundry.Application.ImportedApis;
 using Foundry.Application.Proposal;
 using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Contract;
@@ -157,6 +156,7 @@ internal static class Refusals
         RepositoryContractNotFoundException refusal => (404, RepositoryContractNotFoundException.Reason,
             [refusal.Location.Path.Value, refusal.Location.Branch.Branch.Value, refusal.Location.Branch.Repository.Value]),
         RepositoryUnavailableException refusal => (503, RepositoryUnavailableException.Reason, [refusal.Forge.DisplayName]),
+        RepositoryFilesUnavailableException refusal => (503, RepositoryFilesUnavailableException.Reason, [refusal.Forge.DisplayName]),
         TechniqueNotSupportedException refusal => (422, TechniqueNotSupportedException.Reason, [refusal.Technique]),
         ContractFilePatternInvalidException refusal => (400, ContractFilePatternInvalidException.Reason, [refusal.Text]),
 
@@ -246,6 +246,7 @@ internal static class Refusals
 
         // Field divergences and their follow-up (E2.10), path patterns (E2.12).
         DivergenceNotFoundException => (404, DivergenceNotFoundException.Reason, []),
+        ContractDeparturesNotFoundException => (404, ContractDeparturesNotFoundException.Reason, []),
         DivergenceChoiceUnknownException => (400, DivergenceChoiceUnknownException.Reason, []),
         DivergenceDecisionsFullException refusal => (409, DivergenceDecisionsFullException.Reason, [refusal.Limit]),
         MicrocksServiceNotFoundException refusal => (404, MicrocksServiceNotFoundException.Reason, [refusal.Api]),

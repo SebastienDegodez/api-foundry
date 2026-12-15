@@ -1,6 +1,6 @@
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design.Published;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Domain.Catalogue;
 
 namespace Foundry.Infrastructure.Catalogue;
