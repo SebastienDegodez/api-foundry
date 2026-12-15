@@ -51,7 +51,7 @@ internal static class HttpApi
         services.AddFoundryScenarioWorkflows();
         services.AddSingleton<HarImports>();
         // EP-014-S02: after the other compositions, so an adapter they register first wins (TryAdd).
-        services.AddFoundryTeamSpace(configuration);
+        services.AddTeamSpaceModule(configuration);
         // EP-001-S01: the catalogue of the portal, after the proposals, whose Microcks and bindings its projection reads.
         services.AddFoundryCatalogueProjection(configuration);
         services.AddExceptionHandler<RefusalHandler>();

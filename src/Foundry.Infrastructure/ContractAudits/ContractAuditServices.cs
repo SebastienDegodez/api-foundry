@@ -33,7 +33,7 @@ public static class ContractAuditServices
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddFoundryStores(configuration);
-        services.AddFoundryTeamFolder(configuration);
+        services.AddTeamFolder(configuration);
         services.TryAddSingleton<IContractOutlines, YamlContractOutlines>();
         services.TryAddSingleton<IContractEditor, YamlContractEditor>();
         services.TryAddSingleton<IContractShapes>(_ => new YamlContractShapes(

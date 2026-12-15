@@ -47,7 +47,7 @@ public static class TrafficDesignServices
     public static IServiceCollection AddFoundryTrafficDesign(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.AddFoundryTeamFolder(configuration);
+        services.AddTeamFolder(configuration);
         AddAdapters(services, configuration);
         services.AddFoundryStores(configuration);
         AddFlows(services);

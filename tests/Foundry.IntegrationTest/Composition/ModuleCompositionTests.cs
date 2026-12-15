@@ -90,7 +90,7 @@ public sealed class ModuleCompositionTests : IDisposable
         services.AddFoundryAi(configuration);
         services.AddFoundryAiUseCases();
         services.AddFoundryScenarioWorkflows();
-        services.AddFoundryTeamSpace(configuration);
+        services.AddTeamSpaceModule(configuration);
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed class ModuleCompositionTests : IDisposable
         var services = Services(configuration);
         Cluster(services, configuration);
         services.RemoveAll<Foundry.Application.Proposal.IProposalRepositoryReads>();
-        services.AddFoundryTeamSpace(configuration);
+        services.AddTeamSpaceModule(configuration);
 
         using var provider = services.BuildServiceProvider(Validated);
 

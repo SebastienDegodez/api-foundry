@@ -3,6 +3,7 @@ using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
+using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Design;
@@ -32,9 +33,9 @@ namespace Foundry.Infrastructure.TeamContext;
 /// observation (<c>AddTrafficModule</c>) for the exchanges the dictionary proposals read through
 /// <see cref="ObservedTrafficExchanges"/>.
 /// </summary>
-public static class TeamSpaceServices
+public static class TeamSpaceModule
 {
-    public static IServiceCollection AddFoundryTeamSpace(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddTeamSpaceModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddFoundryForges(configuration);
         AddAdapters(services, configuration);
@@ -42,9 +43,19 @@ public static class TeamSpaceServices
         return services;
     }
 
+    /// <summary>
+    /// The team space settings read from the <c>.foundry/</c> folder under <paramref name="directory"/>, for a host that
+    /// composes by hand (the command line) and holds no adapter of its own.
+    /// </summary>
+    public static ITeamSpaceSettings SettingsOf(string directory)
+    {
+        var folder = new FileSystemTeamFolder(directory);
+        return new TeamSpaceSettings(folder, folder);
+    }
+
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddFoundryTeamFolder(configuration);
+        services.AddTeamFolder(configuration);
         services.TryAddSingleton<IMemoryJournalGateway>(provider =>
             new FileMemoryJournal(StoreServices.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
         services.TryAddSingleton(_ => ConfiguredTeamBindings.Of(
@@ -54,7 +65,7 @@ public static class TeamSpaceServices
         services.TryAddSingleton<IInstanceBindings>(provider => provider.GetRequiredService<ConfiguredTeamBindings>());
         services.TryAddSingleton<IPullRequestLanguagesGateway, TeamFolderPullRequestLanguages>();
         services.TryAddSingleton<ITeamFolderWording, MessagesTeamFolderWording>();
-        services.TryAddSingleton<ITeamSkillFilesGateway>(_ => new FileSystemTeamSkills(TeamFolderServices.TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamSkillFilesGateway>(_ => new FileSystemTeamSkills(TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ISetupJournalGateway>(provider =>
             new FileSetupJournal(StoreServices.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
     }
@@ -103,4 +114,32 @@ public static class TeamSpaceServices
         // The example editor's validation (E5.5).
         services.TryAddSingleton<ValidateEditedValueUseCase>();
     }
+
+    internal static IServiceCollection AddTeamFolder(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.TryAddSingleton(_ => new FileSystemTeamFolder(TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamFolderGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamFolderFilesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamTrafficSettingsGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamDivergenceSettingsGateway>(_ => new FileSystemTeamDivergenceSettings(TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamContractSourcesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamRepositoriesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamAiChoicesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamSetupsGateway>(_ => new FileSystemTeamSetups(TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamAuditRulesGateway>(_ => new FileSystemTeamAuditRules(TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton(_ => new FileSystemTeamMappings(TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamTrafficMappingsGateway>(provider => provider.GetRequiredService<FileSystemTeamMappings>());
+        services.TryAddSingleton<ITeamMappingsGateway>(provider => provider.GetRequiredService<FileSystemTeamMappings>());
+        services.TryAddSingleton<ITeamLinkFilesGateway>(_ => new FileSystemTeamLinks(TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamTransitionFilesGateway>(_ => new FileSystemTeamTransitions(TeamSpacesDirectoryOf(configuration)));
+        return services;
+    }
+
+    /// <summary>
+    /// The directory of the team spaces: <c>foundry.team-spaces.directory</c>, else <c>team-spaces</c>; an empty value is
+    /// a missing one, as SmallRye Config reads it.
+    /// </summary>
+    internal static string TeamSpacesDirectoryOf(IConfiguration configuration) =>
+        FoundrySettings.Text(configuration, TeamSpacesDirectory) is { Length: > 0 } directory ? directory : "team-spaces";
+    private const string TeamSpacesDirectory = "foundry.team-spaces.directory";
 }

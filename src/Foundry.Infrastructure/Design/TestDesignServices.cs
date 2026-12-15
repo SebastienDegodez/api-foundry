@@ -31,7 +31,7 @@ public static class TestDesignServices
         services.TryAddSingleton(_ => MicrocksContracts(configuration));
         services.TryAddSingleton<InspectContractUseCase>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
-        services.AddFoundryTeamFolder(configuration);
+        services.AddTeamFolder(configuration);
         services.TryAddSingleton<IAlgorithmDeclarationsGateway>(provider => new RegisteredAlgorithmDeclarations(provider.GetServices<IDesignAlgorithm>()));
         services.TryAddSingleton(provider => new LoadAlgorithmCatalogUseCase(provider.GetRequiredService<IAlgorithmDeclarationsGateway>()).Handle(new LoadAlgorithmCatalogQuery()));
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();

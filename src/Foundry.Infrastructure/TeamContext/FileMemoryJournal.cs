@@ -19,7 +19,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// skipped and reported to <c>skipped</c>; unknown fields are ignored. A team space reads only its own files, never through
 /// a link (§11 Isolation).
 /// </summary>
-public sealed class FileMemoryJournal : IMemoryJournalGateway
+internal sealed class FileMemoryJournal : IMemoryJournalGateway
 {
     internal const int Tail = 16 * 1024 * 1024;
     internal const int MostDiscards = 16 * 1024 * 1024;

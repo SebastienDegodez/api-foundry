@@ -17,7 +17,7 @@ namespace Foundry.Infrastructure.Traffic;
 /// keeping (<c>foundry.traffic.queue-spans</c>) and the exchange log, both kept in the replica's memory, the system clock.
 /// Each team's traffic settings (body aliases, retention, reception switched off) are read from its
 /// <c>.foundry/config.yaml</c> under <c>foundry.team-spaces.directory</c> (<c>FOUNDRY_TEAM_SPACES_DIRECTORY</c>, else
-/// <c>team-spaces</c>) by <see cref="FileSystemTeamFolder"/> (<see cref="TeamFolderServices"/>).
+/// <c>team-spaces</c>) by <see cref="FileSystemTeamFolder"/> (<see cref="TeamSpaceModule"/>).
 /// </summary>
 public static class TrafficModule
 {
@@ -27,7 +27,7 @@ public static class TrafficModule
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ITrafficTokensGateway>(_ => ConfiguredTrafficTokens.Read(FoundrySettings.Text(configuration, "foundry.traffic.tokens-path")));
-        services.AddFoundryTeamFolder(configuration);
+        services.AddTeamFolder(configuration);
         services.TryAddSingleton<ITeamSpaceTrafficSettings, TeamSpaceTrafficSettings>();
         services.TryAddSingleton<ITrafficSettings, TrafficSettingsOfTeam>();
         services.TryAddSingleton<IExchangeLog>(_ => new InMemoryExchangeLog(

@@ -40,11 +40,11 @@ internal sealed class GenerationPipeline
     {
         this.folder = folder;
         var contractReader = new OpenApiContractReader();
-        var teamFolder = new FileSystemTeamFolder(folder.Directory);
+        var settings = TeamSpaceModule.SettingsOf(folder.Directory);
         var proposals = new InMemoryProposalStore();
         var deliveries = new DeliverySources(new YamlRejectionFilter(), new ParsedDeliveryChecks(),
-            new TeamFolderPullRequestLanguages(new TeamSpaceSettings(teamFolder, teamFolder)), new MessagesPullRequestWording(), reviewPage);
-        var generation = new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, teamFolder)), contractReader,
+            new TeamFolderPullRequestLanguages(settings), new MessagesPullRequestWording(), reviewPage);
+        var generation = new ExampleGenerationReads(new TeamGenerationSettings(settings), contractReader,
             new YamlApiExamplesWriter(), new DigestDrawSource(), AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
         generate = new GeneratePipelineExamplesUseCase(generation);
         submit = new SubmitProposalUseCase(proposals);

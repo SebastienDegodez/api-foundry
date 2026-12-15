@@ -36,7 +36,7 @@ public static class AiServices
         services.TryAddSingleton<IAiUsageJournalGateway>(provider =>
             new FileAiUsageJournal(StoreServices.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
         services.TryAddSingleton<IAiOutputsGateway>(_ => new FileAiOutputs(StoreServices.DecisionsDirectoryOf(configuration)));
-        services.AddFoundryTeamFolder(configuration);
+        services.AddTeamFolder(configuration);
         return services;
     }
 

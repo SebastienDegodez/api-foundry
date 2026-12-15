@@ -87,7 +87,7 @@ public static class ProposalServices
         // The APIExamples file and the seeded draws, as the command line writes and draws them.
         services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();
         services.TryAddSingleton<IDrawSource, DigestDrawSource>();
-        services.AddFoundryTeamFolder(configuration);
+        services.AddTeamFolder(configuration);
         services.TryAddSingleton<ITeamSpaceTrafficSettings, TeamSpaceTrafficSettings>();
         services.TryAddSingleton<IProposalRetention, TeamProposalRetention>();
 

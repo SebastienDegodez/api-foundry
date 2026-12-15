@@ -31,7 +31,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// (<see cref="ITeamAiChoicesGateway"/>, key <c>ai</c>, E4.5), on the same helpers (<see cref="OwnConfiguration"/>,
 /// <see cref="TeamYaml"/>).
 /// </remarks>
-public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesGateway, ITeamTrafficSettingsGateway, ITeamContractSourcesGateway, ITeamRepositoriesGateway, ITeamAiChoicesGateway
+internal sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesGateway, ITeamTrafficSettingsGateway, ITeamContractSourcesGateway, ITeamRepositoriesGateway, ITeamAiChoicesGateway
 {
     private const string ConfigurationFile = "config.yaml";
     private const string DictionariesFolder = "dictionaries";
