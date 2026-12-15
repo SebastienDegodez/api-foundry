@@ -28,8 +28,8 @@ internal static class OperationsTextMerge
         var appended = new List<string>();
         foreach (var operation in proposal.Operations.Where(operation => operation.Entries.Any(entry => added(operation.Key, entry.Name))))
         {
-            var exampleColumn = operation.Entries.Min(entry => entry.Column);
-            var examples = operation.Entries.Where(entry => added(operation.Key, entry.Name))
+            var entryColumn = operation.Entries.Min(entry => entry.Column);
+            var entries = operation.Entries.Where(entry => added(operation.Key, entry.Name))
                 .SelectMany(entry => proposal.Block(entry.Line)).ToList();
             if (target.Operation(operation.Key) is { } existing)
             {
@@ -37,12 +37,12 @@ internal static class OperationsTextMerge
                     ? existing.Entries.Select(entry => entry.Column).DefaultIfEmpty(existing.Column + 2).Min()
                     // Stryker disable once String : the reason is for the logs, the command line words the refusal
                     : throw new ExamplesFileNotMergeableException($"the entries of {operation.Key} are not a block mapping");
-                At(insertions, target.End(existing.Line, outer: true)).AddRange(Ending(Shifted(examples, column - exampleColumn)));
+                At(insertions, target.End(existing.Line, outer: true)).AddRange(Ending(Shifted(entries, column - entryColumn)));
                 continue;
             }
 
             var by = operationColumn - operation.Column;
-            appended.AddRange(Ending(Shifted([proposal.Lines[operation.Line], .. examples], by)));
+            appended.AddRange(Ending(Shifted([proposal.Lines[operation.Line], .. entries], by)));
         }
 
         var lines = target.Lines.ToList();

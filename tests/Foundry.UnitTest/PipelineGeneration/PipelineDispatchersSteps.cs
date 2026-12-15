@@ -185,6 +185,7 @@ public sealed partial class PipelineDispatchersSteps : IDisposable
     {
         Assert.NotNull(generated);
         Assert.Contains(new FixedDispatcherViewModel(operation, file), generated.Dispatchers.Fixed);
+        Assert.Equal(new FixedDispatcherViewModel(operation, file), generated.Dispatchers.For(operation).Kept);
         Assert.DoesNotContain(generated.Dispatchers.Written, written => written.Operation == operation);
     }
 
