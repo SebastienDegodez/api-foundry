@@ -24,14 +24,16 @@ public sealed record DeclaredContents(DeclaredContent? Content, ValueList<MediaT
     internal bool LeavesToProblemDetails(ExampleValue problem) => Content?.LeavesToProblemDetails(problem) ?? true;
 
     /// <summary>
-    /// The media type of a Problem Details body: <c>application/problem+json</c> when it declares none, or declares it;
-    /// the media type it declares otherwise.
+    /// The media type of a Problem Details body: the one it declares when it declares a single one;
+    /// <c>application/problem+json</c> otherwise, whether it declares none or several (Sebastien's decision on AC-02).
     /// </summary>
-    internal MediaType ProblemMediaType() =>
-        MediaTypes.Count == 0 || MediaTypes.Contains(MediaType.ProblemJson) ? MediaType.ProblemJson : MediaTypes[0];
+    internal MediaType ProblemMediaType() => MediaTypes.Count == 1 ? MediaTypes[0] : MediaType.ProblemJson;
 
-    /// <summary>The media type an example of a Problem Details body asks for by <c>Accept</c>, when it declares several.</summary>
-    internal MediaType? ProblemNegotiated() => MediaTypes.Count > 1 ? ProblemMediaType() : null;
+    /// <summary>
+    /// The media type an example of a Problem Details body asks for by <c>Accept</c>: <c>application/problem+json</c>,
+    /// when it declares several; none otherwise.
+    /// </summary>
+    internal MediaType? ProblemNegotiated() => MediaTypes.Count > 1 ? MediaType.ProblemJson : null;
 
     /// <summary>The nominal payload of its content in a response of <paramref name="status"/>, if any.</summary>
     internal Payload? NominalPayload(ExampleValues values, string status) => Content?.NominalPayload(values, status);
