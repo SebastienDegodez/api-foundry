@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.SharedKernel;
@@ -22,7 +21,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// <see cref="int"/>, sets that are not a list of names, levels that are not a mapping of names) is refused with
 /// <see cref="AuditRulesNotReadableException"/>. What the names mean is Contract governance's business.
 /// </summary>
-public sealed class FileSystemTeamAuditRules : ITeamAuditRulesGateway
+internal sealed class FileSystemTeamAuditRules : ITeamAuditRulesGateway
 {
     private readonly TeamSpaceFolders teamSpaces;
 

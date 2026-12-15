@@ -15,7 +15,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -61,7 +60,7 @@ public sealed class CatalogueWithoutContractSteps : IDisposable
         var shapes = new YamlContractShapes();
         var store = new FileProposedContractStore(decisions);
         project = new ProjectCatalogueUseCase(
-            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),

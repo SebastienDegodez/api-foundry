@@ -1,6 +1,6 @@
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design.Published;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -13,7 +13,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <see cref="CatalogueContractUnavailableException"/>; Microcks not answering is the catalogue's own
 /// <see cref="CatalogueMicrocksUnavailableException"/>, which no pass tolerates.
 /// </summary>
-public sealed class TestDesignImportedContracts(IDesignImportedContractTexts texts) : IImportedContracts
+internal sealed class TestDesignImportedContracts(IDesignImportedContractTexts texts) : IImportedContracts
 {
     public async ValueTask<ContractDocument> InForceAsync(ApiIdentity api, CancellationToken cancellationToken)
     {

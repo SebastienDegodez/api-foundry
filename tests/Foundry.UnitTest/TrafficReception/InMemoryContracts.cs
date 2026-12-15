@@ -1,6 +1,6 @@
+using Foundry.Application.Design.Published;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -18,6 +18,7 @@ internal sealed class InMemoryContracts :
     IRepositoryContractsGateway,
     ITeamSetupsGateway,
     ITeamBindings,
+    ITeamRepositoryBindings,
     IInstanceBindings
 {
     public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
@@ -92,6 +93,8 @@ internal sealed class InMemoryContracts :
     }
 
     public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) => new(bindings.GetValueOrDefault(teamSpaceId) ?? []);
+
+    public bool Covers(TeamSpaceId teamSpaceId, RepositoryName repository) => RepositoriesOf(teamSpaceId).Covers(repository);
 
     public RepositoryOwners Owners() =>
         new(bindings.SelectMany(bound => bound.Value.Select(scope => new TeamBinding(bound.Key, scope))));

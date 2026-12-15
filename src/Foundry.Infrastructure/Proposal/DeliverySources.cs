@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// language and wording, to the pure texts of <see cref="PullRequestTexts"/>. Owns no rule: it decides nothing and branches
 /// on no business value.
 /// </summary>
-public sealed class DeliverySources(IRejectionFilter filter, IAsyncDeliveryChecks checks, IPullRequestLanguagesGateway languages,
+internal sealed class DeliverySources(IRejectionFilter filter, IAsyncDeliveryChecks checks, IPullRequestLanguagesGateway languages,
     IPullRequestWording wording, ReviewPage reviewPage) : IDeliverySources
 {
     public IRejectionFilter Filter => filter;

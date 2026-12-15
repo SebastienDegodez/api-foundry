@@ -1,6 +1,7 @@
+using Foundry.Application.Design.Published;
 using System.Net;
 using System.Text.Json;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Infrastructure.Microcks;
 
 namespace Foundry.IntegrationTest.Containers;

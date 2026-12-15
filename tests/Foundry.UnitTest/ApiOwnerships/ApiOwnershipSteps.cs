@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.ImportedApis;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.TeamSpace;
@@ -15,7 +16,6 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.ImportedApis;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -52,7 +52,7 @@ public sealed partial class ApiOwnershipSteps
     private readonly RetrieveContractAuditUseCase retrieveAudit;
     private readonly ContractCorrectionAnswers correctContract;
     private readonly Dictionary<TeamSpaceId, AuditOverviewViewModel> audited = [];
-    private IReadOnlyList<OwnedApi> listed = [];
+    private IReadOnlyList<ImportedApiOwnership> listed = [];
     private Func<Task>? refused;
 
     public ApiOwnershipSteps()
@@ -61,8 +61,8 @@ public sealed partial class ApiOwnershipSteps
         var ownership = new OwnedApis(sources, repositoryOwners, contractReader);
         var declaredFiles = new TeamSpaceContracts(sources);
         var primary = new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary()));
-        var owned = new OwnedAuditSourceReader(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primary);
-        listImportedApis = new ListImportedApisUseCase(ownership);
+        var owned = new OwnedAuditSourceReader(sources, new OwnedApisOfDesign(ownership), new TeamDeclaredRepositories(declaredFiles), primary);
+        listImportedApis = new ListImportedApisUseCase(new DesignImportedApiOwnerships(new OwnedApisOfDesign(ownership)));
         // The generation of the proposals reads the real ownership of the instance: the ownership rule refuses before it.
         // The repository and team reads are not made by an imported API or a contract file (null).
         var generation = new ExampleGenerationSourceReader(
@@ -313,11 +313,11 @@ public sealed partial class ApiOwnershipSteps
         Assert.Equal([new TeamSpaceId(owner)], refusal.Owner.Teams);
     }
 
-    private static string Modifiable(OwnedApi owned, TeamSpaceId caller) => owned.Owner.Admits(caller) ? "oui" : "non";
+    private static string Modifiable(ImportedApiOwnership owned, TeamSpaceId caller) => owned.Owner.Admits(caller) ? "oui" : "non";
 
-    private static string OwnerOrUnknown(OwnedApi owned) => owned.Owner.IsUnknown() ? "inconnu" : Owner(owned);
+    private static string OwnerOrUnknown(ImportedApiOwnership owned) => owned.Owner.IsUnknown() ? "inconnu" : Owner(owned);
 
-    private static string Owner(OwnedApi owned) =>
+    private static string Owner(ImportedApiOwnership owned) =>
         owned.Owner.IsCommon() ? Common : string.Join(',', owned.Owner.Teams.Select(team => team.Value));
 
     private static IReadOnlyList<string> Labels(DataTableRow row) =>

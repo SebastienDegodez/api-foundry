@@ -18,7 +18,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// with a decision it does not know) is skipped and reported to <c>skipped</c>; unknown fields are ignored. A team space
 /// reads and writes only its own file, never through a link (§11 Isolation).
 /// </summary>
-public sealed class FileDecisionJournal : IDecisionJournalGateway
+internal sealed class FileDecisionJournal : IDecisionJournalGateway
 {
     private const string FileName = "decisions.jsonl";
 

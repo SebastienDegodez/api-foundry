@@ -1,3 +1,4 @@
+using Foundry.Application.PipelineGeneration;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ApiExamples;

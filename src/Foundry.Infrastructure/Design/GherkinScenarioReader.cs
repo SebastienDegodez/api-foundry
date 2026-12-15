@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.Design;
 /// rule's, <c>Background</c> steps) and <c>Examples</c> rows become Test design's <see cref="Scenario"/> values; no Gherkin
 /// type leaves it. The document is only read. A document Gherkin cannot parse holds no scenario.
 /// </summary>
-public sealed class GherkinScenarioReader : IScenarioReaderGateway
+internal sealed class GherkinScenarioReader : IScenarioReaderGateway
 {
     private static IReadOnlyList<Scenario> Read(FeatureDocument feature)
     {

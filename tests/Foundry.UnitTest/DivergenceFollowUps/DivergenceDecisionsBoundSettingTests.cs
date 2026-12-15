@@ -10,13 +10,13 @@ public sealed class DivergenceDecisionsBoundSettingTests
 {
     [Fact]
     public void AHostThatSetsNoBoundKeepsTenThousand() =>
-        Assert.Equal(DivergenceDecisionsBound.Standard, TrafficDesignServices.DivergenceDecisionsBoundOf(Settings([])).Most);
+        Assert.Equal(DivergenceDecisionsBound.Standard, DesignModule.DivergenceDecisionsBoundOf(Settings([])).Most);
 
     [Theory]
     [InlineData("foundry:divergences:most-decisions")]
     [InlineData("FOUNDRY_DIVERGENCES_MOST_DECISIONS")]
     public void TheSettingOrItsVariableSetsTheBound(string key) =>
-        Assert.Equal(10, TrafficDesignServices.DivergenceDecisionsBoundOf(Settings(new() { [key] = " 10 " })).Most);
+        Assert.Equal(10, DesignModule.DivergenceDecisionsBoundOf(Settings(new() { [key] = " 10 " })).Most);
 
     [Theory]
     [InlineData("0")]
@@ -26,7 +26,7 @@ public sealed class DivergenceDecisionsBoundSettingTests
     public void AWrongBoundStopsTheHostNamingTheSetting(string written)
     {
         var refused = Assert.Throws<InvalidOperationException>(
-            () => TrafficDesignServices.DivergenceDecisionsBoundOf(Settings(new() { ["FOUNDRY_DIVERGENCES_MOST_DECISIONS"] = written })));
+            () => DesignModule.DivergenceDecisionsBoundOf(Settings(new() { ["FOUNDRY_DIVERGENCES_MOST_DECISIONS"] = written })));
 
         Assert.Equal($"foundry.divergences.most-decisions must be a whole number of 1 or more, not \"{written}\"", refused.Message);
     }

@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.TeamContext;
 

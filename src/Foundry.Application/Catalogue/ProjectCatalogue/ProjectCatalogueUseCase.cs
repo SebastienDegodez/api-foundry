@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -6,7 +5,7 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Handles <see cref="ProjectCatalogueCommand"/>: reads every REST, Events and GraphQL API Microcks serves with its
-/// protocol, its owner (API ownership rule) and its import date (<see cref="IOwnedApis.ServedAsync"/>), and writes the internal
+/// protocol, its owner (API ownership rule) and its import date (<see cref="IServedApiOwnerships"/>), and writes the internal
 /// view of the catalogue, one entry per API name, dated by the clock of the pass (FR-101, FR-102); when Microcks does not
 /// answer, the pass fails and writes nothing, so the last catalogue stays. Each REST entry kept is measured by
 /// <see cref="RestApiIndicators"/>: audited when its contract changed (EP-001-S03), dated by the pass: the internal view
@@ -22,7 +21,7 @@ namespace Foundry.Application.Catalogue;
 /// nor compared, with the dated review and the shape of its proposed contract (EP-001-S15, FR-107).
 /// </summary>
 public sealed class ProjectCatalogueUseCase(
-    IOwnedApis ownership,
+    IServedApiOwnerships ownership,
     IProposedVersionSources sources,
     ICatalogueStoreGateway store,
     TimeProvider clock,
@@ -33,7 +32,7 @@ public sealed class ProjectCatalogueUseCase(
         var last = await store.ReadAsync(cancellationToken);
         var owned = await ownership.ServedAsync(cancellationToken);
         var entries = CatalogueEntries.MostRecentOf(owned.Select(api =>
-            new CatalogueEntry(new ServedApi(api.Api, ProtocolOf(api.Protocol)), new ApiImport(api.Owner, new ImportDate(api.ImportedAt)))));
+            new CatalogueEntry(new ServedApi(api.Api, api.Protocol), new ApiImport(api.Owner, new ImportDate(api.ImportedAt)))));
         var now = clock.GetUtcNow();
         var measured = CatalogueEntries.Of(await RestApiIndicators.MeasuredAsync(sources, entries, last, now, cancellationToken), FirstVersionsOf(entries));
         var comparisons = await RestApiIndicators.ComparedAsync(sources, entries, owned, last, now, cancellationToken);
@@ -44,14 +43,6 @@ public sealed class ProjectCatalogueUseCase(
         cancellationToken.ThrowIfCancellationRequested();
         await store.WriteAsync(next, cancellationToken);
     }
-
-    /// <summary>The protocol of the catalogue under which Microcks serves an API.</summary>
-    private static ApiProtocol ProtocolOf(ImportedApiProtocol protocol) => protocol switch
-    {
-        ImportedApiProtocol.Events => ApiProtocol.Events,
-        ImportedApiProtocol.GraphQl => ApiProtocol.GraphQl,
-        _ => ApiProtocol.Rest,
-    };
 
     /// <summary>The API without contract a contract proposed from traffic stands for, owned by the team that received it.</summary>
     private static CatalogueEntry WithoutContract(ProposedApiRecord proposed) => CatalogueEntry.WithoutContract(

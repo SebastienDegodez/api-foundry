@@ -2,7 +2,7 @@ using Foundry.Api.Security;
 using Microsoft.AspNetCore.Mvc;
 using Foundry.Api.Shared;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 
 namespace Foundry.Api.Traffic;
 

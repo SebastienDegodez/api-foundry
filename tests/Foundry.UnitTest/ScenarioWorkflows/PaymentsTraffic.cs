@@ -12,7 +12,7 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 /// their response headers and bodies. The OTLP readers are proven by the infrastructure tests, the reception by the
 /// integration tests.
 /// </summary>
-internal sealed class PaymentsTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
+internal sealed class PaymentsTraffic : TimeProvider, IExchangeLog, ITrafficSettings
 {
     public ValueTask AppendAsync(TeamSpaceId teamSpaceId, ReceivedTraffic traffic, CancellationToken cancellationToken)
     {

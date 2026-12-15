@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.ContractAudits;
@@ -10,7 +9,7 @@ namespace Foundry.Application.ContractAudits;
 /// </summary>
 internal sealed record OwnedAuditReads(
     Func<TeamSpaceId, CancellationToken, ValueTask<AuditsKept>> KeptAsync,
-    Func<CancellationToken, ValueTask<IReadOnlyList<OwnedApi>>> ImportedApisAsync,
+    Func<CancellationToken, ValueTask<IReadOnlyList<ImportedApiOwner>>> ImportedApisAsync,
     Func<RepositoryName, CancellationToken, ValueTask<ApiOwner>> OwnerOfRepositoryAsync,
     Func<TeamSpaceId, CancellationToken, ValueTask<RepositoryName?>> DeclaredRepositoryAsync,
     Func<TeamSpaceId, CancellationToken, ValueTask<PrimarySource>> PrimarySourceOfAsync)

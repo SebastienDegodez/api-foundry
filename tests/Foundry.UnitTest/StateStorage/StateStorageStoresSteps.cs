@@ -1,5 +1,5 @@
-// Bindings of state-storage.feature for the stores of StoreServices (#617, AC-04): one start builds them from its
-// settings, as the composition root does (StoreServices.AddFoundryStores), over the decisions directory and the SQLite
+// Bindings of state-storage.feature for the stores of StoresModule (#617, AC-04): one start builds them from its
+// settings, as the composition root does (StoresModule.AddStoresModule), over the decisions directory and the SQLite
 // database of the scenario; each family of state is read through its list use case: ListContractChanges,
 // ListDeliveredExamples (with the last reading of Microcks), ListPathPatterns (its journal) and ListContractAudits with
 // RetrieveContractAudit. Their other collaborators (contract sources, traffic, dictionaries, ownership) are the
@@ -9,7 +9,6 @@ using System.Text.Json;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Contract;
@@ -120,11 +119,11 @@ public sealed partial class StateStorageSteps
         }
     }
 
-    /// <summary>One start of Foundry: the stores of its settings, as StoreServices registers them.</summary>
+    /// <summary>One start of Foundry: the stores of its settings, as StoresModule registers them.</summary>
     private Stores StartStores()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
-        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddFoundryStores(configuration).BuildServiceProvider();
+        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddStoresModule(configuration).BuildServiceProvider();
         return new Stores(provider.GetRequiredService<IContractChangeJournalGateway>(), provider.GetRequiredService<IDeliveredExamplesJournalGateway>(),
             provider.GetRequiredService<IMicrocksReadingStoreGateway>(), provider.GetRequiredService<IPathDecisionJournalGateway>(),
             provider.GetRequiredService<IContractAuditsGateway>());
@@ -166,7 +165,7 @@ public sealed partial class StateStorageSteps
     {
         var sources = new InMemorySources();
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
-        var owned = new OwnedAuditSourceReader(audits, ownership,
+        var owned = new OwnedAuditSourceReader(audits, new OwnedApisOfDesign(ownership),
             new TeamDeclaredRepositories(new TeamSpaceContracts(sources)), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         var listed = await new ListContractAuditsUseCase(owned).ListAsync(teamSpace, TestContext.Current.CancellationToken);
         var retrieve = new RetrieveContractAuditUseCase(owned);

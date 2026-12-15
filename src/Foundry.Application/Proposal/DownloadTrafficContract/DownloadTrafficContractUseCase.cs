@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Proposal;
 
 namespace Foundry.Application.Proposal;
@@ -34,7 +33,7 @@ public sealed class DownloadTrafficContractUseCase(
 
     /// <summary>Why nothing was proposed for that preview: the flow has no operation yet, or its contract changed since.</summary>
     private async ValueTask<Exception> NotProposedAsync(DownloadTrafficContractQuery query, CancellationToken cancellationToken) =>
-        (await consolidation.ConsolidateAsync(new ConsolidateTrafficContractQuery(query.TeamSpaceId, query.Flow), cancellationToken)).Empty
+        (await consolidation.ConsolidateAsync(query.TeamSpaceId, query.Flow, cancellationToken)).Empty
             ? new TrafficContractEmptyException(query.Flow)
             : new TrafficContractOutdatedException(query.Flow);
 }

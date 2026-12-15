@@ -85,7 +85,7 @@ Observed: `ScenarioWorkflows.Workflows[]` with `BuiltFrom` = `state-transitions`
 
 ## Report the transition coverage
 
-Context: Test design, through the open host service `Foundry.Application.Shared.Design`. Trigger: a person opens the coverage of a proposal (Overview, zone 7); the entry point asks it with the proposal's source contract, beside the queries of [coverage](../coverage/README.md#report-the-coverage-of-a-proposal).
+Context: Test design, through `ReportTransitionCoverage` of `Foundry.Application.Design` (a use case that the entry point calls). Trigger: a person opens the coverage of a proposal (Overview, zone 7); the entry point asks it with the proposal's source contract, beside the queries of [coverage](../coverage/README.md#report-the-coverage-of-a-proposal).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

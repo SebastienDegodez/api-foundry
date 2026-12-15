@@ -1,9 +1,9 @@
 // Bindings of nominal-examples-zip.feature: every scenario enters through the use cases of Test design and Proposal and
 // decision, with in-memory doubles of their gateways. Scenario names start with their number (S1_…S4_).
+using Foundry.Application.Design.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;

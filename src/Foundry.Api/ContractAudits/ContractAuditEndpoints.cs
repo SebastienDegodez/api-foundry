@@ -33,7 +33,7 @@ internal static partial class ContractAuditEndpoints
         audits.MapGet("/sarif", async (string? contract, HttpContext context, CallerTeamSpace caller, RetrieveContractAuditUseCase retrieve) =>
         {
             var audited = await retrieve.RetrieveAsync(caller.Of(context), contract ?? "null", context.RequestAborted);
-            var report = new SarifReport(MessageRuleWording.OfHttpApi(Language.English)).Write(audited.Audit);
+            var report = ContractAuditsModule.SarifOfHttpApi(Language.English, audited.Audit);
             context.Response.Headers.ContentDisposition = "attachment; filename=\"" + FileName(audited) + "\"";
             return Results.Text(report, SarifType);
         });

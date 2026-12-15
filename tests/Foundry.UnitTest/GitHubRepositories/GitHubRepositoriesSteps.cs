@@ -8,7 +8,6 @@ using Foundry.Infrastructure.Design;
 // IDeliveryChecks. Scenario names start with their number (S1_…S9_).
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;

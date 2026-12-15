@@ -46,7 +46,7 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
         {
             throw new UsageRefusedException("usage.merge-into-zip");
         }
-        var document = await ContractSources.Of(scan.Value(model.Contract)!, new ContractFiles(workingDirectory), () => new RetrieveImportedContractUseCase(connection.Contracts())).ReadAsync(cancellation);
+        var document = await ContractSources.Of(scan.Value(model.Contract)!, workingDirectory, () => new RetrieveImportedContractUseCase(connection.Contracts())).ReadAsync(cancellation);
 
         var pipeline = new GenerationPipeline(folder, reviewPage);
         var run = await pipeline.RunAsync(document, techniques, cancellation);

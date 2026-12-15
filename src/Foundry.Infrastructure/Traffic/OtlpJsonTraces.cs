@@ -24,7 +24,7 @@ namespace Foundry.Infrastructure.Traffic;
 /// JSON export with <see cref="TracesNotReadableException"/>; a lone <c>null</c> holds no span. The caller bounds the
 /// payload.
 /// </summary>
-public static class OtlpJsonTraces
+internal static class OtlpJsonTraces
 {
     internal const int MostNesting = 32;
     internal const int LongestName = 50_000;

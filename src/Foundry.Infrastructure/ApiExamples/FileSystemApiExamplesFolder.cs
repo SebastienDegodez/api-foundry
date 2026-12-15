@@ -6,7 +6,7 @@ namespace Foundry.Infrastructure.ApiExamples;
 /// Reads the <c>.yaml</c> and <c>.yml</c> files of the folder of an API's examples file, and that file itself whatever its
 /// extension, in path order, from the file system; a folder that does not exist yet has none.
 /// </summary>
-public sealed class FileSystemApiExamplesFolder : IApiExamplesFolderGateway
+internal sealed class FileSystemApiExamplesFolder : IApiExamplesFolderGateway
 {
     public async Task<IReadOnlyList<FolderFile>> ReadAsync(string file, CancellationToken cancellationToken)
     {

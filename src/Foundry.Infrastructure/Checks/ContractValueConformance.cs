@@ -1,7 +1,8 @@
+using Foundry.Application.Design.Published;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.ExampleCorrection;
@@ -28,7 +29,7 @@ namespace Foundry.Infrastructure.Checks;
 /// built from them, the least recently used leaving first, so that a keystroke neither reads the contract nor builds a schema
 /// again.
 /// </summary>
-public sealed class ContractValueConformance : IValueConformance
+internal sealed class ContractValueConformance : IValueConformance
 {
     private const int ContractsKept = 16;
     private const string Required = "required";

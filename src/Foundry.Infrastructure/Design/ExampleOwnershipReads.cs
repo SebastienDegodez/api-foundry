@@ -1,5 +1,4 @@
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 
 namespace Foundry.Infrastructure.Design;
@@ -8,7 +7,7 @@ namespace Foundry.Infrastructure.Design;
 internal sealed class ExampleOwnershipReads(
     IOwnedApis owned,
     IRepositoryOwners owners,
-    ITeamRepositoryReads teamReads,
+    IDesignRepositoryReads teamReads,
     IRepositoryContractsGateway repositories,
     IMicrocksContractsGateway microcks) : IExampleOwnershipReads
 {
@@ -16,7 +15,7 @@ internal sealed class ExampleOwnershipReads(
 
     public IRepositoryOwners Owners() => owners;
 
-    public ITeamRepositoryReads TeamReads() => teamReads;
+    public IDesignRepositoryReads TeamReads() => teamReads;
 
     public IRepositoryContractsGateway Repositories() => repositories;
 

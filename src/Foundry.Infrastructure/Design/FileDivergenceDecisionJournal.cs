@@ -18,7 +18,7 @@ namespace Foundry.Infrastructure.Design;
 /// read is skipped (and told), never fatal. A team space reads and writes only its own file, never through a link (§11
 /// Isolation).
 /// </summary>
-public sealed class FileDivergenceDecisionJournal : IDivergenceDecisionJournalGateway
+internal sealed class FileDivergenceDecisionJournal : IDivergenceDecisionJournalGateway
 {
     private const string FileName = "divergence-decisions.jsonl";
 

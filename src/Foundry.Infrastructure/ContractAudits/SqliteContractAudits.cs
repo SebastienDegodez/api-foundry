@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Foundry.Application.ContractAudits;
@@ -17,7 +18,7 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// cannot read (written by a later version) counts as no audit and is reported to <c>skipped</c>: the next audit writes it
 /// again. A team space reads only its own document (§11 Isolation).
 /// </summary>
-public sealed class SqliteContractAudits : IContractAuditsGateway
+internal sealed class SqliteContractAudits : IContractAuditsGateway
 {
     private const string DocumentQuery = "SELECT document FROM contract_audits WHERE team_space = @team";
 

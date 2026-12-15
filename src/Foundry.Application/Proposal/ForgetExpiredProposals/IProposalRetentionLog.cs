@@ -1,3 +1,5 @@
+using Foundry.Application.Shared;
+
 namespace Foundry.Application.Proposal;
 
 /// <summary>

@@ -13,7 +13,7 @@ namespace Foundry.Infrastructure.Design;
 /// read (written by a later version) counts as none and is reported to <c>skipped</c>: the next pass writes it again.
 /// Never through a link.
 /// </summary>
-public sealed class FileSummedTrafficCounts : ISummedTrafficCountsGateway
+internal sealed class FileSummedTrafficCounts : ISummedTrafficCountsGateway
 {
     private const string FileName = "traffic-counts.json";
 

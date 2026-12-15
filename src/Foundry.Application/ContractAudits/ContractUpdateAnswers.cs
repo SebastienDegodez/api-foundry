@@ -1,15 +1,12 @@
 using Foundry.Application.ContractAudits.Published;
-using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
-using static Foundry.Application.Shared.Design.ContractDeparturesViewModel;
 
 namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// The implementation of <see cref="IContractUpdates"/> (E2.10, E2.13): what the contract of that API departs from in the
-/// traffic the team space sees (Test design's <see cref="IContractDepartures"/>), the contract as its source holds it now
+/// traffic the team space sees (<see cref="IContractDepartures"/>), the contract as its source holds it now
 /// (<see cref="ContractNoLongerFoundException"/> otherwise, <see cref="ImportedContractsUnavailableException"/> when Microcks
 /// does not answer), the edits the domain decides (<see cref="TrafficCorrector"/>) applied to its
 /// original text by the <see cref="IContractEditor"/>, every other line kept byte for byte. One correction per departure
@@ -31,7 +28,7 @@ public sealed class ContractUpdateAnswers(
     {
         var teamSpaceId = query.TeamSpaceId;
         var api = query.Api;
-        var departed = await departures.RetrieveAsync(new RetrieveContractDeparturesQuery(teamSpaceId, api), cancellationToken);
+        var departed = await departures.OfAsync(teamSpaceId, api, cancellationToken);
         var located = await LocatedContract.OfAsync(
             departed.Source,
             departed.Artifact,
@@ -40,7 +37,7 @@ public sealed class ContractUpdateAnswers(
             ?? throw new ContractNoLongerFoundException(api.DisplayName());
         var current = located.Content;
         var planned = TrafficCorrector.Plan(
-            departed.Departures.Select(Departure).Concat(departed.Added.Added.Select(Addition)));
+            departed.Departures.Select(Departure).Concat(departed.Added.Select(Addition)));
         var edited = planned.Edits().Count == 0 ? new EditedContract(current, []) : editor.Edit(current, planned.Edits());
         return new ContractCorrectionViewModel(
             api.DisplayName(),
@@ -50,18 +47,18 @@ public sealed class ContractUpdateAnswers(
             located.Branch,
             current,
             edited.Revised,
-            [.. planned.Refusing(edited.Refused).Values.Select(View).Concat(departed.Added.AwaitingPattern.Select(Awaiting))]);
+            [.. planned.Refusing(edited.Refused).Values.Select(View).Concat(departed.AwaitingPattern.Select(Awaiting))]);
     }
 
     /// <summary>An operation the update leaves out until a person confirms or corrects its path pattern (E2.12).</summary>
-    private static FindingCorrectionViewModel Awaiting(AdditionView addition)
+    private static FindingCorrectionViewModel Awaiting(ContractDepartures.Addition addition)
     {
         var operation = addition.Method + " " + addition.Pattern;
         return new FindingCorrectionViewModel(
             TrafficCorrector.OperationNotDocumented, Citation, [operation], operation, 0, 1, CorrectionOutcome.PatternNotConfirmed.Identifier(), string.Empty);
     }
 
-    private static ContractDeparture Departure(DepartureView departure) =>
+    private static ContractDeparture Departure(ContractDepartures.Departure departure) =>
         new(
             new DepartedField(
                 new(departure.Operation),
@@ -70,7 +67,7 @@ public sealed class ContractUpdateAnswers(
 
     private static string[] Names(string field) => field.Length == 0 ? [] : field.Split('.');
 
-    private static ContractDeparture Addition(AdditionView addition) =>
+    private static ContractDeparture Addition(ContractDepartures.Addition addition) =>
         new(
             new DepartedField(
                 new(addition.Method + " " + addition.Pattern),

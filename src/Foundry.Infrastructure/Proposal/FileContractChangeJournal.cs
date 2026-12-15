@@ -14,7 +14,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// cannot read (torn, or written by a later version) is skipped and reported to <c>skipped</c>; unknown fields are ignored.
 /// A team space reads only its own file (§11 Isolation).
 /// </summary>
-public sealed class FileContractChangeJournal : IContractChangeJournalGateway
+internal sealed class FileContractChangeJournal : IContractChangeJournalGateway
 {
     private const string FileName = "contract-changes.jsonl";
 

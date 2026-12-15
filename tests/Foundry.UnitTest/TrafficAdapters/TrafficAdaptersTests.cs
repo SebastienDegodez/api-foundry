@@ -1,5 +1,5 @@
+using Foundry.Infrastructure.Design;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Microcks;
@@ -42,7 +42,7 @@ public sealed class TrafficAdaptersTests : IDisposable
                   mode: pr-only
             """);
 
-        var handling = await new FileSystemTeamFolder(directory).HandlingOfAsync(Payments, TestContext.Current.CancellationToken);
+        var handling = await new FileSystemTeamDivergenceSettings(directory).HandlingOfAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.Equal(DivergenceMode.AlertAndPullRequest, handling.Modes.Team);
         Assert.Equal(DivergenceMode.PullRequestOnly, handling.Modes.Of(ApiIdentity.Of("order-api", "1.3")));
@@ -57,8 +57,8 @@ public sealed class TrafficAdaptersTests : IDisposable
     {
         Configure(Payments, "seed: \"42\"\ndivergences:\n  mode: [not, a, mode]\n");
 
-        Assert.Equal(DivergenceHandling.Standard(), await new FileSystemTeamFolder(directory).HandlingOfAsync(Payments, TestContext.Current.CancellationToken));
-        Assert.Equal(DivergenceHandling.Standard(), await new FileSystemTeamFolder(directory).HandlingOfAsync(Claims, TestContext.Current.CancellationToken));
+        Assert.Equal(DivergenceHandling.Standard(), await new FileSystemTeamDivergenceSettings(directory).HandlingOfAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Equal(DivergenceHandling.Standard(), await new FileSystemTeamDivergenceSettings(directory).HandlingOfAsync(Claims, TestContext.Current.CancellationToken));
     }
 
     [Fact]

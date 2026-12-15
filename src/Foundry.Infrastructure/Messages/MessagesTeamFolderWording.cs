@@ -4,7 +4,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Infrastructure.Messages;
 
 /// <summary>The words of the pull request of a team folder change, from the message files of its language (<c>pr.teamFolder.*</c>, E5.3, E1.21).</summary>
-public sealed class MessagesTeamFolderWording : ITeamFolderWording
+internal sealed class MessagesTeamFolderWording : ITeamFolderWording
 {
     public string Title(Language language, string path) => MessageBundle.For(language).Text("pr.teamFolder.title", path);
 

@@ -1,4 +1,4 @@
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Domain.Design;
 
 namespace Foundry.Application.Design;

@@ -3,7 +3,6 @@ using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -86,7 +85,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         try
         {
             await new ProjectCatalogueUseCase(
-                ownership,
+                new DesignServedApiOwnerships(new OwnedApisOfDesign(ownership)),
                 new ProposedVersionSourcesReader(
                     noForge,
                     new ContractGovernanceVersions(new ContractIdentities(shapes)),

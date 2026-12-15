@@ -60,11 +60,21 @@ else
   fail "AC-08 sqlite renders no Atlas schema Job hook, or Foundry not in sqlite mode"
 fi
 
+output="$(render "${sqlite[@]}" --set replicaCount=1 --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions)" \
+  || fail "sqlite with a former decisions volume: $output"
+if grep -q 'FOUNDRY_DECISIONS_DIRECTORY\|name: decisions\|claimName: foundry-decisions' <<<"$output"; then
+  fail "sqlite still gives Foundry the decisions directory or mounts its volume"
+else
+  pass "sqlite keeps no state in files: no decisions directory, no decisions volume"
+fi
+
 output="$(render "${oidc[@]}" --set replicaCount=1)" || fail "AC-02 default storage: $output"
 if grep -q 'kind: Job' <<<"$output"; then
   fail "AC-08 file mode renders a Job"
 elif ! grep -A1 'FOUNDRY_STORAGE_MODE' <<<"$output" | grep -q 'value: "file"'; then
   fail "AC-02 the default storage is not file"
+elif ! grep -q 'FOUNDRY_DECISIONS_DIRECTORY' <<<"$output" || ! grep -q 'name: decisions' <<<"$output"; then
+  fail "AC-02 the file mode does not mount the decisions directory"
 else
   pass "AC-02 / AC-08 the default storage is file, with no schema Job"
 fi

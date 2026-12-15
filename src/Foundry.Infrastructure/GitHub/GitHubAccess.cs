@@ -1,6 +1,6 @@
+using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Infrastructure.Forges;
 
 namespace Foundry.Infrastructure.GitHub;
@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.GitHub;
 /// configuration (an API URL that is not HTTPS, a key file without an RSA key) is refused here, so Foundry does not start
 /// with it.
 /// </summary>
-public sealed class GitHubAccess
+internal sealed class GitHubAccess
 {
     private GitHubAccess(IRepositoryContractsGateway contracts, IRepositoryContractFilesGateway files, IPullRequestForgeGateway pullRequests, IPullRequestMergesGateway merges, IRepositoryPullRequestsGateway pullRequestReads)
     {

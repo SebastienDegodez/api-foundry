@@ -23,6 +23,7 @@ var checks = new (string Name, Func<Task> Run)[]
     ("Dapper.AOT on SQLite", SqliteChecks.DapperAot),
     ("Foundry state in SQLite", () => StateStorageChecks.Run(root)),
     ("Foundry stores in SQLite", () => StoresInSqliteChecks.Run(root)),
+    ("Foundry team context and AI in SQLite", () => TeamContextInSqliteChecks.Run(root)),
 };
 
 using var timeout = SpikeToken.Start();

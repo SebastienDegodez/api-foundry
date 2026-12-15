@@ -1,3 +1,5 @@
+using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.Design.Published;
 using Foundry.Api.ContractAudits;
 using Foundry.Api.Proposals;
 using Foundry.Api.Security;
@@ -5,11 +7,11 @@ using Foundry.Api.Traffic;
 using Foundry.Api.Workflows;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
+using Foundry.Application.ImportedApis;
 using Foundry.Application.Proposal;
 using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
@@ -150,12 +152,14 @@ internal static class Refusals
         DuplicateOperationException refusal => (422, DuplicateOperationException.Reason, [refusal.Operation.Value]),
         MicrocksUnavailableException => (503, MicrocksUnavailableException.Reason, []),
         ImportedContractsUnavailableException => (503, ImportedContractsUnavailableException.Reason, []),
+        ImportedApisUnavailableException => (503, ImportedApisUnavailableException.Reason, []),
         ImportedContractNotSupportedException => (422, ImportedContractNotSupportedException.Reason, []),
         ImportedApiNotFoundException refusal => (404, ImportedApiNotFoundException.Reason, [refusal.Api.DisplayName()]),
         RepositoryLocationInvalidException refusal => (400, RepositoryLocationInvalidException.Reason, [refusal.Text]),
         RepositoryContractNotFoundException refusal => (404, RepositoryContractNotFoundException.Reason,
             [refusal.Location.Path.Value, refusal.Location.Branch.Branch.Value, refusal.Location.Branch.Repository.Value]),
         RepositoryUnavailableException refusal => (503, RepositoryUnavailableException.Reason, [refusal.Forge.DisplayName]),
+        RepositoryFilesUnavailableException refusal => (503, RepositoryFilesUnavailableException.Reason, [refusal.Forge.DisplayName]),
         TechniqueNotSupportedException refusal => (422, TechniqueNotSupportedException.Reason, [refusal.Technique]),
         ContractFilePatternInvalidException refusal => (400, ContractFilePatternInvalidException.Reason, [refusal.Text]),
 
@@ -224,8 +228,8 @@ internal static class Refusals
 
         // Traffic: candidates, contract and workflows from traffic (E2.3, E2.4, E3.1).
         TrafficCandidatesNotFoundException refusal => (404, TrafficCandidatesNotFoundException.Reason, [refusal.Api.DisplayName()]),
-        TrafficFlowNotFoundException refusal => (404, "TrafficFlowNotFound", [refusal.Flow]),
-        TrafficFlowBoundException refusal => (409, "TrafficFlowBound", [refusal.Flow, refusal.Api.DisplayName()]),
+        ProposedFlowNotFoundException refusal => (404, "TrafficFlowNotFound", [refusal.Flow]),
+        ProposedFlowBoundException refusal => (409, "TrafficFlowBound", [refusal.Flow, refusal.Api.DisplayName()]),
         TrafficContractOutdatedException refusal => (409, "TrafficContractOutdated", [refusal.Flow]),
         TrafficContractEmptyException refusal => (409, "TrafficContractEmpty", [refusal.Flow]),
         CorrelationHeaderInvalidException => (400, CorrelationHeaderInvalidException.Reason, []),
@@ -245,6 +249,8 @@ internal static class Refusals
 
         // Field divergences and their follow-up (E2.10), path patterns (E2.12).
         DivergenceNotFoundException => (404, DivergenceNotFoundException.Reason, []),
+        ContractDeparturesNotFoundException => (404, ContractDeparturesNotFoundException.Reason, []),
+        ProposedDivergenceNotFoundException => (404, ProposedDivergenceNotFoundException.Reason, []),
         DivergenceChoiceUnknownException => (400, DivergenceChoiceUnknownException.Reason, []),
         DivergenceDecisionsFullException refusal => (409, DivergenceDecisionsFullException.Reason, [refusal.Limit]),
         MicrocksServiceNotFoundException refusal => (404, MicrocksServiceNotFoundException.Reason, [refusal.Api]),

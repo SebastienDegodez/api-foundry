@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -30,7 +31,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// <c>skipped</c> and the next is tried, a link is never followed nor removed, and nothing outside <c>&lt;directory&gt;/&lt;team space&gt;/proposals</c> is touched.
 /// <see cref="RepositoryUnitOfWork"/> makes it the unit of work of a command.
 /// </summary>
-public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGateway
+internal sealed class FileProposalStore : IProposalRepository, IKeptProposalsGateway
 {
     /// <summary>The largest document read, in bytes: a larger file is not a proposal this store wrote.</summary>
     public const int MaximumDocumentBytes = 16 * 1024 * 1024;

@@ -1,6 +1,5 @@
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
@@ -63,7 +62,7 @@ public sealed class GovernanceAsyncTwinsTests
     public async Task The_owned_sources_of_the_audits_answer_without_blocking_as_they_answer_with_it()
     {
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
-        var owned = new OwnedAuditSourceReader(sources, ownership, new TeamDeclaredRepositories(new TeamSpaceContracts(sources)),
+        var owned = new OwnedAuditSourceReader(sources, new OwnedApisOfDesign(ownership), new TeamDeclaredRepositories(new TeamSpaceContracts(sources)),
             new TeamPrimarySources(new TeamSpacePrimarySources(new Designated())));
         await sources.ReplaceAsync(Payments, SourceKind.Git, PaymentRepository, [], token);
 

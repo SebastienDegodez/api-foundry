@@ -24,7 +24,7 @@ Trigger: the person chooses a `.har` file (JSON, or gzip-compressed) in zone 3 o
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `ImportHarFile` (`Foundry.Application.Traffic`) | `TeamSpaceId` (the caller's), `File: stream` (bounded, inflated as it is read when gzip) |
-| Reads | Port | `IRecordingReaderGateway` (`HarRecordings`), `IApiHosts` (through `IDesignServedHosts`, Test design), `ITeamTrafficSettingsGateway`, `TimeProvider` | the calls of the HAR; the hosts of the contracts; the retention |
+| Reads | Port | `IRecordingReaderGateway` (`HarRecordings`), `IApiHosts` (through `IDesignServedHosts`, Test design), `ITrafficSettings`, `TimeProvider` | the calls of the HAR; the hosts of the contracts; the retention |
 | State change | Domain Event | `TrafficReceived` (a `ReceivedTraffic` appended to the `IExchangeLog`) | `ReceivedAt: time`, `Reception` (`Exchanges`, no ignored span) |
 | Outcome | Read Model | `HarImportReport` | `Exchanges: count`, `Ignored: count`, `Incomplete: count` |
 

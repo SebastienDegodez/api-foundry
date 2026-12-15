@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
@@ -27,7 +28,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// <see cref="ForgetSubmittedBeforeAsync"/> deletes the rows of the proposals first submitted before a time (the same retention
 /// as the file mode, PRD §11 Données, H3, decision Q2 of #617).
 /// </summary>
-public sealed class SqliteProposalStore : IProposalRepository, IKeptProposalsGateway
+internal sealed class SqliteProposalStore : IProposalRepository, IKeptProposalsGateway
 {
     private const string DocumentQuery = "SELECT document FROM proposals WHERE team_space = @team AND id = @id";
 

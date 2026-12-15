@@ -13,7 +13,6 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Traffic.Published;
 
 namespace Foundry.Api.Shared;

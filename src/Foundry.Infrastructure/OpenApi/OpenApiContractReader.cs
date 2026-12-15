@@ -1,5 +1,5 @@
+using Foundry.Application.Design.Published;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Microsoft.OpenApi;
@@ -14,7 +14,7 @@ namespace Foundry.Infrastructure.OpenApi;
 /// so is a document that is hostile (see <see cref="ContractGuard"/>). Local references are resolved by the library, never
 /// an external one: the library is given no base address, no HTTP client and told to load nothing.
 /// </summary>
-public sealed class OpenApiContractReader : IContractReaderGateway
+internal sealed class OpenApiContractReader : IContractReaderGateway
 {
     /// <summary>The contract the document holds, translated in memory.</summary>
     public ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken) =>

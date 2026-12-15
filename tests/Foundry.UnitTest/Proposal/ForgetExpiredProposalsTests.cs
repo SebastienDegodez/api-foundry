@@ -178,13 +178,10 @@ public sealed class ForgetExpiredProposalsTests
         public override DateTimeOffset GetUtcNow() => current;
     }
 
-    private sealed class TeamRetentions : ITeamTrafficSettingsGateway
+    private sealed class TeamRetentions : IProposalRetention
     {
-        public ValueTask<TrafficSettings> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(SettingsOf(teamSpaceId));
-
-        public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<ReceptionSwitch>(ReceptionSwitch.On);
+        public ValueTask<RetentionPeriod> RetentionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(RetentionOf(teamSpaceId));
 
         private readonly Dictionary<TeamSpaceId, int> days = [];
         private readonly Dictionary<TeamSpaceId, string> unreadable = [];
@@ -194,7 +191,7 @@ public sealed class ForgetExpiredProposalsTests
         public void Unreadable(TeamSpaceId teamSpace, string message = "unreadable .foundry/config.yaml") =>
             unreadable[teamSpace] = message;
 
-        private TrafficSettings SettingsOf(TeamSpaceId teamSpaceId)
+        private RetentionPeriod RetentionOf(TeamSpaceId teamSpaceId)
         {
             if (unreadable.TryGetValue(teamSpaceId, out var message))
             {
@@ -202,8 +199,8 @@ public sealed class ForgetExpiredProposalsTests
             }
 
             return days.TryGetValue(teamSpaceId, out var kept)
-                ? new TrafficSettings(BodyAttributes.Standard(), RetentionPeriod.OfDays(kept))
-                : TrafficSettings.Standard();
+                ? RetentionPeriod.OfDays(kept)
+                : RetentionPeriod.DefaultPeriod();
         }
     }
 

@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Design;
 /// Test design's port <see cref="ITeamSkills"/> answered by Team context's published query <see cref="ITeamSpaceSkills"/>
 /// (E4.1): the read is delegated to it once, and its published records are translated to Test design's own (ACL).
 /// </summary>
-public sealed class TeamSkillFiles(ITeamSpaceSkills skills) : ITeamSkills
+internal sealed class TeamSkillFiles(ITeamSpaceSkills skills) : ITeamSkills
 {
     public async ValueTask<AiSkills> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         Translated(await skills.SkillsOfAsync(teamSpaceId, cancellationToken));

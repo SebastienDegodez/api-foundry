@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Design;
 using System.Collections.ObjectModel;
 using Foundry.Domain.Design;
 

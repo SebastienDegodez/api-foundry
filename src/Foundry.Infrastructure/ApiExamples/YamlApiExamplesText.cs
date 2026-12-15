@@ -14,7 +14,7 @@ namespace Foundry.Infrastructure.ApiExamples;
 /// so that a review shows only the lines added; a file it creates starts with the toolkit's header line. A file the text
 /// merge cannot handle is refused (<see cref="ExamplesFileNotMergeableException"/>).
 /// </summary>
-public sealed class YamlApiExamplesText : IApiExamplesText
+internal sealed class YamlApiExamplesText : IApiExamplesText
 {
     private const string Kind = "APIExamples";
     private const string NewFileHeader = "# Proposed by API Foundry (level 1), review needed.\n";

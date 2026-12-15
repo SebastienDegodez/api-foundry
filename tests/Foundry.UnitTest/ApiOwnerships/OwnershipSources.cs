@@ -1,7 +1,6 @@
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -18,6 +17,7 @@ namespace Foundry.UnitTest.ApiOwnerships;
 internal sealed class OwnershipSources :
     IMicrocksContractsGateway,
     ITeamBindings,
+    ITeamRepositoryBindings,
     IInstanceBindings,
     ITeamSetupsGateway,
     IRepositoryContractFilesGateway,
@@ -65,6 +65,8 @@ internal sealed class OwnershipSources :
 
     public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) =>
         new(bindings.Where(binding => binding.TeamSpace == teamSpaceId).Select(binding => binding.Scope));
+
+    public bool Covers(TeamSpaceId teamSpaceId, RepositoryName repository) => RepositoriesOf(teamSpaceId).Covers(repository);
 
     public RepositoryOwners Owners() => new(bindings);
 

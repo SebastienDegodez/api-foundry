@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.Proposals;
 /// Proposal's <see cref="IMergeSources"/>: reads the team's rule, the owner and the reach of the base repository, and the
 /// delivery gate's rejection filter, checks and writer, from their own ports. Owns no rule: it decides nothing.
 /// </summary>
-internal sealed class MergeSourcesReader(ITeamAcceptanceRules rules, IDeliverySources deliveries, ITeamRepositoryReads reads,
+internal sealed class MergeSourcesReader(ITeamAcceptanceRules rules, IDeliverySources deliveries, IProposalRepositoryReads reads,
     IRepositoryOwners owners) : IMergeSources
 {
     public IRejectionFilter Filter => deliveries.Filter;

@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Infrastructure.Microcks;
 
 namespace Foundry.UnitTest.ApiOwnerships;

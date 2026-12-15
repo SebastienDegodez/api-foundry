@@ -94,8 +94,10 @@ spec:
             {{- end }}
             - name: FOUNDRY_TEAM_SPACES_DIRECTORY
               value: {{ include "foundry.teamSpacesDir" . | quote }}
+            {{- if not $sqlite }}
             - name: FOUNDRY_DECISIONS_DIRECTORY
               value: {{ include "foundry.decisionsDir" . | quote }}
+            {{- end }}
             # Where the state is kept (PRD of the portal §12): file, or sqlite with the database the schema Job prepared.
             - name: FOUNDRY_STORAGE_MODE
               value: {{ .Values.storage.mode | quote }}
@@ -251,11 +253,13 @@ spec:
               mountPath: /tmp
             - name: team-spaces
               mountPath: {{ include "foundry.teamSpacesDir" . }}
-            - name: decisions
-              mountPath: {{ include "foundry.decisionsDir" . }}
             {{- if $sqlite }}
+            # In sqlite mode no state is kept in files: the database replaces the decisions volume.
             - name: state
               mountPath: {{ include "foundry.stateDir" . }}
+            {{- else }}
+            - name: decisions
+              mountPath: {{ include "foundry.decisionsDir" . }}
             {{- end }}
             {{- if .Values.traffic.tokens.existingSecret }}
             - name: traffic-tokens
@@ -296,15 +300,16 @@ spec:
           {{- else }}
           emptyDir: {}
           {{- end }}
+        {{- if $sqlite }}
+        - name: state
+          {{- toYaml .Values.storage.sqlite.volume | nindent 10 }}
+        {{- else }}
         - name: decisions
           {{- if .Values.decisions.volume }}
           {{- toYaml .Values.decisions.volume | nindent 10 }}
           {{- else }}
           emptyDir: {}
           {{- end }}
-        {{- if $sqlite }}
-        - name: state
-          {{- toYaml .Values.storage.sqlite.volume | nindent 10 }}
         {{- end }}
         {{- if .Values.traffic.tokens.existingSecret }}
         - name: traffic-tokens

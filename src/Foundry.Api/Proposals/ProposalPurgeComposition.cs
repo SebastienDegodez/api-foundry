@@ -1,6 +1,6 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.SharedKernel;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Settings;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -26,7 +26,7 @@ internal static class ProposalPurgeComposition
             ?? throw new InvalidOperationException("The registered proposal store does not keep proposals beyond the request (IKeptProposalsGateway)"));
         services.TryAddSingleton<IProposalRetentionLog, LoggedProposalRetention>();
         services.TryAddSingleton(provider => new ForgetExpiredProposalsUseCase(
-            provider.GetRequiredService<ITeamTrafficSettingsGateway>(), provider.GetRequiredService<IKeptProposalsGateway>(),
+            provider.GetRequiredService<IProposalRetention>(), provider.GetRequiredService<IKeptProposalsGateway>(),
             provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<IProposalRetentionLog>()));
         // Read here, before the host is built: an interval out of range stops the start before any service runs.
         var interval = IntervalOf(configuration);
