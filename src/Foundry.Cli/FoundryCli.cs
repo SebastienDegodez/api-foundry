@@ -20,7 +20,7 @@ internal static class FoundryCli
 
     public static async Task<int> RunAsync(string[] arguments, TextWriter output, TextWriter errors, IReadOnlyDictionary<string, string> variables, string workingDirectory, string version, CancellationToken cancellation)
     {
-        var environment = new CliEnvironment(variables);
+        var environment = new CliEnvironment(variables) { Version = version };
         var model = new CommandModel();
         // System.CommandLine routes the command; the options are read as picocli reads them (ArgumentScan).
         var routed = model.Root.Declared.Parse(arguments, new ParserConfiguration { ResponseFileTokenReplacer = null });
