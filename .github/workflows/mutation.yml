@@ -70,6 +70,10 @@ jobs:
     runs-on: ubuntu-latest
     # About 10 000 mutants on 6 000 tests: hours on a hosted runner, hence weekly.
     timeout-minutes: 350
+    env:
+      # Per-test coverage capture: each test host's heap grows until the runner (16 GB) is nearly full, and the two hosts
+      # (concurrency 2) starve it ("lost communication", "shutdown signal"). 0x14 (hexadecimal) = 20 % of the memory per .NET process.
+      DOTNET_GCHeapHardLimitPercent: '0x14'
     permissions:
       contents: write # pushes the report to the memory branch
     steps:
@@ -123,6 +127,10 @@ jobs:
     if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    env:
+      # Per-test coverage capture: each test host's heap grows until the runner (16 GB) is nearly full, and the two hosts
+      # (concurrency 2) starve it ("lost communication", "shutdown signal"). 0x14 (hexadecimal) = 20 % of the memory per .NET process.
+      DOTNET_GCHeapHardLimitPercent: '0x14'
     permissions:
       contents: write # main only: saves the merged report to the memory branch
     steps:
