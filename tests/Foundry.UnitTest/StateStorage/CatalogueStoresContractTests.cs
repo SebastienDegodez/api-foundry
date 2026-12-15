@@ -305,7 +305,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
     }
 
     /// <summary>The adapters of one start of Foundry in this suite's mode.</summary>
-    protected Stores Start()
+    internal Stores Start()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(Settings()).Build();
         var provider = new ServiceCollection().AddFoundryStateStorage(configuration).BuildServiceProvider();
@@ -358,13 +358,13 @@ public abstract class CatalogueStoresContractTests : IDisposable
 
     private static string Text(CatalogueOperationDescription? description) => description is null ? "none" : JsonSerializer.Serialize(description);
 
-    protected sealed record Stores(
+    internal sealed record Stores(
         ICatalogueStoreGateway Catalogue,
         IApiOperationsStoreGateway Operations,
         IReplicaTrafficCountsRepository Counts,
         ISummedTrafficCountsGateway Sums,
         IDivergenceDecisionJournalGateway Divergences,
-        ICatalogueProjectionLockGateway Projection);
+        CatalogueProjectionLock Projection);
 
     private sealed class Recording : IReplicaTrafficCountsRecording
     {

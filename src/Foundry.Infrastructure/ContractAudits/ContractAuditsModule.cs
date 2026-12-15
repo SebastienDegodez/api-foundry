@@ -5,6 +5,8 @@ using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
+using Foundry.Domain.Contract;
+using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractCorrection;
@@ -33,18 +35,29 @@ public static class ContractAuditsModule
     /// <summary>The outlines of the contracts, for a host that composes by hand (the command line) and holds no adapter of its own.</summary>
     public static IContractOutlines Outlines() => new YamlContractOutlines();
 
-    /// <summary>The contract files read and written under <paramref name="workingDirectory"/>, for the command line.</summary>
-    public static IContractFilesGateway FilesOf(string workingDirectory) => new ContractFiles(workingDirectory);
+    /// <summary>The contract file under <paramref name="workingDirectory"/>, named after its file name, for the command line (E1.1).</summary>
+    public static Task<ContractDocument> ReadContractAsync(string workingDirectory, string file, CancellationToken cancellationToken) =>
+        ContractFiles.ReadAsync(workingDirectory, file, cancellationToken);
 
-    /// <summary>What <c>foundry audit</c> prints, in the words of <paramref name="messages"/>.</summary>
-    public static IConsoleAuditReportGateway ConsoleReportOf(MessageBundle messages) => new AuditConsoleReport(messages);
+    /// <summary>Writes the report under <paramref name="workingDirectory"/> as UTF-8 without a byte order mark (E1.19).</summary>
+    public static Task WriteReportAsync(string workingDirectory, string file, string text, CancellationToken cancellationToken) =>
+        ContractFiles.WriteAsync(workingDirectory, file, text, cancellationToken);
+
+    /// <summary>The path as written, normalized: repeated separators are one, a trailing one is dropped.</summary>
+    public static string Displayed(string path) => ContractFiles.Displayed(path);
+
+    /// <summary>Where the SARIF report locates the contract file: relative to the working directory, or a <c>file:</c> URI outside it.</summary>
+    public static string LocationOf(string path, string workingDirectory) => ArtifactLocation.Of(path, workingDirectory);
+
+    /// <summary>What <c>foundry audit</c> prints, in the words of <paramref name="messages"/>, one line per entry.</summary>
+    public static IReadOnlyList<string> ConsoleLines(MessageBundle messages, ContractAudit audit) => new AuditConsoleReport(messages).Lines(audit);
 
     /// <summary>The SARIF report the command line writes, its rules worded by the message files of the command line.</summary>
-    public static ISarifAuditReportGateway SarifReportOfCommandLine(Language language) =>
-        new SarifReport(new MessageRuleWording(MessageBundle.ForCommandLine(language)));
+    public static string SarifOfCommandLine(Language language, ContractAudit audit) =>
+        new SarifReport(new MessageRuleWording(MessageBundle.ForCommandLine(language))).Write(audit);
 
     /// <summary>The SARIF report the HTTP API serves, its rules worded by the message files of the web page.</summary>
-    public static ISarifAuditReportGateway SarifReportOfHttpApi(Language language) => new SarifReport(MessageRuleWording.OfHttpApi(language));
+    public static string SarifOfHttpApi(Language language, ContractAudit audit) => new SarifReport(MessageRuleWording.OfHttpApi(language)).Write(audit);
 
     public static IServiceCollection AddContractAuditsModule(this IServiceCollection services, IConfiguration configuration)
     {

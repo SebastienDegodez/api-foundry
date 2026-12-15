@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -15,7 +14,7 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// run without result. The same audit gives the same bytes. The log is a <see cref="JsonNode"/> tree built by hand and
 /// written without reflection (Native AOT).
 /// </summary>
-internal sealed class SarifReport(IRuleWording wording) : ISarifAuditReportGateway
+internal sealed class SarifReport(IRuleWording wording)
 {
     internal const string Tool = "API Foundry";
     private const string Schema = "https://json.schemastore.org/sarif-2.1.0.json";

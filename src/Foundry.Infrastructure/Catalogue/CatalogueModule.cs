@@ -6,6 +6,7 @@ using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
@@ -43,7 +44,6 @@ public static class CatalogueModule
         services.TryAddSingleton(TimeProvider.System);
         // The internal view, the operations of each API and the projection lock, in files or in SQLite (foundry.storage.mode).
         services.AddFoundryStateStorage(configuration);
-        services.TryAddSingleton<ICatalogueProjectionLockGateway>(provider => provider.GetRequiredService<CatalogueProjectionLock>());
         services.TryAddSingleton(_ => StalenessThresholdOf(configuration));
         // EP-001-S03: the dated summary of the audit of each contract that changed.
         services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();
@@ -101,6 +101,63 @@ public static class CatalogueModule
         services.TryAddSingleton<SearchCatalogueUseCase>();
         return services;
     }
+
+    /// <summary>
+    /// The pass of the projection the host runs: the catalogue, the operations of each API and the delivered examples it listed
+    /// (FR-103), the traffic counts of every replica summed (FR-102, FR-103), then the examples read in Microcks (FR-104,
+    /// EP-001-S12), all under the projection lock: one replica at a time, a pass that finds it held is skipped. A failure of the
+    /// catalogue (Microcks out of reach) does not keep the counts from being summed, nor the examples read; the operations are
+    /// kept only after a catalogue pass that succeeded.
+    /// </summary>
+    public static Func<PassId, CancellationToken, Task> ProjectionPassOf(IServiceProvider provider)
+    {
+        var projection = provider.GetRequiredService<CatalogueProjectionLock>();
+        var project = provider.GetRequiredService<ProjectCatalogueUseCase>();
+        var delivered = provider.GetRequiredService<ProjectApiExamplesUseCase>();
+        var operations = provider.GetRequiredService<ProjectApiOperationsUseCase>();
+        var sum = provider.GetRequiredService<SumTrafficCountsUseCase>();
+        var examples = provider.GetRequiredService<ReadMicrocksExamplesUseCase>();
+        var steps = StepsOf(
+            async (pass, stopping) =>
+            {
+                await project.HandleAsync(new ProjectCatalogueCommand(pass), stopping);
+                await delivered.HandleAsync(new ProjectApiExamplesCommand(pass), stopping);
+                await operations.HandleAsync(new ProjectApiOperationsCommand(pass), stopping);
+            },
+            async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping),
+            async (pass, stopping) => await examples.HandleAsync(new ReadMicrocksExamplesCommand(pass), stopping));
+        return (pass, stopping) => projection.AloneAsync(token => steps(pass, token), stopping);
+    }
+
+    /// <summary>
+    /// These steps, run one after the other, each whatever the ones before it did; their failures, if any, are thrown at the
+    /// end, together, in their order, as an <see cref="AggregateException"/>, so that none hides another. A stop of the host
+    /// ends the pass at once.
+    /// </summary>
+    internal static Func<PassId, CancellationToken, Task> StepsOf(params Func<PassId, CancellationToken, Task>[] steps) => async (pass, stopping) =>
+    {
+        var failures = new List<Exception>();
+        foreach (var step in steps)
+        {
+            try
+            {
+                await step(pass, stopping);
+            }
+            catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException))
+            {
+                failures.Add(failed);
+            }
+        }
+
+        if (failures.Count > 0)
+        {
+            throw new AggregateException(failures);
+        }
+    };
 
     /// <summary>
     /// The Microcks whose mocks the browser reaches: <c>foundry.microcks.console-url</c>, else <c>foundry.microcks.url</c>;

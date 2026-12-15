@@ -1,4 +1,3 @@
-using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
@@ -164,7 +163,7 @@ public sealed class ModuleCompositionTests : IDisposable
 
         using var provider = services.BuildServiceProvider(Validated);
 
-        Assert.NotNull(provider.GetRequiredService<ICatalogueProjectionLockGateway>());
+        Assert.NotNull(CatalogueModule.ProjectionPassOf(provider));
     }
 
     [Fact]
