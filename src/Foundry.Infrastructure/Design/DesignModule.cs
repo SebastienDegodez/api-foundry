@@ -5,7 +5,6 @@ using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;

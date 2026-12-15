@@ -8,7 +8,6 @@ using Foundry.Application.ImportedApis;
 using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;

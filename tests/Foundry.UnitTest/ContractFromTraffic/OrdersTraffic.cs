@@ -1,6 +1,5 @@
 using System.Globalization;
 using Foundry.Application.Traffic;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
 

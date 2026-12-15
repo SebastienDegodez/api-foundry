@@ -24,7 +24,7 @@ public sealed class TrafficValueHandlersTests
 
     public TrafficValueHandlersTests()
     {
-        revise = new TeamFolderRevisionSources(folder, new TeamSpaceMemory(folder, journal));
+        revise = new TeamFolderRevisionSources(new TeamSpaceFolderTexts(folder), new TeamSpaceMemory(folder, journal));
     }
 
     [Theory]

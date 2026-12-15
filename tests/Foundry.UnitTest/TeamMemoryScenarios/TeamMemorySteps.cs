@@ -58,7 +58,7 @@ public sealed class TeamMemorySteps
         remember = new RememberProposalCorrectionHandler(journal);
         retrieveMemory = new RetrieveTeamMemoryUseCase(journal, folder);
         discard = new DiscardLearnedValueUseCase(journal, folder);
-        ITeamFolderRevisionSources revise = new TeamFolderRevisionSources(folder, new TeamSpaceMemory(folder, journal));
+        ITeamFolderRevisionSources revise = new TeamFolderRevisionSources(new TeamSpaceFolderTexts(folder), new TeamSpaceMemory(folder, journal));
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
         openPullRequest = new OpenTeamFolderPullRequestUseCase(
             new OpenTeamFolderSources(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())),
