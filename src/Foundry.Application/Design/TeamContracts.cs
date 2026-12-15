@@ -1,3 +1,4 @@
+using Foundry.Application.Design.Published;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -14,7 +15,7 @@ namespace Foundry.Application.Design;
 public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadOnlyList<string> Unreached, RepositoryName? Repository)
 {
     /// <summary>The branch the contracts are read on.</summary>
-    public const string Main = "main";
+    public const string Main = PublishedContractSources.MainBranch;
 
     /// <summary>
     /// The contract of the team's declared repository at that path, read on <see cref="Main"/> (E1.9, E2.4): one read, and

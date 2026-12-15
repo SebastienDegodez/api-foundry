@@ -1,3 +1,4 @@
+using Foundry.Application.Design.Published;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.ContractAudits;
@@ -10,15 +11,6 @@ namespace Foundry.Application.ContractAudits;
 /// </summary>
 public sealed record LocatedContract(string Content, RepositoryBranch? Branch)
 {
-    /// <summary>The branch a repository contract is read on.</summary>
-    private const string MainBranch = "main";
-
-    /// <summary>The source of a contract Microcks holds.</summary>
-    private const string MicrocksSource = "microcks";
-
-    /// <summary>The source of a contract the team's repository holds.</summary>
-    private const string GitSource = "git";
-
     /// <summary>
     /// The contract of the source that holds it, read through the given function only for the source named: Microcks answers
     /// through <paramref name="imported"/>, the team's repository through <paramref name="repository"/> (one read). None when
@@ -27,8 +19,8 @@ public sealed record LocatedContract(string Content, RepositoryBranch? Branch)
     public static async ValueTask<LocatedContract?> OfAsync(
         string source, string artifact, Func<ValueTask<ContractText?>> imported, Func<ValueTask<RepositoryContract?>> repository) => source switch
         {
-            MicrocksSource => await ImportedAsync(imported, artifact),
-            GitSource => InRepository(await repository()),
+            PublishedContractSources.Microcks => await ImportedAsync(imported, artifact),
+            PublishedContractSources.Git => InRepository(await repository()),
             _ => null,
         };
 
@@ -45,5 +37,5 @@ public sealed record LocatedContract(string Content, RepositoryBranch? Branch)
     }
 
     private static LocatedContract? InRepository(RepositoryContract? found) =>
-        found is { } contract ? new LocatedContract(contract.Content, new RepositoryBranch(contract.Repository, new BranchName(MainBranch))) : null;
+        found is { } contract ? new LocatedContract(contract.Content, new RepositoryBranch(contract.Repository, new BranchName(PublishedContractSources.MainBranch))) : null;
 }
