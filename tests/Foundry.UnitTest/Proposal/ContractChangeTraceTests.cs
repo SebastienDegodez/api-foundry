@@ -37,7 +37,7 @@ public sealed class ContractChangeTraceTests
 
     private static Task Traced(IContractChangeJournal journal, ChangedContract changed) =>
         ContractChangeTraces.TraceAsync(delivered => journal.RecordAsync(PaymentsTeam, delivered, TestContext.Current.CancellationToken), journal.NotKept,
-            journal.Now(), new Reviewer("ines"), changed, Opened);
+            journal.Now(), new Reviewer("ines"), changed, Opened, new ContractChangeDelivered.OpenedBy("git:openapi.yaml", "digest", new BranchName("foundry/openapi")));
 
     private sealed class FullJournal(string failure) : IContractChangeJournalGateway
     {

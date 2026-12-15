@@ -3,16 +3,13 @@ using Foundry.Domain.Proposal;
 namespace Foundry.Application.Proposal;
 
 /// <summary>
-/// Handles <see cref="RetrieveOpenedContractUpdateQuery"/> (E2.10, E1.13): the contract is updated to its traffic again, as
-/// its pull request did, and the opening is read back from the contract changes journal (<see cref="OpenedContractChanges"/>).
-/// Nothing is written.
+/// Handles <see cref="RetrieveOpenedContractUpdateQuery"/> (E2.10, E1.13): the last opening the contract changes journal
+/// keeps for that API and previewed digest, its address and its branch, as the command journaled them
+/// (<see cref="OpenedContractChanges"/>). Nothing is updated again, nothing is written.
 /// </summary>
-public sealed class RetrieveOpenedContractUpdateUseCase(IContractTrafficUpdates update, IOpenedContractChanges changes)
+public sealed class RetrieveOpenedContractUpdateUseCase(IOpenedContractChanges changes)
 {
-    public async ValueTask<OpenedPullRequest> HandleAsync(RetrieveOpenedContractUpdateQuery query, CancellationToken cancellationToken)
-    {
-        var correction = await update.UpdateAsync(query.TeamSpaceId, query.Update.Api, cancellationToken);
-        return OpenedContractChanges.Of(correction, query.Update.Previewed, ContractChange.Update,
-            await changes.DeliveriesAsync(query.TeamSpaceId, cancellationToken));
-    }
+    public async ValueTask<OpenedPullRequest> HandleAsync(RetrieveOpenedContractUpdateQuery query, CancellationToken cancellationToken) =>
+        OpenedContractChanges.Of(await changes.DeliveriesAsync(query.TeamSpaceId, cancellationToken), ContractChange.Update,
+            query.Update.Subject, query.Update.Previewed, query.Update.Api.DisplayName());
 }

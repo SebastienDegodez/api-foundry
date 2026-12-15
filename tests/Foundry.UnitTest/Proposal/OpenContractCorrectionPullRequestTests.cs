@@ -41,8 +41,33 @@ public sealed class OpenContractCorrectionPullRequestTests
 
         Assert.Equal(new PullRequestOpened(previewed.Branch, "https://github.com/payments/order-api/pull/1"), Assert.Single(events.Published));
         Assert.Equal(1, journal.Asked);
-        await Assert.ThrowsAsync<OpenedPullRequestNotFoundException>(() => wiring.RetrieveOpened(journal)
+        await Assert.ThrowsAsync<OpenedPullRequestNotFoundException>(() => CorrectionWiring.RetrieveOpened(journal)
             .HandleAsync(new RetrieveOpenedContractCorrectionQuery(PaymentsTeam, correction), TestContext.Current.CancellationToken).AsTask());
+    }
+
+    [Fact]
+    public async Task ReadingTheOpeningBackNeverCorrectsTheContractAgain()
+    {
+        var sources = new CorrectionSources();
+        sources.SetUp(PaymentsTeam, new TeamSetup(new ContractSource(OrderRepository, new ContractFilePattern(File)), new DeliveryPlan(DeliveryChannel.Zip, null)));
+        sources.Bind(PaymentsTeam, new RepositoryScope(Forge.GitHub, "payments/*"));
+        sources.Allow(PaymentsTeam, OrderRepository);
+        sources.Commit(ContractLocation.Of(Forge.GitHub, OrderRepository.Value, "main", File), WithBothDefects(), Outline(0, Adress, false));
+        sources.Revise(WithBothDefects(), Corrected());
+        var wiring = await CorrectionWiring.AuditedAsync(sources);
+        var previewed = await wiring.Preview("git:" + File);
+        InMemoryContractChangeJournal journal = new();
+        var correction = new ContractCorrectionId(previewed.Contract, previewed.Digest);
+        await wiring.OpenPullRequest(new ContractChangeJournal(journal, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog(), new PublishedEvents()))
+            .HandleAsync(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, correction, new Reviewer("ines")), TestContext.Current.CancellationToken);
+        var corrected = wiring.Corrected;
+
+        var opened = await CorrectionWiring.RetrieveOpened(journal).HandleAsync(new RetrieveOpenedContractCorrectionQuery(PaymentsTeam, correction), TestContext.Current.CancellationToken);
+
+        Assert.Equal(corrected, wiring.Corrected);
+        Assert.Equal(new OpenedPullRequest(new Uri("https://github.com/payments/order-api/pull/1"), new BranchName(previewed.Branch)), opened);
+        await Assert.ThrowsAsync<OpenedPullRequestNotFoundException>(() => CorrectionWiring.RetrieveOpened(journal)
+            .HandleAsync(new RetrieveOpenedContractCorrectionQuery(PaymentsTeam, correction with { Previewed = "another digest" }), TestContext.Current.CancellationToken).AsTask());
     }
 
     [Fact]

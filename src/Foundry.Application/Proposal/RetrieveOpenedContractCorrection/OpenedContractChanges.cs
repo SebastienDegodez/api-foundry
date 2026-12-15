@@ -3,25 +3,17 @@ using Foundry.Domain.Proposal;
 namespace Foundry.Application.Proposal;
 
 /// <summary>
-/// The pull request opened for a contract change, read back (E1.13): the correction must still be the one previewed, by
-/// its digest (<see cref="ContractCorrectionOutdatedException"/>); its address is the last one the contract changes
-/// journal keeps for its file and change (<see cref="OpenedPullRequestNotFoundException"/> when none), its branch the one
-/// its revised file is delivered from. The use cases read the correction and the journal and pass them.
+/// The pull request opened for a contract change, read back (E1.13): the last delivery the contract changes journal keeps
+/// for that change, subject and previewed digest, with the address and the branch the command journaled. An entry
+/// journaled without its identifier never matches; none is <see cref="OpenedPullRequestNotFoundException"/>.
 /// </summary>
 internal static class OpenedContractChanges
 {
-    public static OpenedPullRequest Of(ContractCorrectionDraft correction, string previewed, ContractChange change,
-        IReadOnlyList<ContractChangeDelivered> deliveries)
+    public static OpenedPullRequest Of(IReadOnlyList<ContractChangeDelivered> deliveries, ContractChange change, string subject, string previewed,
+        string named)
     {
-        if (ContractCorrections.Digest(correction) != previewed)
-        {
-            throw new ContractCorrectionOutdatedException(correction.Contract);
-        }
-
-        var changed = new ChangedContract(change, new DocumentPath(correction.Path));
-        var delivered = deliveries.LastOrDefault(entry => entry.Changed == changed)
-            ?? throw new OpenedPullRequestNotFoundException(correction.Path);
-        return new OpenedPullRequest(new Uri(delivered.Delivered.Address.Value, UriKind.RelativeOrAbsolute),
-            new RevisedFile(changed.File, new FileRevision(correction.Current, correction.Revised)).Branch());
+        var delivered = deliveries.LastOrDefault(entry => entry.Opens(change, subject, previewed))
+            ?? throw new OpenedPullRequestNotFoundException(named);
+        return new OpenedPullRequest(new Uri(delivered.Delivered.Address.Value, UriKind.RelativeOrAbsolute), delivered.Opening!.Branch);
     }
 }

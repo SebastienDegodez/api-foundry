@@ -33,6 +33,25 @@ public sealed class FileContractChangeJournalTests : IDisposable
     }
 
     [Fact]
+    public async Task KeepsTheIdentifierAnOpeningWasMadeByAndReadsAnOlderLineWithoutIt()
+    {
+        var opened = Delivered(ContractChange.Correction, "https://github.com/payments/order-api/pull/46", "2026-12-06T08:00:00Z") with
+        {
+            Opening = new ContractChangeDelivered.OpenedBy("git:openapi.yaml", "sha256:abc", new BranchName("foundry/openapi")),
+        };
+        var file = Path.Combine(directory, Payments.Value, "contract-changes.jsonl");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, """{"change":"update","file":"openapi.yaml","address":"https://github.com/payments/order-api/pull/44","reviewer":"ines","deliveredAt":"2026-12-04T10:00:00Z"}""" + "\n");
+
+        await Journal().RecordAsync(Payments, opened, TestContext.Current.CancellationToken);
+
+        var deliveries = await Journal().DeliveriesAsync(Payments, TestContext.Current.CancellationToken);
+        Assert.Null(deliveries[0].Opening);
+        Assert.Equal(opened, deliveries[1]);
+        Assert.Empty(skipped);
+    }
+
+    [Fact]
     public async Task SkipsALineItCannotReadAndIgnoresUnknownFields()
     {
         var file = Path.Combine(directory, Payments.Value, "contract-changes.jsonl");

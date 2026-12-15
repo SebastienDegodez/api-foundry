@@ -3,16 +3,13 @@ using Foundry.Domain.Proposal;
 namespace Foundry.Application.Proposal;
 
 /// <summary>
-/// Handles <see cref="RetrieveOpenedContractCorrectionQuery"/> (E1.9, E1.13): the contract is corrected again, as its pull
-/// request did, and the opening is read back from the contract changes journal (<see cref="OpenedContractChanges"/>).
-/// Nothing is written.
+/// Handles <see cref="RetrieveOpenedContractCorrectionQuery"/> (E1.9, E1.13): the last opening the contract changes journal
+/// keeps for that contract and previewed digest, its address and its branch, as the command journaled them
+/// (<see cref="OpenedContractChanges"/>). Nothing is corrected again, nothing is written.
 /// </summary>
-public sealed class RetrieveOpenedContractCorrectionUseCase(IContractCorrectionAnswers correct, IOpenedContractChanges changes)
+public sealed class RetrieveOpenedContractCorrectionUseCase(IOpenedContractChanges changes)
 {
-    public async ValueTask<OpenedPullRequest> HandleAsync(RetrieveOpenedContractCorrectionQuery query, CancellationToken cancellationToken)
-    {
-        var correction = await correct.CorrectAsync(query.TeamSpaceId, query.Correction.Contract, cancellationToken);
-        return OpenedContractChanges.Of(correction, query.Correction.Previewed, ContractChange.Correction,
-            await changes.DeliveriesAsync(query.TeamSpaceId, cancellationToken));
-    }
+    public async ValueTask<OpenedPullRequest> HandleAsync(RetrieveOpenedContractCorrectionQuery query, CancellationToken cancellationToken) =>
+        OpenedContractChanges.Of(await changes.DeliveriesAsync(query.TeamSpaceId, cancellationToken), ContractChange.Correction,
+            query.Correction.Subject, query.Correction.Previewed, query.Correction.Contract);
 }

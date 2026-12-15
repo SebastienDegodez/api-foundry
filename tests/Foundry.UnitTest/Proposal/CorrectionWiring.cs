@@ -26,13 +26,16 @@ internal sealed class CorrectionWiring
 {
     private static readonly TeamSpaceId PaymentsTeam = new("payments-team");
     private readonly CorrectionSources sources;
-    private readonly ContractCorrectionAnswers correct;
+    private readonly CountedCorrections correct;
 
     private CorrectionWiring(CorrectionSources sources, ContractCorrectionAnswers correct)
     {
         this.sources = sources;
-        this.correct = correct;
+        this.correct = new CountedCorrections(new GovernedCorrections(correct));
     }
+
+    /// <summary>How many times a contract was corrected (Microcks and the AI asked) through this wiring.</summary>
+    public int Corrected => correct.Asked;
 
     /// <summary>The wiring once the team's contracts have been audited.</summary>
     public static async Task<CorrectionWiring> AuditedAsync(CorrectionSources sources)
@@ -57,21 +60,32 @@ internal sealed class CorrectionWiring
 
     public ValueTask<ContractCorrectionPreviewViewModel> Preview(string contract) =>
         new PreviewContractCorrectionUseCase(
-            new GovernedCorrections(correct),
+            correct,
             new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks()),
             new PlainWording()).PreviewAsync(new PreviewContractCorrectionQuery(PaymentsTeam, contract, new Reviewer("ines")), TestContext.Current.CancellationToken);
 
     public OpenContractCorrectionPullRequestUseCase OpenPullRequest(IContractChangeJournal journal, IPullRequestForgeGateway? forge = null) =>
         new(
-            new GovernedCorrections(correct),
+            correct,
             new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks()),
             new PlainWording(),
             forge ?? sources,
             journal);
 
     /// <summary>The query reading back the pull request a correction opened, from that contract changes journal.</summary>
-    public RetrieveOpenedContractCorrectionUseCase RetrieveOpened(IContractChangeJournalGateway journal) =>
-        new(new GovernedCorrections(correct), new ContractChangeOpenings(journal));
+    public static RetrieveOpenedContractCorrectionUseCase RetrieveOpened(IContractChangeJournalGateway journal) =>
+        new(new ContractChangeOpenings(journal));
+
+    private sealed class CountedCorrections(IContractCorrectionAnswers corrections) : IContractCorrectionAnswers
+    {
+        public int Asked { get; private set; }
+
+        public ValueTask<ContractCorrectionDraft> CorrectAsync(TeamSpaceId teamSpaceId, string contract, CancellationToken cancellationToken)
+        {
+            Asked++;
+            return corrections.CorrectAsync(teamSpaceId, contract, cancellationToken);
+        }
+    }
 
     private sealed class GitIsPrimary : ITeamContractSourcesGateway
     {
