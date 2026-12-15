@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.ApiExamples;
 /// microcks-agentic-toolkit does: each new example is copied from the proposal as Foundry wrote it, at the indentation of
 /// the file, under its operation or in a new operation at the end of <c>operations</c>, and no line of the file changes,
 /// so that a review shows only the lines added; a file it creates starts with the toolkit's header line. A file the text
-/// merge cannot handle is refused (<see cref="ExamplesFileNotMergeableException"/>).
+/// merge cannot handle, or that names another API or version, is refused (<see cref="ExamplesFileNotMergeableException"/>).
 /// </summary>
 internal sealed class YamlApiExamplesText : IApiExamplesText
 {
@@ -37,8 +37,14 @@ internal sealed class YamlApiExamplesText : IApiExamplesText
             : null;
     }
 
-    public string Merged(string? target, string proposal, ValueList<NamedExample> added)
+    public string Merged(ApiIdentity api, string? target, string proposal, ValueList<NamedExample> added)
     {
+        if (target is not null && Read(string.Empty, target)?.Api != api)
+        {
+            // Stryker disable once String : the reason is for the logs, the command line words the refusal
+            throw new ExamplesFileNotMergeableException($"it is not the APIExamples of {api.DisplayName()}");
+        }
+
         var proposed = ApiExamplesLayout.Of(proposal);
         return string.Concat(target is null ? NewFile(proposed, added) : IntoExisting(ApiExamplesLayout.Of(target), proposed, added));
     }
