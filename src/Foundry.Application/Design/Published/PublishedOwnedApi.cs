@@ -1,0 +1,33 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Application.Design.Published;
+
+/// <summary>
+/// Published language: an API Microcks serves and who owns it (API ownership rule, §11 Isolation): its owner, its labels,
+/// how Microcks serves it, when it was last imported (none when Microcks gives no date) and its bound repositories (FR-301).
+/// </summary>
+public sealed record PublishedOwnedApi
+{
+    public PublishedOwnedApi(
+        ApiIdentity api, ApiOwner owner, IReadOnlyList<string> labels, PublishedApiProtocol protocol, DateTimeOffset? importedAt, IReadOnlyList<RepositoryName> boundRepositories)
+    {
+        Api = api;
+        Owner = owner;
+        Labels = labels;
+        Protocol = protocol;
+        ImportedAt = importedAt;
+        BoundRepositories = boundRepositories;
+    }
+
+    public ApiIdentity Api { get; }
+
+    public ApiOwner Owner { get; }
+
+    public IReadOnlyList<string> Labels { get; }
+
+    public PublishedApiProtocol Protocol { get; }
+
+    public DateTimeOffset? ImportedAt { get; }
+
+    public IReadOnlyList<RepositoryName> BoundRepositories { get; }
+}

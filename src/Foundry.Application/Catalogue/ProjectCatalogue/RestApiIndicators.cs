@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -37,7 +36,7 @@ internal static class RestApiIndicators
     /// kept, each API with the bound repositories of every version of its name.
     /// </summary>
     public static Task<VersionComparisons> ComparedAsync(
-        IProposedVersionSources sources, CatalogueEntries entries, IReadOnlyList<OwnedApi> owned, InternalCatalogue? last, DateTimeOffset now, CancellationToken cancellationToken) =>
+        IProposedVersionSources sources, CatalogueEntries entries, IReadOnlyList<ServedApiOwnership> owned, InternalCatalogue? last, DateTimeOffset now, CancellationToken cancellationToken) =>
         ProposedVersionPass.CompareAsync(
             sources,
             [.. entries
@@ -81,6 +80,6 @@ internal static class RestApiIndicators
             counted => TrafficDivergences.Of(new DivergenceCounts(counted.Breaking, counted.NonBreaking, counted.Accepted), counted.CheckedAt));
 
     /// <summary>The bound repositories of every version of this name.</summary>
-    private static IReadOnlyList<RepositoryName> BoundRepositoriesOf(IEnumerable<OwnedApi> owned, ApiName name) =>
+    private static IReadOnlyList<RepositoryName> BoundRepositoriesOf(IEnumerable<ServedApiOwnership> owned, ApiName name) =>
         [.. owned.Where(api => api.Api.Name == name).SelectMany(api => api.BoundRepositories).Distinct()];
 }

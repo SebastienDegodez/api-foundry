@@ -1,5 +1,4 @@
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -20,7 +19,7 @@ public sealed class RetrieveRepositoryContractTests
     private static readonly ContractLocation OpenApi = ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml");
     private static readonly ContractDocument OrderContract = new("openapi.yaml", "openapi: 3.0.3");
 
-    private static readonly ITeamRepositoryReads PaymentsOnly = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace =>
+    private static readonly IDesignRepositoryReads PaymentsOnly = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace =>
         new AllowedRepositories(Payments.Equals(teamSpace) ? new[] { OpenApi.Branch.Repository } : [])));
 
     private static readonly RetrieveRepositoryContractUseCase Retrieve = new(new Repositories(OpenApi, OrderContract), PaymentsOnly);

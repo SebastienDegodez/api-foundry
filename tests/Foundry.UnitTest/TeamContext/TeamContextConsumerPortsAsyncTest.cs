@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposal;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.TeamSpace;
@@ -42,7 +43,7 @@ public sealed class TeamContextConsumerPortsAsyncTest : IDisposable
     public async Task The_automatic_acceptance_is_read_asynchronously_from_the_configuration()
     {
         Write("autoAccept: true\nautoMerge: true\nconfidenceThreshold: 0.9\n");
-        var acceptance = new ConfiguredTeamRules(new FileSystemTeamFolder(directory));
+        var acceptance = new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new FileSystemTeamFolder(directory)));
 
         var setting = await acceptance.OfAsync(Payments, Token);
 
@@ -56,7 +57,7 @@ public sealed class TeamContextConsumerPortsAsyncTest : IDisposable
     public async Task The_confidence_threshold_is_read_asynchronously_from_the_configuration(string configuration, double expected, bool valid)
     {
         Write(configuration);
-        IConfidenceThresholds threshold = new ConfiguredTeamRules(new FileSystemTeamFolder(directory));
+        IConfidenceThresholds threshold = new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new FileSystemTeamFolder(directory)));
 
         var setting = await threshold.OfAsync(Payments, Token);
 
@@ -70,7 +71,7 @@ public sealed class TeamContextConsumerPortsAsyncTest : IDisposable
         File.WriteAllBytes(Path.Combine(directory, "payments-team", ".foundry", "config.yaml"), [0xFF, 0xFE, 0xFD]);
         var files = new FileSystemTeamFolder(directory);
 
-        var rules = new ConfiguredTeamRules(files);
+        var rules = new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(files));
 
         var threshold = await ((IConfidenceThresholds)rules).OfAsync(Payments, Token);
         var acceptance = await rules.OfAsync(Payments, Token);

@@ -1,5 +1,4 @@
 using System.Text;
-using Foundry.Application.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Design;
@@ -21,20 +20,18 @@ namespace Foundry.Infrastructure.TeamContext;
 /// </summary>
 /// <remarks>
 /// The team folder on disk, for the team context (<see cref="ITeamFolderGateway"/>, <see cref="ITeamFolderFilesGateway"/>),
-/// the traffic settings (<see cref="ITeamTrafficSettingsGateway"/>, EP-012) and the divergence settings
-/// (<see cref="ITeamDivergenceSettingsGateway"/>, EP-014). Dictionaries and memory files are read from disk on every call
+/// the traffic settings (<see cref="ITeamTrafficSettingsGateway"/>, EP-012). Dictionaries and memory files are read from disk on every call
 /// (a file changed in the repository is read again, story
 /// #55): <c>.foundry/dictionaries/</c> holds the <c>.csv</c>, <c>.yaml</c> and <c>.yml</c> files but <c>links.yaml</c> and
 /// <c>transitions.yaml</c>, <c>.foundry/memory/</c> the <c>.yaml</c> and <c>.yml</c> ones, each listed in ordinal file-name
 /// order. A dictionary or a memory file that is not UTF-8 text, is larger than <see cref="MaxTextBytes"/>, or whose real
 /// path leaves its team space's folder is refused with <see cref="DictionaryNotReadableException"/> or
 /// <see cref="MemoryFileNotReadableException"/>. It also tells the primary source of the contracts
-/// (<see cref="ITeamContractSourcesGateway"/>), the repositories it allows (<see cref="ITeamRepositoriesGateway"/>), how
-/// the team follows its divergences up (<see cref="ITeamDivergenceSettingsGateway"/>) and the AI provider it chose
+/// (<see cref="ITeamContractSourcesGateway"/>), the repositories it allows (<see cref="ITeamRepositoriesGateway"/>) and the AI provider it chose
 /// (<see cref="ITeamAiChoicesGateway"/>, key <c>ai</c>, E4.5), on the same helpers (<see cref="OwnConfiguration"/>,
 /// <see cref="TeamYaml"/>).
 /// </remarks>
-public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesGateway, ITeamTrafficSettingsGateway, ITeamContractSourcesGateway, ITeamRepositoriesGateway, ITeamDivergenceSettingsGateway, ITeamAiChoicesGateway
+internal sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesGateway, ITeamTrafficSettingsGateway, ITeamContractSourcesGateway, ITeamRepositoriesGateway, ITeamAiChoicesGateway
 {
     private const string ConfigurationFile = "config.yaml";
     private const string DictionariesFolder = "dictionaries";
@@ -421,19 +418,6 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
         {
             return null;
         }
-    }
-
-    /// <summary>
-    /// How the team follows its divergences up (E2.6, E2.10, E2.13): the block <c>divergences</c> of its own
-    /// <c>config.yaml</c> (<see cref="DivergenceSettingsBlock"/>), the file read without blocking; the defaults without one.
-    /// </summary>
-    public async ValueTask<DivergenceHandling> HandlingOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
-        return OwnConfiguration(teamSpaceId, file) is { } own
-            ? DivergenceSettingsBlock.Read(await TeamYaml.ReadFirstDocumentAsync(own, cancellationToken))
-            : DivergenceHandling.Standard();
     }
 
     /// <summary>The source, the configuration read without blocking.</summary>

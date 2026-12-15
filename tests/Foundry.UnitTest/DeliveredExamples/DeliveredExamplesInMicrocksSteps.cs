@@ -3,9 +3,10 @@
 // runs it (a Microcks that does not answer is logged there, never thrown); the team space through ListDeliveredExamples.
 // The journal, Microcks (InMemoryMicrocks), the kept reading and the clock are in memory. An example is rendered with the
 // product's French labels (MessageBundle), never a table of these bindings. Scenario names start with their number.
+using Foundry.Application.Design.Published;
 using System.Globalization;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;

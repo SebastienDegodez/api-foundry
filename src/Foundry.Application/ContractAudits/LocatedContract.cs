@@ -1,5 +1,4 @@
-using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.ContractAudits;
@@ -20,8 +19,8 @@ public sealed record LocatedContract(string Content, RepositoryBranch? Branch)
     public static async ValueTask<LocatedContract?> OfAsync(
         string source, string artifact, Func<ValueTask<ContractText?>> imported, Func<ValueTask<RepositoryContract?>> repository) => source switch
         {
-            TeamContract.Microcks => await ImportedAsync(imported, artifact),
-            TeamContract.Git => InRepository(await repository()),
+            PublishedContractSources.Microcks => await ImportedAsync(imported, artifact),
+            PublishedContractSources.Git => InRepository(await repository()),
             _ => null,
         };
 
@@ -38,5 +37,5 @@ public sealed record LocatedContract(string Content, RepositoryBranch? Branch)
     }
 
     private static LocatedContract? InRepository(RepositoryContract? found) =>
-        found is { } contract ? new LocatedContract(contract.Content, new RepositoryBranch(contract.Repository, new BranchName(TeamContracts.Main))) : null;
+        found is { } contract ? new LocatedContract(contract.Content, new RepositoryBranch(contract.Repository, new BranchName(PublishedContractSources.MainBranch))) : null;
 }

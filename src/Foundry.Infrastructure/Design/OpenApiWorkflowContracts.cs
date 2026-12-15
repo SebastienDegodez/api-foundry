@@ -1,3 +1,4 @@
+using Foundry.Application.Design.Published;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -15,13 +16,13 @@ namespace Foundry.Infrastructure.Design;
 /// top-level properties of that success body, the <c>links</c> of that success response (by <c>operationId</c> or local
 /// <c>operationRef</c>) and its named examples with the scalar values of their parameters and success body by JSON pointer.
 /// The contract passes <see cref="ContractGuard"/> first, as for <see cref="OpenApiContractReader"/>: anything but one
-/// OpenAPI 3.x document is <see cref="Application.Shared.Design.ContractNotSupportedException"/>. A hostile contract is
+/// OpenAPI 3.x document is <see cref="Application.Design.ContractNotSupportedException"/>. A hostile contract is
 /// bounded: <see cref="MostOperations"/> operations, <see cref="MostExamples"/> examples an operation,
 /// <see cref="MostScalars"/> scalars an example read to depth <see cref="Deepest"/>, <see cref="MostLinks"/> links of
 /// <see cref="MostLinks"/> parameters, <see cref="MostFields"/> enumerated fields of <see cref="MostValues"/> values;
 /// anything past is not read. Operations come in the order the contract writes them.
 /// </summary>
-public sealed partial class OpenApiWorkflowContracts : IWorkflowContractsGateway
+internal sealed partial class OpenApiWorkflowContracts : IWorkflowContractsGateway
 {
     internal const int MostOperations = 500;
     internal const int MostExamples = 50;

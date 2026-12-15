@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using System.Text.Json;
 using Foundry.Application.Design;
 using Foundry.Domain.Design;
@@ -14,7 +15,7 @@ namespace Foundry.Infrastructure.Design;
 /// cannot read (a decision a later version wrote) is skipped and reported to <c>skipped</c>. A team space reads only its
 /// own rows (§11 Isolation).
 /// </summary>
-public sealed class SqlitePathDecisionJournal : IPathDecisionJournalGateway
+internal sealed class SqlitePathDecisionJournal : IPathDecisionJournalGateway
 {
     private const string InsertQuery = "INSERT INTO path_decisions (team_space, line) VALUES (@team, @line)";
     private const string DecisionsQuery = "SELECT line FROM path_decisions WHERE team_space = @team ORDER BY position";

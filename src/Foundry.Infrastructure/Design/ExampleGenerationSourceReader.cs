@@ -1,5 +1,4 @@
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
@@ -28,7 +27,7 @@ internal sealed class ExampleGenerationSourceReader(IExampleGenerationReads read
 
     public IRepositoryOwners Owners() => ownership.Owners();
 
-    public ITeamRepositoryReads TeamReads() => ownership.TeamReads();
+    public IDesignRepositoryReads TeamReads() => ownership.TeamReads();
 
     public IRepositoryContractsGateway Repositories() => ownership.Repositories();
 

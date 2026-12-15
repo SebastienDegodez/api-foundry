@@ -25,7 +25,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// in this process; an empty or unreadable <c>config.yaml</c> (a torn write, a hand edit) reads as configured in the
 /// repository and is never overwritten. Anti-Corruption Layer: no YAML or file-system type leaves it.
 /// </remarks>
-public sealed class FileSystemTeamSetups : ITeamSetupsGateway
+internal sealed class FileSystemTeamSetups : ITeamSetupsGateway
 {
     private const string ConfigurationFile = "config.yaml";
     private const string MappingsFile = "mappings.yaml";

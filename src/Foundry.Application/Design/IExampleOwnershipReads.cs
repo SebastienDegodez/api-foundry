@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 
 namespace Foundry.Application.Design;
@@ -15,7 +14,7 @@ public interface IExampleOwnershipReads
 
     IRepositoryOwners Owners();
 
-    ITeamRepositoryReads TeamReads();
+    IDesignRepositoryReads TeamReads();
 
     IRepositoryContractsGateway Repositories();
 

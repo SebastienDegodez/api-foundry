@@ -1,10 +1,12 @@
+using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.Design.Published;
 using Foundry.Application.Design;
 using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Application.PipelineGeneration;
 using Foundry.Infrastructure.FoundryInstances;
 using Foundry.Infrastructure.Messages;
 
@@ -58,6 +60,7 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         FoundryUnreachableException unreachable => messages.Text("FoundryUnreachable", unreachable.Address),
         MissingMessageException missing => messages.Text("GenerationImpossible", missing.Message),
         FileNotWritableException file => messages.Text("FileNotWritable", file.Message),
+        ExamplesFileNotMergeableException => messages.Text("ExamplesFileNotMergeable"),
         IOException file => messages.Text("FileError", file.Message),
         _ => messages.Text("GenerationImpossible", refusal.GetType().FullName + ": " + Plain(refusal)),
     };

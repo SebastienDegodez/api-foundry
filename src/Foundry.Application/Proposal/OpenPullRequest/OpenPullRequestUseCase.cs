@@ -25,7 +25,7 @@ public sealed class OpenPullRequestUseCase
     private readonly IUnitOfWork unitOfWork;
     private readonly IDeliverySources deliveries;
     private readonly IPullRequestForgeGateway forge;
-    private readonly ITeamRepositoryReads reads;
+    private readonly IProposalRepositoryReads reads;
     private readonly IRepositoryOwners owners;
     private readonly Func<ScheduleAutomaticMergeCommand, CancellationToken, Task> automaticMerge;
     private readonly IPullRequestJournals journals;
@@ -40,7 +40,7 @@ public sealed class OpenPullRequestUseCase
     /// opening stands.
     /// </summary>
     public OpenPullRequestUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, IDeliverySources deliveries,
-        IPullRequestForgeGateway forge, ITeamRepositoryReads reads, IRepositoryOwners owners,
+        IPullRequestForgeGateway forge, IProposalRepositoryReads reads, IRepositoryOwners owners,
         Func<ScheduleAutomaticMergeCommand, CancellationToken, Task> automaticMerge, IPullRequestJournals journals, IPullRequestLog log)
     {
         this.proposals = proposals;

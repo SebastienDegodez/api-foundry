@@ -14,9 +14,9 @@
 set -euo pipefail
 
 declare -A patterns=(
-  [dotnet]='^(src/|tests/|spikes/|deploy/helm/foundry/schema/|Foundry[^/]*\.slnx$|Directory\.(Build|Packages)\.props$|global\.json$|\.editorconfig$|\.config/|stryker-config(\.[a-z]+)?\.json$|scripts/[^/]*\.sh$|scripts/mutation/)'
+  [dotnet]='^(src/|tests/|spikes/|schemas/|deploy/helm/foundry/schema/|Foundry[^/]*\.slnx$|Directory\.(Build|Packages)\.props$|global\.json$|\.editorconfig$|\.config/|stryker-config(\.[a-z]+)?\.json$|scripts/[^/]*\.sh$|scripts/mutation/)'
   [webui]='^(webui/|scripts/[^/]*\.mjs$|src/.*/(Resources/[^/]*\.resx|i18n/[^/]+\.(properties|json))$|tests/Resources/reference/operation-context/)'
-  [deploy]='^(src/|deploy/|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/))'
+  [deploy]='^(src/|deploy/|schemas/|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/))'
   [actions]='^\.github/'
 )
 zones=(dotnet webui deploy actions)

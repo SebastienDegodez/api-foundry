@@ -15,7 +15,7 @@ namespace Foundry.Infrastructure.GeneratedDocuments;
 /// number, <c>&lt;&lt;</c>, <c>=</c>, a tab, a line separator…) is double-quoted, its special characters escaped, so that
 /// a name taken from traffic never changes the structure of the document and always reads back as that name.
 /// </summary>
-public sealed partial class YamlGeneratedDocuments : IGeneratedDocumentWriterGateway
+internal sealed partial class YamlGeneratedDocuments : IGeneratedDocumentWriterGateway
 {
     private static readonly HashSet<string> Reserved = new(StringComparer.OrdinalIgnoreCase)
     {

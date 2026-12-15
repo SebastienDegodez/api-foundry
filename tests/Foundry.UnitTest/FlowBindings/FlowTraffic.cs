@@ -12,7 +12,7 @@ namespace Foundry.UnitTest.FlowBindings;
 /// its resource and the span's <c>server.address</c>. The OTLP readers are proven by the infrastructure tests, the
 /// reception by the integration tests.
 /// </summary>
-internal sealed class FlowTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
+internal sealed class FlowTraffic : TimeProvider, IExchangeLog, ITrafficSettings
 {
     public ValueTask AppendAsync(TeamSpaceId teamSpaceId, ReceivedTraffic traffic, CancellationToken cancellationToken)
     {

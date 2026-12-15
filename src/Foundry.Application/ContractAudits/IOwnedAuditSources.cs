@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.ContractAudits;
@@ -14,7 +13,7 @@ public interface IOwnedAuditSources
     ValueTask<AuditsKept> KeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
     /// <summary>Every API imported into Microcks, with its owner; refused with <see cref="ImportedContractsUnavailableException"/> when Microcks does not answer.</summary>
-    ValueTask<IReadOnlyList<OwnedApi>> ImportedApisAsync(CancellationToken cancellationToken);
+    ValueTask<IReadOnlyList<ImportedApiOwner>> ImportedApisAsync(CancellationToken cancellationToken);
 
     /// <summary>The repository a team space declares for its contracts; none before its setup.</summary>
     ValueTask<RepositoryName?> DeclaredRepositoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);

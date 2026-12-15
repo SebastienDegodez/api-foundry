@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.TeamSpace;
@@ -14,7 +15,6 @@ using Foundry.Infrastructure.Proposals;
 using System.Text.Json.Nodes;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -60,7 +60,7 @@ public sealed class TrafficDictionaryValuesSteps
         var discards = new TeamValueDiscards(new TeamSpaceDiscards(journal));
         listProposals = new ListDictionaryProposalsUseCase(exchanges, dictionaries, discards);
         discard = new DiscardTeamValueUseCase(journal);
-        ITeamFolderRevisionSources revise = new TeamFolderRevisionSources(folder, folder, journal);
+        ITeamFolderRevisionSources revise = new TeamFolderRevisionSources(folder, new TeamSpaceMemory(folder, journal));
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
         openPullRequest = new OpenTeamFolderPullRequestUseCase(
             new OpenTeamFolderSources(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())),

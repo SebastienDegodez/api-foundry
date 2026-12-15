@@ -1,5 +1,4 @@
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.Microcks;
@@ -10,7 +9,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// <c>foundry.microcks.console-url</c> (its trailing slashes dropped) when Foundry runs on its own. A contract reader that
 /// reads no service answers none.
 /// </summary>
-public sealed class MicrocksConsoleServices(IMicrocksContractsGateway contracts, string? console) : IMicrocksServicesGateway
+internal sealed class MicrocksConsoleServices(IMicrocksContractsGateway contracts, string? console) : IMicrocksServicesGateway
 {
     private readonly string? console = console?.TrimEnd('/') is { Length: > 0 } address ? address : null;
 

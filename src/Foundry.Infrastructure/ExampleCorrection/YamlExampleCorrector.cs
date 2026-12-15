@@ -14,7 +14,7 @@ namespace Foundry.Infrastructure.ExampleCorrection;
 /// does not hold the item's example is delivered as proposed; an edited one is emitted again from its YAML node tree after
 /// the comment lines that opened it, as the rejection filter does.
 /// </summary>
-public sealed class YamlExampleCorrector : IExampleCorrector
+internal sealed class YamlExampleCorrector : IExampleCorrector
 {
     public ProposedFiles Corrected(ProposedFiles files, ReviewItemKey key, Correction correction)
     {

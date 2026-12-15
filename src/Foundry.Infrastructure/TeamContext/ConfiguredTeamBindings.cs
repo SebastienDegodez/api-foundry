@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// separated: a team space without binding reaches no repository. They also tell the team that owns each repository, hence
 /// each API (API ownership rule). A malformed entry stops the start, naming its setting.
 /// </summary>
-public sealed class ConfiguredTeamBindings : ITeamBindings, IInstanceBindings
+internal sealed class ConfiguredTeamBindings : ITeamBindings, IInstanceBindings
 {
     private readonly IReadOnlyList<TeamBinding> entries;
 

@@ -131,6 +131,11 @@
     <None Include="../Resources/reference/api-changes/*"
           Link="ApiChanges/reference/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- #624: the contracts of the POC, Foundry's proposals and the files merge-examples.py of the toolkit gives. -->
+  <ItemGroup>
+    <None Include="../Resources/reference/examples-merge/**/*"
+          Link="PipelineGeneration/examples-merge/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <!-- The reference skills and agents of a company and two team spaces (FileSystemTeamSkillsTest), kept beside the test. -->
   <ItemGroup>
     <None Remove="TeamContext/reference/team-skills/**/*" />

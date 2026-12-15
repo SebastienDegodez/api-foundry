@@ -1,6 +1,8 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Infrastructure.Proposal;
 // Bindings of automatic-acceptance.feature: a proposal enters through SubmitProposalUseCase, followed by the team's rule
 // as the composition root wires it (AcceptAutomaticallyUseCase, the rule read by the
-// ConfiguredTeamRules double from the team folder's config.yaml held in memory); the cancellation through
+// production adapter TeamContextAcceptanceRules (over Team context's published TeamSpaceAutomaticRules) from the team folder's config.yaml held in memory); the cancellation through
 // CancelAutomaticAcceptanceUseCase, the command the Review screen calls. Every example is an example of POST /orders,
 // one line each in the proposal's file, which LineRejectionFilter edits as the YAML filter edits APIExamples.
 using Foundry.Application.Proposal.Published;
@@ -54,7 +56,7 @@ public sealed class AutomaticAcceptanceSteps
     public AutomaticAcceptanceSteps()
     {
         gate = DeliveryGates.Sources(filter, checks);
-        var configured = new ConfiguredTeamRules(new ConfigurationTexts(configurations));
+        var configured = new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations)));
         rules = new Rules(configured.OfAsync);
         failing = new Journal(journal);
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals,

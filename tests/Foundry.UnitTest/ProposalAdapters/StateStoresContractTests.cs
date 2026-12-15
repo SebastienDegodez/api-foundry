@@ -16,7 +16,7 @@ namespace Foundry.UnitTest.ProposalAdapters;
 /// <summary>
 /// One suite of the state of Proposal and decision, played against each adapter an instance may choose (#617, AC-04): the
 /// files of <c>foundry.decisions.directory</c> and the SQLite database whose schema the chart's schema project gives. Each
-/// adapter is built as a start of Foundry builds it, from <c>foundry.storage.mode</c> (<see cref="StateStorage"/>).
+/// adapter is built as a start of Foundry builds it, from <c>foundry.storage.mode</c> (<see cref="StateStorageModule"/>).
 /// </summary>
 public abstract class StateStoresContractTests : IDisposable
 {
@@ -347,7 +347,7 @@ public abstract class StateStoresContractTests : IDisposable
     private Stores Start()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(Settings()).Build();
-        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddFoundryStateStorage(configuration).BuildServiceProvider();
+        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddStateStorageModule(configuration).BuildServiceProvider();
         return new Stores(provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IKeptProposalsGateway>(),
             provider.GetRequiredService<IProposedContractRepository>(), provider.GetRequiredService<IProposedContractSpacesGateway>(),
             provider.GetRequiredService<IDecisionJournalGateway>());

@@ -1,5 +1,4 @@
 using Foundry.Application.Shared;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -14,7 +13,7 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class SumTrafficCountsUseCase(
     IReplicaTrafficCountsRepository counts,
-    ITeamTrafficSettingsGateway settings,
+    ITrafficRetention retentions,
     ISummedTrafficCountsGateway summed,
     TimeProvider clock)
 {
@@ -29,7 +28,7 @@ public sealed class SumTrafficCountsUseCase(
 
     private async Task SumAsync(TeamSpaceId teamSpaceId, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var retention = (await settings.SettingsOfAsync(teamSpaceId, cancellationToken)).Retention;
+        var retention = await retentions.RetentionOfAsync(teamSpaceId, cancellationToken);
         var oldestKept = retention.OldestKept(now);
         var replicas = await counts.AllInAsync(teamSpaceId, cancellationToken);
         var gone = replicas.Where(replica => replica.ExpiredAt(oldestKept)).ToList();

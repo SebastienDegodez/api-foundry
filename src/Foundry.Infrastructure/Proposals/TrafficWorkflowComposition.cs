@@ -1,6 +1,6 @@
 using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 

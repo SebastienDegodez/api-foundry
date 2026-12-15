@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using System.Text.Json;
 using Dapper;
 using Foundry.Application.Proposal;
@@ -14,7 +15,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// it cannot read (written by a later version) is skipped and reported to <c>skipped</c>. A team space reads only its own
 /// rows (§11 Isolation).
 /// </summary>
-public sealed class SqliteContractChangeJournal : IContractChangeJournalGateway
+internal sealed class SqliteContractChangeJournal : IContractChangeJournalGateway
 {
     private readonly SqliteStateDatabase database;
     private readonly Action<string> skipped;

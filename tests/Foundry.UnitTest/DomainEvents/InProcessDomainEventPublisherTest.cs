@@ -59,7 +59,7 @@ public sealed class InProcessDomainEventPublisherTest
         var services = new ServiceCollection();
         services.AddSingleton<ILogger<InProcessDomainEventPublisher>>(log);
         services.AddSingleton(calls);
-        services.AddFoundryDomainEvents();
+        services.AddDomainEventsModule();
         handlers(services);
         return services.BuildServiceProvider();
     }

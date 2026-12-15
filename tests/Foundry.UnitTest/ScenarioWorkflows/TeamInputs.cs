@@ -17,7 +17,7 @@ internal static class TeamInputs
         TTraffic traffic,
         ITeamMappingsGateway? mappings = null,
         ITeamTransitionFilesGateway? transitions = null)
-        where TTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway =>
+        where TTraffic : TimeProvider, IExchangeLog, ITrafficSettings =>
         new(
             new TeamSpaceMappings(mappings ?? new ClaireMappings(team), new NoTeamTrafficMappings()),
             new TeamSpaceLinks(links),

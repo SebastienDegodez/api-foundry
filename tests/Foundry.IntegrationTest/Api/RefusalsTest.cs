@@ -1,9 +1,10 @@
+using Foundry.Application.Design.Published;
 using Foundry.Api.Shared;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Proposal;
 using Foundry.Application.Traffic;
@@ -170,7 +171,7 @@ public sealed class RefusalsTest
     {
         Assert.Equal(
             (409, "TrafficFlowBound", "orders-service is bound to Order API 1.3: Foundry compares it with that contract", "orders-service|Order API 1.3"),
-            Flat(Refusals.Of(new TrafficFlowBoundException("orders-service", ApiIdentity.Of("Order API", "1.3")), Language.English)));
+            Flat(Refusals.Of(new ProposedFlowBoundException("orders-service", ApiIdentity.Of("Order API", "1.3"), new TrafficFlowBoundException("orders-service", ApiIdentity.Of("Order API", "1.3"))), Language.English)));
     }
 
     [Fact]

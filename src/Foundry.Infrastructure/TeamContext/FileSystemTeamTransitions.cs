@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// transition; a value that is not a text reads as empty, so that its entry is skipped alone by the use case. Never fails
 /// the composition or the coverage it serves.
 /// </summary>
-public sealed class FileSystemTeamTransitions(string directory) : ITeamTransitionFilesGateway
+internal sealed class FileSystemTeamTransitions(string directory) : ITeamTransitionFilesGateway
 {
     private const string TransitionsFile = "transitions.yaml";
 

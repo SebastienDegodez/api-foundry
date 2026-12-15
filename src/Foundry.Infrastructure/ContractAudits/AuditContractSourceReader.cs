@@ -1,5 +1,4 @@
 using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 
@@ -26,7 +25,7 @@ internal sealed class AuditContractSourceReader(
     public ValueTask<AuditsKept> KeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         owned.KeptAsync(teamSpaceId, cancellationToken);
 
-    public ValueTask<IReadOnlyList<OwnedApi>> ImportedApisAsync(CancellationToken cancellationToken) => owned.ImportedApisAsync(cancellationToken);
+    public ValueTask<IReadOnlyList<ImportedApiOwner>> ImportedApisAsync(CancellationToken cancellationToken) => owned.ImportedApisAsync(cancellationToken);
 
     public ValueTask<RepositoryName?> DeclaredRepositoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         owned.DeclaredRepositoryAsync(teamSpaceId, cancellationToken);

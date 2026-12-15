@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SebastienDegodez/api-foundry/schemas/generate-report.v1.json",
+  "title": "Report of foundry generate for a machine",
+  "description": "What one run of foundry generate --report-json did for one API: the Foundry that ran and its techniques, the files written, per operation of the contract the statuses it declares and the examples the API's files hold, add or leave out, the values to complete or review, the expected errors the contract does not declare, and the verdict of each check with its findings. A later version adds properties; it never removes or renames one.",
+  "type": "object",
+  "required": ["schemaVersion", "foundry", "api", "mergeInto", "written", "operations", "values", "undeclaredErrors", "checks"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "foundry": {
+      "type": "object",
+      "required": ["version", "commit", "techniques"],
+      "properties": {
+        "version": { "type": "string", "description": "The version of the foundry command line." },
+        "commit": { "type": "string", "description": "The commit of API Foundry it was built from; unknown when its version names none." },
+        "techniques": { "type": "array", "items": { "type": "string" }, "description": "The codes of the techniques that ran: those of --technique, else the standard ones." }
+      }
+    },
+    "api": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "mergeInto": { "type": ["string", "null"], "description": "The API's examples file of --merge-into, as a full path; null without it." },
+    "written": { "type": "array", "items": { "type": "string" }, "description": "The files written, as full paths: none when a check failed, or when nothing was new for --merge-into." },
+    "operations": {
+      "type": "array",
+      "description": "Each operation of the contract, in contract order; none when a check failed.",
+      "items": {
+        "type": "object",
+        "required": ["key", "declaredStatuses", "existingExamples", "newExamples", "skippedExamples"],
+        "properties": {
+          "key": { "type": "string", "description": "VERB /path, as Microcks keys it." },
+          "declaredStatuses": { "type": "array", "items": { "type": "string" }, "description": "The statuses the contract declares a response for, in contract order." },
+          "existingExamples": { "type": "array", "items": { "type": "string" }, "description": "The names of the examples the APIExamples files of the API already hold for it." },
+          "newExamples": { "type": "array", "items": { "type": "string" }, "description": "The names of the examples this run adds." },
+          "skippedExamples": {
+            "type": "array",
+            "description": "The examples this run proposes and does not add.",
+            "items": {
+              "type": "object",
+              "required": ["name", "reason", "file"],
+              "properties": {
+                "name": { "type": "string" },
+                "reason": { "enum": ["already-named"], "description": "already-named: an APIExamples file of the API already names an example of this name for the operation." },
+                "file": { "type": "string", "description": "The file that names it." }
+              }
+            }
+          }
+        }
+      }
+    },
+    "values": {
+      "type": "array",
+      "description": "The values to complete or review in the examples that would leave, with their reason.",
+      "items": {
+        "type": "object",
+        "required": ["operation", "example", "path", "reason"],
+        "properties": {
+          "operation": { "type": "string" },
+          "example": { "type": "string" },
+          "path": { "type": "string", "description": "Where the value sits in the example, such as response.body.name." },
+          "reason": { "type": "string", "description": "RequiredValueToComplete, DeducedValueToReview, GenericPlaceholder, MaskedValueToComplete…" }
+        }
+      }
+    },
+    "undeclaredErrors": {
+      "type": "array",
+      "description": "The error responses the contract is expected to declare and does not; none is generated.",
+      "items": {
+        "type": "object",
+        "required": ["operation", "status"],
+        "properties": {
+          "operation": { "type": "string" },
+          "status": { "type": "string" }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "description": "The verdict of each check before delivery, with its findings.",
+      "items": {
+        "type": "object",
+        "required": ["check", "outcome", "findings"],
+        "properties": {
+          "check": { "type": "string", "description": "Its code, such as bodies-conform." },
+          "outcome": { "enum": ["passed", "flagged", "failed"] },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["reason", "path", "detail"],
+              "properties": {
+                "reason": { "type": "string" },
+                "path": { "type": "string" },
+                "detail": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

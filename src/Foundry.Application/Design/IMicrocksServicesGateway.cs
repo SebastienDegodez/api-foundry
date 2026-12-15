@@ -1,3 +1,4 @@
+using Foundry.Application.Design.Published;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Design;

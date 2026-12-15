@@ -1,6 +1,6 @@
+using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Infrastructure.Forges;
 
 namespace Foundry.Infrastructure.AzureDevOps;
@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// requests (Proposal and decision). A bad configuration (a URL that is not HTTPS, a token file without a token, an unknown
 /// token kind) is refused here, so Foundry does not start with it.
 /// </summary>
-public sealed class AzureDevOpsAccess
+internal sealed class AzureDevOpsAccess
 {
     private readonly AzureDevOpsReads reads;
 

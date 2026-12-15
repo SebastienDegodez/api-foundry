@@ -29,6 +29,9 @@ internal sealed class DeliveryFiles(string directory)
         return [.. targets.Select(file => Save(file.Target, System.Text.Encoding.UTF8.GetBytes(file.Content)))];
     }
 
+    /// <summary>Writes this text, in UTF-8, at this full path, its folder created; answers the path.</summary>
+    public static string Save(string target, string text) => Save(target, System.Text.Encoding.UTF8.GetBytes(text));
+
     private static string Save(string target, byte[] content)
     {
         try

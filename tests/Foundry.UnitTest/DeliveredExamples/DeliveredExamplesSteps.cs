@@ -61,7 +61,7 @@ public sealed class DeliveredExamplesSteps
     public DeliveredExamplesSteps()
     {
         proposals = new InMemoryProposalStore(time);
-        var configured = new ConfiguredTeamRules(new ConfigurationTexts(configurations));
+        var configured = new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations)));
         var rules = new Rules(configured.OfAsync);
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals,
             new DecisionJournals(decisions, clock, new NoAutomaticMergeLog()), Gate(), rules);
@@ -312,21 +312,18 @@ public sealed class DeliveredExamplesSteps
         public override DateTimeOffset GetUtcNow() => current;
     }
 
-    private sealed class TeamRetentions : ITeamTrafficSettingsGateway
+    private sealed class TeamRetentions : IProposalRetention
     {
-        public ValueTask<TrafficSettings> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(SettingsOf(teamSpaceId));
-
-        public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<ReceptionSwitch>(ReceptionSwitch.On);
+        public ValueTask<RetentionPeriod> RetentionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(RetentionOf(teamSpaceId));
 
         private readonly Dictionary<TeamSpaceId, int> days = [];
 
         public void Set(TeamSpaceId teamSpace, int retentionDays) => days[teamSpace] = retentionDays;
 
-        private TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => days.TryGetValue(teamSpaceId, out var kept)
-            ? new TrafficSettings(BodyAttributes.Standard(), RetentionPeriod.OfDays(kept))
-            : TrafficSettings.Standard();
+        private RetentionPeriod RetentionOf(TeamSpaceId teamSpaceId) => days.TryGetValue(teamSpaceId, out var kept)
+            ? RetentionPeriod.OfDays(kept)
+            : RetentionPeriod.DefaultPeriod();
     }
 
     private sealed class Rules(Func<TeamSpaceId, CancellationToken, ValueTask<AcceptanceSetting>> of) : ITeamAcceptanceRules

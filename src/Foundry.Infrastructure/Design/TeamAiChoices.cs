@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Design;
 /// Test design's port <see cref="IAiChoices"/> answered by Team context's published query
 /// <see cref="ITeamSpaceSettings"/> (E4.5): the read is delegated to it.
 /// </summary>
-public sealed class TeamAiChoices(ITeamSpaceSettings settings) : IAiChoices
+internal sealed class TeamAiChoices(ITeamSpaceSettings settings) : IAiChoices
 {
     public ValueTask<AiChoice> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         settings.AiChoiceOfAsync(teamSpaceId, cancellationToken);

@@ -1,4 +1,6 @@
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design.Published;
+using Foundry.Application.Catalogue;
+using Foundry.Application.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.AzureDevOps;
 using Foundry.Infrastructure.Forges;
@@ -103,6 +105,6 @@ public sealed class AzureDevOpsPullRequestReadsTests(SharedInfrastructure infras
             new("foundry:azure-devops:url", Simulation.Url(infrastructure).ToString()),
             new("foundry:azure-devops:token-path", AzureDevOpsSimulation.TokenFile(AzureDevOpsSimulation.ReadToken)),
         ]).Build();
-        return new ServiceCollection().AddFoundryForges(configuration).BuildServiceProvider().GetRequiredService<IRepositoryPullRequestsGateway>();
+        return new ServiceCollection().AddForgesModule(configuration).BuildServiceProvider().GetRequiredService<IRepositoryPullRequestsGateway>();
     }
 }

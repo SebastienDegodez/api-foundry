@@ -1,4 +1,5 @@
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design.Published;
+using Foundry.Application.Design;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -66,6 +67,7 @@ public sealed class TeamContractAtTests
         (_, _) => throw new InvalidOperationException("the owner is not read by a git lookup"),
         (location, _) => ValueTask.FromResult(contractAt(location)));
 
-    private static Func<TeamSpaceId, BoundRepositories> Bound() => AdminBindings.Bindings(_ =>
-        new BoundRepositories([new RepositoryScope(Forge.GitHub, Repository)])).RepositoriesOf;
+    private static Func<TeamSpaceId, RepositoryName, bool> Bound() =>
+        (teamSpaceId, repository) => AdminBindings.Bindings(_ =>
+            new BoundRepositories([new RepositoryScope(Forge.GitHub, Repository)])).RepositoriesOf(teamSpaceId).Covers(repository);
 }

@@ -1,0 +1,63 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: API Pastry - 2.0
+  version: 2.0.0
+operations:
+  GET /pastry/{name}:
+    # Our best seller.
+    nominal:
+      request:
+        parameters:
+          name: Millefeuille
+        headers:
+          Accept: application/json
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          name: Millefeuille
+          description: Delicieux Millefeuille pas calorique du tout
+          size: L
+          price: 4.4
+          status: available
+  GET /pastry:
+    nominal:
+      request: {}
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          - name: Baba Rhum
+            description: Delicieux Baba au Rhum pas calorique du tout
+            size: L
+            price: 3.2
+            status: available
+          - name: Divorces
+            description: Delicieux Divorces pas calorique du tout
+            size: M
+            price: 2.8
+            status: available
+          - name: Tartelette Fraise
+            description: Delicieuse Tartelette aux Fraises fraiches
+            size: S
+            price: 2
+            status: available
+  PATCH /pastry/{name}:
+    nominal:
+      request:
+        parameters:
+          name: Eclair Cafe-2
+        headers:
+          Accept: application/json
+        body:
+          price: 2.6
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          name: Eclair Cafe
+          description: Delicieux Eclair au Cafe pas calorique du tout
+          size: M
+          price: 2.6
+          status: available

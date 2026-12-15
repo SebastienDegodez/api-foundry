@@ -1,0 +1,30 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: Customer accounts
+  version: "1.0.0"
+operations:
+  GET /customers/by-siren/{siren}:
+    nominal:
+      request:
+        parameters:
+          siren: "813 167 061"
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          customerId: customerId-1
+          siren: "813 167 061"
+          segment: TPE
+          customerSince: "2026-03-19"
+          declaredHeadcount: 22
+    declared-error-404:
+      request:
+        parameters:
+          siren: unknown-siren-404
+      response:
+        status: "404"
+        mediaType: application/json
+        body:
+          code: NOT_FOUND
+...

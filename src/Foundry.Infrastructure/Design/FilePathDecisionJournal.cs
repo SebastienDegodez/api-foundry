@@ -16,7 +16,7 @@ namespace Foundry.Infrastructure.Design;
 /// <c>skipped</c>; unknown fields are ignored. A team space reads only its own file (§11 Isolation). Patterns are kept as
 /// text: read back, their names are a person's.
 /// </summary>
-public sealed class FilePathDecisionJournal : IPathDecisionJournalGateway
+internal sealed class FilePathDecisionJournal : IPathDecisionJournalGateway
 {
     private const string FileName = "path-decisions.jsonl";
 

@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Infrastructure.Proposals;
@@ -9,7 +10,6 @@ using Foundry.Infrastructure.Proposals;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -58,7 +58,7 @@ public sealed class TeamMemorySteps
         remember = new RememberProposalCorrectionHandler(journal);
         retrieveMemory = new RetrieveTeamMemoryUseCase(journal, folder);
         discard = new DiscardLearnedValueUseCase(journal, folder);
-        ITeamFolderRevisionSources revise = new TeamFolderRevisionSources(folder, folder, journal);
+        ITeamFolderRevisionSources revise = new TeamFolderRevisionSources(folder, new TeamSpaceMemory(folder, journal));
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
         openPullRequest = new OpenTeamFolderPullRequestUseCase(
             new OpenTeamFolderSources(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())),

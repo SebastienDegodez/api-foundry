@@ -15,7 +15,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// version than the one asked counts as none; a document it cannot read (written by a later version) counts as none and
 /// is reported to <c>skipped</c>: the next pass writes it again.
 /// </summary>
-public sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway
+internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway
 {
     private readonly SqliteStateDatabase database;
     private readonly Action<string> skipped;

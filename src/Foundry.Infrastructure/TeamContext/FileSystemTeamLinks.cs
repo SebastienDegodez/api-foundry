@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// A file that <see cref="DeclarationFiles"/> does not read reads as no link; a value that is not a text reads as empty,
 /// so that its entry is skipped alone by the use case. Never fails the composition it serves.
 /// </summary>
-public sealed class FileSystemTeamLinks(string directory) : ITeamLinkFilesGateway
+internal sealed class FileSystemTeamLinks(string directory) : ITeamLinkFilesGateway
 {
     private const string LinksFile = "links.yaml";
 

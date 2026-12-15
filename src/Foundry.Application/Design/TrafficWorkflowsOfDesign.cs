@@ -1,5 +1,4 @@
 using Foundry.Application.Design.Published;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Design;
@@ -27,13 +26,13 @@ public sealed class TrafficWorkflowsOfDesign(
 
     public async ValueTask<PublishedTrafficWorkflows> TrafficWorkflowsOfAsync(
         TeamSpaceId teamSpaceId, PublishedContractDocument contract, PublishedCorrelation correlation, CancellationToken cancellationToken) =>
-        Published(await ComposeAsync(
+        await ComposeAsync(
             teamSpaceId,
             new ContractDocument(contract.Name, contract.Content),
-            new CorrelationView(correlation.Header, correlation.TraceFallback),
-            cancellationToken));
+            correlation,
+            cancellationToken);
 
-    private async ValueTask<TrafficWorkflows> ComposeAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CorrelationView correlation, CancellationToken cancellationToken)
+    private async ValueTask<PublishedTrafficWorkflows> ComposeAsync(TeamSpaceId teamSpaceId, ContractDocument contract, PublishedCorrelation correlation, CancellationToken cancellationToken)
     {
         await rights.RequireChangeOfAsync(teamSpaceId, contract, cancellationToken);
         var rule = new CorrelationRule(CorrelationHeader.Of(correlation.Header), TraceFallbackExtensions.Of(correlation.TraceFallback));
@@ -50,10 +49,10 @@ public sealed class TrafficWorkflowsOfDesign(
         return View(composition, journey => written[journey]);
     }
 
-    private static TrafficWorkflows View(Composition composition, Func<JourneyWorkflow, string> document) =>
+    private static PublishedTrafficWorkflows View(Composition composition, Func<JourneyWorkflow, string> document) =>
         new(
             composition.Journeys.Select(journey => View(journey, composition, document)).ToValueList(),
-            composition.Found.Omissions.Omissions.Select(omission => new ScenarioWorkflows.UnreadView(omission.Kind, omission.Count)).ToValueList());
+            composition.Found.Omissions.Omissions.Select(omission => new PublishedScenarioWorkflows.UnreadView(omission.Kind, omission.Count)).ToValueList());
 
     /// <summary>What the inputs compose, before any view: the journeys the traffic correlates and their workflows.</summary>
     private sealed record Composition(CorrelationRule Rule, WorkflowContract Contract, Journeys Found, IReadOnlyList<JourneyWorkflow> Journeys)
@@ -79,17 +78,17 @@ public sealed class TrafficWorkflowsOfDesign(
             new CallMarks(exchange.RequestHeaders.GetValueOrDefault(header) ?? exchange.ResponseHeaders.GetValueOrDefault(header), exchange.TraceId));
     }
 
-    private static TrafficWorkflows.TrafficWorkflowView View(JourneyWorkflow journey, Composition composition, Func<JourneyWorkflow, string> document)
+    private static PublishedTrafficWorkflows.TrafficWorkflowView View(JourneyWorkflow journey, Composition composition, Func<JourneyWorkflow, string> document)
     {
         var proposed = journey.Journey.Proposed.Tally;
-        return new TrafficWorkflows.TrafficWorkflowView(
+        return new PublishedTrafficWorkflows.TrafficWorkflowView(
             WorkflowViews.View(
                 journey.Workflow,
                 journey.Workflow.Heading.Id.Value,
                 string.Empty,
                 () => document(journey),
                 Traffic),
-            new TrafficWorkflows.JourneyView(
+            new PublishedTrafficWorkflows.JourneyView(
                 WorkflowMark.Correlation(journey.Journey, composition.Rule),
                 journey.Journey.NeedsReview(),
                 proposed.Sessions(),
@@ -97,19 +96,7 @@ public sealed class TrafficWorkflowsOfDesign(
                 journey.Journey.Variants.Variants.Select(Variant).ToValueList()));
     }
 
-    private static TrafficWorkflows.VariantView Variant(ObservedSequence sequence) =>
+    private static PublishedTrafficWorkflows.VariantView Variant(ObservedSequence sequence) =>
         new(sequence.Steps.Operations.Select(operation => operation.Value).ToValueList(), sequence.Tally.Sessions(), sequence.Tally.Trace);
 
-    private static PublishedTrafficWorkflows Published(TrafficWorkflows workflows) => new(
-        workflows.Workflows.Select(PublishedView).ToValueList(),
-        workflows.Unread.Select(PublishedWorkflowViews.Unread).ToValueList());
-
-    private static PublishedTrafficWorkflows.TrafficWorkflowView PublishedView(TrafficWorkflows.TrafficWorkflowView view) => new(
-        PublishedWorkflowViews.Workflow(view.Workflow),
-        new PublishedTrafficWorkflows.JourneyView(
-            view.Journey.Correlation,
-            view.Journey.Review,
-            view.Journey.Sessions,
-            view.Journey.TraceSessions,
-            view.Journey.Variants.Select(variant => new PublishedTrafficWorkflows.VariantView(variant.Operations, variant.Sessions, variant.TraceSessions)).ToValueList()));
 }

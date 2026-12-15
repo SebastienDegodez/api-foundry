@@ -1,6 +1,8 @@
+using Foundry.Application.Design.Published;
+using Foundry.Application.Catalogue;
 using System.Globalization;
 using System.Text;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.JsonTrees;
 

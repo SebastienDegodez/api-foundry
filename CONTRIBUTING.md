@@ -180,7 +180,7 @@ Find the bounded context first in the [context map](docs/architecture/context-ma
 | Domain event | `src/Foundry.Domain/<Context>/` | Past tense, immutable `record`, carries identities only. |
 | Use case (command or query) | `src/Foundry.Application/<Context>/<UseCase>/`, with its command or query and its view model | One command changes one aggregate. A query reads the repository; add a projection only for cross-context or high-volume reads. |
 | Interface to the outside | `src/Foundry.Application/<Context>/` (or the Domain context when an aggregate receives it) | Domain language, no external type in its signature; ends with `Gateway` when it reaches the outside. |
-| Contract used by another context | `src/Foundry.Application/Shared/<Context>/` | The only place other contexts may call. |
+| Contract used by another context | `src/Foundry.Application/<Context>/Published/` | The only place other contexts may call; the downstream context reaches it through a port of its own and an internal adapter ([src/AGENTS.md](src/AGENTS.md) §5). |
 | Adapter | `src/Foundry.Infrastructure/<Technology or context>/` | Translates external models at the boundary (anticorruption layer). |
 | HTTP route, CLI command | `src/Foundry.Api/<Feature>/`, `src/Foundry.Cli/` | Translate input into a command or query; no business rule. Every action of the web page has its `foundry` command (E5.4). |
 | Health probe | `src/Foundry.Api/Probes.cs` | Liveness and readiness depend on Foundry alone; a dependency such as Microcks is reported, never a reason to take Foundry out of service. |

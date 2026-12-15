@@ -19,7 +19,7 @@ namespace Foundry.Infrastructure.Design;
 /// success criteria, a text over <see cref="Longest"/> characters not read; of every source description, the name and the
 /// <c>url</c> as written.
 /// </summary>
-public sealed class YamlArazzoReader : IArazzoReaderGateway
+internal sealed class YamlArazzoReader : IArazzoReaderGateway
 {
     internal const int Largest = 1_048_576;
     internal const int Deepest = 32;

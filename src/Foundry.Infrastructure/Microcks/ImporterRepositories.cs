@@ -17,7 +17,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// than the one an administrator bound. Any other URL (GitLab, a plain HTTP server) names no repository Foundry knows: the
 /// API is common.
 /// </summary>
-public sealed class ImporterRepositories
+internal sealed class ImporterRepositories
 {
     private const string GitHubCom = "github.com";
     private const string RawGitHub = "raw.githubusercontent.com";

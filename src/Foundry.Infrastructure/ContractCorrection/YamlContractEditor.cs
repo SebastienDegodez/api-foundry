@@ -1,3 +1,4 @@
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
@@ -18,7 +19,7 @@ namespace Foundry.Infrastructure.ContractCorrection;
 /// lines. A patch whose text could no longer be read is refused whole. A text the audit could not read is refused with
 /// <see cref="ContractNotReadableException"/>, with the same limits as <see cref="YamlContractOutlines"/>.
 /// </summary>
-public sealed class YamlContractEditor : IContractEditor
+internal sealed class YamlContractEditor : IContractEditor
 {
     private readonly YamlContractOutlines outlines = new();
 

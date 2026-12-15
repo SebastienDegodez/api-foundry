@@ -20,7 +20,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// old. Concurrent readings share the copy in memory without the lock of the process, which only a reading of the file
 /// takes, once for all the readings waiting on it; a document it cannot read is never kept.
 /// </summary>
-public sealed class FileCatalogueStore : ICatalogueStoreGateway
+internal sealed class FileCatalogueStore : ICatalogueStoreGateway
 {
     /// <summary>The folder of the catalogue in the shared directory.</summary>
     internal const string Folder = ".catalogue";

@@ -1,4 +1,5 @@
 using Foundry.Application.Design;
+using Foundry.Application.PipelineGeneration;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Proposal;
 using Foundry.Application.ContractAudits;
@@ -12,7 +13,7 @@ using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Draws;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Plugin;
-using Foundry.Infrastructure.Proposal;
+using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Rejections;
 using Foundry.Infrastructure.TeamContext;
 
@@ -22,8 +23,9 @@ namespace Foundry.Cli;
 /// The composition root of one pipeline run: the adapters of the infrastructure wired with constructors to the use cases the
 /// page calls: it asks <see cref="GeneratePipelineExamplesUseCase"/> for the draft of the proposal, submits it with
 /// <see cref="SubmitProposalUseCase"/>, then reports on it itself (E1.6): the coverage per operation, the delivery checks, the notes on
-/// the values, the export when no check failed, and the error responses the contract does not declare (E1.9). The proposal
-/// lives in memory for the run; it holds no business rule and checks no ownership.
+/// the values, the export when no check failed, and the error responses the contract does not declare (E1.9); on demand,
+/// <see cref="PlanExamplesMergeUseCase"/> answers what merging the checked examples into the API's examples file adds (#624).
+/// The proposal lives in memory for the run; it holds no business rule and checks no ownership.
 /// </summary>
 internal sealed class GenerationPipeline
 {
@@ -35,27 +37,26 @@ internal sealed class GenerationPipeline
     private readonly CheckDeliveryUseCase check;
     private readonly ExportDeliveryUseCase export;
     private readonly ListUndeclaredErrorsUseCase undeclaredErrors;
+    private readonly PlanExamplesMergeUseCase merge;
 
     public GenerationPipeline(TeamSpaceFolder folder, ReviewPage reviewPage)
     {
         this.folder = folder;
-        var contractReader = new OpenApiContractReader();
-        var teamFolder = new FileSystemTeamFolder(folder.Directory);
-        var proposals = new InMemoryProposalStore();
-        var deliveries = new DeliverySources(new YamlRejectionFilter(), new ParsedDeliveryChecks(),
-            new TeamFolderPullRequestLanguages(teamFolder), new MessagesPullRequestWording(), reviewPage);
-        var generation = new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, teamFolder)), contractReader,
-            new YamlApiExamplesWriter(), new DigestDrawSource(), AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
+        var settings = TeamSpaceModule.SettingsOf(folder.Directory);
+        var (proposals, unitOfWork) = ProposalModule.InMemoryProposals();
+        var deliveries = ProposalModule.DeliverySourcesOf(settings, new MessagesPullRequestWording(), reviewPage);
+        var generation = DesignModule.ExampleGenerationReadsOf(settings);
         generate = new GeneratePipelineExamplesUseCase(generation);
-        submit = new SubmitProposalUseCase(proposals);
+        submit = new SubmitProposalUseCase(unitOfWork);
         coverage = new ReportOperationCoverageUseCase(proposals);
         notes = new ReportValueNotesUseCase(proposals);
         check = new CheckDeliveryUseCase(proposals, deliveries);
-        export = new ExportDeliveryUseCase(proposals, deliveries, new ZipArchiveWriter());
-        undeclaredErrors = new ListUndeclaredErrorsUseCase(new YamlContractOutlines());
+        export = new ExportDeliveryUseCase(proposals, deliveries, ProposalModule.ArchiveWriter());
+        undeclaredErrors = new ListUndeclaredErrorsUseCase(ContractAuditsModule.Outlines());
+        merge = new PlanExamplesMergeUseCase(ProposalModule.ApiExamplesFolder(), ProposalModule.ApiExamplesText());
     }
 
-    public async Task<PipelineGenerationReport> RunAsync(ContractDocument contract, IReadOnlyList<Technique> techniques, CancellationToken cancellationToken)
+    public async Task<GenerationRun> RunAsync(ContractDocument contract, IReadOnlyList<Technique> techniques, CancellationToken cancellationToken)
     {
         var proposalId = Guid.NewGuid().ToString();
         var generated = await generate.GenerateAsync(new GenerateExamplesQuery(proposalId, folder.TeamSpace, contract, techniques), cancellationToken);
@@ -64,7 +65,7 @@ internal sealed class GenerationPipeline
         var proposal = new ProposalId(proposalId);
         var report = await coverage.HandleAsync(new ReportOperationCoverageQuery(proposal, folder.TeamSpace, overview.Operations), cancellationToken);
         var verdict = await check.HandleAsync(new CheckDeliveryQuery(proposalId, folder.TeamSpace), cancellationToken);
-        return new PipelineGenerationReport(
+        return new GenerationRun(new PipelineGenerationReport(
             overview,
             report,
             verdict,
@@ -72,6 +73,18 @@ internal sealed class GenerationPipeline
             verdict.Deliverable ? await export.HandleAsync(new ExportDeliveryQuery(proposal, folder.TeamSpace), cancellationToken) : null)
         {
             UndeclaredErrors = undeclaredErrors.List(contract.Content),
-        };
+        }, generated.Contract);
     }
+
+    /// <summary>What merging the checked examples file of the run into the API's examples file adds; with none, every example is new.</summary>
+    public Task<ExamplesMergeViewModel> PlanMergeAsync(GenerationRun generation, ProposedFile examples, string? mergeInto, CancellationToken cancellationToken) =>
+        merge.HandleAsync(new PlanExamplesMergeQuery(generation.Contract, examples, mergeInto), cancellationToken);
+}
+
+/// <summary>What a pipeline run answered, and the contract it read.</summary>
+internal sealed record GenerationRun(PipelineGenerationReport Result, RestContract Contract)
+{
+    /// <summary>The APIExamples file of the checked files; none when a check failed.</summary>
+    public ProposedFile? ExamplesFile() =>
+        Result.Export?.Files.FirstOrDefault(file => file.Path.EndsWith(".examples.yaml", StringComparison.Ordinal));
 }

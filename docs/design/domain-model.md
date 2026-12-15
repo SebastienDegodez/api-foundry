@@ -314,7 +314,7 @@ Events are past-tense, immutable records carrying identities, never aggregates. 
 | Extension | Kind | Location | Mechanism | PRD |
 | --- | --- | --- | --- | --- |
 | Enterprise algorithms | Plugin | `IDesignAlgorithm` (`Foundry.Domain.Design`) | Registered by the host that composes Foundry (`RegisteredAlgorithmDeclarations`, `Foundry.Infrastructure.Plugin`), validated by the domain | §8, §14 |
-| Contract and repository sources (Microcks, GitHub, Azure DevOps) | Application ports | `Foundry.Application.Shared.Design`, `Foundry.Application.Shared.TeamContext`, `Foundry.Application.Proposal` | Infrastructure adapters (ACL) | E1.1, E1.5 |
+| Contract and repository sources (Microcks, GitHub, Azure DevOps) | Application ports | `Foundry.Application.Design`, `Foundry.Application.Shared.TeamContext`, `Foundry.Application.Proposal` | Infrastructure adapters (ACL) | E1.1, E1.5 |
 | Protocols (GraphQL, AsyncAPI, gRPC) | None yet | — | A parser adapter and a design strategy when a protocol reaches REST level | E1.11 |
 
 AI engines (the gateway `IAiEngineGateway`, decided in [design.md](../architecture/design.md)) and connectors are ports, not plugins: the PRD does not require adding them without recompiling, and ports keep the application testable with Microcks as a simulator (§11 Tests). A protocol plugin contract would be speculative while `OperationKey` ("VERB /path") is REST-specific (§5).

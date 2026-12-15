@@ -21,7 +21,7 @@ public sealed class WorkflowDeliveryOriginTests
     [Fact]
     public void ThePullRequestTextOfAWorkflowNamesItsOriginThenItsFile()
     {
-        WorkflowDelivery delivery = new(new Foundry.Application.Shared.Design.ScenarioWorkflows.ScenarioWorkflowView("Payer une commande", "Payer une commande",
+        WorkflowDelivery delivery = new(new Foundry.Application.Proposal.ScenarioWorkflows.ScenarioWorkflowView("Payer une commande", "Payer une commande",
                 "commande.feature", "payer-une-commande", true, "workflows/payer-une-commande.arazzo.yaml", [], "arazzo: 1.0.1",
                 "traffic"),
             new ContractDocument("order-api.yaml", "openapi: 3.0.3"));

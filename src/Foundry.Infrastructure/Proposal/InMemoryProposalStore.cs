@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// work of a command: with no transaction to open, committing a changed proposal is saving it. It stamps the
 /// first save of each proposal with its clock, from which its retention counts (<see cref="IKeptProposalsGateway"/>).
 /// </summary>
-public sealed class InMemoryProposalStore(TimeProvider? time = null) : IProposalRepository, IUnitOfWork, IKeptProposalsGateway
+internal sealed class InMemoryProposalStore(TimeProvider? time = null) : IProposalRepository, IUnitOfWork, IKeptProposalsGateway
 {
     private readonly Lock gate = new();
     private readonly TimeProvider clock = time ?? TimeProvider.System;

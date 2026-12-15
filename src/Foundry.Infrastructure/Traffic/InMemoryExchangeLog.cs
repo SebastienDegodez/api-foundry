@@ -14,7 +14,7 @@ namespace Foundry.Infrastructure.Traffic;
 /// Collector, nor all of them, can exhaust the replica's memory (§11 Innocuité). The last reception is kept even alone
 /// over the bound: the receiver already bounds one export. Safe for the receiver's threads (one lock).
 /// </summary>
-public sealed class InMemoryExchangeLog(int receptions, long characters, long allCharacters) : IExchangeLog
+internal sealed class InMemoryExchangeLog(int receptions, long characters, long allCharacters) : IExchangeLog
 {
     /// <summary>The characters an exchange costs beyond its text: the objects holding it.</summary>
     internal const long ExchangeOverhead = 512;
