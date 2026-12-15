@@ -124,15 +124,22 @@ public sealed class CounterExampleTests
     [Fact]
     public void Adapter_context_rule_fails_on_an_adapter_that_uses_another_context_outside_its_published_namespace()
     {
-        var contexts = new Dictionary<string, string>(StringComparer.Ordinal) { ["Ordering"] = "Ordering" };
-
         var violations = Rules.AdaptersReachOtherContextsOnlyThroughPublished(
-            Infrastructure, Application, Fixtures + ".Application.", contexts);
+            Infrastructure, Application, Fixtures + ".Application.", OrderingFolder, TechnicalFolder);
 
         Assert.Equal(
-            [Fixtures + ".Infrastructure.Ordering.AdapterReadingShippingDirectly", Fixtures + ".Infrastructure.Ordering.OrderingComposition"],
+            [
+                Fixtures + ".Infrastructure.Ordering.AdapterReadingShippingDirectly",
+                Fixtures + ".Infrastructure.Ordering.OrderingComposition",
+                Fixtures + ".Infrastructure.Technical.AdapterOfOrdersReadingShippingDirectly",
+                Fixtures + ".Infrastructure.Unlisted (folder mapped to no context and not technical)",
+            ],
             violations);
     }
+
+    private static readonly Dictionary<string, string> OrderingFolder = new(StringComparer.Ordinal) { ["Ordering"] = "Ordering" };
+
+    private static readonly HashSet<string> TechnicalFolder = new(StringComparer.Ordinal) { "Technical" };
 
     [Fact]
     public void Cli_rule_fails_on_a_command_line_that_uses_another_entry_point() =>

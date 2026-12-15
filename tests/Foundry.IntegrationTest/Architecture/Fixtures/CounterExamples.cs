@@ -580,11 +580,29 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure.Ordering
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure.Technical
 {
-    /// <summary>Spared: a technical folder holds no context.</summary>
+    /// <summary>Spared: a type of a technical folder that implements no port of a context.</summary>
     internal sealed class AdapterOfNoContext
     {
         public object Use() => new Application.Shipping.Shipment();
     }
+
+    /// <summary>Counter-example: a type of a technical folder takes the context of the port it implements (Ordering) and reads Shipping outside its published namespace.</summary>
+    internal sealed class AdapterOfOrdersReadingShippingDirectly : Application.Ordering.IOrderGateway
+    {
+        public object? Find() => new Application.Shipping.Shipment();
+    }
+
+    /// <summary>Spared: a type of a technical folder that implements a port of Ordering and reads Shipping through its published namespace.</summary>
+    internal sealed class AdapterOfOrdersReadingShippingPublished : Application.Ordering.IOrderGateway
+    {
+        public object? Find() => new Application.Shipping.Published.ShipmentView();
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure.Unlisted
+{
+    /// <summary>Counter-example: a folder that is neither mapped to a context nor listed as technical.</summary>
+    internal sealed class AdapterInANewFolder;
 }
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Alpha

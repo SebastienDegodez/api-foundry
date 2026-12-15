@@ -127,9 +127,20 @@ public sealed class ArchitectureTests
     [Fact]
     public void Infrastructure_adapters_reach_another_context_only_through_its_published_namespace() =>
         Assert.Empty(Rules.AdaptersReachOtherContextsOnlyThroughPublished(Layer.Infrastructure, Layer.Application, "Foundry.Application.",
-            ContextOfInfrastructureFolder, "Shared", UseCaseKnownGaps.AdaptersReachingAnotherContext));
+            ContextOfInfrastructureFolder, TechnicalInfrastructureFolders, "Shared", UseCaseKnownGaps.AdaptersReachingAnotherContext));
 
-    /// <summary>The Infrastructure folders of a context, by the context of Application they serve: the other folders are technical (forges, parsers, files, Microcks).</summary>
+    /// <summary>
+    /// The Infrastructure folders that serve no single context: forges, Microcks, parsers, files, stores, messages, AI. A type of
+    /// one takes its context from the Application ports it implements. A folder in neither this list nor
+    /// <see cref="ContextOfInfrastructureFolder"/> fails the rule.
+    /// </summary>
+    private static readonly HashSet<string> TechnicalInfrastructureFolders = new(StringComparer.Ordinal)
+    {
+        "Ai", "ApiExamples", "Archive", "AzureDevOps", "DomainEvents", "Draws", "ExampleCorrection", "Forges", "FoundryInstances",
+        "GeneratedDocuments", "GitHub", "JsonTrees", "Messages", "Microcks", "OpenApi", "Plugin", "Rejections", "Settings", "Stores", "Yaml",
+    };
+
+    /// <summary>The Infrastructure folders of a context, by the context of Application they serve.</summary>
     private static readonly Dictionary<string, string> ContextOfInfrastructureFolder = new(StringComparer.Ordinal)
     {
         ["Design"] = "Design",
@@ -140,6 +151,10 @@ public sealed class ArchitectureTests
         ["Catalogue"] = "Catalogue",
         ["ImportedApis"] = "ImportedApis",
         ["TeamContext"] = "TeamSpace",
+        ["Checks"] = "Proposal",
+        ["HarImport"] = "Traffic",
+        ["ContractCorrection"] = "ContractAudits",
+        ["ContractCompatibility"] = "ContractAudits",
     };
 
     /// <summary>
@@ -220,7 +235,7 @@ public sealed class ArchitectureTests
             .. Rules.StaleGaps(gaps => Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots, gaps),
                 UseCaseKnownGaps.InfrastructureUsingAUseCase),
             .. Rules.StaleGaps(gaps => Rules.AdaptersReachOtherContextsOnlyThroughPublished(Layer.Infrastructure, Layer.Application, "Foundry.Application.",
-                ContextOfInfrastructureFolder, "Shared", gaps), UseCaseKnownGaps.AdaptersReachingAnotherContext),
+                ContextOfInfrastructureFolder, TechnicalInfrastructureFolders, "Shared", gaps), UseCaseKnownGaps.AdaptersReachingAnotherContext),
             .. Rules.StaleGaps(gaps => SourceLayers.SelectMany(layer => Rules.TypesBlockingOnATask(layer, gaps)).ToArray(), UseCaseKnownGaps.BlockingOnATask),
             .. Rules.StaleGaps(gaps => Rules.SourceFilesDefaultingACancellationToken(SourceRoot(), gaps), UseCaseKnownGaps.DefaultingACancellationToken),
         ]);

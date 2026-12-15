@@ -224,33 +224,47 @@ internal static class Rules
             && method.CustomAttributes.Any(attribute => attribute.AttributeType.FullName == "System.Runtime.CompilerServices.ExtensionAttribute"));
 
     /// <summary>
-    /// The top-level types of an adapter folder of <paramref name="adapters"/> (<c>&lt;adapters&gt;.&lt;Folder&gt;.X</c>, the folder
-    /// mapped to a context by <paramref name="contextOfFolder"/>) that reference a type of another context of
-    /// <paramref name="application"/> outside that context's <c>Published</c> namespace, except the shared code and the
-    /// composition roots (static classes of <c>IServiceCollection</c> extension methods). An adapter of the folder of context X reads another
-    /// context only through its published API (src/AGENTS.md section 5); a folder that is not mapped holds technical adapters
-    /// and is out of the scan. References are read from the IL, nested types included.
+    /// The top-level types of an adapter folder of <paramref name="adapters"/> (<c>&lt;adapters&gt;.&lt;Folder&gt;.X</c>) that
+    /// reference a type of another context of <paramref name="application"/> outside that context's <c>Published</c>
+    /// namespace, except the shared code and the composition roots (<see cref="IsAServiceCollectionExtensionClass"/>). An
+    /// adapter of context X reads another context only through its published API (src/AGENTS.md section 5). References are
+    /// read from the IL, nested types included.
+    /// The rule denies by default: every folder is either mapped to a context by <paramref name="contextOfFolder"/> or listed
+    /// in <paramref name="technicalFolders"/>; a folder in neither is reported by its name (a new folder is classified before
+    /// it is merged). The context of a type of a technical folder is taken from the ports of <paramref name="application"/> it
+    /// implements; a type that implements none is out of the scan.
     /// </summary>
     public static string[] AdaptersReachOtherContextsOnlyThroughPublished(
         Layer adapters, Layer application, string root, IReadOnlyDictionary<string, string> contextOfFolder,
-        string shared = "Shared", params string[] knownGaps)
+        IReadOnlySet<string> technicalFolders, string shared = "Shared", params string[] knownGaps)
     {
         var contexts = Features(application, root).Where(context => context != shared).ToHashSet(StringComparer.Ordinal);
-        return [
-            .. CecilTypes(adapters).Values
-                .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<')
-                    && type.FullName.StartsWith(adapters.Namespace + ".", StringComparison.Ordinal)
-                    && !IsAServiceCollectionExtensionClass(type))
-                .Where(type => contextOfFolder.TryGetValue(type.FullName[(adapters.Namespace.Length + 1)..].Split('.')[0], out var own)
-                    && Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf).Any(name => ReachesUnpublished(name, root, own, contexts)))
-                .Select(type => type.FullName)
-                .Where(name => !knownGaps.Contains(name))
-                .Order(StringComparer.Ordinal),
-        ];
+        var scanned = CecilTypes(adapters).Values
+            .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<')
+                && type.Namespace.StartsWith(adapters.Namespace + ".", StringComparison.Ordinal)
+                && !IsAServiceCollectionExtensionClass(type))
+            .Select(type => (Type: type, Folder: type.Namespace[(adapters.Namespace.Length + 1)..].Split('.')[0]))
+            .ToList();
+        var unclassified = scanned.Select(entry => entry.Folder).Distinct(StringComparer.Ordinal)
+            .Where(folder => !contextOfFolder.ContainsKey(folder) && !technicalFolders.Contains(folder))
+            .Select(folder => $"{adapters.Namespace}.{folder} (folder mapped to no context and not technical)");
+        var reaching = scanned
+            .Where(entry => OwnContextsOf(entry.Type, entry.Folder, contextOfFolder, root, contexts) is { Count: > 0 } own
+                && Members(entry.Type).SelectMany(ReferencedTypes).SelectMany(NamesOf).Any(name => ReachesUnpublished(name, root, own, contexts)))
+            .Select(entry => entry.Type.FullName)
+            .Where(name => !knownGaps.Contains(name));
+        return [.. unclassified.Concat(reaching).Order(StringComparer.Ordinal)];
     }
 
-    private static bool ReachesUnpublished(string name, string root, string own, ISet<string> contexts) =>
-        FeatureOf(name, root) is { } other && other != own && contexts.Contains(other)
+    private static HashSet<string> OwnContextsOf(
+        TypeDefinition type, string folder, IReadOnlyDictionary<string, string> contextOfFolder, string root, ISet<string> contexts) =>
+        contextOfFolder.TryGetValue(folder, out var own)
+            ? [own]
+            : [.. type.Interfaces.SelectMany(implemented => NamesOf(implemented.InterfaceType))
+                .Select(name => FeatureOf(name, root)).OfType<string>().Where(contexts.Contains)];
+
+    private static bool ReachesUnpublished(string name, string root, ISet<string> own, ISet<string> contexts) =>
+        FeatureOf(name, root) is { } other && !own.Contains(other) && contexts.Contains(other)
         && !name.StartsWith(root + other + ".Published.", StringComparison.Ordinal);
 
     /// <summary>The outbound ports of the domain: a repository, a recording, a writer or a check the domain calls to reach the outside.</summary>
