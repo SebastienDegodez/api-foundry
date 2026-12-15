@@ -47,11 +47,6 @@ internal static class UseCaseKnownGaps
     [
     ];
 
-    /// <summary>The types of a feature that reach another feature outside its <c>Published</c> namespace (a type name: its nested types included).</summary>
-    public static readonly string[] FeaturesReachingAnotherFeature =
-    [
-    ];
-
     /// <summary>The types of a <c>Published</c> namespace that break its contract today: none.</summary>
     public static readonly string[] PublishedBreakingTheirContract =
     [

@@ -77,13 +77,12 @@ public sealed class ArchitectureTests
 
     /// <summary>
     /// A feature reads another feature only through its <c>Published</c> namespace (its queries, records and published
-    /// events), or the shared code: no feature is the exception, the pipeline generation included. Known gaps, to route
-    /// feature by feature through the published API.
+    /// events), or the shared code: no feature is the exception, the pipeline generation included. No known gap: the list
+    /// is empty and gone.
     /// </summary>
     [Fact]
     public void Application_features_reach_another_feature_only_through_its_published_namespace() =>
-        Assert.Empty(Rules.FeaturesReachOthersOnlyThroughPublished(Layer.Application, "Foundry.Application.", "Shared",
-            UseCaseKnownGaps.FeaturesReachingAnotherFeature));
+        Assert.Empty(Rules.FeaturesReachOthersOnlyThroughPublished(Layer.Application, "Foundry.Application.", "Shared"));
 
     /// <summary>
     /// The published shared code uses no feature folder, except a feature's Published namespace.
@@ -251,8 +250,6 @@ public sealed class ArchitectureTests
                 UseCaseKnownGaps.DomainServicesReferencingAPort),
             .. Rules.StaleGaps(gaps => Rules.PublishedNamespaceBreaks(Layer.Application, "Foundry.Application.", "Foundry.Domain.", gaps),
                 UseCaseKnownGaps.PublishedBreakingTheirContract),
-            .. Rules.StaleGaps(gaps => Rules.FeaturesReachOthersOnlyThroughPublished(Layer.Application, "Foundry.Application.", "Shared", gaps),
-                UseCaseKnownGaps.FeaturesReachingAnotherFeature),
             .. Rules.StaleGaps(gaps => Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots, gaps),
                 UseCaseKnownGaps.InfrastructureUsingAUseCase),
             .. Rules.StaleGaps(gaps => Rules.AdaptersReachOtherContextsOnlyThroughPublished(Layer.Infrastructure, Layer.Application, "Foundry.Application.",
