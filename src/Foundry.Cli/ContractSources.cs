@@ -1,9 +1,9 @@
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using System.Text.RegularExpressions;
 using Foundry.Application.ImportedApis;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.ContractAudits;
 
 namespace Foundry.Cli;
 
@@ -14,7 +14,7 @@ internal interface IContractSource
 }
 
 /// <summary>A contract file on disk, named after its file name.</summary>
-internal sealed class FileContractSource(string file, ContractFiles files) : IContractSource
+internal sealed class FileContractSource(string file, IContractFilesGateway files) : IContractSource
 {
     public ValueTask<ContractDocument> ReadAsync(CancellationToken cancellationToken) => ValueTask.FromResult(files.Read(file));
 }
@@ -34,7 +34,7 @@ internal static partial class ContractSources
 {
     private const string Microcks = "microcks";
 
-    public static IContractSource Of(string value, ContractFiles files, Func<RetrieveImportedContractUseCase> microcks)
+    public static IContractSource Of(string value, IContractFilesGateway files, Func<RetrieveImportedContractUseCase> microcks)
     {
         var scheme = Scheme().Match(value);
         if (!scheme.Success)

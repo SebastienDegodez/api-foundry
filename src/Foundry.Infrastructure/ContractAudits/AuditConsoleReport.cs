@@ -1,3 +1,4 @@
+using Foundry.Application.ContractAudits;
 using Foundry.Domain.Contract;
 using Foundry.Infrastructure.Messages;
 
@@ -8,7 +9,7 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// rule and places, then the count. The words come from the command line's message files in the person's language
 /// (E1.21).
 /// </summary>
-public sealed class AuditConsoleReport(MessageBundle messages)
+internal sealed class AuditConsoleReport(MessageBundle messages) : IConsoleAuditReportGateway
 {
     /// <summary>The lines of the report, one per entry.</summary>
     public IReadOnlyList<string> Lines(ContractAudit audit)

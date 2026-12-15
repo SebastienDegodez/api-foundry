@@ -42,7 +42,7 @@ internal static class HttpApi
         // EP-014-S05: after the proposals, whose Microcks, forges, bindings and checks it reads.
         services.TryAddSingleton<IContractAuditLog, LoggedContractAudit>();
         services.TryAddSingleton<IContractChangeLog, LoggedContractChanges>();
-        services.AddFoundryContractAudits(configuration);
+        services.AddContractAuditsModule(configuration);
         services.AddFoundryTrafficDesign(configuration);
         // EP-014-S03: the AI engines (a setting that cannot be used stops the start) and the workflows from scenarios.
         services.AddFoundryAi(configuration);

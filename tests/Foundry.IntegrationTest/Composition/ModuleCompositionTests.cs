@@ -84,7 +84,7 @@ public sealed class ModuleCompositionTests : IDisposable
         services.AddFoundryContracts(configuration);
         services.AddFoundryDomainEvents();
         services.AddFoundryProposals(configuration);
-        services.AddFoundryContractAudits(configuration);
+        services.AddContractAuditsModule(configuration);
         services.AddFoundryTrafficDesign(configuration);
 
         services.AddFoundryAi(configuration);

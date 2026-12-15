@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Foundry.Application.ContractAudits;
 using Foundry.Domain.Design;
 
 namespace Foundry.Infrastructure.ContractAudits;
@@ -9,7 +10,7 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// (E1.19). Text is UTF-8: a byte that is not UTF-8 refuses the file, a byte order mark stays in the text. A file that
 /// cannot be read or written is refused with <see cref="FileRefusedException"/>, whose message is the path as written.
 /// </summary>
-public sealed partial class ContractFiles(string workingDirectory)
+internal sealed partial class ContractFiles(string workingDirectory) : IContractFilesGateway
 {
     private static readonly UTF8Encoding Strict = new(false, true);
 
@@ -46,6 +47,10 @@ public sealed partial class ContractFiles(string workingDirectory)
             throw new FileRefusedException(Displayed(file), unwritable);
         }
     }
+
+    string IContractFilesGateway.Displayed(string path) => Displayed(path);
+
+    string IContractFilesGateway.LocationOf(string path) => ArtifactLocation.Of(path, workingDirectory);
 
     [GeneratedRegex("/{2,}")]
     private static partial Regex DoubleSeparators();

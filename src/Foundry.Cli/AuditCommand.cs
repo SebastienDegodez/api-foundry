@@ -26,23 +26,23 @@ internal sealed class AuditCommand(TextWriter output, CliEnvironment environment
         var contract = scan.Value(model.Contract)!;
         var sarif = scan.Value(model.Sarif);
         var microcks = new MicrocksOptions(scan.Value(model.MicrocksUrl), scan.Value(model.MicrocksClientId), scan.Value(model.MicrocksClientSecretFile), scan.Value(model.MicrocksTokenUrl));
-        var files = new ContractFiles(workingDirectory);
+        var files = ContractAuditsModule.FilesOf(workingDirectory);
         var connection = MicrocksConnection.Of(environment, microcks);
         var document = await ContractSources.Of(contract, files, () => new RetrieveImportedContractUseCase(connection.Contracts())).ReadAsync(cancellation);
-        var audit = new AuditContractUseCase(new YamlContractOutlines(), Ruleset.Foundry()).Audit(Origin(contract, document), document.Content);
+        var audit = new AuditContractUseCase(ContractAuditsModule.Outlines(), Ruleset.Foundry()).Audit(Origin(contract, document, files), document.Content);
         var messages = Messages;
-        new AuditConsoleReport(messages).Lines(audit).ToList().ForEach(line => output.Write(line + "\n"));
+        ContractAuditsModule.ConsoleReportOf(messages).Lines(audit).ToList().ForEach(line => output.Write(line + "\n"));
         if (sarif is not null)
         {
-            files.Write(sarif, new SarifReport(new MessageRuleWording(MessageBundle.ForCommandLine(Domain.SharedKernel.Language.English))).Write(audit));
-            output.Write(messages.Text("report.written", ContractFiles.Displayed(sarif)) + "\n");
+            files.Write(sarif, ContractAuditsModule.SarifReportOfCommandLine(Domain.SharedKernel.Language.English).Write(audit));
+            output.Write(messages.Text("report.written", files.Displayed(sarif)) + "\n");
         }
         return audit.Report.Findings.Errors() > 0 ? ExitCode.ErrorFound : ExitCode.Valid;
     }
 
     /// <summary>A file is located by its path relative to the working directory, the way a pipeline's checkout names it, or by its <c>file:</c> URI outside it.</summary>
-    private ContractOrigin Origin(string contract, ContractDocument document) =>
+    private static ContractOrigin Origin(string contract, ContractDocument document, IContractFilesGateway files) =>
         contract.StartsWith("microcks:", StringComparison.Ordinal)
             ? new ContractOrigin(SourceKind.Microcks, document.Name)
-            : new ContractOrigin(SourceKind.File, ArtifactLocation.Of(contract, workingDirectory));
+            : new ContractOrigin(SourceKind.File, files.LocationOf(contract));
 }

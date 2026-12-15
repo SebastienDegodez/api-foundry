@@ -52,7 +52,7 @@ internal sealed class GenerationPipeline
         notes = new ReportValueNotesUseCase(proposals);
         check = new CheckDeliveryUseCase(proposals, deliveries);
         export = new ExportDeliveryUseCase(proposals, deliveries, new ZipArchiveWriter());
-        undeclaredErrors = new ListUndeclaredErrorsUseCase(new YamlContractOutlines());
+        undeclaredErrors = new ListUndeclaredErrorsUseCase(ContractAuditsModule.Outlines());
     }
 
     public async Task<PipelineGenerationReport> RunAsync(ContractDocument contract, IReadOnlyList<Technique> techniques, CancellationToken cancellationToken)

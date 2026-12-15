@@ -5,6 +5,7 @@ using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractCorrection;
 using Foundry.Infrastructure.Design;
@@ -27,9 +28,25 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// forges, the team bindings, the checks of E1.10 and the pull request languages it reads; the host registers the two
 /// logs (<see cref="IContractAuditLog"/>, <see cref="IContractChangeLog"/>) before it.
 /// </summary>
-public static class ContractAuditServices
+public static class ContractAuditsModule
 {
-    public static IServiceCollection AddFoundryContractAudits(this IServiceCollection services, IConfiguration configuration)
+    /// <summary>The outlines of the contracts, for a host that composes by hand (the command line) and holds no adapter of its own.</summary>
+    public static IContractOutlines Outlines() => new YamlContractOutlines();
+
+    /// <summary>The contract files read and written under <paramref name="workingDirectory"/>, for the command line.</summary>
+    public static IContractFilesGateway FilesOf(string workingDirectory) => new ContractFiles(workingDirectory);
+
+    /// <summary>What <c>foundry audit</c> prints, in the words of <paramref name="messages"/>.</summary>
+    public static IConsoleAuditReportGateway ConsoleReportOf(MessageBundle messages) => new AuditConsoleReport(messages);
+
+    /// <summary>The SARIF report the command line writes, its rules worded by the message files of the command line.</summary>
+    public static ISarifAuditReportGateway SarifReportOfCommandLine(Language language) =>
+        new SarifReport(new MessageRuleWording(MessageBundle.ForCommandLine(language)));
+
+    /// <summary>The SARIF report the HTTP API serves, its rules worded by the message files of the web page.</summary>
+    public static ISarifAuditReportGateway SarifReportOfHttpApi(Language language) => new SarifReport(MessageRuleWording.OfHttpApi(language));
+
+    public static IServiceCollection AddContractAuditsModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddFoundryStores(configuration);
