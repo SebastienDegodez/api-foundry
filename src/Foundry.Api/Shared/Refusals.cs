@@ -247,6 +247,7 @@ internal static class Refusals
         // Field divergences and their follow-up (E2.10), path patterns (E2.12).
         DivergenceNotFoundException => (404, DivergenceNotFoundException.Reason, []),
         ContractDeparturesNotFoundException => (404, ContractDeparturesNotFoundException.Reason, []),
+        ProposedDivergenceNotFoundException => (404, ProposedDivergenceNotFoundException.Reason, []),
         DivergenceChoiceUnknownException => (400, DivergenceChoiceUnknownException.Reason, []),
         DivergenceDecisionsFullException refusal => (409, DivergenceDecisionsFullException.Reason, [refusal.Limit]),
         MicrocksServiceNotFoundException refusal => (404, MicrocksServiceNotFoundException.Reason, [refusal.Api]),

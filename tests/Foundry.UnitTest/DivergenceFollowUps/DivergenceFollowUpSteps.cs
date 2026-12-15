@@ -286,7 +286,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     [When(@"^Karim, de shop-team, demande la prévisualisation de la PR d'Order API 1\.3$")]
     public async Task KarimAsksThePreview()
     {
-        refusalOfTheRequest = typeof(ContractDeparturesNotFoundException);
+        refusalOfTheRequest = typeof(ProposedDivergenceNotFoundException);
         await RefusedAsync(() => Preview(ShopTeam));
     }
 
@@ -624,7 +624,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var named = refusal switch
         {
             DivergenceNotFoundException notFound => notFound.Divergence,
-            ContractDeparturesNotFoundException notFound => notFound.Api,
+            ProposedDivergenceNotFoundException notFound => notFound.Api,
             _ => throw new Xunit.Sdk.XunitException("not a DivergenceNotFound refusal: " + refusal),
         };
         Assert.False(string.IsNullOrWhiteSpace(named));
