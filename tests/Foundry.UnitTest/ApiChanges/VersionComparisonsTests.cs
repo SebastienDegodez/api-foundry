@@ -27,16 +27,6 @@ public sealed class VersionComparisonsTests
     private static readonly ChangedOperation RefundsCreate = new(new OperationName(new OperationKey("POST /refunds"), null), new OperationChanges([]));
 
     [Fact]
-    public void A_shape_in_force_that_changed_makes_a_new_comparison_dated_by_the_pass()
-    {
-        var print = new ComparisonPrint(new OperationsPrint("in-force-reimported"), Proposed);
-        var recompared = Comparison(print, NextPass);
-
-        Assert.Null(Previous.UnchangedFor(Proposing.Key, Head.Commit, _ => new OperationsPrint("in-force-reimported")));
-        Assert.Equal(recompared, Previous.ProposedBy(Proposing.Key).KeptOrComparedAgain(AcmePayments, print, Head, () => recompared));
-    }
-
-    [Fact]
     public void A_version_with_the_shape_in_force_is_decided_to_propose_nothing_whatever_was_kept()
     {
         var decision = Previous.ProposedBy(Proposing.Key).Decide(AcmePayments, new ComparisonPrint(Proposed, Proposed), Head);

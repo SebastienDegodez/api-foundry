@@ -206,7 +206,7 @@ internal static class ProposedVersionPass
             return proposals;
         }
 
-        /// <summary>The comparison of a proposed version, as <see cref="VersionComparisons.KeptOrComparedAgain"/> decides it among those of the previous pass: none when it proposes nothing, the one kept, else a new one, classified only then.</summary>
+        /// <summary>The comparison of a proposed version, as <see cref="VersionComparisons.Decide"/> decides it among those of the previous pass: none when it proposes nothing, the one kept, else a new one, classified only then.</summary>
         private async Task<VersionComparison?> ComparisonOfAsync(
             BoundApi api, ProposingPullRequest pullRequest, ProposedContract proposal, VersionComparisons previousOfPullRequest, DateTimeOffset now, CancellationToken cancellationToken)
         {

@@ -9,13 +9,7 @@ namespace Foundry.Application.Design;
 /// </summary>
 internal static class TeamRestContracts
 {
-    /// <summary>The contracts read, git first, and the sources that did not answer.</summary>
-    internal static Read Of(TeamContracts contracts, Func<ContractDocument, RestContract> read) =>
-        new(
-            [.. contracts.Contracts.OrderBy(contract => ApiTrafficCandidates.Git != contract.Source).Select(contract => Readable(contract, read)).OfType<ReadContract>()],
-            [.. contracts.Unreached]);
-
-    /// <summary>The async twin of <see cref="Of"/>: each contract read through <paramref name="read"/>, which takes the token last.</summary>
+    /// <summary>The contracts read, git first, each through <paramref name="read"/>, which takes the token last, and the sources that did not answer.</summary>
     internal static async ValueTask<Read> OfAsync(
         TeamContracts contracts, Func<ContractDocument, CancellationToken, ValueTask<RestContract>> read, CancellationToken cancellationToken)
     {
@@ -39,20 +33,6 @@ internal static class TeamRestContracts
             return new ReadContract(contract.Source, contract.Owner, document, await read(document, cancellationToken));
         }
         catch (Exception unreadable) when (unreadable is not OutOfMemoryException and not OperationCanceledException)
-        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
-        {
-            return null;
-        }
-    }
-
-    private static ReadContract? Readable(TeamContract contract, Func<ContractDocument, RestContract> read)
-    {
-        var document = new ContractDocument(contract.Artifact, contract.Content);
-        try
-        {
-            return new ReadContract(contract.Source, contract.Owner, document, read(document));
-        }
-        catch (Exception unreadable) when (unreadable is not OutOfMemoryException)
         // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;
