@@ -63,6 +63,7 @@ public static class TeamSpaceServices
     {
         services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
         services.TryAddSingleton<ITeamSpaceRepositoryReads, TeamSpaceRepositoryReads>();
+        services.TryAddSingleton<IProposalRepositoryReads, ProposalRepositoryReads>();
         // E4.2: the team memory learns each correction of a proposal, through the domain event Proposal publishes after its commit.
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<ProposalItemCorrected>, RememberProposalCorrectionHandler>());
         services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();

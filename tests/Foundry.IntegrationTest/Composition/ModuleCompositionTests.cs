@@ -1,0 +1,162 @@
+using Foundry.Application.ContractAudits;
+using Foundry.Application.Design;
+using Foundry.Application.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Ai;
+using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.DomainEvents;
+using Foundry.Infrastructure.Forges;
+using Foundry.Infrastructure.Proposals;
+using Foundry.Infrastructure.Stores;
+using Foundry.Infrastructure.TeamContext;
+using Foundry.Infrastructure.Traffic;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Foundry.IntegrationTest.Composition;
+
+/// <summary>
+/// The Infrastructure modules (<c>AddFoundry…</c>) build with only what they document as required. The container is
+/// validated at build (every registered service resolvable, no scoped service captured by a singleton), so a port that a
+/// module's use case needs and nobody registers fails here, not at the first request.
+/// The leaf modules (traffic observation, forges, stores, domain events) build alone. The modules of the contract cluster
+/// (contracts, proposals, contract audits, traffic design, scenario workflows, team space) need one another as their
+/// summaries document, so they are composed together in the order of the host.
+/// A module that reads a port another module registers registers it too, with <c>TryAdd</c> (the first registration wins):
+/// the tests that follow compose the cluster, remove that port, then compose the module again: it must bring the port back.
+/// </summary>
+public sealed class ModuleCompositionTests : IDisposable
+{
+    private readonly string directory = Directory.CreateTempSubdirectory("foundry-composition-").FullName;
+
+    public void Dispose() => Directory.Delete(directory, recursive: true);
+
+    private IConfiguration Settings() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["foundry:team-spaces:directory"] = Path.Combine(directory, "teams"),
+        ["foundry:state:directory"] = Path.Combine(directory, "state"),
+        ["foundry:decisions:directory"] = Path.Combine(directory, "decisions"),
+    }).Build();
+
+    private static ServiceCollection Services(IConfiguration configuration)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(configuration);
+        return services;
+    }
+
+    private static readonly ServiceProviderOptions Validated = new() { ValidateOnBuild = true, ValidateScopes = true };
+
+    private static readonly Dictionary<string, Action<IServiceCollection, IConfiguration>> Modules = new()
+    {
+        ["TrafficObservation"] = (services, configuration) => services.AddFoundryTrafficObservation(configuration),
+        ["Forges"] = (services, configuration) => services.AddFoundryForges(configuration),
+        ["Stores"] = (services, configuration) => services.AddFoundryStores(configuration),
+        ["DomainEvents"] = (services, _) => services.AddFoundryDomainEvents(),
+    };
+
+    public static TheoryData<string> LeafModules() => new(Modules.Keys);
+
+    [Theory]
+    [MemberData(nameof(LeafModules))]
+    public void A_leaf_module_builds_alone(string module)
+    {
+        var configuration = Settings();
+        var services = Services(configuration);
+        Modules[module](services, configuration);
+
+        using var provider = services.BuildServiceProvider(Validated);
+
+        Assert.NotNull(provider);
+    }
+
+    /// <summary>The modules of the contract cluster, in the order of <c>HttpApi.AddFoundryHttpApi</c>, with their companions.</summary>
+    private static void Cluster(IServiceCollection services, IConfiguration configuration)
+    {
+        // The logs the host (Foundry.Api) supplies to the modules.
+        services.TryAddSingleton<IGapFillingLog, SilentLogs>();
+        services.TryAddSingleton<IContractAuditLog, SilentLogs>();
+        services.TryAddSingleton<IContractChangeLog, SilentLogs>();
+        services.AddFoundryTrafficObservation(configuration);
+        services.AddFoundryContracts(configuration);
+        services.AddFoundryDomainEvents();
+        services.AddFoundryProposals(configuration);
+        services.AddFoundryContractAudits(configuration);
+        services.AddFoundryTrafficDesign(configuration);
+
+        services.AddFoundryAi(configuration);
+        services.AddFoundryAiUseCases();
+        services.AddFoundryScenarioWorkflows();
+        services.AddFoundryTeamSpace(configuration);
+    }
+
+    [Fact]
+    public void The_contract_cluster_builds_in_the_order_of_the_host()
+    {
+        var configuration = Settings();
+        var services = Services(configuration);
+        Cluster(services, configuration);
+
+        using var provider = services.BuildServiceProvider(Validated);
+
+        Assert.NotNull(provider);
+    }
+
+    [Fact]
+    public void Traffic_design_brings_the_proposal_reads_its_contract_changes_need()
+    {
+        var configuration = Settings();
+        var services = Services(configuration);
+        Cluster(services, configuration);
+        services.RemoveAll<Foundry.Application.Proposal.IProposalRepositoryReads>();
+        services.AddFoundryTrafficDesign(configuration);
+
+        using var provider = services.BuildServiceProvider(Validated);
+
+        Assert.NotNull(provider);
+    }
+
+    [Fact]
+    public void Team_space_brings_the_proposal_reads_its_team_folder_sources_need()
+    {
+        var configuration = Settings();
+        var services = Services(configuration);
+        Cluster(services, configuration);
+        services.RemoveAll<Foundry.Application.Proposal.IProposalRepositoryReads>();
+        services.AddFoundryTeamSpace(configuration);
+
+        using var provider = services.BuildServiceProvider(Validated);
+
+        Assert.NotNull(provider);
+    }
+
+    private sealed class SilentLogs : IGapFillingLog, IContractAuditLog, IContractChangeLog
+    {
+        public void SkillLeftOut(TeamSpaceId teamSpaceId, string file, string reason)
+        {
+        }
+
+        public void CallNotJournaled(TeamSpaceId teamSpaceId)
+        {
+        }
+
+        public void OutputsNotReadable(TeamSpaceId teamSpaceId, string failure)
+        {
+        }
+
+        public void OutputsNotKept(TeamSpaceId teamSpaceId, string failure)
+        {
+        }
+
+        public void LeftOut(string key, string reason)
+        {
+        }
+
+        public void JournalNotKept(string file, string? failure)
+        {
+        }
+    }
+}

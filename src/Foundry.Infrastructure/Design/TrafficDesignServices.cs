@@ -171,7 +171,7 @@ public static class TrafficDesignServices
     {
         services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
         services.TryAddSingleton<ITeamSpaceRepositoryReads, TeamSpaceRepositoryReads>();
-        services.TryAddSingleton<IDesignRepositoryReads, DesignRepositoryReads>();
+        services.TryAddSingleton<IProposalRepositoryReads, ProposalRepositoryReads>();
         services.TryAddSingleton<IContractCompatibilities, ContractCompatibilities>();
         services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
         services.TryAddSingleton<IDesignTeamContracts, TeamContractsOfDesign>();
