@@ -28,13 +28,13 @@ Trigger: the same `GenerateExamples` as [Generate nominal examples](../nominal-e
 Rules:
 
 - Every operation gets its `nominal` example, whose values the contract declares.
-- A declared `429` gets its `declared-error-429` example.
+- A declared `429` gets no example (#626): a quota depends on the calls made before, not on the request, so its request would be the nominal one and the mock would never serve it.
 - An operation offering a stream it does not describe gets the notice `StreamingNotDescribed` and no example asking for the stream.
 
 Observed:
 
-- `ProposalReview.Items`: `nominal` for `POST /chat/completions`, `POST /embeddings`, `GET /models`, `GET /models/{model}`; `declared-error-429` with `Technique` = `declared-error`;
-- the examples of `ProposalReview.Files`: request messages and roles, response role, `finish_reason`, embedding of 1536 numbers, model `gpt-4o-mini`, status `429`;
+- `ProposalReview.Items`: `nominal` for `POST /chat/completions`, `POST /embeddings`, `GET /models`, `GET /models/{model}`; no `declared-error-429`;
+- the examples of `ProposalReview.Files`: request messages and roles, response role, `finish_reason`, embedding of 1536 numbers, model `gpt-4o-mini`;
 - `ProposalReview.Notices`: `StreamingNotDescribed` for `POST /chat/completions`, message « réponse en streaming non prise en charge : le contrat ne décrit pas le flux ».
 
 ## Traceability

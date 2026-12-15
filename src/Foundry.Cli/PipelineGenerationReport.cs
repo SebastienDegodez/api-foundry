@@ -13,4 +13,7 @@ internal sealed record PipelineGenerationReport(ContractOverviewViewModel Overvi
 {
     /// <summary>The error responses the contract is expected to declare and does not, none of them generated (E1.2, E1.9).</summary>
     public IReadOnlyList<UndeclaredErrorViewModel> UndeclaredErrors { get; init; } = [];
+
+    /// <summary>What the generation did with the dispatchers of the API (#626): the entry point takes it from the generation.</summary>
+    public DispatchersViewModel Dispatchers { get; init; } = DispatchersViewModel.None;
 }

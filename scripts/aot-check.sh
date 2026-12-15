@@ -83,8 +83,9 @@ team="$work/generate/payments-team"
 mkdir -p "$team/.foundry"
 cp "$root/tests/Resources/cli/team-spaces/payments-team/.foundry/config.yaml" "$team/.foundry/config.yaml"
 (cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0/openapi.yaml" --output-directory build > "$work/generate/out.txt")
-grep -qF "6/6 operations with a nominal, 4/6 with an error" "$work/generate/out.txt" || { cat "$work/generate/out.txt"; echo "Unexpected coverage report"; exit 1; }
+grep -qF "6/6 operations with a nominal, 3/6 with an error" "$work/generate/out.txt" || { cat "$work/generate/out.txt"; echo "Unexpected coverage report"; exit 1; }
 grep -q "kind: APIExamples" "$team/build/examples/order-api-1.0.examples.yaml" || { echo "No examples file written"; exit 1; }
+grep -q "kind: APIMetadata" "$team/build/examples/order-api-1.0.metadata.yaml" || { echo "No metadata file written"; exit 1; }
 set +e
 (cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0-secret/openapi.yaml" --output-directory refused >/dev/null 2>&1)
 code=$?
@@ -93,4 +94,15 @@ set -e
 [ ! -e "$team/refused" ] || { echo "Files written despite a failed check"; exit 1; }
 (cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0/openapi.yaml" --out zip --output-directory archive >/dev/null)
 [ -s "$team/archive/order-api-1.0-examples.zip" ] || { echo "No archive written by --out zip"; exit 1; }
-echo "Native foundry generate: coverage report, examples file and failed check as the tests"
+# --merge-into (#624, #626): the new examples and dispatchers are added to the API's files, the APIMetadata file beside the
+# examples file, and the report for a machine names it; a second run finds nothing new for either file (exit code 3).
+api="$team/apis/order-api"
+(cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0/openapi.yaml" --merge-into "$api/order-api.examples.yaml" --report-json "$work/generate/report.json" >/dev/null)
+grep -q "kind: APIMetadata" "$api/order-api.metadata.yaml" || { echo "No metadata file merged into"; exit 1; }
+grep -qF "\"metadataInto\": \"$api/order-api.metadata.yaml\"" "$work/generate/report.json" || { cat "$work/generate/report.json"; echo "No metadata file in the report"; exit 1; }
+set +e
+(cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0/openapi.yaml" --merge-into "$api/order-api.examples.yaml" >/dev/null)
+code=$?
+set -e
+[ "$code" -eq 3 ] || { echo "Unexpected exit code $code when nothing is new"; exit 1; }
+echo "Native foundry generate: coverage report, examples and metadata files, merge and failed check as the tests"

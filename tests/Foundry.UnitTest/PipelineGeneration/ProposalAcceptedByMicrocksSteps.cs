@@ -6,6 +6,7 @@
 // given: bodies that follow their schema, the media type asked by Accept, a dispatch key of its own per example. Scenario
 // names start with their number (S1_…S9_).
 using Foundry.Application.TeamSpace;
+using Foundry.Infrastructure.ApiMetadata;
 using Foundry.Infrastructure.ContractAudits;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
@@ -13,6 +14,7 @@ using Foundry.Application.Design;
 using Foundry.UnitTest.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ApiExamples;
 using Foundry.Infrastructure.Checks;
@@ -171,7 +173,7 @@ public sealed class ProposalAcceptedByMicrocksSteps
     {
         Assert.True(Run.Verdict.Deliverable);
         Assert.NotNull(Run.Export);
-        Assert.Single(Run.Export.Files);
+        Assert.NotNull(ExamplesFile());
     }
 
     [Then("les fichiers de la proposition sont écrits")]
@@ -179,7 +181,7 @@ public sealed class ProposalAcceptedByMicrocksSteps
     {
         Assert.True(Run.Verdict.Deliverable);
         Assert.NotNull(Run.Export);
-        Assert.Equal(CustomerAccountsBeforeTheFix, Assert.Single(Run.Export.Files).Content);
+        Assert.Equal(CustomerAccountsBeforeTheFix, ExamplesFile().Content);
     }
 
     // S3_Karim obtient l'en-tête Accept là où l'opération répond en plusieurs types de média
@@ -283,7 +285,7 @@ public sealed class ProposalAcceptedByMicrocksSteps
         var reads = new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             new OpenApiContractReader(), new Writer(writtenInstead), new DigestDrawSource(), AlgorithmCatalog.Of(new NoAlgorithms().Declared()));
         var proposalName = "proposal-" + runs.Count;
-        var read = await new GeneratePipelineExamplesUseCase(reads)
+        var read = await new GeneratePipelineExamplesUseCase(reads, new YamlApiMetadataWriter(), new EmptyMetadataFolder())
             .GenerateAsync(new GenerateExamplesQuery(proposalName, TeamSpace, Contract()), TestContext.Current.CancellationToken)
             .SubmittedIn(proposals, TestContext.Current.CancellationToken);
         return await PipelineRun.ReportAsync(
@@ -322,7 +324,10 @@ public sealed class ProposalAcceptedByMicrocksSteps
         return [.. content?.AsObject().Select(media => media.Key) ?? []];
     }
 
-    private JsonNode Written() => YamlJson.Read(Assert.Single(Run.Export!.Files).Content)!;
+    private JsonNode Written() => YamlJson.Read(ExamplesFile().Content)!;
+
+    /// <summary>The examples file of the proposal written: the APIMetadata file of its dispatchers may stand beside it (#626).</summary>
+    private ProposedFile ExamplesFile() => Assert.Single(Run.Export!.Files, file => file.Path.EndsWith(".examples.yaml", StringComparison.Ordinal));
 
     private JsonNode Example(string operation, string name) => Written()["operations"]![operation]![name]!;
 

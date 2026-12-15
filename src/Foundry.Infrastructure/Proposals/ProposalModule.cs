@@ -14,6 +14,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ApiExamples;
+using Foundry.Infrastructure.ApiMetadata;
 using Foundry.Infrastructure.Archive;
 using Foundry.Infrastructure.AzureDevOps;
 using Foundry.Infrastructure.Checks;
@@ -86,6 +87,9 @@ public static class ProposalModule
 
     /// <summary>The reading of APIExamples texts and their merge as text, for a host that composes by hand (#624).</summary>
     public static IApiExamplesText ApiExamplesText() => new YamlApiExamplesText();
+
+    /// <summary>The reading of APIMetadata texts and their merge as text, for a host that composes by hand (#626).</summary>
+    public static IApiMetadataText ApiMetadataText() => new YamlApiMetadataText();
 
     /// <summary>The pull request languages of the team spaces whose settings are <paramref name="settings"/>, for a host that composes by hand.</summary>
     internal static IPullRequestLanguagesGateway PullRequestLanguagesOf(ITeamSpaceSettings settings) => new TeamFolderPullRequestLanguages(settings);

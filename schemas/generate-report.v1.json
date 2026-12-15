@@ -25,6 +25,7 @@
       }
     },
     "mergeInto": { "type": ["string", "null"], "description": "The API's examples file of --merge-into, as a full path; null without it." },
+    "metadataInto": { "type": ["string", "null"], "description": "The API's APIMetadata file beside the examples file of --merge-into, as a full path, that the new dispatchers are merged into, even when none is new; null without --merge-into. Optional: a report written before it has none." },
     "written": { "type": "array", "items": { "type": "string" }, "description": "The files written, as full paths: none when a check failed, or when nothing was new for --merge-into." },
     "operations": {
       "type": "array",
@@ -47,6 +48,45 @@
                 "name": { "type": "string" },
                 "reason": { "enum": ["already-named"], "description": "already-named: an APIExamples file of the API already names an example of this name for the operation." },
                 "file": { "type": "string", "description": "The file that names it." }
+              }
+            }
+          },
+          "dispatcher": {
+            "type": ["object", "null"],
+            "description": "The dispatcher Foundry deduced for the operation from the examples it generated, written in the API's APIMetadata file; null when Microcks infers it from the path and query, or an APIMetadata file of the API already fixes it. Optional.",
+            "properties": {
+              "kind": { "type": "string", "description": "The dispatcher of Microcks: FALLBACK, JSON_BODY or JS." },
+              "rule": { "type": "array", "items": { "type": "string" }, "description": "The rule in plain words, one line per choice, the fallback last." },
+              "review": { "enum": ["deduced-to-review"], "description": "deduced-to-review: deduced by Foundry, for a person to review." }
+            }
+          },
+          "keptDispatcher": {
+            "type": ["object", "null"],
+            "description": "The dispatcher an APIMetadata file of the API already fixes for the operation: never replaced. Optional.",
+            "properties": {
+              "file": { "type": "string", "description": "The APIMetadata file that fixes it." }
+            }
+          },
+          "unreachableExamples": {
+            "type": "array",
+            "description": "The examples of the operation its own request does not reach with the deduced rule: an error of the generator, and no dispatcher is written for the operation. Optional.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "reached": { "type": "string", "description": "The example the request reaches instead." }
+              }
+            }
+          },
+          "notGenerated": {
+            "type": "array",
+            "description": "The declared error responses of the operation given no example: no request the contract defines reaches them in a mock. Optional.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "status": { "type": "string" },
+                "reason": { "type": "string", "description": "NoPathParameter, CredentialValueUndefined, NoCredentialRequired, NoViolatedConstraint or NotTiedToRequest." },
+                "review": { "enum": ["deduced-to-review"], "description": "deduced-to-review: deduced by Foundry, for a person to review." }
               }
             }
           }

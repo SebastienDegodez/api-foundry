@@ -18,6 +18,7 @@ using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.ApiExamples;
+using Foundry.Infrastructure.ApiMetadata;
 using Foundry.Infrastructure.Draws;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Plugin;
@@ -110,6 +111,12 @@ public static class DesignModule
     public static IExampleGenerationReads ExampleGenerationReadsOf(ITeamSpaceSettings settings) =>
         new ExampleGenerationReads(new TeamGenerationSettings(settings), new OpenApiContractReader(), new YamlApiExamplesWriter(), new DigestDrawSource(),
             AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
+
+    /// <summary>The writer of an API's APIMetadata file, for a host that composes by hand (#626).</summary>
+    public static IApiMetadataWriterGateway ApiMetadataWriter() => new YamlApiMetadataWriter();
+
+    /// <summary>The APIMetadata files of the API's folder <paramref name="directory"/>, read from the file system, for a host that composes by hand (#626).</summary>
+    public static IApiMetadataFolderGateway ApiMetadataFolderOf(string directory) => new YamlApiMetadataFolder(directory);
 
     private static void AddContracts(IServiceCollection services, IConfiguration configuration)
     {

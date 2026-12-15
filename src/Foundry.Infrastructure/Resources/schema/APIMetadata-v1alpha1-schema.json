@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sebastiendegodez/api-foundry/schemas/APIMetadata-v1alpha1-schema.json",
+  "title": "The APIMetadata v1alpha1 file Foundry writes",
+  "description": "Foundry's schema of a Microcks APIMetadata v1alpha1 file, written from the fields Microcks' metadata importer reads (Microcks publishes none): the API's name and version, and per operation its delay, dispatcher and dispatcher rules.",
+  "type": "object",
+  "required": ["apiVersion", "kind", "metadata", "operations"],
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": { "const": "mocks.microcks.io/v1alpha1" },
+    "kind": { "const": "APIMetadata" },
+    "metadata": {
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "labels": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "operations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "delay": { "type": "integer", "minimum": 0 },
+          "delayStrategy": { "type": "string" },
+          "dispatcher": { "type": "string", "minLength": 1 },
+          "dispatcherRules": { "type": "string" },
+          "parameterConstraints": { "type": "array" }
+        }
+      }
+    }
+  }
+}
