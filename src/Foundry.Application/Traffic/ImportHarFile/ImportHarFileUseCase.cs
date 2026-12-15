@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
 
@@ -14,7 +13,7 @@ namespace Foundry.Application.Traffic;
 /// their credential headers and query parameters, and what its retention no longer keeps is forgotten (H3); the others
 /// are ignored and counted.
 /// </summary>
-public sealed class ImportHarFileUseCase(IRecordingReaderGateway reader, IApiHosts hosts, ITeamTrafficSettingsGateway settings, IExchangeLog log, TimeProvider clock)
+public sealed class ImportHarFileUseCase(IRecordingReaderGateway reader, IApiHosts hosts, ITrafficSettings settings, IExchangeLog log, TimeProvider clock)
 {
     /// <summary>Imports the file these bytes hold: the entry point bounds them.</summary>
     public async ValueTask<HarImportReport> ImportAsync(TeamSpaceId teamSpaceId, ReadOnlyMemory<byte> file, CancellationToken cancellationToken)

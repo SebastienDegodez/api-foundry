@@ -1,8 +1,8 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -31,7 +31,7 @@ public sealed class OpenPullRequestTests
         InMemoryProposalRepository proposals = new();
         InMemoryDecisionJournal journal = new();
         FixedDecisionClock clock = new();
-        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Claims, ClaimsQa, "Claims API", "0.9", Claims.Value,
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\n")],
             [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]), TestContext.Current.CancellationToken);
         await new AcceptItemUseCase(proposals, proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
@@ -64,7 +64,7 @@ public sealed class OpenPullRequestTests
     {
         InMemoryProposalRepository proposals = new();
         FixedDecisionClock clock = new();
-        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Claims, ClaimsQa, "Claims API", "0.9", Claims.Value,
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\n")],
             [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]), TestContext.Current.CancellationToken);
         await new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), clock)
@@ -94,7 +94,7 @@ public sealed class OpenPullRequestTests
         InMemoryProposalRepository proposals = new();
         InMemoryDecisionJournal journal = new();
         FixedDecisionClock clock = new();
-        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Claims, ClaimsQa, "Claims API", "0.9", Claims.Value,
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\n")],
             [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]), TestContext.Current.CancellationToken);
         await new AcceptItemUseCase(proposals, proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
@@ -121,7 +121,7 @@ public sealed class OpenPullRequestTests
         InMemoryDecisionJournal journal = new();
         InMemoryDeliveredExamplesJournal deliveries = new();
         FixedDecisionClock clock = new();
-        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Claims, ClaimsQa, "Claims API", "0.9", Claims.Value,
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\noperations:\n  POST /claims:\n    claim 1:\n      response:\n        status: 422\n")],
             [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "declared-error")]), TestContext.Current.CancellationToken);
         await new AcceptItemUseCase(proposals, proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Hugo")), TestContext.Current.CancellationToken);

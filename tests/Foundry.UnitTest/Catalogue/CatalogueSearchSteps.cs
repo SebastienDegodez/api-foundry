@@ -18,8 +18,6 @@ using System.Globalization;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -64,7 +62,7 @@ public sealed class CatalogueSearchSteps
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),
@@ -294,8 +292,8 @@ public sealed class CatalogueSearchSteps
 
     private async Task Pass()
     {
-        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
-        await projectOperations.HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
+        await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
+        await projectOperations.HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     private async Task Search(string text)

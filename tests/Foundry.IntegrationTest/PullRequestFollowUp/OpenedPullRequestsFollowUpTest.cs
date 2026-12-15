@@ -32,7 +32,7 @@ public sealed class OpenedPullRequestsFollowUpTest : IDisposable
         return followUp;
     }
 
-    private OpenedPullRequestsFollowUp FollowUp(TimeSpan interval) => new(_ =>
+    private OpenedPullRequestsFollowUp FollowUp(TimeSpan interval) => new((_, _) =>
     {
         Interlocked.Increment(ref count);
         try

@@ -1,0 +1,22 @@
+using Foundry.Application.TeamSpace.Published;
+using Foundry.Application.Traffic.Published;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Application.Design;
+
+/// <summary>
+/// What a team space brings to the workflows it composes, as published by Team context and Traffic observation: the step
+/// patterns it mapped, the links and transitions it declares, the algorithms it switched off and the exchanges it still keeps. Read from
+/// this team space only, again on every call (§11 Isolation). Owned by the workflow composition, so that no use case calls
+/// the use case of another context: the adapter does.
+/// </summary>
+public interface IWorkflowTeamInputsGateway
+{
+    ValueTask<MappedScenarios> StepPatternsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+    ValueTask<TeamLinks> DeclaredLinksAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+    ValueTask<TeamTransitions> DeclaredTransitionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+    ValueTask<DisabledAlgorithms> DisabledAlgorithmsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>The exchanges the team space keeps, in the order they were kept.</summary>
+    ValueTask<IReadOnlyList<ObservedExchange>> ExchangesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+}

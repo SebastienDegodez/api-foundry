@@ -5,7 +5,7 @@
 // product's French labels (MessageBundle), never a table of these bindings. Scenario names start with their number.
 using System.Globalization;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;
@@ -80,7 +80,7 @@ public sealed class DeliveredExamplesInMicrocksSteps
         time.Set(At(date, hour));
         try
         {
-            await new ReadMicrocksExamplesUseCase(journal, microcks, readings, time).HandleAsync(new ReadMicrocksExamplesCommand(), TestContext.Current.CancellationToken);
+            await new ReadMicrocksExamplesUseCase(journal, microcks, readings, time).HandleAsync(new ReadMicrocksExamplesCommand(PassId.New()), TestContext.Current.CancellationToken);
         }
         catch (MicrocksUnavailableException)
         {

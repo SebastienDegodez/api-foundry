@@ -19,7 +19,7 @@ internal sealed class CliEnvironment(IReadOnlyDictionary<string, string> variabl
         Domain.SharedKernel.Language.PreferredAmong(Value(option, "LANG") is { } locale ? [Tag(locale)] : []);
 
     /// <summary>
-    /// The language of the usage help: the one of the locale the JVM would take on Linux, <c>LC_ALL</c> before <c>LANG</c>
+    /// The language of the usage help: the one of the locale, <c>LC_ALL</c> before <c>LANG</c>
     /// (an empty variable is unset), English otherwise; never the <c>--language</c> option, which is the report's.
     /// </summary>
     public Language HelpLanguage() =>

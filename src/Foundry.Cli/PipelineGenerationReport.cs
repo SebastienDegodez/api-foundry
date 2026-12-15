@@ -1,6 +1,6 @@
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.ContractAudits;
+using Foundry.Application.ContractAudits;
 
 namespace Foundry.Cli;
 

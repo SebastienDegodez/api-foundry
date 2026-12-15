@@ -1,4 +1,4 @@
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.SharedKernel;

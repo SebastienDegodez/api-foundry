@@ -1,9 +1,8 @@
 using Foundry.Api.Shared;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.ContractAudits;
+using Foundry.Application.TeamSpace;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Proposal;
 using Foundry.Application.Traffic;
@@ -122,6 +121,39 @@ public sealed class RefusalsTest
     }
 
     [Fact]
+    public void The_refusals_a_context_translates_from_another_answer_as_the_refusals_they_stand_in_for()
+    {
+        Assert.Equal(
+            Flat(Refusals.Of(new AuditRulesNotReadableException(), Language.English)),
+            Flat(Refusals.Of(new AuditRulesUnreadableException(), Language.English)));
+        Assert.Equal(
+            Flat(Refusals.Of(new MicrocksUnavailableException(), Language.English)),
+            Flat(Refusals.Of(new ImportedContractsUnavailableException(), Language.English)));
+        Assert.Equal(
+            Flat(Refusals.Of(new ContractNotSupportedException("orders.yaml"), Language.French)),
+            Flat(Refusals.Of(new ImportedContractNotSupportedException(), Language.French)));
+        Assert.Equal(
+            Flat(Refusals.Of(new DictionaryNotReadableException(new DictionaryName("customers.csv")), Language.English)),
+            Flat(Refusals.Of(new TeamDictionaryNotReadableException("customers.csv", new InvalidOperationException()), Language.English)));
+    }
+
+    [Fact]
+    public void Each_translated_refusal_answers_the_status_and_the_reason_of_its_counterpart()
+    {
+        Assert.Equal(
+            [(422, "AuditRulesNotReadable"), (503, "MicrocksUnavailable"), (422, "ContractNotSupported"), (422, "DictionaryNotReadable")],
+            new Exception[]
+                {
+                    new AuditRulesUnreadableException(),
+                    new ImportedContractsUnavailableException(),
+                    new ImportedContractNotSupportedException(),
+                    new TeamDictionaryNotReadableException("customers.csv", new InvalidOperationException()),
+                }
+                .Select(refusal => Refusals.Of(refusal, Language.English))
+                .Select(answer => (answer!.Status, answer.Refusal.Reason)));
+    }
+
+    [Fact]
     public void A_request_the_entry_point_cannot_read_names_each_field_it_lacks_one_parameter_each()
     {
         Assert.Equal(
@@ -137,7 +169,7 @@ public sealed class RefusalsTest
     {
         Assert.Equal(
             (409, "TrafficFlowBound", "orders-service is bound to Order API 1.3: Foundry compares it with that contract", "orders-service|Order API 1.3"),
-            Flat(Refusals.Of(new TrafficFlowBoundException("orders-service", ApiIdentity.Of("Order API", "1.3")), Language.English)));
+            Flat(Refusals.Of(new ProposedFlowBoundException("orders-service", ApiIdentity.Of("Order API", "1.3"), new TrafficFlowBoundException("orders-service", ApiIdentity.Of("Order API", "1.3"))), Language.English)));
     }
 
     [Fact]

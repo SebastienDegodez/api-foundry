@@ -1,6 +1,6 @@
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.ContractAudits;
+using Foundry.Application.ContractAudits;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposal;

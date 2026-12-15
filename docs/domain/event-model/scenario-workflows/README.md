@@ -90,7 +90,7 @@ Observed: `TeamLinks.Links`, through `ScenarioWorkflows.Workflows[].Steps[].Inpu
 
 ## Propose the links deduced from traffic
 
-Context: Contract governance. Trigger: Proposal and decision, through the open host service `Foundry.Application.Shared.ContractAudits`, when it previews workflows that chain a link deduced from the traffic.
+Context: Contract governance. Trigger: Proposal and decision, through the open host service `Foundry.Application.ContractAudits`, when it previews workflows that chain a link deduced from the traffic.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

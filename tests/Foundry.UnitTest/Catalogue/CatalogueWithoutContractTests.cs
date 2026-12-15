@@ -2,8 +2,6 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -106,7 +104,7 @@ public sealed class CatalogueWithoutContractTests
     {
         var shapes = new YamlContractShapes();
         await new ProjectCatalogueUseCase(
-            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),
@@ -118,7 +116,7 @@ public sealed class CatalogueWithoutContractTests
                 sources),
             sources,
             new PassClock(),
-            new ProposedApis(proposed)).HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+            new ProposedApis(proposed)).HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     private static ProposedApiRecord Proposal(string api, string team, DateTimeOffset proposedAt, ProposalReviewState state, DateTimeOffset? decidedAt) =>

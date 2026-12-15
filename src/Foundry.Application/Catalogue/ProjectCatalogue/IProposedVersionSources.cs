@@ -1,6 +1,3 @@
-using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 

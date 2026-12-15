@@ -1,5 +1,5 @@
+using Foundry.Domain.SharedKernel;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Settings;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -25,23 +25,23 @@ internal static class ProposalPurgeComposition
             ?? throw new InvalidOperationException("The registered proposal store does not keep proposals beyond the request (IKeptProposalsGateway)"));
         services.TryAddSingleton<IProposalRetentionLog, LoggedProposalRetention>();
         services.TryAddSingleton(provider => new ForgetExpiredProposalsUseCase(
-            provider.GetRequiredService<ITeamTrafficSettingsGateway>(), provider.GetRequiredService<IKeptProposalsGateway>(),
+            provider.GetRequiredService<IProposalRetention>(), provider.GetRequiredService<IKeptProposalsGateway>(),
             provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<IProposalRetentionLog>()));
         // Read here, before the host is built: an interval out of range stops the start before any service runs.
         var interval = IntervalOf(configuration);
         services.AddHostedService(provider =>
         {
             // Resolved once, here, when the purge is on: a missing gateway stops the start, not the first round.
-            Func<CancellationToken, Task> round = interval > TimeSpan.Zero
+            Func<PassId, CancellationToken, Task> round = interval > TimeSpan.Zero
                 ? RoundOf(provider.GetRequiredService<ForgetExpiredProposalsUseCase>())
-                : _ => Task.CompletedTask;
+                : (_, _) => Task.CompletedTask;
             return new ExpiredProposalsPurge(round, interval, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<ExpiredProposalsPurge>>());
         });
         return services;
     }
 
-    private static Func<CancellationToken, Task> RoundOf(ForgetExpiredProposalsUseCase forget) =>
-        stopping => forget.HandleAsync(new ForgetExpiredProposalsCommand(), stopping);
+    private static Func<PassId, CancellationToken, Task> RoundOf(ForgetExpiredProposalsUseCase forget) =>
+        (pass, stopping) => forget.HandleAsync(new ForgetExpiredProposalsCommand(pass), stopping);
 
     /// <summary>The longest wait a <see cref="PeriodicTimer"/> takes, in milliseconds.</summary>
     private const long MostMilliseconds = uint.MaxValue - 1L;

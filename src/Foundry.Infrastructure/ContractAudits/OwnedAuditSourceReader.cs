@@ -1,5 +1,6 @@
-using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.ContractAudits;
+using Foundry.Application.Design.Published;
+using Foundry.Application.Design;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.ContractAudits;
@@ -9,14 +10,24 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// </summary>
 internal sealed class OwnedAuditSourceReader(
     IContractAuditsGateway audits,
-    IOwnedApis ownership,
+    IDesignOwnedApis ownership,
     IDeclaredRepositories declared,
     IPrimarySources primary) : IOwnedAuditSources
 {
     public ValueTask<AuditsKept> KeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         audits.KeptAsync(teamSpaceId, cancellationToken);
 
-    public ValueTask<IReadOnlyList<OwnedApi>> ImportedApisAsync(CancellationToken cancellationToken) => ownership.ImportedAsync(cancellationToken);
+    public async ValueTask<IReadOnlyList<ImportedApiOwner>> ImportedApisAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return [.. (await ownership.ImportedAsync(cancellationToken)).Select(api => new ImportedApiOwner(api.Api, api.Owner))];
+        }
+        catch (MicrocksUnavailableException unavailable)
+        {
+            throw new ImportedContractsUnavailableException(unavailable);
+        }
+    }
 
     public ValueTask<RepositoryName?> DeclaredRepositoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         declared.DeclaredByAsync(teamSpaceId, cancellationToken);

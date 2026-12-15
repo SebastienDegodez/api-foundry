@@ -1,5 +1,4 @@
 using Foundry.Application.Shared;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.TeamContext;

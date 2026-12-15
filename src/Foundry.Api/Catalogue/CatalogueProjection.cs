@@ -1,4 +1,5 @@
 using Foundry.Application.Proposal;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Api.Catalogue;
 
@@ -9,8 +10,9 @@ namespace Foundry.Api.Catalogue;
 /// is logged, each of its failures when it gathers several (<see cref="AggregateException"/>), and the next one comes; the shutdown ends the wait. The pages never trigger a pass: they read what the last
 /// one kept.
 /// </summary>
-internal sealed partial class CatalogueProjection(Func<CancellationToken, Task> pass, TimeSpan interval, TimeProvider clock, ILogger<CatalogueProjection> logger) : BackgroundService
+internal sealed partial class CatalogueProjection(Func<PassId, CancellationToken, Task> pass, TimeSpan interval, TimeProvider clock, ILogger<CatalogueProjection> logger) : BackgroundService
 {
+
     protected override async Task ExecuteAsync(CancellationToken stopping)
     {
         if (interval <= TimeSpan.Zero)
@@ -38,9 +40,10 @@ internal sealed partial class CatalogueProjection(Func<CancellationToken, Task> 
     /// <summary>One pass of the projection, as the timer runs it: each failure is logged, never thrown.</summary>
     internal async Task ProjectAsync(CancellationToken stopping)
     {
+        var id = PassId.New();
         try
         {
-            await pass(stopping);
+            await pass(id, stopping);
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)
         {
@@ -51,11 +54,11 @@ internal sealed partial class CatalogueProjection(Func<CancellationToken, Task> 
         {
             foreach (var failure in failed is AggregateException all ? all.Flatten().InnerExceptions : [failed])
             {
-                LogPassFailed(logger, failure.GetType().Name, Printable.Of(failure.Message));
+                LogPassFailed(logger, id.Value, failure.GetType().Name, Printable.Of(failure.Message));
             }
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "A pass of the catalogue projection failed: {Failure}: {Reason}")]
-    private static partial void LogPassFailed(ILogger logger, string failure, string reason);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A pass of the catalogue projection failed ({PassId}): {Failure}: {Reason}")]
+    private static partial void LogPassFailed(ILogger logger, Guid passId, string failure, string reason);
 }

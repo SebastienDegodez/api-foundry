@@ -22,8 +22,6 @@ using System.Text.Json.Nodes;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -89,7 +87,7 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),
@@ -278,9 +276,9 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
     /// <summary>A pass of the projection: the catalogue, the examples delivered of each API, the operations of each API.</summary>
     private async Task Pass()
     {
-        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
-        await projectExamples.HandleAsync(new ProjectApiExamplesCommand(), TestContext.Current.CancellationToken);
-        await projectOperations.HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
+        await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
+        await projectExamples.HandleAsync(new ProjectApiExamplesCommand(PassId.New()), TestContext.Current.CancellationToken);
+        await projectOperations.HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     private async Task OpenCatalogue()

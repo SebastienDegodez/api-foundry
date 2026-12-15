@@ -1,5 +1,5 @@
-using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Proposal.Published;
+using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 
 namespace Foundry.Application.Design;
@@ -37,7 +37,6 @@ public sealed class ProposeScenarioExamplesUseCase(IScenarioExampleSources sourc
         var slug = ApiSlug.Of(api);
         var file = new SubmittedFile(new ExamplesFileName(slug).Path(), await sources.Writer().WriteAsync(api, examples.Valid(), cancellationToken));
         return new ProposedExamples(
-            new SubmitProposalCommand(
                 query.ProposalId,
                 query.TeamSpaceId,
                 api.Name.Value,
@@ -48,6 +47,6 @@ public sealed class ProposeScenarioExamplesUseCase(IScenarioExampleSources sourc
                 [],
                 [],
                 [.. TeamDictionaryDrafts.UnusedIn(dictionaries, contract).Concat(ScenarioExampleGenerations.Untraced(coverage, examples))],
-                new SubmittedFile(query.Contract.Name, query.Contract.Content)));
+                new SubmittedFile(query.Contract.Name, query.Contract.Content));
     }
 }

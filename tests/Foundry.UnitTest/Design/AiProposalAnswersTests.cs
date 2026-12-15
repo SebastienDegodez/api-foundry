@@ -1,6 +1,5 @@
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -80,7 +79,7 @@ public sealed class AiProposalAnswersTests
         await Submit(await generation.ReadAsync(Query(proposal), TestContext.Current.CancellationToken));
 
     private async Task Submit(ProposedExamples draft) =>
-        await new SubmitProposalUseCase(proposals).HandleAsync(draft.Submission, TestContext.Current.CancellationToken);
+        await new SubmitProposalUseCase(proposals).HandleAsync(draft.ToSubmission(), TestContext.Current.CancellationToken);
 
     private async Task<ValueProvenance> Value(string proposal) =>
         (await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId(proposal), Claims), TestContext.Current.CancellationToken))

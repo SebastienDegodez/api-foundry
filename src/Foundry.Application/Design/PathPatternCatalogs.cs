@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Design;
@@ -42,7 +41,7 @@ internal static class PathPatternCatalogs
         {
             return Named(await dictionaries(teamSpaceId, cancellationToken));
         }
-        catch (Foundry.Domain.TeamContext.DictionaryNotReadableException)
+        catch (TeamDictionaryNotReadableException)
         {
             return [];
         }

@@ -1,3 +1,4 @@
+using Foundry.Domain.SharedKernel;
 using Foundry.Api.Catalogue;
 using Foundry.IntegrationTest.ProposalPurge;
 using Microsoft.Extensions.Logging;
@@ -18,7 +19,7 @@ public sealed class CatalogueProjectionTest : IDisposable
 
     public void Dispose() => passes.Dispose();
 
-    private CatalogueProjection Projection(TimeSpan interval) => new(_ =>
+    private CatalogueProjection Projection(TimeSpan interval) => new((_, _) =>
     {
         Interlocked.Increment(ref passCount);
         try
@@ -90,9 +91,9 @@ public sealed class CatalogueProjectionTest : IDisposable
     {
         var ran = new List<string>();
         using var projection = new CatalogueProjection(CatalogueComposition.StepsOf(
-            _ => { ran.Add("catalogue"); throw new InvalidOperationException("Microcks does not answer"); },
-            _ => { ran.Add("counts"); throw new IOException("The traffic counts cannot be read"); },
-            _ =>
+            (_, _) => { ran.Add("catalogue"); throw new InvalidOperationException("Microcks does not answer"); },
+            (_, _) => { ran.Add("counts"); throw new IOException("The traffic counts cannot be read"); },
+            (_, _) =>
             {
                 ran.Add("examples");
                 return Task.CompletedTask;
@@ -111,7 +112,7 @@ public sealed class CatalogueProjectionTest : IDisposable
     public async Task A_pass_whose_steps_all_succeed_logs_nothing()
     {
         var ran = 0;
-        Task Counted(CancellationToken stopping)
+        Task Counted(PassId pass, CancellationToken stopping)
         {
             ran++;
             return Task.CompletedTask;
@@ -129,7 +130,7 @@ public sealed class CatalogueProjectionTest : IDisposable
     {
         using var stopping = new CancellationTokenSource();
         await stopping.CancelAsync();
-        using var projection = new CatalogueProjection(CatalogueComposition.StepsOf(token =>
+        using var projection = new CatalogueProjection(CatalogueComposition.StepsOf((_, token) =>
         {
             token.ThrowIfCancellationRequested();
             return Task.CompletedTask;

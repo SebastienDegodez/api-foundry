@@ -3,8 +3,6 @@ using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -122,7 +120,7 @@ public sealed class OwnedAuditListsTests
         var declared = new TeamSpaceContracts(sources);
         var owned = new OwnedAuditSourceReader(
             sources,
-            ownership,
+            new OwnedApisOfDesign(ownership),
             new TeamDeclaredRepositories(declared),
             new TeamPrimarySources(new TeamSpacePrimarySources(new Designated(primary))));
         var audit = new AuditContractsUseCase(new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declared), sources, sources, sources))), sources, new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))), new StoppedClock(), new Recording(sources, calls), sources);

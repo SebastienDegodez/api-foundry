@@ -1,7 +1,6 @@
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -22,14 +21,44 @@ internal sealed class ProposedVersionSourcesReader(
     // The reads answer in the thread of the caller: the read underneath is that of a synchronous published or downstream
     // port, which the adapter never awaits (an adapter never blocks on a task).
 
-    public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
-        pullRequests.OpenOnAsync(repository, cancellationToken);
+    // A forge that does not answer is refused by the other context as RepositoryUnavailableException: the adapter translates
+    // it into the catalogue's own CatalogueRepositoryUnavailableException.
 
-    public ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken) =>
-        pullRequests.ContractsOfAsync(repository, pullRequest, cancellationToken);
+    public async ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await pullRequests.OpenOnAsync(repository, cancellationToken);
+        }
+        catch (RepositoryUnavailableException unavailable)
+        {
+            throw new CatalogueRepositoryUnavailableException(unavailable);
+        }
+    }
 
-    public ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken) =>
-        pullRequests.OutcomeOfAsync(repository, number, cancellationToken);
+    public async ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await pullRequests.ContractsOfAsync(repository, pullRequest, cancellationToken);
+        }
+        catch (RepositoryUnavailableException unavailable)
+        {
+            throw new CatalogueRepositoryUnavailableException(unavailable);
+        }
+    }
+
+    public async ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await pullRequests.OutcomeOfAsync(repository, number, cancellationToken);
+        }
+        catch (RepositoryUnavailableException unavailable)
+        {
+            throw new CatalogueRepositoryUnavailableException(unavailable);
+        }
+    }
 
     public ValueTask<ProposedVersionIdentity?> IdentifyAsync(string content, CancellationToken cancellationToken) =>
         ValueTask.FromResult(versions.Identify(content));

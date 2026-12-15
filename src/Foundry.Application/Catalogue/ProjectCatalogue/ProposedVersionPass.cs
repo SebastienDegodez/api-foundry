@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -72,7 +71,7 @@ internal static class ProposedVersionPass
                     repository, previous, [.. open.Select(pullRequest => new PullRequestKey(repository, new PullRequestNumber(pullRequest.Number)))], cancellationToken));
                 return compared;
             }
-            catch (RepositoryUnavailableException)
+            catch (CatalogueRepositoryUnavailableException)
             {
                 return [.. previous.KeptWhileUnreachable(repository)];
             }
@@ -272,7 +271,7 @@ internal static class ProposedVersionPass
                 var text = (await inForceOf(api, cancellationToken)).Content;
                 return new ContractInForce(text, await identify(text, cancellationToken));
             }
-            catch (Exception unavailable) when (unavailable is ImportedApiNotFoundException or ContractNotSupportedException)
+            catch (CatalogueContractUnavailableException)
             // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
             {
                 return null;

@@ -247,7 +247,7 @@ public sealed partial class StateStorageSteps : IDisposable
     public async Task ThePurgeRuns(string date, string time)
     {
         clock.Set(At(date, time));
-        await foundry!.Forget.HandleAsync(new ForgetExpiredProposalsCommand(), TestContext.Current.CancellationToken);
+        await foundry!.Forget.HandleAsync(new ForgetExpiredProposalsCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^la proposition du " + Date + " à " + Time + " est oubliée, sa ligne supprimée de la base$")]
@@ -454,17 +454,10 @@ public sealed partial class StateStorageSteps : IDisposable
     }
 
     /// <summary>No team space has settings: each keeps its proposals for the default retention, seven days.</summary>
-    private sealed class Retentions : ITeamTrafficSettingsGateway
+    private sealed class Retentions : IProposalRetention
     {
-        public ValueTask<TrafficSettings> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(SettingsOf(teamSpaceId));
-
-        public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReceptionOf(teamSpaceId));
-
-        private static TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => TrafficSettings.Standard();
-
-        public ReceptionSwitch ReceptionOf(TeamSpaceId teamSpaceId) => ReceptionSwitch.On;
+        public ValueTask<RetentionPeriod> RetentionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(RetentionPeriod.DefaultPeriod());
     }
 
     private sealed class IdRecording : IProposalRecording

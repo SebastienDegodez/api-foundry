@@ -1,4 +1,4 @@
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 
 namespace Foundry.UnitTest.ScenarioWorkflows;
 

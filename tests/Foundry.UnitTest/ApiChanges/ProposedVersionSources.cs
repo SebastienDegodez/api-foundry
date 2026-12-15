@@ -1,7 +1,7 @@
+using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Catalogue;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -45,6 +45,8 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
     private readonly List<TeamBinding> bindings = [];
     private readonly List<ForgePullRequest> pullRequests = [];
     private readonly HashSet<RepositoryName> unreachable = [];
+    private readonly HashSet<RepositoryName> unreadableContracts = [];
+    private readonly HashSet<RepositoryName> unreadableOutcomes = [];
     private InternalCatalogue? kept;
 
     /// <summary>How many times the contract files of a pull request were read at its head.</summary>
@@ -106,6 +108,12 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
     /// <summary>The forge of this repository no longer answers.</summary>
     public void Unreachable(RepositoryName repository) => unreachable.Add(repository);
 
+    /// <summary>The forge of this repository lists its open pull requests but no longer gives the contract files of one.</summary>
+    public void ContractsUnreadable(RepositoryName repository) => unreadableContracts.Add(repository);
+
+    /// <summary>The forge of this repository lists its open pull requests but no longer tells what became of one.</summary>
+    public void OutcomesUnreadable(RepositoryName repository) => unreadableOutcomes.Add(repository);
+
     public void End(int number, PullRequestOutcome outcome)
     {
         var pullRequest = Numbered(number);
@@ -142,7 +150,7 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
     public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest)
     {
         ContractReads++;
-        return [.. pullRequests
+        return unreadableContracts.Contains(repository) ? throw new RepositoryUnavailableException(repository.Forge) : [.. pullRequests
             .Where(open => open.Repository == repository && open.Number == pullRequest.Number && open.Head == pullRequest.Head)
             .SelectMany(open => open.Files)];
     }
@@ -150,7 +158,7 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
     public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number)
     {
         OutcomeReads++;
-        return pullRequests.FirstOrDefault(pullRequest => pullRequest.Repository == repository && pullRequest.Number == number)?.Outcome;
+        return unreadableOutcomes.Contains(repository) ? throw new RepositoryUnavailableException(repository.Forge) : pullRequests.FirstOrDefault(pullRequest => pullRequest.Repository == repository && pullRequest.Number == number)?.Outcome;
     }
 
     public Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken)

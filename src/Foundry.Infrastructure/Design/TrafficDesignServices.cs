@@ -2,12 +2,9 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
-using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Proposal;
 using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
-using Foundry.Application.Proposal;
-using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Design;
@@ -147,7 +144,7 @@ public static class TrafficDesignServices
         services.TryAddSingleton<ReadDivergenceFollowUpUseCase>();
         services.TryAddSingleton<DecideDivergenceUseCase>();
         services.TryAddSingleton<ProposeMicrocksTestUseCase>();
-        services.TryAddSingleton<IContractDepartures, RetrieveContractDeparturesUseCase>();
+        services.TryAddSingleton<IDesignContractDepartures, ContractDeparturesOfDesign>();
     }
 
     /// <summary>
@@ -157,6 +154,8 @@ public static class TrafficDesignServices
     private static void AddCounts(IServiceCollection services)
     {
         services.TryAddSingleton<CountObservedTrafficUseCase>();
+        services.TryAddSingleton<ITeamSpaceTrafficSettings, TeamSpaceTrafficSettings>();
+        services.TryAddSingleton<ITrafficRetention, TeamTrafficRetention>();
         services.TryAddSingleton<SumTrafficCountsUseCase>();
         services.TryAddSingleton<IKeptSummedTrafficCountsGateway>(provider => provider.GetRequiredService<ISummedTrafficCountsGateway>());
         services.TryAddSingleton<ReadTrafficCountsUseCase>();
@@ -188,8 +187,7 @@ public static class TrafficDesignServices
     /// <summary>The contract (E2.4) and the workflows (E3.1, §14 H9) built from traffic, previewed with the checks of E1.10.</summary>
     private static void AddDeliveries(IServiceCollection services)
     {
-        services.TryAddSingleton<ConsolidateTrafficContractUseCase>();
-        services.TryAddSingleton<ITrafficContractConsolidation>(provider => provider.GetRequiredService<ConsolidateTrafficContractUseCase>());
+        services.TryAddSingleton<IDesignTrafficContracts, TrafficContractsOfDesign>();
         services.TryAddSingleton<PreviewTrafficContractUseCase>();
         services.TryAddSingleton<DownloadTrafficContractUseCase>();
         services.TryAddSingleton<IWorkflowTeamInputsGateway, Foundry.Infrastructure.Design.TeamWorkflowInputs>();

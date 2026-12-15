@@ -1,5 +1,6 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace.Published;
-using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 

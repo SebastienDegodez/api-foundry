@@ -1,7 +1,7 @@
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 
 namespace Foundry.Api.Traffic;
 

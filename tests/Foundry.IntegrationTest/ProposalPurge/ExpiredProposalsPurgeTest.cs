@@ -31,7 +31,7 @@ public sealed class ExpiredProposalsPurgeTest : IDisposable
         return purge;
     }
 
-    private ExpiredProposalsPurge Purge(TimeSpan interval) => new(_ =>
+    private ExpiredProposalsPurge Purge(TimeSpan interval) => new((_, _) =>
     {
         Interlocked.Increment(ref count);
         try

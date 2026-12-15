@@ -2,7 +2,6 @@ using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -20,7 +19,7 @@ namespace Foundry.UnitTest.TrafficDeduplication;
 internal static class TrafficProposalWiring
 {
     public static ITrafficDesignSources Sources<TTraffic>(InMemoryContracts contracts, InMemoryContractReader contractReader, TTraffic traffic)
-        where TTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
+        where TTraffic : TimeProvider, IExchangeLog, ITrafficSettings
     {
         var ownership = new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader());
         var teamContracts = new TeamContractSourcesReader(

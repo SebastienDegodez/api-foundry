@@ -461,9 +461,10 @@ internal sealed partial class OtlpReceiver(
     /// <summary>One counting pass of this replica; a failure is logged, never thrown.</summary>
     private async Task CountAsync(CancellationToken cancellationToken, bool last = false)
     {
+        var pass = PassId.New();
         try
         {
-            await countObservedTraffic.HandleAsync(new CountObservedTrafficCommand(replica), cancellationToken);
+            await countObservedTraffic.HandleAsync(new CountObservedTrafficCommand(replica, pass), cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -475,7 +476,7 @@ internal sealed partial class OtlpReceiver(
         }
         catch (Exception failure)
         {
-            LogNotCounted(logger, failure);
+            LogNotCounted(logger, pass.Value, failure);
         }
     }
 
@@ -530,8 +531,8 @@ internal sealed partial class OtlpReceiver(
     [LoggerMessage(Level = LogLevel.Warning, Message = "{Exports} answered OTLP exports not kept before the receiver stopped")]
     private static partial void LogNotDrained(ILogger logger, int exports);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Received traffic not counted")]
-    private static partial void LogNotCounted(ILogger logger, Exception failure);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Received traffic not counted in the pass {PassId}")]
+    private static partial void LogNotCounted(ILogger logger, Guid passId, Exception failure);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The last traffic count was cancelled at stop: the receptions since the last pass were not counted")]
     private static partial void LogLastNotCounted(ILogger logger);

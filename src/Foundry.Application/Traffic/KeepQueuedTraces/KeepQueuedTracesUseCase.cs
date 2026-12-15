@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Traffic;
 
 namespace Foundry.Application.Traffic;
@@ -10,7 +9,7 @@ namespace Foundry.Application.Traffic;
 /// to that team space's log alone (§11 Isolation), and what its retention no longer keeps is forgotten (§11 Données).
 /// None when the queue is empty.
 /// </summary>
-public sealed class KeepQueuedTracesUseCase(ITrafficQueue queue, ITeamTrafficSettingsGateway settings, IExchangeLog log, TimeProvider clock)
+public sealed class KeepQueuedTracesUseCase(ITrafficQueue queue, ITrafficSettings settings, IExchangeLog log, TimeProvider clock)
 {
     public async ValueTask<KeptTraces?> KeepAsync(CancellationToken cancellationToken) =>
         queue.Next() is { } traces ? await KeptAsync(traces, cancellationToken) : null;

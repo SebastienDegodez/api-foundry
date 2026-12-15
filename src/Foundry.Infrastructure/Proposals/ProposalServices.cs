@@ -1,12 +1,12 @@
+using Foundry.Infrastructure.ImportedApis;
+using Foundry.Application.Design.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.ImportedApis;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Proposal.Published;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
@@ -88,6 +88,8 @@ public static class ProposalServices
         services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();
         services.TryAddSingleton<IDrawSource, DigestDrawSource>();
         services.AddFoundryTeamFolder(configuration);
+        services.TryAddSingleton<ITeamSpaceTrafficSettings, TeamSpaceTrafficSettings>();
+        services.TryAddSingleton<IProposalRetention, TeamProposalRetention>();
 
         services.AddFoundryWorkflowReaders();
 
@@ -110,10 +112,14 @@ public static class ProposalServices
     private static void AddTeamContext(IServiceCollection services)
     {
         services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
+        services.TryAddSingleton<IDesignTrafficContracts, TrafficContractsOfDesign>();
+        services.TryAddSingleton<ITrafficContractConsolidation, TrafficContractConsolidation>();
         services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
-        services.TryAddSingleton<Foundry.Application.Shared.Design.IRepositoryOwners, TeamRepositoryOwners>();
+        services.TryAddSingleton<IDesignOwnedApis, OwnedApisOfDesign>();
+        services.TryAddSingleton<Foundry.Application.Design.IRepositoryOwners, TeamRepositoryOwners>();
         services.TryAddSingleton<Foundry.Application.Proposal.IRepositoryOwners, ProposalRepositoryOwners>();
+        services.TryAddSingleton<IImportedApiOwnerships, DesignImportedApiOwnerships>();
         services.TryAddSingleton<ListImportedApisUseCase>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
@@ -209,7 +215,7 @@ public static class ProposalServices
             provider.GetRequiredService<IApiExamplesWriterGateway>(), provider.GetRequiredService<IDrawSource>(),
             provider.GetRequiredService<AlgorithmCatalog>()));
         services.TryAddSingleton<IExampleOwnershipReads>(provider => new ExampleOwnershipReads(
-            provider.GetRequiredService<IOwnedApis>(), provider.GetRequiredService<Foundry.Application.Shared.Design.IRepositoryOwners>(),
+            provider.GetRequiredService<IOwnedApis>(), provider.GetRequiredService<Foundry.Application.Design.IRepositoryOwners>(),
             provider.GetRequiredService<ITeamRepositoryReads>(), provider.GetRequiredService<IRepositoryContractsGateway>(),
             provider.GetRequiredService<IMicrocksContractsGateway>()));
         services.TryAddSingleton<IScenarioLinkSources, ScenarioLinkSourcesReader>();

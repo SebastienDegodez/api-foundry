@@ -13,8 +13,6 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Catalogue;
@@ -211,14 +209,14 @@ public sealed class CatalogueStateStorageSteps : IDisposable
         private readonly ReadApiOperationUseCase readOperation;
         private readonly TimeProvider clock;
 
-        public Foundry(Stores stores, CatalogueSources sources, ITeamTrafficSettingsGateway retentions, TimeProvider clock)
+        public Foundry(Stores stores, CatalogueSources sources, ITrafficRetention retentions, TimeProvider clock)
         {
             this.stores = stores;
             this.clock = clock;
             var shapes = new YamlContractShapes();
             divergences = new ApiDivergenceCountsOfDesign(stores.Counts, stores.Divergences, DivergenceDecisionsBound.Default);
             project = new ProjectCatalogueUseCase(
-                new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+                new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
                 new ProposedVersionSourcesReader(
                     sources,
                     new ContractGovernanceVersions(new ContractIdentities(shapes)),
@@ -249,9 +247,9 @@ public sealed class CatalogueStateStorageSteps : IDisposable
         /// <summary>One pass of the projection, as the projector of the instance runs it: the catalogue, its operations, the sum of the counts.</summary>
         public async Task Pass()
         {
-            await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
-            await projectOperations.HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
-            await sum.HandleAsync(new SumTrafficCountsCommand(), TestContext.Current.CancellationToken);
+            await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
+            await projectOperations.HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
+            await sum.HandleAsync(new SumTrafficCountsCommand(PassId.New()), TestContext.Current.CancellationToken);
         }
 
         /// <summary>The catalogue, the page of that operation, the summed counts and the divergences of the team space, as one text.</summary>

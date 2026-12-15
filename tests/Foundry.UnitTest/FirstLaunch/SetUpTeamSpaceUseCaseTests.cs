@@ -1,5 +1,4 @@
 using Foundry.Application.TeamSpace;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
@@ -102,7 +101,7 @@ public sealed class SetUpTeamSpaceUseCaseTests
     [Fact]
     public async Task ARepositoryOutsideTheBindingIsRefusedAsUnknownEvenAtTheFirstLaunch()
     {
-        var files = new AskedFiles(new RepositoryFiles(["openapi.yaml"], false));
+        var files = new AskedFiles(new BranchFiles(["openapi.yaml"], false));
         var finder = new FindRepositoryContractsUseCase(files, PaymentsBinding);
 
         var refusal = await Assert.ThrowsAsync<RepositoryNotReachedException>(async () => await finder.FindAsync(Find(ClaimsApi), TestContext.Current.CancellationToken));
@@ -130,14 +129,14 @@ public sealed class SetUpTeamSpaceUseCaseTests
         public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) => BoundRepositories.None();
     }
 
-    private sealed class AskedFiles(RepositoryFiles? answer) : IRepositoryContractFilesGateway
+    private sealed class AskedFiles(BranchFiles? answer) : IBranchFiles
     {
-        public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<RepositoryFiles?>(FilesOn(branch));
+        public ValueTask<BranchFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<BranchFiles?>(FilesOn(branch));
 
         public List<RepositoryBranch> Asked { get; } = [];
 
-        public RepositoryFiles? FilesOn(RepositoryBranch branch)
+        public BranchFiles? FilesOn(RepositoryBranch branch)
         {
             Asked.Add(branch);
             return answer;

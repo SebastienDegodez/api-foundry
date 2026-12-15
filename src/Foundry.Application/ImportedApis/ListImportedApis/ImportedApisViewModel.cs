@@ -1,5 +1,3 @@
-using Foundry.Application.Shared.Design;
-
 namespace Foundry.Application.ImportedApis;
 
 /// <summary>
@@ -8,10 +6,10 @@ namespace Foundry.Application.ImportedApis;
 /// </summary>
 public sealed record ImportedApisViewModel
 {
-    public ImportedApisViewModel(IEnumerable<OwnedApi> apis)
+    public ImportedApisViewModel(IEnumerable<ImportedApiOwnership> apis)
     {
         Apis = [.. apis];
     }
 
-    public IReadOnlyList<OwnedApi> Apis { get; }
+    public IReadOnlyList<ImportedApiOwnership> Apis { get; }
 }

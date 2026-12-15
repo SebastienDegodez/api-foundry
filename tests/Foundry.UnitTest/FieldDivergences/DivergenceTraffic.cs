@@ -11,7 +11,7 @@ namespace Foundry.UnitTest.FieldDivergences;
 /// its spans read by the domain into exchanges, each with the <c>service.name</c> and the trace id the OTLP reader gives
 /// every span. The OTLP readers are proven by the infrastructure tests, the reception by the integration tests.
 /// </summary>
-internal sealed class DivergenceTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
+internal sealed class DivergenceTraffic : TimeProvider, IExchangeLog, ITrafficSettings
 {
     public ValueTask AppendAsync(TeamSpaceId teamSpaceId, ReceivedTraffic traffic, CancellationToken cancellationToken)
     {

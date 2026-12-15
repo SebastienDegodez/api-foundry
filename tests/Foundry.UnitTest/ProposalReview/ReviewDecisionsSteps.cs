@@ -2,11 +2,11 @@
 // that the Review screen and « foundry review » both call (E5.4), with an in-memory proposal store and journal, a fixed
 // clock and line-based examples files (LineExamples). « Price at minimum » is an example of PATCH /pastries/{name}, every
 // other one of GET /pastries/{name}.
+using Foundry.Application.Proposal.Published;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.DecisionJournal;
@@ -193,7 +193,7 @@ public sealed class ReviewDecisionsSteps
         var name = api[..api.LastIndexOf(' ')];
         var lines = string.Join("\n", proposed.SelectMany(example =>
             example.Values.Select(value => LineExamples.Line(Key(example.Example), value.Path, value.Value))));
-        await submitProposal.HandleAsync(new SubmitProposalCommand(Pastry.Value, Payments, name, version, Pastry.Value,
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Pastry, Payments, name, version, Pastry.Value,
             [new SubmittedFile("examples/" + Pastry.Value + ".examples.yaml", lines)],
             [.. proposed.Select(example => new ReviewItemDraft(Key(example.Example).Operation, example.Example,
                 "boundary-values", null, [.. example.Values], []))]), TestContext.Current.CancellationToken);

@@ -200,7 +200,7 @@ public sealed class OpenAiCompatibleEngineTests(SharedInfrastructure infrastruct
 
     private OpenAiCompatibleEngine Engine(string model, TimeSpan timeout, Uri? url = null, string? key = null)
     {
-        var engine = new OpenAiCompatibleEngine(url ?? OpenAiSimulation.PlainUrl(infrastructure), model, key, EnabledSpaces.Every(), timeout, 1, warning => { lock (warnings) { warnings.Add(warning); } });
+        var engine = new OpenAiCompatibleEngine(new OpenAiEngineOptions(url ?? OpenAiSimulation.PlainUrl(infrastructure), model, key, timeout, 1), EnabledSpaces.Every(), warning => { lock (warnings) { warnings.Add(warning); } });
         engines.Add(engine);
         return engine;
     }

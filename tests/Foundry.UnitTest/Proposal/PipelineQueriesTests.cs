@@ -1,5 +1,5 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.DecisionJournal;
@@ -47,7 +47,7 @@ public sealed class PipelineQueriesTests
 
     private async Task SubmitAndReject()
     {
-        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Pipeline.Value, Payments, "Order API", "1.0", "order-api-1.0",
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Pipeline, Payments, "Order API", "1.0", "order-api-1.0",
             [new SubmittedFile("examples/order-api-1.0.examples.yaml", string.Empty)],
             [
                 new ReviewItemDraft(List, "nominal", "nominal"),

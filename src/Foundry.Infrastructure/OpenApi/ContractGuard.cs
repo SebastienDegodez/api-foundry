@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Infrastructure.Yaml;
 using YamlDotNet.Core;

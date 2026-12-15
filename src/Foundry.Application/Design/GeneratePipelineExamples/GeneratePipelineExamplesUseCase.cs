@@ -24,6 +24,6 @@ public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads read
         var files = await ExampleGenerations.FilesAsync(
             (examples, token) => reads.Writer().WriteAsync(contract.Api, examples, token), slug, design.Examples, cancellationToken);
         return new PipelineExamples(
-            new ProposedExamples(ExampleGenerations.Submission(query, contract, slug, design, dictionaries, files)), contract);
+            ExampleGenerations.Submission(query, contract, slug, design, dictionaries, files), contract);
     }
 }

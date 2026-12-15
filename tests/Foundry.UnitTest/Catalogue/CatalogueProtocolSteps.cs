@@ -16,8 +16,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Foundry.Application.Catalogue;
-using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -98,7 +96,7 @@ public sealed partial class CatalogueProtocolSteps
     public async Task TheCatalogueWasVerifiedAt(string day, string time)
     {
         clock.Now = At(day, time);
-        await Project().HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await Project().HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     /// <summary>The catalogue the last pass kept: these three APIs, each served with its protocol.</summary>
@@ -163,7 +161,7 @@ public sealed partial class CatalogueProtocolSteps
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                 new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
         return new ProjectCatalogueUseCase(
-            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),

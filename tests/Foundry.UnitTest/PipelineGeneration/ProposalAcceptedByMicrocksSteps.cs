@@ -12,7 +12,6 @@ using System.Text.Json.Nodes;
 using Foundry.Application.Design;
 using Foundry.UnitTest.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ApiExamples;

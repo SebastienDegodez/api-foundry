@@ -1,10 +1,10 @@
 // Bindings of decision-journal.feature: every scenario enters through the use cases of Proposal and decision, with an
 // in-memory proposal store and journal and a fixed clock. A proposal is named by its API and version (API Pastry 2.0); its
 // items are examples of one operation. Scenario names start with their number (S1_…S4_).
+using Foundry.Application.Proposal.Published;
 using System.Globalization;
 using System.Text;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.DeliveryPreview;
@@ -148,7 +148,7 @@ public sealed class DecisionJournalSteps
         var version = proposal[(proposal.LastIndexOf(' ') + 1)..];
         var api = proposal[..proposal.LastIndexOf(' ')];
         var stem = ProposalOf(proposal).Value;
-        await submitProposal.HandleAsync(new SubmitProposalCommand(stem, Payments, api, version, stem,
+        await submitProposal.HandleAsync(new SubmitProposalCommand(new Foundry.Domain.Proposal.ProposalId(stem), Payments, api, version, stem,
             [new SubmittedFile("examples/" + stem + ".examples.yaml", string.Join("\n", examples.Select(example => LineRejectionFilter.Line(Key(example)))))],
             [.. examples.Select(example => new ReviewItemDraft(Operation, example, "boundary-values"))]), TestContext.Current.CancellationToken);
     }

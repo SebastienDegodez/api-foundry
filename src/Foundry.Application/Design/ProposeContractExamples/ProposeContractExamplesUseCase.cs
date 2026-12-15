@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 
@@ -27,6 +26,6 @@ public sealed class ProposeContractExamplesUseCase(IExampleGenerationSources sou
         var slug = ApiSlug.Of(contract.Api);
         var files = await ExampleGenerations.FilesAsync(
             (examples, token) => sources.Writer().WriteAsync(contract.Api, examples, token), slug, design.Examples, cancellationToken);
-        return new ProposedExamples(ExampleGenerations.Submission(query, contract, slug, design, dictionaries, files));
+        return ExampleGenerations.Submission(query, contract, slug, design, dictionaries, files);
     }
 }

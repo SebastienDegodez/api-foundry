@@ -11,8 +11,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -22,8 +21,8 @@ using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.ScenarioWorkflows;
 using Reqnroll;
-using StepView = Foundry.Application.Shared.Design.ScenarioWorkflows.WorkflowStepView;
-using Workflows = Foundry.Application.Shared.Design.TrafficWorkflows;
+using StepView = Foundry.Application.Proposal.ScenarioWorkflows.WorkflowStepView;
+using Workflows = Foundry.Application.Proposal.TrafficWorkflows;
 
 namespace Foundry.UnitTest.TrafficWorkflows;
 

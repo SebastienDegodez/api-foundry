@@ -5,9 +5,9 @@ using Foundry.Infrastructure.Proposal;
 // production adapter TeamContextAcceptanceRules (over Team context's published TeamSpaceAutomaticRules) from the team folder's config.yaml held in memory); the cancellation through
 // CancelAutomaticAcceptanceUseCase, the command the Review screen calls. Every example is an example of POST /orders,
 // one line each in the proposal's file, which LineRejectionFilter edits as the YAML filter edits APIExamples.
+using Foundry.Application.Proposal.Published;
 using System.Globalization;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -111,7 +111,7 @@ public sealed class AutomaticAcceptanceSteps
     public async Task TheGenerationEnds()
     {
         proposal = new ProposalId("order-api-1.3");
-        await submitProposal.HandleAsync(new SubmitProposalCommand(proposal.Value, team!, "Order API", "1.3", "order-api-1.3",
+        await submitProposal.HandleAsync(new SubmitProposalCommand(new Foundry.Domain.Proposal.ProposalId(proposal.Value), team!, "Order API", "1.3", "order-api-1.3",
             [new SubmittedFile(File, string.Join("\n", proposed.Keys.Select(example => LineRejectionFilter.Line(Key(example))).Concat(extraLines)))],
             [.. proposed.Select(example => new ReviewItemDraft(Operation, example.Key, "nominal", null,
                 [.. example.Value.Values], [.. example.Value.Notes]))]), TestContext.Current.CancellationToken);

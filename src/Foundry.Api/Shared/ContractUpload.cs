@@ -1,5 +1,5 @@
 using System.Text;
-using Foundry.Application.Shared.ContractAudits;
+using Foundry.Application.ContractAudits;
 using Foundry.Domain.Design;
 
 namespace Foundry.Api.Shared;

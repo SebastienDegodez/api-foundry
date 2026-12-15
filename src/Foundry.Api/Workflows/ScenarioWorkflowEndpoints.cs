@@ -3,7 +3,7 @@ using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Api.Traffic;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Api.Workflows;

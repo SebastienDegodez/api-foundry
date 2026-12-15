@@ -21,7 +21,7 @@ timeline
 
 ## Read a contract of the team space
 
-Context: Test design. Trigger: Contract governance, before it corrects a contract it audited, through the open host service `Foundry.Application.Shared.Design`.
+Context: Test design. Trigger: Contract governance, before it corrects a contract it audited, through the published queries of `Foundry.Application.Design.Published` (`IDesignTeamContracts`, `IDesignImportedContractTexts`).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

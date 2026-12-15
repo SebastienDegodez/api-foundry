@@ -1,5 +1,4 @@
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 
 namespace Foundry.UnitTest.NominalExamples;

@@ -1,5 +1,5 @@
-using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
+using Foundry.Application.ContractAudits;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -41,7 +41,7 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
 
     private string Impossible(Exception refusal) => refusal switch
     {
-        ContractNotSupportedException => messages.Text("ContractNotSupported"),
+        ContractNotSupportedException or ImportedContractNotSupportedException => messages.Text("ContractNotSupported"),
         ContractNotReadableException unreadable => messages.Text("ContractNotReadable." + unreadable.Reason.Code()),
         ContractWithoutOperationException => messages.Text("ContractWithoutOperation"),
         DuplicateOperationException duplicate => messages.Text("DuplicateOperation", duplicate.Operation.Value),
@@ -49,8 +49,9 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         ExamplesModeNotSupportedException mode => messages.Text("ExamplesModeNotSupported", mode.Mode),
         PullRequestLanguageNotSupportedException language => messages.Text("PrLanguageNotSupported", language.Language),
         DictionaryNotReadableException dictionary => messages.Text("DictionaryNotReadable", dictionary.Name.Value),
+        TeamDictionaryNotReadableException dictionary => messages.Text("DictionaryNotReadable", dictionary.Dictionary),
         DuplicateAlgorithmException duplicate => messages.Text("DuplicateAlgorithm", duplicate.Algorithm.Text(), duplicate.FirstSource().Name, duplicate.SecondSource().Name),
-        MicrocksUnavailableException => messages.Text("MicrocksUnavailable"),
+        MicrocksUnavailableException or ImportedContractsUnavailableException => messages.Text("MicrocksUnavailable"),
         ImportedApiNotFoundException notFound => messages.Text("ImportedApiNotFound", notFound.Api.DisplayName()),
         FoundryRefusedException refused => string.IsNullOrWhiteSpace(refused.Message) ? messages.Text("FoundryRefused", refused.Status) : refused.Message,
         FoundryUnreachableException unreachable => messages.Text("FoundryUnreachable", unreachable.Address),

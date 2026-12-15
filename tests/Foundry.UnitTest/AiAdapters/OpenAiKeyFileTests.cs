@@ -131,7 +131,7 @@ public sealed class OpenAiKeyFileTests : IDisposable
             return "sk-test";
         }
 
-        using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", Key("sk-test"), Payments, TimeSpan.FromSeconds(1), 1, _ => { }, Reader);
+        using var engine = new OpenAiCompatibleEngine(new OpenAiEngineOptions(new Uri("http://localhost:1/v1"), "gpt-4o-mini", Key("sk-test"), TimeSpan.FromSeconds(1), 1), Payments, _ => { }, Reader);
 
         Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
         Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
@@ -164,7 +164,7 @@ public sealed class OpenAiKeyFileTests : IDisposable
     }
 
     private static OpenAiCompatibleEngine Engine(string keyFile) =>
-        new(new Uri("http://localhost:1/v1"), "gpt-4o-mini", keyFile, Payments, TimeSpan.FromSeconds(5), 1, _ => { });
+        new(new OpenAiEngineOptions(new Uri("http://localhost:1/v1"), "gpt-4o-mini", keyFile, TimeSpan.FromSeconds(5), 1), Payments, _ => { });
 
     private static async Task<bool> Ended(Task task) => await Task.WhenAny(task, Task.Delay(HangBound, TestContext.Current.CancellationToken)) == task;
 

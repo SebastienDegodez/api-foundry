@@ -1,4 +1,4 @@
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Domain.Design;
 
 namespace Foundry.UnitTest.AzureDevOpsRepositories;

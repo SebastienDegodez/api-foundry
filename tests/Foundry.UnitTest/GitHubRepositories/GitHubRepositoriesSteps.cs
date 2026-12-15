@@ -1,3 +1,4 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Design;
@@ -7,8 +8,6 @@ using Foundry.Infrastructure.Design;
 // IDeliveryChecks. Scenario names start with their number (S1_…S9_).
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -301,7 +300,7 @@ public sealed class GitHubRepositoriesSteps
 
     private async Task SubmitAndReview(string examples)
     {
-        await submitProposal.HandleAsync(new SubmitProposalCommand(Proposal.Value, Payments, "Order API", "1.3", "order-api-1.3",
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Proposal, Payments, "Order API", "1.3", "order-api-1.3",
             [new SubmittedFile(ExamplesFile, examples)], [Nominal], [], [], [], OrderContract), TestContext.Current.CancellationToken);
         await acceptItem.HandleAsync(new AcceptItemCommand(Proposal, Payments, new ReviewItemKey(Nominal.Operation, new ItemName(Nominal.ItemName)),
             new Reviewer("Karim")), TestContext.Current.CancellationToken);

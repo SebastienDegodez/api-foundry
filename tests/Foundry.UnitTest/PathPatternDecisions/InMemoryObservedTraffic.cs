@@ -11,7 +11,7 @@ namespace Foundry.UnitTest.PathPatternDecisions;
 /// exchange log, the team's standard traffic settings and the clock. The OTLP reception that fills the real log is proven
 /// by the traffic reception tests.
 /// </summary>
-internal sealed class InMemoryObservedTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
+internal sealed class InMemoryObservedTraffic : TimeProvider, IExchangeLog, ITrafficSettings
 {
     public ValueTask AppendAsync(TeamSpaceId teamSpaceId, ReceivedTraffic traffic, CancellationToken cancellationToken)
     {
