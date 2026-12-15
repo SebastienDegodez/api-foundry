@@ -114,12 +114,56 @@ public sealed class CounterExampleTests
             Rules.DependsOnNone(new Layer(Here, Fixtures + ".Cli"), Rules.DatabaseAccess));
 
     [Fact]
-    public void Adapter_rule_fails_on_an_adapter_that_depends_on_a_use_case_but_spares_the_composition_root()
+    public void Adapter_rule_fails_on_an_adapter_and_on_a_root_not_named_module_that_depend_on_a_use_case_but_spares_the_module()
     {
-        var violations = Rules.TypesDependingOnAUseCase(Infrastructure, Fixtures + ".Application", Rules.CompositionRoots);
+        var violations = Rules.TypesDependingOnAUseCase(Infrastructure, Fixtures + ".Application");
 
-        Assert.Equal([Fixtures + ".Infrastructure.AdapterCallingUseCase"], violations);
+        Assert.Equal([Fixtures + ".Infrastructure.AdapterCallingUseCase", Fixtures + ".Infrastructure.CompositionRootServices"], violations);
     }
+
+    [Fact]
+    public void Adapter_context_rule_fails_on_an_adapter_that_uses_another_context_outside_its_published_namespace()
+    {
+        var violations = Rules.AdaptersReachOtherContextsOnlyThroughPublished(
+            Infrastructure, Application, Fixtures + ".Application.", OrderingFolder, TechnicalFolder);
+
+        Assert.Equal(
+            [
+                Fixtures + ".Infrastructure.Ordering.AdapterReadingShippingDirectly",
+                Fixtures + ".Infrastructure.Ordering.OrderingComposition",
+                Fixtures + ".Infrastructure.Technical.AdapterOfOrdersReadingShippingDirectly",
+                Fixtures + ".Infrastructure.Unlisted (folder mapped to no context and not technical)",
+            ],
+            violations);
+    }
+
+    [Fact]
+    public void Public_surface_rule_flags_every_public_type_that_is_no_module_and_spares_a_module_and_an_internal_type()
+    {
+        var surface = new Layer(Here, Fixtures + ".PublicSurface");
+
+        var violations = Rules.PublicTypesOutsideModules(surface);
+
+        Assert.Equal(
+        [
+            Fixtures + ".PublicSurface.Orders.NestedHolderModule+Options",
+            Fixtures + ".PublicSurface.Orders.NoExtensionStatics",
+            Fixtures + ".PublicSurface.Orders.OrdersServices",
+            Fixtures + ".PublicSurface.Orders.PublicAdapter",
+            Fixtures + ".PublicSurface.Technical.ExposedByATechnicalFolder",
+        ],
+            violations);
+    }
+
+    private static readonly Dictionary<string, string> OrderingFolder = new(StringComparer.Ordinal) { ["Ordering"] = "Ordering" };
+
+    private static readonly HashSet<string> TechnicalFolder = new(StringComparer.Ordinal) { "Technical" };
+
+    [Fact]
+    public void Catch_rule_fails_on_a_feature_that_catches_another_features_exception_but_spares_its_own_and_the_common_ones() =>
+        Assert.Equal(
+            [Fixtures + ".Application.Billing.CatchingAnotherFeature", Fixtures + ".Application.Billing.FilteringAnotherFeature"],
+            Rules.TypesCatchingAnotherFeaturesException(Application, Fixtures + ".Application.", Fixtures + ".Domain."));
 
     [Fact]
     public void Cli_rule_fails_on_a_command_line_that_uses_another_entry_point() =>
@@ -243,6 +287,11 @@ public sealed class CounterExampleTests
     public void Shared_rule_fails_on_a_shared_type_whose_only_dependency_on_a_feature_is_an_implemented_interface() =>
         Assert.Contains(Fixtures + ".Features.Shared.SharedImplementingBetaInterface",
             Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
+
+    [Fact]
+    public void Shared_use_case_rule_fails_on_a_use_case_in_shared() =>
+        Assert.Equal([Fixtures + ".Features.Shared.SharedUseCase"],
+            Rules.UseCasesInShared(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
 
     [Fact]
     public void Shared_rule_allows_a_shared_type_that_uses_a_feature_through_its_published_namespace() =>

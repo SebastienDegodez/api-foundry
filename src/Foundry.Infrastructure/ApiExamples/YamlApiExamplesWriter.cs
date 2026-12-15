@@ -15,7 +15,7 @@ namespace Foundry.Infrastructure.ApiExamples;
 /// number with the digits it was written with, the examples in the order they are given. A YAML node tree is built and
 /// emitted: no reflection serializer, so the writer is Native AOT safe.
 /// </summary>
-public sealed class YamlApiExamplesWriter : IApiExamplesWriterGateway
+internal sealed class YamlApiExamplesWriter : IApiExamplesWriterGateway
 {
     private const string Version = "mocks.microcks.io/v1alpha1";
     private const string Kind = "APIExamples";

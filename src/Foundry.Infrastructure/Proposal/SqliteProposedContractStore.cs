@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -26,7 +27,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// <c>skipped</c>. A team space reads only its own contracts (P-I4, §11 Isolation).
 /// </para>
 /// </summary>
-public sealed class SqliteProposedContractStore : IProposedContractRepository, IProposedContractSpacesGateway
+internal sealed class SqliteProposedContractStore : IProposedContractRepository, IProposedContractSpacesGateway
 {
     private const string DocumentQuery = "SELECT document FROM proposed_contracts WHERE team_space = @team AND id = @id";
 

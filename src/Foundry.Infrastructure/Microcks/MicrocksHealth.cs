@@ -5,7 +5,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// status). An address Foundry cannot ask gives no answer (<see langword="null"/>): its state is unknown, never a server
 /// error. Redirects are not followed. A cancelled caller is not an unreachable Microcks: the cancellation propagates.
 /// </summary>
-public sealed class MicrocksHealth(string url, TimeSpan timeout)
+internal sealed class MicrocksHealth(string url, TimeSpan timeout)
 {
     /// <summary>One client for the instance, renewing its connections so that a moved Microcks is found again.</summary>
     private static readonly HttpClient Client = new(new SocketsHttpHandler

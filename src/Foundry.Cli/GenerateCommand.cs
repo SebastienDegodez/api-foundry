@@ -1,7 +1,9 @@
 using Foundry.Application.Design;
+using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Microcks;
 
@@ -11,7 +13,10 @@ namespace Foundry.Cli;
 /// <c>foundry generate</c>: generates the examples of a contract with the same use cases as the web page, runs the checks of
 /// E1.10, prints the coverage per operation and writes the checked files; its exit code reflects only the validity of the
 /// artefacts (E1.6): <see cref="ExitCode.Valid"/> when no check failed, <see cref="ExitCode.CheckFailed"/> when one did and
-/// nothing is written. It translates options into use case inputs and holds no business rule.
+/// nothing is written. With <c>--merge-into</c>, the new examples are added to the API's examples file instead, nothing of
+/// it overwritten, and <see cref="ExitCode.NothingNew"/> says that none was new; <c>--report-json</c> writes the report for
+/// a machine, <c>--report-schema</c> prints its schema (#624). It translates options into use case inputs and holds no
+/// business rule.
 /// </summary>
 internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliEnvironment environment, string workingDirectory, CommandModel model, ArgumentScan scan) : ICommandRun
 {
@@ -23,6 +28,12 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
     /// <summary>The Ctrl+C token reaches the read of the contract in Microcks and the pipeline.</summary>
     public async Task<int> RunAsync(CancellationToken cancellation)
     {
+        if (scan.Flag(model.ReportSchema))
+        {
+            await output.WriteAsync(JsonReport.Schema());
+            return ExitCode.Valid;
+        }
+
         // The addresses and the team space are checked before the contract is read, then the techniques.
         var reviewPage = new ReviewPage(Address("--review-page-url", environment.Value(scan.Value(model.ReviewPageUrl), "FOUNDRY_REVIEW_PAGE_URL") ?? DefaultReviewPage));
         var microcks = new MicrocksOptions(scan.Value(model.MicrocksUrl), scan.Value(model.MicrocksClientId), scan.Value(model.MicrocksClientSecretFile), scan.Value(model.MicrocksTokenUrl));
@@ -30,18 +41,50 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
         var folder = TeamSpaceFolder.Of(scan.Value(model.TeamSpace) ?? ".", workingDirectory);
         var techniques = scan.Values(model.Technique).Select(Technique.WithText).ToList();
         var format = Enum.Parse<OutputFormat>(scan.Value(model.Out) ?? "files", ignoreCase: true);
-        var document = await ContractSources.Of(scan.Value(model.Contract)!, new ContractFiles(workingDirectory), () => new RetrieveImportedContractUseCase(connection.Contracts())).ReadAsync(cancellation);
+        var mergeInto = Full(scan.Value(model.MergeInto));
+        var reportJson = Full(scan.Value(model.ReportJson));
+        if (mergeInto is not null && format == OutputFormat.Zip)
+        {
+            throw new UsageRefusedException("usage.merge-into-zip");
+        }
+        var document = await ContractSources.Of(scan.Value(model.Contract)!, workingDirectory, () => new RetrieveImportedContractUseCase(connection.Contracts())).ReadAsync(cancellation);
 
-        var outputDirectory = Path.GetFullPath(scan.Value(model.OutputDirectory) ?? ".", workingDirectory);
-        var pipeline = new GenerationPipeline(folder, reviewPage, Path.Combine(outputDirectory, ExamplesFileName.Folder));
-        var result = await pipeline.RunAsync(document, techniques, cancellation);
+        var pipeline = new GenerationPipeline(folder, reviewPage, Path.GetDirectoryName(mergeInto) ?? Path.Combine(OutputDirectory(), ExamplesFileName.Folder));
+        var run = await pipeline.RunAsync(document, techniques, cancellation);
         var report = new PipelineReport(Messages, output, errors);
-        report.Print(result);
-        return result.Export is { } export
-            ? report.Written(new DeliveryFiles(outputDirectory).Write(format, export))
-            : report.NotWritten(result.Verdict);
+        report.Print(run.Result);
+        var merge = run.ExamplesFile() is { } examples && (mergeInto ?? reportJson) is not null
+            ? await pipeline.PlanMergeAsync(run, examples, mergeInto, cancellation)
+            : null;
+        var (exitCode, written) = Deliver(run, report, format, mergeInto, merge);
+        if (reportJson is not null)
+        {
+            DeliveryFiles.Save(reportJson, JsonReport.Text(JsonReport.Of(run, FoundryBuild.Of(environment.Version, techniques), mergeInto, written, merge)));
+        }
+        return exitCode;
     }
 
+    /// <summary>Writes what the run delivers: the checked files, or the new examples merged into the API's examples file.</summary>
+    private (int ExitCode, IReadOnlyList<string> Written) Deliver(GenerationRun run, PipelineReport report, OutputFormat format, string? mergeInto, ExamplesMergeViewModel? merge)
+    {
+        if (run.Result.Export is not { } export)
+        {
+            return (report.NotWritten(run.Result.Verdict), []);
+        }
+        if (mergeInto is null)
+        {
+            var files = new DeliveryFiles(OutputDirectory()).Write(format, export);
+            return (report.Written(files), files);
+        }
+        return merge?.Merged is { } merged
+            ? (report.Written([DeliveryFiles.Save(mergeInto, merged)]), [mergeInto])
+            : (report.NothingNew(mergeInto), []);
+    }
+
+    private string OutputDirectory() => Path.GetFullPath(scan.Value(model.OutputDirectory) ?? ".", workingDirectory);
+
+    private string? Full(string? path) => path is null ? null : Path.GetFullPath(path, workingDirectory);
+
     private static Uri Address(string option, string value) =>
-        HttpAddresses.Of(value) ?? throw new UsageRefusedException("usage.address", option, value);
+        DesignModule.HttpAddressOf(value) ?? throw new UsageRefusedException("usage.address", option, value);
 }

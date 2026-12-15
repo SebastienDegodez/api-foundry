@@ -77,7 +77,7 @@ internal static class Rules
     /// its published API. The shared feature is out of the scan and may be used by all. References are read from the IL,
     /// nested types included, as the use case rule reads them.
     /// </summary>
-    public static string[] FeaturesReachOthersOnlyThroughPublished(Layer layer, string root, string shared = "Shared", params string[] knownGaps)
+    public static string[] FeaturesReachOthersOnlyThroughPublished(Layer layer, string root, string shared = "Shared")
     {
         var features = Features(layer, root).Where(feature => feature != shared).ToHashSet(StringComparer.Ordinal);
         var types = CecilTypes(layer);
@@ -85,7 +85,6 @@ internal static class Rules
             .. types.Values
                 .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<') && ReachesAnotherFeatureUnpublished(type, root, features))
                 .Select(type => type.FullName)
-                .Where(name => !knownGaps.Contains(name))
                 .Order(StringComparer.Ordinal),
         ];
     }
@@ -178,28 +177,139 @@ internal static class Rules
         ];
     }
 
-    /// <summary>The composition roots of an adapter layer: a class named <c>*Services</c> builds the use cases for its adapters and runs none.</summary>
-    public const string CompositionRoots = @"\.\w+Services$";
+    /// <summary>
+    /// The use cases of the layer that live in the shared feature (<paramref name="root"/> + <paramref name="shared"/>): a use case
+    /// is an entry point with its own folder in its feature, never shared code (src/AGENTS.md section 10).
+    /// </summary>
+    public static string[] UseCasesInShared(Layer layer, string root, string shared = "Shared") =>
+    [
+        .. UseCases(layer)
+            .Where(useCase => FeatureOf(useCase.Namespace + ".", root) == shared)
+            .Select(useCase => useCase.FullName!)
+            .Order(StringComparer.Ordinal),
+    ];
 
     /// <summary>
     /// The top-level types of the layer that reference a use case of <paramref name="useCaseNamespace"/> in their IL (a
     /// constructor, a field, a method body that news or calls it, nested types included), except the composition roots
-    /// matching <paramref name="compositionRoots"/>. An adapter calls the upstream through its published API, never a use
+    /// that are modules (<see cref="IsAModule(TypeDefinition)"/>). An adapter calls the upstream through its published API, never a use
     /// case: a use case is an entry point, another context reaches it through a port.
     /// </summary>
-    public static string[] TypesDependingOnAUseCase(Layer layer, string useCaseNamespace, string compositionRoots, params string[] knownGaps) =>
+    public static string[] TypesDependingOnAUseCase(Layer layer, string useCaseNamespace, params string[] knownGaps) =>
     [
         .. CecilTypes(layer).Values
             .Where(type => type.DeclaringType is null
                 && !type.Name.StartsWith('<')
                 && type.FullName.StartsWith(layer.Namespace + ".", StringComparison.Ordinal)
-                && !System.Text.RegularExpressions.Regex.IsMatch(type.FullName, compositionRoots))
+                && !IsAModule(type))
             .Where(type => Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
                 .Any(name => name.StartsWith(useCaseNamespace + ".", StringComparison.Ordinal) && IsUseCase(name)))
             .Select(type => type.FullName)
             .Where(name => !knownGaps.Contains(name))
             .Order(StringComparer.Ordinal),
     ];
+
+    /// <summary>
+    /// A composition root of an adapter folder registers the types of several contexts: a static class that declares an
+    /// <c>IServiceCollection</c> extension method, whatever its name. A class named <c>*Composition</c> that holds state is an
+    /// adapter and is checked.
+    /// </summary>
+    private static bool IsAServiceCollectionExtensionClass(TypeDefinition type) =>
+        type.IsAbstract && type.IsSealed
+        && type.Methods.Any(method => method.IsStatic && method.Parameters is [{ ParameterType.FullName: "Microsoft.Extensions.DependencyInjection.IServiceCollection" }, ..]
+            && method.CustomAttributes.Any(attribute => attribute.AttributeType.FullName == "System.Runtime.CompilerServices.ExtensionAttribute"));
+
+    /// <summary>
+    /// The top-level types of an adapter folder of <paramref name="adapters"/> (<c>&lt;adapters&gt;.&lt;Folder&gt;.X</c>) that
+    /// reference a type of another context of <paramref name="application"/> outside that context's <c>Published</c>
+    /// namespace, except the shared code and the composition roots (<see cref="IsAServiceCollectionExtensionClass"/>). An
+    /// adapter of context X reads another context only through its published API (src/AGENTS.md section 5). References are
+    /// read from the IL, nested types included.
+    /// The rule denies by default: every folder is either mapped to a context by <paramref name="contextOfFolder"/> or listed
+    /// in <paramref name="technicalFolders"/>; a folder in neither is reported by its name (a new folder is classified before
+    /// it is merged). The context of a type of a technical folder is taken from the ports of <paramref name="application"/> it
+    /// implements; a type that implements none is out of the scan.
+    /// </summary>
+    public static string[] AdaptersReachOtherContextsOnlyThroughPublished(
+        Layer adapters, Layer application, string root, IReadOnlyDictionary<string, string> contextOfFolder,
+        IReadOnlySet<string> technicalFolders, string shared = "Shared", params string[] knownGaps)
+    {
+        var contexts = Features(application, root).Where(context => context != shared).ToHashSet(StringComparer.Ordinal);
+        var scanned = CecilTypes(adapters).Values
+            .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<')
+                && type.Namespace.StartsWith(adapters.Namespace + ".", StringComparison.Ordinal)
+                && !IsAServiceCollectionExtensionClass(type))
+            .Select(type => (Type: type, Folder: type.Namespace[(adapters.Namespace.Length + 1)..].Split('.')[0]))
+            .ToList();
+        var unclassified = scanned.Select(entry => entry.Folder).Distinct(StringComparer.Ordinal)
+            .Where(folder => !contextOfFolder.ContainsKey(folder) && !technicalFolders.Contains(folder))
+            .Select(folder => $"{adapters.Namespace}.{folder} (folder mapped to no context and not technical)");
+        var reaching = scanned
+            .Where(entry => OwnContextsOf(entry.Type, entry.Folder, contextOfFolder, root, contexts) is { Count: > 0 } own
+                && Members(entry.Type).SelectMany(ReferencedTypes).SelectMany(NamesOf).Any(name => ReachesUnpublished(name, root, own, contexts)))
+            .Select(entry => entry.Type.FullName)
+            .Where(name => !knownGaps.Contains(name));
+        return [.. unclassified.Concat(reaching).Order(StringComparer.Ordinal)];
+    }
+
+    private static HashSet<string> OwnContextsOf(
+        TypeDefinition type, string folder, IReadOnlyDictionary<string, string> contextOfFolder, string root, ISet<string> contexts) =>
+        contextOfFolder.TryGetValue(folder, out var own)
+            ? [own]
+            : [.. type.Interfaces.SelectMany(implemented => NamesOf(implemented.InterfaceType))
+                .Select(name => FeatureOf(name, root)).OfType<string>().Where(contexts.Contains)];
+
+    private static bool ReachesUnpublished(string name, string root, ISet<string> own, ISet<string> contexts) =>
+        FeatureOf(name, root) is { } other && !own.Contains(other) && contexts.Contains(other)
+        && !name.StartsWith(root + other + ".Published.", StringComparison.Ordinal);
+
+    /// <summary>
+    /// The top-level types of the layer whose exception handlers (a <c>catch</c>, and the type tests of a <c>when</c> filter) name
+    /// an exception of another feature of <paramref name="root"/>: a feature catches the exceptions of its own namespace, of
+    /// <c>Shared</c>, of the domain (<paramref name="domainRoot"/>) and of <c>System</c> only. The adapter that reads another
+    /// feature translates its failure into an exception of the downstream feature (src/AGENTS.md section 5), so Application
+    /// never learns how another feature fails. Read from the IL (<c>MethodBody.ExceptionHandlers</c>), nested types
+    /// (closures, state machines) included.
+    /// </summary>
+    public static string[] TypesCatchingAnotherFeaturesException(Layer layer, string root, string domainRoot, string shared = "Shared", params string[] knownGaps) =>
+    [
+        .. CecilTypes(layer).Values
+            .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<')
+                && type.FullName.StartsWith(root, StringComparison.Ordinal))
+            .Where(type => Members(type).SelectMany(CaughtTypes).SelectMany(NamesOf)
+                .Any(name => IsForeignException(name, FeatureOf(type.FullName, root), root, domainRoot, shared)))
+            .Select(type => type.FullName)
+            .Where(name => !knownGaps.Contains(name))
+            .Order(StringComparer.Ordinal),
+    ];
+
+    private static bool IsForeignException(string name, string? own, string root, string domainRoot, string shared) =>
+        FeatureOf(name, root) is { } feature && feature != own && feature != shared
+        && !name.StartsWith(domainRoot, StringComparison.Ordinal);
+
+    private static IEnumerable<TypeReference> CaughtTypes(TypeDefinition type) =>
+        type.Methods.Where(method => method.HasBody).SelectMany(method => method.Body.ExceptionHandlers.SelectMany(handler => CaughtBy(method, handler)));
+
+    private static IEnumerable<TypeReference> CaughtBy(MethodDefinition method, Mono.Cecil.Cil.ExceptionHandler handler)
+    {
+        if (handler.CatchType is { } caught)
+        {
+            yield return caught;
+        }
+
+        if (handler.HandlerType != Mono.Cecil.Cil.ExceptionHandlerType.Filter)
+        {
+            yield break;
+        }
+
+        foreach (var instruction in method.Body.Instructions
+                     .SkipWhile(instruction => instruction != handler.FilterStart)
+                     .TakeWhile(instruction => instruction != handler.HandlerStart)
+                     .Where(instruction => instruction.OpCode.Code is Mono.Cecil.Cil.Code.Isinst or Mono.Cecil.Cil.Code.Castclass))
+        {
+            yield return (TypeReference)instruction.Operand;
+        }
+    }
 
     /// <summary>The outbound ports of the domain: a repository, a recording, a writer or a check the domain calls to reach the outside.</summary>
     public const string PortNames = @"\.I\w*(Repository|Recording|Writer|Checks)$";
@@ -378,6 +488,42 @@ internal static class Rules
     private static IEnumerable<TypeReference> HeldTypes(TypeDefinition type) =>
         type.Fields.Select(field => field.FieldType)
             .Concat(type.Methods.Where(method => method.IsConstructor).SelectMany(method => method.Parameters.Select(parameter => parameter.ParameterType)));
+
+    /// <summary>
+    /// The public types of the layer, nested ones included, that are neither a module (<see cref="IsAModule(Type)"/>: a static
+    /// class named <c>*Module</c> declaring an <c>IServiceCollection</c> extension method) nor a marker of the layer's root
+    /// namespace. No folder is exempt: an adapter is <c>internal</c>, the host reaches it through its module only
+    /// (src/AGENTS.md section 7).
+    /// </summary>
+    public static string[] PublicTypesOutsideModules(Layer layer, params string[] knownGaps) =>
+    [
+        .. layer.Assembly.GetTypes()
+            .Where(type => type.IsVisible
+                && !type.Name.StartsWith('<')
+                && type.Namespace is { } ns
+                && (ns == layer.Namespace || ns.StartsWith(layer.Namespace + ".", StringComparison.Ordinal))
+                && !layer.Tools().Contains(ns)
+                && !IsARootMarker(type, layer)
+                && !IsAModule(type))
+            .Select(type => type.FullName!)
+            .Where(name => !knownGaps.Contains(name))
+            .Order(StringComparer.Ordinal),
+    ];
+
+    private static bool IsARootMarker(Type type, Layer layer) => type.Namespace == layer.Namespace && type.Name.EndsWith("Marker", StringComparison.Ordinal);
+
+    private const string ModuleSuffix = "Module";
+
+    private static bool IsAModule(Type type) =>
+        type.Name.EndsWith(ModuleSuffix, StringComparison.Ordinal)
+        && type.IsAbstract && type.IsSealed
+        && type.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+            .Any(method => method.IsDefined(typeof(System.Runtime.CompilerServices.ExtensionAttribute), false)
+                && method.GetParameters() is [{ ParameterType.FullName: "Microsoft.Extensions.DependencyInjection.IServiceCollection" }, ..]);
+
+    /// <summary>A module of an adapter layer: a static class named <c>*Module</c> with an <c>IServiceCollection</c> extension method; it builds the use cases for its adapters and runs none.</summary>
+    private static bool IsAModule(TypeDefinition type) =>
+        type.Name.EndsWith(ModuleSuffix, StringComparison.Ordinal) && IsAServiceCollectionExtensionClass(type);
 
     /// <summary>The known gaps of <paramref name="rule"/> that no longer break it: each must leave its list.</summary>
     public static string[] StaleGaps(Func<string[], string[]> rule, IEnumerable<string> knownGaps)

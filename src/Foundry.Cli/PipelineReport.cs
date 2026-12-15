@@ -35,6 +35,13 @@ internal sealed class PipelineReport(MessageBundle messages, TextWriter output, 
         return ExitCode.Valid;
     }
 
+    /// <summary>No example is new for the API's examples file, which is left as it is: exit code 3 (#624).</summary>
+    public int NothingNew(string file)
+    {
+        Out(messages.Text("report.nothing-new", file));
+        return ExitCode.NothingNew;
+    }
+
     /// <summary>The failed checks, named, and nothing written: exit code 2.</summary>
     public int NotWritten(DeliveryVerdict verdict)
     {

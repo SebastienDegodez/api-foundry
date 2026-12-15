@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Proposal;
 
 namespace Foundry.Api.Proposals;

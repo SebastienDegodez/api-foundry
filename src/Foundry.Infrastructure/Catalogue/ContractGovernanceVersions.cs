@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// and translates the answer into the catalogue's own record, field by field. The composition of the two contexts lives
 /// here, never in a use case.
 /// </summary>
-public sealed class ContractGovernanceVersions(IContractIdentities versions) : IContractVersions
+internal sealed class ContractGovernanceVersions(IContractIdentities versions) : IContractVersions
 {
     public ProposedVersionIdentity? Identify(string content) =>
         versions.Identify(content) is { } identified ? Identified(identified) : null;

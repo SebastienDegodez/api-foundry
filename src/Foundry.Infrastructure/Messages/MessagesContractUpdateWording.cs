@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.Messages;
 /// <c>pr.correction.*</c>): each change and the divergence it answers, the departures left as they are and why, the
 /// compatibility of the updated contract (E1.14), then who asked for it. A text from the contract is written as code.
 /// </summary>
-public sealed partial class MessagesContractUpdateWording : IContractUpdateWording
+internal sealed partial class MessagesContractUpdateWording : IContractUpdateWording
 {
     public string Title(Language language, string path) => MessageBundle.For(language).Text("pr.update.title", path);
 

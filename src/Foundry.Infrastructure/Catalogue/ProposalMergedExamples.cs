@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <see cref="IMergedExamples"/> for the examples a merged pull request delivered, every team space together. The
 /// composition of the two contexts lives here, never in a use case.
 /// </summary>
-public sealed class ProposalMergedExamples(IMergedExamples merged) : IMergedExamplesGateway
+internal sealed class ProposalMergedExamples(IMergedExamples merged) : IMergedExamplesGateway
 {
     public async ValueTask<IReadOnlyList<MergedApiExample>> MergedAsync(CancellationToken cancellationToken) =>
     [

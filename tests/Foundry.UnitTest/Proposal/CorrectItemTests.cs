@@ -34,7 +34,7 @@ public sealed class CorrectItemTests
             [new ReviewItemDraft(Price.Operation, Price.ItemName.Value, "boundary-values", null, [new ValueDraft("request.body.price", "0.01", "technique")], [])]), TestContext.Current.CancellationToken);
         var services = new ServiceCollection();
         services.AddSingleton<ILogger<InProcessDomainEventPublisher>>(log);
-        services.AddFoundryDomainEvents();
+        services.AddDomainEventsModule();
         services.AddScoped<IDomainEventHandler<ProposalItemCorrected>>(_ => new RememberProposalCorrectionHandler(new BrokenJournal()));
         await using var container = services.BuildServiceProvider();
         await using var scope = container.CreateAsyncScope();

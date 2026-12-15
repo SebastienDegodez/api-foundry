@@ -1,3 +1,5 @@
+using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.Design.Published;
 using Foundry.Api.ContractAudits;
 using Foundry.Api.Proposals;
 using Foundry.Api.Security;
@@ -9,6 +11,7 @@ using Foundry.Application.ImportedApis;
 using Foundry.Application.Proposal;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;

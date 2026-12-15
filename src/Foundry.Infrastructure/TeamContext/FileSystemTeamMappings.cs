@@ -16,7 +16,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// API or version, or naming no valid API, is skipped alone; a version is read as written (<c>1.10</c> stays
 /// <c>1.10</c>). Never fails the list it serves.
 /// </summary>
-public sealed class FileSystemTeamMappings : ITeamTrafficMappingsGateway, ITeamMappingsGateway
+internal sealed class FileSystemTeamMappings : ITeamTrafficMappingsGateway, ITeamMappingsGateway
 {
     /// <summary>The largest mappings file read, in bytes.</summary>
     internal const long Largest = 1_048_576;

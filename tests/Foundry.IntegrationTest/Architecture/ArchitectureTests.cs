@@ -77,13 +77,12 @@ public sealed class ArchitectureTests
 
     /// <summary>
     /// A feature reads another feature only through its <c>Published</c> namespace (its queries, records and published
-    /// events), or the shared code: no feature is the exception, the pipeline generation included. Known gaps, to route
-    /// feature by feature through the published API.
+    /// events), or the shared code: no feature is the exception, the pipeline generation included. No known gap: the list
+    /// is empty and gone.
     /// </summary>
     [Fact]
     public void Application_features_reach_another_feature_only_through_its_published_namespace() =>
-        Assert.Empty(Rules.FeaturesReachOthersOnlyThroughPublished(Layer.Application, "Foundry.Application.", "Shared",
-            UseCaseKnownGaps.FeaturesReachingAnotherFeature));
+        Assert.Empty(Rules.FeaturesReachOthersOnlyThroughPublished(Layer.Application, "Foundry.Application.", "Shared"));
 
     /// <summary>
     /// The published shared code uses no feature folder, except a feature's Published namespace.
@@ -91,6 +90,14 @@ public sealed class ArchitectureTests
     [Fact]
     public void Application_shared_uses_no_feature() =>
         Assert.Empty(SharedUsingAFeature(UseCaseKnownGaps.SharedUsingAFeature));
+
+    /// <summary>
+    /// Shared holds no use case: a use case is an entry point with its own folder in its feature (src/AGENTS.md section 10).
+    /// No known gap.
+    /// </summary>
+    [Fact]
+    public void No_use_case_in_Shared() =>
+        Assert.Empty(Rules.UseCasesInShared(Layer.Application, "Foundry.Application."));
 
     /// <summary>
     /// A use case never takes another use case: it reaches another context through a port of its own feature, an adapter of
@@ -102,13 +109,70 @@ public sealed class ArchitectureTests
 
     /// <summary>
     /// An adapter of Infrastructure never depends on a use case: it calls the upstream through its published API and
-    /// translates it (the anti-corruption layer). The composition roots (<c>*Services</c>) build the use cases for their
+    /// translates it (the anti-corruption layer). The modules (static <c>*Module</c> classes of <c>IServiceCollection</c> extension methods) build the use cases for their
     /// adapters and run none. Known gaps, to move feature by feature.
     /// </summary>
     [Fact]
     public void Infrastructure_adapters_depend_on_no_use_case_but_the_composition_roots() =>
-        Assert.Empty(Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots,
+        Assert.Empty(Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace,
             UseCaseKnownGaps.InfrastructureUsingAUseCase));
+
+    /// <summary>
+    /// An adapter of Infrastructure reads another context only through its published API: a type in the folder of context X
+    /// uses the Application types of another context Y only from <c>Y.Published</c> (or <c>Shared</c>), and translates (the
+    /// anti-corruption layer). The composition roots (static classes of <c>IServiceCollection</c> extension methods) register the
+    /// implementations of several contexts and are exempt. Known gaps, to route through the published API.
+    /// </summary>
+    [Fact]
+    public void Infrastructure_adapters_reach_another_context_only_through_its_published_namespace() =>
+        Assert.Empty(Rules.AdaptersReachOtherContextsOnlyThroughPublished(Layer.Infrastructure, Layer.Application, "Foundry.Application.",
+            ContextOfInfrastructureFolder, TechnicalInfrastructureFolders, "Shared", UseCaseKnownGaps.AdaptersReachingAnotherContext));
+
+    /// <summary>
+    /// A feature of Application catches the exceptions of its own namespace, of <c>Shared</c>, of the domain and of <c>System</c>
+    /// only (src/AGENTS.md section 5): the adapter that reads another context translates its refusal. Infrastructure is exempt:
+    /// it is where the failures are translated.
+    /// </summary>
+    [Fact]
+    public void Application_features_catch_only_their_own_exceptions() =>
+        Assert.Empty(Rules.TypesCatchingAnotherFeaturesException(Layer.Application, "Foundry.Application.", "Foundry.Domain.", "Shared",
+            UseCaseKnownGaps.CatchingAnotherFeaturesException));
+
+    /// <summary>
+    /// The adapters of Infrastructure are <c>internal</c>: a public type, nested ones included, is a module (a static
+    /// <c>*Module</c> class of <c>IServiceCollection</c> extension methods). No folder is exempt. Known gaps, measured.
+    /// </summary>
+    [Fact]
+    public void Infrastructure_exposes_only_its_modules() =>
+        Assert.Empty(Rules.PublicTypesOutsideModules(Layer.Infrastructure, UseCaseKnownGaps.PublicInfrastructureTypes));
+
+    /// <summary>
+    /// The Infrastructure folders that serve no single context: forges, Microcks, parsers, files, stores, messages, AI. A type of
+    /// one takes its context from the Application ports it implements. A folder in neither this list nor
+    /// <see cref="ContextOfInfrastructureFolder"/> fails the rule.
+    /// </summary>
+    private static readonly HashSet<string> TechnicalInfrastructureFolders = new(StringComparer.Ordinal)
+    {
+        "Ai", "ApiExamples", "Archive", "AzureDevOps", "DomainEvents", "Draws", "ExampleCorrection", "Forges", "FoundryInstances",
+        "GeneratedDocuments", "GitHub", "JsonTrees", "Messages", "Microcks", "OpenApi", "Plugin", "Rejections", "Settings", "Stores", "Yaml",
+    };
+
+    /// <summary>The Infrastructure folders of a context, by the context of Application they serve.</summary>
+    private static readonly Dictionary<string, string> ContextOfInfrastructureFolder = new(StringComparer.Ordinal)
+    {
+        ["Design"] = "Design",
+        ["Proposal"] = "Proposal",
+        ["Proposals"] = "Proposal",
+        ["ContractAudits"] = "ContractAudits",
+        ["Traffic"] = "Traffic",
+        ["Catalogue"] = "Catalogue",
+        ["ImportedApis"] = "ImportedApis",
+        ["TeamContext"] = "TeamSpace",
+        ["Checks"] = "Proposal",
+        ["HarImport"] = "Traffic",
+        ["ContractCorrection"] = "ContractAudits",
+        ["ContractCompatibility"] = "ContractAudits",
+    };
 
     /// <summary>
     /// A <c>Published</c> namespace is the published API of a feature: its queries, records and published events. It holds
@@ -183,10 +247,13 @@ public sealed class ArchitectureTests
                 UseCaseKnownGaps.DomainServicesReferencingAPort),
             .. Rules.StaleGaps(gaps => Rules.PublishedNamespaceBreaks(Layer.Application, "Foundry.Application.", "Foundry.Domain.", gaps),
                 UseCaseKnownGaps.PublishedBreakingTheirContract),
-            .. Rules.StaleGaps(gaps => Rules.FeaturesReachOthersOnlyThroughPublished(Layer.Application, "Foundry.Application.", "Shared", gaps),
-                UseCaseKnownGaps.FeaturesReachingAnotherFeature),
-            .. Rules.StaleGaps(gaps => Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots, gaps),
+            .. Rules.StaleGaps(gaps => Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, gaps),
                 UseCaseKnownGaps.InfrastructureUsingAUseCase),
+            .. Rules.StaleGaps(gaps => Rules.AdaptersReachOtherContextsOnlyThroughPublished(Layer.Infrastructure, Layer.Application, "Foundry.Application.",
+                ContextOfInfrastructureFolder, TechnicalInfrastructureFolders, "Shared", gaps), UseCaseKnownGaps.AdaptersReachingAnotherContext),
+            .. Rules.StaleGaps(gaps => Rules.TypesCatchingAnotherFeaturesException(Layer.Application, "Foundry.Application.", "Foundry.Domain.", "Shared", gaps),
+                UseCaseKnownGaps.CatchingAnotherFeaturesException),
+            .. Rules.StaleGaps(gaps => Rules.PublicTypesOutsideModules(Layer.Infrastructure, gaps), UseCaseKnownGaps.PublicInfrastructureTypes),
             .. Rules.StaleGaps(gaps => SourceLayers.SelectMany(layer => Rules.TypesBlockingOnATask(layer, gaps)).ToArray(), UseCaseKnownGaps.BlockingOnATask),
             .. Rules.StaleGaps(gaps => Rules.SourceFilesDefaultingACancellationToken(SourceRoot(), gaps), UseCaseKnownGaps.DefaultingACancellationToken),
         ]);
@@ -212,7 +279,7 @@ public sealed class ArchitectureTests
     /// Isolation): the <c>Propose*</c> use cases and <c>FillExampleGapsUseCase</c> check the API ownership or the repository owner first, so they are the
     /// only ones to run it, and no adapter or entry point reaches it around them. The one other is
     /// <c>GeneratePipelineExamplesUseCase</c> (<c>foundry generate</c>, E1.6): it checks no ownership because it runs on the
-    /// local team folder of the person who runs it. The composition root of the proposals (<c>ProposalServices</c>) builds
+    /// local team folder of the person who runs it. The composition root of the proposals (<c>ProposalModule</c>) builds
     /// the ports for them and runs nothing.
     /// </summary>
     [Fact]
@@ -237,7 +304,7 @@ public sealed class ArchitectureTests
             "Foundry.Application.TeamSpace.ITeamFolderGateway",
             "Foundry.Application.Shared.TeamContext.ITeamFolderFilesGateway",
             "Foundry.Application.TeamSpace.IMemoryJournalGateway",
-            "Foundry.Application.Shared.TeamContext.ITeamFolderRevisionSources",
+            "Foundry.Application.Proposal.ITeamFolderRevisionSources",
             "Foundry.Application.Proposal.IDecisionJournalGateway",
             "Foundry.Application.Design.IDivergenceDecisionJournalGateway",
             "Foundry.Application.Design.IKeptDivergenceDecisionsGateway",

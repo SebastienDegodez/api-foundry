@@ -1,3 +1,4 @@
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
@@ -16,7 +17,7 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// anchor, an alias bomb) and a key written twice in one mapping (an example's own value aside) are not readable: they are
 /// refused with their reason, never walked.
 /// </summary>
-public sealed class YamlContractOutlines : IContractOutlines
+internal sealed class YamlContractOutlines : IContractOutlines
 {
     private const int CodePointLimit = 8 * 1024 * 1024;
 

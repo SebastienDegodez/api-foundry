@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.Traffic;
 /// threads (one lock).
 /// </summary>
 [SuppressMessage("Naming", "CA1711", Justification = "A queue is what the business calls it (E2.1).")]
-public sealed class InMemoryTrafficQueue(QueueCapacity capacity) : ITrafficQueue
+internal sealed class InMemoryTrafficQueue(QueueCapacity capacity) : ITrafficQueue
 {
     private readonly Lock gate = new();
     private readonly Queue<QueuedTraces> queued = new();

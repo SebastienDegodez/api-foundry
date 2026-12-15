@@ -335,10 +335,24 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure
         public object Use() => useCase;
     }
 
-    /// <summary>A composition root that builds a use case for its adapters: allowed, it runs none.</summary>
-    internal sealed class CompositionRootServices
+    /// <summary>A module builds a use case for its adapters: allowed, it runs none.</summary>
+    internal static class CompositionRootModule
     {
-        public object Build() => new Application.ChainedUseCase();
+        public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddCompositionRootModule(this Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+        {
+            _ = new Application.ChainedUseCase();
+            return services;
+        }
+    }
+
+    /// <summary>Counter-example: a static class of <c>IServiceCollection</c> extension methods not named <c>*Module</c> is no module.</summary>
+    internal static class CompositionRootServices
+    {
+        public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddCompositionRootServices(this Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+        {
+            _ = new Application.ChainedUseCase();
+            return services;
+        }
     }
 }
 
@@ -535,6 +549,76 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Shipping
     internal sealed class Shipment;
 }
 
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Shipping.Published
+{
+    /// <summary>A published record of Shipping: an adapter of another context may use it.</summary>
+    internal sealed class ShipmentView;
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure.Ordering
+{
+    /// <summary>Counter-example: an adapter of the Ordering folder that uses a type of Shipping outside its published namespace.</summary>
+    internal sealed class AdapterReadingShippingDirectly
+    {
+        public object Use() => new Application.Shipping.Shipment();
+    }
+
+    /// <summary>Spared: an adapter that reads Shipping through its published namespace.</summary>
+    internal sealed class AdapterReadingShippingPublished
+    {
+        public object Use() => new Application.Shipping.Published.ShipmentView();
+    }
+
+    /// <summary>Spared: a composition root (a static class of <c>IServiceCollection</c> extension methods) registers the types of several contexts.</summary>
+    internal static class OrderingServices
+    {
+        public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddOrdering(this Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+        {
+            _ = new Application.Shipping.Shipment();
+            return services;
+        }
+    }
+
+    /// <summary>Counter-example: a class named <c>*Composition</c> is no composition root without the <c>IServiceCollection</c> extension methods of a static class.</summary>
+    internal sealed class OrderingComposition
+    {
+        public object Build() => new Application.Shipping.Shipment();
+    }
+
+    /// <summary>Spared: an adapter that uses a type of its own context.</summary>
+    internal sealed class AdapterReadingItsOwnContext
+    {
+        public object? Use(Application.Ordering.IOrderGateway orders) => orders.Find();
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure.Technical
+{
+    /// <summary>Spared: a type of a technical folder that implements no port of a context.</summary>
+    internal sealed class AdapterOfNoContext
+    {
+        public object Use() => new Application.Shipping.Shipment();
+    }
+
+    /// <summary>Counter-example: a type of a technical folder takes the context of the port it implements (Ordering) and reads Shipping outside its published namespace.</summary>
+    internal sealed class AdapterOfOrdersReadingShippingDirectly : Application.Ordering.IOrderGateway
+    {
+        public object? Find() => new Application.Shipping.Shipment();
+    }
+
+    /// <summary>Spared: a type of a technical folder that implements a port of Ordering and reads Shipping through its published namespace.</summary>
+    internal sealed class AdapterOfOrdersReadingShippingPublished : Application.Ordering.IOrderGateway
+    {
+        public object? Find() => new Application.Shipping.Published.ShipmentView();
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure.Unlisted
+{
+    /// <summary>Counter-example: a folder that is neither mapped to a context nor listed as technical.</summary>
+    internal sealed class AdapterInANewFolder;
+}
+
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Alpha
 {
     /// <summary>Counter-example: a feature that uses another feature.</summary>
@@ -581,6 +665,9 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Shared
     {
         public object Use() => new Alpha.UsesBeta();
     }
+
+    /// <summary>Counter-example: a use case placed in the shared feature.</summary>
+    internal sealed class SharedUseCase;
 
     /// <summary>Counter-example: the shared feature whose only dependency on a feature is the interface it implements.</summary>
     internal sealed class SharedImplementingBetaInterface : Beta.IBetaContract
@@ -737,4 +824,138 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.TeamSpace
     {
         public void Handle(ChangeMemoryCommand command) { }
     }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Shipping
+{
+    /// <summary>An exception of Shipping: another feature does not catch it.</summary>
+    internal sealed class ShipmentRefusedException : Exception;
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Shared
+{
+    /// <summary>An exception of the shared code: every feature may catch it.</summary>
+    internal sealed class SharedRefusalException : Exception;
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Refusals
+{
+    /// <summary>An exception of the domain: every feature may catch it.</summary>
+    internal sealed class DomainRefusalException : Exception;
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Billing
+{
+    internal sealed class BillingRefusedException : Exception;
+
+    /// <summary>Counter-example: a feature that catches an exception of another feature.</summary>
+    internal sealed class CatchingAnotherFeature
+    {
+        public bool Run(Action action)
+        {
+            try
+            {
+                action();
+                return true;
+            }
+            catch (Shipping.ShipmentRefusedException)
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <summary>Counter-example: a feature that tests another feature's exception in the filter of a general catch.</summary>
+    internal sealed class FilteringAnotherFeature
+    {
+        public bool Run(Action action)
+        {
+            try
+            {
+                action();
+                return true;
+            }
+            catch (Exception failed) when (failed is Shipping.ShipmentRefusedException)
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <summary>Spared: a feature catches its own, the shared code's, the domain's and System's exceptions.</summary>
+    internal sealed class CatchingItsOwnAndTheCommonOnes
+    {
+        public bool Run(Action action)
+        {
+            try
+            {
+                action();
+                return true;
+            }
+            catch (BillingRefusedException)
+            {
+                return false;
+            }
+            catch (Shared.SharedRefusalException)
+            {
+                return false;
+            }
+            catch (Domain.Refusals.DomainRefusalException)
+            {
+                return false;
+            }
+            catch (Exception failed) when (failed is InvalidOperationException or OperationCanceledException)
+            {
+                return false;
+            }
+        }
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.PublicSurface.Orders
+{
+    /// <summary>Counter-example: a public adapter outside any module.</summary>
+    public sealed class PublicAdapter;
+
+    /// <summary>Spared: an internal adapter.</summary>
+    internal sealed class InternalAdapter;
+
+    /// <summary>Spared: a module, a static class named <c>*Module</c> with an <c>IServiceCollection</c> extension method.</summary>
+    public static class OrdersModule
+    {
+        public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddOrdersModule(this Microsoft.Extensions.DependencyInjection.IServiceCollection services) => services;
+    }
+
+    /// <summary>Counter-example: a public static class with no <c>IServiceCollection</c> extension method.</summary>
+    public static class NoExtensionStatics
+    {
+        public static int Answer() => 42;
+    }
+
+    /// <summary>Counter-example: a static class with the extension method but a name that is not <c>*Module</c>.</summary>
+    public static class OrdersServices
+    {
+        public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddOrders(this Microsoft.Extensions.DependencyInjection.IServiceCollection services) => services;
+    }
+
+    /// <summary>Spared itself (a module); its nested public type is the counter-example.</summary>
+    public static class NestedHolderModule
+    {
+        public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddNestedHolderModule(this Microsoft.Extensions.DependencyInjection.IServiceCollection services) => services;
+
+        /// <summary>Counter-example: a public nested type.</summary>
+        public sealed class Options;
+    }
+
+    /// <summary>Spared: a public nested type of an internal class is not visible outside the assembly.</summary>
+    internal sealed class InternalHolder
+    {
+        public sealed class HiddenNested;
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.PublicSurface.Technical
+{
+    /// <summary>Counter-example: a technical folder is not exempt.</summary>
+    public sealed class ExposedByATechnicalFolder;
 }

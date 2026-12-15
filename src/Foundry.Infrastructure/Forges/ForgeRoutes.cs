@@ -1,3 +1,4 @@
+using Foundry.Application.Design.Published;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -13,7 +14,7 @@ namespace Foundry.Infrastructure.Forges;
 /// (<c>github</c>, <c>azure-devops</c>). A forge without a
 /// gateway is unavailable, the others stay usable.
 /// </summary>
-public sealed class ForgeRoutes : IRepositoryContractsGateway, IRepositoryContractFilesGateway, IPullRequestForgeGateway, IRepositoryPullRequestsGateway
+internal sealed class ForgeRoutes : IRepositoryContractsGateway, IRepositoryContractFilesGateway, IPullRequestForgeGateway, IRepositoryPullRequestsGateway
 {
     private readonly Dictionary<Forge, IRepositoryContractsGateway> contracts;
     private readonly Dictionary<Forge, IPullRequestForgeGateway> pullRequests;

@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.FoundryInstances;
-using Foundry.Infrastructure.Microcks;
 
 namespace Foundry.Cli;
 
@@ -15,7 +15,7 @@ internal static class FoundryConnection
     {
         var address = environment.Value(scan.Value(model.FoundryUrl), "FOUNDRY_URL") ?? throw new UsageRefusedException("usage.foundry-url");
         var token = environment.Value(null, "FOUNDRY_TOKEN") is { } bearer && !string.IsNullOrWhiteSpace(bearer) ? bearer : null;
-        if (HttpAddresses.Parts(address) is null)
+        if (DesignModule.HttpAddressPartsOf(address) is null)
         {
             throw new UsageRefusedException("usage.address", "--foundry-url", address);
         }

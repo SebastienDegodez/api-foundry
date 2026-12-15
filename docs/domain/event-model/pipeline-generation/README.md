@@ -15,6 +15,7 @@ timeline
     ReportValueNotes : Query, raises no event
     ExportDelivery : Query, refused while a check fails
     ListUndeclaredErrors : Query of Contract governance, the expected errors not declared
+    PlanExamplesMerge : Query, what merging into the API's examples file adds
   section Event
     ProposalSubmitted : raised by GenerateExamples, as from the web page
   section Read Model
@@ -24,6 +25,7 @@ timeline
     DeliveryExport : the checked files and their archive
     UndeclaredErrors : per operation, the expected error responses it does not declare
     Dispatchers : per operation, the dispatcher written with its rule in plain words, the examples no request reaches, the error responses not generated, the dispatchers kept
+    ExamplesMerge : the merged text, and per operation its declared statuses, existing, new and skipped examples
 ```
 
 ## Run a pipeline generation
@@ -84,9 +86,30 @@ Rules:
 
 Observed: the file `examples/<api>.metadata.yaml`; under « Dispatchers déduits, à relire », per operation written its dispatcher and its rule, each example its own request does not reach, each error response not generated with its reason, each dispatcher kept, the file not rewritten.
 
+## Merge into the API's examples file and report for a machine
+
+Trigger: the same `foundry generate`, in the CI of a contracts repository laid out `apis/<api>/<api>.examples.yaml`, with `--merge-into <file>` (the API's examples file) or `--report-json <file>` (the report for a machine). It replaces the scripts `merge-examples.py` and `manifest.py` of microcks-agentic-toolkit. Once the run above has answered its export, the CLI sends this query, then writes the merged file and the report itself.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `PlanExamplesMerge` | `Contract: RestContract` (the contract the run read), `Proposal: ProposedFile` (the APIExamples file of the export), `MergeInto: text` (the full path of `--merge-into`; none without it) |
+| Outcome | Read Model | `ExamplesMerge` | `Merged: text` (the file to write; none when nothing is new or without `--merge-into`), `Operations: list of OperationMerge (Operation: text, DeclaredStatuses: list of text, Existing: list of text, New: list of text, Skipped: list of (Name: text, File: text))`, in contract order |
+
+Rules:
+
+- An example is identified by its operation and its name (`NamedExample`); its content never enters the comparison. The examples the API already holds are those every APIExamples file of the folder of `--merge-into` names (`.yaml` and `.yml`), when its metadata names the contract's API and version (`HeldExamples`): Microcks reads every APIExamples file of an API, so a name another file holds (a person's `examples.yaml`) would make two examples compete for the same mock.
+- A proposed example no file of the API names is added; any other one is left out, with the first file that names it (`ExamplesMerge`, reason `already-named` in the report). Nothing held is ever replaced: an example a person wrote, or corrected after a merge, keeps every character.
+- The merge works on the text (`IApiExamplesText`, the adapter `YamlApiExamplesText`): each added example is copied from the proposal as Foundry wrote it, at the indentation of the file, at the end of its operation or in a new operation at the end of `operations`; no line of the file changes, comments and first line included, so a review shows only the lines added. With no file yet, the file is the proposal with only the added examples, under the APIExamples metadata of the contract, after the header line the toolkit writes, `# Proposed by API Foundry (level 1), review needed.`; a file that exists never gets that line. A file the text merge cannot handle (not one YAML document whose root is a mapping, `operations` or the examples of an operation to add to in flow style) is refused: nothing is written, exit code `1`.
+- The exit code: `0` when examples were added; `3` when none is new, the file left as it is (not rewritten), so a pipeline opens no pull request; `2` when a check failed, nothing merged; `64` for `--merge-into` with `--out zip`.
+- `--report-json <file>` writes, for the run's API, the version and commit of Foundry (the commit after the `+` of its version, `unknown` otherwise), the techniques that ran (those of `--technique`, else the standard ones), `--merge-into` and the files written, per operation of the contract its declared statuses, existing, new and skipped examples, the values to complete or review with their reason, the expected errors not declared and the verdict of each check with its findings (`bodies-conform` included). A run whose check failed still writes it, with no operation and no file written. Without `--merge-into`, every proposed example is new. Its JSON schema is published in `schemas/` and printed by `foundry generate --report-schema` (which needs no contract); `schemaVersion` is `1`, and a later report only adds properties. The text report does not change.
+- Each merge of the three APIs of the POC gives, byte for byte, the file `merge-examples.py` gives on the same proposal, the header line of a new file included (`tests/Resources/reference/examples-merge`).
+
+Observed: the API's examples file, with only the new examples added, or untouched; exit code `0`, `3`, `2` or `1`; the line « Écrit : <file> » or « Rien de nouveau : <file> reste tel quel. » (« Nothing new: <file> is left as it is. »); the JSON report.
+
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Deduce the dispatchers of the mock | #626 AC-01 to AC-05, AC-06 (the text report), AC-07 (detection), AC-08 (`MicrocksDispatchersTests`), AC-09 (E1.2, E1.6, PRD §5) |
 | Run a pipeline generation | #31 AC-01 (E1.6), AC-02 (E1.6, E1.10), AC-03 (E1.6); #615 AC-01, AC-02 (the values to complete named, the bodies off their schema flagged, the files still written), AC-04 (E1.6, E1.10); the expected errors not declared, #616 AC-06 (E1.2, E1.9) |
+| Merge into the API's examples file and report for a machine | #624 AC-01 to AC-06 (E1.6) |

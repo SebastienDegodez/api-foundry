@@ -10,7 +10,7 @@ public sealed class ExchangeLogDefaultsTest
     [Fact]
     public async Task The_async_complete_since_defaults_to_the_sync_answer()
     {
-#pragma warning disable CA1859 // The interface type is the point: its default member is under test.
+#pragma warning disable CA1859 // The default member is reached only through the interface.
         IExchangeLog log = new ReplicaTraffic(TimeProvider.System);
 #pragma warning restore CA1859
 

@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;

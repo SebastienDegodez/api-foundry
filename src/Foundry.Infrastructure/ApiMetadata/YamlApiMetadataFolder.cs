@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.ApiMetadata;
 /// APIMetadata files fixes for an operation of the API (same <c>metadata.name</c> and <c>version</c>), with the file's name.
 /// A folder that does not exist holds nothing; a file that is no readable YAML, or another kind, fixes nothing.
 /// </summary>
-public sealed class YamlApiMetadataFolder(string directory) : IApiMetadataFolderGateway
+internal sealed class YamlApiMetadataFolder(string directory) : IApiMetadataFolderGateway
 {
     private static readonly string[] Extensions = [".yaml", ".yml"];
 

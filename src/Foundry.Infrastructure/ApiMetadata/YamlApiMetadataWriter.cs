@@ -13,7 +13,7 @@ namespace Foundry.Infrastructure.ApiMetadata;
 /// literal block, in the order given. A YAML node tree is built and emitted: no reflection serializer, so the writer is
 /// Native AOT safe.
 /// </summary>
-public sealed class YamlApiMetadataWriter : IApiMetadataWriterGateway
+internal sealed class YamlApiMetadataWriter : IApiMetadataWriterGateway
 {
     private const string Version = "mocks.microcks.io/v1alpha1";
     private const string Kind = "APIMetadata";

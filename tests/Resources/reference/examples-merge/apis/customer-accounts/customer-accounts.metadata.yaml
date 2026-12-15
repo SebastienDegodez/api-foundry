@@ -1,0 +1,10 @@
+# Microcks only: how the mock dispatches. Dispatch on the siren path part; SIREN 999999999 has no account (404).
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIMetadata
+metadata:
+  name: Customer accounts
+  version: "1.0.0"
+operations:
+  "GET /customers/by-siren/{siren}":
+    dispatcher: URI_PARTS
+    dispatcherRules: siren

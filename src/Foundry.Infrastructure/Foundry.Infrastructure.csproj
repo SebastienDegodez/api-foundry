@@ -8,6 +8,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Foundry.UnitTest" />
     <InternalsVisibleTo Include="Foundry.IntegrationTest" />
+    <InternalsVisibleTo Include="AotDependencies" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Foundry.Application/Foundry.Application.csproj" />

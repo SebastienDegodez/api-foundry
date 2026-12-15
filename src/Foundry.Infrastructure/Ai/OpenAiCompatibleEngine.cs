@@ -29,7 +29,7 @@ namespace Foundry.Infrastructure.Ai;
 /// the configured one otherwise. Neither the key, the prompt nor the answer is reported.
 /// </para>
 /// </summary>
-public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposable
+internal sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposable
 {
     internal const int LongestAnswer = 64 * 1024;
     internal const int LongestKey = 4 * 1024;

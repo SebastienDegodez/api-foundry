@@ -305,10 +305,10 @@ public abstract class CatalogueStoresContractTests : IDisposable
     }
 
     /// <summary>The adapters of one start of Foundry in this suite's mode.</summary>
-    protected Stores Start()
+    internal Stores Start()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(Settings()).Build();
-        var provider = new ServiceCollection().AddFoundryStateStorage(configuration).BuildServiceProvider();
+        var provider = new ServiceCollection().AddStateStorageModule(configuration).BuildServiceProvider();
         return new Stores(provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IApiOperationsStoreGateway>(),
             provider.GetRequiredService<IReplicaTrafficCountsRepository>(), provider.GetRequiredService<ISummedTrafficCountsGateway>(),
             provider.GetRequiredService<IDivergenceDecisionJournalGateway>(), provider.GetRequiredService<CatalogueProjectionLock>());
@@ -358,7 +358,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
 
     private static string Text(CatalogueOperationDescription? description) => description is null ? "none" : JsonSerializer.Serialize(description);
 
-    protected sealed record Stores(
+    internal sealed record Stores(
         ICatalogueStoreGateway Catalogue,
         IApiOperationsStoreGateway Operations,
         IReplicaTrafficCountsRepository Counts,

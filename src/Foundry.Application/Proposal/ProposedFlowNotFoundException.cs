@@ -1,3 +1,5 @@
+using Foundry.Application.Design.Published;
+
 namespace Foundry.Application.Proposal;
 
 /// <summary>

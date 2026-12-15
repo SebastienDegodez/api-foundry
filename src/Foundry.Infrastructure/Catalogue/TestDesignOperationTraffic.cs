@@ -9,7 +9,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <see cref="IDesignOperationTraffic"/> for the window of traffic that ends at the pass, its duration that of the
 /// staleness threshold of the instance. The composition of the two contexts lives here, never in a use case.
 /// </summary>
-public sealed class TestDesignOperationTraffic(IDesignOperationTraffic count, StalenessThreshold threshold) : IOperationTrafficGateway
+internal sealed class TestDesignOperationTraffic(IDesignOperationTraffic count, StalenessThreshold threshold) : IOperationTrafficGateway
 {
     public async ValueTask<IReadOnlyList<ObservedApiTraffic>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
         [

@@ -27,7 +27,7 @@ internal sealed class ExampleGenerationSourceReader(IExampleGenerationReads read
 
     public IRepositoryOwners Owners() => ownership.Owners();
 
-    public ITeamRepositoryReads TeamReads() => ownership.TeamReads();
+    public IDesignRepositoryReads TeamReads() => ownership.TeamReads();
 
     public IRepositoryContractsGateway Repositories() => ownership.Repositories();
 

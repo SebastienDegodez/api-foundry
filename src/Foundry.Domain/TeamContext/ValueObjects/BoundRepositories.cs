@@ -14,6 +14,9 @@ public sealed class BoundRepositories
 
     public static BoundRepositories None() => new([]);
 
+    /// <summary>The scopes of the bindings, in the order they were bound.</summary>
+    public IReadOnlyList<RepositoryScope> Scopes() => scopes;
+
     public bool Covers(RepositoryName repository) => scopes.Any(scope => scope.Covers(repository));
 
     /// <summary>Refuses a repository no binding covers.</summary>

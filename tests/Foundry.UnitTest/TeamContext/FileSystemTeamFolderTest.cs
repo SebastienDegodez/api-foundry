@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -699,7 +700,7 @@ public sealed class FileSystemTeamFolderTest : IDisposable
             ("SettingsOf", _) => async () => await folder.SettingsOfAsync(null!, TestContext.Current.CancellationToken),
             ("ReceptionOf", _) => async () => await folder.ReceptionOfAsync(null!, TestContext.Current.CancellationToken),
             ("Repositories", _) => async () => await folder.RepositoriesAsync(null!, TestContext.Current.CancellationToken),
-            ("HandlingOf", _) => async () => await folder.HandlingOfAsync(null!, TestContext.Current.CancellationToken),
+            ("HandlingOf", _) => async () => await new FileSystemTeamDivergenceSettings(directory).HandlingOfAsync(null!, TestContext.Current.CancellationToken),
             _ => async () => await folder.PrimarySourceAsync(null!, TestContext.Current.CancellationToken),
         };
 

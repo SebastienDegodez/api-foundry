@@ -4,7 +4,7 @@ namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// Port: « Does this team space allow Foundry to accept items on its own, and above which threshold? » (E4.3, E1.13).
-/// The composition root answers it from the team space's configuration: the key
+/// Infrastructure answers it from Team context's published <c>ITeamSpaceAutomaticRules</c>: the key
 /// <c>autoAccept: true</c> of the team space's <c>.foundry/config.yaml</c> and its confidence threshold; deny by
 /// default. Evolution rule: additions only; the question and its answer keep their meaning.
 /// </summary>

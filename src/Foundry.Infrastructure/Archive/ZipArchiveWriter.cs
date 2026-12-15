@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.Archive;
 /// into (<c>..</c>, an absolute path, a drive, a backslash) is refused with <see cref="ArgumentException"/>: nothing
 /// that could write elsewhere is ever packed (zip slip, §11 Isolation).
 /// </summary>
-public sealed class ZipArchiveWriter : IArchiveWriterGateway
+internal sealed class ZipArchiveWriter : IArchiveWriterGateway
 {
     private static readonly DateTimeOffset EntryTime = new(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
 

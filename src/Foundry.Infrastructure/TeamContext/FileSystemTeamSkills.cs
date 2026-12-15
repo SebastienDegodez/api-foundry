@@ -16,7 +16,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// (<see cref="GitCheckout"/>). Read again at each call. Anti-Corruption Layer: no YAML or file-system type leaves it; never
 /// fails, and never logs a skill's content.
 /// </summary>
-public sealed class FileSystemTeamSkills(string directory) : ITeamSkillFilesGateway
+internal sealed class FileSystemTeamSkills(string directory) : ITeamSkillFilesGateway
 {
     internal const int MostEntries = 64;
     internal const int Largest = 64 * 1024;

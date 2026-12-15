@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using System.Text.Json;
 using Dapper;
 using Foundry.Application.Proposal;
@@ -15,7 +16,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// <c>skipped</c>: the next pass writes it again. Names and dates only, never a value of an example (NFR-02). A team space
 /// reads only its own (§11 Isolation).
 /// </summary>
-public sealed class SqliteMicrocksReadings : IMicrocksReadingStoreGateway
+internal sealed class SqliteMicrocksReadings : IMicrocksReadingStoreGateway
 {
     private readonly SqliteStateDatabase database;
     private readonly Action<string> skipped;

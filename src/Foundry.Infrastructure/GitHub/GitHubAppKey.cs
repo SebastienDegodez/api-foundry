@@ -13,7 +13,7 @@ namespace Foundry.Infrastructure.GitHub;
 /// only. The key never appears in <see cref="ToString"/> nor in any message. Signed with
 /// <c>System.Security.Cryptography</c> only (RS256).
 /// </summary>
-public sealed partial class GitHubAppKey
+internal sealed partial class GitHubAppKey
 {
     /// <summary>GitHub accepts an App token for at most ten minutes.</summary>
     private const long LifetimeSeconds = 540;

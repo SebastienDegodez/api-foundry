@@ -4,7 +4,7 @@ namespace Foundry.Infrastructure.FoundryInstances;
 /// The token or the team space holds a control character, which would add headers to the request. The message never holds the
 /// value: it is a secret.
 /// </summary>
-public sealed class FoundryHeaderRefusedException : Exception
+internal sealed class FoundryHeaderRefusedException : Exception
 {
     public FoundryHeaderRefusedException(string what)
         : base("The " + what + " holds a control character")

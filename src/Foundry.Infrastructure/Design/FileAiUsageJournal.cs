@@ -24,7 +24,7 @@ namespace Foundry.Infrastructure.Design;
 /// answered false, never an error. A team space reads only its own files (a link is refused); the team spaces with a
 /// journal are the folders of the directory named as a team space, at most <see cref="Spaces"/>.
 /// </summary>
-public sealed class FileAiUsageJournal : IAiUsageJournalGateway
+internal sealed class FileAiUsageJournal : IAiUsageJournalGateway
 {
     internal const string FileName = "ai-calls.jsonl";
     internal const string PreviousName = "ai-calls.previous.jsonl";

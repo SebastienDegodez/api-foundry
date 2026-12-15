@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Api.Proposals;
 using Foundry.Application.Proposal;
 using Microsoft.Extensions.Logging;

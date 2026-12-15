@@ -16,7 +16,7 @@ namespace Foundry.Infrastructure.Design;
 /// fingerprint of its file (last write and length) and is read again only once that fingerprint changes. A document it
 /// cannot read (written by a later version) counts as none and is reported to <c>skipped</c>. Never through a link.
 /// </summary>
-public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
+internal sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
 {
     /// <summary>The folder of a team space that holds the counts of its replicas.</summary>
     internal const string Folder = "traffic-counts";
