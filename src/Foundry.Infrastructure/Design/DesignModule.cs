@@ -296,7 +296,10 @@ public static class DesignModule
         services.TryAddSingleton<IContractTrafficUpdates, GovernedUpdates>();
         services.TryAddSingleton<IProposedCompatibility, GovernedCompatibility>();
         services.TryAddSingleton<IContractChangeSources, ContractChangeSources>();
-        services.TryAddSingleton(provider => new OpenContractUpdatePullRequestUseCase(
+        services.TryAddSingleton<IOpenedContractChanges, ContractChangeOpenings>();
+        services.TryAddSingleton<RetrieveOpenedContractUpdateUseCase>();
+        // Scoped: its journal publishes the opening through the scoped publisher of the domain events.
+        services.TryAddScoped(provider => new OpenContractUpdatePullRequestUseCase(
             provider.GetRequiredService<IContractTrafficUpdates>(), provider.GetRequiredService<IContractChangeSources>(),
             provider.GetRequiredService<IContractUpdateWording>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
             provider.GetRequiredService<IContractChangeJournal>()));

@@ -69,6 +69,10 @@ internal sealed class CorrectionWiring
             forge ?? sources,
             journal);
 
+    /// <summary>The query reading back the pull request a correction opened, from that contract changes journal.</summary>
+    public RetrieveOpenedContractCorrectionUseCase RetrieveOpened(IContractChangeJournalGateway journal) =>
+        new(new GovernedCorrections(correct), new ContractChangeOpenings(journal));
+
     private sealed class GitIsPrimary : ITeamContractSourcesGateway
     {
         public ValueTask<global::Foundry.Domain.SharedKernel.PrimarySource> PrimarySourceAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>

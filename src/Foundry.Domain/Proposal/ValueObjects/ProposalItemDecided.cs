@@ -8,6 +8,12 @@ public sealed record ProposalItemDecided(DecidedItem Item, Ruling Ruling)
         return Item.Of(proposal) && Ruling.Accepts();
     }
 
+    /// <summary>Whether this decision journals the opening of a pull request of this proposal (E1.13): its reason is the pull request's address.</summary>
+    public bool OpensThePullRequestOf(ProposalId proposal)
+    {
+        return Item.Of(proposal) && Ruling.Verdict.Decision == VerdictKind.PullRequestOpened;
+    }
+
     /// <summary>Whether this decision is about the item of this key.</summary>
     internal bool Decides(ReviewItemKey key)
     {

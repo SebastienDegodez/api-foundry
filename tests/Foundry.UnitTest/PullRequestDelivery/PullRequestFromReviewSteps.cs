@@ -39,6 +39,7 @@ public sealed class PullRequestFromReviewSteps
     private readonly InMemoryForge forge = new();
     private readonly List<TeamBinding> bindings = [];
     private readonly OpenPullRequestUseCase openPullRequest;
+    private readonly RetrieveOpenedPullRequestUseCase retrieveOpened;
 
     private OpenedPullRequest? opened;
     private Exception? refusal;
@@ -49,7 +50,8 @@ public sealed class PullRequestFromReviewSteps
             DeliveryGates.Sources(DeliveryGates.KeepFiles, checks), forge,
             AdminBindings.DeclaredAndBound(new DeclaredRepositories(
                 new RepositoryName(Forge.GitHub, "claims/claims-api"), new RepositoryName(Forge.GitHub, "payments/order-api"))),
-            new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings(bindings))), (_, _) => Task.CompletedTask, TraceDoubles.Journals(journal, clock));
+            new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings(bindings))), TraceDoubles.Journals(journal, clock));
+        retrieveOpened = TraceDoubles.RetrieveOpenedPullRequest(proposals, journal);
     }
 
     [Given(@"^the proposal of Claims API 0.9 holds 6 examples Lina accepted$")]
@@ -83,7 +85,8 @@ public sealed class PullRequestFromReviewSteps
     {
         try
         {
-            opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Proposal, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, repository, @base), Lina), TestContext.Current.CancellationToken);
+            await openPullRequest.HandleAsync(new OpenPullRequestCommand(Proposal, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, repository, @base), Lina), TestContext.Current.CancellationToken);
+            opened = await retrieveOpened.HandleAsync(new RetrieveOpenedPullRequestQuery(Proposal, ClaimsQa), TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is DeliveryBlockedException or ForgeRepositoryNotFoundException or RepositoryOwnedByAnotherTeamException)
         {

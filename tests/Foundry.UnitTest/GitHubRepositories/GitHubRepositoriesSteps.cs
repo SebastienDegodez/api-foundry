@@ -59,6 +59,8 @@ public sealed class GitHubRepositoriesSteps
     private readonly EditPullRequestDescriptionUseCase editDescription;
     private readonly List<TeamBinding> bindings = [];
     private readonly OpenPullRequestUseCase openPullRequest;
+    private readonly RetrieveOpenedPullRequestUseCase retrieveOpened;
+    private readonly InMemoryDecisionJournal journal = new();
     private readonly ProposeRepositoryContractExamplesUseCase proposeRepositoryExamples;
 
     private readonly Dictionary<TeamSpaceId, AllowedRepositories> allowed = new()
@@ -83,10 +85,12 @@ public sealed class GitHubRepositoriesSteps
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = ContractExampleProposals.Of(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
             AlgorithmCatalog.Of([]), new SeededDrawSource());
-        acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
+        acceptItem = new AcceptItemUseCase(proposals, proposals, journal, new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
         TeamSpaceRepositoryOwners owners = new(new ListedBindings(bindings));
-        openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(owners));
+        openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(owners),
+            TraceDoubles.Journals(journal, new FixedDecisionClock()));
+        retrieveOpened = TraceDoubles.RetrieveOpenedPullRequest(proposals, journal);
         var repositoryOwners = new TeamRepositoryOwners(owners);
         var repositoryGeneration = new ExampleGenerationSourceReader(
             new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader,
@@ -179,8 +183,9 @@ public sealed class GitHubRepositoriesSteps
     {
         try
         {
-            opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Proposal, Payments, RepositoryBranch.Of(Forge.GitHub, repository, @base),
+            await openPullRequest.HandleAsync(new OpenPullRequestCommand(Proposal, Payments, RepositoryBranch.Of(Forge.GitHub, repository, @base),
                 new Reviewer("Karim")), TestContext.Current.CancellationToken);
+            opened = await retrieveOpened.HandleAsync(new RetrieveOpenedPullRequestQuery(Proposal, Payments), TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is DeliveryBlockedException or ForgePermissionMissingException
             or ForgeRepositoryNotFoundException or RepositoryOwnedByAnotherTeamException)

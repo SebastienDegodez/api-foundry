@@ -7,4 +7,4 @@ namespace Foundry.Application.Proposal;
 /// Command: open the pull request that updates an API's contract to its traffic, the one previewed, by its digest (E2.10,
 /// E2.13, principle 1).
 /// </summary>
-public sealed record OpenContractUpdatePullRequestCommand(TeamSpaceId TeamSpaceId, ApiIdentity Api, string Previewed, Reviewer Author);
+public sealed record OpenContractUpdatePullRequestCommand(TeamSpaceId TeamSpaceId, ContractUpdateId Update, Reviewer Author);

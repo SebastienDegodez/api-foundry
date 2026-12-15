@@ -13,13 +13,11 @@ internal static class UseCaseKnownGaps
 
     public static readonly string[] OverTheParameterBound =
     [
-        "Foundry.Application.Proposal.OpenPullRequestUseCase",
     ];
 
     /// <summary>The services of Domain, Application and Infrastructure whose constructor still takes more than six parameters, measured (records and dependency-free data types are not counted).</summary>
     public static readonly string[] ConstructorsOverSixParameters =
     [
-        "Foundry.Application.Proposal.OpenPullRequestUseCase",
     ];
 
     /// <summary>The published shared code that still uses a feature folder (a prefix: the type and its nested types).</summary>
@@ -62,9 +60,6 @@ internal static class UseCaseKnownGaps
     /// <summary>The command handlers that break CQS today (a use case name: its command carries no identifier, or it returns a value), measured.</summary>
     public static readonly string[] CommandHandlersBreakingCqs =
     [
-        "Foundry.Application.Proposal.OpenContractCorrectionPullRequestUseCase",
-        "Foundry.Application.Proposal.OpenContractUpdatePullRequestUseCase",
-        "Foundry.Application.Proposal.OpenPullRequestUseCase",
         "Foundry.Application.Proposal.OpenTeamFolderPullRequestUseCase",
     ];
 

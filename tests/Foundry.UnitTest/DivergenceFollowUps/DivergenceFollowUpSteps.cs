@@ -79,6 +79,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     private ProposeMicrocksTestUseCase proposeTest;
     private PreviewContractUpdateUseCase preview;
     private OpenContractUpdatePullRequestUseCase openPullRequest;
+    private RetrieveOpenedContractUpdateUseCase retrieveOpened;
 
     private DivergenceFollowUpsViewModel? listed;
     private FollowUpViewModel? decided;
@@ -100,7 +101,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     /// <summary>The use cases, wired as the composition root wires them, with the journal's bound of the scenario.</summary>
-    [MemberNotNull(nameof(decide), nameof(followUps), nameof(readFollowUp), nameof(proposeTest), nameof(preview), nameof(openPullRequest))]
+    [MemberNotNull(nameof(decide), nameof(followUps), nameof(readFollowUp), nameof(proposeTest), nameof(preview), nameof(openPullRequest), nameof(retrieveOpened))]
     private void Wire()
     {
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
@@ -134,7 +135,8 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks()),
             new PlainWording(),
             sources,
-            new ContractChangeJournal(contractChanges, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
+            new ContractChangeJournal(contractChanges, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog(), new PublishedEvents()));
+        retrieveOpened = new RetrieveOpenedContractUpdateUseCase(new GovernedUpdates(update), new ContractChangeOpenings(contractChanges));
     }
 
     private ContractCorrectionPreviewViewModel Previewed => previewed ?? throw new Xunit.Sdk.XunitException("no preview: " + refusal);
@@ -362,7 +364,9 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     {
         Assert.True(Previewed.Deliverable, "deliverable: " + Previewed);
         Assert.Equal(new ContractCorrectionPreviewViewModel.TargetViewModel("github", "payments/order-api", "main"), Previewed.Target);
-        openedPullRequest = await openPullRequest.HandleAsync(new OpenContractUpdatePullRequestCommand(PaymentsTeam, OrderApi, Previewed.Digest, new Reviewer("ines")), TestContext.Current.CancellationToken);
+        var id = new ContractUpdateId(OrderApi, Previewed.Digest);
+        await openPullRequest.HandleAsync(new OpenContractUpdatePullRequestCommand(PaymentsTeam, id, new Reviewer("ines")), TestContext.Current.CancellationToken);
+        openedPullRequest = await retrieveOpened.HandleAsync(new RetrieveOpenedContractUpdateQuery(PaymentsTeam, id), TestContext.Current.CancellationToken);
         Assert.Single(sources.Opened());
         Assert.Contains("foundry: update", sources.Opened()[0].Description().Title.Value, StringComparison.Ordinal);
     }

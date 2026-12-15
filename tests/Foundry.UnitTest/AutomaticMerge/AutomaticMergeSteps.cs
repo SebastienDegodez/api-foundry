@@ -228,8 +228,8 @@ public sealed class AutomaticMergeSteps
             await Submit();
         }
 
-        await TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, reads, owners, mergeAutomatically.ScheduleAsync,
-                TraceDoubles.Journals(journal, clock))
+        await TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, reads, owners,
+                TraceDoubles.Journals(journal, clock, new PublishedEvents(mergeAutomatically)))
             .HandleAsync(new OpenPullRequestCommand(Proposal, team!, RepositoryBranch.Of(Forge.GitHub, repository, "main"),
                 new Reviewer("Karim")), TestContext.Current.CancellationToken);
     }

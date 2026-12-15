@@ -17,6 +17,7 @@ using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
 using Microsoft.Extensions.Configuration;
+using Foundry.SharedKernel.Events;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -102,11 +103,14 @@ public static class ContractAuditsModule
         services.TryAddSingleton<IProposedCompatibility, GovernedCompatibility>();
         services.TryAddSingleton<IContractChangeSources, ContractChangeSources>();
         services.TryAddSingleton<IContractLinkProposals, GovernedContractLinks>();
-        services.TryAddSingleton<IContractChangeJournal>(provider => new ContractChangeJournal(
+        // Scoped: the publisher of the domain events is scoped, so that its handlers resolve in the request's scope.
+        services.TryAddScoped<IContractChangeJournal>(provider => new ContractChangeJournal(
             provider.GetRequiredService<IContractChangeJournalGateway>(), provider.GetRequiredService<IDecisionClock>(),
-            provider.GetRequiredService<IContractChangeLog>()));
+            provider.GetRequiredService<IContractChangeLog>(), provider.GetRequiredService<IDomainEventPublisher>()));
+        services.TryAddSingleton<IOpenedContractChanges, ContractChangeOpenings>();
         services.TryAddSingleton<PreviewContractCorrectionUseCase>();
-        services.TryAddSingleton<OpenContractCorrectionPullRequestUseCase>();
+        services.TryAddScoped<OpenContractCorrectionPullRequestUseCase>();
+        services.TryAddSingleton<RetrieveOpenedContractCorrectionUseCase>();
         services.TryAddSingleton<ListContractChangesUseCase>();
 
         // EP-014-S03: the primary and secondary source of each contract (E2.4).

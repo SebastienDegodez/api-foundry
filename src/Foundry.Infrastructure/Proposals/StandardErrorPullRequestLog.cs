@@ -10,9 +10,6 @@ namespace Foundry.Infrastructure.Proposals;
 internal sealed class StandardErrorPullRequestLog : IPullRequestLog
 {
     // Stryker disable all : operator log, read by no behaviour (Sebastien, 2026-12-06)
-    public void AutomaticMergeNotTaken(string proposalId, string? failure) =>
-        StoreFiles.Warn(PullRequestLogTexts.AutomaticMergeNotTaken(proposalId, failure));
-
     public void JournalNotKept(string proposalId, string? failure) => StoreFiles.Warn(PullRequestLogTexts.JournalNotKept(proposalId, failure));
 
     public void DeliveredExamplesNotKept(string proposalId, string? failure) =>

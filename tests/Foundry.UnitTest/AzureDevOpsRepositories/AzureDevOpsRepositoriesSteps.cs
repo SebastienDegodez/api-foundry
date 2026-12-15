@@ -62,6 +62,8 @@ public sealed class AzureDevOpsRepositoriesSteps
     private readonly AcceptItemUseCase acceptItem;
     private readonly EditPullRequestDescriptionUseCase editDescription;
     private readonly OpenPullRequestUseCase openPullRequest;
+    private readonly RetrieveOpenedPullRequestUseCase retrieveOpened;
+    private readonly InMemoryDecisionJournal journal = new();
 
     private ContractDocument? read;
     private ContractOverviewViewModel? overview;
@@ -80,9 +82,11 @@ public sealed class AzureDevOpsRepositoriesSteps
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = ContractExampleProposals.Of(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
             AlgorithmCatalog.Of([]), new SeededDrawSource());
-        acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
+        acceptItem = new AcceptItemUseCase(proposals, proposals, journal, new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
-        openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())));
+        openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
+            TraceDoubles.Journals(journal, new FixedDecisionClock()));
+        retrieveOpened = TraceDoubles.RetrieveOpenedPullRequest(proposals, journal);
         teamFolder.Configure(Payments, "4211");
     }
 
@@ -135,8 +139,9 @@ public sealed class AzureDevOpsRepositoriesSteps
     {
         try
         {
-            opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Proposal, Payments, RepositoryBranch.Of(Forge.AzureDevOps, repository, @base),
+            await openPullRequest.HandleAsync(new OpenPullRequestCommand(Proposal, Payments, RepositoryBranch.Of(Forge.AzureDevOps, repository, @base),
                 new Reviewer("Karim")), TestContext.Current.CancellationToken);
+            opened = await retrieveOpened.HandleAsync(new RetrieveOpenedPullRequestQuery(Proposal, Payments), TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is DeliveryBlockedException or ForgePermissionMissingException)
         {

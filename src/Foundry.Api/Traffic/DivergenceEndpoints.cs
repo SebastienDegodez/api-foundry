@@ -52,8 +52,11 @@ internal static class DivergenceEndpoints
             var asking = ProposalCaller.Of(context, caller);
             var identity = Api(api, version);
             var previewed = PreviewDigestMissingException.Required(digest);
-            var opened = await services.GetRequiredService<OpenContractUpdatePullRequestUseCase>()
-                .HandleAsync(new OpenContractUpdatePullRequestCommand(asking.TeamSpace, identity, previewed, asking.Reviewer), lifetime.ApplicationStopping);
+            var id = new ContractUpdateId(identity, previewed);
+            await services.GetRequiredService<OpenContractUpdatePullRequestUseCase>()
+                .HandleAsync(new OpenContractUpdatePullRequestCommand(asking.TeamSpace, id, asking.Reviewer), lifetime.ApplicationStopping);
+            var opened = await services.GetRequiredService<RetrieveOpenedContractUpdateUseCase>()
+                .HandleAsync(new RetrieveOpenedContractUpdateQuery(asking.TeamSpace, id), context.RequestAborted);
             return TypedResults.Created(opened.Address, new OpenedPullRequestView(opened.Address.ToString(), opened.Branch.Value));
         });
         return api;

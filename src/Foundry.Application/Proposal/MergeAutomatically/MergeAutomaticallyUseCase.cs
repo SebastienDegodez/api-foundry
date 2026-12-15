@@ -2,6 +2,7 @@ using System.Globalization;
 using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.SharedKernel.Events;
 using DomainProposal = Foundry.Domain.Proposal.Proposal;
 
 namespace Foundry.Application.Proposal;
@@ -26,7 +27,7 @@ namespace Foundry.Application.Proposal;
 /// every item in the name of the rule, before the merge changes. Nothing here ever fails the opening of a pull request.
 /// </para>
 /// </summary>
-public sealed class MergeAutomaticallyUseCase
+public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPullRequestOpened>
 {
     /// <summary>How long a merge awaits the forge by default before it is given up.</summary>
     public static readonly TimeSpan DefaultMaximumAge = TimeSpan.FromDays(7);
@@ -97,6 +98,13 @@ public sealed class MergeAutomaticallyUseCase
             await AttemptAsync(merge, cancellationToken);
         }, cancellationToken);
     }
+
+    /// <summary>
+    /// Reacts to a pull request the forge opened and pinned for a proposal (E4.3): the team's rule takes it as
+    /// <see cref="ScheduleAsync"/> does. A failure is the publisher's to log; the opening stands.
+    /// </summary>
+    public Task HandleAsync(ProposalPullRequestOpened domainEvent, CancellationToken cancellationToken) =>
+        ScheduleAsync(new ScheduleAutomaticMergeCommand(domainEvent.ProposalId, domainEvent.TeamSpaceId, domainEvent.PullRequest), cancellationToken);
 
     /// <summary>Tries the merge of that proposal again, while its merge awaits the forge.</summary>
     public Task HandleAsync(MergeAutomaticallyCommand command, CancellationToken cancellationToken)

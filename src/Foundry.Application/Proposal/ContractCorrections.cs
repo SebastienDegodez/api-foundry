@@ -33,12 +33,15 @@ internal static class ContractCorrections
     /// The digest of a prepared correction: of its corrected text and of the repository, branch and file path its pull
     /// request would target, so that a preview of the same text for another target never opens a pull request there.
     /// </summary>
-    public static string Digest(PreparedCorrection prepared)
+    public static string Digest(PreparedCorrection prepared) => Digest(prepared.Correction);
+
+    /// <summary>The digest of a correction, as <see cref="Digest(PreparedCorrection)"/> gives it once prepared.</summary>
+    public static string Digest(ContractCorrectionDraft correction)
     {
-        var target = prepared.Correction.Branch is { } @base
+        var target = correction.Branch is { } @base
             ? @base.Repository.Forge.Identifier + "\n" + @base.Repository.Value + "\n" + @base.Branch.Value
             : string.Empty;
-        return ContentDigest.Of(target + "\n" + prepared.Path.Value + "\n" + prepared.Correction.Revised).Value;
+        return ContentDigest.Of(target + "\n" + correction.Path + "\n" + correction.Revised).Value;
     }
 
     /// <summary>A contract correction ready for its preview or its pull request.</summary>

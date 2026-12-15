@@ -1,9 +1,11 @@
 using Foundry.Application.Proposal;
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.Proposals;
+using Foundry.SharedKernel.Events;
 
 namespace Foundry.UnitTest.Proposal;
 
@@ -17,22 +19,28 @@ internal static class TraceDoubles
     /// <summary>The journals of a pull request that keep nothing and read nothing: a use case whose tests are about another rule.</summary>
     internal static IPullRequestJournals Untraced() => new UntracedJournals();
 
-    /// <summary>The journals of a pull request on a decision journal and a clock; the delivered examples are kept nowhere.</summary>
-    internal static IPullRequestJournals Journals(IDecisionJournalGateway journal, IDecisionClock clock) =>
-        new PullRequestJournals(journal, new NowhereDeliveries(), clock, new NoExampleStatuses());
+    /// <summary>
+    /// The journals of a pull request on a decision journal and a clock; the delivered examples are kept nowhere. Unless
+    /// given, the events are published to no handler and the log is silent.
+    /// </summary>
+    internal static IPullRequestJournals Journals(IDecisionJournalGateway journal, IDecisionClock clock, IDomainEventPublisher? events = null,
+        IPullRequestLog? log = null) =>
+        new PullRequestJournals(journal, new NowhereDeliveries(), clock, new NoExampleStatuses(), events ?? new PublishedEvents(), log ?? new SilentPullRequestLog());
 
     /// <summary>The journals of a pull request on a decision journal, a delivered examples journal and a clock; no status is read.</summary>
     internal static IPullRequestJournals Journals(IDecisionJournalGateway journal, IDeliveredExamplesJournalGateway deliveries,
-        IDecisionClock clock) =>
-        new PullRequestJournals(journal, deliveries, clock, new NoExampleStatuses());
+        IDecisionClock clock, IPullRequestLog? log = null) =>
+        new PullRequestJournals(journal, deliveries, clock, new NoExampleStatuses(), new PublishedEvents(), log ?? new SilentPullRequestLog());
 
-    /// <summary>A use case opening pull requests on these journals; unless given, no automatic merge, untraced, and a silent log.</summary>
+    /// <summary>A use case opening pull requests on these journals; unless given, untraced.</summary>
     internal static OpenPullRequestUseCase OpenPullRequest(IProposalRepository proposals, IUnitOfWork unitOfWork,
         IDeliverySources deliveries, IPullRequestForgeGateway forge, IProposalRepositoryReads reads,
-        Foundry.Application.Proposal.IRepositoryOwners owners, Func<ScheduleAutomaticMergeCommand, CancellationToken, Task>? automaticMerge = null,
-        IPullRequestJournals? journals = null, IPullRequestLog? log = null) =>
-        new(proposals, unitOfWork, deliveries, forge, reads, owners, automaticMerge ?? ((_, _) => Task.CompletedTask), journals ?? Untraced(),
-            log ?? new SilentPullRequestLog());
+        Foundry.Application.Proposal.IRepositoryOwners owners, IPullRequestJournals? journals = null) =>
+        new(proposals, unitOfWork, new OpenPullRequestSources(reads, owners, deliveries), forge, journals ?? Untraced());
+
+    /// <summary>The query reading back the pull request a proposal opened, from that decision journal.</summary>
+    internal static RetrieveOpenedPullRequestUseCase RetrieveOpenedPullRequest(IProposalRepository proposals, IDecisionJournalGateway journal) =>
+        new(proposals, new OpenedPullRequestSources(journal));
 
     /// <summary>A contract changes log that keeps nothing.</summary>
     internal static IContractChangeLog SilentContractChangeLog() => new SilentContractLog();
@@ -49,6 +57,22 @@ internal static class TraceDoubles
         public ExampleStatuses StatusesOf(ProposedFiles files) => ExampleStatuses.None;
 
         public ValueTask DeliverAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken) => ValueTask.CompletedTask; // kept nowhere
+
+        public Task PublishAsync(PullRequestOpened opened, CancellationToken cancellationToken) => Task.CompletedTask; // published nowhere
+
+        public Task PublishAsync(ProposalPullRequestOpened opened, CancellationToken cancellationToken) => Task.CompletedTask; // published nowhere
+
+        public void JournalNotKept(string proposalId, string? failure)
+        {
+        }
+
+        public void DeliveredExamplesNotKept(string proposalId, string? failure)
+        {
+        }
+
+        public void DeliveredExamplesNotPinned(string proposalId)
+        {
+        }
     }
 
     /// <summary>A delivered examples journal that keeps nothing: the trace only records in it, never reads it.</summary>
@@ -79,10 +103,6 @@ internal static class TraceDoubles
 
     private sealed class SilentPullRequestLog : IPullRequestLog
     {
-        public void AutomaticMergeNotTaken(string proposalId, string? failure)
-        {
-        }
-
         public void JournalNotKept(string proposalId, string? failure)
         {
         }

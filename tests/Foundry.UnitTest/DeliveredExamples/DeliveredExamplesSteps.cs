@@ -209,7 +209,7 @@ public sealed class DeliveredExamplesSteps
     {
         forge.Next(address);
         await TraceDoubles.OpenPullRequest(proposals, proposals, Gate(), forge, AdminBindings.DeclaredAndBound(new Declared(@base!.Repository)),
-                new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), (_, _) => Task.CompletedTask,
+                new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
                 TraceDoubles.Journals(decisions, deliveries, clock))
             .HandleAsync(new OpenPullRequestCommand(ProposalOf(Number(address.OriginalString)), team, @base, new Reviewer(Opener)), TestContext.Current.CancellationToken);
     }
@@ -343,21 +343,6 @@ public sealed class DeliveredExamplesSteps
     private sealed class NoBindings : IInstanceBindings
     {
         public RepositoryOwners Owners() => RepositoryOwners.None();
-    }
-
-    private sealed class SilentLog : IPullRequestLog
-    {
-        public void AutomaticMergeNotTaken(string proposalId, string? failure) =>
-            throw new InvalidOperationException("no automatic merge in these scenarios: " + failure);
-
-        public void JournalNotKept(string proposalId, string? failure) =>
-            throw new InvalidOperationException("the decision journal of these scenarios keeps everything: " + failure);
-
-        public void DeliveredExamplesNotKept(string proposalId, string? failure) =>
-            throw new InvalidOperationException("the delivered examples journal of these scenarios keeps everything: " + failure);
-
-        public void DeliveredExamplesNotPinned(string proposalId) =>
-            throw new InvalidOperationException("the forge of these scenarios pins every pull request");
     }
 
     /// <summary>The <c>config.yaml</c> texts of the team folders, by team space.</summary>
