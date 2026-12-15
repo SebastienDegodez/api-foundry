@@ -130,6 +130,16 @@ public sealed class ArchitectureTests
             ContextOfInfrastructureFolder, TechnicalInfrastructureFolders, "Shared", UseCaseKnownGaps.AdaptersReachingAnotherContext));
 
     /// <summary>
+    /// A feature of Application catches the exceptions of its own namespace, of <c>Shared</c>, of the domain and of <c>System</c>
+    /// only (src/AGENTS.md section 5): the adapter that reads another context translates its refusal. Infrastructure is exempt:
+    /// it is where the failures are translated.
+    /// </summary>
+    [Fact]
+    public void Application_features_catch_only_their_own_exceptions() =>
+        Assert.Empty(Rules.TypesCatchingAnotherFeaturesException(Layer.Application, "Foundry.Application.", "Foundry.Domain.", "Shared",
+            UseCaseKnownGaps.CatchingAnotherFeaturesException));
+
+    /// <summary>
     /// The Infrastructure folders that serve no single context: forges, Microcks, parsers, files, stores, messages, AI. A type of
     /// one takes its context from the Application ports it implements. A folder in neither this list nor
     /// <see cref="ContextOfInfrastructureFolder"/> fails the rule.
@@ -236,6 +246,8 @@ public sealed class ArchitectureTests
                 UseCaseKnownGaps.InfrastructureUsingAUseCase),
             .. Rules.StaleGaps(gaps => Rules.AdaptersReachOtherContextsOnlyThroughPublished(Layer.Infrastructure, Layer.Application, "Foundry.Application.",
                 ContextOfInfrastructureFolder, TechnicalInfrastructureFolders, "Shared", gaps), UseCaseKnownGaps.AdaptersReachingAnotherContext),
+            .. Rules.StaleGaps(gaps => Rules.TypesCatchingAnotherFeaturesException(Layer.Application, "Foundry.Application.", "Foundry.Domain.", "Shared", gaps),
+                UseCaseKnownGaps.CatchingAnotherFeaturesException),
             .. Rules.StaleGaps(gaps => SourceLayers.SelectMany(layer => Rules.TypesBlockingOnATask(layer, gaps)).ToArray(), UseCaseKnownGaps.BlockingOnATask),
             .. Rules.StaleGaps(gaps => Rules.SourceFilesDefaultingACancellationToken(SourceRoot(), gaps), UseCaseKnownGaps.DefaultingACancellationToken),
         ]);

@@ -267,6 +267,54 @@ internal static class Rules
         FeatureOf(name, root) is { } other && !own.Contains(other) && contexts.Contains(other)
         && !name.StartsWith(root + other + ".Published.", StringComparison.Ordinal);
 
+    /// <summary>
+    /// The top-level types of the layer whose exception handlers (a <c>catch</c>, and the type tests of a <c>when</c> filter) name
+    /// an exception of another feature of <paramref name="root"/>: a feature catches the exceptions of its own namespace, of
+    /// <c>Shared</c>, of the domain (<paramref name="domainRoot"/>) and of <c>System</c> only. The adapter that reads another
+    /// feature translates its failure into an exception of the downstream feature (src/AGENTS.md section 5), so Application
+    /// never learns how another feature fails. Read from the IL (<c>MethodBody.ExceptionHandlers</c>), nested types
+    /// (closures, state machines) included.
+    /// </summary>
+    public static string[] TypesCatchingAnotherFeaturesException(Layer layer, string root, string domainRoot, string shared = "Shared", params string[] knownGaps) =>
+    [
+        .. CecilTypes(layer).Values
+            .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<')
+                && type.FullName.StartsWith(root, StringComparison.Ordinal))
+            .Where(type => Members(type).SelectMany(CaughtTypes).SelectMany(NamesOf)
+                .Any(name => IsForeignException(name, FeatureOf(type.FullName, root), root, domainRoot, shared)))
+            .Select(type => type.FullName)
+            .Where(name => !knownGaps.Contains(name))
+            .Order(StringComparer.Ordinal),
+    ];
+
+    private static bool IsForeignException(string name, string? own, string root, string domainRoot, string shared) =>
+        FeatureOf(name, root) is { } feature && feature != own && feature != shared
+        && !name.StartsWith(domainRoot, StringComparison.Ordinal);
+
+    private static IEnumerable<TypeReference> CaughtTypes(TypeDefinition type) =>
+        type.Methods.Where(method => method.HasBody).SelectMany(method => method.Body.ExceptionHandlers.SelectMany(handler => CaughtBy(method, handler)));
+
+    private static IEnumerable<TypeReference> CaughtBy(MethodDefinition method, Mono.Cecil.Cil.ExceptionHandler handler)
+    {
+        if (handler.CatchType is { } caught)
+        {
+            yield return caught;
+        }
+
+        if (handler.HandlerType != Mono.Cecil.Cil.ExceptionHandlerType.Filter)
+        {
+            yield break;
+        }
+
+        foreach (var instruction in method.Body.Instructions
+                     .SkipWhile(instruction => instruction != handler.FilterStart)
+                     .TakeWhile(instruction => instruction != handler.HandlerStart)
+                     .Where(instruction => instruction.OpCode.Code is Mono.Cecil.Cil.Code.Isinst or Mono.Cecil.Cil.Code.Castclass))
+        {
+            yield return (TypeReference)instruction.Operand;
+        }
+    }
+
     /// <summary>The outbound ports of the domain: a repository, a recording, a writer or a check the domain calls to reach the outside.</summary>
     public const string PortNames = @"\.I\w*(Repository|Recording|Writer|Checks)$";
 

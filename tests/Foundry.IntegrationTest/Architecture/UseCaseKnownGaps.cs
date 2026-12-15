@@ -42,6 +42,11 @@ internal static class UseCaseKnownGaps
     [
     ];
 
+    /// <summary>The types of Application that catch an exception of another feature (a type name: its nested types included), measured.</summary>
+    public static readonly string[] CatchingAnotherFeaturesException =
+    [
+    ];
+
     /// <summary>The types of a feature that reach another feature outside its <c>Published</c> namespace (a type name: its nested types included).</summary>
     public static readonly string[] FeaturesReachingAnotherFeature =
     [

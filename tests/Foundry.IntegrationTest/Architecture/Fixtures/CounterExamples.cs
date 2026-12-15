@@ -811,3 +811,89 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.TeamSpace
         public void Handle(ChangeMemoryCommand command) { }
     }
 }
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Shipping
+{
+    /// <summary>An exception of Shipping: another feature does not catch it.</summary>
+    internal sealed class ShipmentRefusedException : Exception;
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Shared
+{
+    /// <summary>An exception of the shared code: every feature may catch it.</summary>
+    internal sealed class SharedRefusalException : Exception;
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Refusals
+{
+    /// <summary>An exception of the domain: every feature may catch it.</summary>
+    internal sealed class DomainRefusalException : Exception;
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Billing
+{
+    internal sealed class BillingRefusedException : Exception;
+
+    /// <summary>Counter-example: a feature that catches an exception of another feature.</summary>
+    internal sealed class CatchingAnotherFeature
+    {
+        public bool Run(Action action)
+        {
+            try
+            {
+                action();
+                return true;
+            }
+            catch (Shipping.ShipmentRefusedException)
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <summary>Counter-example: a feature that tests another feature's exception in the filter of a general catch.</summary>
+    internal sealed class FilteringAnotherFeature
+    {
+        public bool Run(Action action)
+        {
+            try
+            {
+                action();
+                return true;
+            }
+            catch (Exception failed) when (failed is Shipping.ShipmentRefusedException)
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <summary>Spared: a feature catches its own, the shared code's, the domain's and System's exceptions.</summary>
+    internal sealed class CatchingItsOwnAndTheCommonOnes
+    {
+        public bool Run(Action action)
+        {
+            try
+            {
+                action();
+                return true;
+            }
+            catch (BillingRefusedException)
+            {
+                return false;
+            }
+            catch (Shared.SharedRefusalException)
+            {
+                return false;
+            }
+            catch (Domain.Refusals.DomainRefusalException)
+            {
+                return false;
+            }
+            catch (Exception failed) when (failed is InvalidOperationException or OperationCanceledException)
+            {
+                return false;
+            }
+        }
+    }
+}

@@ -142,6 +142,12 @@ public sealed class CounterExampleTests
     private static readonly HashSet<string> TechnicalFolder = new(StringComparer.Ordinal) { "Technical" };
 
     [Fact]
+    public void Catch_rule_fails_on_a_feature_that_catches_another_features_exception_but_spares_its_own_and_the_common_ones() =>
+        Assert.Equal(
+            [Fixtures + ".Application.Billing.CatchingAnotherFeature", Fixtures + ".Application.Billing.FilteringAnotherFeature"],
+            Rules.TypesCatchingAnotherFeaturesException(Application, Fixtures + ".Application.", Fixtures + ".Domain."));
+
+    [Fact]
     public void Cli_rule_fails_on_a_command_line_that_uses_another_entry_point() =>
         Assert.Contains(Fixtures + ".Cli.CommandLineReachingAnotherEntryPoint",
             Rules.DependsOnNone(new Layer(Here, Fixtures + ".Cli"), Fixtures + ".EntryPoint"));
