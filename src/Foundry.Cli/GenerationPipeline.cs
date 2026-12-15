@@ -39,6 +39,7 @@ internal sealed class GenerationPipeline
     private readonly ExportDeliveryUseCase export;
     private readonly ListUndeclaredErrorsUseCase undeclaredErrors;
     private readonly PlanExamplesMergeUseCase merge;
+    private readonly PlanMetadataMergeUseCase metadataMerge;
 
     public GenerationPipeline(TeamSpaceFolder folder, ReviewPage reviewPage, string apiFolder)
     {
@@ -55,6 +56,7 @@ internal sealed class GenerationPipeline
         export = new ExportDeliveryUseCase(proposals, deliveries, ProposalModule.ArchiveWriter());
         undeclaredErrors = new ListUndeclaredErrorsUseCase(ContractAuditsModule.Outlines());
         merge = new PlanExamplesMergeUseCase(ProposalModule.ApiExamplesFolder(), ProposalModule.ApiExamplesText());
+        metadataMerge = new PlanMetadataMergeUseCase(ProposalModule.ApiExamplesFolder(), ProposalModule.ApiMetadataText());
     }
 
     public async Task<GenerationRun> RunAsync(ContractDocument contract, IReadOnlyList<Technique> techniques, CancellationToken cancellationToken)
@@ -81,6 +83,10 @@ internal sealed class GenerationPipeline
     /// <summary>What merging the checked examples file of the run into the API's examples file adds; with none, every example is new.</summary>
     public Task<ExamplesMergeViewModel> PlanMergeAsync(GenerationRun generation, ProposedFile examples, string? mergeInto, CancellationToken cancellationToken) =>
         merge.HandleAsync(new PlanExamplesMergeQuery(generation.Contract, examples, mergeInto), cancellationToken);
+
+    /// <summary>What merging the checked APIMetadata file of the run into the API's APIMetadata file adds (#626).</summary>
+    public Task<MetadataMergeViewModel> PlanMetadataMergeAsync(ProposedFile metadata, string into, CancellationToken cancellationToken) =>
+        metadataMerge.HandleAsync(new PlanMetadataMergeQuery(metadata, into), cancellationToken);
 }
 
 /// <summary>What a pipeline run answered, and the contract it read.</summary>
@@ -89,4 +95,8 @@ internal sealed record GenerationRun(PipelineGenerationReport Result, RestContra
     /// <summary>The APIExamples file of the checked files; none when a check failed.</summary>
     public ProposedFile? ExamplesFile() =>
         Result.Export?.Files.FirstOrDefault(file => file.Path.EndsWith(".examples.yaml", StringComparison.Ordinal));
+
+    /// <summary>The APIMetadata file of the checked files, with the dispatchers no file of the API fixes yet; none when there is none, or a check failed (#626).</summary>
+    public ProposedFile? MetadataFile() =>
+        Result.Export?.Files.FirstOrDefault(file => file.Path.EndsWith(".metadata.yaml", StringComparison.Ordinal));
 }

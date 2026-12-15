@@ -1,20 +1,24 @@
 // Bindings of pipeline-dispatchers.feature: the generation of a pipeline (GeneratePipelineExamples) on the Contract Quotes
 // contract, read by the real OpenAPI reader and written by the real APIExamples and APIMetadata writers; the folder of the
-// API is in memory. The CLI integration tests print the report and write the files; MicrocksDispatchersTests calls the mock.
-// Scenario names start with their number (S1_…S8_).
+// API is in memory, but for the merge into the API's APIMetadata file (PlanMetadataMerge, the query the CLI sends after the
+// export with --merge-into), whose folder is a temporary one read by the real adapters. The CLI integration tests print the
+// reports, the one for a machine included, and write the files; MicrocksDispatchersTests calls the mock.
+// Scenario names start with their number (S1_…S13_).
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using Foundry.Application.Design;
+using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ApiExamples;
-using Foundry.Infrastructure.ApiMetadata;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Plugin;
+using Foundry.Infrastructure.Proposals;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
@@ -25,16 +29,19 @@ namespace Foundry.UnitTest.PipelineGeneration;
 [Binding]
 [Scope(Tag = "pipeline-dispatchers")]
 [SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
-public sealed partial class PipelineDispatchersSteps
+public sealed partial class PipelineDispatchersSteps : IDisposable
 {
     private static readonly TeamSpaceId TeamSpace = new("payments-team");
 
     private readonly InMemoryTeamFolder teamFolder = new();
     private readonly InMemoryMetadataFolder metadataFolder = new();
     private readonly List<Technique> techniques = [];
+    private readonly string repository = Directory.CreateTempSubdirectory("foundry-dispatchers-merge-").FullName;
+    private readonly Dictionary<string, string> karimsFiles = [];
 
     private string contract = ContractQuotesContract.Yaml();
     private PipelineExamples? generated;
+    private MetadataMergeViewModel? metadataMerge;
 
     [Given(@"^l'équipe de Karim a la graine (\d+)$")]
     public void TheTeamHasTheSeed(string seed) => teamFolder.Configure(TeamSpace, seed);
@@ -54,16 +61,40 @@ public sealed partial class PipelineDispatchersSteps
     [Given(@"^le fichier « ([^»]+) » du dossier de l'API fixe déjà le dispatcher de « ([^»]+) »$")]
     public void AFileFixesTheDispatcher(string file, string operation) => metadataFolder.Fixes(new OperationKey(operation), file);
 
-    [When("le pipeline de Karim lance la génération")]
-    public async Task KarimsPipelineRunsTheGeneration()
+    // S10_Karim ajoute les dispatchers nouveaux au fichier APIMetadata de l'API sans en changer un caractère
+    [Given(@"^le fichier « ([^»]+) » de Karim fixe à la main le dispatcher de (.+)$")]
+    public void KarimsFileFixesTheDispatchersOf(string path, string operations)
     {
-        var reads = new ExampleGenerationReads(
-            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), new OpenApiContractReader(),
-            new YamlApiExamplesWriter(), new SeededDrawSource(), AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
-        generated = await new GeneratePipelineExamplesUseCase(reads, new YamlApiMetadataWriter(), metadataFolder)
-            .GenerateAsync(
-                new GenerateExamplesQuery("proposal-dispatchers", TeamSpace, new ContractDocument("contract-quotes.yaml", contract), techniques),
-                TestContext.Current.CancellationToken);
+        var text = "# Dispatchers set by Karim: keep them.\napiVersion: mocks.microcks.io/v1alpha1\nkind: APIMetadata\nmetadata:\n  name: Contract Quotes\n  version: \"1.0\"\noperations:\n"
+            + string.Concat(Named(operations).Select(operation => $"  {operation}:\n    dispatcher: URI_PARTS # by hand\n    dispatcherRules: id\n"));
+        var file = InRepository(path);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, text);
+        karimsFiles[path] = text;
+    }
+
+    // S11_Le fichier APIMetadata absent de l'API de Karim est créé à côté de son fichier d'exemples
+    [Given(@"^le dossier « ([^»]+) » de Karim n'a pas encore de fichier APIMetadata$")]
+    public void KarimsFolderHasNoMetadataFile(string folder)
+    {
+        var directory = Directory.CreateDirectory(InRepository(folder)).FullName;
+        Assert.Empty(Directory.GetFiles(directory, "*.metadata.yaml"));
+    }
+
+    [When("le pipeline de Karim lance la génération")]
+    public async Task KarimsPipelineRunsTheGeneration() => generated = await GenerateAsync(metadataFolder);
+
+    [When(@"^le pipeline de Karim lance la génération et la fusionne dans « ([^»]+) »$")]
+    public async Task KarimsPipelineMergesTheGenerationInto(string examples)
+    {
+        var folder = Path.GetDirectoryName(InRepository(examples))!;
+        generated = await GenerateAsync(DesignModule.ApiMetadataFolderOf(folder));
+        if (MetadataFile() is { } proposal)
+        {
+            var into = InRepository(examples.Replace(".examples.yaml", ".metadata.yaml", StringComparison.Ordinal));
+            metadataMerge = await new PlanMetadataMergeUseCase(ProposalModule.ApiExamplesFolder(), ProposalModule.ApiMetadataText())
+                .HandleAsync(new PlanMetadataMergeQuery(new ProposedFile(proposal.Path, proposal.Content), into), TestContext.Current.CancellationToken);
+        }
     }
 
     // S1_Karim obtient le fichier APIMetadata du contrat à côté de ses exemples
@@ -153,8 +184,80 @@ public sealed partial class PipelineDispatchersSteps
     public void TheReportNamesTheFixedDispatcher(string operation, string file)
     {
         Assert.NotNull(generated);
-        Assert.Equal([new FixedDispatcherViewModel(operation, file)], generated.Dispatchers.Fixed);
+        Assert.Contains(new FixedDispatcherViewModel(operation, file), generated.Dispatchers.Fixed);
+        Assert.DoesNotContain(generated.Dispatchers.Written, written => written.Operation == operation);
     }
+
+    // S9_Le rapport pour la machine de Karim donne par opération la règle déduite et les réponses non générées, à relire
+    [Then(@"^le rapport pour la machine donne pour « ([^»]+) » le dispatcher « ([^»]+) » déduit, à relire, de règle :$")]
+    public void TheMachineReportGivesTheDeducedDispatcher(string operation, string dispatcher, string rule)
+    {
+        Assert.NotNull(generated);
+        var written = generated.Dispatchers.For(operation).Written;
+        Assert.NotNull(written);
+        Assert.Equal(dispatcher, written.Dispatcher);
+        Assert.Equal(rule.Split('\n').Select(line => line.TrimEnd('\r')), written.Rule);
+    }
+
+    [Then(@"^le rapport pour la machine donne pour « ([^»]+) » la réponse (\d{3}) non générée, inatteignable dans un mock : (\w+), déduit, à relire$")]
+    public void TheMachineReportGivesTheErrorNotGenerated(string operation, string status, string reason)
+    {
+        Assert.NotNull(generated);
+        Assert.Equal([new NotGeneratedErrorViewModel(operation, status, reason)], generated.Dispatchers.For(operation).NotGenerated);
+    }
+
+    [Then(@"^seuls les dispatchers de (.+) sont ajoutés à « ([^»]+) »$")]
+    public void OnlyTheseDispatchersAreAdded(string operations, string path)
+    {
+        var held = OperationsOf(karimsFiles[path]);
+        Assert.Equal(Named(operations), OperationsOf(Merged()).Except(held));
+    }
+
+    [Then("le fichier APIMetadata fusionné garde au caractère près celui de Karim, commentaire compris")]
+    public void TheMergedFileKeepsKarims() => Assert.StartsWith(Assert.Single(karimsFiles.Values), Merged(), StringComparison.Ordinal);
+
+    [Then(@"^le fichier « ([^»]+) » est créé avec les dispatchers de (.+)$")]
+    public void TheFileIsCreatedWith(string path, string operations)
+    {
+        Assert.False(File.Exists(InRepository(path)));
+        Assert.Equal(Named(operations), OperationsOf(Merged()));
+        Assert.Equal(MetadataFile()?.Content, Merged());
+    }
+
+    // S13_Rien de nouveau pour Karim, le fichier APIMetadata n'est pas réécrit
+    [Then(@"^la fusion n'a aucun dispatcher nouveau à écrire dans « ([^»]+) »$")]
+    public void TheMergeHasNoNewDispatcher(string path)
+    {
+        Assert.Null(metadataMerge?.Merged);
+        Assert.Equal(karimsFiles[path], File.ReadAllText(InRepository(path)));
+    }
+
+    public void Dispose() => Directory.Delete(repository, recursive: true);
+
+    private async Task<PipelineExamples> GenerateAsync(IApiMetadataFolderGateway folder)
+    {
+        var reads = new ExampleGenerationReads(
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), new OpenApiContractReader(),
+            new YamlApiExamplesWriter(), new SeededDrawSource(), AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
+        return await new GeneratePipelineExamplesUseCase(reads, DesignModule.ApiMetadataWriter(), folder)
+            .GenerateAsync(
+                new GenerateExamplesQuery("proposal-dispatchers", TeamSpace, new ContractDocument("contract-quotes.yaml", contract), techniques),
+                TestContext.Current.CancellationToken);
+    }
+
+    private string InRepository(string path) => Path.Combine(repository, path);
+
+    private string Merged()
+    {
+        Assert.NotNull(metadataMerge);
+        Assert.NotNull(metadataMerge.Merged);
+        return metadataMerge.Merged;
+    }
+
+    private static List<string> Named(string operations) => [.. Quoted().Matches(operations).Select(match => match.Groups[1].Value)];
+
+    private static List<string> OperationsOf(string text) =>
+        [.. ((YamlMappingNode)Root(text).Children[new YamlScalarNode("operations")]).Children.Keys.Select(key => ((YamlScalarNode)key).Value!)];
 
     private WrittenDispatcherViewModel Written(string operation)
     {

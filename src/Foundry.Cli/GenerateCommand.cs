@@ -49,23 +49,32 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
         }
         var document = await ContractSources.Of(scan.Value(model.Contract)!, workingDirectory, () => new RetrieveImportedContractUseCase(connection.Contracts())).ReadAsync(cancellation);
 
-        var pipeline = new GenerationPipeline(folder, reviewPage, Path.GetDirectoryName(mergeInto) ?? Path.Combine(OutputDirectory(), ExamplesFileName.Folder));
+        var apiFolder = Path.GetDirectoryName(mergeInto) ?? Path.Combine(OutputDirectory(), ExamplesFileName.Folder);
+        var pipeline = new GenerationPipeline(folder, reviewPage, apiFolder);
         var run = await pipeline.RunAsync(document, techniques, cancellation);
         var report = new PipelineReport(Messages, output, errors);
         report.Print(run.Result);
         var merge = run.ExamplesFile() is { } examples && (mergeInto ?? reportJson) is not null
             ? await pipeline.PlanMergeAsync(run, examples, mergeInto, cancellation)
             : null;
-        var (exitCode, written) = Deliver(run, report, format, mergeInto, merge);
+        var metadata = format == OutputFormat.Files && run.MetadataFile() is { } proposed
+            ? await MetadataDelivery.PlanAsync(pipeline, proposed, Path.Combine(apiFolder, MetadataDelivery.Name(mergeInto, proposed)), cancellation)
+            : null;
+        var (exitCode, written) = Deliver(run, report, format, mergeInto, merge, metadata);
         if (reportJson is not null)
         {
-            DeliveryFiles.Save(reportJson, JsonReport.Text(JsonReport.Of(run, FoundryBuild.Of(environment.Version, techniques), mergeInto, written, merge)));
+            DeliveryFiles.Save(reportJson, JsonReport.Text(JsonReport.Of(run, FoundryBuild.Of(environment.Version, techniques), new MergeTargets(mergeInto, mergeInto is null ? null : metadata?.Into), written, merge)));
         }
         return exitCode;
     }
 
-    /// <summary>Writes what the run delivers: the checked files, or the new examples merged into the API's examples file.</summary>
-    private (int ExitCode, IReadOnlyList<string> Written) Deliver(GenerationRun run, PipelineReport report, OutputFormat format, string? mergeInto, ExamplesMergeViewModel? merge)
+    /// <summary>
+    /// Writes what the run delivers: the checked files, the APIMetadata file merged into the API's own; or, with
+    /// <c>--merge-into</c>, the new examples and the new dispatchers merged into the API's files, nothing of them overwritten,
+    /// and <see cref="ExitCode.NothingNew"/> when neither file gets anything new.
+    /// </summary>
+    private (int ExitCode, IReadOnlyList<string> Written) Deliver(
+        GenerationRun run, PipelineReport report, OutputFormat format, string? mergeInto, ExamplesMergeViewModel? merge, MetadataDelivery? metadata)
     {
         if (run.Result.Export is not { } export)
         {
@@ -73,12 +82,12 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
         }
         if (mergeInto is null)
         {
-            var files = new DeliveryFiles(OutputDirectory()).Write(format, export);
+            var files = new DeliveryFiles(OutputDirectory()).Write(format, metadata?.Merged(export) ?? export);
             return (report.Written(files), files);
         }
-        return merge?.Merged is { } merged
-            ? (report.Written([DeliveryFiles.Save(mergeInto, merged)]), [mergeInto])
-            : (report.NothingNew(mergeInto), []);
+        IReadOnlyList<(string File, string? Text)> targets = [(mergeInto, merge?.Merged), .. metadata is null ? [] : new[] { (metadata.Into, metadata.Merge.Merged) }];
+        var written = targets.Where(target => target.Text is not null).Select(target => DeliveryFiles.Save(target.File, target.Text!)).ToList();
+        return (report.Merged(written, [.. targets.Where(target => target.Text is null).Select(target => target.File)]), written);
     }
 
     private string OutputDirectory() => Path.GetFullPath(scan.Value(model.OutputDirectory) ?? ".", workingDirectory);

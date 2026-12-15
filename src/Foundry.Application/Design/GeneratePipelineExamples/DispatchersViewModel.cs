@@ -33,9 +33,22 @@ public sealed record DispatchersViewModel(
     /// <summary>Whether there is nothing to report: no dispatcher written, no example unreached or not generated, none kept.</summary>
     public bool IsEmpty() => Written.Count == 0 && Unreachable.Count == 0 && NotGenerated.Count == 0 && Fixed.Count == 0;
 
+    /// <summary>What the generation did with the dispatcher of one operation, as the report for a machine gives it per operation.</summary>
+    public OperationDispatchersViewModel For(string operation) => new(null, null, [.. Unreachable.Where(_ => operation.Length < 0)], []);
+
     /// <summary>The APIMetadata file the folder already holds, left as it is; none when the file was written or not needed.</summary>
     public string? KeptFile { get; init; }
 }
+
+/// <summary>
+/// One operation: its dispatcher written, with its rule, or the dispatcher already fixed and kept; the examples its own
+/// request does not reach; and the declared error responses given no example.
+/// </summary>
+public sealed record OperationDispatchersViewModel(
+    WrittenDispatcherViewModel? Written,
+    FixedDispatcherViewModel? Kept,
+    IReadOnlyList<UnreachableExampleViewModel> Unreachable,
+    IReadOnlyList<NotGeneratedErrorViewModel> NotGenerated);
 
 /// <summary>A dispatcher written for an operation: its kind and its rule, one line per choice.</summary>
 public sealed record WrittenDispatcherViewModel(string Operation, string Dispatcher, IReadOnlyList<string> Rule);

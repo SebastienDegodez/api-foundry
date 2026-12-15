@@ -35,11 +35,14 @@ internal sealed class PipelineReport(MessageBundle messages, TextWriter output, 
         return ExitCode.Valid;
     }
 
-    /// <summary>No example is new for the API's examples file, which is left as it is: exit code 3 (#624).</summary>
-    public int NothingNew(string file)
+    /// <summary>
+    /// What merging into the API's files wrote, and each file left as it is because nothing was new for it (#624, #626):
+    /// exit code 0 when a file was written, 3 when none was.
+    /// </summary>
+    public int Merged(IReadOnlyList<string> written, IReadOnlyList<string> untouched)
     {
-        Out(messages.Text("report.nothing-new", file));
-        return ExitCode.NothingNew;
+        untouched.ToList().ForEach(file => Out(messages.Text("report.nothing-new", file)));
+        return written.Count > 0 ? Written(written) : ExitCode.NothingNew;
     }
 
     /// <summary>The failed checks, named, and nothing written: exit code 2.</summary>

@@ -1,13 +1,26 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Json.Schema;
+
 namespace Foundry.IntegrationTest.Cli;
 
 /// <summary>
 /// <c>foundry generate</c> writes the APIMetadata file of the contract beside its examples, with the dispatchers it deduced
-/// (#626), on the reference Contract Quotes 1.0 and the real adapters. The scenarios are those of
-/// pipeline-dispatchers.feature (Foundry.UnitTest/PipelineGeneration), run here through the entry point.
+/// (#626), on the reference Contract Quotes 1.0 and the real adapters; with <c>--merge-into</c>, it adds the new
+/// dispatchers to the APIMetadata file beside the API's examples file, nothing of it overwritten, and the report for a
+/// machine gives each rule deduced, to review. The scenarios are those of pipeline-dispatchers.feature
+/// (Foundry.UnitTest/PipelineGeneration), run here through the entry point.
 /// </summary>
 public sealed class GenerateDispatchersTests : IDisposable
 {
+    private const string Karims = "# Dispatchers set by Karim: keep them.\napiVersion: mocks.microcks.io/v1alpha1\nkind: APIMetadata\n"
+        + "metadata:\n  name: Contract Quotes\n  version: \"1.0\"\noperations:\n  GET /contracts/{contractId}:\n    dispatcher: URI_PARTS # by hand\n    dispatcherRules: contractId\n";
+
     private readonly string workspace = Directory.CreateTempSubdirectory("foundry-dispatchers-").FullName;
+
+    private readonly Lazy<string> teamSpace;
+
+    public GenerateDispatchersTests() => teamSpace = new Lazy<string>(() => TeamSpaces.Karim(workspace));
 
     private string Output => Path.Combine(workspace, "build");
 
@@ -73,21 +86,131 @@ public sealed class GenerateDispatchersTests : IDisposable
         Assert.Equal(Fixed, File.ReadAllText(overrides));
     }
 
-    // AC-07: the APIMetadata file of the API, already in its folder, is never rewritten (the merge comes with --merge-into, #624)
+    // AC-07: the APIMetadata file of the API, already in its folder, gets the new dispatchers, none of its characters changed
     [Fact]
-    public async Task The_metadata_file_already_in_the_folder_is_not_rewritten()
+    public async Task The_metadata_file_already_in_the_folder_gets_only_the_new_dispatchers()
     {
         var folder = Directory.CreateDirectory(Path.Combine(Output, "examples")).FullName;
         var existing = Path.Combine(folder, "contract-quotes-1.0.metadata.yaml");
-        const string Hand = "# written by hand\napiVersion: mocks.microcks.io/v1alpha1\nkind: APIMetadata\n";
-        File.WriteAllText(existing, Hand);
+        File.WriteAllText(existing, Karims);
 
         var run = await GenerateAsync("--language", "en");
 
         Assert.True(run.ExitCode == 0, run.Described);
-        Assert.Equal(Hand, File.ReadAllText(existing));
-        Assert.Contains("  examples/contract-quotes-1.0.metadata.yaml exists: not rewritten", run.Output.Split('\n'));
+        var merged = File.ReadAllText(existing);
+        Assert.StartsWith(Karims, merged, StringComparison.Ordinal);
+        Assert.Contains("GET /holders/{holderId}", merged[Karims.Length..], StringComparison.Ordinal);
+        Assert.DoesNotContain("GET /contracts/{contractId}", merged[Karims.Length..], StringComparison.Ordinal);
+        Assert.Contains("  GET /contracts/{contractId} : dispatcher already set in contract-quotes-1.0.metadata.yaml, kept", run.Output.Split('\n'));
+        Assert.Contains("Written: " + existing, run.Output.Split('\n'));
     }
+
+    // Walking skeleton of S10_Karim ajoute les dispatchers nouveaux au fichier APIMetadata de l'API sans en changer un caractère
+    [Fact]
+    public async Task Karims_pipeline_adds_the_new_dispatchers_to_the_apis_metadata_file_without_changing_his()
+    {
+        var (examples, metadata) = Api();
+        File.WriteAllText(metadata, Karims);
+
+        var run = await MergeAsync(examples);
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var merged = File.ReadAllText(metadata);
+        Assert.StartsWith(Karims, merged, StringComparison.Ordinal);
+        Assert.Contains("GET /holders/{holderId}", merged[Karims.Length..], StringComparison.Ordinal);
+        Assert.DoesNotContain("GET /contracts/{contractId}", merged[Karims.Length..], StringComparison.Ordinal);
+        Assert.Contains("Written: " + metadata, run.Output.Split('\n'));
+        Assert.Contains("Written: " + examples, run.Output.Split('\n'));
+    }
+
+    // S11 and S13 through the entry point: the APIMetadata file is created beside the examples file, then nothing is new
+    // for either file, both left as they are, and exit code 3 says so
+    [Fact]
+    public async Task Nothing_new_for_either_file_leaves_both_as_they_are_with_exit_code_3()
+    {
+        var (examples, metadata) = Api();
+        var first = await MergeAsync(examples);
+        Assert.True(first.ExitCode == 0, first.Described);
+        Assert.StartsWith("apiVersion: mocks.microcks.io/v1alpha1\nkind: APIMetadata\n", File.ReadAllText(metadata), StringComparison.Ordinal);
+        var before = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(examples, before);
+        File.SetLastWriteTimeUtc(metadata, before);
+
+        var run = await MergeAsync(examples);
+
+        Assert.True(run.ExitCode == 3, run.Described);
+        Assert.Equal(before, File.GetLastWriteTimeUtc(examples));
+        Assert.Equal(before, File.GetLastWriteTimeUtc(metadata));
+        Assert.Contains("Nothing new: " + examples + " is left as it is.", run.Output.Split('\n'));
+        Assert.Contains("Nothing new: " + metadata + " is left as it is.", run.Output.Split('\n'));
+    }
+
+    // AC-07: nothing new for the examples but new dispatchers is not exit code 3, and each line names its file
+    [Fact]
+    public async Task New_dispatchers_alone_are_written_with_exit_code_0()
+    {
+        var (examples, metadata) = Api();
+        Assert.True((await MergeAsync(examples)).ExitCode == 0);
+        File.WriteAllText(metadata, Karims);
+
+        var run = await MergeAsync(examples);
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Contains("Nothing new: " + examples + " is left as it is.", run.Output.Split('\n'));
+        Assert.Contains("Written: " + metadata, run.Output.Split('\n'));
+        Assert.StartsWith(Karims, File.ReadAllText(metadata), StringComparison.Ordinal);
+    }
+
+    // S9 and S12 through the entry point: the report for a machine gives per operation the dispatcher deduced, to review, the
+    // dispatcher kept, the responses not generated with their reason, and the APIMetadata file merged into; valid against its schema
+    [Fact]
+    public async Task The_json_report_gives_each_dispatcher_deduced_to_review_and_each_response_not_generated()
+    {
+        var (examples, metadata) = Api();
+        File.WriteAllText(metadata, Karims);
+        var report = Path.Combine(workspace, "report.json");
+
+        var run = await MergeAsync(examples, "--report-json", report);
+        var schema = await CliRun.Of("generate", "--report-schema");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var json = JsonNode.Parse(File.ReadAllText(report))!;
+        var verdict = JsonSchema.FromText(schema.Output).Evaluate(JsonDocument.Parse(json.ToJsonString()).RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
+        Assert.True(verdict.IsValid, json.ToJsonString());
+        Assert.Equal(metadata, (string)json["metadataInto"]!);
+        Assert.Equal([examples, metadata], json["written"]!.AsArray().Select(file => (string)file!));
+        var holders = Operation(json, "GET /holders/{holderId}");
+        Assert.Equal("JS", (string)holders["dispatcher"]!["kind"]!);
+        Assert.Equal("deduced-to-review", (string)holders["dispatcher"]!["review"]!);
+        Assert.Equal(
+            ["when header Authorization is missing → \"declared-error-401\"", "when path holderId is one of \"holderId-1\" → \"nominal\"", "otherwise → \"declared-error-404\""],
+            holders["dispatcher"]!["rule"]!.AsArray().Select(line => (string)line!));
+        Assert.Contains(holders["notGenerated"]!.AsArray(), error => (string)error!["status"]! == "403" && (string)error["reason"]! == "CredentialValueUndefined");
+        var contracts = Operation(json, "GET /contracts/{contractId}");
+        Assert.Null(contracts["dispatcher"]);
+        Assert.Equal("contract-quotes.metadata.yaml", (string)contracts["keptDispatcher"]!["file"]!);
+        var renewals = Assert.Single(Operation(json, "POST /contracts/renewals")["notGenerated"]!.AsArray())!;
+        Assert.Equal(("404", "NoPathParameter", "deduced-to-review"), ((string)renewals["status"]!, (string)renewals["reason"]!, (string)renewals["review"]!));
+        Assert.Empty(Operation(json, "POST /contracts/renewals")["unreachableExamples"]!.AsArray());
+    }
+
+    private static JsonNode Operation(JsonNode report, string key) =>
+        report["operations"]!.AsArray().Single(operation => (string)operation!["key"]! == key)!;
+
+    /// <summary>The examples file and the APIMetadata file of the API's folder of a contracts repository, the folder created.</summary>
+    private (string Examples, string Metadata) Api()
+    {
+        var api = Directory.CreateDirectory(Path.Combine(workspace, "apis", "contract-quotes")).FullName;
+        return (Path.Combine(api, "contract-quotes.examples.yaml"), Path.Combine(api, "contract-quotes.metadata.yaml"));
+    }
+
+    private Task<CliRun> MergeAsync(string examples, params string[] more) =>
+        CliRun.Of(
+            [
+                "generate", "--contract", TeamSpaces.Contract("contract-quotes-1.0"), "--team-space", teamSpace.Value,
+                "--merge-into", examples, "--technique", "nominal", "--technique", "declared-error", "--technique", "boundary-values",
+                "--language", "en", .. more,
+            ]);
 
     private Task<CliRun> GenerateAsync(params string[] language) =>
         CliRun.Of(
