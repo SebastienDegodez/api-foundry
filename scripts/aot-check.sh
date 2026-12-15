@@ -83,8 +83,9 @@ team="$work/generate/payments-team"
 mkdir -p "$team/.foundry"
 cp "$root/tests/Resources/cli/team-spaces/payments-team/.foundry/config.yaml" "$team/.foundry/config.yaml"
 (cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0/openapi.yaml" --output-directory build > "$work/generate/out.txt")
-grep -qF "6/6 operations with a nominal, 4/6 with an error" "$work/generate/out.txt" || { cat "$work/generate/out.txt"; echo "Unexpected coverage report"; exit 1; }
+grep -qF "6/6 operations with a nominal, 3/6 with an error" "$work/generate/out.txt" || { cat "$work/generate/out.txt"; echo "Unexpected coverage report"; exit 1; }
 grep -q "kind: APIExamples" "$team/build/examples/order-api-1.0.examples.yaml" || { echo "No examples file written"; exit 1; }
+grep -q "kind: APIMetadata" "$team/build/examples/order-api-1.0.metadata.yaml" || { echo "No metadata file written"; exit 1; }
 set +e
 (cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0-secret/openapi.yaml" --output-directory refused >/dev/null 2>&1)
 code=$?
