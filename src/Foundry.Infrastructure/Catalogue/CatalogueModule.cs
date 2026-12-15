@@ -11,6 +11,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Messages;
+using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
 using Microsoft.Extensions.Configuration;
@@ -94,6 +95,8 @@ public static class CatalogueModule
         services.TryAddSingleton<IMergedExamples, MergedExampleList>();
         services.TryAddSingleton<IMergedExamplesGateway, ProposalMergedExamples>();
         services.TryAddSingleton<ProjectApiExamplesUseCase>();
+        // EP-001-S12: the examples of every team space read in Microcks, which the pass of the projection runs (TryAdd: the proposals compose it too).
+        ProposalModule.AddMicrocksReading(services, configuration);
         // EP-001-S05: the search of the catalogue, on the index of the internal view kept in memory.
         services.TryAddSingleton<SearchCatalogueUseCase>();
         return services;

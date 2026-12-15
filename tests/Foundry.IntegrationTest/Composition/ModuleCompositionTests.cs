@@ -1,9 +1,11 @@
+using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Ai;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.DomainEvents;
@@ -135,6 +137,34 @@ public sealed class ModuleCompositionTests : IDisposable
         var refused = Assert.Throws<ContractNotReadableException>(() => provider.GetRequiredService<IContractShapes>().Shape(OneOperation));
 
         Assert.Equal(ContractNotReadableReason.TooLarge, refused.Reason);
+    }
+
+    [Fact]
+    public void The_catalogue_module_brings_the_reading_of_microcks_its_pass_runs()
+    {
+        var configuration = Settings();
+        var services = Services(configuration);
+        Cluster(services, configuration);
+        services.RemoveAll<IMicrocksExamplesGateway>();
+        services.RemoveAll<ReadMicrocksExamplesUseCase>();
+        services.AddCatalogueModule(configuration);
+
+        using var provider = services.BuildServiceProvider(Validated);
+
+        Assert.NotNull(provider.GetRequiredService<ReadMicrocksExamplesUseCase>());
+    }
+
+    [Fact]
+    public void The_catalogue_module_builds_validated_with_the_cluster_of_the_host()
+    {
+        var configuration = Settings();
+        var services = Services(configuration);
+        Cluster(services, configuration);
+        services.AddCatalogueModule(configuration);
+
+        using var provider = services.BuildServiceProvider(Validated);
+
+        Assert.NotNull(provider.GetRequiredService<ICatalogueProjectionLockGateway>());
     }
 
     [Fact]

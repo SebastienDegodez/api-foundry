@@ -294,7 +294,7 @@ public static class ProposalModule
     /// <c>foundry.microcks.client-secret-path</c>) within <c>foundry.microcks.timeout</c>, none without an address; the store of the
     /// last reading of each team space; and the use case the projection runs.
     /// </summary>
-    private static void AddMicrocksReading(IServiceCollection services, IConfiguration configuration)
+    internal static void AddMicrocksReading(IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton<IMicrocksExamplesGateway>(_ => MicrocksExamplesOf(configuration));
         services.TryAddSingleton<ReadMicrocksExamplesUseCase>();
