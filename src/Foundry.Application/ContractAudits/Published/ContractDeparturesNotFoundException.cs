@@ -1,5 +1,3 @@
-using Foundry.Application.Design.Published;
-
 namespace Foundry.Application.ContractAudits.Published;
 
 /// <summary>
