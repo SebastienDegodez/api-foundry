@@ -81,3 +81,17 @@ Feature: Scénarios Gherkin reliés aux exemples qu'ils produisent
     And .foundry/mappings.yaml relie la référence « features/order.feature#retirer-un-millefeuille » à « retirer une pâtisserie »
     When Claire génère depuis le Gherkin
     Then la proposition signale le scénario non couvert « features/order.feature#suivre-une-livraison » puis le scénario sans exemple « features/order.feature#retirer-un-millefeuille »
+
+  @error-path
+  Scenario: S9_Claire ne génère pas depuis plus de 20 fichiers .feature
+    Given 21 fichiers .feature d'un scénario chacun
+    When Claire tente de générer depuis le Gherkin
+    Then la génération est refusée : au plus 20 fichiers .feature
+    And aucune proposition n'est faite pour Claire
+
+  @error-path
+  Scenario: S10_Claire ne génère pas depuis un fichier .feature de plus de 262144 caractères
+    Given le fichier « features/long.feature » avec le scénario « Commander un millefeuille », long de 262145 caractères
+    When Claire tente de générer depuis le Gherkin
+    Then la génération est refusée : « features/long.feature » dépasse 262144 caractères
+    And aucune proposition n'est faite pour Claire
