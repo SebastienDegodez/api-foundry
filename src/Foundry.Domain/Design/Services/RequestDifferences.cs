@@ -6,15 +6,20 @@ namespace Foundry.Domain.Design;
 /// What an example's request changes from a reference request, as conditions a dispatch rule can test (#626): each
 /// parameter, header and scalar of the body it sends with another value (<see cref="OneOfCondition"/>), each one it no
 /// longer sends (<see cref="MissingCondition"/>), the members of an object body walked one by one. None when it changes
-/// a value no condition tests (an array), so that its example is left unrouted.
+/// a value no condition tests (an array), so that its example is left unrouted. <c>Accept</c>, in any case, is never a
+/// difference (#625): it negotiates the media type the example answers in, it never picks which example answers, so an
+/// error example asking for <c>application/problem+json</c> is reached by its request whatever it accepts.
 /// </summary>
 internal static class RequestDifferences
 {
+    private const string Accept = "Accept";
+
     internal static ValueList<IDispatchCondition>? Between(ExampleRequest reference, ExampleRequest example, IReadOnlySet<string> pathParameters)
     {
         var parameters = reference.Parameters.Names().Union(example.Parameters.Names())
             .SelectMany(name => Difference(Place(name, pathParameters), ReplayedRequest.Text(reference.Parameters.Value(name)), ReplayedRequest.Text(example.Parameters.Value(name))));
         var headers = reference.Parameters.HeaderNames().Union(example.Parameters.HeaderNames(), StringComparer.OrdinalIgnoreCase)
+            .Where(name => !string.Equals(name, Accept, StringComparison.OrdinalIgnoreCase))
             .SelectMany(name => Difference(new HeaderValue(name), reference.Parameters.Header(name), example.Parameters.Header(name)));
         var differences = parameters.Concat(headers).Concat(Body(string.Empty, reference.Body, example.Body)).ToList();
         return differences.Contains(null) ? null : [.. differences.OfType<IDispatchCondition>()];

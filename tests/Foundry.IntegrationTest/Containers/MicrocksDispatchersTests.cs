@@ -116,7 +116,7 @@ public sealed class MicrocksDispatchersTests(SharedInfrastructure infrastructure
     {
         // #625 with #626: the errors without schema of their own get a Problem Details body, in application/problem+json
         // when the response declares several media types (the request then asks for it by Accept), and the dispatcher
-        // deduced from the requests still reaches each of them.
+        // deduced from the requests still reaches each of them, whatever Accept the request sends.
         var token = TestContext.Current.CancellationToken;
         var contract = Path.Combine(directory, "customer-errors-1.0.yaml");
         File.Copy(TeamSpaces.Contract("customer-errors-1.0"), contract);
@@ -137,6 +137,8 @@ public sealed class MicrocksDispatchersTests(SharedInfrastructure infrastructure
         // example declares (as for Contract Quotes above): only its status is checked.
         Assert.Equal(HttpStatusCode.BadRequest, await StatusAsync(Authorized(Get($"{mock}/customers/CUST-1001-2")), token));
         Assert.Equal((HttpStatusCode.NotFound, ProblemJson), await AnswerAsync(Accepting(Authorized(Get($"{mock}/customers/unknown-customerId-404?view=summary"))), token));
+        // Accept negotiates the media type, it never picks the example: any unknown identifier gets the 404 without it too.
+        Assert.Equal((HttpStatusCode.NotFound, ProblemJson), await AnswerAsync(Authorized(Get($"{mock}/customers/CUST-9999?view=summary")), token));
         Assert.Equal(HttpStatusCode.OK, (await AnswerAsync(Authorized(Get($"{mock}/customers/CUST-1001?view=summary")), token)).Status);
 
         Assert.Equal((HttpStatusCode.NotFound, "application/json"), await AnswerAsync(new HttpRequestMessage(HttpMethod.Post, $"{mock}/customers/unknown-customerId-404/contracts"), token));

@@ -8,7 +8,8 @@ Feature: Un corps Problem Details pour les erreurs dont le contrat n'impose pas 
   valeurs de generators.required, pour que le niveau 2 l'améliore. Seules les erreurs qu'une requête du contrat atteint
   reçoivent un exemple (#626) : un 401 ou un 403 sans le jeton, un 404 pour un identifiant inconnu, un 400 sans un paramètre
   requis ; « instance » est le chemin de cette requête. Le corps est en application/problem+json, sauf quand la
-  réponse déclare un seul type de média, qu'il garde. Le contrat est Customer Errors 1.0.
+  réponse déclare un seul type de média, qu'il garde. L'en-tête Accept qu'un exemple demande négocie son type de
+  média, il ne choisit jamais l'exemple qui répond. Le contrat est Customer Errors 1.0.
 
   Background:
     Given le contrat « customer-errors-1.0 » et un espace d'équipe sans dictionnaire ni règles d'audit
@@ -61,6 +62,12 @@ Feature: Un corps Problem Details pour les erreurs dont le contrat n'impose pas 
       | GET /customers/{customerId}     | negative-required-view |
       | GET /customers/{customerId}     | declared-error-403     |
       | GET /customers/{customerId}     | declared-error-404     |
+
+  @AC-01 @AC-02 @edge-case
+  Scenario: S7_Karim obtient la 404 pour tout identifiant inconnu, que sa requête demande ou non application/problem+json
+    When Karim génère la proposition du contrat
+    Then la règle déduite pour « GET /customers/{customerId} » se replie sur « declared-error-404 »
+    And le mock déduit sert « declared-error-404 » de « GET /customers/{customerId} » à l'identifiant inconnu « CUST-9999 » demandé sans en-tête Accept
 
   @AC-05 @happy-path
   Scenario: S5_Karim audite le contrat avec le jeu de règles inchangé
