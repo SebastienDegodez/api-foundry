@@ -45,7 +45,7 @@ internal static class HttpApi
         services.AddContractAuditsModule(configuration);
         // EP-014-S03: the AI engines (a setting that cannot be used stops the start) and their use cases.
         services.AddAiModule(configuration);
-        services.AddHostedService<AiStartCheckService>();
+        services.AddHostedService(provider => new AiStartCheckService(AiModule.StartCheckOf(provider)));
         services.AddAiUseCases();
         services.AddSingleton<HarImports>();
         // EP-014-S02: after the other compositions, so an adapter they register first wins (TryAdd).

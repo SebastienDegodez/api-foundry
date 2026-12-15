@@ -15,7 +15,7 @@ namespace Foundry.Infrastructure.Stores;
 /// turns on write-ahead logging, so that a reading never waits for a writing. Each operation opens its own connection
 /// (pooled) and waits up to 30 seconds for another writer.
 /// </summary>
-public sealed class SqliteStateDatabase
+internal sealed class SqliteStateDatabase
 {
     /// <summary>The version of the schema this Foundry reads and writes: the default of <c>foundry_schema.version</c>.</summary>
     public const int SchemaVersion = 4;

@@ -51,6 +51,9 @@ public static class AiModule
         return services;
     }
 
+    /// <summary>The start check of the AI settings, to await before the host serves: a setting that cannot be used throws, naming it.</summary>
+    public static Func<CancellationToken, Task> StartCheckOf(IServiceProvider services) => services.GetRequiredService<AiStartCheck>().RunAsync;
+
     /// <summary>
     /// The use cases of the AI engines (E4.5, §11 Audit): those a team space reads with the provider it chose, and the
     /// providers and usage the administrator reads. The adapters come from <see cref="AddAiModule"/>.

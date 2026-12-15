@@ -9,7 +9,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// token endpoint, Foundry reads a Microcks without Keycloak anonymously. A secret only travels over HTTPS; plain HTTP is
 /// accepted on the loopback interface only (a Keycloak in a test container).
 /// </summary>
-public sealed record MicrocksServiceAccount
+internal sealed record MicrocksServiceAccount
 {
     private static readonly string[] Loopback = ["localhost", "127.0.0.1", "[::1]", "::1"];
 

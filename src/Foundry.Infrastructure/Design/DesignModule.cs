@@ -85,6 +85,24 @@ public static class DesignModule
     public static TimeSpan MicrocksTimeoutOf(IConfiguration configuration) =>
         FoundrySettings.Duration(configuration, "foundry.microcks.timeout", StandardMicrocksTimeout);
 
+    /// <summary>The address as an absolute http or https address with a host, or none (an option the command line checks).</summary>
+    public static Uri? HttpAddressOf(string value) => HttpAddresses.Of(value);
+
+    /// <summary>The scheme and host of an http or https address, or none when it is not one.</summary>
+    public static (string Scheme, string Host)? HttpAddressPartsOf(string value) => HttpAddresses.Parts(value);
+
+    /// <summary>Whether the Microcks at <paramref name="url"/> answers within <paramref name="timeout"/>; none when the address cannot be asked.</summary>
+    public static Func<CancellationToken, Task<bool?>> MicrocksAnswersOf(string url, TimeSpan timeout) => new MicrocksHealth(url, timeout).AnswersAsync;
+
+    /// <summary>
+    /// The reads of Microcks for a host that composes by hand (the command line): none available without an <paramref name="address"/>, else
+    /// the REST reads with the read-only service account (<paramref name="secretFile"/> holds its secret).
+    /// </summary>
+    public static IMicrocksContractsGateway MicrocksContractsOf(Uri? address, TimeSpan timeout, Uri? tokenUrl, string clientId, string? secretFile) =>
+        address is null
+            ? new NoMicrocks()
+            : new MicrocksRestContracts(address, timeout, MicrocksServiceAccount.WithSecretFile(tokenUrl, clientId, secretFile));
+
     /// <summary>
     /// The reads of an example generation over the <paramref name="settings"/> of a team space, for a host that composes by hand
     /// (the command line) and holds no adapter of its own.

@@ -696,6 +696,7 @@ graph TD
   M1 --> M1g
   M1 --> M1h
   M1 --> M1i
+  M1 --> M1j
   M1a["[x] {M1a} AddTrafficModule replaces TrafficObservationServices; the Traffic adapters become internal (worker: haiku). test: harness + Api and Cli tests<br/>discovered: 0eff003b2<br/>error: src/Foundry.Infrastructure/Traffic/TrafficObservationServices.cs: a *Services class, public adapters"]
   M1b["[x] {M1b} AddTeamSpaceModule replaces TeamSpaceServices and TeamFolderServices; the TeamContext adapters become internal (worker: haiku). test: harness + Api and Cli tests<br/>discovered: 0eff003b2<br/>error: src/Foundry.Infrastructure/TeamContext/TeamSpaceServices.cs, TeamFolderServices.cs: two *Services classes"]
   M1c["[x] {M1c} AddContractAuditsModule replaces ContractAuditServices; adapters internal (worker: haiku). test: harness + Api and Cli tests<br/>discovered: 0eff003b2<br/>error: src/Foundry.Infrastructure/ContractAudits/ContractAuditServices.cs: a *Services class"]
@@ -705,6 +706,7 @@ graph TD
   M1g["[x] {M1g} Tests only (worker: haiku): rule Infrastructure_exposes_only_its_modules: no public type in Foundry.Infrastructure but the Add*Module extension classes and the technical modules (Ai, Forges, Microcks, Stores, DomainEvents), with its counter-example; known gaps measured. test: harness<br/>discovered: 0eff003b2<br/>error: no rule makes the adapters internal (158 Infrastructure files declare a public type)"]
   M1h["[x] {M1h} Infrastructure types with no use outside it become internal (worker: sonnet): ContractValueConformance, YamlContractDescriptions, YamlContractShapes, YamlContractEditor, YamlExampleCorrector, YamlGeneratedDocuments, HarRecordings, OpenApiServerHosts, GitHubAccess, GitHubAppKey, GitHubAppPrivateKeyFile, AzureDevOpsAccess, AzureDevOpsToken, FoundryHeaderRefusedException, MessagesContractCorrectionWording, MessagesContractUpdateWording, MessagesOperationContextWording, MessagesTeamFolderWording; each leaves the known gaps. test: harness + Api and Cli tests<br/>discovered: e563c9d90<br/>error: tests/Foundry.IntegrationTest/Architecture/UseCaseKnownGaps.cs: public types no entry point and no public signature uses"]
   M1i["[x] {M1i} The generation pipeline of the Cli gets its adapters from a module (worker: sonnet): DesignModule offers public methods returning existing ports for YamlApiExamplesWriter, ParsedDeliveryChecks, DigestDrawSource, OpenApiContractReader, RegisteredAlgorithmDeclarations, YamlRejectionFilter, MessagesPullRequestWording and ZipArchiveWriter, which become internal. test: harness + Cli tests<br/>discovered: e563c9d90<br/>error: src/Foundry.Cli/GenerationPipeline.cs: builds eight public Infrastructure adapters itself"]
+  M1j["[x] {M1j} The public Infrastructure types of Ai, Forges, Microcks and Stores become internal and the entry points reach Microcks and the AI start check through a module (worker: opus): CopilotCliEngine, CopilotCliEngineOptions, InstanceAiEngines, OpenAiCompatibleEngine, OpenAiEngineOptions, ConsoleForgeLog, ForgeMergeRoutes, ForgeRoutes, IForgeLog, ConsoleImporterLog, IImporterLog, ImporterRepositories, MicrocksConsoleServices, MicrocksRestExamples, SqliteStateDatabase; DesignModule offers HttpAddressOf, HttpAddressPartsOf, MicrocksAnswersOf and MicrocksContractsOf, AiModule offers StartCheckOf, so AiStartCheck, HttpAddresses, MicrocksHealth, MicrocksRestContracts, MicrocksServiceAccount and NoMicrocks become internal. test: harness + Api, Cli and Composition tests, AOT gate<br/>discovered: 56e84922f<br/>error: tests/Foundry.IntegrationTest/Architecture/UseCaseKnownGaps.cs: 31 public types, 21 with no use outside Infrastructure or reachable through a module method"]
   M1a -.requires.-> S
   M1b -.requires.-> S
   M1c -.requires.-> S
@@ -719,7 +721,8 @@ graph TD
   M1g -.requires.-> M1f
   M1h -.requires.-> M1g
   M1i -.requires.-> M1g
-  class A2,P2b,S1a,S1b,S1c,S1d,S1e,S1f,S1g,S1h,S8,S3a,S3b,S3c,S3d,S3e,P1a,P1b,P1c,P1d,P1e,P1f,R8a,R8c,R8d,R8e,K4,K5,K6,K7a,K7b,K7c,K7d,M1a,M1b,M1c,M1d,M1e,M1f,M1g,M1h,M1i observed
+  M1j -.requires.-> M1g
+  class A2,P2b,S1a,S1b,S1c,S1d,S1e,S1f,S1g,S1h,S8,S3a,S3b,S3c,S3d,S3e,P1a,P1b,P1c,P1d,P1e,P1f,R8a,R8c,R8d,R8e,K4,K5,K6,K7a,K7b,K7c,K7d,M1a,M1b,M1c,M1d,M1e,M1f,M1g,M1h,M1i,M1j observed
   %% order 2026-12-14 (one leaf at a time: nearly every leaf edits UseCaseKnownGaps.cs): A2, U8c, F1, S7, S5, D1, S1a, R8a, R8c, R8e, R8d, P1a, P1b, P1d, P1e, P1f, P2, K7a, then S4, S1b and the S, K7 and X1 leaves; blocked on the owner: S6 (Q-S6), S1d (Q-S1d), K4 (Q-K4), K5 (Q-K5), X1 and S3e (Q-X1), K2 and P1c (forge reference)
   %% harness: dotnet build Foundry.slnx -c Release; dotnet test --project tests/Foundry.UnitTest -c Release; dotnet test --project tests/Foundry.IntegrationTest -c Release (Docker); each leaf removes from UseCaseKnownGaps the entries that stop breaking (Known_gaps_all_still_break_their_rule)
   %% no-golden-master: the Gherkin suites, the unit tests and the architecture tests are the harness (all green on main)
