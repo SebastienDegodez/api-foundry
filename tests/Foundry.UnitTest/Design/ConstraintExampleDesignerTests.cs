@@ -57,6 +57,7 @@ public sealed class ConstraintExampleDesignerTests
         foreach (var example in design.Examples.Stream())
         {
             traced[example.Name()] = [.. example.Values().Values
+                .Where(trace => trace.Path.Text.StartsWith("request.", StringComparison.Ordinal))
                 .Select(trace => trace.Path.Text + "=" + trace.Value().Json + " " + trace.Origin().Source)];
         }
 

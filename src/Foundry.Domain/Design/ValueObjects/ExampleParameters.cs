@@ -48,6 +48,14 @@ public sealed class ExampleParameters
         }
     }
 
+    /// <summary>
+    /// The path template with each parameter it names replaced by its value, escaped as a path segment:
+    /// <c>/customers/{siren}</c> is <c>/customers/552100554</c>.
+    /// </summary>
+    internal string Filled(string template) =>
+        parameters.Aggregate(template, (path, parameter) =>
+            path.Replace("{" + parameter.Key + "}", Uri.EscapeDataString(parameter.Value.Text()), StringComparison.Ordinal));
+
     /// <summary>The names of its parameters, in contract order.</summary>
     internal IEnumerable<string> Names() => parameters.Keys;
 

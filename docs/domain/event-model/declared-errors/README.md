@@ -34,14 +34,17 @@ Rules (#626): an error example is designed only when a request the contract defi
 - A 401 gets a `declared-error-401` example when the operation is secured by a credential sent in a header (`Authorization`, the header of an API key); a 403 too when the operation declares no 401. Its request is replayed without the credential.
 - Any other error response gets none. The design reports it as an `UnreachableError` (`Operation`, `Status`, `Reason`): `NoCredentialRequired` (a 401 or a 403 on an operation that requires no credential in a header), `CredentialValueUndefined` (a 403 beside a 401: the contract defines no credential value that would be present but not enough), `NoPathParameter` (a 404 without path parameter), `NoViolatedConstraint` (a validation response no negative tells apart), `NotTiedToRequest` (a conflict, a quota, a failure: the contract ties it to nothing a request carries). The pipeline report prints them, deduced, to review ([Deduce the dispatchers of the mock](../pipeline-generation/README.md#deduce-the-dispatchers-of-the-mock)).
 
+The body of an error example follows the schema its response declares. When the response imposes no body of its own (no content, a content without example nor schema, a schema without property of its own, or `application/problem+json` whose schema accepts it), the body is an RFC 9457 Problem Details: `type` `about:blank`, `title` the reason phrase of the status, `status` the status as a number, `instance` the path of the request, `detail` `<title> : <instance>`. Its media type is the one the response declares when it declares a single one, `application/problem+json` otherwise (none declared, or several, whether `application/problem+json` is among them or not); the request asks for `application/problem+json` by `Accept` when several are declared. Each member is traced to the origin `problem details` and noted `DeducedValueToReview`, never a final value. A status without a reason phrase keeps the declared body.
+
 Observed:
 
 - `ProposalReview.Items` by `ItemName`: `declared-error-404` with `Technique` = `declared-error`; `negative-format-customer.email` and `negative-required-customer.email` with `Technique` = `constraint-negative`;
 - the examples of `ProposalReview.Files`: response status, request values;
 - `ProposalReview.Notices`: `NoDeclaredErrorResponse` for the operation without error response, message « aucune réponse d'erreur déclarée ».
+- the `declared-error-404` of a response without content answers `{"type": "about:blank", "title": "Not Found", "status": 404, "detail": "Not Found : /customers/by-siren/unknown-siren-404", "instance": "/customers/by-siren/unknown-siren-404"}` in `application/problem+json`, its five members noted `DeducedValueToReview`.
 
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
-| Generate declared errors and constraint negatives | #10 AC-01, AC-02, AC-03; #626 (no example no request reaches) |
+| Generate declared errors and constraint negatives | #10 AC-01, AC-02, AC-03; #625 AC-01, AC-02, AC-03, AC-04, AC-05; #626 (no example no request reaches) |

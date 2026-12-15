@@ -8,7 +8,8 @@ namespace Foundry.Domain.Design;
 /// versioned algorithm that generated it (<c>generators.format v1</c>, E1.12), or the technique that set it on the field it
 /// varies (<c>technique boundary.values v1</c>, E1.2), or the AI that filled a gap (<c>ai copilot-cli gpt-4.1</c>, E4.5),
 /// naming the skill it applied (<c>ai copilot-cli gpt-4.1 skill payments-iban-rules@a41f9c2</c>, E4.1), or the observed
-/// call it was copied from (<c>traffic</c>, or <c>traffic masked</c> for a masked value left to complete, E2.3, E2.15).
+/// call it was copied from (<c>traffic</c>, or <c>traffic masked</c> for a masked value left to complete, E2.3, E2.15), or
+/// the Problem Details body of an error the contract leaves without a schema of its own (<c>problem details</c>, #625).
 /// </summary>
 public sealed record ValueOrigin(ValueRank Rank, string Source)
 {
@@ -17,6 +18,7 @@ public sealed record ValueOrigin(ValueRank Rank, string Source)
     private static readonly ValueOrigin DispatchKeyOrigin = new(ValueRank.Generators, "dispatch key");
     private static readonly ValueOrigin ObservedOrigin = new(ValueRank.Technique, "traffic");
     private static readonly ValueOrigin MaskedOrigin = new(ValueRank.Technique, "traffic masked");
+    private static readonly ValueOrigin ProblemDetailsOrigin = new(ValueRank.Generators, "problem details");
 
     /// <summary>A value the contract declares.</summary>
     public static ValueOrigin Contract() => ContractOrigin;
@@ -69,6 +71,12 @@ public sealed record ValueOrigin(ValueRank Rank, string Source)
     /// <c>traffic masked</c> (E2.15).
     /// </summary>
     internal static ValueOrigin Masked() => MaskedOrigin;
+
+    /// <summary>
+    /// A member of the RFC 9457 Problem Details body of an error the contract leaves without a schema of its own, deduced
+    /// from the status and the request: <c>problem details</c> (#625).
+    /// </summary>
+    internal static ValueOrigin ProblemDetails() => ProblemDetailsOrigin;
 
     /// <summary>A value a deterministic generator of rank 5 produced.</summary>
     public static ValueOrigin GeneratedBy(AlgorithmReference algorithm) => new(ValueRank.Generators, algorithm.Text());

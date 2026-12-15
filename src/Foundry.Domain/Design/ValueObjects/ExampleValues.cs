@@ -55,5 +55,22 @@ internal sealed class ExampleValues
             ? composer.ResolveAnswer(new ValueField(operation, ValuePath.ResponseBody(), Body, schema, declared), status)
             : composer.Declared(ValuePath.ResponseBody(), declared);
 
+    /// <summary>
+    /// The Problem Details of an error of <paramref name="status"/> answering <paramref name="request"/>; none for a
+    /// status that names no error (#625).
+    /// </summary>
+    internal ProblemDetails? Problem(string status, ExampleRequest request) => ProblemDetails.Of(status, request.Path(operation));
+
+    /// <summary>The Problem Details body, each member recorded as deduced and noted to review (#625).</summary>
+    internal ExampleValue Deduced(ProblemDetails problem)
+    {
+        foreach (var member in problem.Members())
+        {
+            composer.Deduced(ValuePath.ResponseBody().Property(member.Key), new ResolvedValue(member.Value, ValueOrigin.ProblemDetails()));
+        }
+
+        return problem.Body();
+    }
+
     internal ValueTraces Traces() => composer.Traces();
 }

@@ -35,10 +35,20 @@ public sealed record ResponseSpecification(string Status, DeclaredContents Conte
 
     /// <summary>
     /// The exchange of an example taking this response: the request, asking for the media type of its content when it
-    /// declares several (<see cref="DeclaredContents.Negotiated"/>), and the nominal response.
+    /// declares several (<see cref="DeclaredContents.Negotiated"/>), and the nominal response; for an error whose contents
+    /// impose no body of their own, the Problem Details in the media type they leave to it (#625).
     /// </summary>
     internal ExampleExchange Exchange(ExampleRequest request, ExampleValues values) =>
-        new(request.Asking(Contents.Negotiated()), Nominal(values));
+        Problem(request, values) is { } problem
+            ? new(request.Asking(Contents.ProblemNegotiated()), new ExampleResponse(Status, new Payload(Contents.ProblemMediaType(), values.Deduced(problem))))
+            : new(request.Asking(Contents.Negotiated()), Nominal(values));
+
+    /// <summary>
+    /// The Problem Details of an example of this response, when its status names an error (<see cref="ReasonPhrases"/>)
+    /// and its contents leave its body to them (#625); none otherwise.
+    /// </summary>
+    private ProblemDetails? Problem(ExampleRequest request, ExampleValues values) =>
+        values.Problem(Status, request) is { } problem && Contents.LeavesToProblemDetails(problem.Body()) ? problem : null;
 
     /// <summary>The response of an example taking this response: same status, nominal payload.</summary>
     internal ExampleResponse Nominal(ExampleValues values) => new(Status, Contents.NominalPayload(values, Status));

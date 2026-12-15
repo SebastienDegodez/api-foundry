@@ -111,7 +111,42 @@ public sealed class MicrocksDispatchersTests(SharedInfrastructure infrastructure
         }
     }
 
+    [Fact]
+    public async Task Each_problem_details_error_answers_its_own_request_in_the_Microcks_mock_in_its_media_type()
+    {
+        // #625 with #626: the errors without schema of their own get a Problem Details body, in application/problem+json
+        // when the response declares several media types (the request then asks for it by Accept), and the dispatcher
+        // deduced from the requests still reaches each of them, whatever Accept the request sends.
+        var token = TestContext.Current.CancellationToken;
+        var contract = Path.Combine(directory, "customer-errors-1.0.yaml");
+        File.Copy(TeamSpaces.Contract("customer-errors-1.0"), contract);
+        var output = Path.Combine(directory, "build");
+        var run = await CliRun.Of("generate", "--contract", contract, "--team-space", TeamSpaces.Karim(directory), "--output-directory", output);
+        Assert.True(run.ExitCode == 0, run.Described);
+        infrastructure.Microcks.ImportAsMainArtifact(contract);
+        infrastructure.Microcks.ImportAsSecondaryArtifact(Path.Combine(output, "examples", "customer-errors-1.0.examples.yaml"));
+        infrastructure.Microcks.ImportAsSecondaryArtifact(Path.Combine(output, "examples", "customer-errors-1.0.metadata.yaml"));
+        var mock = infrastructure.Microcks.GetRestMockEndpoint("Customer Errors", "1.0").ToString().TrimEnd('/');
+
+        Assert.Equal((HttpStatusCode.Unauthorized, "application/json"), await AnswerAsync(Get($"{mock}/customers/by-siren/unknown-siren-401"), token));
+        Assert.Equal((HttpStatusCode.NotFound, ProblemJson), await AnswerAsync(Authorized(Get($"{mock}/customers/by-siren/unknown-siren-404")), token));
+        Assert.Equal(HttpStatusCode.OK, (await AnswerAsync(Authorized(Get($"{mock}/customers/by-siren/552100554")), token)).Status);
+
+        Assert.Equal((HttpStatusCode.Forbidden, ProblemJson), await AnswerAsync(Accepting(Get($"{mock}/customers/CUST-1001?view=summary")), token));
+        // Microcks serves the negative that leaves a required parameter out as application/octet-stream, whatever its
+        // example declares (as for Contract Quotes above): only its status is checked.
+        Assert.Equal(HttpStatusCode.BadRequest, await StatusAsync(Authorized(Get($"{mock}/customers/CUST-1001-2")), token));
+        Assert.Equal((HttpStatusCode.NotFound, ProblemJson), await AnswerAsync(Accepting(Authorized(Get($"{mock}/customers/unknown-customerId-404?view=summary"))), token));
+        // Accept negotiates the media type, it never picks the example: any unknown identifier gets the 404 without it too.
+        Assert.Equal((HttpStatusCode.NotFound, ProblemJson), await AnswerAsync(Authorized(Get($"{mock}/customers/CUST-9999?view=summary")), token));
+        Assert.Equal(HttpStatusCode.OK, (await AnswerAsync(Authorized(Get($"{mock}/customers/CUST-1001?view=summary")), token)).Status);
+
+        Assert.Equal((HttpStatusCode.NotFound, "application/json"), await AnswerAsync(new HttpRequestMessage(HttpMethod.Post, $"{mock}/customers/unknown-customerId-404/contracts"), token));
+    }
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
+
+    private const string ProblemJson = "application/problem+json";
 
     /// <summary>A body of one decimal amount between two bounds written with two decimals, 200 or 400.</summary>
     private const string Premiums = """
@@ -156,6 +191,21 @@ public sealed class MicrocksDispatchersTests(SharedInfrastructure infrastructure
     {
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "any-token");
         return request;
+    }
+
+    private static HttpRequestMessage Accepting(HttpRequestMessage request)
+    {
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(ProblemJson));
+        return request;
+    }
+
+    private static async Task<(HttpStatusCode Status, string? MediaType)> AnswerAsync(HttpRequestMessage request, CancellationToken token)
+    {
+        using (request)
+        {
+            using var response = await Http.SendAsync(request, token);
+            return (response.StatusCode, response.Content.Headers.ContentType?.MediaType);
+        }
     }
 
     private static async Task<HttpStatusCode> StatusAsync(HttpRequestMessage request, CancellationToken token)

@@ -5,9 +5,9 @@ namespace Foundry.UnitTest.Dispatchers;
 
 /// <summary>
 /// The dispatch rule of #626 on the request changes the acceptance scenarios of pipeline-dispatchers.feature do not reach
-/// through Contract Quotes (test-plan rows, branch unreachable through the acceptance criteria): a query parameter, a
-/// header, a body member removed, nested or of another type, a whole body, an array, a 403 without 401, and what each
-/// visitor (declarative emitter, JS emitter, evaluator, describer) makes of them.
+/// through Contract Quotes (test-plan rows, branch unreachable through the acceptance criteria): a query parameter, an
+/// Accept header that routes nothing, a body member removed, nested or of another type, a whole body, an array, a 403
+/// without 401, and what each visitor (declarative emitter, JS emitter, evaluator, describer) makes of them.
 /// </summary>
 public sealed class DispatchRulesTests
 {
@@ -38,12 +38,18 @@ public sealed class DispatchRulesTests
                 "when body /name is missing → \"no name\"",
                 "when body /address/city is one of \"Nice\" → \"city\"",
                 "when body /name is one of \"Bob\" and body /address/city is one of \"Nice\" → \"name and city\"",
-                "when header Accept is one of \"application/xml\" → \"xml\"",
                 "otherwise → \"nominal\"",
             ],
             deduced.Description());
         Assert.True(deduced.Needed());
-        Assert.Equal([new UnreachableExample(new ExampleName("name and city"), new ExampleName("city")), new UnreachableExample(new ExampleName("tags"), new ExampleName("nominal"))], deduced.Unreachable());
+        // Accept negotiates the media type, it never picks the example (#625): "xml", which only asks for another, is unrouted.
+        Assert.Equal(
+            [
+                new UnreachableExample(new ExampleName("name and city"), new ExampleName("city")),
+                new UnreachableExample(new ExampleName("tags"), new ExampleName("nominal")),
+                new UnreachableExample(new ExampleName("xml"), new ExampleName("nominal")),
+            ],
+            deduced.Unreachable());
         Assert.Equal("JS", deduced.Dispatcher().Kind);
     }
 

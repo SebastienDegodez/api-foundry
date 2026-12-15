@@ -25,8 +25,11 @@ public sealed class DeducedDispatch(OperationExamples examples, DispatchRule rul
     /// <summary>Each example the rule does not serve for its own request, with the example served instead.</summary>
     public IEnumerable<UnreachableExample> Unreachable() =>
         examples.Examples
-            .Select(example => new UnreachableExample(new ExampleName(example.Name()), DispatchEvaluator.Reached(rule, examples.Replay(example))))
+            .Select(example => new UnreachableExample(new ExampleName(example.Name()), Reached(examples.Replay(example))))
             .Where(unreachable => unreachable.Example != unreachable.Reached);
+
+    /// <summary>The example the rule serves to a request, as the mock would.</summary>
+    public ExampleName Reached(IDispatchValueVisitor<string?> request) => DispatchEvaluator.Reached(rule, request);
 
     /// <summary>The rule in plain words, one line per choice, the fallback last.</summary>
     public IReadOnlyList<string> Description() => DispatchDescriber.Describe(rule);

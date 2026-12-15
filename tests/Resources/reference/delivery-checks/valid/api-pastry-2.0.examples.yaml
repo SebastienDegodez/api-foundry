@@ -35,6 +35,13 @@ operations:
           name: unknown-name-404
       response:
         status: "404"
+        mediaType: application/problem+json
+        body:
+          type: about:blank
+          title: Not Found
+          status: 404
+          detail: "Not Found : /pastry/unknown-name-404"
+          instance: /pastry/unknown-name-404
   PATCH /pastry/{name}:
     nominal:
       request:

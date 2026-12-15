@@ -333,7 +333,7 @@ public sealed class DeclaredErrorDesignerTests
         var traced = new Dictionary<string, List<string>>();
         foreach (var example in Errors(operation))
         {
-            traced[example.Name()] = [.. example.Values().Values.Select(trace => trace.Path.Text)];
+            traced[example.Name()] = [.. example.Values().Values.Select(trace => trace.Path.Text).Where(path => path.StartsWith("request.", StringComparison.Ordinal))];
         }
 
         Assert.Equal(["request.body.customerEmail", "request.body.lines[0]"], traced["negative-type-customer"]);

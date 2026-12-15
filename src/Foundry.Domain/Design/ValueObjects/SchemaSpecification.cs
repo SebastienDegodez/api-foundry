@@ -73,6 +73,14 @@ public sealed record SchemaSpecification(DeclaredValues Declared, SchemaDefiniti
     internal bool Accepts(ExampleValue value) =>
         Type.Admits(value) && Enumeration.Accepts(value) && SchemaAcceptance.ConstraintsAdmit(this, value);
 
+    /// <summary>
+    /// Whether, as the schema of an error body, it leaves that body to Problem Details: it declares no example and accepts
+    /// the Problem Details, and it declares no property of its own unless its media type is <c>application/problem+json</c>
+    /// (<paramref name="problemMedia"/>); a schema of its own (<c>{code, message}</c>) is kept.
+    /// </summary>
+    internal bool LeavesToProblemDetails(ExampleValue problem, bool problemMedia) =>
+        NominalValue() is null && (problemMedia || Structure.Members.Properties.Names().Count == 0) && Accepts(problem);
+
     /// <summary>An integer or a number.</summary>
     internal bool IsNumeric() => Structure.IsNumeric();
 

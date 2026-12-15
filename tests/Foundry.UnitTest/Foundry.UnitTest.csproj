@@ -114,6 +114,11 @@
     <None Include="../Resources/reference/proposal-accepted-by-microcks/*.yaml"
           Link="PipelineGeneration/reference/proposal-accepted-by-microcks/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The contract whose error responses impose no schema of their own, also a CLI input (#625). -->
+  <ItemGroup>
+    <None Include="../Resources/cli/reference/customer-errors-1.0/*"
+          Link="PipelineGeneration/reference/customer-errors-1.0/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <None Include="../Resources/reference/pastry-session-har/*.har"
           Link="HarImport/reference/pastry-session-har/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
