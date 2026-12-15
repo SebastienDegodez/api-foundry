@@ -897,3 +897,24 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Billing
         }
     }
 }
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.PublicSurface.Orders
+{
+    /// <summary>Counter-example: a public adapter outside any module.</summary>
+    public sealed class PublicAdapter;
+
+    /// <summary>Spared: an internal adapter.</summary>
+    internal sealed class InternalAdapter;
+
+    /// <summary>Spared: a composition root, a static class with an <c>IServiceCollection</c> extension method.</summary>
+    public static class OrdersModule
+    {
+        public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddOrdersModule(this Microsoft.Extensions.DependencyInjection.IServiceCollection services) => services;
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.PublicSurface.Technical
+{
+    /// <summary>Spared: a public type of a technical module.</summary>
+    public sealed class ExposedByTheTechnicalModule;
+}

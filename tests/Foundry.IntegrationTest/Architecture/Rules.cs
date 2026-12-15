@@ -493,6 +493,39 @@ internal static class Rules
         type.Fields.Select(field => field.FieldType)
             .Concat(type.Methods.Where(method => method.IsConstructor).SelectMany(method => method.Parameters.Select(parameter => parameter.ParameterType)));
 
+    /// <summary>
+    /// The top-level public types of the layer that are neither a composition root (a static class declaring an
+    /// <c>IServiceCollection</c> extension method, whatever its name), nor a type of one of the <paramref name="technicalModules"/>
+    /// folders (the first namespace segment under the layer), nor a marker of the layer's root namespace. An adapter is
+    /// <c>internal</c>: the host reaches it through its module only (src/AGENTS.md section 7).
+    /// </summary>
+    public static string[] PublicTypesOutsideModules(Layer layer, IReadOnlySet<string> technicalModules, params string[] knownGaps) =>
+    [
+        .. layer.Assembly.GetTypes()
+            .Where(type => type.IsPublic
+                && !type.Name.StartsWith('<')
+                && type.Namespace is { } ns
+                && (ns == layer.Namespace || ns.StartsWith(layer.Namespace + ".", StringComparison.Ordinal))
+                && !layer.Tools().Contains(ns)
+                && !IsARootMarker(type, layer)
+                && !IsAModule(type)
+                && !technicalModules.Contains(FolderOf(type, layer)))
+            .Select(type => type.FullName!)
+            .Where(name => !knownGaps.Contains(name))
+            .Order(StringComparer.Ordinal),
+    ];
+
+    private static bool IsARootMarker(Type type, Layer layer) => type.Namespace == layer.Namespace && type.Name.EndsWith("Marker", StringComparison.Ordinal);
+
+    private static string FolderOf(Type type, Layer layer) =>
+        type.Namespace![layer.Namespace.Length..].TrimStart('.').Split('.')[0];
+
+    private static bool IsAModule(Type type) =>
+        type.IsAbstract && type.IsSealed
+        && type.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+            .Any(method => method.IsDefined(typeof(System.Runtime.CompilerServices.ExtensionAttribute), false)
+                && method.GetParameters() is [{ ParameterType.FullName: "Microsoft.Extensions.DependencyInjection.IServiceCollection" }, ..]);
+
     /// <summary>The known gaps of <paramref name="rule"/> that no longer break it: each must leave its list.</summary>
     public static string[] StaleGaps(Func<string[], string[]> rule, IEnumerable<string> knownGaps)
     {

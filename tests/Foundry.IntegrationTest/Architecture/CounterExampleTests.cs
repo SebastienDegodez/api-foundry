@@ -137,6 +137,16 @@ public sealed class CounterExampleTests
             violations);
     }
 
+    [Fact]
+    public void Public_surface_rule_fails_on_a_public_adapter_but_spares_a_module_and_a_technical_module()
+    {
+        var surface = new Layer(Here, Fixtures + ".PublicSurface");
+
+        var violations = Rules.PublicTypesOutsideModules(surface, new HashSet<string> { "Technical" });
+
+        Assert.Equal([Fixtures + ".PublicSurface.Orders.PublicAdapter"], violations);
+    }
+
     private static readonly Dictionary<string, string> OrderingFolder = new(StringComparer.Ordinal) { ["Ordering"] = "Ordering" };
 
     private static readonly HashSet<string> TechnicalFolder = new(StringComparer.Ordinal) { "Technical" };

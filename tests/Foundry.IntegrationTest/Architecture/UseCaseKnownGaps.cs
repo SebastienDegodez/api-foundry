@@ -91,4 +91,49 @@ internal static class UseCaseKnownGaps
 
     /// <summary>The source files that default a cancellation token (<c>CancellationToken.None</c>, a parameter <c>= default</c>), measured.</summary>
     public static readonly string[] DefaultingACancellationToken = [];
+
+    /// <summary>The public types of Infrastructure that are neither an Add*Module extension class nor a type of a technical module (Ai, Forges, Microcks, Stores, DomainEvents), measured.</summary>
+    public static readonly string[] PublicInfrastructureTypes =
+    [
+        // Adapters of the parsers and files, still public: no module of their own registers them yet (made internal feature by feature).
+        "Foundry.Infrastructure.ApiExamples.YamlApiExamplesWriter",
+        "Foundry.Infrastructure.Archive.ZipArchiveWriter",
+        "Foundry.Infrastructure.Checks.ContractValueConformance",
+        "Foundry.Infrastructure.Checks.ParsedDeliveryChecks",
+        "Foundry.Infrastructure.ContractCompatibility.YamlContractDescriptions",
+        "Foundry.Infrastructure.ContractCompatibility.YamlContractShapes",
+        "Foundry.Infrastructure.ContractCorrection.YamlContractEditor",
+        "Foundry.Infrastructure.Draws.DigestDrawSource",
+        "Foundry.Infrastructure.ExampleCorrection.YamlExampleCorrector",
+        "Foundry.Infrastructure.GeneratedDocuments.YamlGeneratedDocuments",
+        "Foundry.Infrastructure.HarImport.HarRecordings",
+        "Foundry.Infrastructure.JsonTrees.JsonTree",
+        "Foundry.Infrastructure.OpenApi.OpenApiContractReader",
+        "Foundry.Infrastructure.OpenApi.OpenApiServerHosts",
+        "Foundry.Infrastructure.Plugin.RegisteredAlgorithmDeclarations",
+        "Foundry.Infrastructure.Rejections.YamlRejectionFilter",
+        // Public because an entry point builds them itself (Api or Cli options and wiring), to move behind a module.
+        "Foundry.Infrastructure.AzureDevOps.AzureDevOpsAccess",
+        "Foundry.Infrastructure.AzureDevOps.AzureDevOpsToken",
+        "Foundry.Infrastructure.GitHub.GitHubAccess",
+        "Foundry.Infrastructure.GitHub.GitHubAppKey",
+        "Foundry.Infrastructure.GitHub.GitHubAppPrivateKeyFile",
+        "Foundry.Infrastructure.HarImport.HarLimits",
+        "Foundry.Infrastructure.Settings.FoundryDurations",
+        "Foundry.Infrastructure.Settings.FoundrySettings",
+        // The Cli client of a running Foundry instance and its exceptions, used by the command line.
+        "Foundry.Infrastructure.FoundryInstances.CommandFiles",
+        "Foundry.Infrastructure.FoundryInstances.FoundryHeaderRefusedException",
+        "Foundry.Infrastructure.FoundryInstances.FoundryInstance",
+        "Foundry.Infrastructure.FoundryInstances.FoundryRefusedException",
+        "Foundry.Infrastructure.FoundryInstances.FoundryUnreachableException",
+        // The wordings of Messages, registered by the entry points, and their bundle and exception.
+        "Foundry.Infrastructure.Messages.MessageBundle",
+        "Foundry.Infrastructure.Messages.MessagesContractCorrectionWording",
+        "Foundry.Infrastructure.Messages.MessagesContractUpdateWording",
+        "Foundry.Infrastructure.Messages.MessagesOperationContextWording",
+        "Foundry.Infrastructure.Messages.MessagesPullRequestWording",
+        "Foundry.Infrastructure.Messages.MessagesTeamFolderWording",
+        "Foundry.Infrastructure.Messages.MissingMessageException",
+    ];
 }

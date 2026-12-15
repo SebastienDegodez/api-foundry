@@ -140,6 +140,17 @@ public sealed class ArchitectureTests
             UseCaseKnownGaps.CatchingAnotherFeaturesException));
 
     /// <summary>
+    /// The adapters of Infrastructure are <c>internal</c>: a public type is a composition root (an <c>Add*Module</c>
+    /// extension class) or belongs to a technical module (<see cref="TechnicalModules"/>). Known gaps, measured.
+    /// </summary>
+    [Fact]
+    public void Infrastructure_exposes_only_its_modules() =>
+        Assert.Empty(Rules.PublicTypesOutsideModules(Layer.Infrastructure, TechnicalModules, UseCaseKnownGaps.PublicInfrastructureTypes));
+
+    /// <summary>The technical modules of Infrastructure: their public types are what their module methods expose.</summary>
+    private static readonly HashSet<string> TechnicalModules = new(StringComparer.Ordinal) { "Ai", "Forges", "Microcks", "Stores", "DomainEvents" };
+
+    /// <summary>
     /// The Infrastructure folders that serve no single context: forges, Microcks, parsers, files, stores, messages, AI. A type of
     /// one takes its context from the Application ports it implements. A folder in neither this list nor
     /// <see cref="ContextOfInfrastructureFolder"/> fails the rule.
@@ -248,6 +259,7 @@ public sealed class ArchitectureTests
                 ContextOfInfrastructureFolder, TechnicalInfrastructureFolders, "Shared", gaps), UseCaseKnownGaps.AdaptersReachingAnotherContext),
             .. Rules.StaleGaps(gaps => Rules.TypesCatchingAnotherFeaturesException(Layer.Application, "Foundry.Application.", "Foundry.Domain.", "Shared", gaps),
                 UseCaseKnownGaps.CatchingAnotherFeaturesException),
+            .. Rules.StaleGaps(gaps => Rules.PublicTypesOutsideModules(Layer.Infrastructure, TechnicalModules, gaps), UseCaseKnownGaps.PublicInfrastructureTypes),
             .. Rules.StaleGaps(gaps => SourceLayers.SelectMany(layer => Rules.TypesBlockingOnATask(layer, gaps)).ToArray(), UseCaseKnownGaps.BlockingOnATask),
             .. Rules.StaleGaps(gaps => Rules.SourceFilesDefaultingACancellationToken(SourceRoot(), gaps), UseCaseKnownGaps.DefaultingACancellationToken),
         ]);
