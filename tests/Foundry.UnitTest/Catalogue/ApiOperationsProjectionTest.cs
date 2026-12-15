@@ -63,7 +63,7 @@ public sealed class ApiOperationsProjectionTest
             PassedAt), TestContext.Current.CancellationToken);
 
         await new ProjectApiOperationsUseCase(catalogue, new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks),
-            new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
+            new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept, NoExampleRequests.Instance).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
 
         Assert.Null(await kept.ReadAsync(ApiIdentity.Of("orders-events", "1.2.0"), TestContext.Current.CancellationToken));
         Assert.Equal(["refunds.create"], (await kept.ReadAsync(ApiIdentity.Of("ledger-export", "2.3.0"), TestContext.Current.CancellationToken))?.Operations.Select(operation => operation.Name));
@@ -75,7 +75,7 @@ public sealed class ApiOperationsProjectionTest
         microcks.Answer("acme-payments", RefundsContract);
 
         await new ProjectApiOperationsUseCase(new KeptCatalogue(), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks),
-            new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
+            new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept, NoExampleRequests.Instance).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
 
         Assert.Null(await kept.ReadAsync(ApiIdentity.Of("acme-payments", "2.3.0"), TestContext.Current.CancellationToken));
     }
@@ -130,7 +130,7 @@ public sealed class ApiOperationsProjectionTest
     }
 
     private ProjectApiOperationsUseCase Projection(string[] names) =>
-        new(Catalogue(names), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept);
+        new(Catalogue(names), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept, NoExampleRequests.Instance);
 
     private ReadApiOperationUseCase Page(string[] names, Uri? mocks) =>
         new(Catalogue(names), kept, new StalenessThreshold(TimeSpan.FromDays(7)), mocks, new PassClock());
