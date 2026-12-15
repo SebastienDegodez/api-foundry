@@ -433,6 +433,18 @@ public sealed class ProposalTests
     }
 
     [Fact]
+    public void RefusesToApproveACandidateWhenAnItemAwaitsADecisionAgainMeanwhile()
+    {
+        Aggregate proposal = Submit(Valued(ReadPastry, ["contract"], []));
+        proposal.KeepAutomaticAcceptance(Assert.Single(proposal.AutomaticAcceptances(new AcceptanceRule(0m), At("2026-12-04T11:02:00Z"), true)));
+        DeliveryCandidate candidate = proposal.ApprovalCandidate(KeepFiles, PullRequestWriter);
+        proposal.CancelAutomaticAcceptance(ReadPastry, ClaireAt1042, new ProposalId("withdrawal"), KeepFiles, NoJournal);
+
+        Assert.Throws<ApprovalRefusedException>(() => proposal.Approve(candidate, AllPassed.Check(candidate)));
+        Assert.False(proposal.IsApproved());
+    }
+
+    [Fact]
     public void RefusesToApproveWithAReportThatBlocks()
     {
         Aggregate proposal = Submit(Pending(ReadPastry));
