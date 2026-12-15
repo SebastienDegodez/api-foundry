@@ -44,20 +44,9 @@ public sealed class FillExampleGapsUseCase(IExampleGenerationSources sources, IE
                 (await sources.Owned().OfImportedAsync(imported.Api, cancellationToken)).RequireChangeBy(command.TeamSpaceId, imported.Api);
                 return ContractDocument.OfImported(imported.Api, await sources.Microcks().ContractOfAsync(imported.Api, cancellationToken));
             case ExampleGapSource.Repository repository:
-                return await RepositoryDocumentAsync(command, repository.Location, cancellationToken);
+                return await ReachedRepositoryContracts.ChangeableAsync(sources, command.TeamSpaceId, repository.Location, cancellationToken);
             default:
                 throw new ArgumentOutOfRangeException(nameof(command));
         }
-    }
-
-    private async ValueTask<ContractDocument> RepositoryDocumentAsync(FillExampleGapsCommand command, ContractLocation location, CancellationToken cancellationToken)
-    {
-        var repository = location.Branch.Repository;
-        var reaches = (await sources.TeamReads().SettingsOfAsync(command.TeamSpaceId, cancellationToken))
-            .Reaches(repository, () => sources.TeamReads().BoundTo(command.TeamSpaceId));
-        var contract = ContractDocument.OfRepository(location, reaches ? await sources.Repositories().ContractAtAsync(location, cancellationToken) : null);
-        (await sources.Owners().OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
-        await sources.Owned().RequireChangeOfAsync(command.TeamSpaceId, contract, cancellationToken);
-        return contract;
     }
 }
