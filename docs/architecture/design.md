@@ -525,7 +525,7 @@ flowchart LR
   DesignAlgorithm --> DesignedValue[DesignedValue: Value Object]
   GenerateExamples --> ApiExamplesWriter[ApiExamplesWriter: Gateway]
   GenerateExamples --> SubmitProposal[SubmitProposal: Command]
-  GenerateExamples --> RetrieveGenerationSettings[RetrieveGenerationSettings: Query]
+  GenerateExamples --> GenerationSettingsQuery[ITeamSpaceSettings.GenerationAsync: Query]
   ContractReader --> RestContract[RestContract: Value Object]
   ContractReader --> ContractDocument[ContractDocument: Value Object]
   RestContract --> ContractOperation[ContractOperation: Value Object]

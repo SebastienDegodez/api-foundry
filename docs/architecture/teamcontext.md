@@ -168,8 +168,8 @@ flowchart LR
   TeamConfiguration --> PrLanguage[PrLanguage: Value Object]
   ListDictionaries --> DictionaryList[DictionaryList: Read Model]
   RetrieveTeamSettings --> TeamSettings[TeamSettings: Read Model]
-  RetrieveGenerationSettings[RetrieveGenerationSettings: Query] --> TeamFolder
-  RetrieveGenerationSettings --> GenerationSettings[GenerationSettings: Read Model]
+  GenerationSettingsQuery[ITeamSpaceSettings.GenerationAsync: Query] --> TeamFolder
+  GenerationSettingsQuery --> GenerationSettings[GenerationSettings: Read Model]
   TeamFolder --> TeamDictionary[TeamDictionary: Value Object]
   TeamDictionary --> DictionaryName
   TeamConfiguration --> ExamplesMode[ExamplesMode: Value Object]
