@@ -31,17 +31,13 @@ public sealed class AuditContractsUseCase(
             .Where(contract => contract.Owner.Admits(teamSpaceId))
             .SelectMany(contract => Audited(contract, ruleset, now, unreadable))
             .ToList();
-        var answered = Answered(contracts).ToList();
-        if (answered.Count > 0)
+        foreach (var source in Answered(contracts))
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            foreach (var source in answered)
-            {
-                // Each replace waits as long as the store may for its lock, so that neither the stop nor the other replace cuts it half way.
-                using var budget = new WriteBudget(WriteBudget.StoreWrite);
-                await audits.ReplaceAsync(
-                    teamSpaceId, source, source == SourceKind.Git ? contracts.Repository : null, [.. audited.Where(audit => audit.Source() == source)], budget.Token);
-            }
+            // The audits of each source replace its own: a stop of the host is checked before each replace, which then waits as
+            // long as the store may for its lock, so that neither the stop nor the other replace cuts it half way.
+            using var budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
+            await audits.ReplaceAsync(
+                teamSpaceId, source, source == SourceKind.Git ? contracts.Repository : null, [.. audited.Where(audit => audit.Source() == source)], budget.Token);
         }
         return await OwnedAuditLists.OverviewAsync(OwnedAuditReads.Of(sources), teamSpaceId, contracts.Unreached, unreadable, cancellationToken);
     }

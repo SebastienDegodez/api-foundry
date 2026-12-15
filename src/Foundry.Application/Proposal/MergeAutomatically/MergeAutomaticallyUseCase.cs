@@ -88,8 +88,7 @@ public sealed class MergeAutomaticallyUseCase
 
             AutomaticMerge merge = AutomaticMerge.Awaiting(command.ProposalId, command.TeamSpaceId, command.PullRequest,
                 journal.Now());
-            cancellationToken.ThrowIfCancellationRequested();
-            using (WriteBudget budget = new())
+            using (WriteBudget budget = WriteBudget.After(cancellationToken))
             {
                 await merges.SaveAsync(merge, budget.Token);
             }
@@ -200,10 +199,9 @@ public sealed class MergeAutomaticallyUseCase
             return;
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
-        merge.RequestMerge();
-        using (WriteBudget budget = new())
+        using (WriteBudget budget = WriteBudget.After(cancellationToken))
         {
+            merge.RequestMerge();
             await merges.SaveAsync(merge, budget.Token);
         }
 
@@ -291,12 +289,7 @@ public sealed class MergeAutomaticallyUseCase
     /// </summary>
     private async Task StopAsync(AutomaticMerge merge, DomainProposal proposal, MergeStopCause cause, string words, CancellationToken cancellationToken)
     {
-        if (!merge.MergeRequested())
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-        }
-
-        using WriteBudget budget = new();
+        using WriteBudget budget = merge.MergeRequested() ? new WriteBudget() : WriteBudget.After(cancellationToken);
         await JournalOnceAsync(merge, proposal, merge.StopVerdict(cause, words), budget.Token);
         merge.Stopped(cause, words);
         await merges.SaveAsync(merge, budget.Token);
