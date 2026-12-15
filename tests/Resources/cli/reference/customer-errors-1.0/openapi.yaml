@@ -3,7 +3,8 @@ info:
   title: Customer Errors
   version: "1.0"
   description: >-
-    Error responses that impose no schema of their own (none declared, no schema, a free object, two media types) beside
+    Error responses that impose no schema of their own (none declared, no schema, a free object, two media types with or without
+    application/problem+json) beside
     one that declares its own schema, for the Problem Details bodies of foundry generate (issue #625).
 paths:
   /customers/by-siren/{siren}:
@@ -51,6 +52,15 @@ paths:
               schema:
                 type: object
             application/problem+json:
+              schema:
+                type: object
+        "502":
+          description: The account registry answered badly
+          content:
+            application/json:
+              schema:
+                type: object
+            application/xml:
               schema:
                 type: object
         "503":

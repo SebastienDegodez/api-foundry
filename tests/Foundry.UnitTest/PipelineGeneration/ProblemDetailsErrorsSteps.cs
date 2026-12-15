@@ -63,7 +63,7 @@ public sealed class ProblemDetailsErrorsSteps
     public void TheErrorAnswersTheProblemDetails(string example, string operation, string body) =>
         Assert.Equal(YamlJson.Canonical(JsonNode.Parse(body)), YamlJson.Canonical(Example(operation, example)["response"]!["body"]));
 
-    // S2_Karim obtient le Problem Details dans le type de média que le contrat déclare
+    // S2_Karim obtient le Problem Details dans le seul type de média déclaré, en application/problem+json sinon
     [Then(@"^« ([^»]+) » de « ([^»]+) » répond en « ([^»]+) »$")]
     public void TheErrorAnswersIn(string example, string operation, string mediaType) =>
         Assert.Equal(mediaType, (string?)Example(operation, example)["response"]!["mediaType"]);

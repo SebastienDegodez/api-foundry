@@ -70,11 +70,11 @@ public sealed class ProblemDetailsBodiesTests
     }
 
     [Fact]
-    public void SeveralMediaTypesWithoutProblemJsonAnswerAndAskTheFirstDeclared()
+    public void SeveralMediaTypesWithoutProblemJsonAnswerAndAskProblemJson()
     {
         var exchange = Exchange(new ResponseSpecification("404", Content(Json, null), [Json, Xml]));
 
-        Assert.Equal((Json, "application/json"), (exchange.Response.Payload!.MediaType, Accept(exchange.Request)));
+        Assert.Equal((ProblemJson, "application/problem+json"), (exchange.Response.Payload!.MediaType, Accept(exchange.Request)));
     }
 
     [Fact]
