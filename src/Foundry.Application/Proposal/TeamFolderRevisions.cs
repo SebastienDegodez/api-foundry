@@ -1,7 +1,7 @@
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// The revisions of a team space's folder (E5.3, E4.2, E4.7, PRD §19): the file of a dictionary, the confidence threshold,

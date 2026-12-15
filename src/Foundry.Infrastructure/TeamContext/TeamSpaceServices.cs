@@ -3,7 +3,6 @@ using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Design;
@@ -70,6 +69,7 @@ public static class TeamSpaceServices
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<ITeamSpaceDiscards, TeamSpaceDiscards>();
+        services.TryAddSingleton<ITeamSpaceMemory, TeamSpaceMemory>();
         services.TryAddSingleton<DiscardTeamValueUseCase>();
         services.TryAddSingleton<ITeamValueDiscards, TeamValueDiscards>();
 

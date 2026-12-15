@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// Published record: a file of the team folder as it is and as an edit revises it (E5.3); its repository path
