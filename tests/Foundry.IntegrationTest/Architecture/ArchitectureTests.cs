@@ -305,6 +305,7 @@ public sealed class ArchitectureTests
             "Foundry.Application.TeamSpace.ITeamFolderFilesGateway",
             "Foundry.Application.TeamSpace.Published.ITeamSpaceFolderTexts",
             "Foundry.Application.TeamSpace.IMemoryJournalGateway",
+            "Foundry.Application.TeamSpace.IKeptMemoryGateway",
             "Foundry.Application.Proposal.ITeamFolderRevisionSources",
             "Foundry.Application.Proposal.IDecisionJournalGateway",
             "Foundry.Application.Proposal.IKeptDecisionsGateway",

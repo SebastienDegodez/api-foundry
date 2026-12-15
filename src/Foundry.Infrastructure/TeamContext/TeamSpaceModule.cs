@@ -101,6 +101,8 @@ public static class TeamSpaceModule
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<ITeamSpaceDiscards, TeamSpaceDiscards>();
+        // One journal, one instance per process: the read port is the same instance as the gateway.
+        services.TryAddSingleton<IKeptMemoryGateway>(provider => provider.GetRequiredService<IMemoryJournalGateway>());
         services.TryAddSingleton<ITeamSpaceMemory, TeamSpaceMemory>();
         services.TryAddSingleton<DiscardTeamValueUseCase>();
         services.TryAddSingleton<ITeamValueDiscards, TeamValueDiscards>();
