@@ -18,7 +18,6 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
@@ -275,7 +274,7 @@ public sealed partial class CatalogueTrafficDivergencesSteps
     private async Task<CatalogueViewModel> Read(CatalogueScope scope)
     {
         clock.Now = moment;
-        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
         return (await read.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(scope, null), state), TestContext.Current.CancellationToken));
     }
 

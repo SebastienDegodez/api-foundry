@@ -18,7 +18,7 @@ public sealed class ProjectApiExamplesTest
     [Fact]
     public async Task Before_the_first_pass_of_the_catalogue_nothing_is_written()
     {
-        await new ProjectApiExamplesUseCase(catalogue, new MergedExamples([Example("2.3.0")])).HandleAsync(new ProjectApiExamplesCommand(), TestContext.Current.CancellationToken);
+        await new ProjectApiExamplesUseCase(catalogue, new MergedExamples([Example("2.3.0")])).HandleAsync(new ProjectApiExamplesCommand(PassId.New()), TestContext.Current.CancellationToken);
 
         Assert.Null(await catalogue.ReadAsync(TestContext.Current.CancellationToken));
     }
@@ -32,7 +32,7 @@ public sealed class ProjectApiExamplesTest
                 new ApiImport(ApiOwner.Common(), new ImportDate(null))),
         ], PassedAt), TestContext.Current.CancellationToken);
 
-        await new ProjectApiExamplesUseCase(catalogue, new MergedExamples([Example("2.3.0"), Example("2.2.0")])).HandleAsync(new ProjectApiExamplesCommand(), TestContext.Current.CancellationToken);
+        await new ProjectApiExamplesUseCase(catalogue, new MergedExamples([Example("2.3.0"), Example("2.2.0")])).HandleAsync(new ProjectApiExamplesCommand(PassId.New()), TestContext.Current.CancellationToken);
 
         var kept = (await catalogue.ReadAsync(TestContext.Current.CancellationToken));
         Assert.Equal(PassedAt, kept?.ProjectedAt);

@@ -2,9 +2,9 @@
 // screen does (E5.5), and a correction goes through CorrectItem; the contract's schema is the one the steps state
 // (ContractRules), the examples are line-based files (LineExamples); the team memory a correction teaches is the double
 // RecordedMemoryJournal.
+using Foundry.Application.Proposal.Published;
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -61,7 +61,7 @@ public sealed class ExampleEditorSteps
         var lines = string.Join("\n", values.Select(value => LineExamples.Line(PriceAtMinimum, value.Path, value.Value)));
         var name = api[..api.LastIndexOf(' ')];
         var version = api[(api.LastIndexOf(' ') + 1)..];
-        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Pastry.Value, Payments, name, version,
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Pastry, Payments, name, version,
             Pastry.Value, [new SubmittedFile("examples/" + Pastry.Value + ".examples.yaml", lines)],
             [new ReviewItemDraft(PriceAtMinimum.Operation, example, "boundary-values", null, values, [])]), TestContext.Current.CancellationToken);
     }

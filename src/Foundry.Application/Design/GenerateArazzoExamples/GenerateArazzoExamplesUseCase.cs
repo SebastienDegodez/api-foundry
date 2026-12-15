@@ -1,4 +1,5 @@
-using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Proposal.Published;
+using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -45,7 +46,6 @@ public sealed class GenerateArazzoExamplesUseCase
             var slug = ApiSlug.Of(api);
             var file = new SubmittedFile(new ExamplesFileName(slug).Path(), await Writer.WriteAsync(api, designed.Valid(), cancellationToken));
             return new ProposedExamples(
-                new SubmitProposalCommand(
                     query.ProposalId.Value,
                     query.TeamSpaceId,
                     api.Name.Value,
@@ -56,7 +56,7 @@ public sealed class GenerateArazzoExamplesUseCase
                     [],
                     [],
                     [],
-                    new SubmittedFile(query.Contract.Name, query.Contract.Content)));
+                    new SubmittedFile(query.Contract.Name, query.Contract.Content));
         }
     }
 }

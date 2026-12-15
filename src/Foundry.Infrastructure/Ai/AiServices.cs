@@ -63,22 +63,23 @@ public static class AiServices
         var engines = new List<IAiEngineGateway>
         {
             new CopilotCliEngine(
-                Text(configuration, "foundry.ai.copilot-cli.command"),
-                Text(configuration, "foundry.ai.copilot-cli.model"),
-                Read("foundry.ai.copilot-cli.timeout", () => FoundrySettings.Duration(configuration, "foundry.ai.copilot-cli.timeout", "60s")),
-                Read("foundry.ai.copilot-cli.concurrent-runs", () => FoundrySettings.Number(configuration, "foundry.ai.copilot-cli.concurrent-runs", CopilotCliEngine.ConcurrentRuns)),
-                null,
+                new CopilotCliEngineOptions(
+                    Text(configuration, "foundry.ai.copilot-cli.command"),
+                    Text(configuration, "foundry.ai.copilot-cli.model"),
+                    Read("foundry.ai.copilot-cli.timeout", () => FoundrySettings.Duration(configuration, "foundry.ai.copilot-cli.timeout", "60s")),
+                    Read("foundry.ai.copilot-cli.concurrent-runs", () => FoundrySettings.Number(configuration, "foundry.ai.copilot-cli.concurrent-runs", CopilotCliEngine.ConcurrentRuns))),
                 ConfiguredSpaces.Of(CopilotSpaces, Text(configuration, CopilotSpaces) ?? "*")),
         };
         if (Text(configuration, "foundry.ai.openai.url") is { } url)
         {
             engines.Add(new OpenAiCompatibleEngine(
-                Read("foundry.ai.openai.url", () => new Uri(url, UriKind.RelativeOrAbsolute)),
-                Text(configuration, "foundry.ai.openai.model"),
-                Text(configuration, "foundry.ai.openai.key-path"),
-                ConfiguredSpaces.Of(OpenAiSpaces, Text(configuration, OpenAiSpaces) ?? string.Empty),
-                Read("foundry.ai.openai.timeout", () => FoundrySettings.Duration(configuration, "foundry.ai.openai.timeout", "30s")),
-                Read("foundry.ai.openai.concurrent-calls", () => FoundrySettings.Number(configuration, "foundry.ai.openai.concurrent-calls", 4))));
+                new OpenAiEngineOptions(
+                    Read("foundry.ai.openai.url", () => new Uri(url, UriKind.RelativeOrAbsolute)),
+                    Text(configuration, "foundry.ai.openai.model"),
+                    Text(configuration, "foundry.ai.openai.key-path"),
+                    Read("foundry.ai.openai.timeout", () => FoundrySettings.Duration(configuration, "foundry.ai.openai.timeout", "30s")),
+                    Read("foundry.ai.openai.concurrent-calls", () => FoundrySettings.Number(configuration, "foundry.ai.openai.concurrent-calls", 4))),
+                ConfiguredSpaces.Of(OpenAiSpaces, Text(configuration, OpenAiSpaces) ?? string.Empty)));
         }
 
         return new InstanceAiEngines(engines);

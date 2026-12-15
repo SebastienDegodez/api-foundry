@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Foundry.Application.Shared;
-using Foundry.Application.Shared.ContractAudits;
+using Foundry.Application.ContractAudits;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 

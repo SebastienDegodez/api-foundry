@@ -16,7 +16,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Foundry.Application.Catalogue;
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -98,7 +97,7 @@ public sealed partial class CatalogueProtocolSteps
     public async Task TheCatalogueWasVerifiedAt(string day, string time)
     {
         clock.Now = At(day, time);
-        await Project().HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await Project().HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     /// <summary>The catalogue the last pass kept: these three APIs, each served with its protocol.</summary>

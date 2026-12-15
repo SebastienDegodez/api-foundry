@@ -1,5 +1,5 @@
 using Foundry.Application.ContractAudits.Published;
-using Foundry.Application.Shared.ContractAudits;
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
@@ -10,7 +10,7 @@ namespace Foundry.Application.ContractAudits;
 /// <summary>
 /// The implementation of <see cref="IContractUpdates"/> (E2.10, E2.13): what the contract of that API departs from in the
 /// traffic the team space sees (Test design's <see cref="IContractDepartures"/>), the contract as its source holds it now
-/// (<see cref="ContractNoLongerFoundException"/> otherwise, <see cref="MicrocksUnavailableException"/> when Microcks
+/// (<see cref="ContractNoLongerFoundException"/> otherwise, <see cref="ImportedContractsUnavailableException"/> when Microcks
 /// does not answer), the edits the domain decides (<see cref="TrafficCorrector"/>) applied to its
 /// original text by the <see cref="IContractEditor"/>, every other line kept byte for byte. One correction per departure
 /// and per addition, cited <c>diff.classifier v1</c>; an operation whose path pattern awaits a person is said, never

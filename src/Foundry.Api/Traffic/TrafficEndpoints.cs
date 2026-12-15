@@ -3,7 +3,6 @@ using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -45,7 +44,7 @@ internal static class TrafficEndpoints
             var asking = ProposalCaller.Of(context, caller);
             var id = Guid.NewGuid().ToString();
             var draft = await propose.HandleAsync(new ProposeTrafficExamplesQuery(id, asking.TeamSpace, api), context.RequestAborted);
-            await submit.HandleAsync(draft.Submission, lifetime.ApplicationStopping);
+            await submit.HandleAsync(draft.ToSubmission(), lifetime.ApplicationStopping);
             return TypedResults.Created("/api/proposals/" + id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
         });
         return api;

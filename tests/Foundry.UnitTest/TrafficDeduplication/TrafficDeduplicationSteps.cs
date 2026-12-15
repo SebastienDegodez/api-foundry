@@ -7,7 +7,6 @@ using Foundry.Application.TeamSpace;
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;

@@ -1,3 +1,4 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
 // Bindings of delivered-examples.feature: each pull request enters through the use cases the Review screen calls
@@ -9,7 +10,6 @@ using Foundry.Infrastructure.Proposals;
 // bindings. Scenario names start with their number (S1_, S2_).
 using System.Globalization;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -94,7 +94,7 @@ public sealed class DeliveredExamplesSteps
     {
         retentions.Set(new TeamSpaceId(teamSpace), days);
         SetClocks(date);
-        await new ForgetExpiredProposalsUseCase(retentions, proposals, time).HandleAsync(new ForgetExpiredProposalsCommand(), TestContext.Current.CancellationToken);
+        await new ForgetExpiredProposalsUseCase(retentions, proposals, time).HandleAsync(new ForgetExpiredProposalsCommand(PassId.New()), TestContext.Current.CancellationToken);
         await Assert.ThrowsAsync<ProposalNotFoundException>(() => new RetrieveProposalUseCase(proposals)
             .HandleAsync(new RetrieveProposalQuery(proposalOf[example], team), TestContext.Current.CancellationToken));
     }
@@ -125,7 +125,7 @@ public sealed class DeliveredExamplesSteps
     public async Task FoundryFollowsThePullRequests(string date)
     {
         SetClocks(date);
-        await new FollowOpenedPullRequestsUseCase(deliveries, forge, clock).HandleAsync(new FollowOpenedPullRequestsCommand(), TestContext.Current.CancellationToken);
+        await new FollowOpenedPullRequestsUseCase(deliveries, forge, clock).HandleAsync(new FollowOpenedPullRequestsCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     [When(@"^Inès ouvre l'espace de ([a-z-]+) le (\d{4}-\d{2}-\d{2})$")]
@@ -201,7 +201,7 @@ public sealed class DeliveredExamplesSteps
     private async Task Submit(ProposalId proposal, ReviewItemDraft item, string api = "acme-payments", string version = "2.3.0")
     {
         proposalOf[item.ItemName] = proposal;
-        await submitProposal.HandleAsync(new SubmitProposalCommand(proposal.Value, team, api, version, api + "-" + version,
+        await submitProposal.HandleAsync(new SubmitProposalCommand(new Foundry.Domain.Proposal.ProposalId(proposal.Value), team, api, version, api + "-" + version,
             [new SubmittedFile("examples/" + api + "-" + version + ".examples.yaml", ApiExamples)], [item]), TestContext.Current.CancellationToken);
     }
 

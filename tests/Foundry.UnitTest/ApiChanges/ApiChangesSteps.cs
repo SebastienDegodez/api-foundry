@@ -17,7 +17,6 @@ using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Catalogue;
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -131,7 +130,7 @@ public sealed class ApiChangesSteps
         pageBeforeLastPass = passed ? (await PageOf(PaymentsApi)) : null;
         catalogueBeforeLastPass = passed ? (await Catalogue()) : null;
         clock.Now = At(day, time);
-        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
         passed = true;
         pagesAfterPass[day + " à " + time] = (await PageOf(PaymentsApi));
     }

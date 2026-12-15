@@ -1,4 +1,5 @@
-using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Proposal.Published;
+using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -36,7 +37,6 @@ public sealed class ProposeTrafficExamplesUseCase(
         ValueList<ProposalNoteDraft> notes = masked && resolution is null ? [new ProposalNoteDraft(MaskedValuesWithoutSeed, [])] : [];
         var slug = ApiSlug.Of(api.Api);
         return new ProposedExamples(
-            new SubmitProposalCommand(
                 query.ProposalId,
                 query.TeamSpaceId,
                 api.Api.Name.Value,
@@ -47,7 +47,7 @@ public sealed class ProposeTrafficExamplesUseCase(
                 [],
                 [],
                 notes,
-                new SubmittedFile(api.Contract.Name, api.Contract.Content)));
+                new SubmittedFile(api.Contract.Name, api.Contract.Content));
     }
 
     /// <summary>

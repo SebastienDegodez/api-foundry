@@ -17,7 +17,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
@@ -288,8 +287,8 @@ public sealed class ApiOperationPageSteps
 
     private async Task Pass()
     {
-        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
-        await projectOperations.HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
+        await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
+        await projectOperations.HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     /// <summary>A pass as the projector of the instance runs it: a Microcks out of reach fails it, and nothing is written.</summary>

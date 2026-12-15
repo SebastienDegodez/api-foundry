@@ -2,7 +2,6 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Catalogue;
@@ -288,7 +287,7 @@ public sealed class ProposedVersionPassTests
     private async Task Pass(DateTimeOffset at)
     {
         clock.Now = at;
-        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     private Task<ApiChangesViewModel> PageOf(string name) => readChanges.HandleAsync(new ReadApiChangesQuery(new ApiName(name)), TestContext.Current.CancellationToken);

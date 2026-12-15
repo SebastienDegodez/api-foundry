@@ -12,7 +12,6 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
@@ -335,8 +334,8 @@ public sealed partial class OperationContextSteps
 
     private async Task Pass()
     {
-        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
-        await projectOperations.HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
+        await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
+        await projectOperations.HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     /// <summary>The address of the context, as the entry point serves it: the page of the operation, then its Markdown.</summary>

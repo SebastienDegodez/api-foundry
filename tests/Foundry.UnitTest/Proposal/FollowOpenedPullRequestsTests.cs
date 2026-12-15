@@ -70,7 +70,7 @@ public sealed class FollowOpenedPullRequestsTests
         using CancellationTokenSource stop = new();
         var forge = new SayingForge(_ => MergeReadiness.Merged);
 
-        await new FollowOpenedPullRequestsUseCase(new StoppingSettlements(journal, stop), forge, clock, new CollectedLog(logged)).HandleAsync(new FollowOpenedPullRequestsCommand(), stop.Token);
+        await new FollowOpenedPullRequestsUseCase(new StoppingSettlements(journal, stop), forge, clock, new CollectedLog(logged)).HandleAsync(new FollowOpenedPullRequestsCommand(PassId.New()), stop.Token);
 
         Assert.Equal([PullRequestState.Merged], journal.Journal(Payments).Entries().Select(entry => entry.State));
         Assert.Empty(logged);
@@ -84,13 +84,13 @@ public sealed class FollowOpenedPullRequestsTests
         await stop.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new FollowOpenedPullRequestsUseCase(journal, new SayingForge(_ => MergeReadiness.Merged), clock, new CollectedLog(logged))
-            .HandleAsync(new FollowOpenedPullRequestsCommand(), stop.Token));
+            .HandleAsync(new FollowOpenedPullRequestsCommand(PassId.New()), stop.Token));
 
         Assert.Equal([PullRequestState.Opened], journal.Journal(Payments).Entries().Select(entry => entry.State));
     }
 
     private async Task Follow(SayingForge forge) =>
-        await new FollowOpenedPullRequestsUseCase(journal, forge, clock, new CollectedLog(logged)).HandleAsync(new FollowOpenedPullRequestsCommand(), TestContext.Current.CancellationToken);
+        await new FollowOpenedPullRequestsUseCase(journal, forge, clock, new CollectedLog(logged)).HandleAsync(new FollowOpenedPullRequestsCommand(PassId.New()), TestContext.Current.CancellationToken);
 
     private void Open(string number) => journal.Record(Payments, new ExamplePullRequestOpened(
         new DeliveredExample(

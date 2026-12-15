@@ -1,3 +1,4 @@
+using Foundry.Application.Design;
 using System.Globalization;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Traffic;

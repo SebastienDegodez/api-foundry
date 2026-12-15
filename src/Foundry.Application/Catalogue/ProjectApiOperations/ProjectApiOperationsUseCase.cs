@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -40,6 +39,8 @@ public sealed class ProjectApiOperationsUseCase(
     {
         if (await TextOfAsync(api, cancellationToken) is { } text && await contracts.OperationsAsync(text.Content, cancellationToken) is { } described)
         {
+            // The write of the operations of an API is its one write: a stop of the host is checked before it, and it ends the pass.
+            cancellationToken.ThrowIfCancellationRequested();
             await operations.WriteAsync(api, described, OperationsTraffic.Of(pass, described, observed), cancellationToken);
         }
     }
@@ -51,7 +52,7 @@ public sealed class ProjectApiOperationsUseCase(
         {
             return await contracts.TextOfAsync(api, cancellationToken);
         }
-        catch (Exception unreadable) when (unreadable is MicrocksUnavailableException or ContractNotReadableException or ContractNotSupportedException)
+        catch (CatalogueContractUnavailableException)
         // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;

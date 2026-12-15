@@ -1,5 +1,5 @@
 using System.Globalization;
-using Foundry.Application.Shared.ContractAudits;
+using Foundry.Application.ContractAudits;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractAudits;

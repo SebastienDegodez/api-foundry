@@ -3,7 +3,6 @@ using Foundry.Api.Proposals;
 using Foundry.Api.Security;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractAudits;

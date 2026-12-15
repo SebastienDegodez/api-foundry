@@ -1,8 +1,8 @@
 // Bindings of open-proposals.feature: the scenarios enter through the query SummarizeOpenProposals of Proposal and
 // decision, with an in-memory proposal store. A proposal is named by its API and version (« API Pastry 2.0 »); its
 // examples are items of one operation, each tracing the same number of values.
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.DecisionJournal;
@@ -108,7 +108,7 @@ public sealed class OpenProposalsSteps
         var version = proposal[(proposal.LastIndexOf(' ') + 1)..];
         var api = proposal[..proposal.LastIndexOf(' ')];
         var stem = ProposalOf(proposal).Value;
-        await submitProposal.HandleAsync(new SubmitProposalCommand(stem, new TeamSpaceId(space), api, version, stem,
+        await submitProposal.HandleAsync(new SubmitProposalCommand(new Foundry.Domain.Proposal.ProposalId(stem), new TeamSpaceId(space), api, version, stem,
             [new SubmittedFile("examples/" + stem + ".examples.yaml",
                 string.Join("\n", Enumerable.Range(0, examples).Select(index => LineRejectionFilter.Line(Key(index)))))],
             [.. Enumerable.Range(0, examples).Select(index => new ReviewItemDraft(Operation, Name(index), "nominal", null,

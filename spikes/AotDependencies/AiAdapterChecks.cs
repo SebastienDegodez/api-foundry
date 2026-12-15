@@ -45,7 +45,7 @@ internal static class AiAdapterChecks
             context.Response.Close();
         });
 
-        using var engine = new OpenAiCompatibleEngine(new Uri($"http://127.0.0.1:{port}/v1"), "gpt-4o-mini", null, EnabledSpaces.Every(), TimeSpan.FromSeconds(10), 1);
+        using var engine = new OpenAiCompatibleEngine(new OpenAiEngineOptions(new Uri($"http://127.0.0.1:{port}/v1"), "gpt-4o-mini", null, TimeSpan.FromSeconds(10), 1), EnabledSpaces.Every());
         var answer = await engine.FillAsync(new AiQuestion(OpenAi, Price), SpikeToken.Token);
         await served;
         Assert.That(answer is { Model: "gpt-4o-mini" } && answer.Replies.Single() == new AiReply("12.50", null), "the OpenAI-compatible answer was not read");

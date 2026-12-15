@@ -18,7 +18,6 @@ using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Catalogue;
@@ -186,12 +185,12 @@ public sealed partial class OperationConsumersSteps
         await foundry.AdvanceTo(at);
         passClock.Now = at;
         readClock.Now = at;
-        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
         await new ProjectApiOperationsUseCase(
             sources,
             new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())),
             sources,
-            new TestDesignOperationTraffic(new OperationTrafficOfDesign(foundry.Volume), threshold)).HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
+            new TestDesignOperationTraffic(new OperationTrafficOfDesign(foundry.Volume), threshold)).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     [When(@"^Inès, de (\S+), ouvre la page de (\S+) le " + Day + " à " + Time + "$")]

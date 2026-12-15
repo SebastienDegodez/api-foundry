@@ -1,3 +1,4 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
 // Bindings of pull-request-from-review.feature: the scenarios enter through the use cases the Review and Preview screens
@@ -5,7 +6,6 @@ using Foundry.Infrastructure.Proposals;
 // fixed clock, the scripted double of the gateway IDeliveryChecks and an in-memory forge. Scenario names start with their
 // number (S1_, S2_).
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -55,7 +55,7 @@ public sealed class PullRequestFromReviewSteps
     [Given(@"^the proposal of Claims API 0.9 holds 6 examples Lina accepted$")]
     public async Task SixExamplesLinaAccepted()
     {
-        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Proposal.Value, ClaimsQa, "Claims API", "0.9",
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Proposal, ClaimsQa, "Claims API", "0.9",
             "claims-api-0.9",
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\n")],
             [.. SixExamples], [], [], [], null), TestContext.Current.CancellationToken);

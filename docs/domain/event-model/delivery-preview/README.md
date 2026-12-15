@@ -52,7 +52,7 @@ Observed: `DeliveryPreview.Files[].Path`, `.AddedLines`, `.RemovedLines`, `.Diff
 
 ## Check a delivery
 
-Trigger: another context or an entry point asking whether a proposal may leave (the pull request delivery, the CLI exit code). Published by the open host service `Foundry.Application.Shared.Proposal` in plain records.
+Trigger: another context or an entry point asking whether a proposal may leave (the pull request delivery, the CLI exit code). Published by the published drafts `Foundry.Application.Proposal.Published` in plain records.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

@@ -2,9 +2,9 @@
 // and "foundry review list" both call (E5.4), with an in-memory proposal store and the team folders' config.yaml texts in
 // memory, read by the ConfiguredTeamRules double as Team context reads it. Every example is an example of GET
 // /pastries/{name}.
+using Foundry.Application.Proposal.Published;
 using System.Globalization;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -132,7 +132,7 @@ public sealed class ConfidenceScoreSteps
         }
 
         submittedAlready = true;
-        await submitProposal.HandleAsync(new SubmitProposalCommand(Pastry.Value, Payments, "API Pastry", "2.0", Pastry.Value,
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Pastry, Payments, "API Pastry", "2.0", Pastry.Value,
             [new SubmittedFile("examples/" + Pastry.Value + ".examples.yaml", "")],
             [.. proposed.Select(example => new ReviewItemDraft(Operation, example.Key, "boundary-values", null, [.. example.Value], []))]), TestContext.Current.CancellationToken);
     }

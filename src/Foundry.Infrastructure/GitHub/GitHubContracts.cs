@@ -1,3 +1,4 @@
+using Foundry.Application.Design;
 using System.Text;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;

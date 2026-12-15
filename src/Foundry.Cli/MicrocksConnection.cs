@@ -1,4 +1,4 @@
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design;
 using Foundry.Infrastructure.Microcks;
 
 namespace Foundry.Cli;

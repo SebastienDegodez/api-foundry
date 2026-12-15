@@ -1,3 +1,4 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.TeamContext;
@@ -11,7 +12,6 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using Foundry.Application.Proposal;
 using Foundry.UnitTest.TeamContext;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -341,7 +341,7 @@ public sealed class AutomaticMergeSteps
     }
 
     private async Task Submit() =>
-        await submitProposal.HandleAsync(new SubmitProposalCommand(Proposal.Value, team!, "Order API", "1.3", "order-api-1.3",
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Proposal, team!, "Order API", "1.3", "order-api-1.3",
             [new SubmittedFile(File, string.Join("\n", proposed.Keys.Select(example => LineRejectionFilter.Line(Key(example)))))],
             [.. proposed.Select(example => new ReviewItemDraft(Operation, example.Key, "nominal", null, [.. example.Value], []))]), TestContext.Current.CancellationToken);
 

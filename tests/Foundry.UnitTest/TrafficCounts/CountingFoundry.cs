@@ -129,7 +129,7 @@ internal sealed class CountingFoundry
     public async Task<TrafficCountsViewModel> Read(TeamSpaceId teamSpaceId) =>
         await new ReadTrafficCountsUseCase(Volume, teamContracts, contractReader).HandleAsync(new ReadTrafficCountsQuery(teamSpaceId), TestContext.Current.CancellationToken);
 
-    private Task Project() => new SumTrafficCountsUseCase(Volume, Settings, Volume, Clock).HandleAsync(new SumTrafficCountsCommand(), TestContext.Current.CancellationToken);
+    private Task Project() => new SumTrafficCountsUseCase(Volume, Settings, Volume, Clock).HandleAsync(new SumTrafficCountsCommand(PassId.New()), TestContext.Current.CancellationToken);
 
     /// <summary>One start of a replica: its memory and its passes.</summary>
     private sealed class Replica
@@ -153,7 +153,7 @@ internal sealed class CountingFoundry
 
         public ReplicaTraffic Traffic { get; }
 
-        public async Task Count() => await count.HandleAsync(new CountObservedTrafficCommand(name), TestContext.Current.CancellationToken);
+        public async Task Count() => await count.HandleAsync(new CountObservedTrafficCommand(name, PassId.New()), TestContext.Current.CancellationToken);
 
         public async Task CountThenForget()
         {

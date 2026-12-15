@@ -38,7 +38,11 @@ public sealed class ProjectCatalogueUseCase(
         var measured = CatalogueEntries.Of(await RestApiIndicators.MeasuredAsync(sources, entries, last, now, cancellationToken), FirstVersionsOf(entries));
         var comparisons = await RestApiIndicators.ComparedAsync(sources, entries, owned, last, now, cancellationToken);
         var proposed = await proposedApis.ProposedAsync(cancellationToken);
-        await store.WriteAsync(InternalCatalogue.Of(measured.With(proposed.Select(WithoutContract)), new CataloguePass(now, comparisons)), cancellationToken);
+        var next = InternalCatalogue.Of(measured.With(proposed.Select(WithoutContract)), new CataloguePass(now, comparisons));
+
+        // The write of the internal view is the one write of the pass: a stop of the host is checked before it, and it ends the pass.
+        cancellationToken.ThrowIfCancellationRequested();
+        await store.WriteAsync(next, cancellationToken);
     }
 
     /// <summary>The protocol of the catalogue under which Microcks serves an API.</summary>

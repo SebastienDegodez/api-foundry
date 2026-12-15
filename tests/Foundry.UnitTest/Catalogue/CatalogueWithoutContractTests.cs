@@ -2,7 +2,6 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Catalogue;
@@ -118,7 +117,7 @@ public sealed class CatalogueWithoutContractTests
                 sources),
             sources,
             new PassClock(),
-            new ProposedApis(proposed)).HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+            new ProposedApis(proposed)).HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     private static ProposedApiRecord Proposal(string api, string team, DateTimeOffset proposedAt, ProposalReviewState state, DateTimeOffset? decidedAt) =>

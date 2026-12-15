@@ -15,7 +15,6 @@ using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
@@ -319,7 +318,7 @@ public sealed class ContractCorrectionSteps
     }
 
     [Then(@"^la correction est refusée : Microcks est indisponible$")]
-    public void TheCorrectionIsRefusedAsMicrocksUnavailable() => Assert.IsType<MicrocksUnavailableException>(refusal);
+    public void TheCorrectionIsRefusedAsMicrocksUnavailable() => Assert.IsType<ImportedContractsUnavailableException>(refusal);
 
     [Then(@"^la correction est refusée : « git:openapi.yaml » n'est plus dans sa source$")]
     public void TheCorrectionOfADeletedContractIsRefused()

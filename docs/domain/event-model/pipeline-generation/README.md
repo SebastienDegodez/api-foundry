@@ -42,7 +42,7 @@ Trigger: a pipeline step running `foundry generate --contract <source>`. The com
 | Outcome | Read Model | `ValueNotesReport` | `Notes: list of (Item: ReviewItemKey, Path: text, Reason: text)` |
 | Then | Query | `ExportDelivery` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `DeliveryExport` | `ArchiveName: ArchiveName`, `Files: list of ProposedFile (Path: text, Content: text)`, `Archive: bytes` (ZIP of the files, the paths of PRD §10) |
-| Then | Query | `ListUndeclaredErrors` (`Foundry.Application.Shared.ContractAudits`) | `Content: text` (the contract's) |
+| Then | Query | `ListUndeclaredErrors` (`Foundry.Application.ContractAudits`) | `Content: text` (the contract's) |
 | Outcome | Read Model | `UndeclaredErrors` | `list of UndeclaredError (Operation: text, Status: text)`, in operation order then status order |
 
 Rules:

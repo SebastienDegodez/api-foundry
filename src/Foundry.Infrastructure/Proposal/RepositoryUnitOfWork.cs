@@ -1,4 +1,4 @@
-using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 
 namespace Foundry.Infrastructure.Proposal;

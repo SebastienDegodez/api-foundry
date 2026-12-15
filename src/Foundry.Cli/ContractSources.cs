@@ -1,6 +1,6 @@
+using Foundry.Application.Design;
 using System.Text.RegularExpressions;
 using Foundry.Application.ImportedApis;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractAudits;

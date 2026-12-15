@@ -1,7 +1,5 @@
 using Foundry.Application.ContractAudits.Published;
-using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.ContractAudits;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 
@@ -74,10 +72,10 @@ public sealed class ImportedContractAudits : IImportedContractAudits
     private static string? ReasonOf(Exception failure) => failure switch
     {
         ContractNotReadableException => ContractNotReadableException.Code,
-        ContractNotSupportedException => ContractNotSupportedException.Reason,
-        AuditRulesNotReadableException => AuditRulesNotReadableException.Reason,
+        ImportedContractNotSupportedException => ImportedContractNotSupportedException.Reason,
+        AuditRulesUnreadableException => AuditRulesUnreadableException.Reason,
         AuditRulesInvalidException => AuditRulesInvalidException.Reason,
-        MicrocksUnavailableException => MicrocksUnavailableException.Reason,
+        ImportedContractsUnavailableException => ImportedContractsUnavailableException.Reason,
         _ => null,
     };
 }

@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -31,7 +32,8 @@ public sealed class SumTrafficCountsUseCase(
         var retention = (await settings.SettingsOfAsync(teamSpaceId, cancellationToken)).Retention;
         var oldestKept = retention.OldestKept(now);
         var replicas = await counts.AllInAsync(teamSpaceId, cancellationToken);
-        foreach (var expired in replicas.Where(replica => replica.ExpiredAt(oldestKept)))
+        var gone = replicas.Where(replica => replica.ExpiredAt(oldestKept)).ToList();
+        foreach (var expired in gone)
         {
             await counts.RemoveAsync(expired, cancellationToken);
         }
@@ -45,6 +47,16 @@ public sealed class SumTrafficCountsUseCase(
             return;
         }
 
-        await summed.WriteAsync(teamSpaceId, next, cancellationToken);
+        if (gone.Count == 0)
+        {
+            // The write of the sum is then the first write of the team space: a stop of the host is checked before it, and it ends the pass.
+            cancellationToken.ThrowIfCancellationRequested();
+            await summed.WriteAsync(teamSpaceId, next, cancellationToken);
+            return;
+        }
+
+        // Counts were removed first: the write of the sum follows them and finishes under a budget, so that a stop cannot leave them removed and not summed.
+        using var budget = new WriteBudget(WriteBudget.StoreWrite);
+        await summed.WriteAsync(teamSpaceId, next, budget.Token);
     }
 }

@@ -1,6 +1,6 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Proposals;
@@ -196,7 +196,7 @@ public sealed class WriteBudgetTests
         {
             InMemoryDecisionJournal kept = new();
             InMemoryProposalRepository proposals = new();
-            await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Submitted.Value, Payments, "Order API", "1.3", "order-api-1.3",
+            await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Submitted, Payments, "Order API", "1.3", "order-api-1.3",
                 [new SubmittedFile("examples/order-api-1.3.examples.yaml",
                     string.Join("\n", items.Select(item => LineRejectionFilter.Line(item))))],
                 [.. items.Select(item => new ReviewItemDraft(Operation, item.ItemName.Value, "nominal", null,

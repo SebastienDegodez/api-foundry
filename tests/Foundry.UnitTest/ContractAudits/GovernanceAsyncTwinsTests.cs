@@ -1,6 +1,5 @@
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Contract;

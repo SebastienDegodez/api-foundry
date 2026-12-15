@@ -15,7 +15,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Catalogue;
@@ -124,7 +123,7 @@ public sealed class CatalogueWithoutContractSteps : IDisposable
     }
 
     [Given(@"^une passe du catalogue faite après (?:cette proposition|ces propositions|ce rejet)$")]
-    public Task APassOfTheCatalogue() => project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+    public Task APassOfTheCatalogue() => project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
 
     [When(@"^Karim ouvre le catalogue$")]
     [When(@"^Karim, de checkout-team, regarde la carte label-printer$")]

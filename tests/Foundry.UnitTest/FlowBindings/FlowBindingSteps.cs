@@ -13,7 +13,6 @@ using Foundry.Infrastructure.Design;
 // EP-011-S13 #312), no scenario of this feature.
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;

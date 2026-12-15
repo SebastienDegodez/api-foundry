@@ -63,7 +63,7 @@ public sealed class AiEnginesShutdownTests : IDisposable
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The scripts of Copilot CLI are shell scripts");
         var environment = new Dictionary<string, string> { ["PATH"] = Environment.GetEnvironmentVariable("PATH")!, ["COPILOT_HOME"] = scripts.Folder };
-        var engine = new CopilotCliEngine(scripts.Path("holdsWithPid"), "gpt-4.1", Timeout, 1, environment, EnabledSpaces.Every(), warnings.Add);
+        var engine = new CopilotCliEngine(new CopilotCliEngineOptions(scripts.Path("holdsWithPid"), "gpt-4.1", Timeout, 1, environment), EnabledSpaces.Every(), warnings.Add);
         var called = Task.Run(async () => await engine.FillAsync(Question("copilot-cli"), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         await Marked(Path.Combine(scripts.Folder, "started"));
         var pid = int.Parse((await File.ReadAllTextAsync(Path.Combine(scripts.Folder, "pid"), TestContext.Current.CancellationToken)).Trim(), System.Globalization.CultureInfo.InvariantCulture);
@@ -144,11 +144,11 @@ public sealed class AiEnginesShutdownTests : IDisposable
     private CopilotCliEngine Copilot()
     {
         var environment = new Dictionary<string, string> { ["PATH"] = Environment.GetEnvironmentVariable("PATH")!, ["COPILOT_HOME"] = scripts.Folder };
-        return new CopilotCliEngine(scripts.Path("holds"), "gpt-4.1", Timeout, 1, environment, EnabledSpaces.Every(), warnings.Add);
+        return new CopilotCliEngine(new CopilotCliEngineOptions(scripts.Path("holds"), "gpt-4.1", Timeout, 1, environment), EnabledSpaces.Every(), warnings.Add);
     }
 
     private OpenAiCompatibleEngine OpenAi(HoldingEndpoint endpoint) =>
-        new(endpoint.Url, "gpt-4o-mini", null, EnabledSpaces.Every(), Timeout, 1, warnings.Add);
+        new(new OpenAiEngineOptions(endpoint.Url, "gpt-4o-mini", null, Timeout, 1), EnabledSpaces.Every(), warnings.Add);
 
     private static AiQuestion Question(string provider) => new(new AiProvider(provider), [Price]);
 

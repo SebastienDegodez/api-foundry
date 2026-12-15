@@ -34,7 +34,7 @@ timeline
 
 ## Submit a proposal
 
-Trigger: another context, Test design, through the open host service `Foundry.Application.Shared.Proposal`. Its fields are the Published Language: plain fields, shared-kernel types and the published records `SubmittedFile`, `ReviewItemDraft` and `SubmittedNotice`.
+Trigger: another context, Test design, through the published drafts `Foundry.Application.Proposal.Published`. Its fields are the Published Language: plain fields, shared-kernel types and the published records `SubmittedFile`, `ReviewItemDraft` and `SubmittedNotice`.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

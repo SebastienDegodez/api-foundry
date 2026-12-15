@@ -19,7 +19,6 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foundry.Application.Catalogue;
-using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
@@ -190,7 +189,7 @@ public sealed class CatalogueAuditSummarySteps
     {
         lastPass = At(day, time);
         passClock.Now = At(day, time);
-        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     [Given(@"^Inès, de \S+, fusionne le " + Day + " à " + Time + @" une modification du contrat d'(\S+), importée dans Microcks$")]
