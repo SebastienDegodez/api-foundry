@@ -46,7 +46,7 @@ public sealed class AutomaticMergeSteps
     private readonly ScriptedForge forge = new();
     private readonly Merges merges = new();
     private readonly ITeamAcceptanceRules rules;
-    private readonly ITeamRepositoryReads reads;
+    private readonly IProposalRepositoryReads reads;
     private readonly IRepositoryOwners owners;
     private readonly ProposalLocks locks = new();
     private readonly FlakyJournal mergeJournal;
@@ -67,10 +67,10 @@ public sealed class AutomaticMergeSteps
         gate = DeliveryGates.Sources(filter, checks);
         var configured = new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations)));
         rules = new Rules(configured.OfAsync);
-        reads = new TeamRepositoryReads(
+        reads = new RepositoryReads(new TeamRepositoryReads(
             new TeamRepositories(teamSpace => new AllowedRepositories(Repositories(configurations.GetValueOrDefault(teamSpace, "")))),
             new TeamBindings(teamSpace => new BoundRepositories(bindings.Where(binding => binding.TeamSpace == teamSpace)
-                .Select(binding => binding.Scope))));
+                .Select(binding => binding.Scope)))));
         owners = new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new InstanceBindings(() => new RepositoryOwners(bindings))));
         mergeJournal = new FlakyJournal(journal);
         mergeAutomatically = new MergeAutomaticallyUseCase(proposals, new MergesOnForge(merges, forge),

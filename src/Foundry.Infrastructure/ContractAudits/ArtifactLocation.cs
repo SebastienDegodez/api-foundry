@@ -7,7 +7,7 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// directory, with forward slashes, the way a pipeline's checkout names it and a code review tool matches it; a
 /// <c>file:</c> URI when the file lies outside the working directory.
 /// </summary>
-public static partial class ArtifactLocation
+internal static partial class ArtifactLocation
 {
     public static string Of(string given, string workingDirectory)
     {

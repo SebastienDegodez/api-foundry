@@ -1,8 +1,10 @@
+using Foundry.Application.Design.Published;
 using Foundry.Api.Shared;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Proposal;
 using Foundry.Application.Traffic;

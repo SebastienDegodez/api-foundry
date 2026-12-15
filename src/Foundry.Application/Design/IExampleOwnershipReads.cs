@@ -14,7 +14,7 @@ public interface IExampleOwnershipReads
 
     IRepositoryOwners Owners();
 
-    ITeamRepositoryReads TeamReads();
+    IDesignRepositoryReads TeamReads();
 
     IRepositoryContractsGateway Repositories();
 

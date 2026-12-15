@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.Proposals;
 /// Proposal's <see cref="IContractChangeSources"/>: forwards each read to the compatibility classification, the pull request
 /// languages, the team's repositories and the delivery checks. It decides nothing.
 /// </summary>
-internal sealed class ContractChangeSources(IProposedCompatibility compatibility, ITeamRepositoryReads repositories,
+internal sealed class ContractChangeSources(IProposedCompatibility compatibility, IProposalRepositoryReads repositories,
     IPullRequestLanguagesGateway languages, IAsyncDeliveryChecks checks) : IContractChangeSources
 {
     public ValueTask<ProposedCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken) =>

@@ -48,7 +48,7 @@ Trigger: Foundry opened the pull request of a proposal ([Pull request delivery](
 | State change | Aggregate | `AutomaticMerge` | `Awaiting`, for that proposal and pull request |
 | Outcome | Command | `MergeAutomatically` | at once |
 
-Production answers `ITeamAcceptanceRules` with the adapter `TeamContextAcceptanceRules` over Team context's published `ITeamSpaceAutomaticRules` (`Foundry.Infrastructure`, `ProposalServices`): `autoMerge: true` is read again from the team's `config.yaml` on every question, deny by default.
+Production answers `ITeamAcceptanceRules` with the adapter `TeamContextAcceptanceRules` over Team context's published `ITeamSpaceAutomaticRules` (`Foundry.Infrastructure`, `ProposalModule`): `autoMerge: true` is read again from the team's `config.yaml` on every question, deny by default.
 
 A proposal that does not qualify then has no automatic merge at all: nothing is stored nor journaled, the pull request waits for a person as any other. A pull request the forge did not pin (no number or no commit named) is never taken. A proposal that already has a merge keeps it: a merged or stopped merge is never replaced. Whatever the scheduling cannot do is logged; the opening of the pull request stands.
 

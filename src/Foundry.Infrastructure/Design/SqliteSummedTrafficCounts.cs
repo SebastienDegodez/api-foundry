@@ -13,7 +13,7 @@ namespace Foundry.Infrastructure.Design;
 /// (<see cref="FileSummedTrafficCounts"/>), replaced by each pass. Names and numbers only. A document it cannot read
 /// (written by a later version) counts as none and is reported to <c>skipped</c>: the next pass writes it again.
 /// </summary>
-public sealed class SqliteSummedTrafficCounts : ISummedTrafficCountsGateway
+internal sealed class SqliteSummedTrafficCounts : ISummedTrafficCountsGateway
 {
     private const string ReadQuery = "SELECT document FROM summed_traffic_counts WHERE team_space = @team";
     private const string WriteQuery =

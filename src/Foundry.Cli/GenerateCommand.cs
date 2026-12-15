@@ -2,6 +2,7 @@ using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Microcks;
 
@@ -30,7 +31,7 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
         var folder = TeamSpaceFolder.Of(scan.Value(model.TeamSpace) ?? ".", workingDirectory);
         var techniques = scan.Values(model.Technique).Select(Technique.WithText).ToList();
         var format = Enum.Parse<OutputFormat>(scan.Value(model.Out) ?? "files", ignoreCase: true);
-        var document = await ContractSources.Of(scan.Value(model.Contract)!, new ContractFiles(workingDirectory), () => new RetrieveImportedContractUseCase(connection.Contracts())).ReadAsync(cancellation);
+        var document = await ContractSources.Of(scan.Value(model.Contract)!, workingDirectory, () => new RetrieveImportedContractUseCase(connection.Contracts())).ReadAsync(cancellation);
 
         var pipeline = new GenerationPipeline(folder, reviewPage);
         var result = await pipeline.RunAsync(document, techniques, cancellation);
@@ -42,5 +43,5 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
     }
 
     private static Uri Address(string option, string value) =>
-        HttpAddresses.Of(value) ?? throw new UsageRefusedException("usage.address", option, value);
+        DesignModule.HttpAddressOf(value) ?? throw new UsageRefusedException("usage.address", option, value);
 }

@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.TeamFolderEditing;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.TeamContext;
@@ -6,7 +7,6 @@ using Foundry.Infrastructure.TeamContext;
 // OpenTeamFolderPullRequest) with an in-memory forge recording each pull request. Scenario names start with their number
 // (S1_, S2_).
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -45,12 +45,12 @@ public sealed class SpaceSettingsSteps
     public SpaceSettingsSteps()
     {
         List<TeamBinding> bindings = [new(KarimTeam, new RepositoryScope(Forge.GitHub, "payments/order-api"))];
-        ITeamRepositoryReads reads = new TeamRepositoryReads(
+        IProposalRepositoryReads reads = new RepositoryReads(new TeamRepositoryReads(
             AdminBindings.Settings(teamSpace => KarimTeam.Equals(teamSpace)
                 ? new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")])
                 : AllowedRepositories.None()),
             AdminBindings.Bindings(teamSpace => new BoundRepositories(bindings
-                .Where(binding => binding.TeamSpace.Equals(teamSpace)).Select(binding => binding.Scope))));
+                .Where(binding => binding.TeamSpace.Equals(teamSpace)).Select(binding => binding.Scope)))));
         ITeamFolderRevisionSources revise = TeamFolderReads.Of(folder);
         retrieveSettings = new RetrieveSpaceSettingsUseCase(folder);
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());

@@ -9,7 +9,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <see cref="IImportedContractAudits"/> and translates the answer into the catalogue's own record, field by field. The
 /// composition of the two contexts lives here, never in a use case.
 /// </summary>
-public sealed class ContractGovernanceAudits(IImportedContractAudits audits) : ICatalogueAudits
+internal sealed class ContractGovernanceAudits(IImportedContractAudits audits) : ICatalogueAudits
 {
     public async ValueTask<CatalogueAuditSummary> AuditOfAsync(ApiIdentity api, ApiOwner owner, string? auditedPrint, CancellationToken cancellationToken) =>
         Answered(await audits.AuditAsync(new AuditImportedContractQuery(api, owner, auditedPrint), cancellationToken));

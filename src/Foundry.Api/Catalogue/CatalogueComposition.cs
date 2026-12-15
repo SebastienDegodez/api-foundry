@@ -1,10 +1,6 @@
 using Foundry.Domain.SharedKernel;
 using Foundry.Api.Proposals;
-using Foundry.Application.Catalogue;
-using Foundry.Application.Design;
-using Foundry.Application.Proposal;
 using Foundry.Infrastructure.Catalogue;
-using Foundry.Infrastructure.Proposal;
 
 namespace Foundry.Api.Catalogue;
 
@@ -24,70 +20,16 @@ internal static class CatalogueComposition
 
     public static IServiceCollection AddFoundryCatalogueProjection(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddFoundryCatalogue(configuration);
-        services.AddFoundryMicrocksReadings(configuration);
+        services.AddCatalogueModule(configuration);
         services.AddHostedService(provider =>
         {
             var interval = ProposalPurgeComposition.IntervalOf(configuration, Setting);
             // Resolved once, here, when the projection is on: a missing service stops the start, not the first pass.
             Func<PassId, CancellationToken, Task> pass = interval > TimeSpan.Zero
-                ? PassOf(
-                    provider.GetRequiredService<CatalogueProjectionLock>(),
-                    provider.GetRequiredService<ProjectCatalogueUseCase>(),
-                    provider.GetRequiredService<ProjectApiExamplesUseCase>(),
-                    provider.GetRequiredService<ProjectApiOperationsUseCase>(),
-                    provider.GetRequiredService<SumTrafficCountsUseCase>(),
-                    provider.GetRequiredService<ReadMicrocksExamplesUseCase>())
+                ? CatalogueModule.ProjectionPassOf(provider)
                 : (_, _) => Task.CompletedTask;
             return new CatalogueProjection(pass, interval, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<CatalogueProjection>>());
         });
         return services;
     }
-
-    private static Func<PassId, CancellationToken, Task> PassOf(CatalogueProjectionLock projection, ProjectCatalogueUseCase project, ProjectApiExamplesUseCase delivered,
-        ProjectApiOperationsUseCase operations, SumTrafficCountsUseCase sum, ReadMicrocksExamplesUseCase examples)
-    {
-        // A failure of the catalogue (Microcks out of reach) does not keep the counts from being summed, nor the examples read;
-        // the operations are kept only after a catalogue pass that succeeded.
-        var steps = StepsOf(
-            async (pass, stopping) =>
-            {
-                await project.HandleAsync(new ProjectCatalogueCommand(pass), stopping);
-                await delivered.HandleAsync(new ProjectApiExamplesCommand(pass), stopping);
-                await operations.HandleAsync(new ProjectApiOperationsCommand(pass), stopping);
-            },
-            async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping),
-            async (pass, stopping) => await examples.HandleAsync(new ReadMicrocksExamplesCommand(pass), stopping));
-        return (pass, stopping) => projection.AloneAsync(token => steps(pass, token), stopping);
-    }
-
-    /// <summary>
-    /// These steps, run one after the other, each whatever the ones before it did; their failures, if any, are thrown at the
-    /// end, together, in their order, as an <see cref="AggregateException"/>, so that none hides another. A stop of the host
-    /// ends the pass at once.
-    /// </summary>
-    internal static Func<PassId, CancellationToken, Task> StepsOf(params Func<PassId, CancellationToken, Task>[] steps) => async (pass, stopping) =>
-    {
-        var failures = new List<Exception>();
-        foreach (var step in steps)
-        {
-            try
-            {
-                await step(pass, stopping);
-            }
-            catch (OperationCanceledException) when (stopping.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException))
-            {
-                failures.Add(failed);
-            }
-        }
-
-        if (failures.Count > 0)
-        {
-            throw new AggregateException(failures);
-        }
-    };
 }

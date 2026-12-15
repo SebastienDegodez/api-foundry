@@ -23,10 +23,10 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
     /// deny by default). None when the path is not declared, or when the repository does not answer. Holds no port.
     /// </summary>
     public static async ValueTask<RepositoryContract?> AtAsync(
-        TeamSpaceId teamSpaceId, TeamContractAsyncReads reads, Func<TeamSpaceId, BoundRepositories> bound, string path, CancellationToken cancellationToken)
+        TeamSpaceId teamSpaceId, TeamContractAsyncReads reads, Func<TeamSpaceId, RepositoryName, bool> covers, string path, CancellationToken cancellationToken)
     {
         if (await reads.Declared(teamSpaceId, cancellationToken) is not { } declared
-            || !bound(teamSpaceId).Covers(declared.Repository)
+            || !covers(teamSpaceId, declared.Repository)
             || !declared.Files.Matches(path))
         {
             return null;
@@ -46,11 +46,11 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
 
     /// <summary>
     /// The contracts of the team space, read through <paramref name="reads"/>, the sources that did not answer named. The
-    /// bindings are read through <paramref name="bound"/>, only once a declared repository is to be read, and the domain decides
+    /// bindings are read through <paramref name="covers"/>, only once a declared repository is to be read, and the domain decides
     /// whether that repository may be read.
     /// </summary>
     public static async ValueTask<TeamContracts> OfAsync(
-        TeamSpaceId teamSpaceId, TeamContractAsyncReads reads, Func<TeamSpaceId, BoundRepositories> bound, CancellationToken cancellationToken)
+        TeamSpaceId teamSpaceId, TeamContractAsyncReads reads, Func<TeamSpaceId, RepositoryName, bool> covers, CancellationToken cancellationToken)
     {
         var contracts = new List<TeamContract>();
         var unreached = new List<string>();
@@ -65,7 +65,7 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
         DeclaredContractFiles? declared = null;
         try
         {
-            declared = await ReadableAsync(teamSpaceId, reads, bound, cancellationToken);
+            declared = await ReadableAsync(teamSpaceId, reads, covers, cancellationToken);
             contracts.AddRange(declared is null ? [] : await ContractFilesAsync(declared, reads, cancellationToken));
         }
         catch (RepositoryUnavailableException)
@@ -102,8 +102,8 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
     }
 
     private static async ValueTask<DeclaredContractFiles?> ReadableAsync(
-        TeamSpaceId teamSpaceId, TeamContractAsyncReads reads, Func<TeamSpaceId, BoundRepositories> bound, CancellationToken cancellationToken) =>
-        await reads.Declared(teamSpaceId, cancellationToken) is { } declared && bound(teamSpaceId).Covers(declared.Repository) ? declared : null;
+        TeamSpaceId teamSpaceId, TeamContractAsyncReads reads, Func<TeamSpaceId, RepositoryName, bool> covers, CancellationToken cancellationToken) =>
+        await reads.Declared(teamSpaceId, cancellationToken) is { } declared && covers(teamSpaceId, declared.Repository) ? declared : null;
 
     private static async ValueTask<List<TeamContract>> ContractFilesAsync(
         DeclaredContractFiles declared, TeamContractAsyncReads reads, CancellationToken cancellationToken)

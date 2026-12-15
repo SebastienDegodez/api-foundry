@@ -32,6 +32,9 @@ public sealed class TeamSpaceSettings(ITeamFolderGateway teamFolder, ITeamAiChoi
     public ValueTask<DisabledAlgorithms> DisabledAlgorithmsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         teamFolder.DisabledAlgorithmsAsync(teamSpaceId, cancellationToken);
 
+    public async ValueTask<string> PullRequestLanguageOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        (await teamFolder.ConfigurationAsync(teamSpaceId, cancellationToken)).PullRequestLanguage.Code;
+
     private static IReadOnlyList<DictionaryValues> Published(IReadOnlyList<TeamDictionary> dictionaries) =>
         [.. dictionaries.Select(dictionary => new DictionaryValues(dictionary.Name.Value, dictionary.Field, [.. dictionary.Values]))];
 

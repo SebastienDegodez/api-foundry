@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Design;
 /// Test design's port <see cref="IGenerationSettings"/> answered by Team context's published query
 /// <see cref="ITeamSpaceSettings"/> (E1.7, E1.16): the reads are delegated to it.
 /// </summary>
-public sealed class TeamGenerationSettings(ITeamSpaceSettings settings) : IGenerationSettings
+internal sealed class TeamGenerationSettings(ITeamSpaceSettings settings) : IGenerationSettings
 {
     public ValueTask<GenerationSettings> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         settings.GenerationAsync(teamSpaceId, cancellationToken);

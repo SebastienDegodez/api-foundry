@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.TeamContext;
 // Bindings of team-folder-editing.feature: Claire's team folder held as texts in memory, the edits entering through the use
@@ -5,7 +6,6 @@ using Foundry.Infrastructure.TeamContext;
 // OpenTeamFolderPullRequest), and an in-memory delivery port recording each pull request. Scenario names start with their
 // number (S1_, S2_).
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -40,12 +40,12 @@ public sealed class TeamFolderEditingSteps
 
     public TeamFolderEditingSteps()
     {
-        ITeamRepositoryReads access = new TeamRepositoryReads(
+        IProposalRepositoryReads access = new RepositoryReads(new TeamRepositoryReads(
             AdminBindings.Settings(teamSpace => ClaireTeam.Equals(teamSpace)
                 ? new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")])
                 : AllowedRepositories.None()),
             AdminBindings.Bindings(teamSpace => new BoundRepositories(bindings
-                .Where(binding => binding.TeamSpace.Equals(teamSpace)).Select(binding => binding.Scope))));
+                .Where(binding => binding.TeamSpace.Equals(teamSpace)).Select(binding => binding.Scope)))));
         IRepositoryOwners owners = new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new InstanceOwners(bindings)));
         ITeamFolderRevisionSources revise = TeamFolderReads.Of(folder);
         retrieveTeamFolder = new RetrieveTeamFolderUseCase(folder, folder, new TeamRepositoryReads(

@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Design;
 /// Test design's port <see cref="IRepositoryOwners"/> answered by Team context's published <see cref="ITeamSpaceRepositoryOwners"/>
 /// (§11 Isolation): the team spaces a repository is bound to, common when none.
 /// </summary>
-public sealed class TeamRepositoryOwners(ITeamSpaceRepositoryOwners owners) : IRepositoryOwners
+internal sealed class TeamRepositoryOwners(ITeamSpaceRepositoryOwners owners) : IRepositoryOwners
 {
     public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) => owners.OwnerOfAsync(repository, cancellationToken);
 }

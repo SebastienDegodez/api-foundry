@@ -14,7 +14,7 @@ namespace Foundry.Infrastructure.Design;
 /// counts of a team space are listed in the order the file mode lists their files (<c>&lt;replica&gt;.json</c>). A
 /// document it cannot read (written by a later version) counts as none and is reported to <c>skipped</c>.
 /// </summary>
-public sealed class SqliteReplicaTrafficCounts : IReplicaTrafficCountsRepository
+internal sealed class SqliteReplicaTrafficCounts : IReplicaTrafficCountsRepository
 {
     private const string FindQuery = "SELECT document FROM replica_traffic_counts WHERE team_space = @team AND replica = @replica";
     private const string AllInQuery = "SELECT document FROM replica_traffic_counts WHERE team_space = @team ORDER BY replica || '.json'";

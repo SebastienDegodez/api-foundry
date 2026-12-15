@@ -1,4 +1,6 @@
 
+using Foundry.Application.Design.Published;
+
 namespace Foundry.Application.Design;
 
 /// <summary>

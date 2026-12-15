@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <see cref="IContractCompatibilities"/> and translates the answer into the catalogue's own record, field by field. The
 /// composition of the two contexts lives here, never in a use case.
 /// </summary>
-public sealed class ContractGovernanceCompatibility(IContractCompatibilities compatibility) : IContractCompatibility
+internal sealed class ContractGovernanceCompatibility(IContractCompatibilities compatibility) : IContractCompatibility
 {
     public async ValueTask<CatalogueCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken) =>
         Answered(await compatibility.ClassifyAsync(current, proposed, cancellationToken));

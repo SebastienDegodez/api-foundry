@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Draws;
 /// <c>SHA-256(n as 8 bytes, key text in UTF-8)</c>; the draws read its 32-bit words in order. The same key always gives the
 /// same draws (§11 Reproductibilité), on every platform, and nothing is drawn from <c>System.Random</c>.
 /// </summary>
-public sealed class DigestDrawSource : IDrawSource
+internal sealed class DigestDrawSource : IDrawSource
 {
     public IDraws DrawsFor(DrawKey key) => new DigestDraws(Encoding.UTF8.GetBytes(key.Text()));
 }

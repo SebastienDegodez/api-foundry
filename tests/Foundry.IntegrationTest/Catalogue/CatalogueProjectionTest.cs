@@ -1,5 +1,6 @@
 using Foundry.Domain.SharedKernel;
 using Foundry.Api.Catalogue;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.IntegrationTest.ProposalPurge;
 using Microsoft.Extensions.Logging;
 
@@ -90,7 +91,7 @@ public sealed class CatalogueProjectionTest : IDisposable
     public async Task Each_step_of_a_pass_runs_after_a_failing_one_and_every_failure_is_logged()
     {
         var ran = new List<string>();
-        using var projection = new CatalogueProjection(CatalogueComposition.StepsOf(
+        using var projection = new CatalogueProjection(CatalogueModule.StepsOf(
             (_, _) => { ran.Add("catalogue"); throw new InvalidOperationException("Microcks does not answer"); },
             (_, _) => { ran.Add("counts"); throw new IOException("The traffic counts cannot be read"); },
             (_, _) =>
@@ -118,7 +119,7 @@ public sealed class CatalogueProjectionTest : IDisposable
             return Task.CompletedTask;
         }
 
-        using var projection = new CatalogueProjection(CatalogueComposition.StepsOf(Counted, Counted), Interval, time, logger);
+        using var projection = new CatalogueProjection(CatalogueModule.StepsOf(Counted, Counted), Interval, time, logger);
 
         await projection.ProjectAsync(TestContext.Current.CancellationToken);
 
@@ -130,7 +131,7 @@ public sealed class CatalogueProjectionTest : IDisposable
     {
         using var stopping = new CancellationTokenSource();
         await stopping.CancelAsync();
-        using var projection = new CatalogueProjection(CatalogueComposition.StepsOf((_, token) =>
+        using var projection = new CatalogueProjection(CatalogueModule.StepsOf((_, token) =>
         {
             token.ThrowIfCancellationRequested();
             return Task.CompletedTask;

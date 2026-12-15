@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Design;
 /// Test design's port <see cref="IObservedExchanges"/> answered by Traffic observation's published query
 /// <see cref="IObservedTraffic"/> (E2.3, E2.7, FR-102, FR-103): each read is delegated to it.
 /// </summary>
-public sealed class ObservedTrafficExchanges(IObservedTraffic traffic) : IObservedExchanges
+internal sealed class ObservedTrafficExchanges(IObservedTraffic traffic) : IObservedExchanges
 {
     public ValueTask<IReadOnlyList<ObservedExchange>> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         traffic.ListAsync(teamSpaceId, cancellationToken);

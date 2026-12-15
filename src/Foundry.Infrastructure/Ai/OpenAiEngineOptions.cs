@@ -6,4 +6,4 @@ namespace Foundry.Infrastructure.Ai;
 /// <param name="KeyFile">The file holding the key, if the endpoint needs one (<c>foundry.ai.openai.key-path</c>).</param>
 /// <param name="Timeout">How long a call, its body included, may take.</param>
 /// <param name="ConcurrentCalls">How many calls run at once, at least one.</param>
-public sealed record OpenAiEngineOptions(Uri Url, string? Model, string? KeyFile, TimeSpan Timeout, int ConcurrentCalls);
+internal sealed record OpenAiEngineOptions(Uri Url, string? Model, string? KeyFile, TimeSpan Timeout, int ConcurrentCalls);

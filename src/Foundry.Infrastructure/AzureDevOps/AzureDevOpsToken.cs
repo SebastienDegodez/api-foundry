@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// an unknown kind, stops the start with a message naming the path or the kind only. The token never appears in
 /// <see cref="ToString"/> nor in any message.
 /// </summary>
-public sealed class AzureDevOpsToken
+internal sealed class AzureDevOpsToken
 {
     private readonly string file;
     private readonly Kind kind;

@@ -1,6 +1,6 @@
 using Foundry.Application.ContractAudits;
 // Bindings of catalogue-state-storage.feature: one start of Foundry builds the repositories and gateways of the state from
-// its settings, as the composition root does (AddFoundryStateStorage), over a decisions directory and a SQLite database of
+// its settings, as the composition root does (AddStateStorageModule), over a decisions directory and a SQLite database of
 // the scenario; a restart builds them again over the same ones. The use cases are built over them as the composition root
 // builds them: the pass of the catalogue (ProjectCatalogueUseCase, ProjectApiOperationsUseCase, SumTrafficCountsUseCase,
 // the divergences counted by CountApiDivergencesUseCase), and the readings (ReadCatalogueUseCase, ReadApiOperationUseCase,
@@ -177,7 +177,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
     private Foundry Start()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
-        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddFoundryStateStorage(configuration).BuildServiceProvider();
+        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddStateStorageModule(configuration).BuildServiceProvider();
         return new Foundry(
             new Stores(provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IApiOperationsStoreGateway>(),
                 provider.GetRequiredService<IReplicaTrafficCountsRepository>(), provider.GetRequiredService<ISummedTrafficCountsGateway>(),

@@ -6,7 +6,7 @@ namespace Foundry.Infrastructure.Ai;
 /// <param name="Timeout">How long a run may take.</param>
 /// <param name="ConcurrentRuns">How many runs at once, at least one.</param>
 /// <param name="Environment">The instance's environment, only <see cref="CopilotCliEngine.PassedEnvironment"/> of it reaches the process; the process's own by default.</param>
-public sealed record CopilotCliEngineOptions(
+internal sealed record CopilotCliEngineOptions(
     string? Command,
     string? Model,
     TimeSpan Timeout,

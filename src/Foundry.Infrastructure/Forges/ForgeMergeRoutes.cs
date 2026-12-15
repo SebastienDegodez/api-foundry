@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Forges;
 /// The gateways that read and merge a pull request Foundry opened, one per forge, behind the forge-neutral port (E4.3): a
 /// pull request is read and merged by the gateway of its base repository's forge; a forge without a gateway is unavailable.
 /// </summary>
-public sealed class ForgeMergeRoutes(IReadOnlyDictionary<Forge, IPullRequestMergesGateway> merges) : IPullRequestMergesGateway
+internal sealed class ForgeMergeRoutes(IReadOnlyDictionary<Forge, IPullRequestMergesGateway> merges) : IPullRequestMergesGateway
 {
     private readonly Dictionary<Forge, IPullRequestMergesGateway> merges = new(merges);
 

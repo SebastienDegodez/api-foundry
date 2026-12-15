@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// keeps what a contract records, never the object itself: a find rebuilds a contract of its own, so a decision
 /// that is not saved is not kept. It suits one request at a time, a server needs <see cref="FileProposedContractStore"/>.
 /// </summary>
-public sealed class InMemoryProposedContractStore : IProposedContractRepository
+internal sealed class InMemoryProposedContractStore : IProposedContractRepository
 {
     private readonly Lock gate = new();
     private readonly List<StoredProposedContract> kept = [];

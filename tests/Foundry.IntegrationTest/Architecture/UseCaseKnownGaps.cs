@@ -32,8 +32,18 @@ internal static class UseCaseKnownGaps
     [
     ];
 
-    /// <summary>The types of a feature that reach another feature outside its <c>Published</c> namespace (a type name: its nested types included).</summary>
-    public static readonly string[] FeaturesReachingAnotherFeature =
+    /// <summary>
+    /// The adapters of Infrastructure that still reach another context outside its <c>Published</c> namespace (a type name: its nested types included): none measured.
+    /// What the rule does not see, listed here until it can: the shared code (<c>Application.Shared</c>) is exempt, so
+    /// <c>Proposal/TeamFolderRevisionSources</c> reading <c>Shared.TeamContext</c>'s <c>ITeamFolderFilesGateway</c> and <c>ConfiguredSettings</c> waits
+    /// for #743; a type of a technical folder that implements no Application port has no context and is not scanned.
+    /// </summary>
+    public static readonly string[] AdaptersReachingAnotherContext =
+    [
+    ];
+
+    /// <summary>The types of Application that catch an exception of another feature (a type name: its nested types included), measured.</summary>
+    public static readonly string[] CatchingAnotherFeaturesException =
     [
     ];
 
@@ -76,4 +86,24 @@ internal static class UseCaseKnownGaps
 
     /// <summary>The source files that default a cancellation token (<c>CancellationToken.None</c>, a parameter <c>= default</c>), measured.</summary>
     public static readonly string[] DefaultingACancellationToken = [];
+
+    /// <summary>
+    /// The public types of Infrastructure, nested ones included, that are not a module (a static <c>*Module</c> class of
+    /// <c>IServiceCollection</c> extension methods), measured: no folder is exempt.
+    /// </summary>
+    public static readonly string[] PublicInfrastructureTypes =
+    [
+        // The command line's and the Api's own client and settings types, not adapters of a port: they belong to the entry points'
+        // support code, to move out of Infrastructure or behind a module.
+        "Foundry.Infrastructure.FoundryInstances.CommandFiles",
+        "Foundry.Infrastructure.FoundryInstances.FoundryInstance",
+        "Foundry.Infrastructure.FoundryInstances.FoundryRefusedException",
+        "Foundry.Infrastructure.FoundryInstances.FoundryUnreachableException",
+        "Foundry.Infrastructure.HarImport.HarLimits",
+        "Foundry.Infrastructure.JsonTrees.JsonTree",
+        "Foundry.Infrastructure.Messages.MessageBundle",
+        "Foundry.Infrastructure.Messages.MissingMessageException",
+        "Foundry.Infrastructure.Settings.FoundryDurations",
+        "Foundry.Infrastructure.Settings.FoundrySettings",
+    ];
 }

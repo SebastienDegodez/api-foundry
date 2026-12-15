@@ -1,3 +1,4 @@
+using Foundry.Application.Design.Published;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -21,7 +22,7 @@ namespace Foundry.Infrastructure.Design;
 /// <see cref="MostLinks"/> parameters, <see cref="MostFields"/> enumerated fields of <see cref="MostValues"/> values;
 /// anything past is not read. Operations come in the order the contract writes them.
 /// </summary>
-public sealed partial class OpenApiWorkflowContracts : IWorkflowContractsGateway
+internal sealed partial class OpenApiWorkflowContracts : IWorkflowContractsGateway
 {
     internal const int MostOperations = 500;
     internal const int MostExamples = 50;

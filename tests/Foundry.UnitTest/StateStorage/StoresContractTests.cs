@@ -18,9 +18,9 @@ using PullRequestState = Foundry.Domain.Proposal.PullRequestState;
 namespace Foundry.UnitTest.StateStorage;
 
 /// <summary>
-/// One suite of the stores of <c>StoreServices</c>, played against each adapter an instance may choose (#617, AC-04): the
+/// One suite of the stores of <c>StoresModule</c>, played against each adapter an instance may choose (#617, AC-04): the
 /// files of <c>foundry.decisions.directory</c> and the SQLite database whose schema the chart's schema project gives. Each
-/// adapter is built as a start of Foundry builds it, from <c>foundry.storage.mode</c> (<c>AddFoundryStores</c>); every
+/// adapter is built as a start of Foundry builds it, from <c>foundry.storage.mode</c> (<c>AddStoresModule</c>); every
 /// reading comes from a new start, so that it survives a restart.
 /// </summary>
 public abstract class StoresContractTests : IDisposable
@@ -173,7 +173,7 @@ public abstract class StoresContractTests : IDisposable
     private Stores Start()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(Settings()).Build();
-        var provider = new ServiceCollection().AddFoundryStores(configuration).BuildServiceProvider();
+        var provider = new ServiceCollection().AddStoresModule(configuration).BuildServiceProvider();
         return new Stores(provider.GetRequiredService<IContractChangeJournalGateway>(), provider.GetRequiredService<IDeliveredExamplesJournalGateway>(),
             provider.GetRequiredService<IMicrocksReadingStoreGateway>(), provider.GetRequiredService<IPathDecisionJournalGateway>(),
             provider.GetRequiredService<IContractAuditsGateway>());

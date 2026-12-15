@@ -24,8 +24,8 @@ internal static class AdminBindings
             .Select(repository => new RepositoryScope(repository.Forge, repository.Value))));
 
     /// <summary>Repository access for a team whose settings name these repositories, each also bound by the administrator.</summary>
-    public static ITeamRepositoryReads DeclaredAndBound(IInMemoryRepositories settings) => new TeamRepositoryReads(settings,
-            SameAs(settings));
+    public static RepositoryReads DeclaredAndBound(IInMemoryRepositories settings) => new(new TeamRepositoryReads(settings,
+            SameAs(settings)));
 
     private sealed class FunctionSettings(Func<TeamSpaceId, AllowedRepositories> repositories) : IInMemoryRepositories
     {

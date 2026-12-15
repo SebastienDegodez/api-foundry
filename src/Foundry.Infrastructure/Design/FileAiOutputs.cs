@@ -22,7 +22,7 @@ namespace Foundry.Infrastructure.Design;
 /// read or written, or a lock not obtained in time, is an <see cref="IOException"/> from <see cref="UpdateAsync"/>, and no output from
 /// <see cref="WrittenAsync"/>. A team space reads only its own documents (§11 Isolation).
 /// </summary>
-public sealed class FileAiOutputs : IAiOutputsGateway
+internal sealed class FileAiOutputs : IAiOutputsGateway
 {
     /// <summary>The largest document read or written, in bytes: a larger file is not one this store wrote.</summary>
     internal const int LargestDocument = 16 * 1024 * 1024;

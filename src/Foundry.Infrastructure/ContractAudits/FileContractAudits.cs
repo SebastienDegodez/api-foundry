@@ -17,7 +17,7 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// version) counts as no audit and is reported to <c>skipped</c>: the next audit writes it again. A team space reads only
 /// its own document (§11 Isolation).
 /// </summary>
-public sealed class FileContractAudits : IContractAuditsGateway
+internal sealed class FileContractAudits : IContractAuditsGateway
 {
     private const string FileName = "audits.json";
     private const string LockName = "audits.lock";

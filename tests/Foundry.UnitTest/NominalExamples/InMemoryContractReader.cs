@@ -1,3 +1,4 @@
+using Foundry.Application.Design.Published;
 using Foundry.Application.Design;
 using Foundry.Domain.Design;
 
