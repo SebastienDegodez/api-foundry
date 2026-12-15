@@ -25,7 +25,8 @@ namespace Foundry.Cli;
 /// <see cref="SubmitProposalUseCase"/>, then reports on it itself (E1.6): the coverage per operation, the delivery checks, the notes on
 /// the values, the export when no check failed, and the error responses the contract does not declare (E1.9); on demand,
 /// <see cref="PlanExamplesMergeUseCase"/> answers what merging the checked examples into the API's examples file adds (#624).
-/// The proposal lives in memory for the run; it holds no business rule and checks no ownership.
+/// The proposal lives in memory for the run; it holds no business rule and checks no ownership. The report also tells what the
+/// generation did with the dispatchers of the API, whose APIMetadata files it reads in the API's folder (#626).
 /// </summary>
 internal sealed class GenerationPipeline
 {
@@ -38,15 +39,16 @@ internal sealed class GenerationPipeline
     private readonly ExportDeliveryUseCase export;
     private readonly ListUndeclaredErrorsUseCase undeclaredErrors;
     private readonly PlanExamplesMergeUseCase merge;
+    private readonly PlanMetadataMergeUseCase metadataMerge;
 
-    public GenerationPipeline(TeamSpaceFolder folder, ReviewPage reviewPage)
+    public GenerationPipeline(TeamSpaceFolder folder, ReviewPage reviewPage, string apiFolder)
     {
         this.folder = folder;
         var settings = TeamSpaceModule.SettingsOf(folder.Directory);
         var (proposals, unitOfWork) = ProposalModule.InMemoryProposals();
         var deliveries = ProposalModule.DeliverySourcesOf(settings, new MessagesPullRequestWording(), reviewPage);
         var generation = DesignModule.ExampleGenerationReadsOf(settings);
-        generate = new GeneratePipelineExamplesUseCase(generation);
+        generate = new GeneratePipelineExamplesUseCase(generation, DesignModule.ApiMetadataWriter(), DesignModule.ApiMetadataFolderOf(apiFolder));
         submit = new SubmitProposalUseCase(unitOfWork);
         coverage = new ReportOperationCoverageUseCase(proposals);
         notes = new ReportValueNotesUseCase(proposals);
@@ -54,6 +56,7 @@ internal sealed class GenerationPipeline
         export = new ExportDeliveryUseCase(proposals, deliveries, ProposalModule.ArchiveWriter());
         undeclaredErrors = new ListUndeclaredErrorsUseCase(ContractAuditsModule.Outlines());
         merge = new PlanExamplesMergeUseCase(ProposalModule.ApiExamplesFolder(), ProposalModule.ApiExamplesText());
+        metadataMerge = new PlanMetadataMergeUseCase(ProposalModule.ApiExamplesFolder(), ProposalModule.ApiMetadataText());
     }
 
     public async Task<GenerationRun> RunAsync(ContractDocument contract, IReadOnlyList<Technique> techniques, CancellationToken cancellationToken)
@@ -73,12 +76,17 @@ internal sealed class GenerationPipeline
             verdict.Deliverable ? await export.HandleAsync(new ExportDeliveryQuery(proposal, folder.TeamSpace), cancellationToken) : null)
         {
             UndeclaredErrors = undeclaredErrors.List(contract.Content),
+            Dispatchers = generated.Dispatchers,
         }, generated.Contract);
     }
 
     /// <summary>What merging the checked examples file of the run into the API's examples file adds; with none, every example is new.</summary>
     public Task<ExamplesMergeViewModel> PlanMergeAsync(GenerationRun generation, ProposedFile examples, string? mergeInto, CancellationToken cancellationToken) =>
         merge.HandleAsync(new PlanExamplesMergeQuery(generation.Contract, examples, mergeInto), cancellationToken);
+
+    /// <summary>What merging the checked APIMetadata file of the run into the API's APIMetadata file adds (#626).</summary>
+    public Task<MetadataMergeViewModel> PlanMetadataMergeAsync(GenerationRun generation, ProposedFile metadata, string into, CancellationToken cancellationToken) =>
+        metadataMerge.HandleAsync(new PlanMetadataMergeQuery(generation.Contract.Api, metadata, into), cancellationToken);
 }
 
 /// <summary>What a pipeline run answered, and the contract it read.</summary>
@@ -87,4 +95,8 @@ internal sealed record GenerationRun(PipelineGenerationReport Result, RestContra
     /// <summary>The APIExamples file of the checked files; none when a check failed.</summary>
     public ProposedFile? ExamplesFile() =>
         Result.Export?.Files.FirstOrDefault(file => file.Path.EndsWith(".examples.yaml", StringComparison.Ordinal));
+
+    /// <summary>The APIMetadata file of the checked files, with the dispatchers no file of the API fixes yet; none when there is none, or a check failed (#626).</summary>
+    public ProposedFile? MetadataFile() =>
+        Result.Export?.Files.FirstOrDefault(file => file.Path.EndsWith(".metadata.yaml", StringComparison.Ordinal));
 }

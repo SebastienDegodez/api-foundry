@@ -9,7 +9,7 @@ namespace Foundry.Domain.Design;
 public sealed class ParameterSpecifications
 {
     private readonly OrderedDictionary<string, SchemaSpecification> parameters;
-    private readonly Dictionary<string, IReadOnlyList<ExampleValue>> served;
+    private readonly ParameterDeclarations declarations;
 
     public ParameterSpecifications(OrderedDictionary<string, SchemaSpecification> parameters)
         : this(parameters, new Dictionary<string, IReadOnlyList<ExampleValue>>())
@@ -18,10 +18,30 @@ public sealed class ParameterSpecifications
 
     /// <summary>The parameters, and by name the values the contract's named examples give its path parameters.</summary>
     public ParameterSpecifications(OrderedDictionary<string, SchemaSpecification> parameters, IReadOnlyDictionary<string, IReadOnlyList<ExampleValue>> served)
+        : this(parameters, served, RequestRequirements.None())
+    {
+    }
+
+    /// <summary>
+    /// The parameters, by name the values the contract's named examples give its path parameters, and what a request must
+    /// send (#626).
+    /// </summary>
+    public ParameterSpecifications(
+        OrderedDictionary<string, SchemaSpecification> parameters, IReadOnlyDictionary<string, IReadOnlyList<ExampleValue>> served, RequestRequirements requirements)
     {
         this.parameters = new OrderedDictionary<string, SchemaSpecification>(parameters);
-        this.served = new Dictionary<string, IReadOnlyList<ExampleValue>>(served);
+        declarations = new ParameterDeclarations(served, requirements);
     }
+
+    /// <summary>The credential a request must send; none when the operation is not secured (#626).</summary>
+    internal RequiredCredential? Credential() => declarations.Requirements.Credential;
+
+    /// <summary>
+    /// The parameters a request must send and may leave out without naming another path: the required ones its path does not
+    /// name, in contract order (#626).
+    /// </summary>
+    internal IEnumerable<string> Omissible(IReadOnlySet<string> pathParameters) =>
+        parameters.Keys.Where(name => declarations.Requirements.Parameters.Contains(name) && !pathParameters.Contains(name));
 
     public static ParameterSpecifications None() => new(new OrderedDictionary<string, SchemaSpecification>());
 
@@ -63,8 +83,7 @@ public sealed class ParameterSpecifications
             ? values.DesignedParameter(parameter.Key, parameter.Value, designed)
             : values.Parameter(parameter.Key, parameter.Value, Served(parameter.Key)))));
 
-    /// <summary>The values the contract's named examples give that parameter.</summary>
-    private IReadOnlyList<ExampleValue> Served(string name) => served.GetValueOrDefault(name) ?? [];
+    private IReadOnlyList<ExampleValue> Served(string name) => declarations.Served(name);
 
     private static ExampleParameters Resolved(IEnumerable<(string Name, ExampleValue? Value)> found) => new(
         new OrderedDictionary<string, ExampleValue>(found

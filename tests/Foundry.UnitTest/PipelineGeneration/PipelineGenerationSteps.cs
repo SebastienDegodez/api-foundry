@@ -14,6 +14,7 @@ using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ApiMetadata;
 using Foundry.Infrastructure.Design;
 using Foundry.UnitTest.ContractAudits;
 using Foundry.UnitTest.DeliveryPreview;
@@ -71,7 +72,7 @@ public sealed partial class PipelineGenerationSteps
             return writer(api, examples);
         });
         var reads = PipelineReads(contractReader, recording);
-        var read = await new GeneratePipelineExamplesUseCase(reads)
+        var read = await new GeneratePipelineExamplesUseCase(reads, new YamlApiMetadataWriter(), new EmptyMetadataFolder())
             .GenerateAsync(new GenerateExamplesQuery(Proposal.Value, TeamSpace, document), TestContext.Current.CancellationToken)
             .SubmittedIn(proposals, TestContext.Current.CancellationToken);
         var result = await PipelineRun.ReportAsync(proposals, gate, new FixedArchiveWriter(), outlines, Proposal.Value, TeamSpace, document, read, TestContext.Current.CancellationToken);
@@ -98,8 +99,9 @@ public sealed partial class PipelineGenerationSteps
     public void TheFileIsProduced(string path)
     {
         Assert.NotNull(export);
-        Assert.Equal([path], export.Files.Select(file => file.Path));
-        Assert.Equal(path, Encoding.UTF8.GetString(export.Archive()));
+        // The examples file comes first; the APIMetadata file of the dispatchers may follow it (#626).
+        Assert.Equal(path, export.Files.Select(file => file.Path).First());
+        Assert.StartsWith(path, Encoding.UTF8.GetString(export.Archive()), StringComparison.Ordinal);
     }
 
     // S2_Le pipeline de Karim échoue en nommant le contrôle quand un fichier APIExamples produit est invalide

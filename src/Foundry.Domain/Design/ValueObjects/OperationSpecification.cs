@@ -5,6 +5,10 @@ namespace Foundry.Domain.Design;
 /// <summary>What an operation exchanges: its request and its declared responses.</summary>
 public sealed record OperationSpecification(RequestSpecification Request, ResponseSpecifications Responses)
 {
+    private const string Unauthorized = "401";
+    private const string Forbidden = "403";
+    private const string NotFound = "404";
+
     internal IEnumerable<string> FieldNames() => Request.FieldNames().Concat(Responses.FieldNames());
 
     internal ExampleExchange? NominalExchange(ExampleValues values) =>
@@ -13,17 +17,22 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
             : null;
 
     /// <summary>
-    /// One example per declared error response: the validation error response gets one negative per constraint of the body
-    /// when it has any, every other error response one <c>declared-error</c> example whose path parameters take a value
-    /// absent from the contract (E1.2, E1.17).
+    /// One example per declared error response a request of the contract tells apart from the nominal request (#626): the
+    /// validation error response gets one negative per required parameter the nominal request sends, left out, then per
+    /// constraint of the body, when it has any; the 404 one <c>declared-error</c> example whose path parameters take a value
+    /// absent from the contract; the 401 of a secured operation, or its 403 when it declares no 401, one
+    /// <c>declared-error</c> example its replayed request sends without the credential (E1.2, E1.17). Any other error
+    /// response gets none: the design reports it, with the reason.
     /// </summary>
-    internal IEnumerable<Example> ErrorExamples(ExampleContext context, IReadOnlySet<string> pathParameters)
+    internal ExampleDesign ErrorDesign(ExampleContext context, IReadOnlySet<string> pathParameters)
     {
-        var violations = Request.Violations();
-        var validation = violations.Count > 0 ? Responses.Validation() : null;
-        return Responses.Errors().SelectMany(response => validation is not null && validation.Equals(response)
-            ? violations.Select(violation => Negative(context, violation, response))
-            : new[] { DeclaredError(context, pathParameters, response) });
+        var validation = Responses.Validation();
+        List<Example> negatives = validation is null ? [] : [.. Negatives(context, pathParameters, validation)];
+        return Responses.Errors()
+            .Select(response => negatives.Count > 0 && response.Equals(validation)
+                ? ExampleDesign.Of(negatives)
+                : ErrorDesign(context, pathParameters, response))
+            .Aggregate(ExampleDesign.None(), (designed, other) => designed.Plus(other));
     }
 
     /// <summary>Whether its request offers a stream that none of its responses describes (E1.4).</summary>
@@ -74,6 +83,56 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
         ExampleExchange exchange = response.Exchange(Request.Violating(violation, values), values);
         return new Example(new ExampleKey(context.Operation, violation.ExampleName()),
             ExampleLabel.Of(Technique.ConstraintNegative), exchange, violation.KeptFrom(values.Traces()));
+    }
+
+    /// <summary>
+    /// Why no request of the contract tells this error response, outside the negatives, apart from the nominal request; none
+    /// when one does: an unknown identifier in a path parameter it declares for the 404, the request without its credential for the 401 of a
+    /// secured operation, or its 403 when it declares no 401 (#626).
+    /// </summary>
+    private UnreachableReason? Unreachable(ResponseSpecification response, IReadOnlySet<string> pathParameters) =>
+        response.Status switch
+        {
+            Unauthorized => Request.Credential() is null ? UnreachableReason.NoCredentialRequired : null,
+            Forbidden => Forbidden403(),
+            NotFound => Request.Declares(pathParameters) ? null : UnreachableReason.NoPathParameter,
+            _ => response.Equals(Responses.Validation()) ? UnreachableReason.NoViolatedConstraint : UnreachableReason.NotTiedToRequest,
+        };
+
+    private UnreachableReason? Forbidden403()
+    {
+        if (Request.Credential() is null)
+        {
+            return UnreachableReason.NoCredentialRequired;
+        }
+
+        return Responses.Declares(Unauthorized) ? UnreachableReason.CredentialValueUndefined : null;
+    }
+
+    private ExampleDesign ErrorDesign(ExampleContext context, IReadOnlySet<string> pathParameters, ResponseSpecification response) =>
+        Unreachable(response, pathParameters) is { } reason
+            ? ExampleDesign.Unreached(new UnreachableError(context.Operation, new UnreachableResponse(response.Status, reason)))
+            : ExampleDesign.Of([DeclaredError(context, pathParameters, response)]);
+
+    /// <summary>The negatives of the validation response: each required parameter left out, then each constraint of the body violated.</summary>
+    private IEnumerable<Example> Negatives(ExampleContext context, IReadOnlySet<string> pathParameters, ResponseSpecification validation) =>
+        Request.Omissible(pathParameters).Select(parameter => Omission(context, parameter, validation)).OfType<Example>()
+            .Concat(Request.Violations().Select(violation => Negative(context, violation, validation)));
+
+    /// <summary>
+    /// The negative leaving out a required parameter; none when the nominal request does not send it either (no value
+    /// resolves for it), as nothing would tell the negative apart (#626).
+    /// </summary>
+    private Example? Omission(ExampleContext context, string parameter, ResponseSpecification response)
+    {
+        ExampleValues values = context.Values();
+        if (Request.Omitting(parameter, values) is not { } request)
+        {
+            return null;
+        }
+
+        return new Example(new ExampleKey(context.Operation, ConstraintViolation.OmittingParameter(parameter)),
+            ExampleLabel.Of(Technique.ConstraintNegative), response.Exchange(request, values), values.Traces().Without(ValuePath.Parameter(parameter)));
     }
 
     private Example DeclaredError(ExampleContext context, IReadOnlySet<string> pathParameters, ResponseSpecification response)

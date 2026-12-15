@@ -48,6 +48,23 @@ public sealed class ExampleParameters
         }
     }
 
+    /// <summary>The names of its parameters, in contract order.</summary>
+    internal IEnumerable<string> Names() => parameters.Keys;
+
+    /// <summary>The value of the parameter of that name; none when the request does not send it.</summary>
+    internal ExampleValue? Value(string name) => parameters.GetValueOrDefault(name);
+
+    /// <summary>The names of the headers it sends.</summary>
+    internal IEnumerable<string> HeaderNames() => headers.Keys;
+
+    /// <summary>The value of the header of that name, in any case; none when the request does not send it.</summary>
+    internal string? Header(string name) =>
+        headers.Where(header => string.Equals(header.Key, name, StringComparison.OrdinalIgnoreCase)).Select(header => header.Value).FirstOrDefault();
+
+    /// <summary>The same parameters and headers, without the parameter of that name (#626).</summary>
+    internal ExampleParameters Without(string name) =>
+        new(new OrderedDictionary<string, ExampleValue>(parameters.Where(parameter => parameter.Key != name)), headers);
+
     /// <summary>The same parameters, the request asking for that media type by <c>Accept</c>.</summary>
     internal ExampleParameters Accepting(MediaType mediaType) =>
         new(parameters, new Dictionary<string, string>(headers) { [Accept] = mediaType.Value });

@@ -26,10 +26,14 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
 
     /// <summary>
     /// The examples of its declared error responses and their negatives, their values resolved in the order of PRD §9; none
-    /// when it declares no error response (E1.2, E1.17).
+    /// when it declares no error response (E1.2, E1.17); each error response no request of the contract reaches reported
+    /// instead (#626).
     /// </summary>
-    public IEnumerable<Example> ErrorExamples(ValueResolution resolution) =>
-        Specification.ErrorExamples(new ExampleContext(Operation, resolution), PathParameters());
+    internal ExampleDesign ErrorDesign(ValueResolution resolution) =>
+        Specification.ErrorDesign(new ExampleContext(Operation, resolution), PathParameters());
+
+    /// <summary>The credential it requires; none when it is not secured or accepts an anonymous call (#626).</summary>
+    internal RequiredCredential? Credential() => Specification.Request.Credential();
 
     /// <summary>What the design reports about it: no declared error response (E1.2).</summary>
     internal DesignNotice? Notice() =>
@@ -112,7 +116,7 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
     internal ObservedFields ObservedFields(string status) => Specification.ObservedFields(status);
 
     /// <summary>The parameters its path template names: <c>name</c> in <c>/pastry/{name}</c>.</summary>
-    private HashSet<string> PathParameters() =>
+    internal HashSet<string> PathParameters() =>
         PathParameter().Matches(Operation.Value).Select(match => match.Groups[1].Value).ToHashSet();
 
     /// <summary>

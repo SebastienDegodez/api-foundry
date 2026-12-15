@@ -19,12 +19,15 @@ Feature: Simuler le LLM de son application avec des APIExamples
     And l'exemple nominal des embeddings répond pour « commande C-1042 » un vecteur de 1536 nombres
     And l'exemple nominal de la liste des modèles répond le modèle « gpt-4o-mini »
 
-  @AC-02 @happy-path
-  Scenario: S2_Karim obtient un exemple qui reproduit la réponse « quota dépassé » du fournisseur
+  # #626 : la 429 ne tient à aucune requête que le contrat définit (un quota dépend des appels passés, pas de la requête).
+  # Sa requête serait la nominale : Microcks ne la servirait jamais. Elle n'est plus générée, et le rapport de la
+  # génération d'un pipeline la signale, à relire.
+  @AC-02 @edge-case
+  Scenario: S2_Karim n'obtient pas d'exemple de la réponse « quota dépassé » du fournisseur, qu'aucune requête du contrat ne déclenche
     Given le contrat compatible OpenAI « OpenAI-compatible API 1.0.0 » dont la complétion de chat déclare la réponse 429 « quota dépassé »
     When Karim génère les exemples du contrat compatible OpenAI
-    Then un exemple de la complétion de chat reproduit la réponse 429 « quota dépassé »
-    And l'exemple de la réponse 429 porte la technique « erreur déclarée »
+    Then aucun exemple de la complétion de chat ne reproduit la réponse 429
+    And la complétion de chat garde son exemple nominal
 
   @AC-03 @edge-case
   Scenario: S3_Karim n'obtient aucun exemple de streaming que le contrat ne décrit pas

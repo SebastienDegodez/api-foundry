@@ -18,31 +18,31 @@ public sealed class StreamingNotDescribedTests
     [Fact]
     public void ReportsAnOperationOfferingAStreamItDoesNotDescribeAndKeepsItsOtherExamples()
     {
-        var design = Design(Operation(Chat, Request(StreamOf("boolean"), "{\"messages\":[]}"), JsonResponse("200"), JsonResponse("429")));
+        var design = Design(Operation(Chat, Request(StreamOf("boolean"), "{\"messages\":[]}"), JsonResponse("200"), JsonResponse("401")));
 
         Assert.Equal([new DesignNotice(Chat, DesignNoticeReason.StreamingNotDescribed)], design.Notices());
         Assert.Equal("StreamingNotDescribed", DesignNoticeReason.StreamingNotDescribed.Text());
-        Assert.Equal(["nominal", "declared-error-429"], Names(design, Chat));
+        Assert.Equal(["nominal", "declared-error-401"], Names(design, Chat));
     }
 
     [Fact]
     public void DesignsNoExampleWhoseRequestAsksForTheStreamTheContractDoesNotDescribe()
     {
         var design = Design(
-            Operation(Chat, Request(StreamOf("boolean"), "{ \"messages\": [], \"stream\" : true }"), JsonResponse("200"), JsonResponse("429")),
-            Operation(Models, new RequestSpecification(ParameterSpecifications.None(), null), JsonResponse("200"), JsonResponse("429")));
+            Operation(Chat, Request(StreamOf("boolean"), "{ \"messages\": [], \"stream\" : true }"), JsonResponse("200"), JsonResponse("401")),
+            Operation(Models, new RequestSpecification(Bearer(), null), JsonResponse("200"), JsonResponse("401")));
 
         Assert.Empty(Names(design, Chat));
-        Assert.Equal(["nominal", "declared-error-429"], Names(design, Models));
+        Assert.Equal(["nominal", "declared-error-401"], Names(design, Models));
         Assert.Equal([new DesignNotice(Chat, DesignNoticeReason.StreamingNotDescribed)], design.Notices());
     }
 
     [Fact]
     public void KeepsARequestThatDoesNotAskForTheStream()
     {
-        var design = Design(Operation(Chat, Request(StreamOf("boolean"), "{\"stream\":false}"), JsonResponse("200"), JsonResponse("429")));
+        var design = Design(Operation(Chat, Request(StreamOf("boolean"), "{\"stream\":false}"), JsonResponse("200"), JsonResponse("401")));
 
-        Assert.Equal(["nominal", "declared-error-429"], Names(design, Chat));
+        Assert.Equal(["nominal", "declared-error-401"], Names(design, Chat));
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class StreamingNotDescribedTests
             { "the stream is described", Request(StreamOf("boolean"), "{\"stream\":true}"), describedStream },
             { "stream is not a boolean", Request(StreamOf("string"), "{\"stream\":true}"), JsonResponse("200") },
             { "no stream property", Request([], "{\"stream\":true}"), JsonResponse("200") },
-            { "no request body", new RequestSpecification(ParameterSpecifications.None(), null), JsonResponse("200") },
+            { "no request body", new RequestSpecification(Bearer(), null), JsonResponse("200") },
         };
     }
 
@@ -75,10 +75,10 @@ public sealed class StreamingNotDescribedTests
     public void NeitherReportsNorLeavesOutWhenNoStreamIsOfferedWithoutDescription(string reason, RequestSpecification request, ResponseSpecification success)
     {
         Assert.NotNull(reason);
-        var design = Design(Operation(Chat, request, success, JsonResponse("429")));
+        var design = Design(Operation(Chat, request, success, JsonResponse("401")));
 
         Assert.Empty(design.Notices());
-        Assert.Equal(["nominal", "declared-error-429"], Names(design, Chat));
+        Assert.Equal(["nominal", "declared-error-401"], Names(design, Chat));
     }
 
     private static ExampleDesign Design(params ContractOperation[] operations) =>
@@ -100,10 +100,15 @@ public sealed class StreamingNotDescribedTests
             ["stream"] = Schema(type, SchemaMembers.None()),
         };
 
+    // Secured, as an OpenAI-compatible API is: its 401 answers the request without the credential (#626).
     private static RequestSpecification Request(OrderedDictionary<string, SchemaSpecification> properties, string example) =>
-        new(ParameterSpecifications.None(),
+        new(Bearer(),
             new SchemaSpecification(new DeclaredValues(new ExampleValue(example), EnumeratedValues.None()),
                 new SchemaStructure(SchemaType.Of("object"), new SchemaMembers(new Properties(properties, []), null))));
+
+    private static ParameterSpecifications Bearer() =>
+        new(new OrderedDictionary<string, SchemaSpecification>(), new Dictionary<string, IReadOnlyList<ExampleValue>>(),
+            new RequestRequirements([], new RequiredCredential("Authorization")));
 
     private static SchemaSpecification Schema(string type, SchemaMembers members) =>
         new(DeclaredValues.None(), new SchemaStructure(SchemaType.Of(type), members));
