@@ -19,6 +19,8 @@
     <PackageReference Include="NetArchTest.Rules" />
     <PackageReference Include="Microcks.Testcontainers" />
     <PackageReference Include="Testcontainers.Keycloak" />
+    <!-- The storage of the state in PostgreSQL (#618): one postgres:17-alpine per test class. -->
+    <PackageReference Include="Testcontainers.PostgreSql" />
     <!-- OTLP (EP-012-S04): the messages of the OpenTelemetry protos vendored in Foundry.UnitTest (linked) build the exports the receiver tests send. -->
     <PackageReference Include="Google.Protobuf" />
     <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
@@ -48,6 +50,9 @@
           Link="StateStorage/schema/atlas.hcl" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../deploy/helm/foundry/schema/sqlite/schema.sql"
           Link="StateStorage/schema/sqlite/schema.sql" CopyToOutputDirectory="PreserveNewest" />
+    <!-- #618: the PostgreSQL schema of the same project, applied by Atlas with the URL of the connection Secret's file. -->
+    <None Include="../../deploy/helm/foundry/schema/postgresql/schema.sql"
+          Link="StateStorage/schema/postgresql/schema.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/keycloak/microcks-realm.json"
           Link="Simulations/keycloak/microcks-realm.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/keycloak/foundry-realm.json"
@@ -141,6 +146,11 @@
           Link="Simulations/openai/openai-ai-engine-slow.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/openai/openai-ai-engine-skills.yaml"
           Link="Simulations/openai/openai-ai-engine-skills.yaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- #618, AC-05: the shared suite of the state of Proposal and decision, played here against PostgreSQL on Testcontainers
+       (StateStorage/PostgresStateStoresTests.cs); Foundry.UnitTest plays it against the files and SQLite, without container. -->
+  <ItemGroup>
+    <Compile Include="../Foundry.UnitTest/ProposalAdapters/StateStoresContractTests.cs" Link="StateStorage/StateStoresContractTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

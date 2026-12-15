@@ -14,8 +14,9 @@ using Aggregate = Foundry.Domain.Proposal.Proposal;
 namespace Foundry.UnitTest.ProposalAdapters;
 
 /// <summary>
-/// One suite of the state of Proposal and decision, played against each adapter an instance may choose (#617, AC-04): the
-/// files of <c>foundry.decisions.directory</c> and the SQLite database whose schema the chart's schema project gives. Each
+/// One suite of the state of Proposal and decision, played against each adapter an instance may choose (#617, AC-04; #618,
+/// AC-05): the files of <c>foundry.decisions.directory</c> and the SQLite database whose schema the chart's schema project
+/// gives, here (StateStoresTests.cs), and the PostgreSQL database, in Foundry.IntegrationTest, which links this file. Each
 /// adapter is built as a start of Foundry builds it, from <c>foundry.storage.mode</c> (<see cref="StateStorageModule"/>).
 /// </summary>
 public abstract class StateStoresContractTests : IDisposable
@@ -441,28 +442,4 @@ public abstract class StateStoresContractTests : IDisposable
 
         public override DateTimeOffset GetUtcNow() => current;
     }
-}
-
-/// <summary>The suite on the files of <c>foundry.decisions.directory</c>, the default mode.</summary>
-public sealed class FileStateStoresTests : StateStoresContractTests
-{
-    protected override Dictionary<string, string?> Settings() => new() { ["foundry:decisions:directory"] = Path.Combine(Folder, "decisions") };
-}
-
-/// <summary>The suite on a SQLite database whose schema is the one of the chart's schema project.</summary>
-public sealed class SqliteStateStoresTests : StateStoresContractTests
-{
-    private readonly string database;
-
-    public SqliteStateStoresTests()
-    {
-        database = SqliteSchema.AppliedIn(Folder);
-    }
-
-    protected override Dictionary<string, string?> Settings() => new()
-    {
-        ["foundry:storage:mode"] = "sqlite",
-        ["foundry:storage:sqlite:path"] = database,
-        ["foundry:decisions:directory"] = Path.Combine(Folder, "decisions"),
-    };
 }

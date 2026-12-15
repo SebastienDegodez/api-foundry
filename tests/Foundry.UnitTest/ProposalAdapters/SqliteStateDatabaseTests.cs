@@ -35,7 +35,7 @@ public sealed class SqliteStateDatabaseTests : IDisposable
     }
 
     [Theory]
-    [InlineData("postgresql")]
+    [InlineData("mysql")]
     [InlineData("SQLite")]
     public void A_storage_mode_Foundry_does_not_know_stops_the_start_naming_its_setting(string mode)
     {

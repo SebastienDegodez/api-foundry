@@ -31,6 +31,9 @@ public static class StateStorageModule
     /// <summary>The setting naming the SQLite database file.</summary>
     public const string SqlitePath = "foundry.storage.sqlite.path";
 
+    /// <summary>The setting naming the file of the PostgreSQL connection string, mounted from the connection Secret.</summary>
+    public const string PostgresqlConnectionPath = "foundry.storage.postgresql.connection-path";
+
     public static IServiceCollection AddStateStorageModule(this IServiceCollection services, IConfiguration configuration)
     {
         if (services.TryAddStateDatabase(configuration))
@@ -48,6 +51,20 @@ public static class StateStorageModule
         }
 
         var directory = StoresModule.DecisionsDirectoryOf(configuration);
+        if (services.TryAddPostgresStateDatabase(configuration))
+        {
+            services.TryAddSingleton(provider => new PostgresProposalStore(provider.GetRequiredService<PostgresStateDatabase>(),
+                provider.GetService<TimeProvider>() ?? TimeProvider.System));
+            services.TryAddSingleton<IProposalRepository>(provider => provider.GetRequiredService<PostgresProposalStore>());
+            services.TryAddSingleton<IKeptProposalsGateway>(provider => provider.GetRequiredService<PostgresProposalStore>());
+            services.TryAddSingleton(provider => new PostgresProposedContractStore(provider.GetRequiredService<PostgresStateDatabase>()));
+            services.TryAddSingleton<IProposedContractRepository>(provider => provider.GetRequiredService<PostgresProposedContractStore>());
+            services.TryAddSingleton<IProposedContractSpacesGateway>(provider => provider.GetRequiredService<PostgresProposedContractStore>());
+            services.TryAddSingleton<IDecisionJournalGateway>(provider => new PostgresDecisionJournal(provider.GetRequiredService<PostgresStateDatabase>()));
+            AddFileCatalogueAndTraffic(services, directory);
+            return services;
+        }
+
         // One JSON document per proposal under foundry.decisions.directory, shared by the replicas.
         services.TryAddSingleton(provider => new FileProposalStore(directory,
             provider.GetService<TimeProvider>() ?? TimeProvider.System, reason => Console.Error.WriteLine("proposal skipped: " + reason)));
@@ -104,14 +121,7 @@ public static class StateStorageModule
     /// <exception cref="InvalidOperationException">A mode Foundry does not know, or the sqlite mode without its path.</exception>
     internal static bool TryAddStateDatabase(this IServiceCollection services, IConfiguration configuration)
     {
-        var mode = FoundrySettings.Text(configuration, Mode) is { Length: > 0 } chosen ? chosen : "file";
-        if (mode is not ("file" or "sqlite"))
-        {
-            // Stryker disable once String : exception message; the test reads the setting it names
-            throw new InvalidOperationException($"{Mode} is {mode}: Foundry keeps its state in file (the default) or sqlite");
-        }
-
-        if (mode == "file")
+        if (ModeOf(configuration) != "sqlite")
         {
             return false;
         }
@@ -120,5 +130,36 @@ public static class StateStorageModule
         var path = FoundrySettings.Text(configuration, SqlitePath) is { Length: > 0 } file ? file : throw new InvalidOperationException($"{SqlitePath} is required when {Mode} is sqlite: the file of the database the chart's schema Job prepared");
         services.TryAddSingleton(_ => new SqliteStateDatabase(path));
         return true;
+    }
+
+    /// <summary>
+    /// Registers the PostgreSQL database whose connection string is the file of <c>foundry.storage.postgresql.connection-path</c>
+    /// when the instance keeps its state in PostgreSQL, and tells whether it does. The states not kept in the database yet
+    /// stay in the files of <c>foundry.decisions.directory</c>.
+    /// </summary>
+    private static bool TryAddPostgresStateDatabase(this IServiceCollection services, IConfiguration configuration)
+    {
+        if (ModeOf(configuration) != "postgresql")
+        {
+            return false;
+        }
+
+        var path = FoundrySettings.Text(configuration, PostgresqlConnectionPath) ?? "";
+        services.TryAddSingleton(_ => new PostgresStateDatabase(path));
+        return true;
+    }
+
+    /// <summary>The storage mode of <c>foundry.storage.mode</c>, <c>file</c> when unset.</summary>
+    /// <exception cref="InvalidOperationException">A mode Foundry does not know.</exception>
+    private static string ModeOf(IConfiguration configuration)
+    {
+        var mode = FoundrySettings.Text(configuration, Mode) is { Length: > 0 } chosen ? chosen : "file";
+        if (mode is not ("file" or "sqlite" or "postgresql"))
+        {
+            // Stryker disable once String : exception message; the test reads the setting it names
+            throw new InvalidOperationException($"{Mode} is {mode}: Foundry keeps its state in file (the default) or sqlite");
+        }
+
+        return mode;
     }
 }

@@ -1,0 +1,226 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using Foundry.Api.Traffic;
+using Foundry.Application.Proposal;
+using Foundry.IntegrationTest.Api;
+using Foundry.IntegrationTest.Containers;
+using Foundry.IntegrationTest.Traffic;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+
+namespace Foundry.IntegrationTest.StateStorage;
+
+/// <summary>
+/// The state of an instance in PostgreSQL through the host (#618, PRD of the portal §12): the schema of the chart's schema
+/// project applied by Atlas, as the chart's schema Job applies it, then Foundry started in <c>postgresql</c> mode on that
+/// database, reached through the file of its connection string as the chart mounts the connection Secret. Two hosts on
+/// the same database are two replicas: each its own decisions directory and its own received traffic, nothing shared but
+/// the database. payments-team's Collector exports the recorded recette session of payment-webhooks to replica A, the
+/// team confirms its path patterns and previews its OpenAPI, which proposes its contract; Inès accepts it on replica A.
+/// The contract sources are the shared Microcks; the decision clock is fixed at 2027-01-06 10:00.
+/// </summary>
+[Collection(SharedInfrastructure.MicrocksCollection)]
+public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastructure, PostgresServer postgres)
+    : IClassFixture<StartedContainers>, IClassFixture<PostgresServer>, IDisposable
+{
+    private const string TeamSpace = "payments-team";
+    private const string Flow = "payment-webhooks";
+    private const string DecidedAt = "2027-01-06T10:00:00Z";
+
+    private static readonly string[] Paths = ["/webhooks/settlements", "/webhooks/chargebacks", "/webhooks/health"];
+
+    private readonly string folder = Directory.CreateTempSubdirectory("foundry-postgresql-state-").FullName;
+
+    // Walking skeleton of S1_Inès voit sur la réplique B la proposition de payments-team qu'elle a acceptée sur la réplique A
+    [Fact]
+    public async Task S1_a_proposed_contract_Ines_accepted_on_replica_A_is_listed_accepted_by_Ines_on_replica_B()
+    {
+        var secret = postgres.SecretOf(await postgres.AppliedDatabaseAsync());
+        await using var replicaA = Host(secret, "replica-a");
+        await using var replicaB = Host(secret, "replica-b");
+        var id = await ProposeAsync(replicaA);
+        using (await SendAsAsync(replicaA, HttpMethod.Post, "/api/proposed-contracts/" + id + "/accept", "Inès"))
+        {
+        }
+
+        using var listed = await SendAsAsync(replicaB, HttpMethod.Get, "/api/proposed-contracts", "Inès");
+
+        Assert.Equal(HttpStatusCode.OK, listed.StatusCode);
+        var contract = Assert.Single((await listed.JsonAsync()).GetProperty("contracts").EnumerateArray());
+        Assert.Equal((id, "accepted", "Inès", DecidedAt), (contract.GetProperty("id").GetString(), contract.GetProperty("state").GetString(),
+            contract.GetProperty("decidedBy").GetString(), contract.GetProperty("decidedAt").GetString()));
+    }
+
+    // S4_La chaîne de connexion du secret n'apparaît dans aucun journal d'une réplique qui range son état dans PostgreSQL (AC-03)
+    [Fact]
+    public async Task S4_the_connection_string_of_the_secret_appears_in_no_log_of_a_replica_keeping_its_state_in_PostgreSQL()
+    {
+        var secret = postgres.SecretOf(await postgres.AppliedDatabaseAsync());
+        var logs = new Logs();
+        var errors = TextWriter.Synchronized(new StringWriter(CultureInfo.InvariantCulture));
+        var standardError = Console.Error;
+        Console.SetError(errors);
+        try
+        {
+            await using var replica = Host(secret, "replica-a", logs);
+            var id = await ProposeAsync(replica);
+            using (await SendAsAsync(replica, HttpMethod.Post, "/api/proposed-contracts/" + id + "/accept", "Inès"))
+            {
+            }
+
+            using var listed = await SendAsAsync(replica, HttpMethod.Get, "/api/proposed-contracts", "Inès");
+            Assert.Equal("accepted", Assert.Single((await listed.JsonAsync()).GetProperty("contracts").EnumerateArray()).GetProperty("state").GetString());
+        }
+        finally
+        {
+            Console.SetError(standardError);
+        }
+
+        var written = logs.Text() + errors;
+        Assert.DoesNotContain(PostgresServer.Password, written, StringComparison.Ordinal);
+        Assert.DoesNotContain(await File.ReadAllTextAsync(secret, TestContext.Current.CancellationToken), written, StringComparison.Ordinal);
+    }
+
+    // S5_Foundry refuse de démarrer en mode postgresql sur une base d'une autre version de schéma (Q1 de l'issue), sans
+    // créer de table ni nommer la chaîne de connexion
+    [Theory]
+    [InlineData("CREATE TABLE foundry_schema (version bigint NOT NULL DEFAULT 0)", "0")]
+    [InlineData("", "none")]
+    public async Task S5_Foundry_does_not_start_on_a_PostgreSQL_database_at_another_schema_version_and_creates_no_table(string schema, string found)
+    {
+        var database = await postgres.EmptyDatabaseAsync();
+        if (schema.Length > 0)
+        {
+            await postgres.ExecuteAsync(database, schema);
+        }
+
+        var before = await postgres.TablesOfAsync(database);
+        await using var replica = Host(postgres.SecretOf(database), "replica-a");
+
+        var refused = Assert.Throws<InvalidOperationException>(() => replica.CreateClient());
+
+        Assert.Contains("schema version " + found, refused.Message, StringComparison.Ordinal);
+        Assert.Contains("expects version 1", refused.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(PostgresServer.Password, refused.ToString(), StringComparison.Ordinal);
+        Assert.Equal(before, await postgres.TablesOfAsync(database));
+    }
+
+    public void Dispose() => Directory.Delete(folder, recursive: true);
+
+    private PostgresHost Host(string secret, string replica, Logs? logs = null) =>
+        new(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), Path.Combine(folder, replica, "decisions"), secret, logs);
+
+    /// <summary>Receives the recorded session, confirms the path patterns and previews the flow: the id of the contract it proposed.</summary>
+    private static async Task<string> ProposeAsync(PostgresHost host)
+    {
+        await ReceiveAsync(host, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Simulations", "reference", "payment-webhooks.otlp.json"),
+            TestContext.Current.CancellationToken));
+        foreach (var path in Paths)
+        {
+            using var confirmed = await host.SendAsync(HttpMethod.Post, "/api/traffic/path-patterns/confirmation", TeamSpace, new { pattern = path });
+            Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
+        }
+
+        using var preview = await host.SendAsync(HttpMethod.Get, "/api/traffic/contracts?flow=" + Flow, TeamSpace);
+        Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
+        return (await preview.JsonAsync()).GetProperty("proposal").GetString()!;
+    }
+
+    /// <summary>Exports the session to the host's OTLP receiver in JSON with payments-team's token, and waits until it is kept.</summary>
+    private static async Task ReceiveAsync(PostgresHost host, string session)
+    {
+        var receiver = host.Services.GetRequiredService<OtlpReceiver>();
+        using var client = new HttpClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"http://{OtlpExports.Loopback}:{receiver.Port}/v1/traces")
+        {
+            Content = new StringContent(session, Encoding.UTF8, OtlpExports.Json),
+        };
+        request.Headers.Add("x-foundry-token", OtlpExports.PaymentsToken);
+
+        using var answer = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(5);
+        while (receiver.Exporting() > 0 && DateTimeOffset.UtcNow < deadline)
+        {
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+    }
+
+    /// <summary>A request of payments-team by that person, with that JSON body when one is given.</summary>
+    private static async Task<HttpResponseMessage> SendAsAsync(PostgresHost host, HttpMethod method, string path, string subject, object? body = null)
+    {
+        using var client = host.CreateClient();
+        using var request = new HttpRequestMessage(method, path);
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body);
+        }
+
+        request.Headers.Add(TestIdentity.Header, TeamSpace);
+        request.Headers.Add(TestIdentity.SubjectHeader, subject);
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Every message the host logged, of every category and level.</summary>
+    private sealed class Logs : ILoggerProvider
+    {
+        private readonly ConcurrentQueue<string> written = new();
+
+        public string Text() => string.Join('\n', written);
+
+        public ILogger CreateLogger(string categoryName) => new Sink(written);
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class Sink(ConcurrentQueue<string> written) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+                written.Enqueue(formatter(state, exception) + (exception is null ? "" : "\n" + exception));
+        }
+    }
+
+    /// <summary>
+    /// A replica as it runs in <c>postgresql</c> mode on the database of that connection file, with a decisions directory of
+    /// its own, reading the shared Microcks as its contract sources; its decisions taken at <see cref="DecidedAt"/>.
+    /// </summary>
+    private sealed class PostgresHost(string microcks, string decisions, string secret, Logs? logs) : FoundryHost
+    {
+        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
+        {
+            ["foundry.microcks.url"] = microcks,
+            ["foundry.microcks.timeout"] = "5s",
+            ["foundry.decisions.directory"] = decisions,
+            ["foundry.storage.mode"] = "postgresql",
+            ["foundry.storage.postgresql.connection-path"] = secret,
+        };
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            if (logs is not null)
+            {
+                builder.ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(logs));
+            }
+
+            builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<IDecisionClock>(new FixedClock())));
+        }
+
+        private sealed class FixedClock : IDecisionClock
+        {
+            public DateTimeOffset Now() => DateTimeOffset.Parse(DecidedAt, CultureInfo.InvariantCulture);
+        }
+    }
+}
