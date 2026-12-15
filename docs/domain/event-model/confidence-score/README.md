@@ -56,7 +56,7 @@ Context: Proposal and decision, reading the team's threshold through its port `I
 | Reads | Port (Proposal and decision) | `IConfidenceThresholds.OfAsync` | `TeamSpaceId: TeamSpaceId` → `ReviewThreshold (Value: decimal, Valid: yes/no)` |
 | Outcome | Read Model | `ProposalReview` | `Threshold: decimal`, `ThresholdInvalid: yes/no`, `Weights: AlgorithmRef` (`confidence.origins v1`), `Items[].Confidence: ConfidenceScore (Score: decimal?, Shares: list of (Kind: text, Values: count, Weight: decimal, Contribution: decimal))`, `Items[].BelowThreshold: yes/no`; the rest as in [Read a proposal for review](../proposal-review/README.md#read-a-proposal-for-review) |
 
-Production wires `IConfidenceThresholds` to `IConfidenceThresholds.Unset` (`Foundry.Infrastructure`, `ProposalModule`) today: no adapter reads `config.yaml` yet, so every item is scored against the default 0.80.
+Production answers `IConfidenceThresholds` with the adapter `TeamContextAcceptanceRules` over Team context's published `ITeamSpaceAutomaticRules` (`Foundry.Infrastructure`, `ProposalModule`): the threshold is read again from `config.yaml` on every review.
 
 Refusal: an absent proposal returns `ProposalNotFound`, as every read of a proposal; it is looked for before the threshold is read. The threshold is read from the caller's team space only (§11 Isolation).
 

@@ -21,6 +21,9 @@ internal static class ExitCode
     /// <summary><c>foundry divergences</c> listed a divergence between a contract and its traffic (E2.9): the pipeline stops on it.</summary>
     public const int DivergenceFound = 2;
 
+    /// <summary><c>foundry generate --merge-into</c>: no example is new, the API's examples file is not rewritten (#624), so a pipeline opens no pull request.</summary>
+    public const int NothingNew = 3;
+
     /// <summary>The command line is not one the command line understands (sysexits EX_USAGE).</summary>
     public const int Usage = 64;
 

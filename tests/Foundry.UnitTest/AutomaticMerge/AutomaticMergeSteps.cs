@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposal;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
@@ -6,7 +7,7 @@ using Foundry.Infrastructure.TeamContext;
 // automatic acceptance, as the composition root wires it; Karim opens its pull request through OpenPullRequestUseCase,
 // which hands it to the rule of automatic merge (MergeAutomaticallyUseCase.Schedule); the retries go through
 // MergeAutomaticallyUseCase.RetryAwaiting, as the instance's timer calls it. The rules are read by the
-// ConfiguredTeamRules double from a config.yaml held in memory, the team's repositories from its list, the
+// production adapter TeamContextAcceptanceRules (over Team context's published TeamSpaceAutomaticRules) from a config.yaml held in memory, the team's repositories from its list, the
 // administrator's bindings from the scenario. The forge is ScriptedForge.
 using System.Collections.Concurrent;
 using System.Globalization;
@@ -64,7 +65,7 @@ public sealed class AutomaticMergeSteps
     public AutomaticMergeSteps()
     {
         gate = DeliveryGates.Sources(filter, checks);
-        var configured = new ConfiguredTeamRules(new ConfigurationTexts(configurations));
+        var configured = new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations)));
         rules = new Rules(configured.OfAsync);
         reads = new RepositoryReads(new TeamRepositoryReads(
             new TeamRepositories(teamSpace => new AllowedRepositories(Repositories(configurations.GetValueOrDefault(teamSpace, "")))),

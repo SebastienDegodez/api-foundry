@@ -27,6 +27,7 @@ expect "dotnet" scripts/mutation/merge.py
 expect "dotnet" stryker-config.api.json stryker-config.json
 expect "deploy dotnet webui" src/Foundry.Infrastructure/Resources/i18n/messages.properties
 expect "deploy" deploy/helm/foundry/values.yaml
+expect "deploy dotnet" schemas/generate-report.v1.json
 expect "deploy dotnet" deploy/helm/foundry/schema/sqlite/schema.sql
 expect "deploy" deploy/helm/chart.test.sh
 expect "deploy" samples/kind/install.sh

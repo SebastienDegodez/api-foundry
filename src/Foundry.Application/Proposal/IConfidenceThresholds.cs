@@ -4,8 +4,8 @@ namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// Port: « Under which confidence score is an item of this team space below its threshold, and does the team space
-/// write that threshold validly? » (E4.3, E5.3). The composition root answers it from
-/// the key <c>confidenceThreshold</c> of the team space's
+/// write that threshold validly? » (E4.3, E5.3). Infrastructure answers it from Team context's published
+/// <c>ITeamSpaceAutomaticRules</c>: the key <c>confidenceThreshold</c> of the team space's
 /// <c>.foundry/config.yaml</c>, 0.80 when absent, 0.80 marked not valid when written wrongly or unreadable. Evolution
 /// rule: additions only; the question and its answer keep their meaning.
 /// </summary>

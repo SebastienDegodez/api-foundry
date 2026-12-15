@@ -61,7 +61,7 @@ public sealed class DeliveredExamplesSteps
     public DeliveredExamplesSteps()
     {
         proposals = new InMemoryProposalStore(time);
-        var configured = new ConfiguredTeamRules(new ConfigurationTexts(configurations));
+        var configured = new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations)));
         var rules = new Rules(configured.OfAsync);
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals,
             new DecisionJournals(decisions, clock, new NoAutomaticMergeLog()), Gate(), rules);

@@ -12,6 +12,10 @@
     <PackageReference Include="System.CommandLine" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The schema of the report that foundry generate writes for a machine, published at the root of the repository (#624). -->
+    <EmbeddedResource Include="../../schemas/generate-report.v1.json" LogicalName="Foundry.Cli.generate-report.v1.json" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Foundry.IntegrationTest" />
   </ItemGroup>
 </Project>

@@ -16,6 +16,8 @@ WORKDIR /src
 COPY global.json ./
 COPY Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY src/ src/
+# The schema of the report of foundry generate, embedded in the command line.
+COPY schemas/ schemas/
 RUN case "$TARGETARCH" in amd64) echo linux-x64 ;; arm64) echo linux-arm64 ;; *) echo "unsupported $TARGETARCH" >&2; exit 1 ;; esac > /rid
 RUN --mount=type=cache,target=/root/.nuget/packages \
     dotnet publish src/Foundry.Api -c Release -r "$(cat /rid)" -p:Version="$VERSION" -o /out/api

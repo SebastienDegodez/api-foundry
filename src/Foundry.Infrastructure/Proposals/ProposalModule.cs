@@ -5,6 +5,7 @@ using Foundry.Application.TeamSpace.Published;
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.ImportedApis;
+using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared.TeamContext;
@@ -80,6 +81,12 @@ public static class ProposalModule
     /// <summary>The archive writer of the exports (a ZIP), for a host that composes by hand.</summary>
     public static IArchiveWriterGateway ArchiveWriter() => new ZipArchiveWriter();
 
+    /// <summary>The files of the folder of an API's examples file, read from the file system, for a host that composes by hand (#624).</summary>
+    public static IApiExamplesFolderGateway ApiExamplesFolder() => new FileSystemApiExamplesFolder();
+
+    /// <summary>The reading of APIExamples texts and their merge as text, for a host that composes by hand (#624).</summary>
+    public static IApiExamplesText ApiExamplesText() => new YamlApiExamplesText();
+
     /// <summary>The pull request languages of the team spaces whose settings are <paramref name="settings"/>, for a host that composes by hand.</summary>
     internal static IPullRequestLanguagesGateway PullRequestLanguagesOf(ITeamSpaceSettings settings) => new TeamFolderPullRequestLanguages(settings);
 
@@ -125,9 +132,11 @@ public static class ProposalModule
         services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();
         services.TryAddSingleton<IDrawSource, DigestDrawSource>();
 
-        // The team folder's settings are not read yet (EP-015): no automatic acceptance, no threshold, deny by default.
-        services.TryAddSingleton(ITeamAcceptanceRules.Denied);
-        services.TryAddSingleton(IConfidenceThresholds.Unset);
+        // The team's rules of its config.yaml (E4.3, E1.13): threshold, automatic acceptance and merge, read again on every question.
+        services.TryAddSingleton<ITeamSpaceAutomaticRules, TeamSpaceAutomaticRules>();
+        services.TryAddSingleton<TeamContextAcceptanceRules>();
+        services.TryAddSingleton<ITeamAcceptanceRules>(provider => provider.GetRequiredService<TeamContextAcceptanceRules>());
+        services.TryAddSingleton<IConfidenceThresholds>(provider => provider.GetRequiredService<TeamContextAcceptanceRules>());
     }
 
     private static void AddTeamContext(IServiceCollection services)

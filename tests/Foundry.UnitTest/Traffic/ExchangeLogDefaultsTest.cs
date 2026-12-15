@@ -10,7 +10,9 @@ public sealed class ExchangeLogDefaultsTest
     [Fact]
     public async Task The_async_complete_since_defaults_to_the_sync_answer()
     {
+#pragma warning disable CA1859 // The default member is reached only through the interface.
         IExchangeLog log = new ReplicaTraffic(TimeProvider.System);
+#pragma warning restore CA1859
 
         Assert.Null(await log.CompleteSinceAsync(new TeamSpaceId("payments-team"), TestContext.Current.CancellationToken));
     }
