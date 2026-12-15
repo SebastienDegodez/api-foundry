@@ -1,6 +1,7 @@
 using Foundry.Application.PipelineGeneration;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Yaml;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
 
@@ -11,7 +12,8 @@ namespace Foundry.Infrastructure.ApiExamples;
 /// microcks-agentic-toolkit does: each new example is copied from the proposal as Foundry wrote it, at the indentation of
 /// the file, under its operation or in a new operation at the end of <c>operations</c>, and no line of the file changes,
 /// so that a review shows only the lines added (<see cref="OperationsTextMerge"/>); a file it creates starts with the
-/// toolkit's header line. A file the text merge cannot handle is refused (<see cref="ExamplesFileNotMergeableException"/>).
+/// toolkit's header line. A file the text merge cannot handle, or that names another API or version, is refused
+/// (<see cref="ExamplesFileNotMergeableException"/>).
 /// </summary>
 internal sealed class YamlApiExamplesText : IApiExamplesText
 {
@@ -31,12 +33,17 @@ internal sealed class YamlApiExamplesText : IApiExamplesText
         }
 
         return stream.Documents is [{ RootNode: YamlMappingNode root }] && Scalar(root, "kind") == Kind
-            ? new NamedExamplesFile(Identity(root), [.. Examples(root, path)])
+            ? new NamedExamplesFile(MicrocksApiDocument.Identity(root), [.. Examples(root, path)])
             : null;
     }
 
-    public string Merged(string? target, string proposal, ValueList<NamedExample> added)
+    public string Merged(ApiIdentity api, string? target, string proposal, ValueList<NamedExample> added)
     {
+        if (target is not null && Read(string.Empty, target)?.Api != api)
+        {
+            throw MicrocksApiDocument.NotNaming(Kind, api);
+        }
+
         var proposed = ApiExamplesLayout.Of(proposal);
         return target is null
             ? string.Concat(NewFile(proposed, added))
@@ -60,12 +67,6 @@ internal sealed class YamlApiExamplesText : IApiExamplesText
         }
 
         return proposal.Lines.Where((_, number) => !dropped.Contains(number)).Prepend(NewFileHeader);
-    }
-
-    private static ApiIdentity Identity(YamlMappingNode root)
-    {
-        var metadata = root.Children.TryGetValue("metadata", out var node) && node is YamlMappingNode mapping ? mapping : new YamlMappingNode();
-        return ApiIdentity.Of(Scalar(metadata, "name") ?? string.Empty, Scalar(metadata, "version") ?? string.Empty);
     }
 
     private static IEnumerable<HeldExample> Examples(YamlMappingNode root, string path) =>

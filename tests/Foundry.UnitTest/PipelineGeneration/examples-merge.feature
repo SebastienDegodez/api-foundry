@@ -58,3 +58,15 @@ Feature: Fusionner la génération dans le fichier d'exemples de l'API et écrir
       | claims-and-contracts-other-file           | claims-and-contracts |
       | customer-accounts-person-file             | customer-accounts    |
       | pastry-person-file                        | pastry               |
+
+  @AC-02 @error-path
+  Scenario Outline: S7_Un fichier d'exemples qui nomme une autre API ou une autre version que le contrat est refusé, rien n'y est fusionné
+    Given le fichier « apis/customer-accounts/customer-accounts.examples.yaml » contient un « nominal » pour « GET /customers/by-siren/{siren} » mais nomme l'API « <api> » « <version> »
+    And Foundry propose « nominal » et « declared-error-404 » pour « GET /customers/by-siren/{siren} »
+    When le pipeline de Karim fusionne la génération dans « apis/customer-accounts/customer-accounts.examples.yaml »
+    Then la fusion est refusée : le fichier d'exemples n'est pas celui de l'API et de la version du contrat
+
+    Examples:
+      | api               | version |
+      | Customer accounts | 2.0.0   |
+      | Supplier accounts | 1.0.0   |

@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.ApiMetadata;
 /// </summary>
 internal static class ApiMetadataYaml
 {
-    private const string Kind = "APIMetadata";
+    internal const string Kind = "APIMetadata";
 
     /// <summary>The APIMetadata documents of this text, in order.</summary>
     public static IEnumerable<YamlMappingNode> Documents(string text)
@@ -30,8 +30,7 @@ internal static class ApiMetadataYaml
     }
 
     /// <summary>Whether the document is the APIMetadata of this API: same <c>metadata.name</c> and <c>version</c>.</summary>
-    public static bool Names(YamlMappingNode document, ApiIdentity api) =>
-        Member(document, "metadata") is { } metadata && Scalar(metadata, "name") == api.Name.Value && Scalar(metadata, "version") == api.Version.Value;
+    public static bool Names(YamlMappingNode document, ApiIdentity api) => MicrocksApiDocument.Names(document, api);
 
     /// <summary>The operations whose dispatcher the document fixes: those with a <c>dispatcher</c>.</summary>
     public static IEnumerable<OperationKey> FixedOperations(YamlMappingNode document) =>

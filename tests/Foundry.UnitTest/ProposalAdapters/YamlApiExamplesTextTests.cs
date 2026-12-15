@@ -38,6 +38,8 @@ public sealed class YamlApiExamplesTextTests
 
     private static readonly OperationKey A = new("GET /a");
 
+    private static readonly ApiIdentity Accounts = ApiIdentity.Of("Accounts", "1.0");
+
     private readonly YamlApiExamplesText text = new();
 
     [Fact]
@@ -45,7 +47,7 @@ public sealed class YamlApiExamplesTextTests
     {
         const string Target = "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata:\n    name: Accounts\n    version: \"1.0\"\noperations:\n    GET /a:\n        nominal:\n            response:\n                status: \"200\"\n";
 
-        var merged = text.Merged(Target, Proposal, [new NamedExample(A, "declared-error-404")]);
+        var merged = text.Merged(Accounts, Target, Proposal, [new NamedExample(A, "declared-error-404")]);
 
         Assert.Equal(Target + "        declared-error-404:\n          response:\n            status: \"404\"\n", merged);
     }
@@ -55,7 +57,7 @@ public sealed class YamlApiExamplesTextTests
     {
         const string Target = "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata:\n name: Accounts\n version: \"1.0\"\noperations:\n GET /a:\n  nominal:\n   response:\n    status: \"200\"\n";
 
-        var merged = text.Merged(Target, Proposal, [new NamedExample(A, "declared-error-404")]);
+        var merged = text.Merged(Accounts, Target, Proposal, [new NamedExample(A, "declared-error-404")]);
 
         Assert.Equal(Target + "  declared-error-404:\n    response:\n      status: \"404\"\n", merged);
     }
@@ -63,7 +65,7 @@ public sealed class YamlApiExamplesTextTests
     [Fact]
     public void A_new_file_starts_with_the_toolkits_header_line_and_holds_only_the_added_examples_of_an_operation()
     {
-        var merged = text.Merged(null, Proposal, [new NamedExample(A, "declared-error-404")]);
+        var merged = text.Merged(Accounts, null, Proposal, [new NamedExample(A, "declared-error-404")]);
 
         Assert.Equal("# Proposed by API Foundry (level 1), review needed.\n" + Head + "operations:\n  GET /a:\n    declared-error-404:\n      response:\n        status: \"404\"\n", merged);
     }
@@ -73,7 +75,7 @@ public sealed class YamlApiExamplesTextTests
     [InlineData("apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata:\n  name: Accounts\n  version: \"1.0\"", Head)]
     public void New_operations_go_under_an_operations_without_any_or_a_new_one(string target, string kept)
     {
-        var merged = text.Merged(target, Proposal, [new NamedExample(A, "nominal"), new NamedExample(A, "declared-error-404")]);
+        var merged = text.Merged(Accounts, target, Proposal, [new NamedExample(A, "nominal"), new NamedExample(A, "declared-error-404")]);
 
         Assert.Equal(kept + "operations:\n" + Both, merged);
     }
@@ -84,7 +86,7 @@ public sealed class YamlApiExamplesTextTests
     [InlineData("- not\n- a mapping\n")]
     [InlineData(Head + "operations: {}\n---\n" + Head)]
     public void A_file_the_text_merge_cannot_handle_is_refused(string target) =>
-        Assert.Throws<ExamplesFileNotMergeableException>(() => text.Merged(target, Proposal, [new NamedExample(A, "declared-error-404")]));
+        Assert.Throws<ExamplesFileNotMergeableException>(() => text.Merged(Accounts, target, Proposal, [new NamedExample(A, "declared-error-404")]));
 
     [Fact]
     public void An_apiexamples_text_names_its_api_and_its_examples_held_at_its_path()

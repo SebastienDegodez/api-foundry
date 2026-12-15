@@ -18,7 +18,7 @@ public sealed class PlanExamplesMergeUseCase(IApiExamplesFolderGateway folder, I
         var merge = held.Merge(Held(api, [new FolderFile(query.Proposal.Path, query.Proposal.Content)]));
         var merged = query.MergeInto is null || merge.AddsNothing()
             ? null
-            : text.Merged(files.FirstOrDefault(file => file.Path == query.MergeInto)?.Content, query.Proposal.Content, merge.Added);
+            : text.Merged(api, files.FirstOrDefault(file => file.Path == query.MergeInto)?.Content, query.Proposal.Content, merge.Added);
         return new ExamplesMergeViewModel(merged, [.. query.Contract.OperationKeys().Select(operation => new OperationMergeViewModel(
             operation.Value,
             query.Contract.DeclaredStatuses(operation),

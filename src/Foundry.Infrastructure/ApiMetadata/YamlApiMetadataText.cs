@@ -1,6 +1,7 @@
 using Foundry.Application.PipelineGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ApiExamples;
+using Foundry.Infrastructure.Yaml;
 
 namespace Foundry.Infrastructure.ApiMetadata;
 
@@ -28,8 +29,7 @@ internal sealed class YamlApiMetadataText : IApiMetadataText
         var existing = ApiExamplesLayout.Of(target);
         if (!ApiMetadataYaml.Documents(target).Any(document => ApiMetadataYaml.Names(document, api)))
         {
-            // Stryker disable once String : the reason is for the logs, the command line words the refusal
-            throw new ExamplesFileNotMergeableException($"it is not the APIMetadata of {api.DisplayName()}");
+            throw MicrocksApiDocument.NotNaming(ApiMetadataYaml.Kind, api);
         }
 
         return OperationsTextMerge.IntoExisting(existing, ApiExamplesLayout.Of(proposal),
