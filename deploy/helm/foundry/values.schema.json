@@ -241,16 +241,19 @@
         },
         "postgresql": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "connectionSecret": {
-              "description": "The existing Secret holding the connection URI of the PostgreSQL database, required in postgresql mode: its name and its key.",
+              "description": "The existing Secret holding the connection URI of the PostgreSQL database (postgresql://user:password@host:5432/database?sslmode=require), required in postgresql mode: its name and the key of the URI. Never the URI itself: the chart takes no connection string as a value.",
               "type": "object",
+              "additionalProperties": false,
               "properties": {
                 "name": {
                   "type": "string"
                 },
                 "key": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 1
                 }
               }
             }
@@ -279,6 +282,35 @@
                     "IfNotPresent",
                     "Never"
                   ]
+                }
+              }
+            },
+            "devDatabase": {
+              "description": "The ephemeral PostgreSQL the schema Job runs beside Atlas in postgresql mode, as Atlas' dev database: it never reaches the instance's database.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "image": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "repository": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "tag": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "pullPolicy": {
+                      "type": "string",
+                      "enum": [
+                        "Always",
+                        "IfNotPresent",
+                        "Never"
+                      ]
+                    }
+                  }
                 }
               }
             }

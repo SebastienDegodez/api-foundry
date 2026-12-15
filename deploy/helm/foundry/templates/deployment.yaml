@@ -7,6 +7,7 @@ metadata:
     {{- include "foundry.labels" . | nindent 4 }}
 spec:
   {{- $sqlite := include "foundry.sqlite" . }}
+  {{- $postgresql := include "foundry.postgresql" . }}
   {{- if and (gt (int .Values.replicaCount) 1) (not .Values.decisions.volume) }}
   {{- fail "decisions.volume is required when replicaCount > 1: every replica appends to the same decision journal, so name a volume they all share (a ReadWriteMany persistentVolumeClaim)" }}
   {{- end }}
@@ -98,12 +99,18 @@ spec:
             - name: FOUNDRY_DECISIONS_DIRECTORY
               value: {{ include "foundry.decisionsDir" . | quote }}
             {{- end }}
-            # Where the state is kept (PRD of the portal §12): file, or sqlite with the database the schema Job prepared.
+            # Where the state is kept (PRD of the portal §12): file, or sqlite or postgresql with the database the schema
+            # Job prepared.
             - name: FOUNDRY_STORAGE_MODE
               value: {{ .Values.storage.mode | quote }}
             {{- if $sqlite }}
             - name: FOUNDRY_STORAGE_SQLITE_PATH
               value: {{ include "foundry.sqliteDatabase" . | quote }}
+            {{- end }}
+            {{- if $postgresql }}
+            # NFR-P08: only the path of the file of the connection Secret, never the connection URI.
+            - name: FOUNDRY_STORAGE_POSTGRESQL_CONNECTION_PATH
+              value: {{ include "foundry.postgresqlConnectionFile" . | quote }}
             {{- end }}
             {{- with .Values.reviewPageUrl }}
             # A pull request links each breaking change to the review page (E1.20).
@@ -261,6 +268,11 @@ spec:
             - name: decisions
               mountPath: {{ include "foundry.decisionsDir" . }}
             {{- end }}
+            {{- if $postgresql }}
+            - name: postgresql
+              mountPath: {{ include "foundry.postgresqlSecretDir" . }}
+              readOnly: true
+            {{- end }}
             {{- if .Values.traffic.tokens.existingSecret }}
             - name: traffic-tokens
               mountPath: {{ include "foundry.trafficTokensDir" . }}
@@ -310,6 +322,9 @@ spec:
           {{- else }}
           emptyDir: {}
           {{- end }}
+        {{- end }}
+        {{- if $postgresql }}
+        {{- include "foundry.postgresqlSecretVolume" . | nindent 8 }}
         {{- end }}
         {{- if .Values.traffic.tokens.existingSecret }}
         - name: traffic-tokens

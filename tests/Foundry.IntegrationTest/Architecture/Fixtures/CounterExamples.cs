@@ -98,6 +98,12 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public object Use() => new Infrastructure.AnInfrastructureType();
     }
 
+    /// <summary>Counter-example: an application type that opens the PostgreSQL database of the state itself (#618).</summary>
+    internal sealed class ApplicationOpeningAPostgreSqlConnection
+    {
+        public object Use() => new Npgsql.NpgsqlConnection();
+    }
+
     /// <summary>Counter-example: an application type that reaches an entry point.</summary>
     internal sealed class ApplicationReachingEntryPoint
     {

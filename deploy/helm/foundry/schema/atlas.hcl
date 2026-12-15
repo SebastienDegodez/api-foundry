@@ -9,11 +9,15 @@ env "sqlite" {
 # PostgreSQL: the URL is the connection string of the Secret the schema Job mounts read-only, read from its file, never
 # given as an argument nor an environment variable:
 #   atlas schema apply --env postgresql
+# Atlas manages the schema public only, so that a database holding other schemas keeps them. Its dev database, where it
+# evaluates the desired state, is the ephemeral PostgreSQL the schema Job runs beside it, never the instance's database.
 data "runtimevar" "postgresql" {
   url = "file:///var/run/secrets/foundry/postgresql/connection-uri?decoder=string"
 }
 
 env "postgresql" {
-  src = "file://postgresql/schema.sql"
-  url = data.runtimevar.postgresql
+  src     = "file://postgresql/schema.sql"
+  url     = data.runtimevar.postgresql
+  dev     = "postgres://atlas@localhost:5432/atlas?sslmode=disable"
+  schemas = ["public"]
 }

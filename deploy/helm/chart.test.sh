@@ -113,7 +113,9 @@ fi
 refuses "postgresql with three replicas and no decisions.volume, until PR 4" "decisions.volume is required" \
   "${oidc[@]}" --set storage.mode=postgresql --set replicaCount=3 --set storage.postgresql.connectionSecret.name=foundry-postgresql
 
-# S7 (AC-06): the schema is applied by the chart's Atlas Job before the start, never by Foundry.
+# S7 (AC-06): the schema is applied by the chart's Atlas Job before the start, never by Foundry. Rendered again: refuses
+# above leaves its own output in $output.
+output="$(render "${withSecret[@]}")" || fail "S7 AC-06 postgresql with its connection secret: $output"
 job="$(sed -n '/^kind: Job/,/^---/p' <<<"$output")"
 if [[ -n "$job" ]] && grep -q '"helm.sh/hook": pre-install,pre-upgrade' <<<"$job" \
   && grep -A1 -- '- --env' <<<"$job" | grep -q 'postgresql' && grep -q "mountPath: $secretDir" <<<"$job"; then

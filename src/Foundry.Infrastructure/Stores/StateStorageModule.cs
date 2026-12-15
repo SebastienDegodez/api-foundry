@@ -18,10 +18,13 @@ namespace Foundry.Infrastructure.Stores;
 /// <c>foundry.storage.mode</c> (<c>FOUNDRY_STORAGE_MODE</c>, the chart's <c>storage.mode</c>): <c>file</c>, the default, in
 /// the folder of <c>foundry.decisions.directory</c>; <c>sqlite</c>, in the SQLite database of
 /// <c>foundry.storage.sqlite.path</c> (<c>FOUNDRY_STORAGE_SQLITE_PATH</c>), whose schema the chart's schema Job applies
-/// before the start. The same repositories and gateways either way: here the proposals, the contracts proposed from the
-/// traffic and the decision journal, the catalogue, the traffic counts and the divergence decisions, with the lock that
-/// lets one pass of the projection run at a time; the stores beside them in <see cref="StoresModule"/>, the team memory
-/// and the first-launch journal in <c>TeamSpaceModule</c>, the AI calls and outputs in <c>AiModule</c>.
+/// before the start; <c>postgresql</c>, in the PostgreSQL database every replica shares, reached through the file of
+/// <c>foundry.storage.postgresql.connection-path</c> (<c>FOUNDRY_STORAGE_POSTGRESQL_CONNECTION_PATH</c>), the connection
+/// Secret the chart mounts, the states not kept there yet staying in the files. The same repositories and gateways
+/// either way: here the proposals, the contracts proposed from the traffic and the decision journal, the catalogue, the
+/// traffic counts and the divergence decisions, with the lock that lets one pass of the projection run at a time; the
+/// stores beside them in <see cref="StoresModule"/>, the team memory and the first-launch journal in
+/// <c>TeamSpaceModule</c>, the AI calls and outputs in <c>AiModule</c>.
 /// </summary>
 public static class StateStorageModule
 {
@@ -135,8 +138,10 @@ public static class StateStorageModule
     /// <summary>
     /// Registers the PostgreSQL database whose connection string is the file of <c>foundry.storage.postgresql.connection-path</c>
     /// when the instance keeps its state in PostgreSQL, and tells whether it does. The states not kept in the database yet
-    /// stay in the files of <c>foundry.decisions.directory</c>.
+    /// stay in the files of <c>foundry.decisions.directory</c>. The database is built at start (<c>HttpApi</c>): one at another
+    /// version of the schema stops the start.
     /// </summary>
+    /// <exception cref="InvalidOperationException">The postgresql mode without the path of the file of its connection URI.</exception>
     private static bool TryAddPostgresStateDatabase(this IServiceCollection services, IConfiguration configuration)
     {
         if (ModeOf(configuration) != "postgresql")
@@ -144,7 +149,8 @@ public static class StateStorageModule
             return false;
         }
 
-        var path = FoundrySettings.Text(configuration, PostgresqlConnectionPath) ?? "";
+        // Stryker disable once String : exception message; the scenario reads the setting it names (S3)
+        var path = FoundrySettings.Text(configuration, PostgresqlConnectionPath) is { Length: > 0 } file ? file : throw new InvalidOperationException($"{PostgresqlConnectionPath} is required when {Mode} is postgresql: the file of the connection URI the chart mounts from its Secret");
         services.TryAddSingleton(_ => new PostgresStateDatabase(path));
         return true;
     }
@@ -157,7 +163,7 @@ public static class StateStorageModule
         if (mode is not ("file" or "sqlite" or "postgresql"))
         {
             // Stryker disable once String : exception message; the test reads the setting it names
-            throw new InvalidOperationException($"{Mode} is {mode}: Foundry keeps its state in file (the default) or sqlite");
+            throw new InvalidOperationException($"{Mode} is {mode}: Foundry keeps its state in file (the default), sqlite or postgresql");
         }
 
         return mode;

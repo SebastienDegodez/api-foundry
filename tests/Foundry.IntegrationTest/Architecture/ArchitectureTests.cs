@@ -71,6 +71,14 @@ public sealed class ArchitectureTests
     public void Entry_points_use_no_database_access() =>
         Assert.Empty(Rules.DependsOnNone(Layer.Api, Rules.DatabaseAccess).Concat(Rules.DependsOnNone(Layer.Cli, Rules.DatabaseAccess)));
 
+    /// <summary>
+    /// The storage of the state in PostgreSQL (#618): no Npgsql type leaves the infrastructure. The domain, the use cases and
+    /// the entry points reach the database only through the repositories and gateways the infrastructure wires.
+    /// </summary>
+    [Fact]
+    public void Npgsql_is_used_only_by_the_infrastructure() =>
+        Assert.Empty(new[] { Layer.Domain, Layer.Application, Layer.Api, Layer.Cli }.SelectMany(layer => Rules.DependsOnNone(layer, "Npgsql")));
+
     [Fact]
     public void Cli_uses_no_other_entry_point() =>
         Assert.Empty(Rules.DependsOnNone(Layer.Cli, Layer.Api.Namespace));

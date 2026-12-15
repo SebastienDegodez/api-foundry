@@ -25,6 +25,16 @@ var checks = new (string Name, Func<Task> Run)[]
     ("Foundry stores in SQLite", () => StoresInSqliteChecks.Run(root)),
     ("Foundry team context and AI in SQLite", () => TeamContextInSqliteChecks.Run(root)),
 };
+// PostgreSQL (#618): run natively against the server FOUNDRY_SPIKE_POSTGRESQL names; without one, the publication alone.
+if (PostgresChecks.Given)
+{
+    checks = [.. checks, ("Npgsql slim and Dapper.AOT on PostgreSQL", PostgresChecks.NpgsqlAndDapperAot),
+        ("Foundry state in PostgreSQL", () => PostgresChecks.FoundryState(root))];
+}
+else
+{
+    Console.Out.WriteLine($"SKIP PostgreSQL: {PostgresChecks.Variable} names no server, the publication alone is checked");
+}
 
 using var timeout = SpikeToken.Start();
 var failed = 0;

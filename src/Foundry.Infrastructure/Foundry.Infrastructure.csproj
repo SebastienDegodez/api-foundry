@@ -2,7 +2,7 @@
   <PropertyGroup>
     <!-- The code [LibraryImport] generates for libc open(2) (PatientFile: no symbolic link followed, no blocking read). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <!-- Dapper.AOT writes the SQLite commands and row mappings at build time, through interceptors (no reflection). -->
+    <!-- Dapper.AOT writes the SQLite and PostgreSQL commands and row mappings at build time, through interceptors (no reflection). -->
     <InterceptorsNamespaces>$(InterceptorsNamespaces);Dapper.AOT</InterceptorsNamespaces>
   </PropertyGroup>
   <ItemGroup>
@@ -28,6 +28,8 @@
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="Dapper" />
     <PackageReference Include="Dapper.AOT" />
+    <!-- The state of an instance in PostgreSQL (foundry.storage.mode postgresql): the slim data source of Npgsql and Dapper.AOT, Native AOT safe, see docs/architecture/aot-dependencies.md. -->
+    <PackageReference Include="Npgsql" />
     <!-- The composition of the adapters (AddFoundry… extensions) the entry points call: Program.cs stays minimal. -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />

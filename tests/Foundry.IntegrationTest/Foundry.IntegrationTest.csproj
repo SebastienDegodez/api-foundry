@@ -32,6 +32,10 @@
     <Protobuf Include="../Foundry.UnitTest/Traffic/Protos/opentelemetry/proto/**/*.proto" ProtoRoot="../Foundry.UnitTest/Traffic/Protos"
               GrpcServices="None" Link="Traffic/Protos/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
+  <!-- #618 (design D8): the suite of the state of Proposal and decision, played here against PostgreSQL (StateStorage/PostgresStateStoresTests.cs). -->
+  <ItemGroup>
+    <Compile Include="../Foundry.UnitTest/ProposalAdapters/StateStoresContractTests.cs" Link="StateStorage/StateStoresContractTests.cs" />
+  </ItemGroup>
   <!-- Every layer, to scan them all. -->
   <ItemGroup>
     <ProjectReference Include="../../src/Foundry.Domain/Foundry.Domain.csproj" />
