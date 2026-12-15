@@ -21,7 +21,7 @@ public sealed record DeclaredContents(DeclaredContent? Content, ValueList<MediaT
     /// Whether an error response leaves its body to Problem Details (#625): it declares no content, or a content that
     /// imposes no body of its own (<see cref="DeclaredContent.LeavesToProblemDetails"/>).
     /// </summary>
-    internal bool LeaveToProblemDetails(ExampleValue problem) => Content?.LeavesToProblemDetails(problem) ?? true;
+    internal bool LeavesToProblemDetails(ExampleValue problem) => Content?.LeavesToProblemDetails(problem) ?? true;
 
     /// <summary>
     /// The media type of a Problem Details body: <c>application/problem+json</c> when it declares none, or declares it;

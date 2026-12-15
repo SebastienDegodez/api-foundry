@@ -1,12 +1,11 @@
 // Bindings of problem-details-errors.feature (issue #625): the use cases of `foundry generate`
-// (GeneratePipelineExamplesUseCase, then RunPipelineGenerationUseCase) and of `foundry audit` (AuditContractUseCase) on the
+// (GeneratePipelineExamplesUseCase, then the sequence of PipelineRun) and of `foundry audit` (AuditContractUseCase) on the
 // reference contract Customer Errors 1.0 (tests/Resources/cli/reference/customer-errors-1.0), read, written and checked by
 // the real adapters, none of which does I/O; the team folder is in memory. Scenario names start with their number (S1_…S5_).
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
-using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Proposal;
@@ -41,12 +40,12 @@ public sealed class ProblemDetailsErrorsSteps
     private readonly InMemoryTeamFolder teamFolder = new();
 
     private string contractName = string.Empty;
-    private PipelineGenerationViewModel? run;
+    private PipelineRunReport? run;
     private ContractAudit? audit;
 
     public ProblemDetailsErrorsSteps() => teamFolder.Configure(TeamSpace, "4211");
 
-    private PipelineGenerationViewModel Run => run ?? throw new InvalidOperationException("no generation ran");
+    private PipelineRunReport Run => run ?? throw new InvalidOperationException("no generation ran");
 
     [Given(@"^le contrat « ([^»]+) » et un espace d'équipe sans dictionnaire ni règles d'audit$")]
     public void TheContractAndATeamSpaceWithoutDictionaryNorRules(string contract) => contractName = contract;
@@ -104,7 +103,7 @@ public sealed class ProblemDetailsErrorsSteps
         Assert.Equal(rules.Split(", "), foundry.Rules.Values.Select(rule => rule.Rule.Descriptor.Identity.Text()));
     }
 
-    private async Task<PipelineGenerationViewModel> Generate()
+    private async Task<PipelineRunReport> Generate()
     {
         var proposals = new InMemoryProposalRepository();
         var reads = new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
@@ -112,10 +111,9 @@ public sealed class ProblemDetailsErrorsSteps
         var read = await new GeneratePipelineExamplesUseCase(reads)
             .GenerateAsync(new GenerateExamplesQuery("proposal", TeamSpace, Contract()), TestContext.Current.CancellationToken)
             .SubmittedIn(proposals, TestContext.Current.CancellationToken);
-        var generation = new RunPipelineGenerationUseCase(
+        return await PipelineRun.ReportAsync(
             proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new Foundry.Infrastructure.Checks.ParsedDeliveryChecks()),
-            new FixedArchiveWriter(), new YamlContractOutlines());
-        return await generation.RunAsync(new RunPipelineGenerationCommand("proposal", TeamSpace, Contract(), read), TestContext.Current.CancellationToken);
+            new FixedArchiveWriter(), new YamlContractOutlines(), "proposal", TeamSpace, Contract(), read, TestContext.Current.CancellationToken);
     }
 
     private ContractDocument Contract() => new("openapi.yaml", ContractText());

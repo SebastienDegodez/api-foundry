@@ -48,7 +48,7 @@ public sealed record ResponseSpecification(string Status, DeclaredContents Conte
     /// and its contents leave its body to them (#625); none otherwise.
     /// </summary>
     private ProblemDetails? Problem(ExampleRequest request, ExampleValues values) =>
-        values.Problem(Status, request) is { } problem && Contents.LeaveToProblemDetails(problem.Body()) ? problem : null;
+        values.Problem(Status, request) is { } problem && Contents.LeavesToProblemDetails(problem.Body()) ? problem : null;
 
     /// <summary>The response of an example taking this response: same status, nominal payload.</summary>
     internal ExampleResponse Nominal(ExampleValues values) => new(Status, Contents.NominalPayload(values, Status));

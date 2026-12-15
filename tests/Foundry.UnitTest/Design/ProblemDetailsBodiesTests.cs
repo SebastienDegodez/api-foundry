@@ -22,7 +22,7 @@ public sealed class ProblemDetailsBodiesTests
         """{"type":"about:blank","title":"Not Found","status":404,"detail":"Not Found : /pastry/unknown-name-404","instance":"/pastry/unknown-name-404"}""";
 
     [Fact]
-    public void AStatusWithoutReasonPhraseKeepsItsBodyless()
+    public void AStatusWithoutReasonPhraseStaysWithoutBody()
     {
         var response = Error("418", null, []);
 
