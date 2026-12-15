@@ -52,7 +52,7 @@ public sealed class ModuleCompositionTests : IDisposable
 
     private static readonly Dictionary<string, Action<IServiceCollection, IConfiguration>> Modules = new()
     {
-        ["TrafficObservation"] = (services, configuration) => services.AddFoundryTrafficObservation(configuration),
+        ["TrafficObservation"] = (services, configuration) => services.AddTrafficModule(configuration),
         ["Forges"] = (services, configuration) => services.AddFoundryForges(configuration),
         ["Stores"] = (services, configuration) => services.AddFoundryStores(configuration),
         ["DomainEvents"] = (services, _) => services.AddFoundryDomainEvents(),
@@ -80,7 +80,7 @@ public sealed class ModuleCompositionTests : IDisposable
         services.TryAddSingleton<IGapFillingLog, SilentLogs>();
         services.TryAddSingleton<IContractAuditLog, SilentLogs>();
         services.TryAddSingleton<IContractChangeLog, SilentLogs>();
-        services.AddFoundryTrafficObservation(configuration);
+        services.AddTrafficModule(configuration);
         services.AddFoundryContracts(configuration);
         services.AddFoundryDomainEvents();
         services.AddFoundryProposals(configuration);

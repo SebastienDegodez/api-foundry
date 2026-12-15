@@ -29,7 +29,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// the forges by <see cref="ForgeServices"/>; the team bindings by <see cref="ConfiguredTeamBindings"/>; the team memory and
 /// first-launch journals by <see cref="FileMemoryJournal"/> and <see cref="FileSetupJournal"/> beside the decisions. Each port
 /// is registered with <c>TryAdd</c> so that an adapter composed first (a test double) takes its place. Needs Traffic
-/// observation (<c>AddFoundryTrafficObservation</c>) for the exchanges the dictionary proposals read through
+/// observation (<c>AddTrafficModule</c>) for the exchanges the dictionary proposals read through
 /// <see cref="ObservedTrafficExchanges"/>.
 /// </summary>
 public static class TeamSpaceServices

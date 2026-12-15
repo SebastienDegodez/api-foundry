@@ -694,7 +694,7 @@ graph TD
   M1 --> M1e
   M1 --> M1f
   M1 --> M1g
-  M1a["[ ] {M1a} AddTrafficModule replaces TrafficObservationServices; the Traffic adapters become internal (worker: haiku). test: harness + Api and Cli tests<br/>discovered: 0eff003b2<br/>error: src/Foundry.Infrastructure/Traffic/TrafficObservationServices.cs: a *Services class, public adapters"]
+  M1a["[x] {M1a} AddTrafficModule replaces TrafficObservationServices; the Traffic adapters become internal (worker: haiku). test: harness + Api and Cli tests<br/>discovered: 0eff003b2<br/>error: src/Foundry.Infrastructure/Traffic/TrafficObservationServices.cs: a *Services class, public adapters"]
   M1b["[ ] {M1b} AddTeamSpaceModule replaces TeamSpaceServices and TeamFolderServices; the TeamContext adapters become internal (worker: haiku). test: harness + Api and Cli tests<br/>discovered: 0eff003b2<br/>error: src/Foundry.Infrastructure/TeamContext/TeamSpaceServices.cs, TeamFolderServices.cs: two *Services classes"]
   M1c["[ ] {M1c} AddContractAuditsModule replaces ContractAuditServices; adapters internal (worker: haiku). test: harness + Api and Cli tests<br/>discovered: 0eff003b2<br/>error: src/Foundry.Infrastructure/ContractAudits/ContractAuditServices.cs: a *Services class"]
   M1d["[ ] {M1d} AddCatalogueModule replaces CatalogueServices; adapters internal (worker: haiku). test: harness + Api tests<br/>discovered: 0eff003b2<br/>error: src/Foundry.Infrastructure/Catalogue/CatalogueServices.cs: a *Services class"]

@@ -21,7 +21,7 @@ namespace Foundry.Infrastructure.Traffic;
 /// 15 attributes among them); beyond, <see cref="TracesTooLargeException"/>. Refuses a payload that is not such an
 /// export with <see cref="TracesNotReadableException"/>. The caller bounds the payload.
 /// </summary>
-public static class OtlpProtobufTraces
+internal static class OtlpProtobufTraces
 {
     internal const int Least = 4_096;
     internal const int BytesPerSpan = 48;

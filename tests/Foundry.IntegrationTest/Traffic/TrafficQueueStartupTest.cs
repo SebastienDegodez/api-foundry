@@ -16,7 +16,7 @@ public sealed class TrafficQueueStartupTest
     [InlineData(-1)]
     public void A_queue_of_no_span_stops_the_start_naming_its_setting(int spans)
     {
-        var refusal = Assert.Throws<ArgumentException>(() => TrafficObservationServices.TrafficQueue(spans));
+        var refusal = Assert.Throws<ArgumentException>(() => TrafficModule.TrafficQueue(spans));
 
         Assert.Contains("foundry.traffic.queue-spans", refusal.Message, StringComparison.Ordinal);
     }

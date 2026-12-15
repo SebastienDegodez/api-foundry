@@ -19,11 +19,11 @@ namespace Foundry.Infrastructure.Traffic;
 /// <c>.foundry/config.yaml</c> under <c>foundry.team-spaces.directory</c> (<c>FOUNDRY_TEAM_SPACES_DIRECTORY</c>, else
 /// <c>team-spaces</c>) by <see cref="FileSystemTeamFolder"/> (<see cref="TeamFolderServices"/>).
 /// </summary>
-public static class TrafficObservationServices
+public static class TrafficModule
 {
     private const string QueueSpans = "foundry.traffic.queue-spans";
 
-    public static IServiceCollection AddFoundryTrafficObservation(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddTrafficModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ITrafficTokensGateway>(_ => ConfiguredTrafficTokens.Read(FoundrySettings.Text(configuration, "foundry.traffic.tokens-path")));

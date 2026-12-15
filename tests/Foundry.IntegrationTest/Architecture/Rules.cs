@@ -190,8 +190,8 @@ internal static class Rules
             .Order(StringComparer.Ordinal),
     ];
 
-    /// <summary>The composition roots of an adapter layer: a class named <c>*Services</c> builds the use cases for its adapters and runs none.</summary>
-    public const string CompositionRoots = @"\.\w+Services$";
+    /// <summary>The composition roots of an adapter layer: a class named <c>*Services</c> or <c>*Module</c> builds the use cases for its adapters and runs none.</summary>
+    public const string CompositionRoots = @"\.\w+(Services|Module)$";
 
     /// <summary>
     /// The top-level types of the layer that reference a use case of <paramref name="useCaseNamespace"/> in their IL (a
