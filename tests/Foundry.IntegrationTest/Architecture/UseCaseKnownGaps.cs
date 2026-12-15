@@ -32,6 +32,21 @@ internal static class UseCaseKnownGaps
     [
     ];
 
+    /// <summary>The adapters of Infrastructure that still reach another context outside its <c>Published</c> namespace (a type name: its nested types included), measured: none reaches TeamSpace, the others implement a port of Design, Proposal or ContractAudits.</summary>
+    public static readonly string[] AdaptersReachingAnotherContext =
+    [
+        "Foundry.Infrastructure.Catalogue.PublishedContractTexts",
+        "Foundry.Infrastructure.Catalogue.TestDesignImportedContracts",
+        "Foundry.Infrastructure.ContractAudits.DesignContractDepartures",
+        "Foundry.Infrastructure.ContractAudits.SqliteContractAudits",
+        "Foundry.Infrastructure.Design.SqlitePathDecisionJournal",
+        "Foundry.Infrastructure.Proposals.GovernedUpdates",
+        "Foundry.Infrastructure.Proposals.TrafficContractConsolidation",
+        "Foundry.Infrastructure.TeamContext.DesignBranchFiles",
+        "Foundry.Infrastructure.TeamContext.FileSystemTeamFolder",
+        "Foundry.Infrastructure.TeamContext.OpenTeamFolderSources",
+    ];
+
     /// <summary>The types of a feature that reach another feature outside its <c>Published</c> namespace (a type name: its nested types included).</summary>
     public static readonly string[] FeaturesReachingAnotherFeature =
     [

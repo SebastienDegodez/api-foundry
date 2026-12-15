@@ -122,6 +122,17 @@ public sealed class CounterExampleTests
     }
 
     [Fact]
+    public void Adapter_context_rule_fails_on_an_adapter_that_uses_another_context_outside_its_published_namespace()
+    {
+        var contexts = new Dictionary<string, string>(StringComparer.Ordinal) { ["Ordering"] = "Ordering" };
+
+        var violations = Rules.AdaptersReachOtherContextsOnlyThroughPublished(
+            Infrastructure, Application, Fixtures + ".Application.", contexts, Rules.AdapterCompositionRoots);
+
+        Assert.Equal([Fixtures + ".Infrastructure.Ordering.AdapterReadingShippingDirectly"], violations);
+    }
+
+    [Fact]
     public void Cli_rule_fails_on_a_command_line_that_uses_another_entry_point() =>
         Assert.Contains(Fixtures + ".Cli.CommandLineReachingAnotherEntryPoint",
             Rules.DependsOnNone(new Layer(Here, Fixtures + ".Cli"), Fixtures + ".EntryPoint"));

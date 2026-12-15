@@ -66,6 +66,7 @@ public sealed class TeamContractAtTests
         (_, _) => throw new InvalidOperationException("the owner is not read by a git lookup"),
         (location, _) => ValueTask.FromResult(contractAt(location)));
 
-    private static Func<TeamSpaceId, BoundRepositories> Bound() => AdminBindings.Bindings(_ =>
-        new BoundRepositories([new RepositoryScope(Forge.GitHub, Repository)])).RepositoriesOf;
+    private static Func<TeamSpaceId, RepositoryName, bool> Bound() =>
+        (teamSpaceId, repository) => AdminBindings.Bindings(_ =>
+            new BoundRepositories([new RepositoryScope(Forge.GitHub, Repository)])).RepositoriesOf(teamSpaceId).Covers(repository);
 }

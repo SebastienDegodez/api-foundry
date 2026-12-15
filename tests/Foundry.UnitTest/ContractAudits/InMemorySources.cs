@@ -20,6 +20,7 @@ internal class InMemorySources :
     IRepositoryContractsGateway,
     ITeamSetupsGateway,
     ITeamBindings,
+    ITeamRepositoryBindings,
     IInstanceBindings,
     IContractOutlines,
     IContractAuditsGateway,
@@ -180,6 +181,8 @@ internal class InMemorySources :
     }
 
     public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) => new(bindings.GetValueOrDefault(teamSpaceId) ?? []);
+
+    public bool Covers(TeamSpaceId teamSpaceId, RepositoryName repository) => RepositoriesOf(teamSpaceId).Covers(repository);
 
     public RepositoryOwners Owners() =>
         new(bindings.SelectMany(bound => bound.Value.Select(scope => new TeamBinding(bound.Key, scope))));

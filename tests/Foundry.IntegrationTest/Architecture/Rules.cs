@@ -201,6 +201,39 @@ internal static class Rules
             .Order(StringComparer.Ordinal),
     ];
 
+    /// <summary>The composition roots of every adapter folder: a class named <c>*Services</c>, <c>*Composition</c> or <c>*Module</c> registers the types of several contexts.</summary>
+    public const string AdapterCompositionRoots = @"\.\w+(Services|Composition|Module)$";
+
+    /// <summary>
+    /// The top-level types of an adapter folder of <paramref name="adapters"/> (<c>&lt;adapters&gt;.&lt;Folder&gt;.X</c>, the folder
+    /// mapped to a context by <paramref name="contextOfFolder"/>) that reference a type of another context of
+    /// <paramref name="application"/> outside that context's <c>Published</c> namespace, except the shared code and the
+    /// composition roots matching <paramref name="compositionRoots"/>. An adapter of the folder of context X reads another
+    /// context only through its published API (src/AGENTS.md section 5); a folder that is not mapped holds technical adapters
+    /// and is out of the scan. References are read from the IL, nested types included.
+    /// </summary>
+    public static string[] AdaptersReachOtherContextsOnlyThroughPublished(
+        Layer adapters, Layer application, string root, IReadOnlyDictionary<string, string> contextOfFolder, string compositionRoots,
+        string shared = "Shared", params string[] knownGaps)
+    {
+        var contexts = Features(application, root).Where(context => context != shared).ToHashSet(StringComparer.Ordinal);
+        return [
+            .. CecilTypes(adapters).Values
+                .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<')
+                    && type.FullName.StartsWith(adapters.Namespace + ".", StringComparison.Ordinal)
+                    && !System.Text.RegularExpressions.Regex.IsMatch(type.FullName, compositionRoots))
+                .Where(type => contextOfFolder.TryGetValue(type.FullName[(adapters.Namespace.Length + 1)..].Split('.')[0], out var own)
+                    && Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf).Any(name => ReachesUnpublished(name, root, own, contexts)))
+                .Select(type => type.FullName)
+                .Where(name => !knownGaps.Contains(name))
+                .Order(StringComparer.Ordinal),
+        ];
+    }
+
+    private static bool ReachesUnpublished(string name, string root, string own, ISet<string> contexts) =>
+        FeatureOf(name, root) is { } other && other != own && contexts.Contains(other)
+        && !name.StartsWith(root + other + ".Published.", StringComparison.Ordinal);
+
     /// <summary>The outbound ports of the domain: a repository, a recording, a writer or a check the domain calls to reach the outside.</summary>
     public const string PortNames = @"\.I\w*(Repository|Recording|Writer|Checks)$";
 

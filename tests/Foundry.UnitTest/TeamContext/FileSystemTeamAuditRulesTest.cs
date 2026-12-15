@@ -1,4 +1,4 @@
-using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.TeamContext;
 

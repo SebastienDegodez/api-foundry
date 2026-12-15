@@ -43,7 +43,7 @@ internal sealed class GenerationPipeline
         var teamFolder = new FileSystemTeamFolder(folder.Directory);
         var proposals = new InMemoryProposalStore();
         var deliveries = new DeliverySources(new YamlRejectionFilter(), new ParsedDeliveryChecks(),
-            new TeamFolderPullRequestLanguages(teamFolder), new MessagesPullRequestWording(), reviewPage);
+            new TeamFolderPullRequestLanguages(new TeamSpaceSettings(teamFolder, teamFolder)), new MessagesPullRequestWording(), reviewPage);
         var generation = new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, teamFolder)), contractReader,
             new YamlApiExamplesWriter(), new DigestDrawSource(), AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
         generate = new GeneratePipelineExamplesUseCase(generation);

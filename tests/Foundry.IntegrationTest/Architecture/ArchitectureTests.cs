@@ -111,6 +111,30 @@ public sealed class ArchitectureTests
             UseCaseKnownGaps.InfrastructureUsingAUseCase));
 
     /// <summary>
+    /// An adapter of Infrastructure reads another context only through its published API: a type in the folder of context X
+    /// uses the Application types of another context Y only from <c>Y.Published</c> (or <c>Shared</c>), and translates (the
+    /// anti-corruption layer). The composition roots (<c>*Services</c>, <c>*Composition</c>, <c>*Module</c>) register the
+    /// implementations of several contexts and are exempt. Known gaps, to route through the published API.
+    /// </summary>
+    [Fact]
+    public void Infrastructure_adapters_reach_another_context_only_through_its_published_namespace() =>
+        Assert.Empty(Rules.AdaptersReachOtherContextsOnlyThroughPublished(Layer.Infrastructure, Layer.Application, "Foundry.Application.",
+            ContextOfInfrastructureFolder, Rules.AdapterCompositionRoots, "Shared", UseCaseKnownGaps.AdaptersReachingAnotherContext));
+
+    /// <summary>The Infrastructure folders of a context, by the context of Application they serve: the other folders are technical (forges, parsers, files, Microcks).</summary>
+    private static readonly Dictionary<string, string> ContextOfInfrastructureFolder = new(StringComparer.Ordinal)
+    {
+        ["Design"] = "Design",
+        ["Proposal"] = "Proposal",
+        ["Proposals"] = "Proposal",
+        ["ContractAudits"] = "ContractAudits",
+        ["Traffic"] = "Traffic",
+        ["Catalogue"] = "Catalogue",
+        ["ImportedApis"] = "ImportedApis",
+        ["TeamContext"] = "TeamSpace",
+    };
+
+    /// <summary>
     /// A <c>Published</c> namespace is the published API of a feature: its queries, records and published events. It holds
     /// no use case, depends on the language core and the shared kernel of the domain, and its own
     /// namespace only: no entity, no value object, no service, no other feature.
@@ -187,6 +211,8 @@ public sealed class ArchitectureTests
                 UseCaseKnownGaps.FeaturesReachingAnotherFeature),
             .. Rules.StaleGaps(gaps => Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots, gaps),
                 UseCaseKnownGaps.InfrastructureUsingAUseCase),
+            .. Rules.StaleGaps(gaps => Rules.AdaptersReachOtherContextsOnlyThroughPublished(Layer.Infrastructure, Layer.Application, "Foundry.Application.",
+                ContextOfInfrastructureFolder, Rules.AdapterCompositionRoots, "Shared", gaps), UseCaseKnownGaps.AdaptersReachingAnotherContext),
             .. Rules.StaleGaps(gaps => SourceLayers.SelectMany(layer => Rules.TypesBlockingOnATask(layer, gaps)).ToArray(), UseCaseKnownGaps.BlockingOnATask),
             .. Rules.StaleGaps(gaps => Rules.SourceFilesDefaultingACancellationToken(SourceRoot(), gaps), UseCaseKnownGaps.DefaultingACancellationToken),
         ]);

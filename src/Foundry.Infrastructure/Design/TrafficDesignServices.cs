@@ -102,6 +102,8 @@ public static class TrafficDesignServices
         services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
+        services.TryAddSingleton<ITeamSpaceBindings, TeamSpaceBindings>();
+        services.TryAddSingleton<ITeamRepositoryBindings, TeamRepositoryBindings>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<ITeamSpaceMappings, TeamSpaceMappings>();

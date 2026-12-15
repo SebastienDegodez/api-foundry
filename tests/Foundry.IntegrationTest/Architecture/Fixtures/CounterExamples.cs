@@ -535,6 +535,48 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Shipping
     internal sealed class Shipment;
 }
 
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Shipping.Published
+{
+    /// <summary>A published record of Shipping: an adapter of another context may use it.</summary>
+    internal sealed class ShipmentView;
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure.Ordering
+{
+    /// <summary>Counter-example: an adapter of the Ordering folder that uses a type of Shipping outside its published namespace.</summary>
+    internal sealed class AdapterReadingShippingDirectly
+    {
+        public object Use() => new Application.Shipping.Shipment();
+    }
+
+    /// <summary>Spared: an adapter that reads Shipping through its published namespace.</summary>
+    internal sealed class AdapterReadingShippingPublished
+    {
+        public object Use() => new Application.Shipping.Published.ShipmentView();
+    }
+
+    /// <summary>Spared: a composition root registers the types of several contexts.</summary>
+    internal sealed class OrderingServices
+    {
+        public object Build() => new Application.Shipping.Shipment();
+    }
+
+    /// <summary>Spared: an adapter that uses a type of its own context.</summary>
+    internal sealed class AdapterReadingItsOwnContext
+    {
+        public object? Use(Application.Ordering.IOrderGateway orders) => orders.Find();
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure.Technical
+{
+    /// <summary>Spared: a technical folder holds no context.</summary>
+    internal sealed class AdapterOfNoContext
+    {
+        public object Use() => new Application.Shipping.Shipment();
+    }
+}
+
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Alpha
 {
     /// <summary>Counter-example: a feature that uses another feature.</summary>
