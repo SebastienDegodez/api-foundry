@@ -70,10 +70,6 @@ internal static class UseCaseKnownGaps
     /// <summary>The use cases that handle a query and hold a port whose members also write (a use case name), measured.</summary>
     public static readonly string[] QueryHandlersHoldingAWritingPort =
     [
-        "Foundry.Application.Proposal.ListContractChangesUseCase",
-        "Foundry.Application.Proposal.ListDecisionsUseCase",
-        "Foundry.Application.Proposal.ListDeliveredExamplesUseCase",
-        "Foundry.Application.Proposal.RetrieveAutomaticMergeUseCase",
         "Foundry.Application.TeamSpace.RetrieveTeamMemoryUseCase",
     ];
 

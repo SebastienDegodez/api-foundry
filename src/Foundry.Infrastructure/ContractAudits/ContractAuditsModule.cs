@@ -107,6 +107,8 @@ public static class ContractAuditsModule
             provider.GetRequiredService<IContractChangeLog>()));
         services.TryAddSingleton<PreviewContractCorrectionUseCase>();
         services.TryAddSingleton<OpenContractCorrectionPullRequestUseCase>();
+        // One journal, one instance per process: the read port is the same instance as the gateway.
+        services.TryAddSingleton<IKeptContractChangesGateway>(provider => provider.GetRequiredService<IContractChangeJournalGateway>());
         services.TryAddSingleton<ListContractChangesUseCase>();
 
         // EP-014-S03: the primary and secondary source of each contract (E2.4).

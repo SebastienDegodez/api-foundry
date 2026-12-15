@@ -307,6 +307,7 @@ public sealed class ArchitectureTests
             "Foundry.Application.TeamSpace.IMemoryJournalGateway",
             "Foundry.Application.Proposal.ITeamFolderRevisionSources",
             "Foundry.Application.Proposal.IDecisionJournalGateway",
+            "Foundry.Application.Proposal.IKeptDecisionsGateway",
             "Foundry.Application.Design.IDivergenceDecisionJournalGateway",
             "Foundry.Application.Design.IKeptDivergenceDecisionsGateway",
             "Foundry.Application.Design.IPathDecisionJournalGateway",

@@ -7,7 +7,7 @@ namespace Foundry.Application.Proposal;
 /// <see cref="ProposalNotFoundException"/> (P-I4); then whether the team allows automatic merge, read again from its
 /// settings, and the merge of its pull request, if Foundry took it (E4.3).
 /// </summary>
-public sealed class RetrieveAutomaticMergeUseCase(IProposalRepository proposals, IAutomaticMerges merges, ITeamAcceptanceRules rules)
+public sealed class RetrieveAutomaticMergeUseCase(IProposalRepository proposals, IKeptAutomaticMerges merges, ITeamAcceptanceRules rules)
 {
     public async Task<AutomaticMergeReviewViewModel> HandleAsync(RetrieveAutomaticMergeQuery query, CancellationToken cancellationToken)
     {
