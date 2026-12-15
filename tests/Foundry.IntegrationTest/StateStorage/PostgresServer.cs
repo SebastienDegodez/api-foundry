@@ -10,12 +10,12 @@ namespace Foundry.IntegrationTest.StateStorage;
 /// schema project is applied once by Atlas in its container, as the chart's schema Job applies it: the URL read from the
 /// file of the connection Secret, a second database of the same server as Atlas' dev database. Each test then takes a
 /// database of its own, a copy of that one (<c>CREATE DATABASE … TEMPLATE</c>) or an empty one, and the file of its
-/// connection string as the chart mounts it for Foundry. Every connection string holds <see cref="Password"/>, the marker
-/// the tests look for in what Foundry writes.
+/// connection string as the chart mounts it for Foundry: with <see cref="Password"/>, or with a role and a password of the
+/// test's own, a marker no concurrent test holds, for the test that looks for it in what Foundry writes.
 /// </summary>
 public sealed class PostgresServer : IAsyncLifetime
 {
-    /// <summary>The password of every connection string: a marker no log nor message of Foundry may hold (AC-03).</summary>
+    /// <summary>The password of the server's own role, the one of <see cref="SecretOf(string)"/>.</summary>
     public const string Password = "malik-connection-secret-618";
 
     /// <summary>The PostgreSQL the issue names, the image of the tests (BRIEF, Testcontainers).</summary>
@@ -86,6 +86,28 @@ public sealed class PostgresServer : IAsyncLifetime
             $"postgresql://{User}:{Password}@{postgres.Hostname}:{postgres.GetMappedPublicPort(5432)}/{database}?sslmode=disable"));
         return file;
     }
+
+    /// <summary>
+    /// The file of the connection string of that database for a role of its own, that login and that password, granted
+    /// every table of the database: a marker no other test holds in its connection strings.
+    /// </summary>
+    public async Task<string> SecretOf(string database, string role, string password)
+    {
+        await ExecuteAsync("foundry", "CREATE ROLE " + role + " LOGIN PASSWORD '" + password + "'");
+        await ExecuteAsync("foundry", "GRANT CONNECT ON DATABASE " + database + " TO " + role);
+        await ExecuteAsync(database, "GRANT USAGE ON SCHEMA public TO " + role + "; GRANT ALL ON ALL TABLES IN SCHEMA public TO " + role
+            + "; GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO " + role);
+        var file = Path.Combine(folder, database + "-" + role, "connection-uri");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        await File.WriteAllTextAsync(file, string.Create(CultureInfo.InvariantCulture,
+            $"postgresql://{role}:{password}@{postgres.Hostname}:{postgres.GetMappedPublicPort(5432)}/{database}?sslmode=disable"));
+        return file;
+    }
+
+    /// <summary>The connections that role holds open on that database.</summary>
+    public async Task<int> ConnectionsOfAsync(string database, string role) => int.Parse(
+        await ExecuteAsync("foundry", "SELECT count(*) FROM pg_stat_activity WHERE datname = '" + database + "' AND usename = '" + role + "'"),
+        CultureInfo.InvariantCulture);
 
     /// <summary>Runs that statement on that database with psql, failing the test when psql fails: what psql printed, unaligned.</summary>
     public async Task<string> ExecuteAsync(string database, string sql)

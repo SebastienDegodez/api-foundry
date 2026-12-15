@@ -181,7 +181,8 @@ storage:
   # below before Foundry starts, never by Foundry, which refuses to start on another
   # version. Switching an instance from file to sqlite imports nothing: the files
   # stay on decisions.volume, the database starts empty. In sqlite mode no state is
-  # kept in files: decisions.volume is not mounted.
+  # kept in files: decisions.volume is not mounted. postgresql: an existing
+  # PostgreSQL database shared by every replica (storage.postgresql).
   mode: file
   sqlite:
     # Volume source of the database, required in sqlite mode: a ReadWriteOnce
@@ -189,6 +190,12 @@ storage:
     # locks and write-ahead log need a local file system), for instance
     #   persistentVolumeClaim: {claimName: foundry-state}
     volume: {}
+  postgresql:
+    # The existing Secret holding the connection URI of the PostgreSQL database,
+    # required in postgresql mode: its name and the key of the URI.
+    connectionSecret:
+      name: ""
+      key: ""
   # The schema Job (sqlite mode): Atlas applies the chart's declarative schema
   # (schema/sqlite/schema.sql) to the database at each install and upgrade, before
   # Foundry starts (Helm pre-install and pre-upgrade hook).

@@ -16,7 +16,7 @@ namespace Foundry.UnitTest.ProposalAdapters;
 /// <summary>
 /// One suite of the state of Proposal and decision, played against each adapter an instance may choose (#617, AC-04; #618,
 /// AC-05): the files of <c>foundry.decisions.directory</c> and the SQLite database whose schema the chart's schema project
-/// gives, here (StateStoresTests.cs), and the PostgreSQL database, in Foundry.IntegrationTest, which links this file. Each
+/// gives, here (StateStoresTests.cs), and the PostgreSQL database, in Foundry.IntegrationTest once it links this file (D8). Each
 /// adapter is built as a start of Foundry builds it, from <c>foundry.storage.mode</c> (<see cref="StateStorageModule"/>).
 /// </summary>
 public abstract class StateStoresContractTests : IDisposable
@@ -63,7 +63,8 @@ public abstract class StateStoresContractTests : IDisposable
     {
         var stores = Start();
         await SubmitAt(stores, "p-1", Noon);
-        var loaded = (await stores.Proposals.FindAsync(new ProposalId("p-1"), Payments, TestContext.Current.CancellationToken))!;
+        var loaded = await stores.Proposals.FindAsync(new ProposalId("p-1"), Payments, TestContext.Current.CancellationToken);
+        Assert.NotNull(loaded);
         await stores.Kept.ForgetSubmittedBeforeAsync(Payments, Noon.AddSeconds(1), TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<ProposalChangedMeanwhileException>(async () => await stores.Proposals.SaveAsync(loaded, TestContext.Current.CancellationToken));
@@ -104,8 +105,10 @@ public abstract class StateStoresContractTests : IDisposable
         var proposed = ProposedContract("payment-webhooks", Noon);
         await stores.ProposedContracts.SaveAsync(proposed, TestContext.Current.CancellationToken);
         var id = new ProposedContractId(IdOf("payment-webhooks"));
-        var first = (await stores.ProposedContracts.FindAsync(id, Payments, TestContext.Current.CancellationToken))!;
-        var second = (await Start().ProposedContracts.FindAsync(id, Payments, TestContext.Current.CancellationToken))!;
+        var first = await stores.ProposedContracts.FindAsync(id, Payments, TestContext.Current.CancellationToken);
+        Assert.NotNull(first);
+        var second = await Start().ProposedContracts.FindAsync(id, Payments, TestContext.Current.CancellationToken);
+        Assert.NotNull(second);
         first.Accept(new DecisionStamp(new Reviewer("Inès"), Noon));
         await stores.ProposedContracts.SaveAsync(first, TestContext.Current.CancellationToken);
 
@@ -209,7 +212,8 @@ public abstract class StateStoresContractTests : IDisposable
         var token = TestContext.Current.CancellationToken;
         var stores = Start();
         await SubmitAt(stores, "p-1", Noon);
-        var loaded = (await stores.Proposals.FindAsync(new ProposalId("p-1"), Payments, token))!;
+        var loaded = await stores.Proposals.FindAsync(new ProposalId("p-1"), Payments, token);
+        Assert.NotNull(loaded);
         await stores.Kept.ForgetSubmittedBeforeAsync(Payments, Noon.AddSeconds(1), TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<ProposalChangedMeanwhileException>(async () => await stores.Proposals.SaveAsync(loaded, token));
@@ -254,8 +258,10 @@ public abstract class StateStoresContractTests : IDisposable
         var stores = Start();
         await stores.ProposedContracts.SaveAsync(ProposedContract("payment-webhooks", Noon), token);
         var id = new ProposedContractId(IdOf("payment-webhooks"));
-        var first = (await stores.ProposedContracts.FindAsync(id, Payments, token))!;
-        var second = (await Start().ProposedContracts.FindAsync(id, Payments, token))!;
+        var first = await stores.ProposedContracts.FindAsync(id, Payments, token);
+        Assert.NotNull(first);
+        var second = await Start().ProposedContracts.FindAsync(id, Payments, token);
+        Assert.NotNull(second);
         first.Accept(new DecisionStamp(new Reviewer("Inès"), Noon));
         await stores.ProposedContracts.SaveAsync(first, token);
 

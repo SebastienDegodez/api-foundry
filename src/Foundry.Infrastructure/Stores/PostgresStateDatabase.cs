@@ -9,9 +9,6 @@ namespace Foundry.Infrastructure.Stores;
 /// </summary>
 internal sealed class PostgresStateDatabase
 {
-    /// <summary>The version of the schema this Foundry reads and writes: the default of <c>foundry_schema.version</c>.</summary>
-    public const int SchemaVersion = 1;
-
     /// <param name="connectionPath">The file holding the connection string, mounted from the connection Secret.</param>
     public PostgresStateDatabase(string connectionPath)
     {

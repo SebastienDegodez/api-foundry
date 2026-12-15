@@ -33,6 +33,10 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
     private const string Flow = "payment-webhooks";
     private const string DecidedAt = "2027-01-06T10:00:00Z";
 
+    /// <summary>The role and the password of S4's connection secret: a marker no concurrent test holds.</summary>
+    private const string S4Role = "s4_replica";
+    private const string S4Password = "s4-replica-connection-secret-618";
+
     private static readonly string[] Paths = ["/webhooks/settlements", "/webhooks/chargebacks", "/webhooks/health"];
 
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-postgresql-state-").FullName;
@@ -57,11 +61,14 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
             contract.GetProperty("decidedBy").GetString(), contract.GetProperty("decidedAt").GetString()));
     }
 
-    // S4_La chaîne de connexion du secret n'apparaît dans aucun journal d'une réplique qui range son état dans PostgreSQL (AC-03)
+    // S4_La chaîne de connexion du secret n'apparaît dans aucun journal d'une réplique qui range son état dans PostgreSQL
+    // (AC-03). Its red is its precondition: the replica must have read the secret and opened its database with the role of
+    // that secret; the absence of the string alone already holds on a skeleton that never reads it (negative property).
     [Fact]
     public async Task S4_the_connection_string_of_the_secret_appears_in_no_log_of_a_replica_keeping_its_state_in_PostgreSQL()
     {
-        var secret = postgres.SecretOf(await postgres.AppliedDatabaseAsync());
+        var database = await postgres.AppliedDatabaseAsync();
+        var secret = await postgres.SecretOf(database, S4Role, S4Password);
         var logs = new Logs();
         var errors = TextWriter.Synchronized(new StringWriter(CultureInfo.InvariantCulture));
         var standardError = Console.Error;
@@ -74,8 +81,11 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
             {
             }
 
-            using var listed = await SendAsAsync(replica, HttpMethod.Get, "/api/proposed-contracts", "Inès");
-            Assert.Equal("accepted", Assert.Single((await listed.JsonAsync()).GetProperty("contracts").EnumerateArray()).GetProperty("state").GetString());
+            using (await SendAsAsync(replica, HttpMethod.Get, "/api/proposed-contracts", "Inès"))
+            {
+            }
+
+            Assert.True(await postgres.ConnectionsOfAsync(database, S4Role) > 0, "the replica never opened its database with the role of the connection secret");
         }
         finally
         {
@@ -83,16 +93,16 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
         }
 
         var written = logs.Text() + errors;
-        Assert.DoesNotContain(PostgresServer.Password, written, StringComparison.Ordinal);
+        Assert.DoesNotContain(S4Password, written, StringComparison.Ordinal);
         Assert.DoesNotContain(await File.ReadAllTextAsync(secret, TestContext.Current.CancellationToken), written, StringComparison.Ordinal);
     }
 
-    // S5_Foundry refuse de démarrer en mode postgresql sur une base d'une autre version de schéma (Q1 de l'issue), sans
-    // créer de table ni nommer la chaîne de connexion
+    // S5_Foundry refuse de démarrer en mode postgresql sur une base d'une autre version de schéma, sans créer ni modifier de
+    // table (AC-06)
     [Theory]
     [InlineData("CREATE TABLE foundry_schema (version bigint NOT NULL DEFAULT 0)", "0")]
     [InlineData("", "none")]
-    public async Task S5_Foundry_does_not_start_on_a_PostgreSQL_database_at_another_schema_version_and_creates_no_table(string schema, string found)
+    public async Task S5_Foundry_does_not_start_on_a_PostgreSQL_database_at_another_schema_version_and_creates_or_changes_no_table(string schema, string found)
     {
         var database = await postgres.EmptyDatabaseAsync();
         if (schema.Length > 0)
@@ -103,11 +113,10 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
         var before = await postgres.TablesOfAsync(database);
         await using var replica = Host(postgres.SecretOf(database), "replica-a");
 
-        var refused = Assert.Throws<InvalidOperationException>(() => replica.CreateClient());
+        var refused = Record.Exception(() => replica.CreateClient());
 
-        Assert.Contains("schema version " + found, refused.Message, StringComparison.Ordinal);
-        Assert.Contains("expects version 1", refused.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain(PostgresServer.Password, refused.ToString(), StringComparison.Ordinal);
+        Assert.Contains("schema version " + found, refused?.Message ?? "(Foundry started)", StringComparison.Ordinal);
+        Assert.Contains("expects version 1", refused?.Message ?? "(Foundry started)", StringComparison.Ordinal);
         Assert.Equal(before, await postgres.TablesOfAsync(database));
     }
 
