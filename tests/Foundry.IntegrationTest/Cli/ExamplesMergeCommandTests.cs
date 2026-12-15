@@ -173,6 +173,17 @@ public sealed class ExamplesMergeCommandTests : IDisposable
         Assert.Contains("--merge-into adds the new examples to the examples file of the API", run.Errors, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task The_french_help_of_generate_shows_the_new_options_as_written()
+    {
+        var run = await CliRun.In(CliRun.French, "generate", "--help");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Contains("Le fichier d'exemples de l'API où ajouter", run.Output, StringComparison.Ordinal);
+        Assert.Contains("puis s'arrête.", run.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("''", run.Output, StringComparison.Ordinal);
+    }
+
     private static async Task<CliRun> Run(string[] arguments, string version)
     {
         using var output = new StringWriter();
