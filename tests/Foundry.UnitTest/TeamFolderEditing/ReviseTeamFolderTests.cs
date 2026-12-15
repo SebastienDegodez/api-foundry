@@ -1,7 +1,7 @@
 using Foundry.Application.Proposal;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.TeamContext;
-using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -47,7 +47,7 @@ public sealed class ReviseTeamFolderTests
     {
         ReadBack files = new(text => throw new InvalidOperationException("no configuration is read"));
         LearnedValue customer = LearnedValue.Named("customer.id", "CUS-20931")!;
-        ITeamFolderRevisionSources memory = new TeamFolderRevisionSources(files, new TeamSpaceMemory(folder, new Remembered(new TeamMemory(
+        ITeamFolderRevisionSources memory = new TeamFolderRevisionSources(new TeamSpaceFolderTexts(files), new TeamSpaceMemory(folder, new Remembered(new TeamMemory(
             [MemoryEntry.Confirmed(customer, "p1"), MemoryEntry.Confirmed(customer, "p2"), MemoryEntry.Confirmed(customer, "p3")]))));
 
         var refused = await Assert.ThrowsAsync<MemoryFileNotReadableException>(

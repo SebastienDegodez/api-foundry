@@ -32,9 +32,8 @@ internal static class UseCaseKnownGaps
 
     /// <summary>
     /// The adapters of Infrastructure that still reach another context outside its <c>Published</c> namespace (a type name: its nested types included): none measured.
-    /// What the rule does not see, listed here until it can: the shared code (<c>Application.Shared</c>) is exempt, so
-    /// <c>Proposal/TeamFolderRevisionSources</c> reading <c>Shared.TeamContext</c>'s <c>ITeamFolderFilesGateway</c> and <c>ConfiguredSettings</c> waits
-    /// for #743; a type of a technical folder that implements no Application port has no context and is not scanned.
+    /// What the rule does not see, listed here until it can: the shared code (<c>Application.Shared</c>) is exempt; a type
+    /// of a technical folder that implements no Application port has no context and is not scanned.
     /// </summary>
     public static readonly string[] AdaptersReachingAnotherContext =
     [
@@ -65,11 +64,6 @@ internal static class UseCaseKnownGaps
     /// <summary>The use cases that handle a query and hold a port whose members also write (a use case name), measured.</summary>
     public static readonly string[] QueryHandlersHoldingAWritingPort =
     [
-        "Foundry.Application.Proposal.ListContractChangesUseCase",
-        "Foundry.Application.Proposal.ListDecisionsUseCase",
-        "Foundry.Application.Proposal.ListDeliveredExamplesUseCase",
-        "Foundry.Application.Proposal.RetrieveAutomaticMergeUseCase",
-        "Foundry.Application.TeamSpace.RetrieveTeamMemoryUseCase",
     ];
 
     /// <summary>The application classes that hold a port without being a use case, a handler or a published implementation (a type name), measured.</summary>

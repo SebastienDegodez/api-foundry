@@ -8,7 +8,6 @@ using Foundry.Application.ImportedApis;
 using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -196,6 +195,8 @@ public static class ProposalModule
         services.TryAddSingleton<EditPullRequestDescriptionUseCase>();
         services.TryAddSingleton<PreviewDeliveryUseCase>();
         services.TryAddSingleton<CheckDeliveryUseCase>();
+        // One store, one instance per process: the read port is the same instance as the gateway.
+        services.TryAddSingleton<IKeptAutomaticMerges>(provider => provider.GetRequiredService<IAutomaticMerges>());
         services.TryAddSingleton<RetrieveAutomaticMergeUseCase>();
     }
 
@@ -216,11 +217,16 @@ public static class ProposalModule
         services.TryAddSingleton(provider => new CancelAutomaticAcceptanceUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournals>(),
             provider.GetRequiredService<IRejectionFilter>(), provider.GetRequiredService<ProposalLocks>()));
+        // One journal, one instance per process: each read port is the same instance as its gateway.
+        services.TryAddSingleton<IKeptDecisionsGateway>(provider => provider.GetRequiredService<IDecisionJournalGateway>());
+        services.TryAddSingleton<IKeptContractChangesGateway>(provider => provider.GetRequiredService<IContractChangeJournalGateway>());
+        services.TryAddSingleton<IKeptDeliveredExamplesGateway>(provider => provider.GetRequiredService<IDeliveredExamplesJournalGateway>());
+        services.TryAddSingleton<IKeptMicrocksReadingsGateway>(provider => provider.GetRequiredService<IMicrocksReadingStoreGateway>());
         services.TryAddSingleton<ListDecisionsUseCase>();
         services.TryAddSingleton<ListContractChangesUseCase>();
         // EP-001-S12: each entry with the last reading of Microcks, stale beyond the threshold of the catalogue (one setting).
-        services.TryAddSingleton(provider => new ListDeliveredExamplesUseCase(provider.GetRequiredService<IDeliveredExamplesJournalGateway>(),
-            provider.GetRequiredService<IMicrocksReadingStoreGateway>(), provider.GetRequiredService<StalenessThreshold>().Duration,
+        services.TryAddSingleton(provider => new ListDeliveredExamplesUseCase(provider.GetRequiredService<IKeptDeliveredExamplesGateway>(),
+            provider.GetRequiredService<IKeptMicrocksReadingsGateway>(), provider.GetRequiredService<StalenessThreshold>().Duration,
             provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<ListProposedContractsUseCase>();
         services.TryAddSingleton<RetrieveProposedContractUseCase>();

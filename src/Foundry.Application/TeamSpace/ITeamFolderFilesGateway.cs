@@ -1,7 +1,8 @@
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.TeamSpace;
 
 /// <summary>
 /// Port: reads the texts of the <c>.foundry/</c> folder of one team space for their edition (E5.3): the text of a

@@ -10,7 +10,7 @@ using Foundry.Infrastructure.Proposals;
 // bindings. Scenario names start with their number (S1_, S2_).
 using System.Globalization;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;

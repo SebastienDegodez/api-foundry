@@ -9,7 +9,7 @@ namespace Foundry.Application.TeamSpace;
 /// from its own folder and journal only (E4.2, §11 Isolation). No entry point: the downstream adapter of Proposal calls it
 /// through the interface.
 /// </summary>
-public sealed class TeamSpaceMemory(ITeamFolderGateway teamFolder, IMemoryJournalGateway journal) : ITeamSpaceMemory
+public sealed class TeamSpaceMemory(ITeamFolderGateway teamFolder, IKeptMemoryGateway journal) : ITeamSpaceMemory
 {
     public async ValueTask<IReadOnlyList<DictionaryValues>> FilesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         [.. (await teamFolder.ReadMemoryAsync(teamSpaceId, cancellationToken))

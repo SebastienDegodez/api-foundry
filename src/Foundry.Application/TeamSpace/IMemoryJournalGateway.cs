@@ -8,13 +8,10 @@ namespace Foundry.Application.TeamSpace;
 /// value, by whom; what does this team space remember? » Kept by Foundry, never in the team's repository; a team space
 /// reads only its own (§11 Isolation).
 /// </summary>
-public interface IMemoryJournalGateway
+public interface IMemoryJournalGateway : IKeptMemoryGateway
 {
     /// <summary>The entry, written without blocking.</summary>
     ValueTask RecordAsync(TeamSpaceId teamSpaceId, MemoryEntry entry, string author, CancellationToken cancellationToken);
-
-    /// <summary>The memory, read without blocking.</summary>
-    ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
     /// <summary>The journal of an instance that keeps no memory: it remembers nothing.</summary>
     static IMemoryJournalGateway None() => new NoMemory();

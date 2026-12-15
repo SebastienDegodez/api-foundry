@@ -3,7 +3,6 @@ using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Design;
@@ -102,6 +101,8 @@ public static class TeamSpaceModule
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<ITeamSpaceDiscards, TeamSpaceDiscards>();
+        // One journal, one instance per process: the read port is the same instance as the gateway.
+        services.TryAddSingleton<IKeptMemoryGateway>(provider => provider.GetRequiredService<IMemoryJournalGateway>());
         services.TryAddSingleton<ITeamSpaceMemory, TeamSpaceMemory>();
         services.TryAddSingleton<DiscardTeamValueUseCase>();
         services.TryAddSingleton<ITeamValueDiscards, TeamValueDiscards>();
@@ -116,6 +117,7 @@ public static class TeamSpaceModule
         services.TryAddSingleton<FindRepositoryContractsUseCase>();
 
         // Team folder and its pull requests (E5.3, E4.2, E4.7, PRD §19).
+        services.TryAddSingleton<ITeamSpaceFolderTexts, TeamSpaceFolderTexts>();
         services.TryAddSingleton<ITeamFolderRevisionSources, TeamFolderRevisionSources>();
         services.TryAddSingleton<RetrieveTeamFolderUseCase>();
         services.TryAddSingleton<RetrieveSpaceSettingsUseCase>();

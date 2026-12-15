@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.TeamSpace.Published;
 
 /// <summary>
 /// The settings of the Settings screen as Foundry reads <c>config.yaml</c> at run time (PRD §19, §10, §11 Languages and
