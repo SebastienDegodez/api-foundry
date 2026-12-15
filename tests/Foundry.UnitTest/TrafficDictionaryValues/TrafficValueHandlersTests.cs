@@ -1,5 +1,6 @@
+using Foundry.Application.Proposal;
+using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.TeamContext;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -23,7 +24,7 @@ public sealed class TrafficValueHandlersTests
 
     public TrafficValueHandlersTests()
     {
-        revise = new TeamFolderRevisionSources(folder, folder, journal);
+        revise = new TeamFolderRevisionSources(folder, new TeamSpaceMemory(folder, journal));
     }
 
     [Theory]

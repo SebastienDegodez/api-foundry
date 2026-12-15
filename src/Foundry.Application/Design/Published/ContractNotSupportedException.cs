@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Design;
+namespace Foundry.Application.Design.Published;
 
 /// <summary>Refusal: ContractNotSupported.</summary>
 public sealed class ContractNotSupportedException(string documentName) : Exception(Reason)

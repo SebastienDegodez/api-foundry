@@ -58,6 +58,8 @@ public static class ContractAuditServices
         services.TryAddSingleton<IOwnedAuditSources, OwnedAuditSourceReader>();
         services.TryAddSingleton<IAuditContractsSources, AuditContractSourceReader>();
         services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
+        services.TryAddSingleton<ITeamSpaceBindings, TeamSpaceBindings>();
+        services.TryAddSingleton<ITeamRepositoryBindings, TeamRepositoryBindings>();
         services.TryAddSingleton<AuditContractsUseCase>();
         services.TryAddSingleton<ListContractAuditsUseCase>();
         services.TryAddSingleton<RetrieveContractAuditUseCase>();

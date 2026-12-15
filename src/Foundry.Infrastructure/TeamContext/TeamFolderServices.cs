@@ -1,6 +1,7 @@
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,7 +27,7 @@ public static class TeamFolderServices
         services.TryAddSingleton<ITeamFolderGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
         services.TryAddSingleton<ITeamFolderFilesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
         services.TryAddSingleton<ITeamTrafficSettingsGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
-        services.TryAddSingleton<ITeamDivergenceSettingsGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamDivergenceSettingsGateway>(_ => new FileSystemTeamDivergenceSettings(TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ITeamContractSourcesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
         services.TryAddSingleton<ITeamRepositoriesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
         services.TryAddSingleton<ITeamAiChoicesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());

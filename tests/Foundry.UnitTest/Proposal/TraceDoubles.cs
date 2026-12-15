@@ -28,7 +28,7 @@ internal static class TraceDoubles
 
     /// <summary>A use case opening pull requests on these journals; unless given, no automatic merge, untraced, and a silent log.</summary>
     internal static OpenPullRequestUseCase OpenPullRequest(IProposalRepository proposals, IUnitOfWork unitOfWork,
-        IDeliverySources deliveries, IPullRequestForgeGateway forge, ITeamRepositoryReads reads,
+        IDeliverySources deliveries, IPullRequestForgeGateway forge, IProposalRepositoryReads reads,
         Foundry.Application.Proposal.IRepositoryOwners owners, Func<ScheduleAutomaticMergeCommand, CancellationToken, Task>? automaticMerge = null,
         IPullRequestJournals? journals = null, IPullRequestLog? log = null) =>
         new(proposals, unitOfWork, deliveries, forge, reads, owners, automaticMerge ?? ((_, _) => Task.CompletedTask), journals ?? Untraced(),

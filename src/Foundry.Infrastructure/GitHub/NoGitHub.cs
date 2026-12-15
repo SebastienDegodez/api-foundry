@@ -1,3 +1,4 @@
+using Foundry.Application.Design.Published;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;

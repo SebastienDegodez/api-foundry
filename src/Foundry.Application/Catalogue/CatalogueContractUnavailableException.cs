@@ -1,3 +1,6 @@
+using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.Design.Published;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>

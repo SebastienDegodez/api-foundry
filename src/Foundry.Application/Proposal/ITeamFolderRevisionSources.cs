@@ -1,7 +1,8 @@
+using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// Port: what a revision of a team space's <c>.foundry</c> folder reads (E5.3, E4.2): the text of a dictionary, of the

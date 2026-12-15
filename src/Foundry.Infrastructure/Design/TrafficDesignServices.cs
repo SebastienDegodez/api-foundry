@@ -102,6 +102,8 @@ public static class TrafficDesignServices
         services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
+        services.TryAddSingleton<ITeamSpaceBindings, TeamSpaceBindings>();
+        services.TryAddSingleton<ITeamRepositoryBindings, TeamRepositoryBindings>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<ITeamSpaceMappings, TeamSpaceMappings>();
@@ -168,6 +170,8 @@ public static class TrafficDesignServices
     private static void AddContractUpdate(IServiceCollection services)
     {
         services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
+        services.TryAddSingleton<ITeamSpaceRepositoryReads, TeamSpaceRepositoryReads>();
+        services.TryAddSingleton<IProposalRepositoryReads, ProposalRepositoryReads>();
         services.TryAddSingleton<IContractCompatibilities, ContractCompatibilities>();
         services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
         services.TryAddSingleton<IDesignTeamContracts, TeamContractsOfDesign>();

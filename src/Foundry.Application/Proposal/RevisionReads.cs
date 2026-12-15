@@ -1,7 +1,8 @@
+using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// The async reads of a dictionary revision, held as functions so that no port is held (an async state machine that took

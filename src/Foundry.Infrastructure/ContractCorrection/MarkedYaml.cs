@@ -1,3 +1,4 @@
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.ContractAudits;
 using YamlDotNet.Core;
 using YamlDotNet.Core.Events;

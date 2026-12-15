@@ -1,8 +1,9 @@
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.TeamContext;
 using YamlDotNet.RepresentationModel;
 
-namespace Foundry.Infrastructure.TeamContext;
+namespace Foundry.Infrastructure.Design;
 
 /// <summary>
 /// The block <c>divergences</c> of a team's <c>config.yaml</c> (E2.6, E2.10, E2.13, PRD §10): <c>mode</c> (the team's

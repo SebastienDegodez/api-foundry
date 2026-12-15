@@ -1,3 +1,5 @@
+using Foundry.Application.Proposal;
+using Foundry.Infrastructure.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.TeamContext;
@@ -9,5 +11,5 @@ namespace Foundry.UnitTest.TeamFolderEditing;
 internal static class TeamFolderReads
 {
     internal static ITeamFolderRevisionSources Of(ITeamFolderFilesGateway files) =>
-        new TeamFolderRevisionSources(files, new NoDictionaries(), IMemoryJournalGateway.None());
+        new TeamFolderRevisionSources(files, new TeamSpaceMemory(new NoDictionaries(), IMemoryJournalGateway.None()));
 }

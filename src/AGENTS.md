@@ -50,12 +50,13 @@ Where business logic goes, in order: **entity or value object first**, domain se
 Vocabulary: Context Map (Evans, Vernon IDDD ch. 3).
 
 - **Upstream**: exposes a published API = Open Host Service + Published Language. Form: a `<Context>.Contracts` project (one assembly per context) or a `<Root>.<Context>.Published` namespace (single assembly, the Foundry case). Below, "published" means either one.
-  - **queries** only, DTOs and published events;
+  - **queries**, DTOs, published events and refusals (exceptions that depend only on `System` and the shared kernel);
   - no domain entity;
   - no outgoing dependency.
 - **Downstream**: defines a port in its own `Application` (the downstream's language). The adapter in `Infrastructure` calls the upstream's published API (never one of its use cases) and **translates** into the downstream's model: this is the Anti-Corruption Layer (Evans; Vernon ch. 13).
 - Forbidden from another context: calling an upstream use case, gateway, repository, table, or `internal` type (Fowler, Integration Database).
-- A context catches only its own exceptions. The adapter that reads another context, Microcks or a repository translates their failures (a refusal, Microcks or the repository unavailable) into an exception of the downstream context. `Shared` holds no exception except `TeamFolderUnreadableException` of `Shared/TeamContext` (with the S1c and S1f types of the team folder it keeps): it is moved out, never added to. `Shared/Design` no longer exists: its exceptions live in `Design` (`DivergenceNotFoundException`, `ContractNotSupportedException`, `MicrocksUnavailableException`, `RepositoryUnavailableException`) and `AuditRulesNotReadableException` in `TeamSpace`. The three exceptions X1 added for Contract governance (AuditRulesUnreadable, ImportedContractNotSupported, ImportedContractsUnavailable) already live in `ContractAudits`.
+- A context catches only its own exceptions. The adapter that reads another context, Microcks or a repository translates their failures (a refusal, Microcks or the repository unavailable) into an exception of the downstream context. `Shared` holds no exception except `TeamFolderUnreadableException` of `Shared/TeamContext`, which stays, with `ITeamFolderFilesGateway` and `ConfiguredSettings`, until #743: it is moved out, never added to. Each context's refusals live in its own `Published` namespace, so that the adapters (Infrastructure) of any context can raise them; only the owning context catches them: the Design refusals (`DivergenceNotFoundException`, `ContractNotSupportedException`, `MicrocksUnavailableException`, `RepositoryUnavailableException`, the traffic flow ones) in `Design.Published`, `AuditRulesNotReadableException` in `TeamSpace.Published`, `ContractNotReadableException` and `ContractDeparturesNotFoundException` in `ContractAudits.Published`. The three exceptions X1 added for Contract governance (AuditRulesUnreadable, ImportedContractNotSupported, ImportedContractsUnavailable) already live in `ContractAudits`.
+- `Published` holds queries, DTOs, published events and refusals: exceptions that depend only on `System` and the shared kernel.
 
 ## 6. CQS across contexts
 
@@ -67,7 +68,7 @@ Vocabulary: Context Map (Evans, Vernon IDDD ch. 3).
 
 ## 7. Namespaces and visibility (modular monolith, same solution)
 
-- One namespace per context under Application: `Foundry.Application.Design`, `Foundry.Application.Proposal`, … plus `Shared`. Each context exposes its published API in `<Context>.Published` (queries and DTOs only).
+- One namespace per context under Application: `Foundry.Application.Design`, `Foundry.Application.Proposal`, … plus `Shared`. Each context exposes its published API in `<Context>.Published` (queries, DTOs, published events and refusals).
 - Visibility:
 
 | Element | Visibility |
@@ -94,6 +95,9 @@ Rules to maintain:
 - a domain context uses only itself and the shared kernel;
 - an Application feature uses another feature only through its `Published` namespace, or `Shared`; `Shared` may use a `Published` namespace;
 - no Infrastructure adapter depends on a `*UseCase`, except composition roots (e.g. `ProposalServices`);
+- adapters reach another context only through its `Published` namespace (or `Shared`): the rule denies by default, every folder of `Foundry.Infrastructure` is mapped to a context or listed as technical (a new unlisted folder fails), a type of a technical folder takes its context from the Application ports it implements, and only the static classes of `IServiceCollection` extension methods (the composition roots) are exempt, whatever their name;
+- no use case in `Shared`;
+- Application catches only exceptions of its own feature, of `Shared`, of the domain and of `System` (the exception handlers and the type tests of a `when` filter are read from the IL); Infrastructure is exempt, it is where another context's failure is translated;
 - `Published` depends only on the domain and itself, and contains no `*UseCase` and no domain entity; a published event implements `IDomainEvent` of `Foundry.SharedKernel.Events` (that interface alone: never the publisher), the one kernel besides the domain's it may reference;
 - a command handler (any public method of a use case taking one `*Command`) returns nothing (`void` or `Task`), and its command carries an identifier (`Guid` or a `*Id`; in the TeamSpace context `TeamSpaceId` is that identifier, §6). The architecture test counts `TeamSpaceId` only for a command whose namespace is `Foundry.Application.TeamSpace` or below; in every other context the team space alone does not count;
 - only use cases, handlers and `Published` hold a port;

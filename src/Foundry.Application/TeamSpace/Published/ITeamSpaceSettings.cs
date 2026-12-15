@@ -23,4 +23,7 @@ public interface ITeamSpaceSettings
 
     /// <summary>Read without blocking.</summary>
     ValueTask<DisabledAlgorithms> DisabledAlgorithmsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>The language of the team space's pull requests, <c>fr</c> or <c>en</c>, read without blocking (E1.21).</summary>
+    ValueTask<string> PullRequestLanguageOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

@@ -1,3 +1,4 @@
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Domain.Contract;
 
 namespace Foundry.Application.ContractAudits;

@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.TeamContext;
@@ -52,7 +53,7 @@ public sealed class TeamFolderPullRequestLanguagesTests : IDisposable
 
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
-    private TeamFolderPullRequestLanguages Languages() => new(new FileSystemTeamFolder(directory));
+    private TeamFolderPullRequestLanguages Languages() => new(new TeamSpaceSettings(new FileSystemTeamFolder(directory), new FileSystemTeamFolder(directory)));
 
     private void Write(string configuration)
     {

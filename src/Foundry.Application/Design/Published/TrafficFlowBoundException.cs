@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Design;
+namespace Foundry.Application.Design.Published;
 
 /// <summary>
 /// A rule binds this flow to one of the team's own or common contracts: it has a contract, Foundry compares it with that

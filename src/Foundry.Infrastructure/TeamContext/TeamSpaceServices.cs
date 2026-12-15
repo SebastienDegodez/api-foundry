@@ -3,7 +3,6 @@ using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Design;
@@ -63,12 +62,15 @@ public static class TeamSpaceServices
     private static void AddUseCases(IServiceCollection services)
     {
         services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
+        services.TryAddSingleton<ITeamSpaceRepositoryReads, TeamSpaceRepositoryReads>();
+        services.TryAddSingleton<IProposalRepositoryReads, ProposalRepositoryReads>();
         // E4.2: the team memory learns each correction of a proposal, through the domain event Proposal publishes after its commit.
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<ProposalItemCorrected>, RememberProposalCorrectionHandler>());
         services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<ITeamSpaceDiscards, TeamSpaceDiscards>();
+        services.TryAddSingleton<ITeamSpaceMemory, TeamSpaceMemory>();
         services.TryAddSingleton<DiscardTeamValueUseCase>();
         services.TryAddSingleton<ITeamValueDiscards, TeamValueDiscards>();
 

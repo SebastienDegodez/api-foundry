@@ -1,5 +1,4 @@
 using Foundry.Application.Design;
-using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.Design;
@@ -12,15 +11,15 @@ internal sealed class TeamContractSourcesReader(
     IOwnedApis ownership,
     IMicrocksContractsGateway microcks,
     IDeclaredContractFiles declaredFiles,
-    ITeamBindings bindings,
+    ITeamRepositoryBindings bindings,
     IRepositoryContractFilesGateway files,
     IRepositoryContractsGateway repositories) : ITeamContractSources
 {
     public ValueTask<RepositoryContract?> AtAsync(TeamSpaceId teamSpaceId, string path, CancellationToken cancellationToken) =>
-        TeamContracts.AtAsync(teamSpaceId, AsyncReads(), bindings.RepositoriesOf, path, cancellationToken);
+        TeamContracts.AtAsync(teamSpaceId, AsyncReads(), bindings.Covers, path, cancellationToken);
 
     public ValueTask<TeamContracts> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        TeamContracts.OfAsync(teamSpaceId, AsyncReads(), bindings.RepositoriesOf, cancellationToken);
+        TeamContracts.OfAsync(teamSpaceId, AsyncReads(), bindings.Covers, cancellationToken);
 
     private TeamContractAsyncReads AsyncReads() =>
         new(ownership.ImportedAsync, microcks.ContractOfAsync, declaredFiles.OfAsync, files.FilesOnAsync, ownership.OfRepositoryAsync, repositories.ContractAtAsync);

@@ -10,7 +10,7 @@ namespace Foundry.Application.Design;
 /// refused before the forge is asked, with the same refusal as an absent file, so the answer never tells whether another
 /// team's repository exists (§11 Isolation).
 /// </summary>
-public sealed class RetrieveRepositoryContractUseCase(IRepositoryContractsGateway repositories, ITeamRepositoryReads reads)
+public sealed class RetrieveRepositoryContractUseCase(IRepositoryContractsGateway repositories, IDesignRepositoryReads reads)
 {
     public async ValueTask<ContractDocument> HandleAsync(RetrieveRepositoryContractQuery query, CancellationToken cancellationToken)
     {

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Foundry.Application.Proposal;
+namespace Foundry.Application.Shared;
 
 /// <summary>
 /// A text as a log line may hold it: every control character, line breaks included, written as its <c>\uXXXX</c> escape,

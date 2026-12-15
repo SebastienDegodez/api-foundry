@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Foundry.Application.ContractAudits;

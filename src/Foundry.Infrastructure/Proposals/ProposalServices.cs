@@ -113,6 +113,9 @@ public static class ProposalServices
         services.TryAddSingleton<IDesignTrafficContracts, TrafficContractsOfDesign>();
         services.TryAddSingleton<ITrafficContractConsolidation, TrafficContractConsolidation>();
         services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
+        services.TryAddSingleton<ITeamSpaceRepositoryReads, TeamSpaceRepositoryReads>();
+        services.TryAddSingleton<IProposalRepositoryReads, ProposalRepositoryReads>();
+        services.TryAddSingleton<IDesignRepositoryReads, DesignRepositoryReads>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<IDesignOwnedApis, OwnedApisOfDesign>();
         services.TryAddSingleton<Foundry.Application.Design.IRepositoryOwners, TeamRepositoryOwners>();
@@ -146,7 +149,7 @@ public static class ProposalServices
         services.TryAddSingleton(provider => new OpenPullRequestUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(),
             provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
-            provider.GetRequiredService<ITeamRepositoryReads>(),
+            provider.GetRequiredService<IProposalRepositoryReads>(),
             provider.GetRequiredService<Foundry.Application.Proposal.IRepositoryOwners>(),
             provider.GetRequiredService<MergeAutomaticallyUseCase>().ScheduleAsync,
             new PullRequestJournals(provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDeliveredExamplesJournalGateway>(),
@@ -214,7 +217,7 @@ public static class ProposalServices
             provider.GetRequiredService<AlgorithmCatalog>()));
         services.TryAddSingleton<IExampleOwnershipReads>(provider => new ExampleOwnershipReads(
             provider.GetRequiredService<IOwnedApis>(), provider.GetRequiredService<Foundry.Application.Design.IRepositoryOwners>(),
-            provider.GetRequiredService<ITeamRepositoryReads>(), provider.GetRequiredService<IRepositoryContractsGateway>(),
+            provider.GetRequiredService<IDesignRepositoryReads>(), provider.GetRequiredService<IRepositoryContractsGateway>(),
             provider.GetRequiredService<IMicrocksContractsGateway>()));
         services.TryAddSingleton<IScenarioLinkSources, ScenarioLinkSourcesReader>();
         services.TryAddSingleton<IScenarioExampleSources>(provider => new ExampleGenerationSourceReader(

@@ -32,6 +32,21 @@ internal static class UseCaseKnownGaps
     [
     ];
 
+    /// <summary>
+    /// The adapters of Infrastructure that still reach another context outside its <c>Published</c> namespace (a type name: its nested types included): none measured.
+    /// What the rule does not see, listed here until it can: the shared code (<c>Application.Shared</c>) is exempt, so
+    /// <c>Proposal/TeamFolderRevisionSources</c> reading <c>Shared.TeamContext</c>'s <c>ITeamFolderFilesGateway</c> and <c>ConfiguredSettings</c> waits
+    /// for #743; a type of a technical folder that implements no Application port has no context and is not scanned.
+    /// </summary>
+    public static readonly string[] AdaptersReachingAnotherContext =
+    [
+    ];
+
+    /// <summary>The types of Application that catch an exception of another feature (a type name: its nested types included), measured.</summary>
+    public static readonly string[] CatchingAnotherFeaturesException =
+    [
+    ];
+
     /// <summary>The types of a feature that reach another feature outside its <c>Published</c> namespace (a type name: its nested types included).</summary>
     public static readonly string[] FeaturesReachingAnotherFeature =
     [
