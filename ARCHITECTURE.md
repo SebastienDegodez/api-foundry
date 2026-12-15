@@ -38,12 +38,14 @@ flowchart LR
 | `Foundry.SharedKernel.Events` | Domain events and their publisher port (`IDomainEvent`, `IDomainEventHandler<TEvent>`, `IDomainEventPublisher`) | nothing; referenced by Domain, Application and Infrastructure only |
 | `webui/` | Web component `<microcks-foundry>` and its standalone shell (React, TypeScript) | the HTTP API only |
 
-The solution is `Foundry.slnx` at the root, with its sources in `src/`, its two test projects in `tests/` (`Foundry.UnitTest`, `Foundry.IntegrationTest`) and their shared data in `tests/Resources/`. Namespaces follow `Foundry.<Layer>.<Context>`: layer first, then bounded context (`Foundry.Domain.Proposal`, `Foundry.Application.Design`). Contexts are namespaces inside the layer projects, never projects of their own.
+The solution is `Foundry.slnx` at the root, with its sources in `src/`, its two test projects in `tests/` (`Foundry.UnitTest`, `Foundry.IntegrationTest`) and their shared data in `tests/Resources/`. Namespaces follow `Foundry.<Layer>.<Context>`: layer first, then bounded context (`Foundry.Domain.Proposal`, `Foundry.Application.Design`). Contexts are namespaces inside the layer projects, never projects of their own. The Application and Infrastructure folders carry the context names `Design`, `Proposal`, `TeamSpace`, `ContractAudits`, `Traffic` and `Catalogue`; the Domain folders of Team context and Contract governance are `TeamContext` and `Contract`.
 
-Architecture tests (NetArchTest, in `Foundry.IntegrationTest`, run on every pull request) enforce the dependency rules, each with a counter-example proving it can fail:
+The rules of this layout (use cases, contexts, CQS, visibility, the async and cancellation conventions) are written once, in [src/AGENTS.md](src/AGENTS.md), and the architecture tests below enforce them.
+
+Architecture tests (NetArchTest, in `Foundry.IntegrationTest`, run on every pull request) enforce the dependency rules, each with a counter-example proving it can fail and a list of known gaps that only shrinks (`UseCaseKnownGaps.cs`):
 
 - each project references only its inner neighbour; the domain uses no framework, I/O or network API, the application no adapter, entry point, ASP.NET Core or hosting library, and infrastructure no entry point;
-- a context uses another only through its published contract or the shared kernel;
+- a context uses another only through its `Published` namespace or the shared kernel, and a use case never calls another use case;
 - the core never formats user-facing text: it returns a reason and its parameters, and the entry points write it in the reader's language (the HTTP API answers a refusal as an RFC 9457 problem, `application/problem+json`, with the reason and the parameters as extension members);
 - the core draws no random number itself: randomness comes through a domain interface, so generation stays reproducible;
 - examples are generated only by the use cases that first check the team may change the API.
@@ -62,9 +64,12 @@ flowchart LR
   TD --> CG
   CG --> PR
   PR --> TD
+  TD --> CAT[Catalogue]
+  CG --> CAT
+  PR --> CAT
 ```
 
-Arrows point from upstream to downstream. Test design is the core subdomain: named test-design techniques and value resolution are why the product exists. The others are supporting. Contexts talk through published contracts (`Foundry.Application.Shared.<Context>`), and share a small kernel (`Foundry.Domain.SharedKernel`: team space, operation key, algorithm reference, language…). The full map, with integration patterns and the feature index, is [context-map.md](docs/architecture/context-map.md).
+Arrows point from upstream to downstream. Test design is the core subdomain: named test-design techniques and value resolution are why the product exists. The others are supporting. Each context exposes a `<Context>.Published` namespace (`Foundry.Application.<Context>.Published`: queries, DTOs, published events and refusals), and another context reaches it only there: the downstream context declares a port in its own language, and an internal adapter of Infrastructure calls the upstream `Published` API and translates (an anti-corruption layer). Contexts exposing one today are Test design, Proposal and decision, Team context, Contract governance and Traffic observation; Catalogue only consumes. A write that crosses contexts is a domain event, handled by the target context (today a correction in Proposal and decision, `ProposalItemCorrected`, is remembered by Team context). Contexts also share a small kernel (`Foundry.Domain.SharedKernel`: team space, operation key, algorithm reference, language…). The full map, with integration patterns and the feature index, is [context-map.md](docs/architecture/context-map.md).
 
 ## Ports and adapters
 
@@ -81,9 +86,13 @@ Every external system enters through an anti-corruption layer: a port in the app
 | Fill gaps with AI | GitHub Copilot CLI, OpenAI-compatible endpoints |
 | Keep state | Decision journal and other journals (append-only files), proposals and contracts proposed from traffic (one file each), last contract audits and last readings of Microcks (one file per team space), AI outputs written once (one file per provider and API version), traffic counts (one document per replica and per start, and their sum per team space), on a directory every replica shares; or all of it in a SQLite database one replica writes, as the instance chooses (its schema applied by the chart, never by Foundry); traffic in memory |
 
+## Wiring
+
+Infrastructure registers its adapters through one static `*Module` class per context (`AddDesignModule`, `AddProposalModule`, `AddTeamSpaceModule`, `AddContractAuditsModule`, `AddTrafficModule`, `AddCatalogueModule`) and per technical area (`AddStoresModule` and `AddStateStorageModule` for state, `AddForgesModule`, `AddAiModule`, `AddDomainEventsModule` for the in-process event dispatcher). Adapters are `internal`: Infrastructure exposes only its modules. `Foundry.Api` is a composition root that calls the modules; `Foundry.Cli` reaches Infrastructure through the same module classes. Every I/O is async and takes a `CancellationToken`; a command receives its identifier and returns nothing, a query changes nothing.
+
 ## Folder layout of the core
 
-In `Domain/<Context>/`, the aggregates, their ids, their repository interface (`I<Aggregate>Repository`) and the policies an aggregate receives as a parameter stay at the root of the context; the rest goes to `Entities/`, `ValueObjects/`, `Exceptions/` and `Services/`. In `Application/<Feature>/`, each use case has a folder named after it, holding the use case, its query or command and its view model. Namespaces do not follow the folders: there is one per context.
+In `Domain/<Context>/`, the aggregates, their ids, their repository interface (`I<Aggregate>Repository`) and the policies an aggregate receives as a parameter stay at the root of the context; the rest goes to `Entities/`, `ValueObjects/`, `Exceptions/` and `Services/`. In `Application/<Feature>/`, each use case has a folder named after it, holding the use case, its query or command and its view model; the `Published` folder holds the context's published API, and `Shared/` holds no use case. Namespaces do not follow the use case folders: there is one per context, plus `<Context>.Published`.
 
 An interface an aggregate method receives stays in Domain, because Domain cannot reference Application. An interface only a use case calls lives in Application. An interface that reaches the outside (a forge, Microcks, the team folder, AI providers, HTTP, files, protocols read from outside) ends with `Gateway`; a purely in-process interface keeps a plain name. Architecture tests check these rules.
 
