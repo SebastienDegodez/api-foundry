@@ -18,7 +18,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// cannot read (written by a later version) counts as none and the last is reported to <c>skipped</c>: the next pass
 /// writes it again.
 /// </summary>
-public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
+internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
 {
     private const string Folder = "operations";
 

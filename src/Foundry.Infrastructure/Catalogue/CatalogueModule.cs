@@ -26,10 +26,10 @@ namespace Foundry.Infrastructure.Catalogue;
 /// ISO-8601 duration (<c>P7D</c>, the default) or a number and a unit (<c>7d</c>, <c>12h</c>), read when the threshold is
 /// first resolved, which the composition root does at the start: one that cannot be read, zero or negative stops the start
 /// naming it. A threshold registered before is kept and the setting left unread. The pass audits the contract of each API
-/// whose contract changed (EP-001-S03) with the contract audits of Contract governance (<c>AddFoundryContractAudits</c>:
+/// whose contract changed (EP-001-S03) with the contract audits of Contract governance (<c>AddContractAuditsModule</c>:
 /// the outlines and the rulesets of the teams), the text of the contract read from Microcks.
 /// </summary>
-public static class CatalogueServices
+public static class CatalogueModule
 {
     public const string StaleAfter = "foundry.catalogue.stale-after";
 
@@ -37,11 +37,12 @@ public static class CatalogueServices
 
     private static readonly string[] MockSettings = ["foundry.microcks.console-url", "foundry.microcks.url"];
 
-    public static IServiceCollection AddFoundryCatalogue(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddCatalogueModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
         // The internal view, the operations of each API and the projection lock, in files or in SQLite (foundry.storage.mode).
         services.AddFoundryStateStorage(configuration);
+        services.TryAddSingleton<ICatalogueProjectionLockGateway>(provider => provider.GetRequiredService<CatalogueProjectionLock>());
         services.TryAddSingleton(_ => StalenessThresholdOf(configuration));
         // EP-001-S03: the dated summary of the audit of each contract that changed.
         services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();

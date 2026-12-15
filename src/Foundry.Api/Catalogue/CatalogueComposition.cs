@@ -24,7 +24,7 @@ internal static class CatalogueComposition
 
     public static IServiceCollection AddFoundryCatalogueProjection(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddFoundryCatalogue(configuration);
+        services.AddCatalogueModule(configuration);
         services.AddFoundryMicrocksReadings(configuration);
         services.AddHostedService(provider =>
         {
@@ -32,7 +32,7 @@ internal static class CatalogueComposition
             // Resolved once, here, when the projection is on: a missing service stops the start, not the first pass.
             Func<PassId, CancellationToken, Task> pass = interval > TimeSpan.Zero
                 ? PassOf(
-                    provider.GetRequiredService<CatalogueProjectionLock>(),
+                    provider.GetRequiredService<ICatalogueProjectionLockGateway>(),
                     provider.GetRequiredService<ProjectCatalogueUseCase>(),
                     provider.GetRequiredService<ProjectApiExamplesUseCase>(),
                     provider.GetRequiredService<ProjectApiOperationsUseCase>(),
@@ -44,7 +44,7 @@ internal static class CatalogueComposition
         return services;
     }
 
-    private static Func<PassId, CancellationToken, Task> PassOf(CatalogueProjectionLock projection, ProjectCatalogueUseCase project, ProjectApiExamplesUseCase delivered,
+    private static Func<PassId, CancellationToken, Task> PassOf(ICatalogueProjectionLockGateway projection, ProjectCatalogueUseCase project, ProjectApiExamplesUseCase delivered,
         ProjectApiOperationsUseCase operations, SumTrafficCountsUseCase sum, ReadMicrocksExamplesUseCase examples)
     {
         // A failure of the catalogue (Microcks out of reach) does not keep the counts from being summed, nor the examples read;

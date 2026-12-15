@@ -364,7 +364,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
         IReplicaTrafficCountsRepository Counts,
         ISummedTrafficCountsGateway Sums,
         IDivergenceDecisionJournalGateway Divergences,
-        CatalogueProjectionLock Projection);
+        ICatalogueProjectionLockGateway Projection);
 
     private sealed class Recording : IReplicaTrafficCountsRecording
     {

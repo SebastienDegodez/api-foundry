@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// The contracts proposed from traffic in every team space, as the pass of the catalogue reads them (EP-001-S15): translates
 /// the published query of Proposal and decision, <see cref="IProposedApis"/>, into the catalogue's own records.
 /// </summary>
-public sealed class ProposedApisOfTeamSpaces(IProposedApis proposed) : IProposedApisGateway
+internal sealed class ProposedApisOfTeamSpaces(IProposedApis proposed) : IProposedApisGateway
 {
     public async ValueTask<IReadOnlyList<ProposedApiRecord>> ProposedAsync(CancellationToken cancellationToken) =>
         [
