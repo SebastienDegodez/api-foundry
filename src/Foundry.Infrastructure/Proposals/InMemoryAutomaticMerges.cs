@@ -6,7 +6,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Infrastructure.Proposals;
 
 /// <summary>The automatic merges of the replica, in its memory (E4.3): one per proposal of a team space, the last one saved.</summary>
-public sealed class InMemoryAutomaticMerges : IAutomaticMerges
+internal sealed class InMemoryAutomaticMerges : IAutomaticMerges
 {
     private readonly ConcurrentDictionary<(TeamSpaceId TeamSpace, ProposalId Proposal), AutomaticMerge> merges = new();
 

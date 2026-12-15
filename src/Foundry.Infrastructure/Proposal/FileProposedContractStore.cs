@@ -28,7 +28,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// and is reported to <c>skipped</c>. A team space reads only its own contracts (P-I4, §11 Isolation).
 /// </para>
 /// </summary>
-public sealed class FileProposedContractStore : IProposedContractRepository, IProposedContractSpacesGateway
+internal sealed class FileProposedContractStore : IProposedContractRepository, IProposedContractSpacesGateway
 {
     /// <summary>The largest document read, in bytes: a larger file is not a contract this store wrote.</summary>
     public const int MaximumDocumentBytes = 16 * 1024 * 1024;

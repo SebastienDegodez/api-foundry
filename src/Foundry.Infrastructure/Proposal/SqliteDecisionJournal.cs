@@ -15,7 +15,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// it cannot read (a decision a later version wrote) is skipped and reported to <c>skipped</c>. A team space reads only its
 /// own decisions (§11 Isolation).
 /// </summary>
-public sealed class SqliteDecisionJournal : IDecisionJournalGateway
+internal sealed class SqliteDecisionJournal : IDecisionJournalGateway
 {
     private readonly SqliteStateDatabase database;
     private readonly Action<string> skipped;

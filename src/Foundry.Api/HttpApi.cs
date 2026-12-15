@@ -36,7 +36,7 @@ internal static class HttpApi
         services.AddDesignModule(configuration);
         services.TryAddSingleton<IGapFillingLog, LoggedGapFilling>();
         services.AddFoundryDomainEvents();
-        services.AddFoundryProposals(configuration);
+        services.AddProposalModule(configuration);
         services.AddFoundryProposalPurge(configuration);
         services.AddFoundryPullRequestFollowUp(configuration);
         // EP-014-S05: after the proposals, whose Microcks, forges, bindings and checks it reads.

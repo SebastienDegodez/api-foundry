@@ -17,7 +17,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// writes it again. Names and dates only, never a value of an example (NFR-02). A team space reads only its own (§11
 /// Isolation).
 /// </summary>
-public sealed class FileMicrocksReadings : IMicrocksReadingStoreGateway
+internal sealed class FileMicrocksReadings : IMicrocksReadingStoreGateway
 {
     private const string FileName = "microcks-reading.json";
 

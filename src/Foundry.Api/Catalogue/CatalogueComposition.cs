@@ -25,7 +25,6 @@ internal static class CatalogueComposition
     public static IServiceCollection AddFoundryCatalogueProjection(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddCatalogueModule(configuration);
-        services.AddFoundryMicrocksReadings(configuration);
         services.AddHostedService(provider =>
         {
             var interval = ProposalPurgeComposition.IntervalOf(configuration, Setting);

@@ -12,7 +12,7 @@ using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Draws;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Plugin;
-using Foundry.Infrastructure.Proposal;
+using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Rejections;
 using Foundry.Infrastructure.TeamContext;
 
@@ -41,13 +41,13 @@ internal sealed class GenerationPipeline
         this.folder = folder;
         var contractReader = new OpenApiContractReader();
         var settings = TeamSpaceModule.SettingsOf(folder.Directory);
-        var proposals = new InMemoryProposalStore();
-        var deliveries = new DeliverySources(new YamlRejectionFilter(), new ParsedDeliveryChecks(),
-            new TeamFolderPullRequestLanguages(settings), new MessagesPullRequestWording(), reviewPage);
+        var (proposals, unitOfWork) = ProposalModule.InMemoryProposals();
+        var deliveries = ProposalModule.DeliverySourcesOf(new YamlRejectionFilter(), new ParsedDeliveryChecks(),
+            ProposalModule.PullRequestLanguagesOf(settings), new MessagesPullRequestWording(), reviewPage);
         var generation = DesignModule.ExampleGenerationReadsOf(settings, contractReader,
             new YamlApiExamplesWriter(), new DigestDrawSource(), AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
         generate = new GeneratePipelineExamplesUseCase(generation);
-        submit = new SubmitProposalUseCase(proposals);
+        submit = new SubmitProposalUseCase(unitOfWork);
         coverage = new ReportOperationCoverageUseCase(proposals);
         notes = new ReportValueNotesUseCase(proposals);
         check = new CheckDeliveryUseCase(proposals, deliveries);

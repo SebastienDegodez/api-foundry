@@ -48,7 +48,7 @@ Trigger: a generation ends with a submitted proposal.
 | State change | Domain Event | `ProposalItemDecided` | one per accepted item: `Decision` = `AutomaticallyAccepted`, `Reviewer` = `team rule`, `Reason` = its score and the threshold (`0.95 ≥ 0.90`), `DecidedAt` from `IDecisionClock` |
 | Outcome | Read Model | `ProposalReview` | `AutomaticAcceptance: yes/no`, `Items[].Decision` = `AutomaticallyAccepted` |
 
-Production wires `ITeamAcceptanceRules` to `ITeamAcceptanceRules.Denied` (`Foundry.Infrastructure`, `ProposalServices`) today: no adapter reads the team's `config.yaml` yet, so no team allows automatic acceptance.
+Production wires `ITeamAcceptanceRules` to `ITeamAcceptanceRules.Denied` (`Foundry.Infrastructure`, `ProposalModule`) today: no adapter reads the team's `config.yaml` yet, so no team allows automatic acceptance.
 
 Each acceptance is appended to the journal before its item changes, then the proposal is committed (E1.13): an acceptance the journal could not keep leaves its item, and the ones after it, pending. An automatically accepted item counts as decided for the approval (P-I1); a person may still reject, correct or accept it until the approval.
 

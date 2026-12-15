@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Proposals;
 /// Proposal's port <see cref="IRepositoryOwners"/> answered by Team context's published <see cref="ITeamSpaceRepositoryOwners"/>
 /// (§11 Isolation, E4.3): the team spaces a repository is bound to, common when none.
 /// </summary>
-public sealed class ProposalRepositoryOwners(ITeamSpaceRepositoryOwners owners) : IRepositoryOwners
+internal sealed class ProposalRepositoryOwners(ITeamSpaceRepositoryOwners owners) : IRepositoryOwners
 {
     public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) => owners.OwnerOfAsync(repository, cancellationToken);
 }

@@ -45,19 +45,41 @@ namespace Foundry.Infrastructure.Proposals;
 /// Every adapter not built yet is a <c>Pending…</c> one, which fails closed; each is swapped here when its story lands
 /// (the Gherkin reader and the workflow contracts among them).
 /// </summary>
-public static class ProposalServices
+public static class ProposalModule
 {
-    public static IServiceCollection AddFoundryProposals(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddProposalModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddFoundryStores(configuration);
         AddAdapters(services, configuration);
+        AddMicrocksReading(services, configuration);
         AddTeamContext(services);
         AddDelivery(services, configuration);
         AddReview(services);
         AddGeneration(services);
         return services;
     }
+
+    /// <summary>
+    /// The proposals of one run of the command line, kept in memory, as the two ports the use cases take: the repository the
+    /// proposal is read from and the unit of work it is committed through (one instance, so a committed proposal is found).
+    /// </summary>
+    public static (IProposalRepository Proposals, IUnitOfWork UnitOfWork) InMemoryProposals()
+    {
+        var store = new InMemoryProposalStore();
+        return (store, store);
+    }
+
+    /// <summary>
+    /// The sources of the delivery (the checks, the text of the pull request in the language of the team space and the review page),
+    /// for a host that composes by hand (the command line) and holds no adapter of its own.
+    /// </summary>
+    public static IDeliverySources DeliverySourcesOf(IRejectionFilter filter, IAsyncDeliveryChecks checks, IPullRequestLanguagesGateway languages,
+        IPullRequestWording wording, ReviewPage reviewPage) =>
+        new DeliverySources(filter, checks, languages, wording, reviewPage);
+
+    /// <summary>The pull request languages of the team spaces whose settings are <paramref name="settings"/>, for a host that composes by hand.</summary>
+    public static IPullRequestLanguagesGateway PullRequestLanguagesOf(ITeamSpaceSettings settings) => new TeamFolderPullRequestLanguages(settings);
 
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
@@ -265,4 +287,29 @@ public static class ProposalServices
     /// <summary>The folder of the proposals and decisions (<c>foundry.decisions.directory</c>, <c>decisions</c> by default).</summary>
     public static string DecisionsDirectoryOf(IConfiguration configuration) =>
         FoundrySettings.Text(configuration, "foundry.decisions.directory") is { Length: > 0 } directory ? directory : "decisions";
+
+    /// <summary>
+    /// The reading of Microcks for the delivered examples (FR-104, EP-001-S12): Microcks at <c>foundry.microcks.url</c>, read with
+    /// Foundry's read-only service account (<c>foundry.microcks.token-url</c>, <c>foundry.microcks.client-id</c>,
+    /// <c>foundry.microcks.client-secret-path</c>) within <c>foundry.microcks.timeout</c>, none without an address; the store of the
+    /// last reading of each team space; and the use case the projection runs.
+    /// </summary>
+    private static void AddMicrocksReading(IServiceCollection services, IConfiguration configuration)
+    {
+        services.TryAddSingleton<IMicrocksExamplesGateway>(_ => MicrocksExamplesOf(configuration));
+        services.TryAddSingleton<ReadMicrocksExamplesUseCase>();
+    }
+
+    private static IMicrocksExamplesGateway MicrocksExamplesOf(IConfiguration configuration)
+    {
+        if (DesignModule.MicrocksUrlOf(configuration) is not { } url)
+        {
+            return new NoMicrocks();
+        }
+
+        var tokenUrl = FoundrySettings.Text(configuration, "foundry.microcks.token-url") is { Length: > 0 } token ? new Uri(token) : null;
+        var account = MicrocksServiceAccount.WithSecretFile(tokenUrl, DesignModule.MicrocksClientIdOf(configuration),
+            FoundrySettings.Text(configuration, "foundry.microcks.client-secret-path") is { Length: > 0 } secret ? secret : null);
+        return new MicrocksRestExamples(new Uri(url), DesignModule.MicrocksTimeoutOf(configuration), account);
+    }
 }

@@ -17,7 +17,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// is skipped and reported to <c>skipped</c>. No row holds a value of an example (NFR-02). A team space reads only its own
 /// rows (§11 Isolation).
 /// </summary>
-public sealed class SqliteDeliveredExamplesJournal : IDeliveredExamplesJournalGateway
+internal sealed class SqliteDeliveredExamplesJournal : IDeliveredExamplesJournalGateway
 {
     private readonly SqliteStateDatabase database;
     private readonly Action<string> skipped;
