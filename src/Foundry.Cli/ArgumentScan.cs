@@ -16,6 +16,9 @@ internal sealed class ArgumentScan
     private readonly List<Level> levels;
     private Level current;
 
+    /// <summary>Whether <c>--</c> was read: every token after it is what nothing takes.</summary>
+    private bool separated;
+
     private ArgumentScan(CommandModel model, string[] tokens)
     {
         this.tokens = tokens;
@@ -97,28 +100,34 @@ internal sealed class ArgumentScan
 
     private void Read()
     {
-        var separated = false;
-        for (var index = 0; index < tokens.Length && Refusal is null; index++)
+        var index = 0;
+        while (index < tokens.Length && Refusal is null)
         {
-            var token = tokens[index];
-            if (separated)
-            {
-                current.Unmatched.Add((index, token));
-                continue;
-            }
-            if (token == "--")
-            {
-                separated = true;
-                continue;
-            }
-            if (current.Node.Child(token) is { } child)
-            {
-                current = new Level(child, index);
-                levels.Add(current);
-                continue;
-            }
-            index = Token(index);
+            index = Next(index) + 1;
         }
+    }
+
+    /// <summary>Reads the token at this index, and the value its option takes; answers the index of the last token read.</summary>
+    private int Next(int index)
+    {
+        var token = tokens[index];
+        if (separated)
+        {
+            current.Unmatched.Add((index, token));
+            return index;
+        }
+        if (token == "--")
+        {
+            separated = true;
+            return index;
+        }
+        if (current.Node.Child(token) is { } child)
+        {
+            current = new Level(child, index);
+            levels.Add(current);
+            return index;
+        }
+        return Token(index);
     }
 
     private static bool IsFlagName(CommandNode node, string token) =>

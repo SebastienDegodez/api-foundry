@@ -8,9 +8,6 @@ namespace Foundry.Domain.Proposal;
 /// </summary>
 public sealed record HeldExamples(ValueList<HeldExample> Examples)
 {
-    /// <summary>No file, no example.</summary>
-    public static HeldExamples None { get; } = new([]);
-
     /// <summary>
     /// The examples the files of this API name: a file whose metadata names another API, or another version, is not one of
     /// its files.

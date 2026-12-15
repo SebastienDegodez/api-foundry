@@ -49,6 +49,24 @@ public sealed class YamlApiExamplesTextTests
         Assert.Equal(Target + "        declared-error-404:\n          response:\n            status: \"404\"\n", merged);
     }
 
+    [Fact]
+    public void An_example_joins_a_file_indented_less_than_the_proposal_at_the_files_indentation()
+    {
+        const string Target = "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata:\n name: Accounts\n version: \"1.0\"\noperations:\n GET /a:\n  nominal:\n   response:\n    status: \"200\"\n";
+
+        var merged = text.Merged(Target, Proposal, [new NamedExample(A, "declared-error-404")]);
+
+        Assert.Equal(Target + "  declared-error-404:\n    response:\n      status: \"404\"\n", merged);
+    }
+
+    [Fact]
+    public void A_new_file_holds_only_the_added_examples_of_an_operation()
+    {
+        var merged = text.Merged(null, Proposal, [new NamedExample(A, "declared-error-404")]);
+
+        Assert.Equal(Head + "operations:\n  GET /a:\n    declared-error-404:\n      response:\n        status: \"404\"\n", merged);
+    }
+
     [Theory]
     [InlineData(Head + "operations: {}\n", Head)]
     [InlineData("apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata:\n  name: Accounts\n  version: \"1.0\"", Head)]

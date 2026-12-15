@@ -83,7 +83,8 @@ internal sealed class ApiExamplesLayout
         return new OperationLayout(((YamlScalarNode)operation.Key).Value ?? string.Empty, Line(operation.Key), Column(operation.Key), operation.Value, entries);
     }
 
-    private static int Line(YamlNode node) => (int)node.Start.Line - 1;
+    /// <summary>The line this node starts at, counted from 0.</summary>
+    public static int Line(YamlNode node) => (int)node.Start.Line - 1;
 
     private static int Column(YamlNode node) => (int)node.Start.Column - 1;
 

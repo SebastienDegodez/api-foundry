@@ -111,7 +111,7 @@ public sealed class YamlApiExamplesText : IApiExamplesText
 
         if (target.Key is { } key)
         {
-            var line = (int)key.Start.Line - 1;
+            var line = ApiExamplesLayout.Line(key);
             lines[line] = "operations:\n";
             At(insertions, target.End(line)).AddRange(appended);
             return;
@@ -125,7 +125,7 @@ public sealed class YamlApiExamplesText : IApiExamplesText
     {
         var empty = target.Node is null
             || target.Node is YamlScalarNode { Value: "" or "~" or "null" }
-            || (target.Node is YamlMappingNode { Children.Count: 0 } && target.Lines[(int)target.Node.Start.Line - 1].Trim() == "operations: {}");
+            || (target.Node is YamlMappingNode { Children.Count: 0 } && target.Lines[ApiExamplesLayout.Line(target.Node)].Trim() == "operations: {}");
         if (!empty && target.Node is not YamlMappingNode { Style: not MappingStyle.Flow })
         {
             // Stryker disable once String : the reason is for the logs, the command line words the refusal
