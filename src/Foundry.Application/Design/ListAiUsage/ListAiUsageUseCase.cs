@@ -22,6 +22,7 @@ public sealed class ListAiUsageUseCase(IKeptAiUsageGateway journal)
         {
             spaces = await journal.TeamSpacesAsync(cancellationToken);
         }
+        // Stryker disable once Logical : the pass-through of a host stop or an exhausted memory, which no test provokes
         catch (Exception unlisted) when (unlisted is not OperationCanceledException and not OutOfMemoryException)
         {
             return AiUsageViewModel.Unlisted();

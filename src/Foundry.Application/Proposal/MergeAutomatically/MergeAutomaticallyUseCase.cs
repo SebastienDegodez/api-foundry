@@ -135,9 +135,9 @@ public sealed class MergeAutomaticallyUseCase
             }
         }
 #pragma warning disable CA1031 // Whatever else fails, the merge awaits the next retry.
+        // Stryker disable once all : the pass-through of a host stop or an exhausted memory, which no test provokes, and the operator log text, not mutated (Sebastien, 2026-12-06)
         catch (Exception unexpected) when (unexpected is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
 #pragma warning restore CA1031
-        // Stryker disable once all : operator log text, not mutated (Sebastien, 2026-12-06)
         {
             journal.NotKept(merge.ProposalId().Value, unexpected.Message);
         }

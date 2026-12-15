@@ -66,6 +66,7 @@ public sealed class ContractCorrectionAnswers(
         {
             ReferenceReplacement replacement => replacement.Corrected,
             ResponseAddition addition => addition.Response.Status,
+            // Stryker disable once String : the arm of an edit an audit correction never makes
             _ => string.Empty,
         };
 }

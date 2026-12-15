@@ -106,6 +106,7 @@ public sealed class Proposal
         RequireOwnDecision(decided.Item);
         if (decided.Ruling.Verdict.Decision != VerdictKind.AutomaticallyAccepted)
         {
+            // Stryker disable once String : exception message, the refusal is its type
             throw new ArgumentException("Only an automatic acceptance is kept as one.", nameof(decided));
         }
     }

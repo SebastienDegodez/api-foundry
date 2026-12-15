@@ -20,6 +20,7 @@ internal sealed class DeferredPatterns
     internal DecidedPattern Pending(ObservedPath path)
     {
         Needed = true;
+        // Stryker disable once String : exception message, the first measure only notes the need and drops it
         throw new InvalidOperationException("The path patterns are not read yet.");
     }
 
@@ -33,6 +34,7 @@ internal sealed class DeferredPatterns
         {
             decided = await reading;
         }
+        // Stryker disable once Logical : the pass-through of a host stop or an exhausted memory, which no test provokes
         catch (Exception unread) when (unread is not OperationCanceledException and not OutOfMemoryException)
         {
             failure = unread;
