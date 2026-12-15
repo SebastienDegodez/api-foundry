@@ -33,7 +33,7 @@ public sealed class GenerateCommandTests : IDisposable
         var lines = run.Output.Split('\n').Select(line => line.Trim()).ToList();
         Assert.Equal("Order API 1.0", lines[0]);
         Assert.Contains("GET /orders : nominal", lines);
-        Assert.Contains("POST /orders : nominal, declared-error", lines);
+        Assert.Contains("POST /orders : nominal", lines);
         Assert.Contains("GET /orders/{id} : nominal, declared-error", lines);
         Assert.Contains("PUT /orders/{id} : nominal, declared-error", lines);
         Assert.Contains("DELETE /orders/{id} : nominal, declared-error", lines);
@@ -55,8 +55,11 @@ public sealed class GenerateCommandTests : IDisposable
         var lines = run.Output.Split('\n').Select(line => line.Trim()).ToList();
         Assert.Contains("GET /customers/by-siren/{siren} : 404 attendue, non déclarée", lines);
         Assert.Single(lines, line => line.Contains("non déclarée", StringComparison.Ordinal));
+        // #626: the declared 400 is not generated either: its path parameter is a plain text, no request tells it apart.
+        Assert.Contains(
+            "GET /customers/by-siren/{siren} : réponse 400 non générée, inatteignable dans un mock : aucun négatif ne la distingue : son corps n'a aucune contrainte à violer, et sa requête nominale n'envoie aucun paramètre de requête obligatoire à omettre (déduit, à relire)",
+            lines);
         var examples = File.ReadAllText(Path.Combine(Output, "examples", "customer-accounts-1.0.examples.yaml"));
-        Assert.Contains("400", examples, StringComparison.Ordinal);
         Assert.DoesNotContain("404", examples, StringComparison.Ordinal);
     }
 

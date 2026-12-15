@@ -40,11 +40,12 @@ public sealed class RequiredPropertiesTests
         Assert.Equal(drawn, Body(await Nominal(contract, ExamplesMode.Complete, seed))["flag"]!.ToJsonString());
     }
 
+    // #626: only the error responses a request of the contract reaches are designed (an unknown identifier, a request
+    // without its credential); ErrorCodesTests names the code of every other status.
     [Theory]
     [InlineData("404", "NOT_FOUND")]
-    [InlineData("400", "BAD_REQUEST")]
-    [InlineData("409", "CONFLICT")]
-    [InlineData("503", "SERVICE_UNAVAILABLE")]
+    [InlineData("401", "UNAUTHORIZED")]
+    [InlineData("403", "FORBIDDEN")]
     public async Task TheRequiredCodeOfADeclaredErrorIsTheCodeOfItsStatusNotedToReview(string status, string code)
     {
         var example = await Error(status, "code: {type: string}");
@@ -56,7 +57,6 @@ public sealed class RequiredPropertiesTests
 
     [Theory]
     [InlineData("200", "code: {type: string}")]
-    [InlineData("418", "code: {type: string}")]
     [InlineData("404", "code: {type: string, maxLength: 3}")]
     [InlineData("404", "reason: {type: string}")]
     public async Task ACodeNoStatusGivesIsLeftToComplete(string status, string property)
@@ -185,13 +185,22 @@ public sealed class RequiredPropertiesTests
         return [.. ExampleDesigner.Standard().Design(contract, resolution).Examples.Stream()];
     }
 
-    /// <summary>A <c>GET /claims</c> whose response of that status (beside a 200 when it is an error) has an object body with these properties.</summary>
+    /// <summary>
+    /// A <c>GET /claims</c> whose response of that status has an object body with these properties; for an error, a secured
+    /// <c>GET /claims/{claimId}</c> beside a 200, so that an unknown identifier reaches its 404 and a request without its
+    /// credential its 401, else its 403 (#626).
+    /// </summary>
     private static ContractDocument Response(string status, string required, string properties)
     {
         var lines = new List<string> { "  /claims:", "    get:", "      responses:" };
         if (status != "200")
         {
-            lines.Add("        \"200\": {description: found}");
+            lines =
+            [
+                "  /claims/{claimId}:", "    get:", "      security: [{bearer: []}]",
+                "      parameters: [{name: claimId, in: path, required: true, schema: {type: string}}]", "      responses:",
+                "        \"200\": {description: found}",
+            ];
         }
 
         lines.Add("        \"" + status + "\":");
@@ -199,6 +208,7 @@ public sealed class RequiredPropertiesTests
         lines.Add("          content:");
         lines.Add("            application/json:");
         lines.Add("              schema: {type: object, required: " + required + ", properties: {" + properties + "}}");
+        lines.AddRange(["components:", "  securitySchemes:", "    bearer: {type: http, scheme: bearer}"]);
         return Contracts.Of("3.0.3", string.Join("\n", lines) + "\n");
     }
 

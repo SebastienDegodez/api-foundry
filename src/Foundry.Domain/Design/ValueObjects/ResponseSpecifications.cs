@@ -38,6 +38,9 @@ public sealed class ResponseSpecifications
             .SelectMany(declared => responses.Where(response => string.Equals(response.Status, declared, StringComparison.OrdinalIgnoreCase)).Take(1))
             .FirstOrDefault();
 
+    /// <summary>Whether it declares a response of that status (#626).</summary>
+    internal bool Declares(string status) => responses.Any(response => response.HasStatus(status));
+
     /// <summary>Whether the response the call takes declares that header.</summary>
     internal bool DeclaresHeader(ResponseSpecification response, string name) => headers.Declares(response.Status, name);
 

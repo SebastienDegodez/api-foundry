@@ -5,7 +5,11 @@ info:
   description: >-
     Error responses that impose no schema of their own (none declared, no schema, a free object, two media types with or without
     application/problem+json) beside
-    one that declares its own schema, for the Problem Details bodies of foundry generate (issue #625).
+    one that declares its own schema, for the Problem Details bodies of foundry generate (issue #625). Each one is an error
+    a request of the contract reaches (#626): a 401 or a 403 without the credential, a 404 for an unknown identifier, a 400
+    for a required parameter left out.
+security:
+  - bearer: []
 paths:
   /customers/by-siren/{siren}:
     get:
@@ -16,6 +20,7 @@ paths:
           required: true
           schema:
             type: string
+            example: "552100554"
       responses:
         "200":
           description: The customer account
@@ -23,12 +28,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Customer"
-        "404":
-          description: No customer account for this SIREN
-        "500":
-          description: The account service failed
+        "401":
+          description: No valid credential
           content:
             application/json: {}
+        "404":
+          description: No customer account for this SIREN
   /customers/{customerId}:
     get:
       operationId: getCustomer
@@ -38,6 +43,13 @@ paths:
           required: true
           schema:
             type: string
+            example: "CUST-1001"
+        - name: view
+          in: query
+          required: true
+          schema:
+            type: string
+            example: summary
       responses:
         "200":
           description: The customer account
@@ -45,6 +57,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Customer"
+        "400":
+          description: The view is missing
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: The caller may not read this account
+          content:
+            application/json:
+              schema:
+                type: object
+            application/xml:
+              schema:
+                type: object
         "404":
           description: No customer account with this identifier
           content:
@@ -54,30 +81,17 @@ paths:
             application/problem+json:
               schema:
                 type: object
-        "502":
-          description: The account registry answered badly
-          content:
-            application/json:
-              schema:
-                type: object
-            application/xml:
-              schema:
-                type: object
-        "503":
-          description: The account service is unavailable
-          content:
-            application/json:
-              schema:
-                type: object
   /customers/{customerId}/contracts:
     post:
       operationId: openContract
+      security: []
       parameters:
         - name: customerId
           in: path
           required: true
           schema:
             type: string
+            example: "CUST-1001"
       responses:
         "201":
           description: The contract opened
@@ -85,13 +99,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Customer"
-        "409":
-          description: The customer already holds this contract
+        "404":
+          description: No customer account with this identifier
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
 components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
   schemas:
     Customer:
       type: object

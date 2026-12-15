@@ -13,6 +13,7 @@ using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ApiExamples;
+using Foundry.Infrastructure.ApiMetadata;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Draws;
@@ -39,6 +40,7 @@ public sealed class ProblemDetailsErrorsSteps
 
     private string contractName = string.Empty;
     private PipelineRunReport? run;
+    private PipelineExamples? generated;
     private ContractAudit? audit;
 
     public ProblemDetailsErrorsSteps() => teamFolder.Configure(TeamSpace, "4211");
@@ -89,6 +91,24 @@ public sealed class ProblemDetailsErrorsSteps
                 .Where(note => note.Item.Operation.Value == operation && note.Item.ItemName.Value == example && note.Reason == "DeducedValueToReview")
                 .Select(note => note.Path[(note.Path.LastIndexOf('.') + 1)..]));
 
+    // S6_Karim retrouve dans le mock chaque erreur au corps Problem Details par sa propre requête (#625 avec #626)
+    [Then(@"^le mock déduit sert « ([^»]+) » de « ([^»]+) » à sa propre requête$")]
+    public void TheDeducedMockServesTheExampleToItsOwnRequest(string example, string operation)
+    {
+        var dispatchers = generated!.Dispatchers;
+        Assert.Contains(dispatchers.Written, written => written.Operation == operation && written.Rule.Any(line => line.Contains(example, StringComparison.Ordinal)));
+        Assert.DoesNotContain(dispatchers.Unreachable, unreached => unreached.Operation == operation && unreached.Example == example);
+    }
+
+    [Then(@"^l'instance du Problem Details de « ([^»]+) » de « ([^»]+) » est le chemin de sa requête$")]
+    public void TheInstanceIsThePathOfItsRequest(string example, string operation)
+    {
+        var parameters = Example(operation, example)["request"]!["parameters"]!.AsObject();
+        var path = parameters.Aggregate(operation[(operation.IndexOf(' ', StringComparison.Ordinal) + 1)..],
+            (template, parameter) => template.Replace("{" + parameter.Key + "}", (string?)parameter.Value, StringComparison.Ordinal));
+        Assert.Equal(path, (string?)Example(operation, example)["response"]!["body"]!["instance"]);
+    }
+
     // S5_Karim audite le contrat avec le jeu de règles inchangé
     [Then(@"^l'audit cite le jeu de règles « ([^»]+) »$")]
     public void TheAuditCitesTheRuleset(string ruleset) => Assert.Equal(ruleset, audit!.Report.Ruleset.Text());
@@ -106,9 +126,9 @@ public sealed class ProblemDetailsErrorsSteps
         var proposals = new InMemoryProposalRepository();
         var reads = new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             new OpenApiContractReader(), new YamlApiExamplesWriter(), new DigestDrawSource(), AlgorithmCatalog.Of([]));
-        var read = await new GeneratePipelineExamplesUseCase(reads)
-            .GenerateAsync(new GenerateExamplesQuery("proposal", TeamSpace, Contract()), TestContext.Current.CancellationToken)
-            .SubmittedIn(proposals, TestContext.Current.CancellationToken);
+        generated = await new GeneratePipelineExamplesUseCase(reads, new YamlApiMetadataWriter(), new EmptyMetadataFolder())
+            .GenerateAsync(new GenerateExamplesQuery("proposal", TeamSpace, Contract()), TestContext.Current.CancellationToken);
+        var read = await new ValueTask<PipelineExamples>(generated).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         return await PipelineRun.ReportAsync(
             proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new Foundry.Infrastructure.Checks.ParsedDeliveryChecks()),
             new FixedArchiveWriter(), new YamlContractOutlines(), "proposal", TeamSpace, Contract(), read, TestContext.Current.CancellationToken);
@@ -120,5 +140,5 @@ public sealed class ProblemDetailsErrorsSteps
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "PipelineGeneration", "reference", contractName, "openapi.yaml"));
 
     private JsonNode Example(string operation, string name) =>
-        YamlJson.Read(Assert.Single(Run.Export!.Files).Content)!["operations"]![operation]![name]!;
+        YamlJson.Read(Assert.Single(Run.Export!.Files, file => file.Path.EndsWith(".examples.yaml", StringComparison.Ordinal)).Content)!["operations"]![operation]![name]!;
 }

@@ -21,6 +21,12 @@ public sealed record ConstraintViolation(FieldPath Field, ViolatingValue Violati
         return new ExampleName(Field.IsRoot() ? name : name + "-" + Field.Text());
     }
 
+    /// <summary>
+    /// The name of the negative that leaves out a required parameter: <c>negative-required-&lt;parameter&gt;</c>, as a body
+    /// field left out (#626).
+    /// </summary>
+    internal static ExampleName OmittingParameter(string parameter) => Omitting(FieldPath.Of(parameter)).ExampleName();
+
     /// <summary>The traces of a negative example: none for the field it violates.</summary>
     internal ValueTraces KeptFrom(ValueTraces traces) => traces.Without(Field.InRequestBody());
 

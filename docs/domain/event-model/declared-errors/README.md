@@ -1,6 +1,6 @@
 # Declared errors and constraint negatives
 
-Every error response the contract declares gets an example, and every constraint of the request body gets one negative example. Nothing is invented: an operation without error response gets a notice instead.
+Every error response the contract declares gets an example when a request the contract defines tells it apart from the nominal request, and every constraint of the request body, and every required query parameter the nominal request sends, gets one negative example. Nothing is invented: an operation without error response gets a notice instead, and an error response no request of the contract reaches gets no example (#626).
 
 Contexts: [Test design](../design.md), [Proposal and decision](../proposal.md). Tactical design: [design.md](../../../architecture/design.md) § Declared errors and negatives. PRD: E1.2, E1.17.
 
@@ -27,6 +27,13 @@ Trigger: the same `GenerateExamples` as [Generate nominal examples](../nominal-e
 
 Besides the files and review item drafts of the nominal generation, `GenerateExamples` submits one `SubmittedNotice` per `DesignNotice`. No error example is invented: an operation without error response gets only its nominal example and one notice.
 
+Rules (#626): an error example is designed only when a request the contract defines tells it apart from the nominal request, else the Microcks mock could never serve it, and a request invented to reach it would say nothing true about the API.
+
+- The validation response (the first 400, else the first 422) gets one negative per required query parameter the nominal request sends, left out (`negative-required-<parameter>`), then one per constraint of the body.
+- A 404 gets a `declared-error-404` example when the operation declares a path parameter: its value is one the contract does not declare.
+- A 401 gets a `declared-error-401` example when the operation is secured by a credential sent in a header (`Authorization`, the header of an API key); a 403 too when the operation declares no 401. Its request is replayed without the credential.
+- Any other error response gets none. The design reports it as an `UnreachableError` (`Operation`, `Status`, `Reason`): `NoCredentialRequired` (a 401 or a 403 on an operation that requires no credential in a header), `CredentialValueUndefined` (a 403 beside a 401: the contract defines no credential value that would be present but not enough), `NoPathParameter` (a 404 without path parameter), `NoViolatedConstraint` (a validation response no negative tells apart), `NotTiedToRequest` (a conflict, a quota, a failure: the contract ties it to nothing a request carries). The pipeline report prints them, deduced, to review ([Deduce the dispatchers of the mock](../pipeline-generation/README.md#deduce-the-dispatchers-of-the-mock)).
+
 The body of an error example follows the schema its response declares. When the response imposes no body of its own (no content, a content without example nor schema, a schema without property of its own, or `application/problem+json` whose schema accepts it), the body is an RFC 9457 Problem Details: `type` `about:blank`, `title` the reason phrase of the status, `status` the status as a number, `instance` the path of the request, `detail` `<title> : <instance>`. Its media type is the one the response declares when it declares a single one, `application/problem+json` otherwise (none declared, or several, whether `application/problem+json` is among them or not); the request asks for `application/problem+json` by `Accept` when several are declared. Each member is traced to the origin `problem details` and noted `DeducedValueToReview`, never a final value. A status without a reason phrase keeps the declared body.
 
 Observed:
@@ -40,4 +47,4 @@ Observed:
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
-| Generate declared errors and constraint negatives | #10 AC-01, AC-02, AC-03; #625 AC-01, AC-02, AC-03, AC-04, AC-05 |
+| Generate declared errors and constraint negatives | #10 AC-01, AC-02, AC-03; #625 AC-01, AC-02, AC-03, AC-04, AC-05; #626 (no example no request reaches) |

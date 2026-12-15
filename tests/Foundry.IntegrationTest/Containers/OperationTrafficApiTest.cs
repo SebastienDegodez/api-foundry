@@ -76,7 +76,9 @@ public sealed class OperationTrafficApiTest(SharedInfrastructure infrastructure)
         Assert.Equal(1, Assert.Single(traffic.GetProperty("fields").EnumerateArray(), field => field.GetProperty("name").GetString() == "paymentId")
             .GetProperty("calls").GetInt32());
         var documents = new List<string>();
-        foreach (var document in Directory.EnumerateFiles(Path.Combine(shared.FullName, ".catalogue", "operations")))
+        // A pass writes <document>.json.<guid>.tmp and then renames it: only the documents it kept are read, never a file it is writing.
+        foreach (var document in Directory.EnumerateFiles(Path.Combine(shared.FullName, ".catalogue", "operations"))
+            .Where(path => path.EndsWith(".json", StringComparison.Ordinal)))
         {
             documents.Add(await ReadBetweenPasses(document, token));
         }

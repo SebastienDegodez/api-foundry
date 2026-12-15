@@ -24,9 +24,9 @@ public sealed class ProblemDetailsBodiesTests
     [Fact]
     public void AStatusWithoutReasonPhraseStaysWithoutBody()
     {
-        var response = Error("418", null, []);
+        var operation = Operation(new ResponseSpecification("200", null, []));
 
-        Assert.Null(response.Payload);
+        Assert.Null(operation.NominalExample(Resolution)!.Response().Payload);
     }
 
     [Fact]
@@ -90,13 +90,15 @@ public sealed class ProblemDetailsBodiesTests
     private static ExampleResponse Error(string status, DeclaredContent? content, ValueList<MediaType> mediaTypes) =>
         Exchange(new ResponseSpecification(status, content, mediaTypes)).Response;
 
-    private static ExampleExchange Exchange(ResponseSpecification response)
+    private static ExampleExchange Exchange(ResponseSpecification response) =>
+        Assert.Single(Operation(response).ErrorDesign(Resolution).Examples.Stream()).Exchange();
+
+    private static ContractOperation Operation(ResponseSpecification response)
     {
         var parameters = new OrderedDictionary<string, SchemaSpecification> { ["name"] = Object("string", Properties.None()) };
-        var operation = new ContractOperation(ReadPastry, new OperationSpecification(
+        return new ContractOperation(ReadPastry, new OperationSpecification(
             new RequestSpecification(new ParameterSpecifications(parameters), (SchemaSpecification?)null),
             new ResponseSpecifications([response])));
-        return Assert.Single(operation.ErrorExamples(Resolution)).Exchange();
     }
 
     private static string? Accept(ExampleRequest request)

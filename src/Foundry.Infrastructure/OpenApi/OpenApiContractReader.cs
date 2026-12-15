@@ -59,13 +59,31 @@ internal sealed class OpenApiContractReader : IContractReaderGateway
 
     private static List<ContractOperation> Operations(OpenApiDocument api, OpenApiSchemas schemas) =>
     [
-        .. (api.Paths ?? []).SelectMany(path => (path.Value.Operations ?? []).Select(operation => Operation(path.Key, path.Value, operation, schemas))),
+        .. (api.Paths ?? []).SelectMany(path => (path.Value.Operations ?? []).Select(operation =>
+            Operation(path.Key, path.Value, operation, Credential(operation.Value.Security ?? api.Security ?? []), schemas))),
     ];
 
-    private static ContractOperation Operation(string path, IOpenApiPathItem item, KeyValuePair<HttpMethod, OpenApiOperation> operation, OpenApiSchemas schemas) =>
+    private static ContractOperation Operation(
+        string path, IOpenApiPathItem item, KeyValuePair<HttpMethod, OpenApiOperation> operation, RequiredCredential? credential, OpenApiSchemas schemas) =>
         new(
             new OperationKey(operation.Key.Method.ToUpperInvariant() + " " + path),
             new OperationSpecification(
-                schemas.Request(item.Parameters, operation.Value.Parameters, operation.Value.RequestBody),
+                schemas.Request(item.Parameters, operation.Value.Parameters, operation.Value.RequestBody, credential),
                 schemas.Responses(operation.Value.Responses)));
+
+    /// <summary>
+    /// The header the first scheme of the security requirements carries the credential in; none without a requirement, with
+    /// an empty one (an anonymous call is accepted), or when no scheme sends a header (an API key in the query, mutual TLS).
+    /// </summary>
+    private static RequiredCredential? Credential(IList<OpenApiSecurityRequirement> requirements) =>
+        requirements.Count == 0 || requirements.Any(requirement => requirement.Count == 0)
+            ? null
+            : requirements.SelectMany(requirement => requirement.Keys).Select(Header).OfType<string>().Select(header => new RequiredCredential(header)).FirstOrDefault();
+
+    private static string? Header(OpenApiSecuritySchemeReference scheme) => scheme.Type switch
+    {
+        SecuritySchemeType.Http or SecuritySchemeType.OAuth2 or SecuritySchemeType.OpenIdConnect => "Authorization",
+        SecuritySchemeType.ApiKey when scheme.In == ParameterLocation.Header => scheme.Name,
+        _ => null,
+    };
 }

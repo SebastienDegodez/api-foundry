@@ -10,7 +10,8 @@ Feature: Lancer Foundry dans son pipeline en CLI
   Scenario: S1_Karim obtient la génération et le rapport de couverture par opération sans ouvrir l'IHM
     Given le contrat « Order API 1.0 » de six opérations dont quatre déclarent une réponse d'erreur, modifié sur la branche principale
     When le pipeline de Karim lance la génération
-    Then le rapport de couverture par opération indique « 6/6 opérations avec un nominal, 4/6 avec une erreur »
+    # #626 : la 409 de « POST /orders » (une référence déjà prise) ne tient à aucune requête du contrat : elle n'est pas générée.
+    Then le rapport de couverture par opération indique « 6/6 opérations avec un nominal, 3/6 avec une erreur »
     And le fichier « examples/order-api-1.0.examples.yaml » est produit
 
   @AC-02 @error-case

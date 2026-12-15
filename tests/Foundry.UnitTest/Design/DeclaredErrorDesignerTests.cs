@@ -15,6 +15,12 @@ public sealed class DeclaredErrorDesignerTests
     private static readonly ValueResolution Resolution = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete,
         ValueLanguage.French, new SeededDrawSource());
     private static readonly RequestSpecification NoRequest = new(ParameterSpecifications.None(), null);
+    private static readonly RequiredCredential Bearer = new("Authorization");
+    private static readonly RequestSpecification PastryName = new(
+        new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification> { ["name"] = Leaf("string", "\"Millefeuille\"") }), null);
+    private static readonly RequestSpecification Secured = new(
+        new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification>(), new Dictionary<string, IReadOnlyList<ExampleValue>>(), new RequestRequirements([], Bearer)),
+        null);
 
     [Fact]
     public void ReproducesTheErrorResponseWithItsNominalPayload()
@@ -22,7 +28,7 @@ public sealed class DeclaredErrorDesignerTests
         var notFound = ContentResponse.Of("404",
             new DeclaredContent(Json, new BodySpecification(null, Declared("{\"title\":\"Unknown\"}"))));
 
-        var example = Errors(Operation(ReadPastry, NoRequest, notFound))[0];
+        var example = Errors(Operation(ReadPastry, PastryName, notFound))[0];
 
         Assert.Equal(
             new ExampleResponse("404", new Payload(Json, new ExampleValue("{\"title\":\"Unknown\"}"))),
@@ -59,21 +65,22 @@ public sealed class DeclaredErrorDesignerTests
         var parameters = new OrderedDictionary<string, SchemaSpecification>
         {
             ["name"] = new SchemaSpecification(
-                new DeclaredValues(null, new EnumeratedValues([new ExampleValue("\"unknown-name-409\"")])),
+                new DeclaredValues(null, new EnumeratedValues([new ExampleValue("\"unknown-name-401\"")])),
                 new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None())),
         };
         var operation = Operation(ReadPastry,
-            new RequestSpecification(new ParameterSpecifications(parameters), null), Response("404"), Response("409"));
+            new RequestSpecification(new ParameterSpecifications(parameters, new Dictionary<string, IReadOnlyList<ExampleValue>>(), new RequestRequirements([], Bearer)), null),
+            Response("404"), Response("401"));
 
         var values = Errors(operation).SelectMany(example => Parameters(example.Request())).ToList();
 
-        Assert.Equal(["name=\"unknown-name-404\"", "name=\"unknown-name-409-1\""], values);
+        Assert.Equal(["name=\"unknown-name-404\"", "name=\"unknown-name-401-1\""], values);
     }
 
     public static TheoryData<string[], string, string[]> ValidationResponses() => new()
     {
-        { ["422", "400"], "400", ["declared-error-422"] },
-        { ["404", "422"], "422", ["declared-error-404"] },
+        { ["422", "400"], "400", [] },
+        { ["404", "422"], "422", [] },
     };
 
     [Theory]
@@ -95,12 +102,94 @@ public sealed class DeclaredErrorDesignerTests
         Assert.Equal(new ExampleValue("\"not-an-integer\""), negative.Request().Body);
     }
 
-    [Fact]
-    public void GivesTheValidationResponseADeclaredErrorExampleWhenTheBodyHasNoConstraint()
+    public static TheoryData<ContractOperation, string, UnreachableReason> UnreachableErrors() => new()
     {
-        var operation = Operation(CreateOrder, NoRequest, Response("400"));
+        { Operation(CreateOrder, NoRequest, Response("404")), "404", UnreachableReason.NoPathParameter },
+        { Operation(ReadPastry, NoRequest, Response("404")), "404", UnreachableReason.NoPathParameter },
+        { Operation(ReadPastry, NoRequest, Response("401")), "401", UnreachableReason.NoCredentialRequired },
+        { Operation(ReadPastry, NoRequest, Response("403")), "403", UnreachableReason.NoCredentialRequired },
+        { Operation(ReadPastry, Secured, Response("401"), Response("403")), "403", UnreachableReason.CredentialValueUndefined },
+        { Operation(CreateOrder, NoRequest, Response("400")), "400", UnreachableReason.NoViolatedConstraint },
+        { Operation(ReadPastry, NoRequest, Response("409")), "409", UnreachableReason.NotTiedToRequest },
+        { Operation(ReadPastry, NoRequest, Response("429")), "429", UnreachableReason.NotTiedToRequest },
+        { Operation(ReadPastry, NoRequest, Response("500")), "500", UnreachableReason.NotTiedToRequest },
+        { Operation(CreateOrder, new RequestSpecification(ParameterSpecifications.None(), Leaf("integer", "3")), Response("400"), Response("422")), "422", UnreachableReason.NotTiedToRequest },
+    };
 
-        Assert.Equal(["declared-error-400"], Errors(operation).Select(example => example.Name()).ToList());
+    // #626: an error response no request of the contract tells apart from the nominal one gets no example, which no mock
+    // could reach; the design reports it with the reason instead.
+    [Theory]
+    [MemberData(nameof(UnreachableErrors))]
+    public void ReportsTheErrorResponseNoRequestOfTheContractTellsApartInsteadOfDesigningIt(
+        ContractOperation operation, string status, UnreachableReason reason)
+    {
+        var design = Design(new DeclaredErrorDesigner(), operation);
+
+        Assert.DoesNotContain(design.Examples.Stream(), example => example.Response().Status == status);
+        Assert.Contains(new UnreachableError(operation.Operation, new UnreachableResponse(status, reason)), design.Unreachable());
+    }
+
+    public static TheoryData<ContractOperation, string> ReachableErrors() => new()
+    {
+        { Operation(ReadPastry, PastryName, Response("404")), "404" },
+        { Operation(CreateOrder, Secured, Response("401")), "401" },
+        { Operation(CreateOrder, Secured, Response("403")), "403" },
+        { Operation(ReadPastry, Secured, Response("401"), Response("403"), Response("404")), "401" },
+    };
+
+    // #626: an unknown identifier in the path reaches the 404, a request without the credential the 401, else the 403.
+    [Theory]
+    [MemberData(nameof(ReachableErrors))]
+    public void DesignsTheErrorResponseARequestOfTheContractTellsApart(ContractOperation operation, string status)
+    {
+        var design = Design(new DeclaredErrorDesigner(), operation);
+
+        Assert.Contains(design.Examples.Stream(), example => example.Name() == "declared-error-" + status);
+        Assert.DoesNotContain(design.Unreachable(), error => error.Response.Status == status);
+    }
+
+    // #626: the validation response gets the request that leaves out each required query parameter, before the negatives
+    // of the body; a path parameter is never left out, as its request would name another path.
+    [Fact]
+    public void LeavesOutEachRequiredQueryParameterForTheValidationResponse()
+    {
+        var parameters = new OrderedDictionary<string, SchemaSpecification>
+        {
+            ["name"] = Leaf("string", "\"Millefeuille\""),
+            ["holderId"] = Leaf("string", "\"H-1\""),
+            ["lang"] = Leaf("string", "\"fr\""),
+        };
+        var operation = Operation(new OperationKey("POST /pastry/{name}"),
+            new RequestSpecification(new ParameterSpecifications(parameters, new Dictionary<string, IReadOnlyList<ExampleValue>>(), new RequestRequirements(["name", "holderId"], null)), Leaf("integer", "3")),
+            Response("400"));
+
+        var examples = Errors(operation);
+
+        Assert.Equal(["negative-required-holderId", "negative-type"], examples.Select(example => example.Name()).ToList());
+        var omission = examples[0];
+        Assert.Equal(["name=\"Millefeuille\"", "lang=\"fr\""], Parameters(omission.Request()));
+        Assert.Equal(new ExampleValue("3"), omission.Request().Body);
+        Assert.Equal("400", omission.Response().Status);
+        Assert.Equal(Technique.ConstraintNegative, omission.Technique());
+        Assert.DoesNotContain(omission.Values().Values, trace => trace.Path.Text == "request.parameters.holderId");
+        Assert.Contains(omission.Values().Values, trace => trace.Path.Text == "request.parameters.lang");
+        Assert.Empty(Design(new DeclaredErrorDesigner(), operation).Unreachable());
+    }
+
+    // #626: a required parameter the nominal request does not send either (no value resolves for it) is no negative: its
+    // request would be the nominal one.
+    [Fact]
+    public void LeavesOutNoRequiredParameterTheNominalRequestDoesNotSend()
+    {
+        var parameters = new OrderedDictionary<string, SchemaSpecification> { ["orderId"] = Leaf("string", null) };
+        var operation = Operation(new OperationKey("GET /shipments"),
+            new RequestSpecification(new ParameterSpecifications(parameters, new Dictionary<string, IReadOnlyList<ExampleValue>>(), new RequestRequirements(["orderId"], null)), null),
+            Response("400"));
+
+        var design = Design(new DeclaredErrorDesigner(), operation);
+
+        Assert.Empty(design.Examples.Stream());
+        Assert.Equal([new UnreachableError(operation.Operation, new UnreachableResponse("400", UnreachableReason.NoViolatedConstraint))], design.Unreachable());
     }
 
     [Fact]
@@ -258,7 +347,7 @@ public sealed class DeclaredErrorDesignerTests
     public void ReportsTheOperationsThatDeclareNoErrorResponse()
     {
         var deletePayment = new OperationKey("DELETE /payments/{paymentId}");
-        var contract = Contract(Operation(ReadPastry, NoRequest, Response("200"), Response("500")),
+        var contract = Contract(Operation(ReadPastry, PastryName, Response("200"), Response("404")),
             Operation(deletePayment, NoRequest, Response("204"), Response("default")));
 
         var design = ExampleDesigner.Standard().Design(contract, Resolution);
@@ -267,7 +356,7 @@ public sealed class DeclaredErrorDesignerTests
         Assert.Equal("NoDeclaredErrorResponse", DesignNoticeReason.NoDeclaredErrorResponse.Text());
         Assert.Equal(
             [
-                "GET /pastry/{name} nominal nominal", "GET /pastry/{name} declared-error-500 declared-error",
+                "GET /pastry/{name} nominal nominal", "GET /pastry/{name} declared-error-404 declared-error",
                 "DELETE /payments/{paymentId} nominal nominal",
             ],
             design.Examples.Stream()
