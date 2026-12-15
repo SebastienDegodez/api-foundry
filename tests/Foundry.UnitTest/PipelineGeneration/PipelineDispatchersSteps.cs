@@ -93,7 +93,7 @@ public sealed partial class PipelineDispatchersSteps : IDisposable
         {
             var into = InRepository(examples.Replace(".examples.yaml", ".metadata.yaml", StringComparison.Ordinal));
             metadataMerge = await new PlanMetadataMergeUseCase(ProposalModule.ApiExamplesFolder(), ProposalModule.ApiMetadataText())
-                .HandleAsync(new PlanMetadataMergeQuery(new ProposedFile(proposal.Path, proposal.Content), into), TestContext.Current.CancellationToken);
+                .HandleAsync(new PlanMetadataMergeQuery(generated.Contract.Api, new ProposedFile(proposal.Path, proposal.Content), into), TestContext.Current.CancellationToken);
         }
     }
 

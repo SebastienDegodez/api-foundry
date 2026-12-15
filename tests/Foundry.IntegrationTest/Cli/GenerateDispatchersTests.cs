@@ -161,6 +161,23 @@ public sealed class GenerateDispatchersTests : IDisposable
         Assert.StartsWith(Karims, File.ReadAllText(metadata), StringComparison.Ordinal);
     }
 
+    // AC-07: the APIMetadata file beside the examples file names another version of the API: Microcks would not apply the
+    // dispatchers merged into it to this one, so it is refused, left as it is, and nothing is written
+    [Fact]
+    public async Task A_metadata_file_of_another_version_of_the_api_is_refused_and_nothing_is_written()
+    {
+        var (examples, metadata) = Api();
+        var older = Karims.Replace("version: \"1.0\"", "version: \"0.9\"", StringComparison.Ordinal);
+        File.WriteAllText(metadata, older);
+
+        var run = await MergeAsync(examples);
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Contains("cannot be merged as text", run.Errors, StringComparison.Ordinal);
+        Assert.Equal(older, File.ReadAllText(metadata));
+        Assert.False(File.Exists(examples));
+    }
+
     // S9 and S12 through the entry point: the report for a machine gives per operation the dispatcher deduced, to review, the
     // dispatcher kept, the responses not generated with their reason, and the APIMetadata file merged into; valid against its schema
     [Fact]
