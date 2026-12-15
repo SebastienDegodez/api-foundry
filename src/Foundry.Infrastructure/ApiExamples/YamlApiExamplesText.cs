@@ -11,12 +11,13 @@ namespace Foundry.Infrastructure.ApiExamples;
 /// Reads APIExamples texts, and adds examples to the API's examples file as text, as <c>merge-examples.py</c> of
 /// microcks-agentic-toolkit does: each new example is copied from the proposal as Foundry wrote it, at the indentation of
 /// the file, under its operation or in a new operation at the end of <c>operations</c>, and no line of the file changes,
-/// so that a review shows only the lines added. A file the text merge cannot handle is refused
-/// (<see cref="ExamplesFileNotMergeableException"/>).
+/// so that a review shows only the lines added; a file it creates starts with the toolkit's header line. A file the text
+/// merge cannot handle is refused (<see cref="ExamplesFileNotMergeableException"/>).
 /// </summary>
 public sealed class YamlApiExamplesText : IApiExamplesText
 {
     private const string Kind = "APIExamples";
+    private const string NewFileHeader = "# Proposed by API Foundry (level 1), review needed.\n";
     private const int OperationColumn = 2;
 
     public NamedExamplesFile? Read(string path, string content)
@@ -42,7 +43,10 @@ public sealed class YamlApiExamplesText : IApiExamplesText
         return string.Concat(target is null ? NewFile(proposed, added) : IntoExisting(ApiExamplesLayout.Of(target), proposed, added));
     }
 
-    /// <summary>The proposal with only the added examples: the lines of the others, and of an operation left without any, dropped.</summary>
+    /// <summary>
+    /// The proposal with only the added examples, the lines of the others, and of an operation left without any,
+    /// dropped, under the header line <c>merge-examples.py</c> gives a file it creates. A file that exists never gets it.
+    /// </summary>
     private static IEnumerable<string> NewFile(ApiExamplesLayout proposal, ValueList<NamedExample> added)
     {
         var dropped = new HashSet<int>();
@@ -55,7 +59,7 @@ public sealed class YamlApiExamplesText : IApiExamplesText
             dropped.UnionWith(ranges.SelectMany(range => Enumerable.Range(range.Item1, range.Item2 - range.Item1)));
         }
 
-        return proposal.Lines.Where((_, number) => !dropped.Contains(number));
+        return proposal.Lines.Where((_, number) => !dropped.Contains(number)).Prepend(NewFileHeader);
     }
 
     /// <summary>The target's lines with the added examples of the proposal inserted, none of the target's changed.</summary>
