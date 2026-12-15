@@ -127,9 +127,11 @@ public sealed class CounterExampleTests
         var contexts = new Dictionary<string, string>(StringComparer.Ordinal) { ["Ordering"] = "Ordering" };
 
         var violations = Rules.AdaptersReachOtherContextsOnlyThroughPublished(
-            Infrastructure, Application, Fixtures + ".Application.", contexts, Rules.AdapterCompositionRoots);
+            Infrastructure, Application, Fixtures + ".Application.", contexts);
 
-        Assert.Equal([Fixtures + ".Infrastructure.Ordering.AdapterReadingShippingDirectly"], violations);
+        Assert.Equal(
+            [Fixtures + ".Infrastructure.Ordering.AdapterReadingShippingDirectly", Fixtures + ".Infrastructure.Ordering.OrderingComposition"],
+            violations);
     }
 
     [Fact]

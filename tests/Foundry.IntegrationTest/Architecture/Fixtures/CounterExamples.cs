@@ -555,8 +555,18 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure.Ordering
         public object Use() => new Application.Shipping.Published.ShipmentView();
     }
 
-    /// <summary>Spared: a composition root registers the types of several contexts.</summary>
-    internal sealed class OrderingServices
+    /// <summary>Spared: a composition root (a static class of <c>IServiceCollection</c> extension methods) registers the types of several contexts.</summary>
+    internal static class OrderingServices
+    {
+        public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddOrdering(this Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+        {
+            _ = new Application.Shipping.Shipment();
+            return services;
+        }
+    }
+
+    /// <summary>Counter-example: a class named <c>*Composition</c> is no composition root without the <c>IServiceCollection</c> extension methods of a static class.</summary>
+    internal sealed class OrderingComposition
     {
         public object Build() => new Application.Shipping.Shipment();
     }
