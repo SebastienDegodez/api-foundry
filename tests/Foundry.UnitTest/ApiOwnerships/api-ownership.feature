@@ -126,3 +126,11 @@ Feature: Une API appartient à l'équipe de son dépôt
       | Shipping API 1.0 | shipping-team | non        | domain=orders |
       | Payment API 2.1  | commune       | oui        |               |
       | Claims API 0.9   | commune       | oui        |               |
+
+  @AC-02 @error-case
+  Scenario: S13_L'IA ne comble pas les manques d'une API d'une autre équipe, importée ou envoyée en fichier
+    When payments-team fait combler par l'IA les manques de Shipping API 1.0
+    Then la génération est refusée : Shipping API 1.0 appartient à shipping-team
+    When shipping-team fait combler par l'IA les manques du contrat d'Order API 1.3 envoyé en fichier
+    Then la génération est refusée : Order API 1.3 appartient à payments-team
+    And aucun manque n'est demandé à l'IA
