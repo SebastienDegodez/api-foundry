@@ -5,7 +5,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Infrastructure.Messages;
 
 /// <summary>The words of a pull request, from the message files of its language (<c>pr.*</c>).</summary>
-public sealed class MessagesPullRequestWording : IPullRequestWording
+internal sealed class MessagesPullRequestWording : IPullRequestWording
 {
     public string Title(Language language, string api) => MessageBundle.For(language).Text("pr.title", api);
 

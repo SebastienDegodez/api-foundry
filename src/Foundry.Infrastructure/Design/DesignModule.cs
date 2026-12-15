@@ -17,6 +17,8 @@ using Foundry.Infrastructure.HarImport;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Microcks;
+using Foundry.Infrastructure.ApiExamples;
+using Foundry.Infrastructure.Draws;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Plugin;
 using Foundry.Infrastructure.Proposal;
@@ -87,9 +89,9 @@ public static class DesignModule
     /// The reads of an example generation over the <paramref name="settings"/> of a team space, for a host that composes by hand
     /// (the command line) and holds no adapter of its own.
     /// </summary>
-    public static IExampleGenerationReads ExampleGenerationReadsOf(ITeamSpaceSettings settings, IContractReaderGateway contractReader,
-        IApiExamplesWriterGateway writer, IDrawSource draws, AlgorithmCatalog catalog) =>
-        new ExampleGenerationReads(new TeamGenerationSettings(settings), contractReader, writer, draws, catalog);
+    public static IExampleGenerationReads ExampleGenerationReadsOf(ITeamSpaceSettings settings) =>
+        new ExampleGenerationReads(new TeamGenerationSettings(settings), new OpenApiContractReader(), new YamlApiExamplesWriter(), new DigestDrawSource(),
+            AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
 
     private static void AddContracts(IServiceCollection services, IConfiguration configuration)
     {

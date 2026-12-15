@@ -39,19 +39,16 @@ internal sealed class GenerationPipeline
     public GenerationPipeline(TeamSpaceFolder folder, ReviewPage reviewPage)
     {
         this.folder = folder;
-        var contractReader = new OpenApiContractReader();
         var settings = TeamSpaceModule.SettingsOf(folder.Directory);
         var (proposals, unitOfWork) = ProposalModule.InMemoryProposals();
-        var deliveries = ProposalModule.DeliverySourcesOf(new YamlRejectionFilter(), new ParsedDeliveryChecks(),
-            ProposalModule.PullRequestLanguagesOf(settings), new MessagesPullRequestWording(), reviewPage);
-        var generation = DesignModule.ExampleGenerationReadsOf(settings, contractReader,
-            new YamlApiExamplesWriter(), new DigestDrawSource(), AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
+        var deliveries = ProposalModule.DeliverySourcesOf(settings, new MessagesPullRequestWording(), reviewPage);
+        var generation = DesignModule.ExampleGenerationReadsOf(settings);
         generate = new GeneratePipelineExamplesUseCase(generation);
         submit = new SubmitProposalUseCase(unitOfWork);
         coverage = new ReportOperationCoverageUseCase(proposals);
         notes = new ReportValueNotesUseCase(proposals);
         check = new CheckDeliveryUseCase(proposals, deliveries);
-        export = new ExportDeliveryUseCase(proposals, deliveries, new ZipArchiveWriter());
+        export = new ExportDeliveryUseCase(proposals, deliveries, ProposalModule.ArchiveWriter());
         undeclaredErrors = new ListUndeclaredErrorsUseCase(ContractAuditsModule.Outlines());
     }
 

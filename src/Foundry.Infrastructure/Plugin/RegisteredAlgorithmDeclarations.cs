@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Plugin;
 /// has no type scan, so the core's two algorithms are declared here, first, and the host that composes Foundry adds a
 /// company's own by registering them, in the order it registers them, after the core's.
 /// </summary>
-public sealed class RegisteredAlgorithmDeclarations : IAlgorithmDeclarationsGateway
+internal sealed class RegisteredAlgorithmDeclarations : IAlgorithmDeclarationsGateway
 {
     private readonly IReadOnlyList<DeclaredAlgorithm> declared;
 

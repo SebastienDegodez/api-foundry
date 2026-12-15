@@ -93,15 +93,6 @@ internal static class UseCaseKnownGaps
     /// </summary>
     public static readonly string[] PublicInfrastructureTypes =
     [
-        // Built by the generation pipeline of the Cli, which holds its own adapters: to move behind a module (leaf M1i).
-        "Foundry.Infrastructure.ApiExamples.YamlApiExamplesWriter",
-        "Foundry.Infrastructure.Archive.ZipArchiveWriter",
-        "Foundry.Infrastructure.Checks.ParsedDeliveryChecks",
-        "Foundry.Infrastructure.Draws.DigestDrawSource",
-        "Foundry.Infrastructure.Messages.MessagesPullRequestWording",
-        "Foundry.Infrastructure.OpenApi.OpenApiContractReader",
-        "Foundry.Infrastructure.Plugin.RegisteredAlgorithmDeclarations",
-        "Foundry.Infrastructure.Rejections.YamlRejectionFilter",
         // Built or called by an entry point to reach Microcks or the AI start check, no module wraps them yet.
         "Foundry.Infrastructure.Ai.AiStartCheck",
         "Foundry.Infrastructure.Microcks.HttpAddresses",

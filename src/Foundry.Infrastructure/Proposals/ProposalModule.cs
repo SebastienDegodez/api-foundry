@@ -74,12 +74,14 @@ public static class ProposalModule
     /// The sources of the delivery (the checks, the text of the pull request in the language of the team space and the review page),
     /// for a host that composes by hand (the command line) and holds no adapter of its own.
     /// </summary>
-    public static IDeliverySources DeliverySourcesOf(IRejectionFilter filter, IAsyncDeliveryChecks checks, IPullRequestLanguagesGateway languages,
-        IPullRequestWording wording, ReviewPage reviewPage) =>
-        new DeliverySources(filter, checks, languages, wording, reviewPage);
+    public static IDeliverySources DeliverySourcesOf(ITeamSpaceSettings settings, IPullRequestWording wording, ReviewPage reviewPage) =>
+        new DeliverySources(new YamlRejectionFilter(), new ParsedDeliveryChecks(), PullRequestLanguagesOf(settings), wording, reviewPage);
+
+    /// <summary>The archive writer of the exports (a ZIP), for a host that composes by hand.</summary>
+    public static IArchiveWriterGateway ArchiveWriter() => new ZipArchiveWriter();
 
     /// <summary>The pull request languages of the team spaces whose settings are <paramref name="settings"/>, for a host that composes by hand.</summary>
-    public static IPullRequestLanguagesGateway PullRequestLanguagesOf(ITeamSpaceSettings settings) => new TeamFolderPullRequestLanguages(settings);
+    internal static IPullRequestLanguagesGateway PullRequestLanguagesOf(ITeamSpaceSettings settings) => new TeamFolderPullRequestLanguages(settings);
 
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
