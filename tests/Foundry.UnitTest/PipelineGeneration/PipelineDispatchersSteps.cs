@@ -9,7 +9,6 @@ using System.Text.RegularExpressions;
 using Foundry.Application.Design;
 using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal.Published;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;

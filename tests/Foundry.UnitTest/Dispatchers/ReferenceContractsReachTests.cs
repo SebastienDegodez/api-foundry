@@ -3,7 +3,6 @@
 // example unreached in the mock. A contract the reader refuses (the hostile ones, the halves of a correction) is left out.
 using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
