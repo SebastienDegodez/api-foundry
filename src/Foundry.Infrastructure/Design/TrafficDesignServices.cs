@@ -169,7 +169,6 @@ public static class TrafficDesignServices
     {
         services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
         services.TryAddSingleton<IContractCompatibilities, ContractCompatibilities>();
-        services.TryAddSingleton<IContractDepartures, DesignContractDepartures>();
         services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
         services.TryAddSingleton<IDesignTeamContracts, TeamContractsOfDesign>();
         services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();
@@ -189,7 +188,6 @@ public static class TrafficDesignServices
     private static void AddDeliveries(IServiceCollection services)
     {
         services.TryAddSingleton<IDesignTrafficContracts, TrafficContractsOfDesign>();
-        services.TryAddSingleton<ITrafficContractConsolidation, TrafficContractConsolidation>();
         services.TryAddSingleton<PreviewTrafficContractUseCase>();
         services.TryAddSingleton<DownloadTrafficContractUseCase>();
         services.TryAddSingleton<IWorkflowTeamInputsGateway, Foundry.Infrastructure.Design.TeamWorkflowInputs>();

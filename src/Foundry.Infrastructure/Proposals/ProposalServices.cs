@@ -110,6 +110,8 @@ public static class ProposalServices
     private static void AddTeamContext(IServiceCollection services)
     {
         services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
+        services.TryAddSingleton<IDesignTrafficContracts, TrafficContractsOfDesign>();
+        services.TryAddSingleton<ITrafficContractConsolidation, TrafficContractConsolidation>();
         services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<IDesignOwnedApis, OwnedApisOfDesign>();
