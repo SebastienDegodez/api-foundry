@@ -178,6 +178,18 @@ internal static class Rules
         ];
     }
 
+    /// <summary>
+    /// The use cases of the layer that live in the shared feature (<paramref name="root"/> + <paramref name="shared"/>): a use case
+    /// is an entry point with its own folder in its feature, never shared code (src/AGENTS.md section 10).
+    /// </summary>
+    public static string[] UseCasesInShared(Layer layer, string root, string shared = "Shared") =>
+    [
+        .. UseCases(layer)
+            .Where(useCase => FeatureOf(useCase.Namespace + ".", root) == shared)
+            .Select(useCase => useCase.FullName!)
+            .Order(StringComparer.Ordinal),
+    ];
+
     /// <summary>The composition roots of an adapter layer: a class named <c>*Services</c> builds the use cases for its adapters and runs none.</summary>
     public const string CompositionRoots = @"\.\w+Services$";
 

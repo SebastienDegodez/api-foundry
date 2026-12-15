@@ -93,6 +93,14 @@ public sealed class ArchitectureTests
         Assert.Empty(SharedUsingAFeature(UseCaseKnownGaps.SharedUsingAFeature));
 
     /// <summary>
+    /// Shared holds no use case: a use case is an entry point with its own folder in its feature (src/AGENTS.md section 10).
+    /// No known gap.
+    /// </summary>
+    [Fact]
+    public void No_use_case_in_Shared() =>
+        Assert.Empty(Rules.UseCasesInShared(Layer.Application, "Foundry.Application."));
+
+    /// <summary>
     /// A use case never takes another use case: it reaches another context through a port of its own feature, an adapter of
     /// Infrastructure asks the published use case. Known gaps, to move to a port feature by feature.
     /// </summary>

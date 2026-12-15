@@ -624,6 +624,9 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Shared
         public object Use() => new Alpha.UsesBeta();
     }
 
+    /// <summary>Counter-example: a use case placed in the shared feature.</summary>
+    internal sealed class SharedUseCase;
+
     /// <summary>Counter-example: the shared feature whose only dependency on a feature is the interface it implements.</summary>
     internal sealed class SharedImplementingBetaInterface : Beta.IBetaContract
     {

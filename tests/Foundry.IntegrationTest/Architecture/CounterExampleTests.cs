@@ -256,6 +256,11 @@ public sealed class CounterExampleTests
             Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
 
     [Fact]
+    public void Shared_use_case_rule_fails_on_a_use_case_in_shared() =>
+        Assert.Equal([Fixtures + ".Features.Shared.SharedUseCase"],
+            Rules.UseCasesInShared(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
+
+    [Fact]
     public void Shared_rule_allows_a_shared_type_that_uses_a_feature_through_its_published_namespace() =>
         Assert.DoesNotContain(Fixtures + ".Features.Shared.SharedUsingBetaPublished",
             Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features.", "Shared", exemptPublished: true));
