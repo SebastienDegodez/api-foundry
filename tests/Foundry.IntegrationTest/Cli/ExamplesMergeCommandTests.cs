@@ -60,7 +60,7 @@ public sealed class ExamplesMergeCommandTests : IDisposable
         Assert.Contains("Nothing new: " + target + " is left as it is.", run.Output, StringComparison.Ordinal);
     }
 
-    // S4 (AC-04) and S6 (AC-06) through the entry point: the file created is the one merge-examples.py gives, without its header
+    // S4 (AC-04) and S6 (AC-06) through the entry point: the file created, or merged into, is byte for byte the one merge-examples.py gives, header line of a new file included
     [Theory]
     [InlineData("claims-and-contracts-new-file", "claims-and-contracts")]
     [InlineData("pastry-person-file", "pastry")]

@@ -26,6 +26,7 @@ public sealed class ExamplesMergeSteps
     private string proposal = File.ReadAllText(Path.Combine(CustomerAccounts, "proposal.examples.yaml"));
     private string? personFile;
     private string? expected;
+    private string? firstLine;
     private ExamplesMergeViewModel? merge;
 
     // S1_Karim fusionne la génération sans écraser le nominal corrigé à la main
@@ -117,9 +118,16 @@ public sealed class ExamplesMergeSteps
     [Given(@"^aucun fichier « ([^»]+) »$")]
     public void NoFile(string path) => Assert.False(folder.Has(path));
 
-    [Then(@"^le fichier créé porte les métadonnées APIExamples « ([^»]+) » « ([^»]+) »$")]
+    [Then(@"^le fichier créé commence par la ligne « ([^»]+) »$")]
+    public void TheCreatedFileStartsWith(string line)
+    {
+        firstLine = line + "\n";
+        Assert.StartsWith(firstLine, Merged(), StringComparison.Ordinal);
+    }
+
+    [Then(@"^le fichier créé porte, sous cette ligne, les métadonnées APIExamples « ([^»]+) » « ([^»]+) »$")]
     public void TheCreatedFileCarriesTheMetadata(string name, string version) =>
-        Assert.StartsWith($"apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata:\n  name: {name}\n  version: \"{version}\"\n", Merged(), StringComparison.Ordinal);
+        Assert.StartsWith($"{firstLine}apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata:\n  name: {name}\n  version: \"{version}\"\n", Merged(), StringComparison.Ordinal);
 
     [Then(@"^le fichier créé contient « ([^»]+) » et « ([^»]+) » pour « ([^»]+) »$")]
     public void TheCreatedFileHolds(string first, string second, string operation)
@@ -155,7 +163,7 @@ public sealed class ExamplesMergeSteps
         }
     }
 
-    [Then(@"^le fichier d'exemples est celui que donne merge-examples\.py du toolkit, sans la ligne d'en-tête qu'il ajoute à un fichier neuf$")]
+    [Then(@"^le fichier d'exemples est au caractère près celui que donne merge-examples\.py du toolkit, ligne d'en-tête d'un fichier neuf comprise$")]
     public void TheFileIsTheToolkits()
     {
         Assert.NotNull(merge);

@@ -31,11 +31,12 @@ Feature: Fusionner la génération dans le fichier d'exemples de l'API et écrir
     Then la fusion n'a rien de nouveau à écrire
 
   @AC-04 @happy-path
-  Scenario: S4_Le fichier d'exemples absent est créé avec les métadonnées APIExamples du contrat
+  Scenario: S4_Le fichier d'exemples absent est créé avec la ligne d'en-tête du toolkit et les métadonnées APIExamples du contrat
     Given aucun fichier « apis/customer-accounts/customer-accounts.examples.yaml »
     And Foundry propose « nominal » et « declared-error-404 » pour « GET /customers/by-siren/{siren} »
     When le pipeline de Karim fusionne la génération dans « apis/customer-accounts/customer-accounts.examples.yaml »
-    Then le fichier créé porte les métadonnées APIExamples « Customer accounts » « 1.0.0 »
+    Then le fichier créé commence par la ligne « # Proposed by API Foundry (level 1), review needed. »
+    And le fichier créé porte, sous cette ligne, les métadonnées APIExamples « Customer accounts » « 1.0.0 »
     And le fichier créé contient « nominal » et « declared-error-404 » pour « GET /customers/by-siren/{siren} »
 
   @AC-05 @happy-path
@@ -49,7 +50,7 @@ Feature: Fusionner la génération dans le fichier d'exemples de l'API et écrir
   Scenario Outline: S6_Foundry fusionne la génération des API du POC comme le toolkit
     Given le dépôt de contrats du POC dans l'état « <état> » pour l'API « <api> »
     When le pipeline de Karim fusionne la génération dans « apis/<api>/<api>.examples.yaml »
-    Then le fichier d'exemples est celui que donne merge-examples.py du toolkit, sans la ligne d'en-tête qu'il ajoute à un fichier neuf
+    Then le fichier d'exemples est au caractère près celui que donne merge-examples.py du toolkit, ligne d'en-tête d'un fichier neuf comprise
 
     Examples:
       | état                                      | api                  |

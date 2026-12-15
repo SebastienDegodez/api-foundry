@@ -1,3 +1,4 @@
+# Proposed by API Foundry (level 1), review needed.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:

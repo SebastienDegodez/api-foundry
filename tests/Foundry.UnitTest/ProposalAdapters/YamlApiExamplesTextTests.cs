@@ -60,11 +60,11 @@ public sealed class YamlApiExamplesTextTests
     }
 
     [Fact]
-    public void A_new_file_holds_only_the_added_examples_of_an_operation()
+    public void A_new_file_starts_with_the_toolkits_header_line_and_holds_only_the_added_examples_of_an_operation()
     {
         var merged = text.Merged(null, Proposal, [new NamedExample(A, "declared-error-404")]);
 
-        Assert.Equal(Head + "operations:\n  GET /a:\n    declared-error-404:\n      response:\n        status: \"404\"\n", merged);
+        Assert.Equal("# Proposed by API Foundry (level 1), review needed.\n" + Head + "operations:\n  GET /a:\n    declared-error-404:\n      response:\n        status: \"404\"\n", merged);
     }
 
     [Theory]
