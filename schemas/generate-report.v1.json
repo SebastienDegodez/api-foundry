@@ -25,7 +25,7 @@
       }
     },
     "mergeInto": { "type": ["string", "null"], "description": "The API's examples file of --merge-into, as a full path; null without it." },
-    "metadataInto": { "type": ["string", "null"], "description": "The API's APIMetadata file beside the examples file of --merge-into, as a full path, that the new dispatchers are merged into; null without --merge-into, or when no dispatcher is deduced. Optional: a report written before it has none." },
+    "metadataInto": { "type": ["string", "null"], "description": "The API's APIMetadata file beside the examples file of --merge-into, as a full path, that the new dispatchers are merged into, even when none is new; null without --merge-into. Optional: a report written before it has none." },
     "written": { "type": "array", "items": { "type": "string" }, "description": "The files written, as full paths: none when a check failed, or when nothing was new for --merge-into." },
     "operations": {
       "type": "array",

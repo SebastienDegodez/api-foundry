@@ -85,8 +85,8 @@ internal sealed class GenerationPipeline
         merge.HandleAsync(new PlanExamplesMergeQuery(generation.Contract, examples, mergeInto), cancellationToken);
 
     /// <summary>What merging the checked APIMetadata file of the run into the API's APIMetadata file adds (#626).</summary>
-    public Task<MetadataMergeViewModel> PlanMetadataMergeAsync(ProposedFile metadata, string into, CancellationToken cancellationToken) =>
-        metadataMerge.HandleAsync(new PlanMetadataMergeQuery(metadata, into), cancellationToken);
+    public Task<MetadataMergeViewModel> PlanMetadataMergeAsync(GenerationRun generation, ProposedFile metadata, string into, CancellationToken cancellationToken) =>
+        metadataMerge.HandleAsync(new PlanMetadataMergeQuery(generation.Contract.Api, metadata, into), cancellationToken);
 }
 
 /// <summary>What a pipeline run answered, and the contract it read.</summary>

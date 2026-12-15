@@ -26,7 +26,7 @@ internal sealed record MetadataDelivery(string Into, ProposedFile? Proposal, Met
         }
 
         var into = Path.Combine(apiFolder, name);
-        return new MetadataDelivery(into, proposal, proposal is null ? null : await pipeline.PlanMetadataMergeAsync(proposal, into, cancellationToken));
+        return new MetadataDelivery(into, proposal, proposal is null ? null : await pipeline.PlanMetadataMergeAsync(run, proposal, into, cancellationToken));
     }
 
     /// <summary>The text to write at the API's APIMetadata file; none when no dispatcher is new to it.</summary>

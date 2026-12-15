@@ -93,12 +93,12 @@ Trigger: the same `foundry generate`, once the run above has answered its export
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `PlanMetadataMerge` | `Proposal: ProposedFile` (the APIMetadata file of the export), `Into: text` (the full path of the API's APIMetadata file: `<api>.metadata.yaml` beside the `<api>.examples.yaml` of `--merge-into`, else `examples/<api>.metadata.yaml` of the output directory) |
+| Trigger | Query | `PlanMetadataMerge` | `Api: ApiIdentity` (the contract's API and version), `Proposal: ProposedFile` (the APIMetadata file of the export), `Into: text` (the full path of the API's APIMetadata file: `<api>.metadata.yaml` beside the `<api>.examples.yaml` of `--merge-into`, else `examples/<api>.metadata.yaml` of the output directory) |
 | Outcome | Read Model | `MetadataMerge` | `Merged: text` (the file to write; none when no dispatcher is new to it) |
 
 Rules:
 
-- A dispatcher is keyed by its operation alone (`DispatchersMerge`), where an example is keyed by its operation and its name: a proposed operation the API's file already fixes is not added, whatever its rule. The generation already left out each dispatcher another APIMetadata file of the API fixes.
+- A dispatcher is keyed by its operation alone (`DispatchersMerge`), where an example is keyed by its operation and its name: a proposed operation the API's file already fixes is not added, whatever its rule. The generation already left out each dispatcher another APIMetadata file of the API fixes. Only a document that names the contract's API and version (same `metadata.name` and `version`) fixes a dispatcher, as for the folder; a file of another API or version is refused, never merged into, since Microcks would not apply the dispatchers merged into it to this API: nothing is written, exit code `1`.
 - The merge works on the text (`IApiMetadataText`, the adapter `YamlApiMetadataText`, which shares the line copying of the examples, `OperationsTextMerge`): each added dispatcher is copied as the generation wrote it, in a new operation at the end of `operations`, or at the end of an operation the file names without a dispatcher, an entry the file already names never added again; no line of the file changes. With no file yet, the file is the APIMetadata file of the run, without a header line. A file the text merge cannot handle is refused, as for the examples: nothing is written, exit code `1`.
 - Without `--merge-into`, the API's APIMetadata file of the output directory is merged into the same way, never overwritten.
 - With `--merge-into`, the exit code is `3` only when neither the examples file nor the APIMetadata file gets anything new; the report names each file, « Écrit : <file> » or « Rien de nouveau : <file> reste tel quel. »; the APIMetadata file is named when the run proposes dispatchers for it or when it exists. The report for a machine gives it as `metadataInto`, and `written` lists each file written.
