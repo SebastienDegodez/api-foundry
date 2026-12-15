@@ -28,7 +28,8 @@ namespace Foundry.Infrastructure.TeamContext;
 /// <c>foundry.team-spaces.directory</c> (registered with <c>AddSingleton</c>: the real adapter overrides any placeholder
 /// composed before it); the company's and each team's skills by <see cref="FileSystemTeamSkills"/> under the same directory;
 /// the forges by <see cref="ForgesModule"/>; the team bindings by <see cref="ConfiguredTeamBindings"/>; the team memory and
-/// first-launch journals by <see cref="FileMemoryJournal"/> and <see cref="FileSetupJournal"/> beside the decisions. Each port
+/// first-launch journals by <see cref="FileMemoryJournal"/> and <see cref="FileSetupJournal"/> beside the decisions, or by their
+/// SQLite adapters as <c>foundry.storage.mode</c> says. Each port
 /// is registered with <c>TryAdd</c> so that an adapter composed first (a test double) takes its place. Needs Traffic
 /// observation (<c>AddTrafficModule</c>) for the exchanges the dictionary proposals read through
 /// <see cref="ObservedTrafficExchanges"/>.
@@ -58,8 +59,7 @@ public static class TeamSpaceModule
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
         services.AddTeamFolder(configuration);
-        services.TryAddSingleton<IMemoryJournalGateway>(provider =>
-            new FileMemoryJournal(StoresModule.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+        AddJournals(services, configuration);
         services.TryAddSingleton(_ => ConfiguredTeamBindings.Of(
             FoundrySettings.Text(configuration, "foundry.github.team-bindings"),
             FoundrySettings.Text(configuration, "foundry.azure-devops.team-bindings")));
@@ -68,6 +68,25 @@ public static class TeamSpaceModule
         services.TryAddSingleton<IPullRequestLanguagesGateway, TeamFolderPullRequestLanguages>();
         services.TryAddSingleton<ITeamFolderWording, MessagesTeamFolderWording>();
         services.TryAddSingleton<ITeamSkillFilesGateway>(_ => new FileSystemTeamSkills(TeamSpacesDirectoryOf(configuration)));
+    }
+
+    /// <summary>
+    /// The memory journal and the first-launch journal: beside the decisions, or with <c>foundry.storage.mode</c>
+    /// <c>sqlite</c> in the SQLite database of the instance (<see cref="StateStorageModule"/>), whatever the order of the compositions.
+    /// </summary>
+    private static void AddJournals(IServiceCollection services, IConfiguration configuration)
+    {
+        if (services.TryAddStateDatabase(configuration))
+        {
+            services.TryAddSingleton<IMemoryJournalGateway>(provider =>
+                new SqliteMemoryJournal(provider.GetRequiredService<SqliteStateDatabase>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+            services.TryAddSingleton<ISetupJournalGateway>(provider =>
+                new SqliteSetupJournal(provider.GetRequiredService<SqliteStateDatabase>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+            return;
+        }
+
+        services.TryAddSingleton<IMemoryJournalGateway>(provider =>
+            new FileMemoryJournal(StoresModule.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
         services.TryAddSingleton<ISetupJournalGateway>(provider =>
             new FileSetupJournal(StoresModule.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
     }

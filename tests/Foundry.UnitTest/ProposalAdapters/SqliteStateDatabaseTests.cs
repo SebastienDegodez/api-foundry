@@ -30,7 +30,7 @@ public sealed class SqliteStateDatabaseTests : IDisposable
 
         var refused = Assert.Throws<InvalidOperationException>(() => new SqliteStateDatabase(missing));
 
-        Assert.Contains("schema version none, Foundry expects version 3", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("schema version none, Foundry expects version 4", refused.Message, StringComparison.Ordinal);
         Assert.False(File.Exists(missing));
     }
 
@@ -61,7 +61,7 @@ public sealed class SqliteStateDatabaseTests : IDisposable
     {
         var database = new SqliteStateDatabase(SqliteSchema.AppliedIn(folder));
 
-        Assert.Equal("3", await database.VersionAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(SqliteStateDatabase.SchemaVersion.ToString(System.Globalization.CultureInfo.InvariantCulture), await database.VersionAsync(TestContext.Current.CancellationToken));
         await using var connection = await database.OpenAsync(TestContext.Current.CancellationToken);
         Assert.Equal(System.Data.ConnectionState.Open, connection.State);
     }

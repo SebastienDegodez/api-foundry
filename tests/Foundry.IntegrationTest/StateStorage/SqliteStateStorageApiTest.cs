@@ -37,6 +37,9 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
 
     private static readonly string[] Paths = ["/webhooks/settlements", "/webhooks/chargebacks", "/webhooks/health"];
 
+    /// <summary>The pastries payments-team's traffic reads, each twice: both proposed to its dictionary of pastry names.</summary>
+    private static readonly string[] Pastries = ["Fraisier", "Opera"];
+
     private static readonly string SchemaProject = Path.Combine(AppContext.BaseDirectory, "StateStorage", "schema");
 
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-sqlite-state-").FullName;
@@ -112,6 +115,30 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
         Assert.False(File.Exists(Path.Combine(folder, "decisions", TeamSpace, "path-decisions.jsonl")));
     }
 
+    // Walking skeleton of S10_Inès retrouve après un redémarrage en mode sqlite la valeur qu'elle a écartée pour de bon de la mémoire de son équipe:
+    // through the host the value is one of the traffic proposed to a dictionary, discarded into the same memory journal (a
+    // value of the memory needs three reviewed proposals); every state of the walk is in the database, not one file.
+    [Fact]
+    public async Task A_value_Ines_discarded_for_good_is_still_discarded_after_a_restart_and_nothing_is_written_in_the_decisions_directory()
+    {
+        var database = await AppliedByAtlasAsync();
+        await using (var host = Host(database))
+        {
+            await ReceivePastriesAsync(host);
+            Assert.Equal([("pastry.name", "Fraisier"), ("pastry.name", "Opera")], await DictionaryProposalsAsync(host));
+            using var discarded = await SendAsAsync(host, HttpMethod.Post, "/api/dictionary-proposals/discard", "Inès", new { field = "pastry.name", value = "Opera" });
+            Assert.Equal(HttpStatusCode.OK, discarded.StatusCode);
+        }
+
+        await using var restarted = Host(database);
+        await ReceivePastriesAsync(restarted);
+
+        Assert.Equal([("pastry.name", "Fraisier")], await DictionaryProposalsAsync(restarted));
+        Assert.Empty(Directory.Exists(Path.Combine(folder, "decisions"))
+            ? Directory.EnumerateFileSystemEntries(Path.Combine(folder, "decisions"), "*", SearchOption.AllDirectories)
+            : []);
+    }
+
     [Fact]
     public void Foundry_does_not_start_on_a_SQLite_database_without_the_schema_and_creates_no_table()
     {
@@ -127,7 +154,7 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
         using var host = Host(database);
 
         var refused = Assert.Throws<InvalidOperationException>(() => host.CreateClient());
-        Assert.Contains("schema version none, Foundry expects version 3", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("schema version none, Foundry expects version 4", refused.Message, StringComparison.Ordinal);
         using var check = new SqliteConnection("Data Source=" + database + ";Pooling=False;Mode=ReadOnly");
         check.Open();
         using var tables = check.CreateCommand();
@@ -140,6 +167,24 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
         SqliteConnection.ClearAllPools();
         Directory.Delete(folder, recursive: true);
     }
+
+    /// <summary>The values of payments-team's traffic proposed to its dictionaries, in the order listed.</summary>
+    private static async Task<List<(string? Field, string? Value)>> DictionaryProposalsAsync(SqliteHost host)
+    {
+        using var listed = await SendAsAsync(host, HttpMethod.Get, "/api/dictionary-proposals", "Inès");
+        Assert.Equal(HttpStatusCode.OK, listed.StatusCode);
+        return [.. (await listed.JsonAsync()).GetProperty("proposed").EnumerateArray()
+            .Select(proposal => (proposal.GetProperty("field").GetString(), proposal.GetProperty("value").GetString()))
+            .OrderBy(proposal => proposal.Item2, StringComparer.Ordinal)];
+    }
+
+    /// <summary>payments-team's Collector exports two reads of each of two pastries, in protobuf.</summary>
+    private static Task ReceivePastriesAsync(SqliteHost host) => ReceiveAsync(host, new ByteArrayContent(OtlpExports.Export(
+        Pastries.SelectMany(name => Enumerable.Range(1, 2).Select(read =>
+            new OtlpExports.ServerCall("GET", "/pastries/" + name + "/" + read, 200, "{\"pastry\":{\"name\":\"" + name + "\"}}"))), 0))
+    {
+        Headers = { ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(OtlpExports.Protobuf) },
+    });
 
     /// <summary>A database file holding the schema of the chart's schema project, as Atlas applied it in its container.</summary>
     private async Task<string> AppliedByAtlasAsync()
@@ -199,13 +244,16 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
     }
 
     /// <summary>Exports the session to the host's OTLP receiver in JSON with payments-team's token, and waits until it is kept.</summary>
-    private static async Task ReceiveAsync(SqliteHost host, string session)
+    private static Task ReceiveAsync(SqliteHost host, string session) => ReceiveAsync(host, new StringContent(session, Encoding.UTF8, OtlpExports.Json));
+
+    /// <summary>Exports that content to the host's OTLP receiver with payments-team's token, and waits until it is kept.</summary>
+    private static async Task ReceiveAsync(SqliteHost host, HttpContent content)
     {
         var receiver = host.Services.GetRequiredService<OtlpReceiver>();
         using var client = new HttpClient();
         using var request = new HttpRequestMessage(HttpMethod.Post, $"http://{OtlpExports.Loopback}:{receiver.Port}/v1/traces")
         {
-            Content = new StringContent(session, Encoding.UTF8, OtlpExports.Json),
+            Content = content,
         };
         request.Headers.Add("x-foundry-token", OtlpExports.PaymentsToken);
 

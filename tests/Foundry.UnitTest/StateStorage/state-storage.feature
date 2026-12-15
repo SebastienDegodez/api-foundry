@@ -23,6 +23,13 @@ Feature: Choisir le stockage de l'état : fichiers ou SQLite
   acme-payments.yaml décrit « POST /payments » sans réponse d'erreur. Aucun résultat ne lit ces valeurs autrement que
   pour comparer les deux modes.
 
+  Le contexte d'équipe et l'IA se lisent par leurs cas d'usage de lecture : la mémoire de l'équipe, l'usage de l'IA de
+  l'administrateur et les sorties de l'IA que la génération reprend. Une valeur de la mémoire s'écrit « champ = valeur » ;
+  elle est proposée à la promotion une fois confirmée dans 3 propositions, et le dossier .foundry de payments-team n'en
+  promeut aucune. Les appels à l'IA sont faits par openai, modèle gpt-4o-mini, compétence gap-filling, 1 réponse acceptée
+  sur 1 demandée ; l'usage se lit depuis le 2026-01-01. La sortie de l'IA répond au trou request.body.amount de
+  l'opération « POST /refunds », dont l'empreinte est faite de 64 « a », avec l'origine « ai openai gpt-4o-mini ».
+
   @AC-01 @walking-skeleton @happy-path
   Scenario: S1_Inès retrouve après un redémarrage en mode sqlite le contrat proposé qu'elle a accepté
     Given une instance de Foundry dont le mode de stockage est « sqlite »
@@ -51,12 +58,15 @@ Feature: Choisir le stockage de l'état : fichiers ou SQLite
       | les exemples livrés                                      | l'exemple remboursement-partiel-25-eur de l'opération refunds.create d'acme-payments 2.3.0 relu par Inès, livré par la PR 482 ouverte le 2027-01-06 à 10:00 et fusionnée le 2027-01-07 à 09:00, importé dans Microcks à la lecture du 2027-01-07 à 09:30 |
       | les décisions de chemins                                 | le chemin /payments/{paymentId} confirmé par Inès le 2027-01-06 à 10:00 et /refunds/{id} corrigé en /refunds/{refundId} par Malik le 2027-01-06 à 10:05                                                                                                  |
       | les audits                                               | l'audit du 2027-01-06 à 10:00 du fichier acme-payments.yaml d'acme-payments 2.3.0, avec les constats des règles de Foundry                                                                                                                               |
+      | la mémoire                                               | « currency = EUR » confirmée par Inès dans 3 propositions le 2027-01-06 à 10:00, « currency = GBP » confirmée dans 3 propositions puis écartée pour de bon par Inès le 2027-01-06 à 10:05                                                              |
+      | l'usage de l'IA                                          | un appel à l'IA le 2027-01-06 à 10:00 pour combler les trous de « POST /refunds » d'acme-payments 2.3.0 et un autre le 2027-01-06 à 10:05 demandé à nouveau                                                                                            |
+      | les sorties de l'IA                                      | la réponse 25.00 de l'IA au trou request.body.amount de « POST /refunds » d'acme-payments 2.3.0                                                                                                                                                          |
 
   @AC-05 @happy-path
   Scenario: S4_La base d'une instance en mode sqlite ne range que l'état que Foundry produit
     Given une instance de Foundry dont le mode de stockage est « sqlite »
     When on liste les tables de sa base
-    Then chacune range un état que Foundry produit ou la version du schéma : « la version du schéma », « les propositions », « les contrats proposés », « les décisions », « le catalogue », « les opérations des API », « les comptes de trafic des répliques », « les comptes de trafic additionnés », « les décisions d'écarts », « les changements de contrat », « les exemples livrés », « les lectures de Microcks », « les décisions de chemins », « les audits »
+    Then chacune range un état que Foundry produit ou la version du schéma : « la version du schéma », « les propositions », « les contrats proposés », « les décisions », « le catalogue », « les opérations des API », « les comptes de trafic des répliques », « les comptes de trafic additionnés », « les décisions d'écarts », « les changements de contrat », « les exemples livrés », « les lectures de Microcks », « les décisions de chemins », « les audits », « la mémoire des équipes », « les mises en place des équipes », « les appels à l'IA », « les sorties de l'IA »
     And aucune ne range de contrat d'un dépôt, d'exemple d'un dépôt, de règle de génération ni de page Markdown
 
   @AC-06 @edge-case
@@ -79,10 +89,19 @@ Feature: Choisir le stockage de l'état : fichiers ou SQLite
   Scenario Outline: S7_Foundry refuse de démarrer en mode sqlite sur une base d'une autre version de schéma
     Given une instance de Foundry en mode « sqlite » dont la base est <base>
     When Foundry démarre sur cette base
-    Then il refuse de démarrer en nommant la version trouvée « <trouvée> » et la version attendue « 3 »
+    Then il refuse de démarrer en nommant la version trouvée « <trouvée> » et la version attendue « 4 »
     And il ne crée ni ne modifie aucune table de la base
 
     Examples:
       | base                      | trouvée |
       | au schéma de version 0    | 0       |
       | sans schéma               | none    |
+
+  @AC-01 @walking-skeleton @happy-path
+  Scenario: S10_Inès retrouve après un redémarrage en mode sqlite la valeur qu'elle a écartée pour de bon de la mémoire de son équipe
+    Given une instance de Foundry dont le mode de stockage est « sqlite »
+    And la mémoire de payments-team qui propose « currency = EUR » et « currency = GBP », chacune confirmée dans 3 propositions
+    And Inès qui écarte pour de bon « currency = EUR » le 2027-01-06 à 10:00
+    When Foundry redémarre sur la même base
+    Then la mémoire de payments-team propose « currency = GBP » et plus « currency = EUR »
+    And le répertoire des décisions ne garde aucun fichier

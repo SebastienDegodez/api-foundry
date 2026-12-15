@@ -52,6 +52,10 @@ public sealed partial class StateStorageSteps : IDisposable
         ["les lectures de Microcks"] = "microcks_readings",
         ["les décisions de chemins"] = "path_decisions",
         ["les audits"] = "contract_audits",
+        ["la mémoire des équipes"] = "team_memory",
+        ["les mises en place des équipes"] = "team_setups",
+        ["les appels à l'IA"] = "ai_calls",
+        ["les sorties de l'IA"] = "ai_outputs",
     };
 
     private static readonly MessageBundle French = MessageBundle.For(Language.French);
@@ -298,11 +302,12 @@ public sealed partial class StateStorageSteps : IDisposable
 
     private string DecisionsDirectory => Path.Combine(folder, "decisions");
 
-    private Dictionary<string, string?> SettingsOf(string mode, string? database) => new()
+    private Dictionary<string, string?> SettingsOf(string mode, string? database, string? decisions = null) => new()
     {
         [StateStorageSetting] = mode,
         ["foundry:storage:sqlite:path"] = database,
-        ["foundry:decisions:directory"] = DecisionsDirectory,
+        ["foundry:decisions:directory"] = decisions ?? DecisionsDirectory,
+        ["foundry:team-spaces:directory"] = Path.Combine(folder, "team-spaces"),
     };
 
     /// <summary>A new SQLite database file of the scenario, its schema applied as the chart's Job applies it, or empty.</summary>
