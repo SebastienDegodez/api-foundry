@@ -1,4 +1,5 @@
 using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -33,12 +34,12 @@ public sealed class ModuleCompositionTests : IDisposable
 
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
-    private IConfiguration Settings() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    private IConfiguration Settings(params (string Key, string Value)[] more) => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
         ["foundry:team-spaces:directory"] = Path.Combine(directory, "teams"),
         ["foundry:state:directory"] = Path.Combine(directory, "state"),
         ["foundry:decisions:directory"] = Path.Combine(directory, "decisions"),
-    }).Build();
+    }.Concat(more.Select(setting => KeyValuePair.Create<string, string?>(setting.Key, setting.Value)))).Build();
 
     private static ServiceCollection Services(IConfiguration configuration)
     {
@@ -101,6 +102,39 @@ public sealed class ModuleCompositionTests : IDisposable
         using var provider = services.BuildServiceProvider(Validated);
 
         Assert.NotNull(provider);
+    }
+
+    private const string OneOperation = """
+        openapi: 3.0.0
+        info:
+          title: Orders
+          version: '1'
+        paths:
+          /orders:
+            get:
+              responses:
+                '200':
+                  description: ok
+                  content:
+                    application/json:
+                      schema:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+        """;
+
+    [Fact]
+    public void The_shape_reader_of_the_host_honours_the_max_facts_setting()
+    {
+        var configuration = Settings(("foundry:compatibility:max-facts", "1"));
+        var services = Services(configuration);
+        Cluster(services, configuration);
+
+        using var provider = services.BuildServiceProvider(Validated);
+        var refused = Assert.Throws<ContractNotReadableException>(() => provider.GetRequiredService<IContractShapes>().Shape(OneOperation));
+
+        Assert.Equal(ContractNotReadableReason.TooLarge, refused.Reason);
     }
 
     [Fact]

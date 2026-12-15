@@ -181,7 +181,7 @@ public static class DesignModule
         services.TryAddSingleton<IGeneratedDocumentWriterGateway, YamlGeneratedDocuments>();
         services.TryAddSingleton<IContractServers, OpenApiServerHosts>();
         services.TryAddSingleton<IContractEditor, YamlContractEditor>();
-        services.TryAddSingleton<IContractShapes>(_ => new YamlContractShapes());
+        services.TryAddSingleton<IContractShapes>(_ => YamlContractShapes.From(configuration));
         services.TryAddSingleton(_ => HarLimits.From(configuration));
         services.TryAddSingleton<IRecordingReaderGateway>(provider =>
         {

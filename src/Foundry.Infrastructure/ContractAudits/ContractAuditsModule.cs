@@ -53,8 +53,7 @@ public static class ContractAuditsModule
         services.AddTeamFolder(configuration);
         services.TryAddSingleton<IContractOutlines, YamlContractOutlines>();
         services.TryAddSingleton<IContractEditor, YamlContractEditor>();
-        services.TryAddSingleton<IContractShapes>(_ => new YamlContractShapes(
-            FoundrySettings.LargeNumber(configuration, "foundry.compatibility.max-facts", YamlContractShapes.FactLimit)));
+        services.TryAddSingleton<IContractShapes>(_ => YamlContractShapes.From(configuration));
         services.TryAddSingleton<IContractCorrectionWording, MessagesContractCorrectionWording>();
 
         services.TryAddSingleton<ITeamSpaceContracts, TeamSpaceContracts>();

@@ -2,6 +2,8 @@ using Foundry.Application.ContractAudits.Published;
 using System.Text;
 using Foundry.Application.ContractAudits;
 using Foundry.Domain.Contract;
+using Foundry.Infrastructure.Settings;
+using Microsoft.Extensions.Configuration;
 using YamlDotNet.Core;
 using Foundry.Infrastructure.ContractAudits;
 
@@ -28,6 +30,10 @@ public sealed class YamlContractShapes(long factLimit) : IContractShapes
         : this(FactLimit)
     {
     }
+
+    /// <summary>The reader of the host: its fact limit is <c>foundry.compatibility.max-facts</c>, <see cref="FactLimit"/> by default.</summary>
+    internal static YamlContractShapes From(IConfiguration configuration) =>
+        new(FoundrySettings.LargeNumber(configuration, "foundry.compatibility.max-facts", FactLimit));
 
     public ContractShape Shape(string content)
     {
