@@ -109,12 +109,12 @@ public sealed class ArchitectureTests
 
     /// <summary>
     /// An adapter of Infrastructure never depends on a use case: it calls the upstream through its published API and
-    /// translates it (the anti-corruption layer). The composition roots (<c>*Services</c>) build the use cases for their
+    /// translates it (the anti-corruption layer). The modules (static <c>*Module</c> classes of <c>IServiceCollection</c> extension methods) build the use cases for their
     /// adapters and run none. Known gaps, to move feature by feature.
     /// </summary>
     [Fact]
     public void Infrastructure_adapters_depend_on_no_use_case_but_the_composition_roots() =>
-        Assert.Empty(Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots,
+        Assert.Empty(Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace,
             UseCaseKnownGaps.InfrastructureUsingAUseCase));
 
     /// <summary>
@@ -139,15 +139,12 @@ public sealed class ArchitectureTests
             UseCaseKnownGaps.CatchingAnotherFeaturesException));
 
     /// <summary>
-    /// The adapters of Infrastructure are <c>internal</c>: a public type is a composition root (an <c>Add*Module</c>
-    /// extension class) or belongs to a technical module (<see cref="TechnicalModules"/>). Known gaps, measured.
+    /// The adapters of Infrastructure are <c>internal</c>: a public type, nested ones included, is a module (a static
+    /// <c>*Module</c> class of <c>IServiceCollection</c> extension methods). No folder is exempt. Known gaps, measured.
     /// </summary>
     [Fact]
     public void Infrastructure_exposes_only_its_modules() =>
-        Assert.Empty(Rules.PublicTypesOutsideModules(Layer.Infrastructure, TechnicalModules, UseCaseKnownGaps.PublicInfrastructureTypes));
-
-    /// <summary>The technical modules of Infrastructure: their public types are what their module methods expose.</summary>
-    private static readonly HashSet<string> TechnicalModules = new(StringComparer.Ordinal) { "Ai", "Forges", "Microcks", "Stores", "DomainEvents" };
+        Assert.Empty(Rules.PublicTypesOutsideModules(Layer.Infrastructure, UseCaseKnownGaps.PublicInfrastructureTypes));
 
     /// <summary>
     /// The Infrastructure folders that serve no single context: forges, Microcks, parsers, files, stores, messages, AI. A type of
@@ -250,13 +247,13 @@ public sealed class ArchitectureTests
                 UseCaseKnownGaps.DomainServicesReferencingAPort),
             .. Rules.StaleGaps(gaps => Rules.PublishedNamespaceBreaks(Layer.Application, "Foundry.Application.", "Foundry.Domain.", gaps),
                 UseCaseKnownGaps.PublishedBreakingTheirContract),
-            .. Rules.StaleGaps(gaps => Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots, gaps),
+            .. Rules.StaleGaps(gaps => Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, gaps),
                 UseCaseKnownGaps.InfrastructureUsingAUseCase),
             .. Rules.StaleGaps(gaps => Rules.AdaptersReachOtherContextsOnlyThroughPublished(Layer.Infrastructure, Layer.Application, "Foundry.Application.",
                 ContextOfInfrastructureFolder, TechnicalInfrastructureFolders, "Shared", gaps), UseCaseKnownGaps.AdaptersReachingAnotherContext),
             .. Rules.StaleGaps(gaps => Rules.TypesCatchingAnotherFeaturesException(Layer.Application, "Foundry.Application.", "Foundry.Domain.", "Shared", gaps),
                 UseCaseKnownGaps.CatchingAnotherFeaturesException),
-            .. Rules.StaleGaps(gaps => Rules.PublicTypesOutsideModules(Layer.Infrastructure, TechnicalModules, gaps), UseCaseKnownGaps.PublicInfrastructureTypes),
+            .. Rules.StaleGaps(gaps => Rules.PublicTypesOutsideModules(Layer.Infrastructure, gaps), UseCaseKnownGaps.PublicInfrastructureTypes),
             .. Rules.StaleGaps(gaps => SourceLayers.SelectMany(layer => Rules.TypesBlockingOnATask(layer, gaps)).ToArray(), UseCaseKnownGaps.BlockingOnATask),
             .. Rules.StaleGaps(gaps => Rules.SourceFilesDefaultingACancellationToken(SourceRoot(), gaps), UseCaseKnownGaps.DefaultingACancellationToken),
         ]);

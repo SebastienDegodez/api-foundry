@@ -41,7 +41,7 @@ public sealed class SqliteStateDatabaseTests : IDisposable
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["foundry:storage:mode"] = mode }).Build();
 
-        var refused = Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddFoundryStateStorage(configuration));
+        var refused = Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddStateStorageModule(configuration));
 
         Assert.Contains("foundry.storage.mode", refused.Message, StringComparison.Ordinal);
     }
@@ -51,7 +51,7 @@ public sealed class SqliteStateDatabaseTests : IDisposable
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["foundry:storage:mode"] = "sqlite" }).Build();
 
-        var refused = Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddFoundryStateStorage(configuration));
+        var refused = Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddStateStorageModule(configuration));
 
         Assert.Contains("foundry.storage.sqlite.path", refused.Message, StringComparison.Ordinal);
     }

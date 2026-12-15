@@ -23,7 +23,7 @@ namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
 /// Composition of the catalogue (FR-101, FR-102): the store of its internal view and the lock that lets one replica
-/// project at a time where <see cref="StateStorage"/> keeps them, the projection and the reading of the catalogue, with the staleness
+/// project at a time where <see cref="StateStorageModule"/> keeps them, the projection and the reading of the catalogue, with the staleness
 /// threshold of the instance (NFR-03): <c>foundry.catalogue.stale-after</c> (<c>FOUNDRY_CATALOGUE_STALE_AFTER</c>), an
 /// ISO-8601 duration (<c>P7D</c>, the default) or a number and a unit (<c>7d</c>, <c>12h</c>), read when the threshold is
 /// first resolved, which the composition root does at the start: one that cannot be read, zero or negative stops the start
@@ -43,14 +43,14 @@ public static class CatalogueModule
     {
         services.TryAddSingleton(TimeProvider.System);
         // The internal view, the operations of each API and the projection lock, in files or in SQLite (foundry.storage.mode).
-        services.AddFoundryStateStorage(configuration);
+        services.AddStateStorageModule(configuration);
         services.TryAddSingleton(_ => StalenessThresholdOf(configuration));
         // EP-001-S03: the dated summary of the audit of each contract that changed.
         services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();
         services.TryAddSingleton<IImportedContractAudits, ImportedContractAudits>();
         services.TryAddSingleton<ICatalogueAudits, ContractGovernanceAudits>();
         // EP-003-S02: the versions the pull requests of the bound repositories propose, compared with the version in force.
-        services.AddFoundryForges(configuration);
+        services.AddForgesModule(configuration);
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
         services.TryAddSingleton<IContractIdentities, ContractIdentities>();
         services.TryAddSingleton<IContractVersions, ContractGovernanceVersions>();

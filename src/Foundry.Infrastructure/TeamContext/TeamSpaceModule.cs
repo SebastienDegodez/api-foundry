@@ -27,7 +27,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// Each team's <c>.foundry/</c> folder is read from disk by <see cref="FileSystemTeamFolder"/> under
 /// <c>foundry.team-spaces.directory</c> (registered with <c>AddSingleton</c>: the real adapter overrides any placeholder
 /// composed before it); the company's and each team's skills by <see cref="FileSystemTeamSkills"/> under the same directory;
-/// the forges by <see cref="ForgeServices"/>; the team bindings by <see cref="ConfiguredTeamBindings"/>; the team memory and
+/// the forges by <see cref="ForgesModule"/>; the team bindings by <see cref="ConfiguredTeamBindings"/>; the team memory and
 /// first-launch journals by <see cref="FileMemoryJournal"/> and <see cref="FileSetupJournal"/> beside the decisions. Each port
 /// is registered with <c>TryAdd</c> so that an adapter composed first (a test double) takes its place. Needs Traffic
 /// observation (<c>AddTrafficModule</c>) for the exchanges the dictionary proposals read through
@@ -37,7 +37,7 @@ public static class TeamSpaceModule
 {
     public static IServiceCollection AddTeamSpaceModule(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddFoundryForges(configuration);
+        services.AddForgesModule(configuration);
         AddAdapters(services, configuration);
         AddUseCases(services);
         return services;
@@ -57,7 +57,7 @@ public static class TeamSpaceModule
     {
         services.AddTeamFolder(configuration);
         services.TryAddSingleton<IMemoryJournalGateway>(provider =>
-            new FileMemoryJournal(StoreServices.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+            new FileMemoryJournal(StoresModule.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
         services.TryAddSingleton(_ => ConfiguredTeamBindings.Of(
             FoundrySettings.Text(configuration, "foundry.github.team-bindings"),
             FoundrySettings.Text(configuration, "foundry.azure-devops.team-bindings")));
@@ -67,7 +67,7 @@ public static class TeamSpaceModule
         services.TryAddSingleton<ITeamFolderWording, MessagesTeamFolderWording>();
         services.TryAddSingleton<ITeamSkillFilesGateway>(_ => new FileSystemTeamSkills(TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ISetupJournalGateway>(provider =>
-            new FileSetupJournal(StoreServices.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+            new FileSetupJournal(StoresModule.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
     }
 
     private static void AddUseCases(IServiceCollection services)

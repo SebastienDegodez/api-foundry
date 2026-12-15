@@ -20,9 +20,9 @@ namespace Foundry.Infrastructure.Stores;
 /// <c>foundry.storage.sqlite.path</c> (<c>FOUNDRY_STORAGE_SQLITE_PATH</c>), whose schema the chart's schema Job applies
 /// before the start. The same repositories and gateways either way: here the proposals, the contracts proposed from the
 /// traffic and the decision journal, the catalogue, the traffic counts and the divergence decisions, with the lock that
-/// lets one pass of the projection run at a time; the stores beside them in <see cref="StoreServices"/>.
+/// lets one pass of the projection run at a time; the stores beside them in <see cref="StoresModule"/>.
 /// </summary>
-public static class StateStorage
+public static class StateStorageModule
 {
     /// <summary>The setting naming the storage mode.</summary>
     public const string Mode = "foundry.storage.mode";
@@ -30,7 +30,7 @@ public static class StateStorage
     /// <summary>The setting naming the SQLite database file.</summary>
     public const string SqlitePath = "foundry.storage.sqlite.path";
 
-    public static IServiceCollection AddFoundryStateStorage(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddStateStorageModule(this IServiceCollection services, IConfiguration configuration)
     {
         if (services.TryAddStateDatabase(configuration))
         {
@@ -46,7 +46,7 @@ public static class StateStorage
             return services;
         }
 
-        var directory = StoreServices.DecisionsDirectoryOf(configuration);
+        var directory = StoresModule.DecisionsDirectoryOf(configuration);
         // One JSON document per proposal under foundry.decisions.directory, shared by the replicas.
         services.TryAddSingleton(provider => new FileProposalStore(directory,
             provider.GetService<TimeProvider>() ?? TimeProvider.System, reason => Console.Error.WriteLine("proposal skipped: " + reason)));

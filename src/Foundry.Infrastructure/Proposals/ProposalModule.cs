@@ -41,7 +41,7 @@ namespace Foundry.Infrastructure.Proposals;
 /// wired to their adapters, built once (singletons, constructor activation or explicit factories, no reflection). The forges
 /// (<c>foundry.github-app.*</c>, <c>foundry.azure-devops.*</c>), Microcks (<c>foundry.microcks.*</c>) and the team bindings
 /// (<c>foundry.*.team-bindings</c>) are read here, a bad setting stopping the start. The proposals, the decision journal and the proposed contracts are kept where
-/// <see cref="StateStorage"/> says, the automatic merges in the replica's memory; the contract changes journal, the path decisions journal and the audits are files (<see cref="StoreServices"/>).
+/// <see cref="StateStorageModule"/> says, the automatic merges in the replica's memory; the contract changes journal, the path decisions journal and the audits are files (<see cref="StoresModule"/>).
 /// Every adapter not built yet is a <c>Pending…</c> one, which fails closed; each is swapped here when its story lands
 /// (the Gherkin reader and the workflow contracts among them).
 /// </summary>
@@ -50,7 +50,7 @@ public static class ProposalModule
     public static IServiceCollection AddProposalModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.AddFoundryStores(configuration);
+        services.AddStoresModule(configuration);
         AddAdapters(services, configuration);
         AddMicrocksReading(services, configuration);
         AddTeamContext(services);
@@ -84,7 +84,7 @@ public static class ProposalModule
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
         // The proposals, the contracts proposed from traffic and the decision journal, in files or in SQLite (foundry.storage.mode).
-        services.AddFoundryStateStorage(configuration);
+        services.AddStateStorageModule(configuration);
         services.TryAddSingleton<IUnitOfWork, RepositoryUnitOfWork>();
         services.TryAddSingleton<IProposedApis, ProposedApiList>();
         services.TryAddSingleton<IMergedExamples, MergedExampleList>();
@@ -98,7 +98,7 @@ public static class ProposalModule
             FoundrySettings.Text(configuration, "foundry.azure-devops.team-bindings")));
         services.TryAddSingleton<ITeamBindings>(provider => provider.GetRequiredService<ConfiguredTeamBindings>());
         services.TryAddSingleton<IInstanceBindings>(provider => provider.GetRequiredService<ConfiguredTeamBindings>());
-        services.AddFoundryForges(configuration);
+        services.AddForgesModule(configuration);
         services.TryAddSingleton<IPullRequestMergesGateway>(provider => new ForgeMergeRoutes(new Dictionary<Forge, IPullRequestMergesGateway>
         {
             [Forge.GitHub] = provider.GetRequiredService<GitHubAccess>().Merges,

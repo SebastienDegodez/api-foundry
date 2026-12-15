@@ -87,48 +87,75 @@ internal static class UseCaseKnownGaps
     /// <summary>The source files that default a cancellation token (<c>CancellationToken.None</c>, a parameter <c>= default</c>), measured.</summary>
     public static readonly string[] DefaultingACancellationToken = [];
 
-    /// <summary>The public types of Infrastructure that are neither an Add*Module extension class nor a type of a technical module (Ai, Forges, Microcks, Stores, DomainEvents), measured.</summary>
+    /// <summary>
+    /// The public types of Infrastructure, nested ones included, that are not a module (a static <c>*Module</c> class of
+    /// <c>IServiceCollection</c> extension methods), measured: no folder is exempt.
+    /// </summary>
     public static readonly string[] PublicInfrastructureTypes =
     [
-        // Adapters of the parsers and files, still public: no module of their own registers them yet (made internal feature by feature).
-        "Foundry.Infrastructure.ApiExamples.YamlApiExamplesWriter",
-        "Foundry.Infrastructure.Archive.ZipArchiveWriter",
+        // Public and used by no entry point and by no public signature (checked by search): to make internal (leaf M1h).
         "Foundry.Infrastructure.Checks.ContractValueConformance",
-        "Foundry.Infrastructure.Checks.ParsedDeliveryChecks",
         "Foundry.Infrastructure.ContractCompatibility.YamlContractDescriptions",
         "Foundry.Infrastructure.ContractCompatibility.YamlContractShapes",
         "Foundry.Infrastructure.ContractCorrection.YamlContractEditor",
-        "Foundry.Infrastructure.Draws.DigestDrawSource",
         "Foundry.Infrastructure.ExampleCorrection.YamlExampleCorrector",
         "Foundry.Infrastructure.GeneratedDocuments.YamlGeneratedDocuments",
         "Foundry.Infrastructure.HarImport.HarRecordings",
-        "Foundry.Infrastructure.JsonTrees.JsonTree",
-        "Foundry.Infrastructure.OpenApi.OpenApiContractReader",
         "Foundry.Infrastructure.OpenApi.OpenApiServerHosts",
-        "Foundry.Infrastructure.Plugin.RegisteredAlgorithmDeclarations",
-        "Foundry.Infrastructure.Rejections.YamlRejectionFilter",
-        // Public because an entry point builds them itself (Api or Cli options and wiring), to move behind a module.
         "Foundry.Infrastructure.AzureDevOps.AzureDevOpsAccess",
         "Foundry.Infrastructure.AzureDevOps.AzureDevOpsToken",
         "Foundry.Infrastructure.GitHub.GitHubAccess",
         "Foundry.Infrastructure.GitHub.GitHubAppKey",
         "Foundry.Infrastructure.GitHub.GitHubAppPrivateKeyFile",
-        "Foundry.Infrastructure.HarImport.HarLimits",
-        "Foundry.Infrastructure.Settings.FoundryDurations",
-        "Foundry.Infrastructure.Settings.FoundrySettings",
-        // The Cli client of a running Foundry instance and its exceptions, used by the command line.
-        "Foundry.Infrastructure.FoundryInstances.CommandFiles",
         "Foundry.Infrastructure.FoundryInstances.FoundryHeaderRefusedException",
-        "Foundry.Infrastructure.FoundryInstances.FoundryInstance",
-        "Foundry.Infrastructure.FoundryInstances.FoundryRefusedException",
-        "Foundry.Infrastructure.FoundryInstances.FoundryUnreachableException",
-        // The wordings of Messages, registered by the entry points, and their bundle and exception.
-        "Foundry.Infrastructure.Messages.MessageBundle",
         "Foundry.Infrastructure.Messages.MessagesContractCorrectionWording",
         "Foundry.Infrastructure.Messages.MessagesContractUpdateWording",
         "Foundry.Infrastructure.Messages.MessagesOperationContextWording",
-        "Foundry.Infrastructure.Messages.MessagesPullRequestWording",
         "Foundry.Infrastructure.Messages.MessagesTeamFolderWording",
+        // Built by the generation pipeline of the Cli, which holds its own adapters: to move behind a module (leaf M1i).
+        "Foundry.Infrastructure.ApiExamples.YamlApiExamplesWriter",
+        "Foundry.Infrastructure.Archive.ZipArchiveWriter",
+        "Foundry.Infrastructure.Checks.ParsedDeliveryChecks",
+        "Foundry.Infrastructure.Draws.DigestDrawSource",
+        "Foundry.Infrastructure.Messages.MessagesPullRequestWording",
+        "Foundry.Infrastructure.OpenApi.OpenApiContractReader",
+        "Foundry.Infrastructure.Plugin.RegisteredAlgorithmDeclarations",
+        "Foundry.Infrastructure.Rejections.YamlRejectionFilter",
+        // Built or called by an entry point to reach Microcks or the AI start check, no module wraps them yet.
+        "Foundry.Infrastructure.Ai.AiStartCheck",
+        "Foundry.Infrastructure.Microcks.HttpAddresses",
+        "Foundry.Infrastructure.Microcks.MicrocksHealth",
+        "Foundry.Infrastructure.Microcks.MicrocksRestContracts",
+        "Foundry.Infrastructure.Microcks.MicrocksServiceAccount",
+        "Foundry.Infrastructure.Microcks.NoMicrocks",
+        // The command line's and the Api's own client and settings types, not adapters of a port: they belong to the entry points'
+        // support code, to move out of Infrastructure or behind a module.
+        "Foundry.Infrastructure.FoundryInstances.CommandFiles",
+        "Foundry.Infrastructure.FoundryInstances.FoundryInstance",
+        "Foundry.Infrastructure.FoundryInstances.FoundryRefusedException",
+        "Foundry.Infrastructure.FoundryInstances.FoundryUnreachableException",
+        "Foundry.Infrastructure.HarImport.HarLimits",
+        "Foundry.Infrastructure.JsonTrees.JsonTree",
+        "Foundry.Infrastructure.Messages.MessageBundle",
         "Foundry.Infrastructure.Messages.MissingMessageException",
+        "Foundry.Infrastructure.Settings.FoundryDurations",
+        "Foundry.Infrastructure.Settings.FoundrySettings",
+        // Public with no use outside Infrastructure found by search, formerly hidden by the exemption of the technical folders
+        // (Ai, Forges, Microcks, Stores): to make internal after checking their public signatures.
+        "Foundry.Infrastructure.Ai.CopilotCliEngine",
+        "Foundry.Infrastructure.Ai.CopilotCliEngineOptions",
+        "Foundry.Infrastructure.Ai.InstanceAiEngines",
+        "Foundry.Infrastructure.Ai.OpenAiCompatibleEngine",
+        "Foundry.Infrastructure.Ai.OpenAiEngineOptions",
+        "Foundry.Infrastructure.Forges.ConsoleForgeLog",
+        "Foundry.Infrastructure.Forges.ForgeMergeRoutes",
+        "Foundry.Infrastructure.Forges.ForgeRoutes",
+        "Foundry.Infrastructure.Forges.IForgeLog",
+        "Foundry.Infrastructure.Microcks.ConsoleImporterLog",
+        "Foundry.Infrastructure.Microcks.IImporterLog",
+        "Foundry.Infrastructure.Microcks.ImporterRepositories",
+        "Foundry.Infrastructure.Microcks.MicrocksConsoleServices",
+        "Foundry.Infrastructure.Microcks.MicrocksRestExamples",
+        "Foundry.Infrastructure.Stores.SqliteStateDatabase",
     ];
 }

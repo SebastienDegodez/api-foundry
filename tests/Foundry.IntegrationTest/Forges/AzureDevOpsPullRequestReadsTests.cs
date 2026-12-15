@@ -105,6 +105,6 @@ public sealed class AzureDevOpsPullRequestReadsTests(SharedInfrastructure infras
             new("foundry:azure-devops:url", Simulation.Url(infrastructure).ToString()),
             new("foundry:azure-devops:token-path", AzureDevOpsSimulation.TokenFile(AzureDevOpsSimulation.ReadToken)),
         ]).Build();
-        return new ServiceCollection().AddFoundryForges(configuration).BuildServiceProvider().GetRequiredService<IRepositoryPullRequestsGateway>();
+        return new ServiceCollection().AddForgesModule(configuration).BuildServiceProvider().GetRequiredService<IRepositoryPullRequestsGateway>();
     }
 }

@@ -35,7 +35,7 @@ internal static class HttpApi
         services.AddFoundryJson();
         services.AddDesignModule(configuration);
         services.TryAddSingleton<IGapFillingLog, LoggedGapFilling>();
-        services.AddFoundryDomainEvents();
+        services.AddDomainEventsModule();
         services.AddProposalModule(configuration);
         services.AddFoundryProposalPurge(configuration);
         services.AddFoundryPullRequestFollowUp(configuration);
@@ -44,9 +44,9 @@ internal static class HttpApi
         services.TryAddSingleton<IContractChangeLog, LoggedContractChanges>();
         services.AddContractAuditsModule(configuration);
         // EP-014-S03: the AI engines (a setting that cannot be used stops the start) and the workflows from scenarios.
-        services.AddFoundryAi(configuration);
+        services.AddAiModule(configuration);
         services.AddHostedService<AiStartCheckService>();
-        services.AddFoundryAiUseCases();
+        services.AddAiUseCases();
         services.AddSingleton<HarImports>();
         // EP-014-S02: after the other compositions, so an adapter they register first wins (TryAdd).
         services.AddTeamSpaceModule(configuration);

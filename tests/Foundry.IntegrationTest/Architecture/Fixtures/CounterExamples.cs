@@ -335,10 +335,24 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure
         public object Use() => useCase;
     }
 
-    /// <summary>A composition root that builds a use case for its adapters: allowed, it runs none.</summary>
-    internal sealed class CompositionRootServices
+    /// <summary>A module builds a use case for its adapters: allowed, it runs none.</summary>
+    internal static class CompositionRootModule
     {
-        public object Build() => new Application.ChainedUseCase();
+        public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddCompositionRootModule(this Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+        {
+            _ = new Application.ChainedUseCase();
+            return services;
+        }
+    }
+
+    /// <summary>Counter-example: a static class of <c>IServiceCollection</c> extension methods not named <c>*Module</c> is no module.</summary>
+    internal static class CompositionRootServices
+    {
+        public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddCompositionRootServices(this Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+        {
+            _ = new Application.ChainedUseCase();
+            return services;
+        }
     }
 }
 
@@ -906,15 +920,42 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.PublicSurface.Orders
     /// <summary>Spared: an internal adapter.</summary>
     internal sealed class InternalAdapter;
 
-    /// <summary>Spared: a composition root, a static class with an <c>IServiceCollection</c> extension method.</summary>
+    /// <summary>Spared: a module, a static class named <c>*Module</c> with an <c>IServiceCollection</c> extension method.</summary>
     public static class OrdersModule
     {
         public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddOrdersModule(this Microsoft.Extensions.DependencyInjection.IServiceCollection services) => services;
+    }
+
+    /// <summary>Counter-example: a public static class with no <c>IServiceCollection</c> extension method.</summary>
+    public static class NoExtensionStatics
+    {
+        public static int Answer() => 42;
+    }
+
+    /// <summary>Counter-example: a static class with the extension method but a name that is not <c>*Module</c>.</summary>
+    public static class OrdersServices
+    {
+        public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddOrders(this Microsoft.Extensions.DependencyInjection.IServiceCollection services) => services;
+    }
+
+    /// <summary>Spared itself (a module); its nested public type is the counter-example.</summary>
+    public static class NestedHolderModule
+    {
+        public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddNestedHolderModule(this Microsoft.Extensions.DependencyInjection.IServiceCollection services) => services;
+
+        /// <summary>Counter-example: a public nested type.</summary>
+        public sealed class Options;
+    }
+
+    /// <summary>Spared: a public nested type of an internal class is not visible outside the assembly.</summary>
+    internal sealed class InternalHolder
+    {
+        public sealed class HiddenNested;
     }
 }
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.PublicSurface.Technical
 {
-    /// <summary>Spared: a public type of a technical module.</summary>
-    public sealed class ExposedByTheTechnicalModule;
+    /// <summary>Counter-example: a technical folder is not exempt.</summary>
+    public sealed class ExposedByATechnicalFolder;
 }

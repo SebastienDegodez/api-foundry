@@ -55,9 +55,9 @@ public sealed class ModuleCompositionTests : IDisposable
     private static readonly Dictionary<string, Action<IServiceCollection, IConfiguration>> Modules = new()
     {
         ["TrafficObservation"] = (services, configuration) => services.AddTrafficModule(configuration),
-        ["Forges"] = (services, configuration) => services.AddFoundryForges(configuration),
-        ["Stores"] = (services, configuration) => services.AddFoundryStores(configuration),
-        ["DomainEvents"] = (services, _) => services.AddFoundryDomainEvents(),
+        ["Forges"] = (services, configuration) => services.AddForgesModule(configuration),
+        ["Stores"] = (services, configuration) => services.AddStoresModule(configuration),
+        ["DomainEvents"] = (services, _) => services.AddDomainEventsModule(),
     };
 
     public static TheoryData<string> LeafModules() => new(Modules.Keys);
@@ -84,12 +84,12 @@ public sealed class ModuleCompositionTests : IDisposable
         services.TryAddSingleton<IContractChangeLog, SilentLogs>();
         services.AddTrafficModule(configuration);
         services.AddDesignModule(configuration);
-        services.AddFoundryDomainEvents();
+        services.AddDomainEventsModule();
         services.AddProposalModule(configuration);
         services.AddContractAuditsModule(configuration);
 
-        services.AddFoundryAi(configuration);
-        services.AddFoundryAiUseCases();
+        services.AddAiModule(configuration);
+        services.AddAiUseCases();
         services.AddTeamSpaceModule(configuration);
     }
 
