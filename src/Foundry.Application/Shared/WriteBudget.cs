@@ -58,6 +58,7 @@ public sealed class WriteBudget : IDisposable
 
     public void Dispose()
     {
+        // Stryker disable once Statement : the disposal of the timer of the budget, which nothing observes
         source.Dispose();
     }
 }

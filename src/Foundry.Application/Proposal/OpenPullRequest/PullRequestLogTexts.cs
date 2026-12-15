@@ -7,13 +7,6 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public static class PullRequestLogTexts
 {
-    /// <summary>The team's rule of automatic merge could not take the pull request opened.</summary>
-    public static string AutomaticMergeNotTaken(string proposalId, string? failure)
-    {
-        return "The pull request of proposal " + Printable.Of(proposalId)
-            + " opened; the team's rule of automatic merge could not take it: " + Printable.Of(failure);
-    }
-
     /// <summary>The journal could not keep the pull request opened.</summary>
     // Stryker disable once all : operator log text, not mutated (Sebastien, 2026-12-06)
     public static string JournalNotKept(string proposalId, string? failure)

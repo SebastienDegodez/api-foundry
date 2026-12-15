@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Proposal;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.TeamContext;
@@ -30,6 +31,7 @@ public sealed class TeamFolderEditingSteps
     private readonly RetrieveTeamFolderUseCase retrieveTeamFolder;
     private readonly PreviewTeamFolderChangeUseCase previewChange;
     private readonly OpenTeamFolderPullRequestUseCase openPullRequest;
+    private readonly RetrieveOpenedTeamFolderPullRequestUseCase retrieveOpened;
     private readonly List<Exception> refusals = [];
 
     private string dictionary = "";
@@ -51,7 +53,8 @@ public sealed class TeamFolderEditingSteps
         retrieveTeamFolder = new RetrieveTeamFolderUseCase(folder, folder, new TeamRepositoryReads(
             AdminBindings.Settings(_ => AllowedRepositories.None()), AdminBindings.Bindings(_ => new BoundRepositories([]))));
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new French(), new Wording());
-        openPullRequest = new OpenTeamFolderPullRequestUseCase(new OpenTeamFolderSources(access, owners, new French()), revise, new Wording(), forge);
+        openPullRequest = new OpenTeamFolderPullRequestUseCase(new OpenTeamFolderSources(access, owners, new French()), revise, new Wording(), forge, new PublishedEvents());
+        retrieveOpened = new RetrieveOpenedTeamFolderPullRequestUseCase(revise, forge);
     }
 
     [Given(@"^le dictionnaire « (.+) » de l'équipe de Claire, champ « (.+) », avec (\D.*)$")]
@@ -84,8 +87,8 @@ public sealed class TeamFolderEditingSteps
         Assert.Equal(line - 1, PlainText.Lines(dictionaryText).Count);
         TeamFolderEdit edit = new DictionaryEdit(dictionary, dictionaryText + "\n" + value + "\n");
         preview = await AttemptAsync(() => previewChange.HandleAsync(new PreviewTeamFolderChangeQuery(ClaireTeam, edit, Claire), TestContext.Current.CancellationToken));
-        await AttemptAsync(() => openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(ClaireTeam, edit, Claire,
-            RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main")), TestContext.Current.CancellationToken));
+        await AttemptAsync(() => OpenedAsync(ClaireTeam, edit, Claire,
+            RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main")));
     }
 
     [Given(@"^l'administrateur a lié « (.+) » à l'équipe de Claire et « (.+) » à l'équipe « (.+) »$")]
@@ -98,8 +101,8 @@ public sealed class TeamFolderEditingSteps
 
     [When(@"^Claire passe le seuil à « (.+) » et ouvre la PR sur la branche « (.+) » du dépôt « (.+) »$")]
     public async Task ClaireRaisesTheThresholdAndOpens(string threshold, string branch, string repository) =>
-        await AttemptAsync(() => openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(ClaireTeam,
-            new ConfidenceThresholdEdit(threshold), Claire, RepositoryBranch.Of(Forge.GitHub, repository, branch)), TestContext.Current.CancellationToken));
+        await AttemptAsync(() => OpenedAsync(ClaireTeam,
+            new ConfidenceThresholdEdit(threshold), Claire, RepositoryBranch.Of(Forge.GitHub, repository, branch)));
 
     [Then(@"^la prévisualisation modifie le seul fichier « (.+) »$")]
     public void ThePreviewChangesTheOnlyFile(string path)
@@ -196,6 +199,14 @@ public sealed class TeamFolderEditingSteps
             refusals.Add(refused);
             return null;
         }
+    }
+
+    /// <summary>Opens the pull request of that change as the entry point does: the command, then the query that reads it back.</summary>
+    private async ValueTask<OpenedPullRequest> OpenedAsync(TeamSpaceId teamSpaceId, TeamFolderEdit edit, Reviewer author, RepositoryBranch @base)
+    {
+        var change = new TeamFolderChangeId(edit, @base);
+        await openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(teamSpaceId, change, author), TestContext.Current.CancellationToken);
+        return await retrieveOpened.HandleAsync(new RetrieveOpenedTeamFolderPullRequestQuery(teamSpaceId, change), TestContext.Current.CancellationToken);
     }
 
     private async Task<T?> AttemptAsync<T>(Func<ValueTask<T>> action)

@@ -21,6 +21,7 @@ internal static class ContractCompatibilityViews
             return CompatibilityClassifier.Classify(shapes.Shape(current), shapes.Shape(proposed));
         }
         catch (Exception unclassified) when (unclassified is not OutOfMemoryException)
+        // Stryker disable once Block : an emptied catch ends the method on the default return Stryker adds, null, as this one does
         {
             return null;
         }

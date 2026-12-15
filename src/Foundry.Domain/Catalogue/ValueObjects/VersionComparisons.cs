@@ -51,20 +51,9 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
     }
 
     /// <summary>
-    /// The comparison of a version of this API proposed at this head, among these (NFR-03): none when it has the shape and
-    /// the version of the version in force; the one that compared these prints, with its date, read at this head; otherwise
-    /// a new one, <paramref name="compare"/>, dated by the pass, which replaces it.
-    /// </summary>
-    public VersionComparison? KeptOrComparedAgain(ApiName api, ComparisonPrint print, PullRequestHead head, Func<VersionComparison> compare)
-    {
-        var decision = Decide(api, print, head);
-        return decision.ToCompare ? compare() : decision.Kept;
-    }
-
-    /// <summary>
     /// What these comparisons decide about a version of this API proposed at this head (NFR-03): nothing when it has the
     /// shape and the version in force; the comparison that compared these prints, with its date, read at this head; otherwise
-    /// to compare. The rule of <see cref="KeptOrComparedAgain"/>, without making the comparison.
+    /// to compare, a comparison then made dated by the pass and replacing it.
     /// </summary>
     public ComparisonDecision Decide(ApiName api, ComparisonPrint print, PullRequestHead head)
     {

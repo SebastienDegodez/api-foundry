@@ -31,31 +31,24 @@ public sealed class SumTrafficCountsUseCase(
         var retention = await retentions.RetentionOfAsync(teamSpaceId, cancellationToken);
         var oldestKept = retention.OldestKept(now);
         var replicas = await counts.AllInAsync(teamSpaceId, cancellationToken);
-        var gone = replicas.Where(replica => replica.ExpiredAt(oldestKept)).ToList();
-        foreach (var expired in gone)
+        // The removal of the expired counts, or else the write of the sum, is the first write of the team space: a stop of the
+        // host is checked before it; the removals and the sum then finish under a budget, so that a stop cannot leave counts
+        // removed and not summed.
+        using var budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
+        foreach (var expired in replicas.Where(replica => replica.ExpiredAt(oldestKept)))
         {
-            await counts.RemoveAsync(expired, cancellationToken);
+            await counts.RemoveAsync(expired, budget.Token);
         }
 
         var sum = replicas
             .Where(replica => !replica.ExpiredAt(oldestKept))
             .Aggregate(TrafficSum.None(), (total, replica) => replica.AddTo(total, oldestKept));
         var next = SummedTrafficCounts.Of(now, retention, sum);
-        if (await summed.ReadAsync(teamSpaceId, cancellationToken) is { } previous && previous.Same(next))
+        if (await summed.ReadAsync(teamSpaceId, budget.Token) is { } previous && previous.Same(next))
         {
             return;
         }
 
-        if (gone.Count == 0)
-        {
-            // The write of the sum is then the first write of the team space: a stop of the host is checked before it, and it ends the pass.
-            cancellationToken.ThrowIfCancellationRequested();
-            await summed.WriteAsync(teamSpaceId, next, cancellationToken);
-            return;
-        }
-
-        // Counts were removed first: the write of the sum follows them and finishes under a budget, so that a stop cannot leave them removed and not summed.
-        using var budget = new WriteBudget(WriteBudget.StoreWrite);
         await summed.WriteAsync(teamSpaceId, next, budget.Token);
     }
 }

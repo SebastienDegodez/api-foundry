@@ -1,3 +1,4 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 
@@ -9,6 +10,7 @@ namespace Foundry.Application.Proposal;
 /// team space allows (E2.4, §11 Isolation), only with the digest previewed (<see cref="ContractCorrectionOutdatedException"/>),
 /// only when something changes (<see cref="ContractCorrectionEmptyException"/>), only once the checks of E1.10 find no
 /// failure (<c>DeliveryBlockedException</c>). A person opens it; Foundry never does by itself.
+/// The command returns nothing: the entry point reads the opening back with <see cref="RetrieveOpenedContractUpdateQuery"/>, by the same identifier.
 /// </summary>
 public sealed class OpenContractUpdatePullRequestUseCase
 {
@@ -18,7 +20,7 @@ public sealed class OpenContractUpdatePullRequestUseCase
     private readonly IPullRequestForgeGateway forge;
     private readonly IContractChangeJournal journal;
 
-    /// <summary>The time the forge call and the journal entry may take once the stop token was last checked.</summary>
+    /// <summary>The time the forge call, the journal entry and the event may take once the stop token was last checked.</summary>
     private static readonly TimeSpan ForgeWrites = TimeSpan.FromSeconds(30);
 
     public OpenContractUpdatePullRequestUseCase(
@@ -35,9 +37,9 @@ public sealed class OpenContractUpdatePullRequestUseCase
         this.journal = journal;
     }
 
-    public async ValueTask<OpenedPullRequest> HandleAsync(OpenContractUpdatePullRequestCommand command, CancellationToken cancellationToken)
+    public async Task HandleAsync(OpenContractUpdatePullRequestCommand command, CancellationToken cancellationToken)
     {
-        var correction = await update.UpdateAsync(command.TeamSpaceId, command.Api, cancellationToken);
+        var correction = await update.UpdateAsync(command.TeamSpaceId, command.Update.Api, cancellationToken);
         var prepared = ContractCorrections.Prepared(
             correction,
             await sources.ClassifyAsync(correction.Current, correction.Revised, cancellationToken),
@@ -47,15 +49,17 @@ public sealed class OpenContractUpdatePullRequestUseCase
                 wording.Body(language, command.Author.Name, drafted, classified)));
         var reaches = (await sources.SettingsOfAsync(command.TeamSpaceId, cancellationToken))
             .Reaches(CorrectionPullRequests.BaseOf(prepared).Repository, () => sources.BoundTo(command.TeamSpaceId));
-        CorrectionPullRequests.Admitted(prepared, command.Previewed, reaches);
+        CorrectionPullRequests.Admitted(prepared, command.Update.Previewed, reaches);
         var candidate = prepared.Candidate();
         var report = await sources.CheckAsync(candidate, cancellationToken);
         // The forge call is the first write: it and the journal entry finish under a budget, so a stop cannot leave a pull
         // request the forge opened and the journal knows nothing of.
         using WriteBudget budget = WriteBudget.After(ForgeWrites, cancellationToken);
-        var opened = await forge.OpenAsync(CorrectionPullRequests.Delivery(prepared, candidate, report), budget.Token);
+        var delivery = CorrectionPullRequests.Delivery(prepared, candidate, report);
+        var opened = await forge.OpenAsync(delivery, budget.Token);
         await ContractChangeTraces.TraceAsync(delivered => journal.RecordAsync(command.TeamSpaceId, delivered, budget.Token), journal.NotKept,
-            journal.Now(), command.Author, new ChangedContract(ContractChange.Update, prepared.Path), opened);
-        return opened;
+            journal.Now(), command.Author, new ChangedContract(ContractChange.Update, prepared.Path), opened,
+            new ContractChangeDelivered.OpenedBy(command.Update.Subject, command.Update.Previewed, delivery.Branch()));
+        await journal.PublishAsync(new PullRequestOpened(delivery.Branch().Value, opened.Address.ToString()), budget.Token);
     }
 }

@@ -31,6 +31,7 @@ public sealed record LocatedContract(string Content, RepositoryBranch? Branch)
             return await text() is { } found && found.Artifact == artifact ? new LocatedContract(found.Content, null) : null;
         }
         catch (ImportedContractNotSupportedException)
+        // Stryker disable once Block : an emptied catch ends the method on the default return Stryker adds, null, as this one does
         {
             return null;
         }

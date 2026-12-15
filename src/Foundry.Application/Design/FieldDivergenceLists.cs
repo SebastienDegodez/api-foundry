@@ -43,6 +43,7 @@ internal static class FieldDivergenceLists
         {
             return TrafficCalls.Compared(exchange);
         }
+        // Stryker disable once Equality : the pass-through of an exhausted memory, which no test provokes
         catch (Exception unreadable) when (unreadable is not OutOfMemoryException)
         // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
@@ -56,6 +57,7 @@ internal static class FieldDivergenceLists
         {
             return ApiView(found);
         }
+        // Stryker disable once Equality : the pass-through of an exhausted memory, which no test provokes
         catch (Exception failed) when (failed is not OutOfMemoryException)
         // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {

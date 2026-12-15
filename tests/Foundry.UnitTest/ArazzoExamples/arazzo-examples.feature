@@ -91,3 +91,12 @@ Feature: Compléter les exemples d'un Arazzo existant
     When Claire génère les exemples du workflow
     Then la génération est refusée : Order API 1.3 appartient à l'équipe des commandes
     And aucune proposition n'est soumise
+
+  @AC-02 @edge-case
+  Scenario: S8_Un Arazzo dont aucune étape ne reçoit d'exemple nouveau ne propose rien en revue
+    Given l'Arazzo « cancel-an-order.arazzo.yaml » décrit le workflow « cancel-an-order » :
+      | étape       | opération   | paramètres | sorties | critères |
+      | cancelOrder | cancelOrder |            |         |          |
+    When Claire génère les exemples du workflow
+    Then l'étape « cancelOrder » est signalée NoOperation, sur « cancelOrder »
+    And rien n'est proposé en revue

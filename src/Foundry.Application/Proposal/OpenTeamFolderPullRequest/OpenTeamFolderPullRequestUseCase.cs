@@ -1,5 +1,8 @@
+using Foundry.Application.Proposal.Published;
+using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.TeamContext;
+using Foundry.SharedKernel.Events;
 
 namespace Foundry.Application.Proposal;
 
@@ -9,26 +12,38 @@ namespace Foundry.Application.Proposal;
 /// a repository an administrator bound more narrowly to another team is that team's
 /// (<c>RepositoryOwnedByAnotherTeamException</c>, API ownership rule). Then the edit is revised again, so an edit a
 /// generation could not read never reaches the forge, and the forge opens the pull request of the one revised file on its
-/// own branch. Foundry remembers nothing: the pull request is the record of the change.
+/// own branch. Foundry remembers nothing: the pull request is the record of the change. The command returns nothing and
+/// publishes <see cref="PullRequestOpened"/>; the entry point reads the opening back with
+/// <see cref="RetrieveOpenedTeamFolderPullRequestQuery"/>, by the same identifier.
 /// </summary>
 public sealed class OpenTeamFolderPullRequestUseCase(
     IOpenTeamFolderSources reads,
     ITeamFolderRevisionSources sources,
     ITeamFolderWording wording,
-    IPullRequestForgeGateway forge)
+    IPullRequestForgeGateway forge,
+    IDomainEventPublisher publisher)
 {
-    public async ValueTask<OpenedPullRequest> HandleAsync(OpenTeamFolderPullRequestCommand command, CancellationToken cancellationToken)
+    /// <summary>The time the forge call and the event may take once the stop token was last checked.</summary>
+    private static readonly TimeSpan ForgeWrites = TimeSpan.FromSeconds(30);
+
+    public async Task HandleAsync(OpenTeamFolderPullRequestCommand command, CancellationToken cancellationToken)
     {
-        if (!(await reads.SettingsOfAsync(command.TeamSpaceId, cancellationToken)).Reaches(command.Base.Repository, () => reads.BoundTo(command.TeamSpaceId)))
+        var @base = command.Change.Base;
+        if (!(await reads.SettingsOfAsync(command.TeamSpaceId, cancellationToken)).Reaches(@base.Repository, () => reads.BoundTo(command.TeamSpaceId)))
         {
-            throw new ForgeRepositoryNotFoundException(command.Base);
+            throw new ForgeRepositoryNotFoundException(@base);
         }
 
-        var repository = command.Base.Repository;
+        var repository = @base.Repository;
         (await reads.OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
-        var revision = await command.Edit.RevisedByAsync(sources, command.TeamSpaceId, cancellationToken);
-        var change = TeamFolderChanges.Prepare(revision, wording, command.Edit, command.Author,
+        var revision = await command.Change.Edit.RevisedByAsync(sources, command.TeamSpaceId, cancellationToken);
+        var change = TeamFolderChanges.Prepare(revision, wording, command.Change.Edit, command.Author,
             await reads.LanguageOfAsync(command.TeamSpaceId, cancellationToken));
-        return await forge.OpenAsync(PullRequestDelivery.Of(command.Base, change.File, change.Description), cancellationToken);
+        var delivery = PullRequestDelivery.Of(@base, change.File, change.Description);
+        // The forge call is the first write: it and the event finish under a budget, so a stop cannot leave a pull request
+        // the forge opened untold. A failing handler never fails the opening.
+        using WriteBudget budget = WriteBudget.After(ForgeWrites, cancellationToken);
+        var opened = await forge.OpenAsync(delivery, budget.Token);
+        await publisher.PublishAsync(new PullRequestOpened(delivery.Branch().Value, opened.Address.OriginalString), budget.Token);
     }
 }

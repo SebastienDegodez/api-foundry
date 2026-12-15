@@ -68,6 +68,7 @@ public sealed class ScenarioWorkflowsOfDesign(
             {
                 read[document] = await scenarios.ReadAsync(document, cancellationToken);
             }
+            // Stryker disable once Logical : the pass-through of a host stop or an exhausted memory, which no test provokes
             catch (Exception unreadable) when (unreadable is not OutOfMemoryException and not OperationCanceledException)
             {
                 // An unreadable file is counted unread, as the domain counts it.

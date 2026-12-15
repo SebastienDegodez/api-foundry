@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.TeamSpace.Published;
 
 /// <summary>
 /// Refusal: a file of the team folder cannot be read (an I/O error, text that is not UTF-8, a link out of the team space).

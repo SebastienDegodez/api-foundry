@@ -155,6 +155,7 @@ internal static class ProposedVersionPass
                 {
                     var rank = asked.GetValueOrDefault(pullRequest);
                     asked[pullRequest] = rank + 1;
+                    // Stryker disable once Equality : the forge is asked once per comparison on purpose, as ProposedVersionPassTests pins; a rank past the answers read is never asked
                     if (ends.TryGetValue(pullRequest, out var answers) && rank < answers.Count)
                     {
                         return answers[rank];
@@ -171,6 +172,7 @@ internal static class ProposedVersionPass
                 foreach (var pullRequest in unread.All)
                 {
                     var end = await EndOfAsync(pullRequest, cancellationToken);
+                    // Stryker disable once Unary : the forge is asked once per comparison on purpose, as ProposedVersionPassTests pins; an answer counted twice is never read
                     if (!ends.TryAdd(pullRequest, [end]))
                     {
                         ends[pullRequest].Add(end);
@@ -206,7 +208,7 @@ internal static class ProposedVersionPass
             return proposals;
         }
 
-        /// <summary>The comparison of a proposed version, as <see cref="VersionComparisons.KeptOrComparedAgain"/> decides it among those of the previous pass: none when it proposes nothing, the one kept, else a new one, classified only then.</summary>
+        /// <summary>The comparison of a proposed version, as <see cref="VersionComparisons.Decide"/> decides it among those of the previous pass: none when it proposes nothing, the one kept, else a new one, classified only then.</summary>
         private async Task<VersionComparison?> ComparisonOfAsync(
             BoundApi api, ProposingPullRequest pullRequest, ProposedContract proposal, VersionComparisons previousOfPullRequest, DateTimeOffset now, CancellationToken cancellationToken)
         {

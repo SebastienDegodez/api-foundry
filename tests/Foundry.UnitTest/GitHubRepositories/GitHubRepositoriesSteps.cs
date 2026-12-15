@@ -5,7 +5,7 @@ using Foundry.Infrastructure.Design;
 // Bindings of github-repositories.feature: the scenarios enter through the use cases of Test design
 // (RetrieveRepositoryContract, InspectContract, GenerateExamples, ProposeRepositoryContractExamples) and of Proposal and
 // decision (OpenPullRequest), with an in-memory repository, an in-memory delivery port and the scripted double of the gateway
-// IDeliveryChecks. Scenario names start with their number (S1_…S9_).
+// IDeliveryChecks. Scenario names start with their number (S1_…S11_).
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
@@ -59,6 +59,8 @@ public sealed class GitHubRepositoriesSteps
     private readonly EditPullRequestDescriptionUseCase editDescription;
     private readonly List<TeamBinding> bindings = [];
     private readonly OpenPullRequestUseCase openPullRequest;
+    private readonly RetrieveOpenedPullRequestUseCase retrieveOpened;
+    private readonly InMemoryDecisionJournal journal = new();
     private readonly ProposeRepositoryContractExamplesUseCase proposeRepositoryExamples;
 
     private readonly Dictionary<TeamSpaceId, AllowedRepositories> allowed = new()
@@ -83,10 +85,12 @@ public sealed class GitHubRepositoriesSteps
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = ContractExampleProposals.Of(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
             AlgorithmCatalog.Of([]), new SeededDrawSource());
-        acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
+        acceptItem = new AcceptItemUseCase(proposals, proposals, journal, new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
         TeamSpaceRepositoryOwners owners = new(new ListedBindings(bindings));
-        openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(owners));
+        openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(owners),
+            TraceDoubles.Journals(journal, new FixedDecisionClock()));
+        retrieveOpened = TraceDoubles.RetrieveOpenedPullRequest(proposals, journal);
         var repositoryOwners = new TeamRepositoryOwners(owners);
         var repositoryGeneration = new ExampleGenerationSourceReader(
             new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader,
@@ -179,8 +183,9 @@ public sealed class GitHubRepositoriesSteps
     {
         try
         {
-            opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Proposal, Payments, RepositoryBranch.Of(Forge.GitHub, repository, @base),
+            await openPullRequest.HandleAsync(new OpenPullRequestCommand(Proposal, Payments, RepositoryBranch.Of(Forge.GitHub, repository, @base),
                 new Reviewer("Karim")), TestContext.Current.CancellationToken);
+            opened = await retrieveOpened.HandleAsync(new RetrieveOpenedPullRequestQuery(Proposal, Payments), TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is DeliveryBlockedException or ForgePermissionMissingException
             or ForgeRepositoryNotFoundException or RepositoryOwnedByAnotherTeamException)
@@ -262,6 +267,25 @@ public sealed class GitHubRepositoriesSteps
             refusal = refused;
         }
     }
+
+    // S11_Claire, d'une autre équipe, ne propose pas les exemples du contrat du dépôt de l'équipe de Karim
+    [When("^Claire, de l'équipe « ([^»]+) », propose les exemples du fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
+    public async Task AnotherTeamProposesTheExamplesOfTheRepositoryContract(string team, string path, string branch, string repository)
+    {
+        try
+        {
+            await proposeRepositoryExamples.HandleAsync(new ProposeRepositoryContractExamplesQuery(Proposal.Value, new TeamSpaceId(team),
+                ContractLocation.Of(Forge.GitHub, repository, branch, path), []), TestContext.Current.CancellationToken)
+                .SubmittedIn(proposals, TestContext.Current.CancellationToken);
+        }
+        catch (RepositoryContractNotFoundException notFound)
+        {
+            refusal = notFound;
+        }
+    }
+
+    [Then("^aucune proposition n'est créée pour « ([^»]+) »$")]
+    public void TheTeamHasNoProposal(string team) => Assert.Empty(proposals.AllIn(new TeamSpaceId(team)));
 
     // S10_Karim ne propose pas les exemples d'un contrat dont l'API importée dans Microcks appartient à une autre équipe
     [Given("^Microcks importe Order API 1.3 depuis le dépôt « ([^»]+) »$")]

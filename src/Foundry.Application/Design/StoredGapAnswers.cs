@@ -15,6 +15,6 @@ public static class StoredGapAnswers
         Foundry.Domain.Proposal.ProposalId proposalId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, CancellationToken cancellationToken)
     {
         var answers = await answersOf(proposalId, cancellationToken);
-        return designer.Design(contract, answers.Count == 0 ? resolution : resolution.With(ValueGaps.Accepted(answers)));
+        return designer.Design(contract, resolution.With(ValueGaps.Accepted(answers)));
     }
 }

@@ -44,12 +44,6 @@ public sealed class CountObservedTrafficUseCase(
         // that one are read and a second pass counts them.
         var asked = new Asked();
         kept.Count(asked, DateTimeOffset.MinValue);
-        if (asked.Last is null)
-        {
-            // The aggregate named no reception it counted last: counting every one again would count each twice.
-            return;
-        }
-
         var later = new Received(await CountedAsync(teamSpaceId, asked.Last, cancellationToken));
         if (kept.Count(later, await observedExchanges.OldestKeptAsync(teamSpaceId, cancellationToken)))
         {

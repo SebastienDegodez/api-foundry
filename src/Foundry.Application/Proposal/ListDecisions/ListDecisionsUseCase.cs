@@ -8,7 +8,7 @@ namespace Foundry.Application.Proposal;
 /// one is given, most recent first, each with the delivery of its proposal once approved (E1.13). It reads the journal, not
 /// the proposal: a proposal with no decision, or one Foundry no longer holds, has no entry (PRD §11 Audit).
 /// </summary>
-public sealed class ListDecisionsUseCase(IDecisionJournalGateway journal, IProposalRepository proposals)
+public sealed class ListDecisionsUseCase(IKeptDecisionsGateway journal, IProposalRepository proposals)
 {
     public async Task<DecisionHistoryViewModel> HandleAsync(ListDecisionsQuery query, CancellationToken cancellationToken)
     {

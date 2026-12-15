@@ -39,8 +39,7 @@ public sealed class ProjectCatalogueUseCase(
         var proposed = await proposedApis.ProposedAsync(cancellationToken);
         var next = InternalCatalogue.Of(measured.With(proposed.Select(WithoutContract)), new CataloguePass(now, comparisons));
 
-        // The write of the internal view is the one write of the pass: a stop of the host is checked before it, and it ends the pass.
-        cancellationToken.ThrowIfCancellationRequested();
+        // The write of the internal view is the one write of the pass: it takes the stop token, refuses a stop of the host before it writes, and ends the pass.
         await store.WriteAsync(next, cancellationToken);
     }
 

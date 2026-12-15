@@ -9,7 +9,7 @@ using Foundry.Infrastructure.Design;
 // importer to; every team reads every API; only a team the owner admits changes it and sees its audit; an API without an
 // owner is common. The steps of the scenarios that generate examples or send a contract file go through
 // ProposeImportedApiExamplesUseCase, ProposeContractExamplesUseCase and ProposeScenarioExamplesUseCase, with the in-memory
-// proposal store. The correction (ContractCorrectionAnswers, EP-010-S04) is bound.
+// proposal store; those that fill the gaps by the AI go through FillExampleGapsUseCase. The correction (ContractCorrectionAnswers, EP-010-S04) is bound.
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using Foundry.Application.ContractAudits;
@@ -47,6 +47,8 @@ public sealed partial class ApiOwnershipSteps
     private readonly IOwnedApis rights;
     private readonly ProposeContractExamplesUseCase proposeFileExamples;
     private readonly ProposeScenarioExamplesUseCase proposeScenarioExamples;
+    private readonly AskedGaps gaps = new();
+    private readonly FillExampleGapsUseCase fillExampleGaps;
     private readonly ListContractAuditsUseCase listAudits;
     private readonly AuditContractsUseCase auditContracts;
     private readonly RetrieveContractAuditUseCase retrieveAudit;
@@ -73,6 +75,7 @@ public sealed partial class ApiOwnershipSteps
         proposeExamples = new ProposeImportedApiExamplesUseCase(generation, new NoGapAnswers());
         rights = ownership;
         proposeFileExamples = new ProposeContractExamplesUseCase(generation, new NoGapAnswers());
+        fillExampleGaps = new FillExampleGapsUseCase(generation, gaps, gaps);
         proposeScenarioExamples = ScenarioExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
@@ -173,6 +176,20 @@ public sealed partial class ApiOwnershipSteps
         await Attempt(() => proposeScenarioExamples.HandleAsync(
             new GenerateExamplesFromScenariosQuery(team + "-scenarios", new TeamSpaceId(team), Contract(Api("Order API 1.3")), new ValueList<FeatureDocument>([])),
             TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken));
+
+    // S13_L'IA ne comble pas les manques d'une API d'une autre équipe, importée ou envoyée en fichier
+    [When(@"{word} fait combler par l'IA les manques de {word} {word} {word}")]
+    public async Task ATeamFillsTheGapsOfAnImportedApi(string team, string name, string apiName, string version) =>
+        await Attempt(async () => await fillExampleGaps.HandleAsync(new FillExampleGapsCommand(new ProposalId(team + "-gaps"), new TeamSpaceId(team),
+            new ExampleGapSource.ImportedApi(ApiIdentity.Of(name + " " + apiName, version)), [], AiRegeneration.NotRequested), TestContext.Current.CancellationToken));
+
+    [When(@"{word} fait combler par l'IA les manques du contrat d'Order API 1.3 envoyé en fichier")]
+    public async Task ATeamFillsTheGapsOfAContractFile(string team) =>
+        await Attempt(async () => await fillExampleGaps.HandleAsync(new FillExampleGapsCommand(new ProposalId(team + "-gaps"), new TeamSpaceId(team),
+            new ExampleGapSource.Upload(Contract(Api("Order API 1.3"))), [], AiRegeneration.NotRequested), TestContext.Current.CancellationToken));
+
+    [Then(@"aucun manque n'est demandé à l'IA")]
+    public void NoGapIsAsked() => Assert.Equal(0, gaps.Asked);
 
     [When(@"{word} envoie le contrat de Claims API 0.9 en fichier")]
     public async Task ATeamSendsAContractMicrocksDoesNotHold(string team)
@@ -399,6 +416,21 @@ public sealed partial class ApiOwnershipSteps
             ValueTask.FromResult(Read(teamSpaceId));
 
         public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => null;
+    }
+
+    /// <summary>The AI gap filling of the scenarios: counts the requests that reach it, answers none and keeps nothing.</summary>
+    private sealed class AskedGaps : IExampleGapFilling, IKeptGapAnswers
+    {
+        public int Asked { get; private set; }
+
+        public ValueTask<IReadOnlyList<AnsweredGap>> FillAsync(TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract,
+            ValueResolution resolution, AiRegeneration regeneration, CancellationToken cancellationToken)
+        {
+            Asked++;
+            return ValueTask.FromResult<IReadOnlyList<AnsweredGap>>([]);
+        }
+
+        public ValueTask KeepAsync(ProposalId proposalId, IReadOnlyList<AnsweredGap> answers, CancellationToken cancellationToken) => ValueTask.CompletedTask;
     }
 
     private sealed class IgnoredLog : IContractAuditLog

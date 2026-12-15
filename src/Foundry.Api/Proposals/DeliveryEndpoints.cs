@@ -14,12 +14,15 @@ internal static class DeliveryEndpoints
 {
     public static RouteGroupBuilder MapProposalDelivery(this RouteGroupBuilder proposals)
     {
-        proposals.MapPost("/{id}/pull-request", async (string id, PullRequestTarget? target, HttpContext context, CallerTeamSpace caller, OpenPullRequestUseCase open, IHostApplicationLifetime lifetime) =>
+        proposals.MapPost("/{id}/pull-request", async (string id, PullRequestTarget? target, HttpContext context, CallerTeamSpace caller, OpenPullRequestUseCase open,
+            RetrieveOpenedPullRequestUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
             var onto = target ?? new PullRequestTarget(null, null, null);
-            var opened = await open.HandleAsync(new OpenPullRequestCommand(new ProposalId(id), asking.TeamSpace,
+            var proposal = new ProposalId(id);
+            await open.HandleAsync(new OpenPullRequestCommand(proposal, asking.TeamSpace,
                 RepositoryBranch.Of(Forge.Named(onto.Forge ?? "github"), onto.Repository!, onto.Base!), asking.Reviewer), lifetime.ApplicationStopping);
+            var opened = await retrieve.HandleAsync(new RetrieveOpenedPullRequestQuery(proposal, asking.TeamSpace), context.RequestAborted);
             return TypedResults.Created(opened.Address, new OpenedPullRequestView(opened.Address.ToString(), opened.Branch.Value));
         });
         proposals.MapGet("/{id}/automatic-merge", async (string id, HttpContext context, CallerTeamSpace caller, RetrieveAutomaticMergeUseCase retrieve, CancellationToken cancellation) =>

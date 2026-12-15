@@ -24,7 +24,7 @@ public sealed record AiSkills(IReadOnlyList<AiSkill> Skills, IReadOnlyList<AiSki
     public ValueList<string> Sent() => [.. Skills.Select(skill => skill.Name + '\u0000' + skill.Description + '\u0000' + skill.Instructions)];
 
     /// <summary>The citation of the skill an answer names when it is one of those sent; a name that was not sent gives none.</summary>
-    public string? CitationOf(string? name) => name is null ? null : Skills.FirstOrDefault(cited => cited.Name == name)?.Citation;
+    public string? CitationOf(string? name) => Skills.FirstOrDefault(cited => cited.Name == name)?.Citation;
 }
 
 /// <summary>A skill as the AI is asked with it: its name, description and instructions, and the citation of an answer naming it.</summary>

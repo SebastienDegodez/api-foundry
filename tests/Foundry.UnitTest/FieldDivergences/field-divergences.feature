@@ -208,3 +208,10 @@ Feature: Voir les écarts au niveau du champ
     And Inès ouvre les écarts de payments-team
     Then l'écart « 201 · status » est « value-outside-enum », cassant, de niveau erreur, dans 12 appels sur 40
     And aucun écart de Legacy API 1.0 n'apparaît
+
+  @AC-02 @bounds
+  Scenario: S20_Au-delà de 5 valeurs distinctes hors enum, les appels des valeurs suivantes sont comptés comme autres
+    When le Collector de payments-team exporte 7 créations de commande de « orders-svc », répondues tour à tour avec les statuts « S1 », « S2 », « S3 », « S4 », « S5 », « S6 », « S7 »
+    And Inès ouvre les écarts de payments-team
+    Then l'écart « 201 · status » est « value-outside-enum », cassant, de niveau erreur, dans 7 appels sur 7
+    And il nomme les valeurs « "S1" », « "S2" », « "S3" », « "S4" », « "S5" », chacune dans 1 appel, et compte 2 appels d'autres valeurs

@@ -42,11 +42,6 @@ internal sealed class ReviewMaterial
         return items.AutomaticVerdicts(rule);
     }
 
-    internal void RequirePending(ReviewItemKey key)
-    {
-        items.RequirePending(key);
-    }
-
     internal void AcceptAutomatically(ReviewItemKey key)
     {
         items.AcceptAutomatically(key);

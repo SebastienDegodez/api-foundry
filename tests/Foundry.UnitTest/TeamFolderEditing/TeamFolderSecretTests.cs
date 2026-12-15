@@ -89,8 +89,8 @@ public sealed class TeamFolderSecretTests
         folder.Dictionary(Team, "test-logins.yaml", Logins);
         RecordingPullRequestForge forge = new();
 
-        await Open(forge).HandleAsync(new OpenTeamFolderPullRequestCommand(Team, new DictionaryEdit("test-logins.yaml", Logins + "  - Test1234!\n"),
-            new Reviewer("claire"), RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main")), TestContext.Current.CancellationToken);
+        await Open(forge).HandleAsync(new OpenTeamFolderPullRequestCommand(Team, new TeamFolderChangeId(new DictionaryEdit("test-logins.yaml", Logins + "  - Test1234!\n"),
+            RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main")), new Reviewer("claire")), TestContext.Current.CancellationToken);
 
         Assert.Single(forge.Opened());
         Assert.Equal("Modifié dans Foundry par claire\n\nAttention : .foundry/dictionaries/test-logins.yaml (password)",
@@ -108,8 +108,8 @@ public sealed class TeamFolderSecretTests
 
         var previewed = await Assert.ThrowsAsync<DeliveryBlockedException>(() => Preview(new Wording("Modifier"))
             .HandleAsync(new PreviewTeamFolderChangeQuery(Team, fromTraffic, new Reviewer("claire")), TestContext.Current.CancellationToken).AsTask());
-        await Assert.ThrowsAsync<DeliveryBlockedException>(() => Open(forge).HandleAsync(new OpenTeamFolderPullRequestCommand(Team, fromTraffic,
-            new Reviewer("claire"), RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main")), TestContext.Current.CancellationToken).AsTask());
+        await Assert.ThrowsAsync<DeliveryBlockedException>(() => Open(forge).HandleAsync(new OpenTeamFolderPullRequestCommand(Team,
+            new TeamFolderChangeId(fromTraffic, RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main")), new Reviewer("claire")), TestContext.Current.CancellationToken));
 
         Assert.Equal(["SecretFound"], previewed.Failed()[0].Findings.Select(finding => finding.Reason.Code()));
         Assert.Empty(forge.Opened());
@@ -121,7 +121,7 @@ public sealed class TeamFolderSecretTests
     private OpenTeamFolderPullRequestUseCase Open(RecordingPullRequestForge forge) =>
         new(new OpenTeamFolderSources(AdminBindings.DeclaredAndBound(AdminBindings.Settings(_ => new AllowedRepositories([OrderApi]))),
                 new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), new French()),
-            TeamFolderReads.Of(folder), new Wording("Modifier"), forge);
+            TeamFolderReads.Of(folder), new Wording("Modifier"), forge, new Foundry.UnitTest.Proposal.PublishedEvents());
 
     private sealed class NoOwners : IInstanceBindings
     {

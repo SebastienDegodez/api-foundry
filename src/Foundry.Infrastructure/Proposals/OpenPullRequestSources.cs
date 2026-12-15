@@ -1,0 +1,30 @@
+using Foundry.Application.Proposal;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+
+namespace Foundry.Infrastructure.Proposals;
+
+/// <summary>
+/// Proposal's <see cref="IOpenPullRequestSources"/>: forwards each read to the reach reads of Team context, the owners of
+/// the repositories and the sources of the delivery. It decides nothing.
+/// </summary>
+internal sealed class OpenPullRequestSources(IProposalRepositoryReads reads, IRepositoryOwners owners, IDeliverySources deliveries)
+    : IOpenPullRequestSources
+{
+    public ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        reads.SettingsOfAsync(teamSpaceId, cancellationToken);
+
+    public BoundRepositories BoundTo(TeamSpaceId teamSpaceId) => reads.BoundTo(teamSpaceId);
+
+    public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) =>
+        owners.OwnerOfAsync(repository, cancellationToken);
+
+    public IRejectionFilter Filter => deliveries.Filter;
+
+    public ValueTask<IPullRequestWriter> WriterAsync(TeamSpaceId teamSpace, CancellationToken cancellationToken) =>
+        deliveries.WriterAsync(teamSpace, cancellationToken);
+
+    public ValueTask<CheckReport> CheckAsync(DeliveryCandidate candidate, CancellationToken cancellationToken) =>
+        deliveries.CheckAsync(candidate, cancellationToken);
+}

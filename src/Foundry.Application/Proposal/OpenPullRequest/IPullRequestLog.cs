@@ -6,9 +6,6 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public interface IPullRequestLog
 {
-    /// <summary>The team's rule of automatic merge could not take the pull request opened.</summary>
-    void AutomaticMergeNotTaken(string proposalId, string? failure);
-
     /// <summary>The journal could not keep the pull request opened.</summary>
     void JournalNotKept(string proposalId, string? failure);
 

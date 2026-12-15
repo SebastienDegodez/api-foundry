@@ -1,5 +1,4 @@
 using Foundry.Application.Design;
-using Foundry.Application.Shared.TeamContext;
 
 namespace Foundry.Infrastructure.Design;
 

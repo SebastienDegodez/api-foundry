@@ -1,3 +1,4 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -21,7 +22,7 @@ public sealed class OpenContractCorrectionPullRequestTests
     private static readonly RepositoryName OrderRepository = new(Forge.GitHub, "payments/order-api");
 
     [Fact]
-    public async Task AnOpeningTheJournalCannotKeepStillAnswersThePullRequest()
+    public async Task AnOpeningTheJournalCannotKeepStillStandsAndIsPublished()
     {
         var sources = new CorrectionSources();
         sources.SetUp(PaymentsTeam, new TeamSetup(new ContractSource(OrderRepository, new ContractFilePattern(File)), new DeliveryPlan(DeliveryChannel.Zip, null)));
@@ -32,13 +33,41 @@ public sealed class OpenContractCorrectionPullRequestTests
         var wiring = await CorrectionWiring.AuditedAsync(sources);
         var previewed = await wiring.Preview("git:" + File);
         FullJournal journal = new();
-        var openPullRequest = wiring.OpenPullRequest(new ContractChangeJournal(journal, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
+        PublishedEvents events = new();
+        var openPullRequest = wiring.OpenPullRequest(new ContractChangeJournal(journal, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog(), events));
+        var correction = new ContractCorrectionId(previewed.Contract, previewed.Digest);
 
-        var opened = await openPullRequest.HandleAsync(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, previewed.Contract, previewed.Digest, new Reviewer("ines")), TestContext.Current.CancellationToken);
+        await openPullRequest.HandleAsync(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, correction, new Reviewer("ines")), TestContext.Current.CancellationToken);
 
-        Assert.Equal(new Uri("https://github.com/payments/order-api/pull/1"), opened.Address);
-        Assert.Equal(previewed.Branch, opened.Branch.Value);
+        Assert.Equal(new PullRequestOpened(previewed.Branch, "https://github.com/payments/order-api/pull/1"), Assert.Single(events.Published));
         Assert.Equal(1, journal.Asked);
+        await Assert.ThrowsAsync<OpenedPullRequestNotFoundException>(() => CorrectionWiring.RetrieveOpened(journal)
+            .HandleAsync(new RetrieveOpenedContractCorrectionQuery(PaymentsTeam, correction), TestContext.Current.CancellationToken).AsTask());
+    }
+
+    [Fact]
+    public async Task ReadingTheOpeningBackNeverCorrectsTheContractAgain()
+    {
+        var sources = new CorrectionSources();
+        sources.SetUp(PaymentsTeam, new TeamSetup(new ContractSource(OrderRepository, new ContractFilePattern(File)), new DeliveryPlan(DeliveryChannel.Zip, null)));
+        sources.Bind(PaymentsTeam, new RepositoryScope(Forge.GitHub, "payments/*"));
+        sources.Allow(PaymentsTeam, OrderRepository);
+        sources.Commit(ContractLocation.Of(Forge.GitHub, OrderRepository.Value, "main", File), WithBothDefects(), Outline(0, Adress, false));
+        sources.Revise(WithBothDefects(), Corrected());
+        var wiring = await CorrectionWiring.AuditedAsync(sources);
+        var previewed = await wiring.Preview("git:" + File);
+        InMemoryContractChangeJournal journal = new();
+        var correction = new ContractCorrectionId(previewed.Contract, previewed.Digest);
+        await wiring.OpenPullRequest(new ContractChangeJournal(journal, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog(), new PublishedEvents()))
+            .HandleAsync(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, correction, new Reviewer("ines")), TestContext.Current.CancellationToken);
+        var corrected = wiring.Corrected;
+
+        var opened = await CorrectionWiring.RetrieveOpened(journal).HandleAsync(new RetrieveOpenedContractCorrectionQuery(PaymentsTeam, correction), TestContext.Current.CancellationToken);
+
+        Assert.Equal(corrected, wiring.Corrected);
+        Assert.Equal(new OpenedPullRequest(new Uri("https://github.com/payments/order-api/pull/1"), new BranchName(previewed.Branch)), opened);
+        await Assert.ThrowsAsync<OpenedPullRequestNotFoundException>(() => CorrectionWiring.RetrieveOpened(journal)
+            .HandleAsync(new RetrieveOpenedContractCorrectionQuery(PaymentsTeam, correction with { Previewed = "another digest" }), TestContext.Current.CancellationToken).AsTask());
     }
 
     [Fact]
@@ -54,10 +83,10 @@ public sealed class OpenContractCorrectionPullRequestTests
         var previewed = await wiring.Preview("git:" + File);
         using CancellationTokenSource stop = new();
         StoppingJournal journal = new();
-        var openPullRequest = wiring.OpenPullRequest(new ContractChangeJournal(journal, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()),
+        var openPullRequest = wiring.OpenPullRequest(new ContractChangeJournal(journal, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog(), new PublishedEvents()),
             new StoppingForge(sources, stop));
 
-        await openPullRequest.HandleAsync(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, previewed.Contract, previewed.Digest, new Reviewer("ines")), stop.Token);
+        await openPullRequest.HandleAsync(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, new ContractCorrectionId(previewed.Contract, previewed.Digest), new Reviewer("ines")), stop.Token);
 
         Assert.True(stop.IsCancellationRequested);
         Assert.Equal(1, journal.Kept);
@@ -73,15 +102,18 @@ public sealed class OpenContractCorrectionPullRequestTests
         sources.Commit(ContractLocation.Of(Forge.GitHub, OrderRepository.Value, "main", File), Corrected(), Outline(0, Address, true));
         var wiring = await CorrectionWiring.AuditedAsync(sources);
         var previewed = await wiring.Preview("git:" + File);
-        var openPullRequest = wiring.OpenPullRequest(new ContractChangeJournal(new InMemoryContractChangeJournal(), new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
+        var openPullRequest = wiring.OpenPullRequest(new ContractChangeJournal(new InMemoryContractChangeJournal(), new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog(), new PublishedEvents()));
 
         Assert.Equal("git:" + File, (await Assert.ThrowsAsync<ContractCorrectionEmptyException>(() => openPullRequest.HandleAsync(
-            new OpenContractCorrectionPullRequestCommand(PaymentsTeam, previewed.Contract, previewed.Digest, new Reviewer("ines")),
-            TestContext.Current.CancellationToken).AsTask())).Contract);
+            new OpenContractCorrectionPullRequestCommand(PaymentsTeam, new ContractCorrectionId(previewed.Contract, previewed.Digest), new Reviewer("ines")),
+            TestContext.Current.CancellationToken))).Contract);
     }
 
     private sealed class StoppingForge(IPullRequestForgeGateway forge, CancellationTokenSource stop) : IPullRequestForgeGateway
     {
+        public ValueTask<Uri?> AddressOfAsync(Foundry.Domain.SharedKernel.RepositoryName repository, Foundry.Domain.SharedKernel.BranchName head, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<Uri?>(null);
+
         public async ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken)
         {
             var opened = await forge.OpenAsync(delivery, cancellationToken);

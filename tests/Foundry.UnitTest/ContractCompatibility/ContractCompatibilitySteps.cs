@@ -77,7 +77,7 @@ public sealed class ContractCompatibilitySteps
             new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks()),
             new CompatibilityWording(),
             sources,
-            new ContractChangeJournal(new InMemoryContractChangeJournal(), new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
+            new ContractChangeJournal(new InMemoryContractChangeJournal(), new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog(), new PublishedEvents()));
     }
 
     [Given(@"^Order API 1\.3\.0 dans « openapi\.yaml » du dépôt payments/order-api de payments-team, auditée$")]
@@ -112,7 +112,7 @@ public sealed class ContractCompatibilitySteps
     public async Task InesOpensThePullRequestOfThePreviewOf(string contract)
     {
         await InesOpensThePreviewOf(contract);
-        await openPullRequest.HandleAsync(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, previewed!.Contract, previewed.Digest, Ines), TestContext.Current.CancellationToken);
+        await openPullRequest.HandleAsync(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, new ContractCorrectionId(previewed!.Contract, previewed.Digest), Ines), TestContext.Current.CancellationToken);
     }
 
     [Given(@"^la version que Foundry propose est trop grande pour être comparée$")]

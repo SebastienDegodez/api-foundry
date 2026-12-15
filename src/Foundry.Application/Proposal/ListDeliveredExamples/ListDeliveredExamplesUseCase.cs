@@ -6,13 +6,13 @@ namespace Foundry.Application.Proposal;
 /// <summary>
 /// Handles <see cref="ListDeliveredExamplesQuery"/>: what the team space's own delivered examples journal holds (§11
 /// Isolation), the most recent opening first, each entry with what the last reading of Microcks held of it
-/// (<see cref="IMicrocksReadingStoreGateway"/>), dated, and stale beyond <paramref name="staleAfter"/>, the staleness
+/// (<see cref="IKeptMicrocksReadingsGateway"/>), dated, and stale beyond <paramref name="staleAfter"/>, the staleness
 /// threshold of the instance (NFR-03). It reads no proposal: the journal outlives them (FR-104). It never reads Microcks
 /// and changes nothing.
 /// </summary>
 public sealed class ListDeliveredExamplesUseCase(
-    IDeliveredExamplesJournalGateway journal,
-    IMicrocksReadingStoreGateway readings,
+    IKeptDeliveredExamplesGateway journal,
+    IKeptMicrocksReadingsGateway readings,
     TimeSpan staleAfter,
     TimeProvider clock)
 {

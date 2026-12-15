@@ -183,6 +183,7 @@ internal static class Refusals
         ForgePermissionMissingException refusal => (403, ForgePermissionMissingException.Reason, [refusal.Permission]),
         ForgeRepositoryNotFoundException refusal => (404, ForgeRepositoryNotFoundException.Reason, [refusal.Base.Repository.Value, refusal.Base.Branch.Value]),
         PullRequestBranchExistsException refusal => (409, PullRequestBranchExistsException.Reason, [refusal.Branch.Value]),
+        OpenedPullRequestNotFoundException refusal => (404, OpenedPullRequestNotFoundException.Reason, [refusal.Subject]),
         ForgeUnavailableException refusal => (503, ForgeUnavailableException.Reason, [refusal.Forge.DisplayName]),
         ForgeRulesRefusedException refusal => (409, ForgeRulesRefusedException.Reason, [refusal.Branch.Value]),
         PullRequestRefusedException refusal => (409, PullRequestRefusedException.Reason, [refusal.Forge.DisplayName, refusal.Branch.Value]),

@@ -66,6 +66,10 @@ internal sealed class ForgeRoutes : IRepositoryContractsGateway, IRepositoryCont
         return await (pullRequests.GetValueOrDefault(forge) ?? throw new ForgeUnavailableException(forge)).OpenAsync(delivery, cancellationToken).ConfigureAwait(false);
     }
 
+    public async ValueTask<Uri?> AddressOfAsync(RepositoryName repository, BranchName head, CancellationToken cancellationToken) =>
+        await (pullRequests.GetValueOrDefault(repository.Forge) ?? throw new ForgeUnavailableException(repository.Forge))
+            .AddressOfAsync(repository, head, cancellationToken).ConfigureAwait(false);
+
     public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         PullRequestsOn(repository).OpenOnAsync(repository, cancellationToken);
 

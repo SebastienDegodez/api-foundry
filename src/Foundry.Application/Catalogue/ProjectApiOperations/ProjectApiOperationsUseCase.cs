@@ -38,8 +38,7 @@ public sealed class ProjectApiOperationsUseCase(
     {
         if (await TextOfAsync(api, cancellationToken) is { } text && await contracts.OperationsAsync(text.Content, cancellationToken) is { } described)
         {
-            // The write of the operations of an API is its one write: a stop of the host is checked before it, and it ends the pass.
-            cancellationToken.ThrowIfCancellationRequested();
+            // The write of the operations of an API is its one write: it takes the stop token, refuses a stop of the host before it writes, and ends the pass.
             await operations.WriteAsync(api, described, OperationsTraffic.Of(pass, described, observed), cancellationToken);
         }
     }

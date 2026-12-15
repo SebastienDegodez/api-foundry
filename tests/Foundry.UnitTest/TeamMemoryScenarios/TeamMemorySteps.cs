@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Proposal;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.TeamSpace;
@@ -39,6 +40,7 @@ public sealed class TeamMemorySteps
     private readonly DiscardLearnedValueUseCase discard;
     private readonly PreviewTeamFolderChangeUseCase previewChange;
     private readonly OpenTeamFolderPullRequestUseCase openPullRequest;
+    private readonly RetrieveOpenedTeamFolderPullRequestUseCase retrieveOpened;
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
     private readonly ProposeContractExamplesUseCase generateExamples;
@@ -58,12 +60,13 @@ public sealed class TeamMemorySteps
         remember = new RememberProposalCorrectionHandler(journal);
         retrieveMemory = new RetrieveTeamMemoryUseCase(journal, folder);
         discard = new DiscardLearnedValueUseCase(journal, folder);
-        ITeamFolderRevisionSources revise = new TeamFolderRevisionSources(folder, new TeamSpaceMemory(folder, journal));
+        ITeamFolderRevisionSources revise = new TeamFolderRevisionSources(new TeamSpaceFolderTexts(folder), new TeamSpaceMemory(folder, journal));
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
         openPullRequest = new OpenTeamFolderPullRequestUseCase(
             new OpenTeamFolderSources(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())),
                 new FrenchPullRequests()),
-            revise, new FrenchTeamFolderWording(), forge);
+            revise, new FrenchTeamFolderWording(), forge, new PublishedEvents());
+        retrieveOpened = new RetrieveOpenedTeamFolderPullRequestUseCase(revise, forge);
         generateExamples = ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(folder, new NoTeamAiChoices())),
             contractReader,
@@ -118,8 +121,8 @@ public sealed class TeamMemorySteps
 
     [When(@"^Claire promeut « ([^»]+) » de « ([^»]+) » et ouvre la PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
     public async Task ClairePromotesAndOpens(string value, string field, string branch, string repository) =>
-        await AttemptAsync(() => openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(ClaireTeam, new MemoryPromotion(field, value),
-            Claire, RepositoryBranch.Of(Forge.GitHub, repository, branch)), TestContext.Current.CancellationToken));
+        await AttemptAsync(() => OpenedAsync(ClaireTeam, new MemoryPromotion(field, value),
+            Claire, RepositoryBranch.Of(Forge.GitHub, repository, branch)));
 
     [When(@"^Claire promeut « ([^»]+) » de « ([^»]+) » et prévisualise la PR$")]
     public async Task ClairePromotesAndPreviews(string value, string field) =>
@@ -207,8 +210,8 @@ public sealed class TeamMemorySteps
     private async Task RefusedPromotion(TeamSpaceId teamSpaceId, string field, string value)
     {
         await AttemptAsync(() => previewChange.HandleAsync(new PreviewTeamFolderChangeQuery(teamSpaceId, new MemoryPromotion(field, value), Claire), TestContext.Current.CancellationToken));
-        await AttemptAsync(() => openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(teamSpaceId, new MemoryPromotion(field, value),
-            Claire, RepositoryBranch.Of(Forge.GitHub, repositories[teamSpaceId], "main")), TestContext.Current.CancellationToken));
+        await AttemptAsync(() => OpenedAsync(teamSpaceId, new MemoryPromotion(field, value),
+            Claire, RepositoryBranch.Of(Forge.GitHub, repositories[teamSpaceId], "main")));
         Assert.True(refusals.Count == 2, string.Join(", ", refusals));
         Assert.All(refusals, refusal => Assert.IsType<LearnedValueNotFoundException>(refusal));
         Assert.Empty(forge.Opened());
@@ -236,6 +239,14 @@ public sealed class TeamMemorySteps
             refusals.Add(refusal);
             return null;
         }
+    }
+
+    /// <summary>Opens the pull request of that change as the entry point does: the command, then the query that reads it back.</summary>
+    private async ValueTask<OpenedPullRequest> OpenedAsync(TeamSpaceId teamSpaceId, TeamFolderEdit edit, Reviewer author, RepositoryBranch @base)
+    {
+        var change = new TeamFolderChangeId(edit, @base);
+        await openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(teamSpaceId, change, author), TestContext.Current.CancellationToken);
+        return await retrieveOpened.HandleAsync(new RetrieveOpenedTeamFolderPullRequestQuery(teamSpaceId, change), TestContext.Current.CancellationToken);
     }
 
     private async Task<T?> AttemptAsync<T>(Func<ValueTask<T>> action)

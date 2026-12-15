@@ -150,6 +150,20 @@ public sealed class FieldDivergencesSteps
     public void ThreeCreationsWithHiddenStatuses(string masked, string token) =>
         Export([Creation(Customer, masked, NoHeader), Creation(Customer, token, NoHeader), Creation(Customer, new string('S', 80), NoHeader)]);
 
+    // S20_Au-delà de 5 valeurs distinctes hors enum, les appels des valeurs suivantes sont comptés comme autres
+    [When(@"^le Collector de payments-team exporte \d+ créations de commande de « orders-svc », répondues tour à tour avec les statuts (.+)$")]
+    public void CreationsAnsweredInTurn(string statuses) =>
+        Export(Quoted(statuses).Select(status => Creation(Customer, status, NoHeader)));
+
+    [Then(@"^il nomme les valeurs (.+), chacune dans 1 appel, et compte (\d+) appels d'autres valeurs$")]
+    public void ItNamesTheValuesAndCountsTheOthers(string values, int others)
+    {
+        Assert.Equal(Quoted(values).Select(value => new ValueView(value, 1)), Divergence.Values);
+        Assert.Equal((others, 0), (Divergence.OtherValues, Divergence.WithheldValues));
+    }
+
+    private static IEnumerable<string> Quoted(string list) => list.Split(", ").Select(item => item.Trim('«', '»', ' '));
+
     [When(@"^le Collector de payments-team exporte 4 créations de commande de « orders-svc » : un corps JSON tronqué, un « total » qui vaut 1e9999999999, un corps de plus de 1 Mio et une création normale$")]
     public void HostileCreations()
     {
