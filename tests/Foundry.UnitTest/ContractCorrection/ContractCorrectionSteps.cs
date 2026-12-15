@@ -69,6 +69,7 @@ public sealed class ContractCorrectionSteps
     private readonly PreviewContractCorrectionUseCase preview;
     private readonly InMemoryContractChangeJournal journal = new();
     private readonly OpenContractCorrectionPullRequestUseCase openPullRequest;
+    private readonly RetrieveOpenedContractCorrectionUseCase retrieveOpened;
     private readonly ScriptedDeliveryChecks deliveryChecks = new();
     private DeliveryCandidate? checkedCandidate;
     private string original = string.Empty;
@@ -104,7 +105,8 @@ public sealed class ContractCorrectionSteps
             new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new RecordingChecks(this)),
             new PlainWording(),
             sources,
-            new ContractChangeJournal(journal, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog()));
+            new ContractChangeJournal(journal, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog(), new PublishedEvents()));
+        retrieveOpened = new RetrieveOpenedContractCorrectionUseCase(new ContractChangeOpenings(journal));
     }
 
     [Given(@"^Order API 1\.3 dans « openapi\.yaml » du dépôt payments/order-api de payments-team, dont seule la ligne 24 référence « #/components/schemas/Adress » alors que le contrat déclare « Address »$")]
@@ -196,7 +198,9 @@ public sealed class ContractCorrectionSteps
     {
         try
         {
-            opened = await openPullRequest.HandleAsync(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, Previewed.Contract, Previewed.Digest, Ines), TestContext.Current.CancellationToken);
+            var correction = new ContractCorrectionId(Previewed.Contract, Previewed.Digest);
+            await openPullRequest.HandleAsync(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, correction, Ines), TestContext.Current.CancellationToken);
+            opened = await retrieveOpened.HandleAsync(new RetrieveOpenedContractCorrectionQuery(PaymentsTeam, correction), TestContext.Current.CancellationToken);
         }
         catch (Exception refused)
         {

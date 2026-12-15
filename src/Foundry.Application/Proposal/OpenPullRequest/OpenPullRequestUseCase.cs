@@ -1,5 +1,5 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.TeamContext;
 using DomainProposal = Foundry.Domain.Proposal.Proposal;
@@ -16,79 +16,69 @@ namespace Foundry.Application.Proposal;
 /// forge is asked) and committed; then the forge opens the pull request of the approved snapshot onto the base branch,
 /// from the proposal's own branch. A refusal of the forge leaves the approval as it is. The pull request opened is
 /// journaled for every item it delivers, in the name of the person who opened it (E1.13; nothing on a refusal), then
-/// handed to the team's rule of automatic merge (E4.3), pinned by its number and the commit Foundry pushed; one the
-/// forge did not pin is left to a person.
+/// published (<see cref="PullRequestOpened"/>) and, pinned by its number and the commit Foundry pushed, handed to the team's
+/// rule of automatic merge (<see cref="ProposalPullRequestOpened"/>, E4.3); one the forge did not pin is left to a person.
+/// The command returns nothing: the entry point reads the opening back with <see cref="RetrieveOpenedPullRequestQuery"/>,
+/// by the same proposal.
 /// </summary>
 public sealed class OpenPullRequestUseCase
 {
     private readonly IProposalRepository proposals;
     private readonly IUnitOfWork unitOfWork;
-    private readonly IDeliverySources deliveries;
+    private readonly IOpenPullRequestSources sources;
     private readonly IPullRequestForgeGateway forge;
-    private readonly IProposalRepositoryReads reads;
-    private readonly IRepositoryOwners owners;
-    private readonly Func<ScheduleAutomaticMergeCommand, CancellationToken, Task> automaticMerge;
     private readonly IPullRequestJournals journals;
-    private readonly IPullRequestLog log;
 
-    /// <summary>The time the forge call, the traces and the first save of the merge scheduling may take once the approval is saved.</summary>
+    /// <summary>The time the forge call, the traces and the events of the opening may take once the approval is saved.</summary>
     private static readonly TimeSpan ForgeWrites = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// A use case that traces each pull request it opened in the team space's journal (E1.13) and hands it to the team's
-    /// rule of automatic merge (E4.3); whatever the journal or that rule cannot do is logged to <paramref name="log"/>, the
-    /// opening stands.
+    /// A use case that traces each pull request it opened in the team space's journals (E1.13) and publishes it; whatever
+    /// the journals cannot keep is logged through <paramref name="journals"/>, the opening stands.
     /// </summary>
-    public OpenPullRequestUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, IDeliverySources deliveries,
-        IPullRequestForgeGateway forge, IProposalRepositoryReads reads, IRepositoryOwners owners,
-        Func<ScheduleAutomaticMergeCommand, CancellationToken, Task> automaticMerge, IPullRequestJournals journals, IPullRequestLog log)
+    public OpenPullRequestUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, IOpenPullRequestSources sources,
+        IPullRequestForgeGateway forge, IPullRequestJournals journals)
     {
         this.proposals = proposals;
         this.unitOfWork = unitOfWork;
-        this.deliveries = deliveries;
+        this.sources = sources;
         this.forge = forge;
-        this.reads = reads;
-        this.owners = owners;
-        this.automaticMerge = automaticMerge;
         this.journals = journals;
-        this.log = log;
     }
 
-    public async ValueTask<OpenedPullRequest> HandleAsync(OpenPullRequestCommand command, CancellationToken cancellationToken)
+    public async Task HandleAsync(OpenPullRequestCommand command, CancellationToken cancellationToken)
     {
         var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken)
             ?? throw new ProposalNotFoundException(command.ProposalId);
-        if (!(await reads.SettingsOfAsync(command.TeamSpaceId, cancellationToken)).Reaches(command.Base.Repository, () => reads.BoundTo(command.TeamSpaceId)))
+        if (!(await sources.SettingsOfAsync(command.TeamSpaceId, cancellationToken)).Reaches(command.Base.Repository, () => sources.BoundTo(command.TeamSpaceId)))
         {
             throw new ForgeRepositoryNotFoundException(command.Base);
         }
 
         var repository = command.Base.Repository;
-        (await owners.OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
-        var writer = await deliveries.WriterAsync(command.TeamSpaceId, cancellationToken);
+        (await sources.OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
+        var writer = await sources.WriterAsync(command.TeamSpaceId, cancellationToken);
         if (!proposal.IsApproved())
         {
-            var candidate = proposal.ApprovalCandidate(deliveries.Filter, writer);
-            proposal.Approve(candidate, await deliveries.CheckAsync(candidate, cancellationToken));
+            var candidate = proposal.ApprovalCandidate(sources.Filter, writer);
+            proposal.Approve(candidate, await sources.CheckAsync(candidate, cancellationToken));
         }
 
         ApprovedSnapshot snapshot = proposal.ApprovedSnapshot();
-        cancellationToken.ThrowIfCancellationRequested();
+        // The commit honours the stop token before it writes: the approval is the first write.
         await unitOfWork.CommitAsync(proposal, cancellationToken);
-        // The approval is the first write: the forge call, the traces and the first save of the merge scheduling finish
-        // under a budget, so a stop cannot leave a pull request the forge opened and Foundry recorded nothing of. A forge
-        // call may take longer than the default budget of the other writes.
+        // The forge call, the traces and the events finish under a budget, so a stop cannot leave a pull request the forge
+        // opened and Foundry recorded nothing of. A forge call may take longer than the default budget of the other writes.
         using WriteBudget budget = new(ForgeWrites);
         PullRequestDelivery delivery = PullRequestDelivery.Of(command.Base, command.ProposalId, snapshot);
         OpenedPullRequest opened = await forge.OpenAsync(delivery, budget.Token);
         await TraceAsync(proposal, command, (opened, delivery.Branches, snapshot.Files()), budget.Token);
+        await journals.PublishAsync(new PullRequestOpened(delivery.Branch().Value, opened.Address.OriginalString), budget.Token);
         if (opened.Pin is { } pin)
         {
-            await ScheduleAutomaticMergeAsync(new ScheduleAutomaticMergeCommand(command.ProposalId, command.TeamSpaceId,
+            await journals.PublishAsync(new ProposalPullRequestOpened(command.ProposalId, command.TeamSpaceId,
                 new PullRequestLocation(delivery.Branches, opened.Address, pin)), budget.Token);
         }
-
-        return opened;
     }
 
     /// <summary>
@@ -112,12 +102,12 @@ public sealed class OpenPullRequestUseCase
         catch (Exception failed) when (failed is not OutOfMemoryException)
 #pragma warning restore CA1031
         {
-            log.JournalNotKept(command.ProposalId.Value, failed.Message);
+            journals.JournalNotKept(command.ProposalId.Value, failed.Message);
         }
 
         if (PullRequestTraces.OpeningOf(delivery.Opened, delivery.Branches, now) is not { } opening)
         {
-            log.DeliveredExamplesNotPinned(command.ProposalId.Value);
+            journals.DeliveredExamplesNotPinned(command.ProposalId.Value);
             return;
         }
 
@@ -139,21 +129,7 @@ public sealed class OpenPullRequestUseCase
         catch (Exception failed) when (failed is not OutOfMemoryException)
 #pragma warning restore CA1031
         {
-            log.DeliveredExamplesNotKept(command.ProposalId.Value, failed.Message);
-        }
-    }
-
-    private async Task ScheduleAutomaticMergeAsync(ScheduleAutomaticMergeCommand command, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await automaticMerge(command, cancellationToken);
-        }
-#pragma warning disable CA1031 // The team's rule, whatever the reason it fails, never fails an opened pull request.
-        catch (Exception failed) when (failed is not OutOfMemoryException)
-#pragma warning restore CA1031
-        {
-            log.AutomaticMergeNotTaken(command.ProposalId.Value, failed.Message);
+            journals.DeliveredExamplesNotKept(command.ProposalId.Value, failed.Message);
         }
     }
 }

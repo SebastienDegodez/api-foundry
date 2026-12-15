@@ -11,12 +11,12 @@ internal sealed class SpanCallers
 
     public SpanCallers(IEnumerable<Span> spans)
     {
+        // Stryker disable once Linq : a GroupBy group is never empty, its First is never missing
         clients = spans
             .Where(span => span.Kind == SpanKind.Client)
             .Select(span => (Link: span.Attributes.Link(), Service: span.Attributes.ServiceName()))
             .Where(client => client.Link is not null && client.Service is not null)
             .GroupBy(client => client.Link!)
-            // Stryker disable once Linq : a GroupBy group is never empty
             .ToDictionary(group => group.Key, group => group.First().Service!);
     }
 

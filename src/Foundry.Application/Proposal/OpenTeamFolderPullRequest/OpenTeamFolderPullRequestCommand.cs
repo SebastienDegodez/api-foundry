@@ -7,4 +7,4 @@ namespace Foundry.Application.Proposal;
 /// Command: a person opens the pull request of an edit of their team folder onto a base branch of a repository their team
 /// space allows (E5.3, E1.5).
 /// </summary>
-public sealed record OpenTeamFolderPullRequestCommand(TeamSpaceId TeamSpaceId, TeamFolderEdit Edit, Reviewer Author, RepositoryBranch Base);
+public sealed record OpenTeamFolderPullRequestCommand(TeamSpaceId TeamSpaceId, TeamFolderChangeId Change, Reviewer Author);

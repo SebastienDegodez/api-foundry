@@ -1,5 +1,5 @@
 using System.Text;
-using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;

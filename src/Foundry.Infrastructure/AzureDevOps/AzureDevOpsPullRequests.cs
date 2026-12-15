@@ -24,7 +24,10 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// commit of every file (added, or edited when the base holds it) whose message is the pull request title; then the pull
 /// request with the frozen title and description. A push or a pull request Azure DevOps refuses has the branch Foundry
 /// created deleted, from the commit Foundry left it at only: a branch moved by someone else is left, and a deletion Azure
-/// DevOps refuses is logged, without the token.
+/// DevOps refuses is logged, without the token. The pull request opened from a branch is read back
+/// (<c>GET .../pullrequests?searchCriteria.sourceRefName=refs/heads/{branch}&amp;searchCriteria.status=all</c>, the most
+/// recent first), at the repository's <c>webUrl</c> then <c>/pullrequest/{id}</c>: none on another forge, on a repository
+/// Azure DevOps does not know, or when it lists none.
 /// </summary>
 internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log) : IPullRequestForgeGateway
 {
@@ -72,6 +75,34 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
             var target = TargetOf(repository, delivery, await api.GetAsync(repository.Path(), cancellationToken).ConfigureAwait(false));
             await target.CheckRightsAsync(api, cancellationToken).ConfigureAwait(false);
             return await new Writing(api, target, delivery, log).OpenAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (AzureDevOpsUnreachableException unreachable)
+        {
+            throw new ForgeUnavailableException(Forge.AzureDevOps, unreachable);
+        }
+    }
+
+    public async ValueTask<Uri?> AddressOfAsync(RepositoryName repository, BranchName head, CancellationToken cancellationToken)
+    {
+        if (AzureDevOpsRepository.Of(repository) is not { } azure)
+        {
+            return null;
+        }
+        try
+        {
+            var found = await api.GetAsync(azure.Path(), cancellationToken).ConfigureAwait(false);
+            if (found.Is(404))
+            {
+                return null;
+            }
+            var body = found.SucceededBody();
+            var listed = (await api.GetAsync(azure.Path(body.Path("id").AsText()) + "/pullrequests?searchCriteria.sourceRefName="
+                + Uri.EscapeDataString(Heads + head.Value) + "&searchCriteria.status=all", cancellationToken).ConfigureAwait(false)).SucceededBody();
+            return listed.Path("value").Elements()
+                .Select(pullRequest => pullRequest.Path("pullRequestId").AsText(string.Empty))
+                .Where(number => number.Length > 0)
+                .Select(number => new Uri(body.Path("webUrl").AsText() + "/pullrequest/" + number, UriKind.RelativeOrAbsolute))
+                .FirstOrDefault();
         }
         catch (AzureDevOpsUnreachableException unreachable)
         {

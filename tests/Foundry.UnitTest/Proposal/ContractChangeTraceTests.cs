@@ -19,7 +19,7 @@ public sealed class ContractChangeTraceTests
     public async Task AnOpeningTheJournalCannotKeepIsLoggedAsAPrintableLine()
     {
         RecordedWarnings log = new();
-        await Traced(new ContractChangeJournal(new FullJournal("journal\nfull"), new FixedDecisionClock(), log),
+        await Traced(new ContractChangeJournal(new FullJournal("journal\nfull"), new FixedDecisionClock(), log, new PublishedEvents()),
             new ChangedContract(ContractChange.Correction, new DocumentPath("api/openapi.yaml")));
 
         Assert.Equal(["The pull request of api/openapi.yaml opened; the journal could not keep it: journal\\u000afull"], log.Messages);
@@ -28,7 +28,7 @@ public sealed class ContractChangeTraceTests
     [Fact]
     public async Task AnOpeningTheJournalCannotKeepIsForgottenWhenItsLogKeepsNothing()
     {
-        IContractChangeJournal journal = new ContractChangeJournal(new FullJournal("journal full"), new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog());
+        IContractChangeJournal journal = new ContractChangeJournal(new FullJournal("journal full"), new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog(), new PublishedEvents());
 
         var untraced = await Record.ExceptionAsync(() => Traced(journal, new ChangedContract(ContractChange.Correction, new DocumentPath("openapi.yaml"))));
 
@@ -37,7 +37,7 @@ public sealed class ContractChangeTraceTests
 
     private static Task Traced(IContractChangeJournal journal, ChangedContract changed) =>
         ContractChangeTraces.TraceAsync(delivered => journal.RecordAsync(PaymentsTeam, delivered, TestContext.Current.CancellationToken), journal.NotKept,
-            journal.Now(), new Reviewer("ines"), changed, Opened);
+            journal.Now(), new Reviewer("ines"), changed, Opened, new ContractChangeDelivered.OpenedBy("git:openapi.yaml", "digest", new BranchName("foundry/openapi")));
 
     private sealed class FullJournal(string failure) : IContractChangeJournalGateway
     {

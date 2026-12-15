@@ -9,7 +9,7 @@ namespace Foundry.Application.TeamSpace;
 /// <see cref="Shown"/>, and its promoted files, read again from <c>.foundry/memory/</c>. Only the caller's team space is
 /// read (§11 Isolation).
 /// </summary>
-public sealed class RetrieveTeamMemoryUseCase(IMemoryJournalGateway journal, ITeamFolderGateway folder)
+public sealed class RetrieveTeamMemoryUseCase(IKeptMemoryGateway journal, ITeamFolderGateway folder)
 {
     internal const int Shown = 50;
 

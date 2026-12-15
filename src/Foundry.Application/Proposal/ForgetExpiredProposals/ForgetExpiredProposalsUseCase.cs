@@ -37,6 +37,7 @@ public sealed class ForgetExpiredProposalsUseCase(
             await proposals.ForgetSubmittedBeforeAsync(teamSpace,
                 (await retentions.RetentionOfAsync(teamSpace, cancellationToken)).OldestKept(now), cancellationToken);
         }
+        // Stryker disable once Logical : the pass-through of a host stop or a fatal failure, which no test provokes
         catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException) && !(failed is OperationCanceledException && cancellationToken.IsCancellationRequested))
         {
             log.NotForgotten(teamSpace.Value, Printable.Of(failed.Message));

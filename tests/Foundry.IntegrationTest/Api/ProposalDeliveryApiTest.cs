@@ -121,6 +121,9 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
     {
         public static readonly Uri Address = new("https://github.com/payments/order-api/pull/7");
 
+        public ValueTask<Uri?> AddressOfAsync(Foundry.Domain.SharedKernel.RepositoryName repository, Foundry.Domain.SharedKernel.BranchName head, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<Uri?>(null);
+
         public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
             ValueTask.FromResult(new OpenedPullRequest(Address, delivery.Branch(), null));
 

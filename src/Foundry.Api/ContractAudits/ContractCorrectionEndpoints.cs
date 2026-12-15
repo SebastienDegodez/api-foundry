@@ -21,10 +21,13 @@ internal static class ContractCorrectionEndpoints
             var asking = ProposalCaller.Of(context, caller);
             return ContractCorrectionPreviewView.Of(await preview.PreviewAsync(new PreviewContractCorrectionQuery(asking.TeamSpace, contract ?? "null", asking.Reviewer), cancellation));
         });
-        correction.MapPost("/pull-request", async (string? contract, string? digest, HttpContext context, CallerTeamSpace caller, OpenContractCorrectionPullRequestUseCase open, IHostApplicationLifetime lifetime) =>
+        correction.MapPost("/pull-request", async (string? contract, string? digest, HttpContext context, CallerTeamSpace caller, OpenContractCorrectionPullRequestUseCase open,
+            RetrieveOpenedContractCorrectionUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            var opened = await open.HandleAsync(new OpenContractCorrectionPullRequestCommand(asking.TeamSpace, contract ?? "null", PreviewDigestMissingException.Required(digest), asking.Reviewer), lifetime.ApplicationStopping);
+            var id = new ContractCorrectionId(contract ?? "null", PreviewDigestMissingException.Required(digest));
+            await open.HandleAsync(new OpenContractCorrectionPullRequestCommand(asking.TeamSpace, id, asking.Reviewer), lifetime.ApplicationStopping);
+            var opened = await retrieve.HandleAsync(new RetrieveOpenedContractCorrectionQuery(asking.TeamSpace, id), context.RequestAborted);
             return TypedResults.Created(opened.Address, new OpenedPullRequestView(opened.Address.ToString(), opened.Branch.Value));
         });
         return api;

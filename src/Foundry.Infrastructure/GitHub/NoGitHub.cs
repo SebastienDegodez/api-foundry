@@ -32,6 +32,9 @@ internal sealed class NoGitHub : IRepositoryContractsGateway, IRepositoryContrac
     public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
         ValueTask.FromException<OpenedPullRequest>(new ForgeUnavailableException(Forge.GitHub));
 
+    public ValueTask<Uri?> AddressOfAsync(RepositoryName repository, BranchName head, CancellationToken cancellationToken) =>
+        ValueTask.FromException<Uri?>(new ForgeUnavailableException(Forge.GitHub));
+
     public ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
         ValueTask.FromException<ForgePullRequestStatus>(new ForgeUnavailableException(Forge.GitHub));
 

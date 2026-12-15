@@ -22,7 +22,7 @@ public sealed class ReviseTeamFolderAsyncTests
 
     public ReviseTeamFolderAsyncTests()
     {
-        revise = new TeamFolderRevisionSources(folder, new TeamSpaceMemory(folder, journal));
+        revise = new TeamFolderRevisionSources(new TeamSpaceFolderTexts(folder), new TeamSpaceMemory(folder, journal));
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public sealed class ReviseTeamFolderAsyncTests
     {
         InMemorySpaceFolder space = new();
         space.Configure(Team, "prLanguage: fr\ntraffic:\n  retentionDays: 14\n");
-        ITeamFolderRevisionSources reads = new TeamFolderRevisionSources(space, new TeamSpaceMemory(new InMemoryTeamFolderTexts(), IMemoryJournalGateway.None()));
+        ITeamFolderRevisionSources reads = new TeamFolderRevisionSources(new TeamSpaceFolderTexts(space), new TeamSpaceMemory(new InMemoryTeamFolderTexts(), IMemoryJournalGateway.None()));
 
         var revision = await TeamFolderRevisions.SpaceSettingsAsync(
             ConfigurationReads.Of(reads), Team, "en", null, TestContext.Current.CancellationToken);

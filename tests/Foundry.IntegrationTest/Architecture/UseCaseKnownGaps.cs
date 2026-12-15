@@ -13,13 +13,11 @@ internal static class UseCaseKnownGaps
 
     public static readonly string[] OverTheParameterBound =
     [
-        "Foundry.Application.Proposal.OpenPullRequestUseCase",
     ];
 
     /// <summary>The services of Domain, Application and Infrastructure whose constructor still takes more than six parameters, measured (records and dependency-free data types are not counted).</summary>
     public static readonly string[] ConstructorsOverSixParameters =
     [
-        "Foundry.Application.Proposal.OpenPullRequestUseCase",
     ];
 
     /// <summary>The published shared code that still uses a feature folder (a prefix: the type and its nested types).</summary>
@@ -34,9 +32,8 @@ internal static class UseCaseKnownGaps
 
     /// <summary>
     /// The adapters of Infrastructure that still reach another context outside its <c>Published</c> namespace (a type name: its nested types included): none measured.
-    /// What the rule does not see, listed here until it can: the shared code (<c>Application.Shared</c>) is exempt, so
-    /// <c>Proposal/TeamFolderRevisionSources</c> reading <c>Shared.TeamContext</c>'s <c>ITeamFolderFilesGateway</c> and <c>ConfiguredSettings</c> waits
-    /// for #743; a type of a technical folder that implements no Application port has no context and is not scanned.
+    /// What the rule does not see, listed here until it can: the shared code (<c>Application.Shared</c>) is exempt; a type
+    /// of a technical folder that implements no Application port has no context and is not scanned.
     /// </summary>
     public static readonly string[] AdaptersReachingAnotherContext =
     [
@@ -62,20 +59,11 @@ internal static class UseCaseKnownGaps
     /// <summary>The command handlers that break CQS today (a use case name: its command carries no identifier, or it returns a value), measured.</summary>
     public static readonly string[] CommandHandlersBreakingCqs =
     [
-        "Foundry.Application.Proposal.OpenContractCorrectionPullRequestUseCase",
-        "Foundry.Application.Proposal.OpenContractUpdatePullRequestUseCase",
-        "Foundry.Application.Proposal.OpenPullRequestUseCase",
-        "Foundry.Application.Proposal.OpenTeamFolderPullRequestUseCase",
     ];
 
     /// <summary>The use cases that handle a query and hold a port whose members also write (a use case name), measured.</summary>
     public static readonly string[] QueryHandlersHoldingAWritingPort =
     [
-        "Foundry.Application.Proposal.ListContractChangesUseCase",
-        "Foundry.Application.Proposal.ListDecisionsUseCase",
-        "Foundry.Application.Proposal.ListDeliveredExamplesUseCase",
-        "Foundry.Application.Proposal.RetrieveAutomaticMergeUseCase",
-        "Foundry.Application.TeamSpace.RetrieveTeamMemoryUseCase",
     ];
 
     /// <summary>The application classes that hold a port without being a use case, a handler or a published implementation (a type name), measured.</summary>

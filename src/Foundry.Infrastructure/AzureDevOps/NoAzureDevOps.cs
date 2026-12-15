@@ -32,6 +32,9 @@ internal sealed class NoAzureDevOps : IRepositoryContractsGateway, IRepositoryCo
     public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
         ValueTask.FromException<OpenedPullRequest>(new ForgeUnavailableException(Forge.AzureDevOps));
 
+    public ValueTask<Uri?> AddressOfAsync(RepositoryName repository, BranchName head, CancellationToken cancellationToken) =>
+        ValueTask.FromException<Uri?>(new ForgeUnavailableException(Forge.AzureDevOps));
+
     public ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
         ValueTask.FromException<ForgePullRequestStatus>(new ForgeUnavailableException(Forge.AzureDevOps));
 

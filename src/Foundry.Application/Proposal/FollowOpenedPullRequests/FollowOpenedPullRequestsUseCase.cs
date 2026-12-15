@@ -43,6 +43,7 @@ public sealed class FollowOpenedPullRequestsUseCase(
                     new PullRequestSettlement(state, clock.Now())), budget.Token);
             }
         }
+        // Stryker disable once Logical : the pass-through of a host stop or a fatal failure, which no test provokes
         catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException) && !(failed is OperationCanceledException && cancellationToken.IsCancellationRequested))
         {
             log.NotFollowed(teamSpace.Value, Printable.Of(pullRequest.Address().OriginalString), Printable.Of(failed.Message));

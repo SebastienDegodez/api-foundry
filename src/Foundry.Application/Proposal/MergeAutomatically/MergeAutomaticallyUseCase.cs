@@ -2,6 +2,7 @@ using System.Globalization;
 using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.SharedKernel.Events;
 using DomainProposal = Foundry.Domain.Proposal.Proposal;
 
 namespace Foundry.Application.Proposal;
@@ -26,7 +27,7 @@ namespace Foundry.Application.Proposal;
 /// every item in the name of the rule, before the merge changes. Nothing here ever fails the opening of a pull request.
 /// </para>
 /// </summary>
-public sealed class MergeAutomaticallyUseCase
+public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPullRequestOpened>
 {
     /// <summary>How long a merge awaits the forge by default before it is given up.</summary>
     public static readonly TimeSpan DefaultMaximumAge = TimeSpan.FromDays(7);
@@ -88,8 +89,7 @@ public sealed class MergeAutomaticallyUseCase
 
             AutomaticMerge merge = AutomaticMerge.Awaiting(command.ProposalId, command.TeamSpaceId, command.PullRequest,
                 journal.Now());
-            cancellationToken.ThrowIfCancellationRequested();
-            using (WriteBudget budget = new())
+            using (WriteBudget budget = WriteBudget.After(cancellationToken))
             {
                 await merges.SaveAsync(merge, budget.Token);
             }
@@ -97,6 +97,13 @@ public sealed class MergeAutomaticallyUseCase
             await AttemptAsync(merge, cancellationToken);
         }, cancellationToken);
     }
+
+    /// <summary>
+    /// Reacts to a pull request the forge opened and pinned for a proposal (E4.3): the team's rule takes it as
+    /// <see cref="ScheduleAsync"/> does. A failure is the publisher's to log; the opening stands.
+    /// </summary>
+    public Task HandleAsync(ProposalPullRequestOpened domainEvent, CancellationToken cancellationToken) =>
+        ScheduleAsync(new ScheduleAutomaticMergeCommand(domainEvent.ProposalId, domainEvent.TeamSpaceId, domainEvent.PullRequest), cancellationToken);
 
     /// <summary>Tries the merge of that proposal again, while its merge awaits the forge.</summary>
     public Task HandleAsync(MergeAutomaticallyCommand command, CancellationToken cancellationToken)
@@ -136,9 +143,9 @@ public sealed class MergeAutomaticallyUseCase
             }
         }
 #pragma warning disable CA1031 // Whatever else fails, the merge awaits the next retry.
+        // Stryker disable once all : the pass-through of a host stop or an exhausted memory, which no test provokes, and the operator log text, not mutated (Sebastien, 2026-12-06)
         catch (Exception unexpected) when (unexpected is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
 #pragma warning restore CA1031
-        // Stryker disable once all : operator log text, not mutated (Sebastien, 2026-12-06)
         {
             journal.NotKept(merge.ProposalId().Value, unexpected.Message);
         }
@@ -200,10 +207,9 @@ public sealed class MergeAutomaticallyUseCase
             return;
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
-        merge.RequestMerge();
-        using (WriteBudget budget = new())
+        using (WriteBudget budget = WriteBudget.After(cancellationToken))
         {
+            merge.RequestMerge();
             await merges.SaveAsync(merge, budget.Token);
         }
 
@@ -291,12 +297,7 @@ public sealed class MergeAutomaticallyUseCase
     /// </summary>
     private async Task StopAsync(AutomaticMerge merge, DomainProposal proposal, MergeStopCause cause, string words, CancellationToken cancellationToken)
     {
-        if (!merge.MergeRequested())
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-        }
-
-        using WriteBudget budget = new();
+        using WriteBudget budget = merge.MergeRequested() ? new WriteBudget() : WriteBudget.After(cancellationToken);
         await JournalOnceAsync(merge, proposal, merge.StopVerdict(cause, words), budget.Token);
         merge.Stopped(cause, words);
         await merges.SaveAsync(merge, budget.Token);

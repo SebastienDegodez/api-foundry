@@ -14,12 +14,7 @@ public sealed class ProposeRepositoryContractExamplesUseCase(IExampleGenerationS
 {
     public async ValueTask<ProposedExamples> HandleAsync(ProposeRepositoryContractExamplesQuery query, CancellationToken cancellationToken)
     {
-        var repository = query.Location.Branch.Repository;
-        var reaches = (await sources.TeamReads().SettingsOfAsync(query.TeamSpaceId, cancellationToken))
-            .Reaches(repository, () => sources.TeamReads().BoundTo(query.TeamSpaceId));
-        var contract = ContractDocument.OfRepository(query.Location, reaches ? await sources.Repositories().ContractAtAsync(query.Location, cancellationToken) : null);
-        (await sources.Owners().OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(query.TeamSpaceId, repository);
-        await sources.Owned().RequireChangeOfAsync(query.TeamSpaceId, contract, cancellationToken);
+        var contract = await ReachedRepositoryContracts.ChangeableAsync(sources, query.TeamSpaceId, query.Location, cancellationToken);
         var generate = new GenerateExamplesQuery(query.ProposalId, query.TeamSpaceId, contract, query.Techniques);
         var settings = await sources.SettingsAsync(generate.TeamSpaceId, cancellationToken);
         var read = await sources.ReadAsync(generate.Contract, cancellationToken);

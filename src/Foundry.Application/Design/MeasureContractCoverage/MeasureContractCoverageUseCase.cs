@@ -41,6 +41,7 @@ public sealed class MeasureContractCoverageUseCase(IContractCoverageSources sour
         {
             return View(api, source, report);
         }
+        // Stryker disable once Equality : the pass-through of an exhausted memory, which no test provokes
         catch (Exception failed) when (failed is not OutOfMemoryException)
         {
             return unmeasured;

@@ -40,6 +40,7 @@ public sealed class GherkinTraceabilitySteps
 
     private ProposalReviewViewModel? review;
     private ScenarioCoverage? coverage;
+    private Exception? refusal;
 
     public GherkinTraceabilitySteps()
     {
@@ -235,6 +236,52 @@ public sealed class GherkinTraceabilitySteps
     [Given(@"^le fichier « ([^»]+) » avec le scénario « ([^»]+) » dont le pas est « ([^»]+) »$")]
     public void TheFeatureWithTheScenarioAndItsStep(string feature, string name, string step) =>
         Scenario(feature, name, [], [step], ScenarioRows.None());
+
+    // S9_Claire ne génère pas depuis plus de 20 fichiers .feature
+    [Given(@"^(\d+) fichiers \.feature d'un scénario chacun$")]
+    public void FeatureFilesOfOneScenarioEach(int count)
+    {
+        for (var file = 1; file <= count; file++)
+        {
+            Scenario("features/order-" + file + ".feature", "Commander " + file, [], ["Claire commande"], ScenarioRows.None());
+        }
+    }
+
+    [When(@"^Claire tente de générer depuis le Gherkin$")]
+    public async Task ClaireTriesToGenerateFromTheGherkin()
+    {
+        try
+        {
+            await propose.HandleAsync(new GenerateExamplesFromScenariosQuery(Proposal.Value, ClaireTeam, GherkinContracts.Document, [.. features.Values]), TestContext.Current.CancellationToken)
+                .SubmittedIn(proposals, TestContext.Current.CancellationToken);
+        }
+        catch (Exception refused) when (refused is TooManyScenarioFilesException or ScenarioFileTooLongException)
+        {
+            refusal = refused;
+        }
+    }
+
+    [Then(@"^la génération est refusée : au plus (\d+) fichiers \.feature$")]
+    public void TheGenerationIsRefusedForTooManyFiles(int most) => Assert.Equal(most, Assert.IsType<TooManyScenarioFilesException>(refusal).Most);
+
+    [Then(@"^aucune proposition n'est faite pour Claire$")]
+    public void ClaireHasNoProposal() => Assert.Empty(proposals.AllIn(ClaireTeam));
+
+    // S10_Claire ne génère pas depuis un fichier .feature de plus de 262144 caractères
+    [Given(@"^le fichier « ([^»]+) » avec le scénario « ([^»]+) », long de (\d+) caractères$")]
+    public void TheFeatureWithTheScenarioOfThatLength(string feature, string name, int length)
+    {
+        TheFeatureWithTheScenario(feature, name);
+        var text = features[feature].Content + "\n# ";
+        features[feature] = new FeatureDocument(feature, text + new string('-', length - text.Length));
+    }
+
+    [Then(@"^la génération est refusée : « ([^»]+) » dépasse (\d+) caractères$")]
+    public void TheGenerationIsRefusedForALongFile(string feature, int longest)
+    {
+        var refused = Assert.IsType<ScenarioFileTooLongException>(refusal);
+        Assert.Equal((feature, longest), (refused.Path, refused.Longest));
+    }
 
     private void Scenario(string feature, string name, IReadOnlyList<string> tags, IReadOnlyList<string> steps, ScenarioRows rows)
     {

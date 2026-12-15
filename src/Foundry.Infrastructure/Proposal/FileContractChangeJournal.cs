@@ -66,20 +66,33 @@ internal sealed class FileContractChangeJournal : IContractChangeJournalGateway
     }
 }
 
-/// <summary>One delivery as a line of the journal file. Additions only.</summary>
-internal sealed record ContractChangeLine(string Change, string File, string Address, string Reviewer, string DeliveredAt)
+/// <summary>
+/// One delivery as a line of the journal file. Additions only: <see cref="Subject"/>, <see cref="Previewed"/> and
+/// <see cref="Branch"/>, the identifier the pull request was opened by and its branch, are absent from the lines kept
+/// before them, which are read without an opening and so never match a read back by identifier.
+/// </summary>
+internal sealed record ContractChangeLine(string Change, string File, string Address, string Reviewer, string DeliveredAt,
+    string? Subject = null, string? Previewed = null, string? Branch = null)
 {
     internal static ContractChangeLine Of(ContractChangeDelivered delivered) => new(
         delivered.Changed.Change.Text(), delivered.Changed.File.Value, delivered.Delivered.Address.Value,
-        delivered.Delivered.Stamp.Reviewer.Name, StoreFiles.InstantText(delivered.Delivered.Stamp.DecidedAt));
+        delivered.Delivered.Stamp.Reviewer.Name, StoreFiles.InstantText(delivered.Delivered.Stamp.DecidedAt),
+        delivered.Opening?.Subject, delivered.Opening?.Previewed, delivered.Opening?.Branch.Value);
 
     internal ContractChangeDelivered Delivered() => new(
         new ChangedContract(ContractChanges.WithText(Change), new DocumentPath(File)),
         new ContractChangeDelivered.DeliveredBy(new PullRequestAddress(Address),
-            new DecisionStamp(new Reviewer(Reviewer), StoreFiles.Instant(DeliveredAt))));
+            new DecisionStamp(new Reviewer(Reviewer), StoreFiles.Instant(DeliveredAt))),
+        Subject is not null && Previewed is not null && Branch is not null
+            ? new ContractChangeDelivered.OpenedBy(Subject, Previewed, new BranchName(Branch))
+            : null);
 }
 
-/// <summary>The JSON of a journal line, generated at build time (Native AOT, no reflection): camel-case names, every field required.</summary>
-[JsonSourceGenerationOptions(JsonSerializerDefaults.Web, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
+/// <summary>
+/// The JSON of a journal line, generated at build time (Native AOT, no reflection): camel-case names, every field required
+/// but the opening, which a line without it leaves out.
+/// </summary>
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(ContractChangeLine))]
 internal sealed partial class ContractChangeLineJson : JsonSerializerContext;

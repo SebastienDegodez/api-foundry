@@ -16,8 +16,9 @@ using Foundry.UnitTest.TeamContext;
 namespace Foundry.UnitTest.Proposal;
 
 /// <summary>
-/// What pull-request-from-review.feature does not reach (E4.3): a pull request the forge pinned is handed to the team's
-/// rule of automatic merge, whose failure is logged as a printable line while the opening stands.
+/// What pull-request-from-review.feature does not reach (E4.3, E1.13): a pull request the forge pinned is published to the
+/// team's rule of automatic merge and read back from the journal; whatever the journals cannot keep is logged while the
+/// opening stands.
 /// </summary>
 public sealed class OpenPullRequestTests
 {
@@ -27,7 +28,7 @@ public sealed class OpenPullRequestTests
     private static readonly ReviewItemKey Example = new(new OperationKey("POST /claims"), new ItemName("claim 1"));
 
     [Fact]
-    public async Task APinnedPullRequestGoesToTheRuleOfAutomaticMergeWhoseFailureIsLoggedPrintable()
+    public async Task APinnedPullRequestIsPublishedToTheRuleOfAutomaticMergeAndReadBackFromTheJournal()
     {
         InMemoryProposalRepository proposals = new();
         InMemoryDecisionJournal journal = new();
@@ -36,32 +37,28 @@ public sealed class OpenPullRequestTests
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\n")],
             [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]), TestContext.Current.CancellationToken);
         await new AcceptItemUseCase(proposals, proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
-        List<ScheduleAutomaticMergeCommand> scheduled = [];
-        RecordedWarnings log = new();
-        OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
+        PublishedEvents events = new();
+        var openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
-            (command, _) =>
-            {
-                scheduled.Add(command);
-                throw new InvalidOperationException("rule\nforged line");
-            },
-            TraceDoubles.Journals(journal, clock), log);
+            TraceDoubles.Journals(journal, clock, events));
 
-        var opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
+        await openPullRequest.HandleAsync(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
             new Reviewer("Lina")), TestContext.Current.CancellationToken);
+        var opened = await TraceDoubles.RetrieveOpenedPullRequest(proposals, journal)
+            .HandleAsync(new RetrieveOpenedPullRequestQuery(Claims, ClaimsQa), TestContext.Current.CancellationToken);
 
         Assert.Equal(new Uri("https://github.com/claims/claims-api/pull/7"), opened.Address);
-        Assert.Equal(new PullRequestPin("7", new MergeCommit("abc123")), Assert.Single(scheduled).PullRequest.Pin());
-        Assert.Equal(["The pull request of proposal claims-api-0.9 opened; the team's rule of automatic merge could not take it: rule\\u000aforged line"],
-            log.Messages);
+        Assert.Equal(new PullRequestOpened(opened.Branch.Value, opened.Address.ToString()), events.Published[0]);
+        Assert.Equal(new PullRequestPin("7", new MergeCommit("abc123")), Assert.IsType<ProposalPullRequestOpened>(events.Published[1]).PullRequest.Pin());
     }
 
     /// <summary>
     /// A journal that cannot keep the opening of a pull request (E1.13) never undoes it: the pull request exists on the
-    /// forge, so the person still gets its address (E1.5); the failure is logged.
+    /// forge and its opening is published with its address (E1.5); the failure is logged, and the opening cannot be read
+    /// back from the journal.
     /// </summary>
     [Fact]
-    public async Task AnOpeningTheJournalCannotKeepStillAnswersThePullRequest()
+    public async Task AnOpeningTheJournalCannotKeepStillStandsAndIsPublished()
     {
         InMemoryProposalRepository proposals = new();
         FixedDecisionClock clock = new();
@@ -72,14 +69,17 @@ public sealed class OpenPullRequestTests
             .HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
         FullJournal full = new();
         RecordedWarnings log = new();
-        OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
+        PublishedEvents events = new();
+        var openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new AnsweringForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
-            (_, _) => Task.CompletedTask, TraceDoubles.Journals(full, clock), log);
+            TraceDoubles.Journals(full, clock, events, log));
 
-        var opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
+        await openPullRequest.HandleAsync(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
             new Reviewer("Lina")), TestContext.Current.CancellationToken);
 
-        Assert.Equal(new Uri("https://github.com/claims/claims-api/pull/42"), opened.Address);
+        Assert.Equal("https://github.com/claims/claims-api/pull/42", Assert.IsType<PullRequestOpened>(Assert.Single(events.Published)).Url);
+        Assert.Equal(Claims.Value, (await Assert.ThrowsAsync<OpenedPullRequestNotFoundException>(() => TraceDoubles.RetrieveOpenedPullRequest(proposals, full)
+            .HandleAsync(new RetrieveOpenedPullRequestQuery(Claims, ClaimsQa), TestContext.Current.CancellationToken).AsTask())).Subject);
         Assert.Single(full.Asked);
         Assert.Equal([PullRequestLogTexts.JournalNotKept(Claims.Value, "journal full"), PullRequestLogTexts.DeliveredExamplesNotPinned(Claims.Value)],
             log.Messages);
@@ -87,7 +87,7 @@ public sealed class OpenPullRequestTests
 
     /// <summary>
     /// A delivered examples journal that cannot keep the examples of a pull request (FR-104) never undoes it either: the
-    /// failure is logged, the person gets its address.
+    /// failure is logged, the person reads its address back from the decision journal.
     /// </summary>
     [Fact]
     public async Task AnOpeningTheDeliveredExamplesJournalCannotKeepStillAnswersThePullRequest()
@@ -100,12 +100,14 @@ public sealed class OpenPullRequestTests
             [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]), TestContext.Current.CancellationToken);
         await new AcceptItemUseCase(proposals, proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
         RecordedWarnings log = new();
-        OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
+        var openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
-            (_, _) => Task.CompletedTask, TraceDoubles.Journals(journal, new FullDeliveries(), clock), log);
+            TraceDoubles.Journals(journal, new FullDeliveries(), clock, log));
 
-        var opened = await openPullRequest.HandleAsync(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
+        await openPullRequest.HandleAsync(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
             new Reviewer("Lina")), TestContext.Current.CancellationToken);
+        var opened = await TraceDoubles.RetrieveOpenedPullRequest(proposals, journal)
+            .HandleAsync(new RetrieveOpenedPullRequestQuery(Claims, ClaimsQa), TestContext.Current.CancellationToken);
 
         Assert.Equal(new Uri("https://github.com/claims/claims-api/pull/7"), opened.Address);
         Assert.Equal([PullRequestLogTexts.DeliveredExamplesNotKept(Claims.Value, "delivered examples journal full")], log.Messages);
@@ -130,9 +132,9 @@ public sealed class OpenPullRequestTests
         clock.Set(acceptedAt);
         await new AcceptItemUseCase(proposals, proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
         RecordedWarnings log = new();
-        OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
+        var openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
-            (_, _) => Task.CompletedTask, new PullRequestJournals(journal, deliveries, clock, new ApiExamplesStatuses()), log);
+            new PullRequestJournals(journal, deliveries, clock, new ApiExamplesStatuses(), new PublishedEvents(), log));
 
         await openPullRequest.HandleAsync(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"), new Reviewer("Lina")), TestContext.Current.CancellationToken);
 
@@ -156,6 +158,9 @@ public sealed class OpenPullRequestTests
 
     private sealed class AnsweringForge : IPullRequestForgeGateway
     {
+        public ValueTask<Uri?> AddressOfAsync(Foundry.Domain.SharedKernel.RepositoryName repository, Foundry.Domain.SharedKernel.BranchName head, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<Uri?>(null);
+
         public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
             ValueTask.FromResult(new OpenedPullRequest(new Uri("https://github.com/" + delivery.Base().Repository.Value + "/pull/42"), delivery.Branch()));
 
@@ -198,6 +203,9 @@ public sealed class OpenPullRequestTests
 
     private sealed class PinningForge : IPullRequestForgeGateway
     {
+        public ValueTask<Uri?> AddressOfAsync(Foundry.Domain.SharedKernel.RepositoryName repository, Foundry.Domain.SharedKernel.BranchName head, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<Uri?>(null);
+
         public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
             ValueTask.FromResult(new OpenedPullRequest(new Uri("https://github.com/" + delivery.Base().Repository.Value + "/pull/7"), delivery.Branch(),
                 new PullRequestPin("7", new MergeCommit("abc123"))));
@@ -220,9 +228,6 @@ public sealed class OpenPullRequestTests
     private sealed class RecordedWarnings : IPullRequestLog
     {
         public List<string> Messages { get; } = [];
-
-        public void AutomaticMergeNotTaken(string proposalId, string? failure) =>
-            Messages.Add(PullRequestLogTexts.AutomaticMergeNotTaken(proposalId, failure));
 
         public void JournalNotKept(string proposalId, string? failure) =>
             Messages.Add(PullRequestLogTexts.JournalNotKept(proposalId, failure));
