@@ -93,25 +93,6 @@ internal static class UseCaseKnownGaps
     /// </summary>
     public static readonly string[] PublicInfrastructureTypes =
     [
-        // Public and used by no entry point and by no public signature (checked by search): to make internal (leaf M1h).
-        "Foundry.Infrastructure.Checks.ContractValueConformance",
-        "Foundry.Infrastructure.ContractCompatibility.YamlContractDescriptions",
-        "Foundry.Infrastructure.ContractCompatibility.YamlContractShapes",
-        "Foundry.Infrastructure.ContractCorrection.YamlContractEditor",
-        "Foundry.Infrastructure.ExampleCorrection.YamlExampleCorrector",
-        "Foundry.Infrastructure.GeneratedDocuments.YamlGeneratedDocuments",
-        "Foundry.Infrastructure.HarImport.HarRecordings",
-        "Foundry.Infrastructure.OpenApi.OpenApiServerHosts",
-        "Foundry.Infrastructure.AzureDevOps.AzureDevOpsAccess",
-        "Foundry.Infrastructure.AzureDevOps.AzureDevOpsToken",
-        "Foundry.Infrastructure.GitHub.GitHubAccess",
-        "Foundry.Infrastructure.GitHub.GitHubAppKey",
-        "Foundry.Infrastructure.GitHub.GitHubAppPrivateKeyFile",
-        "Foundry.Infrastructure.FoundryInstances.FoundryHeaderRefusedException",
-        "Foundry.Infrastructure.Messages.MessagesContractCorrectionWording",
-        "Foundry.Infrastructure.Messages.MessagesContractUpdateWording",
-        "Foundry.Infrastructure.Messages.MessagesOperationContextWording",
-        "Foundry.Infrastructure.Messages.MessagesTeamFolderWording",
         // Built by the generation pipeline of the Cli, which holds its own adapters: to move behind a module (leaf M1i).
         "Foundry.Infrastructure.ApiExamples.YamlApiExamplesWriter",
         "Foundry.Infrastructure.Archive.ZipArchiveWriter",

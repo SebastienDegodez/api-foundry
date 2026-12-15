@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.Messages;
 /// contract (its path, references, operations and names) is written as code on one line, its own backticks removed, so
 /// that a contract can never write Markdown, a link or an <c>@mention</c> into the pull request.
 /// </summary>
-public sealed partial class MessagesContractCorrectionWording : IContractCorrectionWording
+internal sealed partial class MessagesContractCorrectionWording : IContractCorrectionWording
 {
     public string Title(Language language, string path) => MessageBundle.For(language).Text("pr.correction.title", path);
 

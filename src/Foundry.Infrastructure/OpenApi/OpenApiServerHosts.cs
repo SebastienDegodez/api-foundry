@@ -13,7 +13,7 @@ namespace Foundry.Infrastructure.OpenApi;
 /// no host, never a refusal. And the query parameters it declares as API keys: the <c>name</c> of each <c>apiKey</c> security
 /// scheme <c>in: query</c>. The document is read as a YAML tree and nothing is resolved.
 /// </summary>
-public sealed partial class OpenApiServerHosts : IContractServers
+internal sealed partial class OpenApiServerHosts : IContractServers
 {
     public IReadOnlyList<string> HostsOf(ContractDocument document)
     {

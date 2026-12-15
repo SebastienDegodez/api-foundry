@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 /// are followed here, never a file or a URL; a text larger than the bound of its code points, or whose fields would be
 /// more than its budget, is refused as too large.
 /// </summary>
-public sealed class YamlContractDescriptions : IContractDescriptions
+internal sealed class YamlContractDescriptions : IContractDescriptions
 {
     /// <summary>The most fields a description holds whatever the length of its text.</summary>
     private const long FieldLimit = 100_000;
