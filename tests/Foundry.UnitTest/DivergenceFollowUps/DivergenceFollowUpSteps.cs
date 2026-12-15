@@ -373,9 +373,15 @@ public sealed class DivergenceFollowUpSteps : IDisposable
 
     // S16_La PR de mise à jour n'est pas ouverte depuis une prévisualisation qui ne montre plus la correction
     [When(@"^Inès ouvre la PR d'Order API 1\.3 depuis une prévisualisation que la correction ne tient plus$")]
-    public async Task InesOpensFromAnOutdatedPreview() =>
-        openedPullRequest = await RefusedAsync(async () => await openPullRequest.HandleAsync(
-            new OpenContractUpdatePullRequestCommand(PaymentsTeam, OrderApi, "a digest no preview gave", new Reviewer("ines")), TestContext.Current.CancellationToken));
+    public async Task InesOpensFromAnOutdatedPreview()
+    {
+        var id = new ContractUpdateId(OrderApi, "a digest no preview gave");
+        openedPullRequest = await RefusedAsync(async () =>
+        {
+            await openPullRequest.HandleAsync(new OpenContractUpdatePullRequestCommand(PaymentsTeam, id, new Reviewer("ines")), TestContext.Current.CancellationToken);
+            return await retrieveOpened.HandleAsync(new RetrieveOpenedContractUpdateQuery(PaymentsTeam, id), TestContext.Current.CancellationToken);
+        });
+    }
 
     [Then(@"^l'ouverture est refusée : « ([^»]+) », aucune PR n'est ouverte$")]
     public void TheOpeningIsRefused(string reason)
