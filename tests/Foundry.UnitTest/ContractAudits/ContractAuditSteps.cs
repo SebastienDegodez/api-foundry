@@ -68,7 +68,7 @@ public sealed class ContractAuditSteps
         var choices = new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources));
         var owned = new OwnedAuditSourceReader(
             sources,
-            ownership,
+            new OwnedApisOfDesign(ownership),
             new TeamDeclaredRepositories(declaredFiles),
             new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources,

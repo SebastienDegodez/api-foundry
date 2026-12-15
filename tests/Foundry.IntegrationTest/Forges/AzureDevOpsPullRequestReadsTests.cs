@@ -1,3 +1,4 @@
+using Foundry.Application.Catalogue;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.AzureDevOps;

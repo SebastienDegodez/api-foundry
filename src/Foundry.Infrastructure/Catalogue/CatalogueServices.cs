@@ -64,6 +64,8 @@ public static class CatalogueServices
         // EP-001-S15: the APIs without contract, through the contracts Proposal and decision proposed from traffic.
         services.TryAddSingleton<IProposedApisGateway, ProposedApisOfTeamSpaces>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
+        services.TryAddSingleton<IDesignOwnedApis, OwnedApisOfDesign>();
+        services.TryAddSingleton<IServedApiOwnerships, DesignServedApiOwnerships>();
         services.TryAddSingleton<ProjectCatalogueUseCase>();
         // One store, one instance and one gate per process: the read ports are the same instance as the gateways.
         services.TryAddSingleton<IKeptCatalogueGateway>(provider => provider.GetRequiredService<ICatalogueStoreGateway>());

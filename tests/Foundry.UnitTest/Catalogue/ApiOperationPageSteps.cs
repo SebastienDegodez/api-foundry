@@ -85,7 +85,7 @@ public sealed class ApiOperationPageSteps
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),
@@ -298,7 +298,7 @@ public sealed class ApiOperationPageSteps
         {
             await Pass();
         }
-        catch (MicrocksUnavailableException)
+        catch (CatalogueMicrocksUnavailableException)
         {
             // The pass failed; the projector logs it and the last pass stays.
         }

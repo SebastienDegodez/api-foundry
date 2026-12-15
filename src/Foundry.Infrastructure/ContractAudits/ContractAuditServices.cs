@@ -53,6 +53,7 @@ public static class ContractAuditServices
         services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();
         services.TryAddSingleton<IDesignImportedContractTexts, ImportedContractTextsOfDesign>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
+        services.TryAddSingleton<IDesignOwnedApis, OwnedApisOfDesign>();
         services.TryAddSingleton<IOwnedAuditSources, OwnedAuditSourceReader>();
         services.TryAddSingleton<IAuditContractsSources, AuditContractSourceReader>();
         services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();

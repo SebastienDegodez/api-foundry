@@ -1,7 +1,8 @@
+using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>An imported API and who owns it (API ownership rule, §11 Isolation).</summary>
 public sealed record OwnedApi

@@ -1,3 +1,4 @@
+using Foundry.Application.Catalogue;
 using System.Globalization;
 using System.Text;
 using Foundry.Application.Shared.Design;

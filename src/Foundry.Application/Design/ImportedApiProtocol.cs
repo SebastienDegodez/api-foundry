@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// How Microcks serves an imported API, as its service <c>type</c> tells (FR-101): REST (<c>REST</c>), Events

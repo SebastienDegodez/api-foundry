@@ -86,7 +86,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         try
         {
             await new ProjectCatalogueUseCase(
-                ownership,
+                new DesignServedApiOwnerships(new OwnedApisOfDesign(ownership)),
                 new ProposedVersionSourcesReader(
                     noForge,
                     new ContractGovernanceVersions(new ContractIdentities(shapes)),

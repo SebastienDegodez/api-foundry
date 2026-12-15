@@ -1,8 +1,9 @@
+using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// The reads <see cref="TeamContracts.OfAsync"/> makes, each passed by the adapter as a delegate that takes the cancellation

@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// What became of a pull request (FR-301): still open, merged on the date the forge gives, or closed without being

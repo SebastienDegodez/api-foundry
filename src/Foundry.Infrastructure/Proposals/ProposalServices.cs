@@ -1,3 +1,5 @@
+using Foundry.Infrastructure.ImportedApis;
+using Foundry.Application.Design.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using System.Globalization;
@@ -111,8 +113,10 @@ public static class ProposalServices
         services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
         services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
+        services.TryAddSingleton<IDesignOwnedApis, OwnedApisOfDesign>();
         services.TryAddSingleton<Foundry.Application.Design.IRepositoryOwners, TeamRepositoryOwners>();
         services.TryAddSingleton<Foundry.Application.Proposal.IRepositoryOwners, ProposalRepositoryOwners>();
+        services.TryAddSingleton<IImportedApiOwnerships, DesignImportedApiOwnerships>();
         services.TryAddSingleton<ListImportedApisUseCase>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();

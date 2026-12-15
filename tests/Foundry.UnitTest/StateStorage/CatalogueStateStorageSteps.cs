@@ -217,7 +217,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
             var shapes = new YamlContractShapes();
             divergences = new ApiDivergenceCountsOfDesign(stores.Counts, stores.Divergences, DivergenceDecisionsBound.Default);
             project = new ProjectCatalogueUseCase(
-                new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+                new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
                 new ProposedVersionSourcesReader(
                     sources,
                     new ContractGovernanceVersions(new ContractIdentities(shapes)),

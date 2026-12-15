@@ -12,6 +12,9 @@ namespace Foundry.Application.ContractAudits;
 /// </summary>
 public sealed record LocatedContract(string Content, RepositoryBranch? Branch)
 {
+    /// <summary>The branch a repository contract is read on.</summary>
+    private const string MainBranch = "main";
+
     /// <summary>
     /// The contract of the source that holds it, read through the given function only for the source named: Microcks answers
     /// through <paramref name="imported"/>, the team's repository through <paramref name="repository"/> (one read). None when
@@ -38,5 +41,5 @@ public sealed record LocatedContract(string Content, RepositoryBranch? Branch)
     }
 
     private static LocatedContract? InRepository(RepositoryContract? found) =>
-        found is { } contract ? new LocatedContract(contract.Content, new RepositoryBranch(contract.Repository, new BranchName(TeamContracts.Main))) : null;
+        found is { } contract ? new LocatedContract(contract.Content, new RepositoryBranch(contract.Repository, new BranchName(MainBranch))) : null;
 }

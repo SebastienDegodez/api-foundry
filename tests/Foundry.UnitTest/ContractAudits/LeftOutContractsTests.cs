@@ -26,7 +26,7 @@ public sealed class LeftOutContractsTests
         var declared = new TeamSpaceContracts(sources);
         var owned = new OwnedAuditSourceReader(
             sources,
-            ownership,
+            new OwnedApisOfDesign(ownership),
             new TeamDeclaredRepositories(declared),
             new TeamPrimarySources(new TeamSpacePrimarySources(new ByDefault())));
         var auditContracts = new AuditContractsUseCase(new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declared), sources, sources, sources))), sources, new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))), new StoppedClock(), sources, sources);

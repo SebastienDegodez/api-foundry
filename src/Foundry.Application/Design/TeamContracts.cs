@@ -1,9 +1,10 @@
+using Foundry.Application.Shared.Design;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// The contracts found for a team space, the sources that did not answer, and the repository read (if any). Its static

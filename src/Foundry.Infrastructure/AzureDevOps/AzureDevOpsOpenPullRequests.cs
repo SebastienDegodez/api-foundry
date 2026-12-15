@@ -1,3 +1,4 @@
+using Foundry.Application.Catalogue;
 using System.Globalization;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.SharedKernel;

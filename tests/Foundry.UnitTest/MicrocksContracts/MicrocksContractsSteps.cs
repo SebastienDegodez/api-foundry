@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.ImportedApis;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 // Bindings of microcks-contracts.feature: Microcks is an in-memory gateway holding the APIs a scenario imported; the scenarios
@@ -51,7 +52,7 @@ public sealed class MicrocksContractsSteps
     /// <summary>Karim's team space has its seed, so that a generation can run; the seed decides no outcome of these scenarios.</summary>
     public MicrocksContractsSteps()
     {
-        listImportedApis = new ListImportedApisUseCase(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), new InMemoryContractReader()));
+        listImportedApis = new ListImportedApisUseCase(new DesignImportedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), new InMemoryContractReader()))));
         retrieveImportedContract = new RetrieveImportedContractUseCase(microcks);
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = ContractExampleProposals.Of(
@@ -115,7 +116,7 @@ public sealed class MicrocksContractsSteps
         {
             await listImportedApis.ListAsync(TestContext.Current.CancellationToken);
         }
-        catch (MicrocksUnavailableException refusal)
+        catch (ImportedApisUnavailableException refusal)
         {
             listingRefusal = refusal;
         }
@@ -123,7 +124,7 @@ public sealed class MicrocksContractsSteps
 
     [Then(@"Foundry signale Microcks indisponible")]
     public void FoundryReportsMicrocksUnavailable() =>
-        Assert.IsType<MicrocksUnavailableException>(listingRefusal);
+        Assert.IsType<ImportedApisUnavailableException>(listingRefusal);
 
     [Then(@"le contrat d'Order API 1.3 chargé depuis un fichier reste utilisable")]
     public async Task TheUploadedContractStaysUsable()

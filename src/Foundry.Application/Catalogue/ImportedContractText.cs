@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// The contract of an API imported into Microcks, as Microcks holds it: the name of its artifact and its text, raw; no type

@@ -118,7 +118,7 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
             var shapes = new YamlContractShapes();
             var noForge = new ForgeRoutes(new Dictionary<Forge, IRepositoryContractsGateway>(), new Dictionary<Forge, IPullRequestForgeGateway>());
             await new ProjectCatalogueUseCase(
-                ownership,
+                new DesignServedApiOwnerships(new OwnedApisOfDesign(ownership)),
                 new ProposedVersionSourcesReader(
                     noForge,
                     new ContractGovernanceVersions(new ContractIdentities(shapes)),

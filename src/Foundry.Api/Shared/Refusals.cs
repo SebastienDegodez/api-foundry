@@ -5,6 +5,7 @@ using Foundry.Api.Traffic;
 using Foundry.Api.Workflows;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
+using Foundry.Application.ImportedApis;
 using Foundry.Application.Proposal;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.Design;
@@ -149,6 +150,7 @@ internal static class Refusals
         DuplicateOperationException refusal => (422, DuplicateOperationException.Reason, [refusal.Operation.Value]),
         MicrocksUnavailableException => (503, MicrocksUnavailableException.Reason, []),
         ImportedContractsUnavailableException => (503, ImportedContractsUnavailableException.Reason, []),
+        ImportedApisUnavailableException => (503, ImportedApisUnavailableException.Reason, []),
         ImportedContractNotSupportedException => (422, ImportedContractNotSupportedException.Reason, []),
         ImportedApiNotFoundException refusal => (404, ImportedApiNotFoundException.Reason, [refusal.Api.DisplayName()]),
         RepositoryLocationInvalidException refusal => (400, RepositoryLocationInvalidException.Reason, [refusal.Text]),

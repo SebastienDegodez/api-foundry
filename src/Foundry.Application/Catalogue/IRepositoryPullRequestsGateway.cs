@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Port: the pull requests of a repository a team space is bound to, read on its forge (FR-301): those open, the contract

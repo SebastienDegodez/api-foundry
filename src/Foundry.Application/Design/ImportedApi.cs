@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// An API imported into Microcks: the repositories its importer reads (when linked or not to the API, each listed once), and its labels.

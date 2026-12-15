@@ -1,7 +1,7 @@
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.Design;
 
 /// <summary>
 /// Port: the APIs Microcks holds with their owner, and who may change one (API ownership rule, §11 Isolation).
