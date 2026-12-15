@@ -32,6 +32,7 @@ Build settings and the solution layout are in [solution.md](solution.md); depend
 - Testcontainers adds `host.testcontainers.internal` when the container is built. Call `ExposeHostPortsAsync` before that, or use `WithExtraHost(..., "host-gateway")` with the host bound on `0.0.0.0`. For a real port use `UseKestrel(port)` + `StartServer()`; `TestServer` does not enforce `RequestSizeLimit`. `WebApplicationFactory` takes the first host built in its execution context, so the OTLP receiver builds a bare `KestrelServer`.
 - Do not bound memory with `GC.GetTotalMemory`, which counts the tests running in parallel. Use `GC.GetAllocatedBytesForCurrentThread()` after a warm-up. Give Stopwatch bounds 10x margins and mark latency facts `[Trait("Category", "Timing")]`.
 - The receiver closes idle connections, so a pooled `HttpClient` POST that races the close gets a reset. Set `PooledConnectionIdleTimeout` below the server's read timeout. macOS refuses `Socket.ReceiveTimeout` on a closed socket, so wait with `Socket.Poll`.
+- `FileAiUsageJournal` does not open a journal file last written (its real modification time) before the time asked: a test whose fake clock is ahead of the real one reads no call from the files. Ask from a time in the past.
 - When a `PeriodicTimer` runs on a fake `TimeProvider`, it uses both `Change` and `CreateTimer`. `BackgroundService.StartAsync` returns before the timer exists, so the test must wait for it.
 
 ## Mutation testing
