@@ -13,10 +13,10 @@ public sealed record ComparisonDecision
     }
 
     /// <summary>The version proposes nothing: it has the shape and the version in force.</summary>
-    public static ComparisonDecision Nothing { get; } = new(false, null);
+    public static ComparisonDecision Nothing => new(false, null);
 
     /// <summary>The version is to compare: no comparison made stands for it.</summary>
-    public static ComparisonDecision Compare { get; } = new(true, null);
+    public static ComparisonDecision Compare => new(true, null);
 
     /// <summary>Whether the version is to compare.</summary>
     public bool ToCompare { get; }

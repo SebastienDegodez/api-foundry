@@ -12,6 +12,7 @@ public sealed class Forge
     private readonly int segments;
 
     private Forge(string displayName, int segments)
+    // Stryker disable once Block : the constructor of the two forges, run by their static initializers before Stryker activates a mutant
     {
         this.displayName = displayName;
         this.segments = segments;

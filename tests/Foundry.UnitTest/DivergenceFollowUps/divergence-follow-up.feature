@@ -176,3 +176,11 @@ Feature: Donner une suite graduée à un écart
       | value-outside-enum       | 201 · status                  | "REFUNDED", "SHIPPED" | corrected             |
       | status-not-declared      | 202                           | 202                   | corrected             |
       | operation-not-documented | GET /orders/{orderId}/history |                       | pattern-not-confirmed |
+
+  @AC-01 @error-path
+  Scenario: S16_La PR de mise à jour n'est pas ouverte depuis une prévisualisation qui ne montre plus la correction
+    Given payments-team met à jour ses contrats en mode « documented-only »
+    And le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 12 répondues avec le statut « SHIPPED », et 8 lectures de « /orders/O-1/history »
+    When Inès juge le contrat en retard sur l'écart « 201 · status » de « POST /orders » d'Order API 1.3
+    And Inès ouvre la PR d'Order API 1.3 depuis une prévisualisation que la correction ne tient plus
+    Then l'ouverture est refusée : « ContractCorrectionOutdated », aucune PR n'est ouverte

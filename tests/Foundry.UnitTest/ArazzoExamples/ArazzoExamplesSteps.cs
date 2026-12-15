@@ -160,6 +160,14 @@ public sealed class ArazzoExamplesSteps
         Assert.Equal([OrdersTeam], refused.Owner.Teams);
     }
 
+    // S8_Un Arazzo dont aucune étape ne reçoit d'exemple nouveau ne propose rien en revue
+    [Then(@"^rien n'est proposé en revue$")]
+    public void NothingIsProposed()
+    {
+        Assert.Equal([], proposals.AllIn(PaymentsTeam));
+        Assert.Empty(written.Stream());
+    }
+
     [Then(@"^aucune proposition n'est soumise$")]
     public void NothingSubmitted()
     {

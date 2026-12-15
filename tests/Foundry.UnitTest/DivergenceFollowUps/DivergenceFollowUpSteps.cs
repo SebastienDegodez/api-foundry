@@ -371,6 +371,20 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         Assert.Contains("foundry: update", sources.Opened()[0].Description().Title.Value, StringComparison.Ordinal);
     }
 
+    // S16_La PR de mise à jour n'est pas ouverte depuis une prévisualisation qui ne montre plus la correction
+    [When(@"^Inès ouvre la PR d'Order API 1\.3 depuis une prévisualisation que la correction ne tient plus$")]
+    public async Task InesOpensFromAnOutdatedPreview() =>
+        openedPullRequest = await RefusedAsync(async () => await openPullRequest.HandleAsync(
+            new OpenContractUpdatePullRequestCommand(PaymentsTeam, OrderApi, "a digest no preview gave", new Reviewer("ines")), TestContext.Current.CancellationToken));
+
+    [Then(@"^l'ouverture est refusée : « ([^»]+) », aucune PR n'est ouverte$")]
+    public void TheOpeningIsRefused(string reason)
+    {
+        Assert.Equal(reason, Assert.IsType<ContractCorrectionOutdatedException>(refusal).Message);
+        Assert.Null(openedPullRequest);
+        Assert.Empty(sources.Opened());
+    }
+
     [Then(@"^la PR ouverte est tracée au journal des changements de contrat de payments-team, par Inès$")]
     public void TheOpeningIsJournaled()
     {

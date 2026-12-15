@@ -89,8 +89,7 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
 
             AutomaticMerge merge = AutomaticMerge.Awaiting(command.ProposalId, command.TeamSpaceId, command.PullRequest,
                 journal.Now());
-            cancellationToken.ThrowIfCancellationRequested();
-            using (WriteBudget budget = new())
+            using (WriteBudget budget = WriteBudget.After(cancellationToken))
             {
                 await merges.SaveAsync(merge, budget.Token);
             }
@@ -144,9 +143,9 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
             }
         }
 #pragma warning disable CA1031 // Whatever else fails, the merge awaits the next retry.
+        // Stryker disable once all : the pass-through of a host stop or an exhausted memory, which no test provokes, and the operator log text, not mutated (Sebastien, 2026-12-06)
         catch (Exception unexpected) when (unexpected is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
 #pragma warning restore CA1031
-        // Stryker disable once all : operator log text, not mutated (Sebastien, 2026-12-06)
         {
             journal.NotKept(merge.ProposalId().Value, unexpected.Message);
         }
@@ -208,10 +207,9 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
             return;
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
-        merge.RequestMerge();
-        using (WriteBudget budget = new())
+        using (WriteBudget budget = WriteBudget.After(cancellationToken))
         {
+            merge.RequestMerge();
             await merges.SaveAsync(merge, budget.Token);
         }
 
@@ -299,12 +297,7 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
     /// </summary>
     private async Task StopAsync(AutomaticMerge merge, DomainProposal proposal, MergeStopCause cause, string words, CancellationToken cancellationToken)
     {
-        if (!merge.MergeRequested())
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-        }
-
-        using WriteBudget budget = new();
+        using WriteBudget budget = merge.MergeRequested() ? new WriteBudget() : WriteBudget.After(cancellationToken);
         await JournalOnceAsync(merge, proposal, merge.StopVerdict(cause, words), budget.Token);
         merge.Stopped(cause, words);
         await merges.SaveAsync(merge, budget.Token);

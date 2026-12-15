@@ -13,7 +13,6 @@ public sealed class RetrieveRepositoryContractUseCase(IRepositoryContractsGatewa
 {
     public async ValueTask<ContractDocument> HandleAsync(RetrieveRepositoryContractQuery query, CancellationToken cancellationToken)
     {
-        var reaches = (await reads.SettingsOfAsync(query.TeamSpaceId, cancellationToken)).Reaches(query.Location.Branch.Repository, () => reads.BoundTo(query.TeamSpaceId));
-        return ContractDocument.OfRepository(query.Location, reaches ? await repositories.ContractAtAsync(query.Location, cancellationToken) : null);
+        return await ReachedRepositoryContracts.ReadAsync(reads, repositories, query.TeamSpaceId, query.Location, cancellationToken);
     }
 }

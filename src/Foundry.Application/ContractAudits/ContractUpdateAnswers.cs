@@ -112,6 +112,7 @@ public sealed class ContractUpdateAnswers(
             RequiredRelease release => release.Field.Place.Trail.Text(),
             StatusDeclaration declaration => declaration.Response.Status,
             OperationAddition addition => addition.Operation.Value,
+            // Stryker disable once String : the arm of an edit an update to the traffic never makes
             _ => string.Empty,
         };
 }

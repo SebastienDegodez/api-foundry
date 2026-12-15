@@ -41,7 +41,6 @@ internal static class ProposalInOneStep
         AcceptanceSafeguards safeguards)
     {
         IReadOnlyList<ProposalItemDecided> decisions = proposal.AutomaticAcceptances(rule, decidedAt, safeguards.Deliverable());
-        proposal.RequireKeepable(decisions);
         foreach (ProposalItemDecided decided in decisions)
         {
             safeguards.Journal(decided);

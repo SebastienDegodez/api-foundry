@@ -17,6 +17,4 @@ public sealed record FindingCorrectionViewModel(
     string Correction)
 {
     public const string Corrected = "corrected";
-
-    public bool IsCorrected() => Corrected == Outcome;
 }

@@ -39,6 +39,7 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
                 : null;
         }
         catch (RepositoryUnavailableException)
+        // Stryker disable once Block : an emptied catch ends the method on the default return Stryker adds, null, as this one does
         {
             return null;
         }

@@ -60,6 +60,7 @@ internal static class WorkflowViews
                 string.Empty,
                 string.Empty),
             FlaggedStep flagged => new PublishedScenarioWorkflows.WorkflowStepView(position, text, string.Empty, string.Empty, string.Empty, [], [], [], flagged.Flag.Code(), flagged.Detail),
+            // Stryker disable once String : exception message of a verdict no step has
             _ => throw new InvalidOperationException("Unknown step verdict: " + step.Verdict),
         };
     }

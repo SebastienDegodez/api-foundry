@@ -22,6 +22,6 @@ public sealed class CorrectItemUseCase(IProposalRepository proposals, IUnitOfWor
         await journal.RecordAsync(command.TeamSpaceId, corrected.Decision, cancellationToken);
         await unitOfWork.CommitAsync(proposal, cancellationToken);
         await publisher.PublishAsync(new ProposalItemCorrected(command.TeamSpaceId, command.ProposalId.Value,
-            corrected.Correction.Path.Text, corrected.Correction.Value.Text, command.Reviewer.Name), cancellationToken).ConfigureAwait(false);
+            corrected.Correction.Path.Text, corrected.Correction.Value.Text, command.Reviewer.Name), cancellationToken);
     }
 }

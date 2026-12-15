@@ -87,3 +87,11 @@ Feature: Lire son contrat dans GitHub et y ouvrir la PR
     When Karim propose les exemples du fichier « openapi.yaml » de la branche « main » du dépôt « payments/order-api »
     Then la demande est refusée : l'API « Order API 1.3 » appartient à « orders-team »
     And aucune proposition n'est créée pour Karim
+
+  @isolation @error-case
+  Scenario: S11_Claire, d'une autre équipe, ne propose pas les exemples du contrat du dépôt de l'équipe de Karim
+    Given le contrat OpenAPI « openapi.yaml » d'Order API 1.3 avec 6 opérations sur la branche « main » du dépôt GitHub « payments/order-api »
+    When Claire, de l'équipe « claims-team », propose les exemples du fichier « openapi.yaml » de la branche « main » du dépôt « payments/order-api »
+    Then le contrat n'est pas trouvé, comme un fichier absent
+    And le dépôt n'est pas lu
+    And aucune proposition n'est créée pour « claims-team »

@@ -15,8 +15,4 @@ public sealed record ContractCorrectionViewModel(
     RepositoryBranch? Branch,
     string Current,
     string Revised,
-    IReadOnlyList<FindingCorrectionViewModel> Corrections)
-{
-    /// <summary>How many findings are corrected.</summary>
-    public long Corrected() => Corrections.Count(correction => correction.IsCorrected());
-}
+    IReadOnlyList<FindingCorrectionViewModel> Corrections);

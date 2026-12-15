@@ -47,14 +47,14 @@ public sealed class CancelAutomaticAcceptanceUseCase
             ?? throw new ProposalNotFoundException(command.ProposalId);
         CancelledAcceptance cancelled = proposal.CancellationOf(command.Key,
             new DecisionStamp(command.Reviewer, journal.Now()), command.WithdrawalId, filter);
-        proposal.RequireCancellable(cancelled);
-        cancellationToken.ThrowIfCancellationRequested();
         // The withdrawal proposal is the first write, saved under the identifier of the command: a retry after a failure
         // replaces it, never duplicates it. The journal entry and the proposal follow, each under a budget of its own.
-        if (cancelled.Withdrawal is { } withdrawal)
+        using (WriteBudget withdrawalBudget = WriteBudget.After(cancellationToken))
         {
-            using WriteBudget withdrawalBudget = new();
-            await unitOfWork.CommitAsync(withdrawal, withdrawalBudget.Token);
+            if (cancelled.Withdrawal is { } withdrawal)
+            {
+                await unitOfWork.CommitAsync(withdrawal, withdrawalBudget.Token);
+            }
         }
 
         using (WriteBudget journalBudget = new())
