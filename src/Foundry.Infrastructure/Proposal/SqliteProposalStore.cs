@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;

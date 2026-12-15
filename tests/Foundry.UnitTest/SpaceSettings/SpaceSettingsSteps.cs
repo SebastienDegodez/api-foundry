@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.TeamFolderEditing;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.TeamContext;

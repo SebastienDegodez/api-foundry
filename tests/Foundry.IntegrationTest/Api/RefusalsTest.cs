@@ -1,3 +1,4 @@
+using Foundry.Application.Design.Published;
 using Foundry.Api.Shared;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;

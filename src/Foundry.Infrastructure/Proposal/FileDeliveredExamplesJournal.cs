@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Foundry.Application.Proposal;

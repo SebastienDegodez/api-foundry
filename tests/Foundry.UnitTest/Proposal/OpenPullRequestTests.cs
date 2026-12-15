@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposal;

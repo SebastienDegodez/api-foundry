@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using System.Text.Json;
 using Dapper;
 using Foundry.Application.Proposal;

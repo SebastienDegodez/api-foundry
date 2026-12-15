@@ -1,3 +1,4 @@
+using Foundry.Application.Design.Published;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Design;

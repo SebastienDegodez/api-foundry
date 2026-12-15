@@ -1,3 +1,5 @@
+using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.Design.Published;
 using Foundry.Api.ContractAudits;
 using Foundry.Api.Proposals;
 using Foundry.Api.Security;

@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.TeamContext;
 // Bindings of team-folder-editing.feature: Claire's team folder held as texts in memory, the edits entering through the use

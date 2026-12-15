@@ -1,4 +1,6 @@
-namespace Foundry.Application.ContractAudits;
+using Foundry.Application.Design.Published;
+
+namespace Foundry.Application.ContractAudits.Published;
 
 /// <summary>
 /// Stands in, in Contract governance, for Test design's DivergenceNotFoundException. Refusal: the team space sees no

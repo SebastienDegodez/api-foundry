@@ -1,3 +1,5 @@
+using Foundry.Application.ContractAudits.Published;
+
 namespace Foundry.Application.Proposal;
 
 /// <summary>
