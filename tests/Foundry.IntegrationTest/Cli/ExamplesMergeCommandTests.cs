@@ -164,6 +164,22 @@ public sealed class ExamplesMergeCommandTests : IDisposable
         Assert.Equal(Flow, await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken));
     }
 
+    // S7: a file naming another version of the API is not one of its files (Q3): the merge refuses it, never adds to it
+    [Fact]
+    public async Task A_file_naming_another_version_of_the_api_is_refused_and_left_as_it_is()
+    {
+        var api = Repository("customer-accounts-person-file", "customer-accounts");
+        var target = Path.Combine(api, "customer-accounts.examples.yaml");
+        var otherVersion = (await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken)).Replace("version: \"1.0.0\"", "version: \"2.0.0\"", StringComparison.Ordinal);
+        await File.WriteAllTextAsync(target, otherVersion, TestContext.Current.CancellationToken);
+
+        var run = await CliRun.Of("generate", "--contract", Path.Combine(api, "openapi.yaml"), "--team-space", TeamSpace, "--merge-into", target);
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Contains("naming the API and version of the contract", run.Errors, StringComparison.Ordinal);
+        Assert.Equal(otherVersion, await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task Merging_into_a_zip_archive_is_a_usage_error()
     {

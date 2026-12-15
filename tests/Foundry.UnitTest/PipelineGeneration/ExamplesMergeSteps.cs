@@ -28,6 +28,7 @@ public sealed class ExamplesMergeSteps
     private string? expected;
     private string? firstLine;
     private ExamplesMergeViewModel? merge;
+    private ExamplesFileNotMergeableException? refusal;
 
     // S1_Karim fusionne la génération sans écraser le nominal corrigé à la main
     [Given(@"^le fichier « ([^»]+) » contient un « ([^»]+) » corrigé à la main pour « ([^»]+) »$")]
@@ -51,7 +52,14 @@ public sealed class ExamplesMergeSteps
         var contract = await new OpenApiContractReader().ReadAsync(
             new ContractDocument("openapi.yaml", File.ReadAllText(Path.Combine(Data, "apis", api, "openapi.yaml"))), TestContext.Current.CancellationToken);
         var query = new PlanExamplesMergeQuery(contract, new ProposedFile("examples/proposal.examples.yaml", proposal), path);
-        merge = await new PlanExamplesMergeUseCase(folder, new YamlApiExamplesText()).HandleAsync(query, TestContext.Current.CancellationToken);
+        try
+        {
+            merge = await new PlanExamplesMergeUseCase(folder, new YamlApiExamplesText()).HandleAsync(query, TestContext.Current.CancellationToken);
+        }
+        catch (ExamplesFileNotMergeableException refused)
+        {
+            refusal = refused;
+        }
     }
 
     [Then(@"^seul « ([^»]+) » est ajouté à « ([^»]+) »$")]
@@ -171,8 +179,27 @@ public sealed class ExamplesMergeSteps
         Assert.Equal(expected, merge.Merged);
     }
 
+    // S7_Un fichier d'exemples qui nomme une autre API ou une autre version que le contrat est refusé, rien n'y est fusionné
+    [Given(@"^le fichier « ([^»]+) » contient un « ([^»]+) » pour « ([^»]+) » mais nomme l'API « ([^»]+) » « ([^»]+) »$")]
+    public void AFileOfAnotherApi(string path, string example, string operation, string name, string version)
+    {
+        var file = File.ReadAllText(Path.Combine(CustomerAccounts, "customer-accounts", "customer-accounts.examples.yaml"));
+        Assert.Contains($"  {operation}:\n    {example}:\n", file, StringComparison.Ordinal);
+        const string Metadata = "metadata:\n  name: Customer accounts\n  version: \"1.0.0\"\n";
+        Assert.Contains(Metadata, file, StringComparison.Ordinal);
+        folder.Holds(path, file.Replace(Metadata, $"metadata:\n  name: {name}\n  version: \"{version}\"\n", StringComparison.Ordinal));
+    }
+
+    [Then(@"^la fusion est refusée : le fichier d'exemples n'est pas celui de l'API et de la version du contrat$")]
+    public void TheMergeIsRefused()
+    {
+        Assert.Null(merge);
+        Assert.NotNull(refusal);
+    }
+
     private string Merged()
     {
+        Assert.Null(refusal);
         Assert.NotNull(merge);
         Assert.NotNull(merge.Merged);
         return merge.Merged;
