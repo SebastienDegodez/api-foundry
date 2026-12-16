@@ -16,7 +16,7 @@ Feature: Karim essaie une opération sur son mock depuis sa page, pré-remplie p
     Given « remboursement-nominal » de refunds.create relu par Inès le 2027-01-05 et livré
     And « remboursement-partiel » de refunds.create livré après acceptation par la règle automatique de payments-team, marqué « non relu »
     And Microcks a importé la requête de « remboursement-nominal » : paymentId pay_31Fz9c, amount 4990, currency EUR
-    And Microcks a importé la requête de « remboursement-partiel » : paymentId pay_31Fz9c, amount 4990, currency EUR
+    And Microcks a importé la requête de « remboursement-partiel » : paymentId pay_31Fz9c, amount 2500, currency EUR
     When Karim ouvre la liste des exemples proposés pour l'essai de refunds.create
     Then « remboursement-nominal » est proposé
     And « remboursement-partiel » n'est pas proposé
@@ -34,7 +34,7 @@ Feature: Karim essaie une opération sur son mock depuis sa page, pré-remplie p
     Given « <exemple> » de refunds.create relu par Inès le 2027-01-05 et livré
     And Microcks a importé la requête de « <exemple> » : paymentId pay_31Fz9c, amount <amount>, currency <currency>
     And le mock d'acme-payments répond à « <exemple> » <réponse du mock>
-    And Karim a choisi sur la page de refunds.create l'exemple relu « <exemple> », qui pré-remplit l'essai avec amount <amount> et currency <currency>
+    And Karim a choisi sur la page de refunds.create l'exemple relu « <exemple> », qui pré-remplit l'essai avec amount <amount> (entier en centimes) et currency <currency>
     When Karim clique « Essayer »
     Then la page indique pour cible l'adresse du mock d'acme-payments « https://microcks.acme.internal/rest/acme-payments/2.3.0 »
     And la page montre la réponse renvoyée par le mock, telle quelle : <réponse du mock>
@@ -49,7 +49,7 @@ Feature: Karim essaie une opération sur son mock depuis sa page, pré-remplie p
     Given « remboursement-nominal » de refunds.create relu par Inès le 2027-01-05 et livré
     And Microcks a importé la requête de « remboursement-nominal » : paymentId pay_31Fz9c, amount 4990, currency EUR
     And le mock d'acme-payments ne répond pas
-    And Karim a choisi sur la page de refunds.create l'exemple relu « remboursement-nominal », qui pré-remplit l'essai avec amount 4990 et currency EUR
+    And Karim a choisi sur la page de refunds.create l'exemple relu « remboursement-nominal », qui pré-remplit l'essai avec amount 4990 (entier en centimes) et currency EUR
     When Karim clique « Essayer »
     Then la page affiche « mock injoignable »
     And aucune réponse n'est affichée

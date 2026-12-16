@@ -51,7 +51,9 @@ public sealed class OperationTrialApiTest(SharedInfrastructure infrastructure) :
         Assert.True(page.Operation.TryGetProperty("trial", out var trial), "the page of an operation carries its trial on the mock");
         Assert.Equal(JsonValueKind.Object, trial.ValueKind);
         Assert.Equal(["examples", "target"], trial.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
-        Assert.Contains("remboursement-nominal", trial.GetProperty("examples").EnumerateArray().Select(example => example.GetProperty("example").GetString()));
+        var offered = trial.GetProperty("examples").EnumerateArray().Select(example => example.GetProperty("example").GetString()).ToList();
+        Assert.Contains("remboursement-nominal", offered);
+        Assert.DoesNotContain("remboursement-partiel", offered);
     }
 
     /// <summary>
