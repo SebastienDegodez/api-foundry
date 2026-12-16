@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
 import { OperationPageView } from './OperationPageView';
 
@@ -27,6 +28,10 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
   backToApi: vi.fn(),
   copy: vi.fn(),
   copyContext: vi.fn(),
+  canTry: false,
+  trying: false,
+  trial: null,
+  toggleTrial: vi.fn(),
   back: vi.fn(),
   ...overrides
 });
@@ -223,6 +228,36 @@ describe('OperationPageView', () => {
     expect(container.querySelector('.empty')?.textContent).toBe('[ui.operations.none]');
     fireEvent.click(container.querySelector('nav.crumbs button')!);
     expect(back).toHaveBeenCalled();
+  });
+
+  // EP-001-S08: « Essayer » on the card of the mock opens the trial in the main column, under the examples.
+  it('offers « Essayer » on the card of the mock once the operation chosen has a trial, and toggles it', () => {
+    const toggleTrial = vi.fn();
+    const { container, getByRole } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds, canTry: true, toggleTrial })} />);
+
+    const open = getByRole('button', { name: '[ui.operations.try.open]' });
+    expect(open.closest('.card.mock')).not.toBeNull();
+    expect(open.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(open);
+
+    expect(toggleTrial).toHaveBeenCalled();
+    expect(container.querySelector('.trial')).toBeNull();
+  });
+
+  it('offers no trial without one', () => {
+    const { queryByRole } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds })} />);
+
+    expect(queryByRole('button', { name: '[ui.operations.try.open]' })).toBeNull();
+  });
+
+  it('shows the trial open under the examples of the operation, « Fermer l\'essai » on the card of the mock', () => {
+    const trial = { api: fakeFoundryApi(), name: 'acme-payments', operation: 'refunds.create', labels: {},
+      trial: { target: 'https://microcks.acme.internal/rest/acme-payments/2.3.0', examples: [] } };
+    const { container, getByRole } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds, canTry: true, trying: true, trial })} />);
+
+    expect(getByRole('button', { name: '[ui.operations.try.close]' }).getAttribute('aria-expanded')).toBe('true');
+    expect(container.querySelector('.operation section.examples + section.trial .target code')?.textContent)
+      .toBe('https://microcks.acme.internal/rest/acme-payments/2.3.0');
   });
 
   it('shows nothing of the card before Foundry answers', () => {

@@ -258,6 +258,47 @@ describe('useOperationPageViewModel', () => {
     expect(hook.onRefusal).not.toHaveBeenCalled();
   });
 
+  // EP-001-S08: the trial on the mock, opened from the card of the mock, under the examples of the operation.
+  it('offers no trial before an operation is chosen, nor for an operation whose page carries none', async () => {
+    const hook = setup({ operationPage: async () => refundsPage });
+    await waitFor(() => expect(hook.result.current.card).not.toBeNull());
+    expect(hook.result.current.canTry).toBe(false);
+    act(() => hook.result.current.choose('refunds.create'));
+    await waitFor(() => expect(hook.result.current.operation).not.toBeNull());
+    expect([hook.result.current.canTry, hook.result.current.trying, hook.result.current.trial]).toEqual([false, false, null]);
+    hook.unmount();
+  });
+
+  it('opens and closes the trial of the operation chosen on the mock of its API, with what Foundry pre-filled it with', async () => {
+    const trial = { target: 'https://microcks.acme.internal/rest/acme-payments/2.3.0', examples: [] };
+    const hook = setup({ operationPage: async () => ({ ...refundsPage, operation: { ...refundsPage.operation!, trial } }) }, { operation: 'refunds.create' });
+    await waitFor(() => expect(hook.result.current.canTry).toBe(true));
+    expect([hook.result.current.trying, hook.result.current.trial]).toEqual([false, null]);
+
+    act(() => hook.result.current.toggleTrial());
+
+    expect(hook.result.current.trying).toBe(true);
+    expect(hook.result.current.trial).toEqual({ api: hook.api, name: 'acme-payments', operation: 'refunds.create', trial, labels });
+    act(() => hook.result.current.toggleTrial());
+    expect([hook.result.current.trying, hook.result.current.trial]).toEqual([false, null]);
+    hook.unmount();
+  });
+
+  it('closes the trial once another operation is chosen', async () => {
+    const trial = { target: 'https://microcks.acme.internal/rest/acme-payments/2.3.0', examples: [] };
+    const operationPage = vi.fn(async (_name: string, operation: string) => ({ ...apiPage,
+      operation: { operation, key: operation, group: null, fields: [], trial } }));
+    const hook = setup({ operationPage }, { operation: 'refunds.create' });
+    await waitFor(() => expect(hook.result.current.canTry).toBe(true));
+    act(() => hook.result.current.toggleTrial());
+
+    act(() => hook.result.current.choose('GET /health'));
+
+    await waitFor(() => expect(hook.result.current.operation?.name).toBe('GET /health'));
+    expect([hook.result.current.trying, hook.result.current.trial]).toEqual([false, null]);
+    hook.unmount();
+  });
+
   it('goes back to the catalogue', () => {
     const hook = setup();
     hook.result.current.back();

@@ -624,3 +624,41 @@ describe('the paths and forms of the Workflows screen', () => {
     });
   });
 });
+
+// EP-001-S08 (FR-105): the trial of an example on the mock of its API, relayed by Foundry; a 502 is the mock out of reach,
+// an outcome of the panel, never a refusal of the page.
+describe('the trial of an operation on its mock', () => {
+  type Posted = { url: string; method: string | undefined; body: unknown; headers: Record<string, string> };
+  const trying = (status: number, answer: () => Promise<unknown>, sent: Posted[] = []) => httpFoundryApi({
+    base: 'http://foundry', language: () => 'fr', token: async () => 'abc',
+    fetch: (async (url: string, init?: { method?: string; body?: unknown; headers: Record<string, string> }) => {
+      sent.push({ url, method: init?.method, body: init?.body, headers: init?.headers ?? {} });
+      return { ok: status >= 200 && status < 300, status, statusText: 'Bad Gateway', json: answer };
+    }) as unknown as typeof fetch
+  });
+
+  it('posts the trial of an example, its names escaped in the path and no body, and gives back the answer of the mock as it is', async () => {
+    const sent: Posted[] = [];
+    const mock = { status: 422, mediaType: 'application/json', body: '{"error":"unsupported_currency"}' };
+
+    const answer = await trying(200, async () => mock, sent).tryExample('acme payments', 'POST /refunds', 'devise inconnue');
+
+    expect(answer).toEqual(mock);
+    expect(sent).toEqual([{ url: 'http://foundry/api/portal/apis/acme%20payments/operations/POST%20%2Frefunds/examples/devise%20inconnue/try',
+      method: 'POST', body: undefined, headers: { Accept: 'application/json, application/problem+json', 'Accept-Language': 'fr', Authorization: 'Bearer abc' } }]);
+  });
+
+  it('reads a 502 without body as the mock out of reach, never as a refusal', async () => {
+    const answer = await trying(502, async () => { throw new SyntaxError('no body'); }).tryExample('acme-payments', 'refunds.create', 'remboursement-nominal');
+
+    expect(answer).toBe('unreachable');
+  });
+
+  it('throws the refusal of an example the page does not offer for the trial', async () => {
+    const refusal = await trying(404, async () => aProblem(404, 'not tryable', 'ExampleNotTryable', ['acme-payments', 'refunds.create', 'remboursement-partiel']))
+      .tryExample('acme-payments', 'refunds.create', 'remboursement-partiel').catch((error: unknown) => error);
+
+    expect(refusal).toBeInstanceOf(FoundryRefusal);
+    expect(refusal).toMatchObject({ reason: 'ExampleNotTryable', parameters: ['acme-payments', 'refunds.create', 'remboursement-partiel'] });
+  });
+});

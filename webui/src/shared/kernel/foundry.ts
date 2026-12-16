@@ -597,6 +597,16 @@ export type OperationTraffic = {
 };
 // The operations of the API observed, out of those of the version in force, dated as the traffic of an operation.
 export type ApiTraffic = { observed: number; operations: number; countedAt: string; ageMinutes: number; stale: boolean };
+// The trial of an operation on the mock of its API (EP-001-S08, FR-104, FR-105): its one target, the address of the mock
+// of the API in Microcks, and the examples that pre-fill it, those a person reviewed whose request the last pass kept,
+// each with its request, read only: verb, path under the mock, query string, headers and body as text. Null when Foundry
+// knows no Microcks.
+export type TrialRequest = { method: string; path: string; query: string; headers: Record<string, string>; body: string | null };
+export type TryableExample = { example: string; kind: 'nominal' | 'error'; status: string | null; request: TrialRequest };
+export type OperationTrial = { target: string; examples: TryableExample[] };
+// POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try: what the mock answered, as it is, whatever
+// its status: its status, its media type (null when it gave none) and its body as text (empty when it had none).
+export type MockAnswer = { status: number; mediaType: string | null; body: string };
 export type OperationPage = {
   operation: string;
   key: string;
@@ -604,6 +614,7 @@ export type OperationPage = {
   fields: OperationField[];
   examples?: OperationExamples | null;
   traffic?: OperationTraffic | null;
+  trial?: OperationTrial | null;
 };
 export type ApiPage = {
   name: string;
