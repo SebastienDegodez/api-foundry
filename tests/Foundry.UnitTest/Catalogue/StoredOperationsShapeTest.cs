@@ -12,7 +12,8 @@ namespace Foundry.UnitTest.Catalogue;
 /// The persisted shape of the operations of an API (FR-103): the document the file and SQLite stores write through the
 /// source-generated JSON of <c>StoredOperationsJson</c>, pinned by a fixture written by the store before the catalogue owned
 /// its records. An existing file or row must keep loading, and writing the same operations must give the same bytes, the
-/// traffic counted of them (EP-001-S11) added after them, names and numbers only.
+/// traffic counted of them (EP-001-S11) added after them, names and numbers only, then the requests of the reviewed examples
+/// (EP-001-S08).
 /// </summary>
 public sealed class StoredOperationsShapeTest : IDisposable
 {
@@ -40,10 +41,19 @@ public sealed class StoredOperationsShapeTest : IDisposable
     private static readonly OperationsTraffic Counted = new(new DateTimeOffset(2026, 12, 9, 8, 30, 0, TimeSpan.Zero),
         [new OperationTraffic("POST /refunds", 1284, [new FieldTraffic("amount", 1102)]) { Consumers = [new ConsumerTraffic("checkout-service", 1244)] }]);
 
-    /// <summary>The fixture, then the traffic counted of its operations, the last member of the document.</summary>
+    /// <summary>The request of the reviewed example « remboursement-nominal », kept beside the operations (EP-001-S08).</summary>
+    private static readonly IReadOnlyList<ImportedExampleRequest> Requested =
+    [
+        new("POST /refunds", "remboursement-nominal", "POST", "/refunds", string.Empty,
+            new Dictionary<string, string> { ["Content-Type"] = "application/json" }, """{"amount":4990}"""),
+    ];
+
+    /// <summary>The fixture, then the traffic counted of its operations, then the requests of its reviewed examples, the last members of the document.</summary>
     private static readonly string WithTraffic = File.ReadAllText(Fixture, Encoding.UTF8)[..^1]
         + ",\"traffic\":{\"countedAt\":\"2026-12-09T08:30:00+00:00\",\"operations\":[{\"key\":\"POST /refunds\",\"calls\":1284,\"fields\":[{\"name\":\"amount\",\"calls\":1102}],"
-        + "\"consumers\":[{\"service\":\"checkout-service\",\"calls\":1244}]}]}}";
+        + "\"consumers\":[{\"service\":\"checkout-service\",\"calls\":1244}]}]},"
+        + "\"requests\":[{\"operation\":\"POST /refunds\",\"example\":\"remboursement-nominal\",\"method\":\"POST\",\"path\":\"/refunds\",\"query\":\"\","
+        + "\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\u0022amount\\u0022:4990}\"}]}";
 
     /// <summary>The same document as a pass wrote it before the callers were counted (FR-303): no consumers.</summary>
     private static readonly string WithTrafficBeforeConsumers = File.ReadAllText(Fixture, Encoding.UTF8)[..^1]
@@ -70,6 +80,7 @@ public sealed class StoredOperationsShapeTest : IDisposable
         Assert.Empty(skipped);
         Assert.NotNull(read);
         Assert.Null((await new FileApiOperationsStore(directory, skipped.Add).TrafficOfAsync(Payments, TestContext.Current.CancellationToken)));
+        Assert.Empty(await new FileApiOperationsStore(directory, skipped.Add).ExampleRequestsOfAsync(Payments, TestContext.Current.CancellationToken));
         var refunds = Assert.Single(read.Operations, operation => operation.Key == "POST /refunds");
         Assert.Equal("refunds.create", refunds.Id);
         Assert.Equal("refunds.create", refunds.Name);
@@ -89,7 +100,7 @@ public sealed class StoredOperationsShapeTest : IDisposable
     [Fact]
     public async Task Writing_the_same_operations_gives_the_fixture_bytes()
     {
-        await new FileApiOperationsStore(directory, skipped.Add).WriteAsync(Payments, Described, Counted, TestContext.Current.CancellationToken);
+        await new FileApiOperationsStore(directory, skipped.Add).WriteAsync(Payments, Described, Counted, Requested, TestContext.Current.CancellationToken);
 
         var written = File.ReadAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), Encoding.UTF8);
         Assert.Equal(WithTraffic, written);
@@ -115,13 +126,14 @@ public sealed class StoredOperationsShapeTest : IDisposable
         var database = new SqliteStateDatabase(SqliteSchema.AppliedIn(directory));
         var store = new SqliteApiOperationsStore(database, skipped.Add);
 
-        await store.WriteAsync(Payments, Described, Counted, TestContext.Current.CancellationToken);
+        await store.WriteAsync(Payments, Described, Counted, Requested, TestContext.Current.CancellationToken);
 
         using var connection = database.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT document FROM api_operations WHERE api = 'acme-payments'";
         Assert.Equal(WithTraffic, (string?)command.ExecuteScalar());
         Assert.Equal(2, (await store.ReadAsync(Payments, TestContext.Current.CancellationToken))?.Operations.Count);
+        Assert.Equal("remboursement-nominal", Assert.Single(await store.ExampleRequestsOfAsync(Payments, TestContext.Current.CancellationToken)).Example);
         Assert.Empty(skipped);
     }
 

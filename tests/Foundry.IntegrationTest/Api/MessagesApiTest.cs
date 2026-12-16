@@ -20,6 +20,7 @@ public sealed class MessagesApiTest(FoundryHost host) : IClassFixture<FoundryHos
         var messages = labels.GetProperty("messages");
         Assert.Equal("Régénérer l'IA", messages.GetProperty("ui.generate.regenerateAi").GetString());
         Assert.Equal("{0} {1} : {2} opération", messages.GetProperty("ui.generate.contract.one").GetString());
+        Assert.Equal("mock injoignable", messages.GetProperty("ui.operations.try.unreachable").GetString());
     }
 
     [Fact]
@@ -31,7 +32,7 @@ public sealed class MessagesApiTest(FoundryHost host) : IClassFixture<FoundryHos
         var messages = labels.GetProperty("messages");
         Assert.Equal("{0} {1}: {2} operation", messages.GetProperty("ui.generate.contract.one").GetString());
         Assert.All(messages.EnumerateObject(), label => Assert.StartsWith("ui.", label.Name, StringComparison.Ordinal));
-        Assert.Equal(1837, messages.EnumerateObject().Count());
+        Assert.Equal(1852, messages.EnumerateObject().Count());
     }
 
     [Fact]

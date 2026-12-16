@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { FoundryRefusal, type ApiPage, type OperationField } from '../../../shared/kernel/foundry';
-import { anApiPage, fakeFoundryApi } from '../../../testing/fakeFoundryApi';
+import { anApiPage, anOperationTrial, fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { useOperationPageViewModel, type OperationPageViewModelInput } from './useOperationPageViewModel';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -120,6 +120,33 @@ describe('useOperationPageViewModel', () => {
     act(() => hook.result.current.backToApi());
     await waitFor(() => expect(hook.result.current.chosen).toBeNull());
     expect(hook.result.current.operation).toBeNull();
+    hook.unmount();
+  });
+
+  // EP-001-S08: the trial of the operation chosen on its mock, its panel opened by « Essayer », closed with another operation.
+  it('reads the trial of the operation chosen, opens and closes its panel, and closes it when another operation is chosen', async () => {
+    const trial = anOperationTrial();
+    const hook = setup({ operationPage: async (_name, operation) => operation === 'refunds.create'
+      ? { ...refundsPage, operation: { ...refundsPage.operation!, trial } }
+      : { ...refundsPage, operation: { ...refundsPage.operation!, operation, trial } } }, { operation: 'refunds.create' });
+    await waitFor(() => expect(hook.result.current.trial).toEqual(trial));
+    expect(hook.result.current.trialOpen).toBe(false);
+    act(() => hook.result.current.openTrial());
+    expect(hook.result.current.trialOpen).toBe(true);
+    act(() => hook.result.current.closeTrial());
+    expect(hook.result.current.trialOpen).toBe(false);
+    act(() => hook.result.current.openTrial());
+    act(() => hook.result.current.choose('GET /health'));
+    await waitFor(() => expect(hook.result.current.operation?.name).toBe('GET /health'));
+    expect(hook.result.current.trialOpen).toBe(false);
+    hook.unmount();
+  });
+
+  it('offers no trial when Foundry knows no Microcks, even asked to open it', async () => {
+    const hook = setup({}, { operation: 'refunds.create' });
+    await waitFor(() => expect(hook.result.current.operation).not.toBeNull());
+    act(() => hook.result.current.openTrial());
+    expect([hook.result.current.trial, hook.result.current.trialOpen]).toEqual([null, false]);
     hook.unmount();
   });
 

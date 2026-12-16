@@ -12,6 +12,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Messages;
+using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
@@ -82,6 +83,15 @@ public static class CatalogueModule
         // of every replica, as AddDesignModule keeps them.
         services.TryAddSingleton<IDesignOperationTraffic, OperationTrafficOfDesign>();
         services.TryAddSingleton<IOperationTrafficGateway, TestDesignOperationTraffic>();
+        // EP-001-S08: the request of each example Microcks imported, read by Test design, kept beside the operations for the
+        // trial of the page; the trial relayed by the server to the mock of the API in the Microcks it reaches.
+        services.TryAddSingleton(_ => MicrocksExampleRequestsOf(configuration));
+        services.TryAddSingleton<IDesignImportedExampleRequests, ImportedExampleRequestsOfDesign>();
+        services.TryAddSingleton<IExampleRequestsGateway, TestDesignExampleRequests>();
+        services.TryAddSingleton<IMicrocksMocksGateway>(_ => new MicrocksMocks(DesignModule.MicrocksTimeoutOf(configuration)));
+        services.TryAddSingleton(provider => new TryExampleOnMockUseCase(
+            provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
+            ServerMicrocksOf(configuration), provider.GetRequiredService<IMicrocksMocksGateway>()));
         services.TryAddSingleton<ProjectApiOperationsUseCase>();
         services.TryAddSingleton(provider => new ReadApiOperationUseCase(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
@@ -167,6 +177,30 @@ public static class CatalogueModule
         MockSettings.Select(name => FoundrySettings.Text(configuration, name)?.Trim())
             .Select(written => Uri.TryCreate(written, UriKind.Absolute, out var address) ? address : null)
             .FirstOrDefault(address => address is not null);
+
+    /// <summary>
+    /// The Microcks whose mocks the server reaches, to relay the trial of an example (EP-001-S08): <c>foundry.microcks.url</c>;
+    /// none when it is no absolute address, and the trial is then refused.
+    /// </summary>
+    private static Uri? ServerMicrocksOf(IConfiguration configuration) =>
+        Uri.TryCreate(DesignModule.MicrocksUrlOf(configuration), UriKind.Absolute, out var address) ? address : null;
+
+    /// <summary>
+    /// The requests of the examples Microcks imported, read at <c>foundry.microcks.url</c> with Foundry's read-only service
+    /// account within <c>foundry.microcks.timeout</c> (EP-001-S08); none without an address.
+    /// </summary>
+    private static IMicrocksExampleRequestsGateway MicrocksExampleRequestsOf(IConfiguration configuration)
+    {
+        if (DesignModule.MicrocksUrlOf(configuration) is not { } url)
+        {
+            return new NoMicrocks();
+        }
+
+        var tokenUrl = FoundrySettings.Text(configuration, "foundry.microcks.token-url") is { Length: > 0 } token ? new Uri(token) : null;
+        var account = MicrocksServiceAccount.WithSecretFile(tokenUrl, DesignModule.MicrocksClientIdOf(configuration),
+            FoundrySettings.Text(configuration, "foundry.microcks.client-secret-path") is { Length: > 0 } secret ? secret : null);
+        return new MicrocksRestExampleRequests(new Uri(url), DesignModule.MicrocksTimeoutOf(configuration), account);
+    }
 
     private static StalenessThreshold StalenessThresholdOf(IConfiguration configuration)
     {

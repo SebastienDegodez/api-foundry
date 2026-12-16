@@ -189,7 +189,7 @@ public sealed partial class OperationConsumersSteps
             sources,
             new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())),
             sources,
-            new TestDesignOperationTraffic(new OperationTrafficOfDesign(foundry.Volume), threshold)).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
+            new TestDesignOperationTraffic(new OperationTrafficOfDesign(foundry.Volume), threshold), NoExampleRequests.Instance).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     [When(@"^Inès, de (\S+), ouvre la page de (\S+) le " + Day + " à " + Time + "$")]

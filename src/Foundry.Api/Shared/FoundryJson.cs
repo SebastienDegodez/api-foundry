@@ -9,6 +9,7 @@ using Foundry.Api.Proposals;
 using Foundry.Api.TeamSpace;
 using Foundry.Api.Traffic;
 using Foundry.Api.Workflows;
+using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
@@ -26,6 +27,7 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(CatalogueView))]
 [JsonSerializable(typeof(ApiChangesView))]
 [JsonSerializable(typeof(ApiOperationView))]
+[JsonSerializable(typeof(MockAnswerViewModel))]
 [JsonSerializable(typeof(CatalogueSearchView))]
 [JsonSerializable(typeof(ProposedContractPageView))]
 [JsonSerializable(typeof(UiMessages))]

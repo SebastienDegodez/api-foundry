@@ -13,7 +13,8 @@ namespace Foundry.Infrastructure.Catalogue;
 /// The operations of each API of the catalogue kept as files in the directory shared by the replicas
 /// (<c>foundry.decisions.directory</c>), under <c>.catalogue/operations/</c>: one document per API, named by the SHA-256 of
 /// its name (any name gives a file name of its own, never a path), holding the name and the version it describes, the
-/// operations of that version (FR-103) and the traffic counted of them, names and numbers only (EP-001-S11, NFR-02). A
+/// operations of that version (FR-103), the traffic counted of them, names and numbers only (EP-001-S11, NFR-02), and the
+/// requests of its reviewed examples (EP-001-S08). A
 /// document is written beside then moved in place, so that a reader sees the former or the next one whole. A document of another version than the one asked, of another name (a collision), or one it
 /// cannot read (written by a later version) counts as none and the last is reported to <c>skipped</c>: the next pass
 /// writes it again.
@@ -39,7 +40,9 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
     /// same document under the same gate of the process, which is awaited rather than blocked on, and written with the
     /// asynchronous streams.
     /// </summary>
-    public async Task WriteAsync(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, CancellationToken cancellationToken)
+    public async Task WriteAsync(
+        ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, IReadOnlyList<ImportedExampleRequest> requests,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
@@ -51,7 +54,7 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
         {
             StoreFiles.RefuseLinks(file);
             await StoreFiles.ReplaceAsync(file, JsonSerializer.SerializeToUtf8Bytes(
-                new StoredOperations(api.Name.Value, api.Version.Value, operations, traffic), StoredOperationsJson.Default.StoredOperations), cancellationToken);
+                new StoredOperations(api.Name.Value, api.Version.Value, operations, traffic, requests), StoredOperationsJson.Default.StoredOperations), cancellationToken);
         }
         finally
         {
@@ -66,6 +69,10 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
     /// <summary>The traffic counted of the operations kept for this version of the API; none when none, or when they were kept before the counts were.</summary>
     public async Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await StoredAsync(api, cancellationToken))?.Traffic;
+
+    /// <summary>The requests of the reviewed examples kept for this version of the API; none when none, or when they were kept before the requests were.</summary>
+    public async Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await StoredAsync(api, cancellationToken))?.Requests ?? [];
 
     /// <summary>The document kept for this version of the API, read without blocking; none when none was kept for this version.</summary>
     private async Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken)
@@ -101,9 +108,11 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
 
 /// <summary>
 /// The document of the operations of one API: its name, the version described, its operations and the traffic counted of
-/// them (EP-001-S11), none in a document written before the counts were kept.
+/// them (EP-001-S11), none in a document written before the counts were kept, and the requests of its reviewed examples
+/// (EP-001-S08), none in a document written before the requests were kept.
 /// </summary>
-internal sealed record StoredOperations(string Name, string Version, CatalogueOperationDescription Operations, OperationsTraffic? Traffic = null);
+internal sealed record StoredOperations(
+    string Name, string Version, CatalogueOperationDescription Operations, OperationsTraffic? Traffic = null, IReadOnlyList<ImportedExampleRequest>? Requests = null);
 
 /// <summary>The JSON of the operations of an API, generated at build time (Native AOT, no reflection): camel-case names, every field required.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]

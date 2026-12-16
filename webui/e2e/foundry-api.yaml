@@ -991,6 +991,19 @@ paths:
                       "ui.operations.traffic.notObserved": "operation not observed",
                       "ui.operations.traffic.observed.many": "{0} calls observed",
                       "ui.operations.traffic.observed.one": "{0} call observed",
+                      "ui.operations.try.answer": "Answer of the mock",
+                      "ui.operations.try.close": "Close",
+                      "ui.operations.try.example": "Reviewed example",
+                      "ui.operations.try.none": "No reviewed example to try for this operation.",
+                      "ui.operations.try.open": "Try",
+                      "ui.operations.try.request": "Request, read only",
+                      "ui.operations.try.send": "Try",
+                      "ui.operations.try.sending": "Sending…",
+                      "ui.operations.try.status": "status {0}",
+                      "ui.operations.try.target": "Target",
+                      "ui.operations.try.targetNote": "the mock of the API, the only target",
+                      "ui.operations.try.title": "Try on the mock",
+                      "ui.operations.try.unreachable": "mock unreachable",
                       "ui.operations.type": "Type",
                       "ui.operations.type.array": "array",
                       "ui.operations.type.array.array": "array of arrays",
@@ -1175,6 +1188,8 @@ paths:
                       "ui.proposedContract.unverified": "proposed · not verified",
                       "ui.proposedContract.version": "Version",
                       "ui.refusal.ApiNotInCatalogue": "No API {0} in the catalogue",
+                      "ui.refusal.ExampleNotTryable": "The operation {1} of {0} offers no trial of the example {2}",
+                      "ui.refusal.MockAddressUnknown": "Foundry knows no address of Microcks: no mock to try",
                       "ui.refusal.OperationNotFound": "Operation not found in the version in force",
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
                       "ui.reject": "Reject",
@@ -5346,14 +5361,72 @@ paths:
                             {"example": "remboursement-total", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
                              "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:12:00Z", "deliveredAt": "2026-12-08T16:30:00Z"},
                             {"example": "montant-superieur-au-paiement", "kind": "error", "status": "422", "technique": "declared-error", "origins": ["technique"],
-                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:14:00Z", "deliveredAt": "2026-12-08T16:30:00Z"}
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:14:00Z", "deliveredAt": "2026-12-08T16:30:00Z"},
+                            {"example": "remboursement-nominal", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:16:00Z", "deliveredAt": "2026-12-08T16:30:00Z"},
+                            {"example": "devise-inconnue", "kind": "error", "status": "422", "technique": "declared-error", "origins": ["technique"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:18:00Z", "deliveredAt": "2026-12-08T16:30:00Z"},
+                            {"example": "remboursement-en-dollars", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:20:00Z", "deliveredAt": "2026-12-08T16:30:00Z"}
                           ],
                           "automatic": [
                             {"example": "remboursement-partiel", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
                              "reviewedBy": null, "reviewedAt": null, "deliveredAt": "2026-12-10T09:00:00Z"}
                           ]
-                        }}
+                        },
+                        "trial": {"target": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "examples": [
+                          {"example": "remboursement-nominal", "kind": "nominal", "status": "201", "request": {"method": "POST", "path": "/refunds", "query": "",
+                           "headers": {"Content-Type": "application/json"}, "body": "{\"paymentId\":\"pay_31Fz9c\",\"amount\":4990,\"currency\":\"EUR\"}"}},
+                          {"example": "devise-inconnue", "kind": "error", "status": "422", "request": {"method": "POST", "path": "/refunds", "query": "",
+                           "headers": {"Content-Type": "application/json"}, "body": "{\"paymentId\":\"pay_31Fz9c\",\"amount\":4990,\"currency\":\"XYZ\"}"}},
+                          {"example": "remboursement-en-dollars", "kind": "nominal", "status": "201", "request": {"method": "POST", "path": "/refunds", "query": "",
+                           "headers": {"Content-Type": "application/json"}, "body": "{\"paymentId\":\"pay_31Fz9c\",\"amount\":2500,\"currency\":\"USD\"}"}}
+                        ]}}
                     }
+  /api/portal/apis/{name}/operations/{operation}/examples/{example}/try:
+    post:
+      operationId: tryExampleOnMock
+      summary: 'The trial of a reviewed example of an operation on the mock of its API (EP-001-S08, FR-104, FR-105): the answer of the mock as it is. Dispatched on the name of the example: remboursement-nominal answers the refund rf_1042 (201), devise-inconnue the refusal unsupported_currency (422), remboursement-en-dollars a bare 502, the mock of the API not answering.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            nominal: {value: acme-payments}
+            currency: {value: acme-payments}
+            unreachable: {value: acme-payments}
+        - name: operation
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            nominal: {value: refunds.create}
+            currency: {value: refunds.create}
+            unreachable: {value: refunds.create}
+        - name: example
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            nominal: {value: remboursement-nominal}
+            currency: {value: devise-inconnue}
+            unreachable: {value: remboursement-en-dollars}
+      responses:
+        '200':
+          description: The answer of the mock
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockAnswer'
+              examples:
+                nominal:
+                  value: {"status": 201, "mediaType": "application/json", "body": "{\"id\":\"rf_1042\",\"status\":\"pending\"}"}
+                currency:
+                  value: {"status": 422, "mediaType": "application/json", "body": "{\"error\":\"unsupported_currency\"}"}
+        '502':
+          description: The mock of the API does not answer, no body
+          x-microcks-refs: [unreachable]
   /api/portal/apis/{name}/operations/{operation}/context.md:
     get:
       operationId: operationContext
@@ -7796,6 +7869,13 @@ components:
               credential: {type: string, description: 'Where the secret comes from (an environment variable or a key file), never the secret'}
               everySpace: {type: boolean}
               spaces: {type: array, items: {type: string}}
+    MockAnswer:
+      type: object
+      required: [status, mediaType, body]
+      properties:
+        status: {type: integer}
+        mediaType: {type: string}
+        body: {type: string}
     ApiPage:
       type: object
       required: [name, version, owner, mockUrl, verifiedAt, stale, operations, operation]
