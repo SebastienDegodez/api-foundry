@@ -9,6 +9,9 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public sealed record OperationExamplesViewModel(IReadOnlyList<OperationExampleViewModel> Reviewed, IReadOnlyList<OperationExampleViewModel> Automatic)
 {
+    /// <summary>Whether every reviewed example of the operation is verified, as the domain decides it (EP-001-S13).</summary>
+    public bool AllVerified { get; init; }
+
     /// <summary>No example delivered for the operation.</summary>
     public static OperationExamplesViewModel None { get; } = new([], []);
 
@@ -33,6 +36,12 @@ public sealed record OperationExampleViewModel(
     DateTimeOffset? ReviewedAt,
     DateTimeOffset DeliveredAt)
 {
+    /// <summary>Whether it is verified: reviewed by a person and its last test in Microcks passed, as the domain decides it (EP-001-S13).</summary>
+    public bool Verified { get; init; }
+
+    /// <summary>Its last test in Microcks, passed or failed, and when it was launched; none when no test replayed it.</summary>
+    public ExampleLastTestViewModel? LastTest { get; init; }
+
     /// <summary>This example as the page shows it.</summary>
     public static OperationExampleViewModel Of(DeliveredApiExample delivered)
     {
@@ -42,3 +51,6 @@ public sealed record OperationExampleViewModel(
             making.Origins, endorsement.Reviewer?.Name, endorsement.Reviewer?.At, endorsement.DeliveredAt);
     }
 }
+
+/// <summary>The last test of an example in Microcks (EP-001-S13): its outcome (<c>passed</c>, <c>failed</c>) and when it was launched.</summary>
+public sealed record ExampleLastTestViewModel(string Outcome, DateTimeOffset At);

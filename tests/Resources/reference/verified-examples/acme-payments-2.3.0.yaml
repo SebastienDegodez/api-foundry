@@ -1,0 +1,39 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.3.0"
+  description: >-
+    acme-payments as Microcks imports it with the example its team delivered and Inès reviewed (EP-001-S13):
+    « refund-25-eur » on refunds.create, its request and its response, so that a test of Microcks replays it alone.
+paths:
+  /refunds:
+    post:
+      operationId: refunds.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paymentId, amount, currency]
+              properties:
+                paymentId: {type: string}
+                amount: {type: integer}
+                currency: {type: string}
+            examples:
+              refund-25-eur:
+                value: {paymentId: pay_31Fz9c, amount: 2500, currency: EUR}
+      responses:
+        '201':
+          description: The refund
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id: {type: string}
+                  status: {type: string}
+              examples:
+                refund-25-eur:
+                  value: {id: rf_2500, status: pending}
