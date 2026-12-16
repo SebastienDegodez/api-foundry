@@ -473,6 +473,8 @@ operations:
               examples:
                 reviewed: 12
                 deliveredAt: "2026-12-08T16:30:00Z"
+                verified: 3
+                verifiedAt: "2026-12-08T06:10:00Z"
           verifiedAt: "2026-12-10T09:00:00Z"
           ageMinutes: 8
           stale: false
@@ -567,6 +569,7 @@ operations:
             examples:
               reviewed: []
               automatic: []
+              allVerified: false
             traffic:
               observed: false
               calls: 0

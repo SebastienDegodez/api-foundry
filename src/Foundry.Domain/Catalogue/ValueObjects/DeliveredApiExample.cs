@@ -4,7 +4,7 @@ namespace Foundry.Domain.Catalogue;
 
 /// <summary>
 /// One example of an API a merged pull request delivered (FR-104): which example of which operation, and its trace, how it
-/// was made and who endorsed it. Names, codes and dates only (NFR-02).
+/// was made, who endorsed it and its last test in Microcks. Names, codes and dates only (NFR-02).
 /// </summary>
 public sealed record DeliveredApiExample(ExampleOfOperation Example, ExampleTrace Trace)
 {
@@ -16,4 +16,13 @@ public sealed record DeliveredApiExample(ExampleOfOperation Example, ExampleTrac
 
     /// <summary>Whether it is an example of this operation.</summary>
     public bool Of(OperationKey operation) => Example.Operation == operation;
+
+    /// <summary>Whether its last test in Microcks passed (EP-001-S13); not when no test replayed it.</summary>
+    public bool ReplayedWithSuccess() => Trace.Replay?.Passed() ?? false;
+
+    /// <summary>
+    /// Whether it is verified (FR-104, EP-001-S13): a person reviewed it and its last test in Microcks passed, both required;
+    /// never one the team's rule accepted.
+    /// </summary>
+    public bool Verified() => ByAPerson() && ReplayedWithSuccess();
 }

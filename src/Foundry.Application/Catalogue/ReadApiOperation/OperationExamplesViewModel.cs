@@ -18,7 +18,10 @@ public sealed record OperationExamplesViewModel(IReadOnlyList<OperationExampleVi
     /// <summary>The examples of this operation among those of its API.</summary>
     public static OperationExamplesViewModel Of(ApiExamples examples, OperationKey operation) => new(
         [.. examples.ReviewedOf(operation).Select(OperationExampleViewModel.Of)],
-        [.. examples.AutomaticOf(operation).Select(OperationExampleViewModel.Of)]);
+        [.. examples.AutomaticOf(operation).Select(OperationExampleViewModel.Of)])
+    {
+        AllVerified = examples.AllVerifiedOf(operation),
+    };
 }
 
 /// <summary>
@@ -48,7 +51,11 @@ public sealed record OperationExampleViewModel(
         var (making, endorsement) = (delivered.Trace.Making, delivered.Trace.Endorsement);
         return new(
             delivered.Example.Name, making.Answer.Kind().ToString().ToLowerInvariant(), making.Answer.Status, making.Answer.Technique,
-            making.Origins, endorsement.Reviewer?.Name, endorsement.Reviewer?.At, endorsement.DeliveredAt);
+            making.Origins, endorsement.Reviewer?.Name, endorsement.Reviewer?.At, endorsement.DeliveredAt)
+        {
+            Verified = delivered.Verified(),
+            LastTest = delivered.Trace.Replay is { } replay ? new ExampleLastTestViewModel(replay.OutcomeText(), replay.At) : null,
+        };
     }
 }
 

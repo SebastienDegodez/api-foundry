@@ -154,6 +154,22 @@ public sealed class ModuleCompositionTests : IDisposable
     }
 
     [Fact]
+    public void The_catalogue_module_brings_the_kept_readings_of_microcks_its_merged_examples_read()
+    {
+        var configuration = Settings();
+        var services = Services(configuration);
+        Cluster(services, configuration);
+        services.RemoveAll<IKeptMicrocksReadingsGateway>();
+        services.RemoveAll<Foundry.Application.Proposal.Published.IMergedExamples>();
+        services.AddCatalogueModule(configuration);
+
+        using var provider = services.BuildServiceProvider(Validated);
+
+        Assert.Same(provider.GetRequiredService<IMicrocksReadingStoreGateway>(), provider.GetRequiredService<IKeptMicrocksReadingsGateway>());
+        Assert.NotNull(provider.GetRequiredService<Foundry.Application.Proposal.Published.IMergedExamples>());
+    }
+
+    [Fact]
     public void The_catalogue_module_builds_validated_with_the_cluster_of_the_host()
     {
         var configuration = Settings();

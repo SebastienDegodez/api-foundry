@@ -7,7 +7,7 @@ namespace Foundry.Application.Catalogue;
 /// Handles <see cref="ProjectApiExamplesCommand"/> (FR-102, FR-104), right after <see cref="ProjectCatalogueUseCase"/> in the
 /// same pass: keeps on each entry of the internal view the pass kept the examples a merged pull request delivered for its
 /// version in force, every team space together, as Proposal and decision lists them through
-/// <see cref="IMergedExamplesGateway"/>; nothing else of the view changes. Before the first pass of the catalogue, it keeps
+/// <see cref="IMergedExamplesGateway"/>, each with its last test in Microcks (EP-001-S13); nothing else of the view changes. Before the first pass of the catalogue, it keeps
 /// nothing.
 /// </summary>
 public sealed class ProjectApiExamplesUseCase(ICatalogueStoreGateway catalogue, IMergedExamplesGateway examples)
@@ -30,5 +30,7 @@ public sealed class ProjectApiExamplesUseCase(ICatalogueStoreGateway catalogue, 
         new ExampleOfOperation(new OperationKey(merged.Operation), merged.Example),
         new ExampleTrace(
             new ExampleMaking(new ExampleAnswer(merged.Technique, merged.Status), merged.Origins.ToValueList()),
-            new ExampleEndorsement(merged.ReviewedBy is { } name ? new ExampleReviewer(name, merged.ReviewedAt) : null, merged.MergedAt)));
+            new ExampleProof(
+                new ExampleEndorsement(merged.ReviewedBy is { } name ? new ExampleReviewer(name, merged.ReviewedAt) : null, merged.MergedAt),
+                merged.Replay)));
 }

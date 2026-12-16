@@ -933,14 +933,21 @@ paths:
                               format: "int64"
                               nullable: true
                         examples:
-                          description: "EP-001-S07 (FR-102, FR-104): how many examples a person reviewed and a merged pull request delivered for the version in force, and when the last of them merged (null when none). Never the examples the team rule accepted, never « verified »."
+                          description: "EP-001-S07 (FR-102, FR-104): how many examples a person reviewed and a merged pull request delivered for the version in force, and when the last of them merged (null when none). Never the examples the team rule accepted. EP-001-S13: how many of them are verified, their last test in Microcks passed, and when the most recent of those tests was launched (null when none is verified)."
                           type: "object"
-                          required: ["reviewed", "deliveredAt"]
+                          required: ["reviewed", "deliveredAt", "verified", "verifiedAt"]
                           properties:
                             reviewed:
                               type: "integer"
                               format: "int32"
                             deliveredAt:
+                              type: "string"
+                              format: "date-time"
+                              nullable: true
+                            verified:
+                              type: "integer"
+                              format: "int32"
+                            verifiedAt:
                               type: "string"
                               format: "date-time"
                               nullable: true
@@ -1467,15 +1474,17 @@ paths:
                                     body:
                                       type: "string"
                       examples:
-                        description: "EP-001-S07 (FR-104, NFR-02): the examples of the operation a merged pull request delivered, those a person reviewed, then apart those the team rule accepted (reviewedBy and reviewedAt null); never one whose pull request did not merge, never a value, never « verified »."
+                        description: "EP-001-S07 (FR-104, NFR-02): the examples of the operation a merged pull request delivered, those a person reviewed, then apart those the team rule accepted (reviewedBy and reviewedAt null); never one whose pull request did not merge, never a value. EP-001-S13: each with its last test in Microcks (null when none replayed it) and whether it is verified, reviewed by a person and its last test passed; allVerified when the operation has reviewed examples and every one is verified."
                         type: "object"
-                        required: ["reviewed", "automatic"]
+                        required: ["reviewed", "automatic", "allVerified"]
                         properties:
+                          allVerified:
+                            type: "boolean"
                           reviewed:
                             type: "array"
                             items:
                               type: "object"
-                              required: ["example", "kind", "status", "technique", "origins", "reviewedBy", "reviewedAt", "deliveredAt"]
+                              required: ["example", "kind", "status", "technique", "origins", "reviewedBy", "reviewedAt", "deliveredAt", "verified", "lastTest"]
                               properties:
                                 example:
                                   type: "string"
@@ -1501,11 +1510,24 @@ paths:
                                 deliveredAt:
                                   type: "string"
                                   format: "date-time"
+                                verified:
+                                  type: "boolean"
+                                lastTest:
+                                  type: "object"
+                                  nullable: true
+                                  required: ["outcome", "at"]
+                                  properties:
+                                    outcome:
+                                      type: "string"
+                                      enum: ["passed", "failed"]
+                                    at:
+                                      type: "string"
+                                      format: "date-time"
                           automatic:
                             type: "array"
                             items:
                               type: "object"
-                              required: ["example", "kind", "status", "technique", "origins", "reviewedBy", "reviewedAt", "deliveredAt"]
+                              required: ["example", "kind", "status", "technique", "origins", "reviewedBy", "reviewedAt", "deliveredAt", "verified", "lastTest"]
                               properties:
                                 example:
                                   type: "string"
@@ -1531,6 +1553,19 @@ paths:
                                 deliveredAt:
                                   type: "string"
                                   format: "date-time"
+                                verified:
+                                  type: "boolean"
+                                lastTest:
+                                  type: "object"
+                                  nullable: true
+                                  required: ["outcome", "at"]
+                                  properties:
+                                    outcome:
+                                      type: "string"
+                                      enum: ["passed", "failed"]
+                                    at:
+                                      type: "string"
+                                      format: "date-time"
                       fields:
                         type: "array"
                         items:

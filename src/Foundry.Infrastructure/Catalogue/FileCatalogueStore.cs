@@ -196,7 +196,8 @@ internal sealed record StoredCatalogueApi(
 /// An example a merged pull request delivered for an API (EP-001-S07): its operation and name, its technique, the kinds of
 /// origin of its values, when its pull request merged in ISO-8601, UTC, the status of its response, absent when not known,
 /// and the person who reviewed it and when, both absent when the team's rule accepted it (the date absent too for a line of
-/// the journal written before it was kept). Names, codes and dates only (NFR-02).
+/// the journal written before it was kept), and its last test in Microcks, absent when no test replayed it (EP-001-S13).
+/// Names, codes and dates only (NFR-02).
 /// </summary>
 internal sealed record StoredExample(
     string Operation,
@@ -206,7 +207,8 @@ internal sealed record StoredExample(
     string DeliveredAt,
     string? Status = null,
     string? ReviewedBy = null,
-    string? ReviewedAt = null)
+    string? ReviewedAt = null,
+    StoredLastTest? LastTest = null)
 {
     internal static StoredExample Of(DeliveredApiExample delivered)
     {
@@ -214,16 +216,30 @@ internal sealed record StoredExample(
         return new(
             delivered.Example.Operation.Value, delivered.Example.Name, making.Answer.Technique, [.. making.Origins],
             StoreFiles.InstantText(endorsement.DeliveredAt), making.Answer.Status, endorsement.Reviewer?.Name,
-            endorsement.Reviewer?.At is { } reviewedAt ? StoreFiles.InstantText(reviewedAt) : null);
+            endorsement.Reviewer?.At is { } reviewedAt ? StoreFiles.InstantText(reviewedAt) : null,
+            delivered.Trace.Replay is { } replay ? StoredLastTest.Of(replay) : null);
     }
 
     internal DeliveredApiExample Delivered() => new(
         new ExampleOfOperation(new OperationKey(Operation), Example),
         new ExampleTrace(
             new ExampleMaking(new ExampleAnswer(Technique, Status), [.. Origins]),
-            new ExampleEndorsement(
-                ReviewedBy is { } name ? new ExampleReviewer(name, ReviewedAt is { } reviewedAt ? StoreFiles.Instant(reviewedAt) : null) : null,
-                StoreFiles.Instant(DeliveredAt))));
+            new ExampleProof(
+                new ExampleEndorsement(
+                    ReviewedBy is { } name ? new ExampleReviewer(name, ReviewedAt is { } reviewedAt ? StoreFiles.Instant(reviewedAt) : null) : null,
+                    StoreFiles.Instant(DeliveredAt)),
+                LastTest?.Replay())));
+}
+
+/// <summary>
+/// The last test of Microcks that replayed an example (EP-001-S13): its outcome (<c>passed</c>, <c>failed</c>) and when it
+/// was launched, in ISO-8601, UTC. An outcome no version of Foundry writes reads as no last test.
+/// </summary>
+internal sealed record StoredLastTest(string Outcome, string At)
+{
+    internal static StoredLastTest Of(ExampleReplay replay) => new(replay.OutcomeText(), StoreFiles.InstantText(replay.At));
+
+    internal ExampleReplay? Replay() => ExampleReplay.Of(Outcome, StoreFiles.Instant(At));
 }
 
 /// <summary>

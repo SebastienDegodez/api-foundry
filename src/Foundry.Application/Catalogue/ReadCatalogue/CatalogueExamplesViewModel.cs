@@ -20,5 +20,9 @@ public sealed record CatalogueExamplesViewModel(int Reviewed, DateTimeOffset? De
     public static CatalogueExamplesViewModel None { get; } = new(0, null);
 
     /// <summary>The count and the date of these examples.</summary>
-    public static CatalogueExamplesViewModel Of(ApiExamples examples) => new(examples.ReviewedCount(), examples.LastReviewedDeliveryAt());
+    public static CatalogueExamplesViewModel Of(ApiExamples examples) => new(examples.ReviewedCount(), examples.LastReviewedDeliveryAt())
+    {
+        Verified = examples.VerifiedCount(),
+        VerifiedAt = examples.LastVerifiedAt(),
+    };
 }

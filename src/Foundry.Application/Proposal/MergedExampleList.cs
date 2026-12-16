@@ -9,30 +9,36 @@ namespace Foundry.Application.Proposal;
 /// team space and answers each example whose pull request merged, by its last merged delivery, whatever the team space; never
 /// one of a pull request still open or closed without a merge. Names, codes and dates only: no value of an example. Public, not
 /// a use case: it has no entry point, and the catalogue's adapters call it through the interface. Each example comes with its
-/// last test, read in the last reading of Microcks kept for its team space (<see cref="IKeptMicrocksReadingsGateway"/>,
-/// EP-001-S13).
+/// last test, read in the last reading of Microcks kept for the team space whose merged delivery wins
+/// (<see cref="IKeptMicrocksReadingsGateway"/>, EP-001-S13), joined by API version, operation and example name: none when
+/// Microcks does not hold it, holds only a later version without it, or no test replayed it. It never reads Microcks.
 /// </summary>
 public sealed class MergedExampleList(IDeliveredExamplesJournalGateway journal, IKeptMicrocksReadingsGateway readings) : IMergedExamples
 {
-    private readonly IKeptMicrocksReadingsGateway readings = readings;
-
     public async ValueTask<IReadOnlyList<MergedExampleFact>> MergedAsync(CancellationToken cancellationToken)
     {
-        var merged = new List<MergedExample>();
+        var tested = new Dictionary<MergedExample, LastTest?>();
         foreach (var team in await journal.TeamSpacesAsync(cancellationToken))
         {
-            merged.AddRange((await journal.JournalAsync(team, cancellationToken)).Merged());
+            var reading = await readings.ReadAsync(team, cancellationToken);
+            foreach (var merged in (await journal.JournalAsync(team, cancellationToken)).Merged())
+            {
+                tested[merged] = reading?.StateOf(merged.Opened.Example.Subject)?.LastTest;
+            }
         }
 
-        return [.. MergedExample.LastOfEach(merged).Select(ViewOf)];
+        return [.. MergedExample.LastOfEach(tested.Keys).Select(merged => ViewOf(merged, tested[merged]))];
     }
 
-    private static MergedExampleFact ViewOf(MergedExample merged)
+    private static MergedExampleFact ViewOf(MergedExample merged, LastTest? lastTest)
     {
         var (subject, review) = (merged.Opened.Example.Subject, merged.Opened.Example.Review);
         return new MergedExampleFact(
             subject.Api, subject.Key.Operation.Value, subject.Key.ItemName.Value, review.Production.Technique, review.Production.Status,
             review.Production.Origins.Kinds.Select(kind => kind.Text()).ToValueList(),
-            review.ByAPerson() ? review.Reviewer.Name : null, review.Acceptance.At, merged.MergedAt);
+            review.ByAPerson() ? review.Reviewer.Name : null, review.Acceptance.At, merged.MergedAt)
+        {
+            LastTest = lastTest is { } test ? new LastTestFact(test.Outcome.Text(), test.At) : null,
+        };
     }
 }
