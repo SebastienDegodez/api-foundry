@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 2
+  version bigint NOT NULL DEFAULT 3
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -92,3 +92,62 @@ CREATE TABLE contract_audits (
   team_space text NOT NULL PRIMARY KEY,
   document text NOT NULL
 );
+
+-- The internal view of the catalogue (FR-101): one row, the JSON document the file mode writes, as text, replaced by each
+-- pass of the projection; its generation rises with each pass, so that every replica keeps the document it read until it
+-- changes.
+CREATE TABLE catalogue (
+  id integer PRIMARY KEY CHECK (id = 1),
+  generation bigint NOT NULL,
+  document text NOT NULL
+);
+
+-- The passes of the projection of the instance (FR-101, #618 Q1): one row, the interval the last pass claimed, counted
+-- from the epoch in intervals of the projection, so that the replicas run one pass per interval between them.
+CREATE TABLE catalogue_passes (
+  id integer PRIMARY KEY CHECK (id = 1),
+  slot bigint NOT NULL
+);
+
+-- The operations of each API of the catalogue (FR-103): one row per API name, the version described and the JSON
+-- document the file mode writes, replaced by each pass.
+CREATE TABLE api_operations (
+  api text PRIMARY KEY,
+  version text NOT NULL,
+  document text NOT NULL
+);
+
+-- The traffic counts of each replica and start, per team space (FR-102, FR-103): names and numbers only, never a value
+-- of the traffic (NFR-02), the JSON document the file mode writes; deleted once nothing of them is kept. Each replica
+-- writes its own rows.
+CREATE TABLE replica_traffic_counts (
+  team_space text NOT NULL,
+  replica text NOT NULL,
+  document text NOT NULL,
+  PRIMARY KEY (team_space, replica)
+);
+
+-- The sum of the counts of every replica, one row per team space (FR-102, FR-103), replaced by each pass.
+CREATE TABLE summed_traffic_counts (
+  team_space text PRIMARY KEY,
+  document text NOT NULL
+);
+
+-- The divergence decisions journal (E2.10): one decision per row, appended in position order under the lock of the
+-- team space's decisions, never rewritten; the path of the field as a JSON array of names.
+CREATE TABLE divergence_decisions (
+  position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  team_space text NOT NULL,
+  api text NOT NULL,
+  version text NOT NULL,
+  operation text NOT NULL,
+  part text NOT NULL,
+  location text NOT NULL,
+  field text NOT NULL,
+  rule text NOT NULL,
+  choice text NOT NULL,
+  decider text NOT NULL,
+  decided_at text NOT NULL
+);
+
+CREATE INDEX divergence_decisions_journal ON divergence_decisions (team_space, position);

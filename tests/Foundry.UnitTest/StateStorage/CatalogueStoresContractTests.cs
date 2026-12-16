@@ -8,7 +8,6 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Stores;
-using Foundry.UnitTest.ProposalAdapters;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,12 +20,13 @@ namespace Foundry.UnitTest.StateStorage;
 /// One suite of the catalogue, the traffic counts and the divergence decisions, played against each adapter an instance
 /// may choose (#617, AC-04): the files of <c>foundry.decisions.directory</c> and the SQLite database whose schema the
 /// chart's schema project gives. Each adapter is built as a start of Foundry builds it, from <c>foundry.storage.mode</c>;
-/// a new start reads what an earlier one wrote. The projection lock lets one pass run at a time in both modes.
+/// a new start reads what an earlier one wrote. The projection lock lets one pass run at a time in every mode. Linked into
+/// Foundry.IntegrationTest, where it plays against PostgreSQL too (#618, AC-05).
 /// </summary>
 public abstract class CatalogueStoresContractTests : IDisposable
 {
-    private static readonly DateTimeOffset PassedAt = new(2027, 1, 6, 10, 30, 0, TimeSpan.Zero);
-    private static readonly TeamSpaceId Payments = new("payments-team");
+    protected static readonly DateTimeOffset PassedAt = new(2027, 1, 6, 10, 30, 0, TimeSpan.Zero);
+    protected static readonly TeamSpaceId Payments = new("payments-team");
     private static readonly TeamSpaceId Claims = new("claims-team");
     private static readonly ApiIdentity AcmePayments = ApiIdentity.Of("acme-payments", "2.3.0");
     private static readonly OperationKey Refunds = new("POST /refunds");
@@ -323,12 +323,12 @@ public abstract class CatalogueStoresContractTests : IDisposable
             provider.GetRequiredService<IDivergenceDecisionJournalGateway>(), provider.GetRequiredService<CatalogueProjectionLock>());
     }
 
-    private static InternalCatalogue Catalogue(DateTimeOffset projectedAt, params string[] names) => InternalCatalogue.Of(
+    protected static InternalCatalogue Catalogue(DateTimeOffset projectedAt, params string[] names) => InternalCatalogue.Of(
         [.. names.Select(name => new CatalogueEntry(new ServedApi(ApiIdentity.Of(name, "2.3.0"), ApiProtocol.Rest),
             new ApiImport(ApiOwner.Of([Payments]), new ImportDate(projectedAt.AddDays(-1)))))],
         projectedAt);
 
-    private static ReplicaTrafficCounts Counts(TeamSpaceId team, string replica, int calls)
+    protected static ReplicaTrafficCounts Counts(TeamSpaceId team, string replica, int calls)
     {
         var hour = new DateTimeOffset(2027, 1, 6, 9, 0, 0, TimeSpan.Zero);
         return ReplicaTrafficCounts.Recall(team, new ReplicaId(replica), new CountedReceptions(
@@ -343,10 +343,10 @@ public abstract class CatalogueStoresContractTests : IDisposable
             ]))])));
     }
 
-    private static SummedTrafficCounts Sum(int calls) =>
+    protected static SummedTrafficCounts Sum(int calls) =>
         SummedTrafficCounts.Of(PassedAt, RetentionPeriod.OfDays(7), Counts(Payments, "replica-1", calls).AddTo(TrafficSum.None(), PassedAt.AddDays(-7)));
 
-    private static DivergenceDecided Decided(string field, DivergenceChoice choice, DateTimeOffset at, string decider = "Inès") => new(
+    protected static DivergenceDecided Decided(string field, DivergenceChoice choice, DateTimeOffset at, string decider = "Inès") => new(
         new DivergenceVerdict(
             new DivergenceSubject(AcmePayments,
                 new DivergencePoint(Refunds,
@@ -404,43 +404,4 @@ public abstract class CatalogueStoresContractTests : IDisposable
 
         private void Add(string counted, CallCount calls) => lines.Add(hour + " " + counted + " " + calls.Value.ToString(CultureInfo.InvariantCulture));
     }
-}
-
-/// <summary>The suite on the files of <c>foundry.decisions.directory</c>, the default mode.</summary>
-public sealed class FileCatalogueStoresTests : CatalogueStoresContractTests
-{
-    protected override Dictionary<string, string?> Settings() => new() { ["foundry:decisions:directory"] = DecisionsDirectory };
-}
-
-/// <summary>
-/// The suite on a SQLite database whose schema is the one of the chart's schema project; one replica writes it, so the
-/// projection is never locked through the decisions directory.
-/// </summary>
-public sealed class SqliteCatalogueStoresTests : CatalogueStoresContractTests
-{
-    private readonly string database;
-
-    public SqliteCatalogueStoresTests()
-    {
-        database = SqliteSchema.AppliedIn(Folder);
-    }
-
-    [Fact]
-    public async Task The_catalogue_its_projection_lock_and_the_counts_write_nothing_in_the_decisions_directory()
-    {
-        var stores = Start();
-
-        await stores.Projection.AloneAsync(ct => stores.Catalogue.WriteAsync(InternalCatalogue.Of([], DateTimeOffset.UnixEpoch), ct), TestContext.Current.CancellationToken);
-        await stores.Operations.WriteAsync(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription([]), NoCount, [], TestContext.Current.CancellationToken);
-        await stores.Sums.WriteAsync(new TeamSpaceId("payments-team"), SummedTrafficCounts.Of(DateTimeOffset.UnixEpoch, RetentionPeriod.OfDays(7), TrafficSum.None()), TestContext.Current.CancellationToken);
-
-        Assert.False(Directory.Exists(DecisionsDirectory));
-    }
-
-    protected override Dictionary<string, string?> Settings() => new()
-    {
-        ["foundry:storage:mode"] = "sqlite",
-        ["foundry:storage:sqlite:path"] = database,
-        ["foundry:decisions:directory"] = DecisionsDirectory,
-    };
 }

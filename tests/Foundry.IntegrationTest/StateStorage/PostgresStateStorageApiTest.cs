@@ -9,6 +9,8 @@ using Foundry.Domain.Proposal;
 using Foundry.IntegrationTest.Api;
 using Foundry.IntegrationTest.Containers;
 using Foundry.IntegrationTest.Traffic;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +35,10 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
     private const string TeamSpace = "payments-team";
     private const string Flow = "payment-webhooks";
     private const string DecidedAt = "2027-01-06T10:00:00Z";
+    private const string Catalogue = "/api/portal/catalogue";
+
+    /// <summary>An interval of the projection no test outlasts: every pass of S6 falls within the same one.</summary>
+    private const string OneLongInterval = "PT960H";
 
     /// <summary>The role and the password of the connection secret of the replica whose logs S4 reads: a marker no concurrent test holds.</summary>
     private const string LoggedReplicaRole = "s4_replica";
@@ -109,11 +115,43 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
         Assert.DoesNotContain(await File.ReadAllTextAsync(secret, TestContext.Current.CancellationToken), written, StringComparison.Ordinal);
     }
 
+    // S6_Les trois répliques projettent le catalogue une seule fois par passe et le servent à l'identique (AC-02)
+    [Fact]
+    public async Task S6_three_replicas_project_the_catalogue_once_in_a_pass_and_serve_it_the_same()
+    {
+        // acme-payments v2.3.0 in the shared Microcks, under the name the other tests of the catalogue import it.
+        infrastructure.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/api-catalogue/acme-payments-2.3.0-audited.yaml"), "acme-payments-2.3.0.yaml");
+        var database = await postgres.AppliedDatabaseAsync();
+        var secret = postgres.SecretOf(database);
+        await using var replicaA = Host(secret, "replica-a", projection: OneLongInterval);
+        await using var replicaB = Host(secret, "replica-b", projection: OneLongInterval);
+        await using var replicaC = Host(secret, "replica-c", projection: OneLongInterval);
+        PostgresHost[] replicas = [replicaA, replicaB, replicaC];
+        await OnceProjectedAsync(replicaA);
+
+        // Beside the pass each start runs, each replica's timer ticks once more within the same interval.
+        foreach (var replica in replicas)
+        {
+            await CatalogueModule.ProjectionPassOf(replica.Services)(PassId.New(), TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal("1", await postgres.ExecuteAsync(database, "SELECT generation FROM catalogue"));
+        List<string> served = [];
+        foreach (var replica in replicas)
+        {
+            using var listed = await SendAsAsync(replica, HttpMethod.Get, Catalogue, "Karim");
+            served.Add(await listed.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        }
+
+        Assert.Contains("acme-payments", served[0], StringComparison.Ordinal);
+        Assert.Equal([served[0], served[0], served[0]], served);
+    }
+
     // S5_Foundry refuse de démarrer en mode postgresql sur une base d'une autre version de schéma, sans créer ni modifier de
     // table (AC-06)
     [Theory]
     [InlineData("CREATE TABLE foundry_schema (version bigint NOT NULL DEFAULT 0)", "0")]
-    [InlineData("CREATE TABLE foundry_schema (version bigint NOT NULL DEFAULT 1)", "1")]
+    [InlineData("CREATE TABLE foundry_schema (version bigint NOT NULL DEFAULT 2)", "2")]
     [InlineData("", "none")]
     public async Task S5_Foundry_does_not_start_on_a_PostgreSQL_database_at_another_schema_version_and_creates_or_changes_no_table(string schema, string found)
     {
@@ -129,7 +167,7 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
         var refused = Record.Exception(() => replica.CreateClient());
 
         Assert.Contains("schema version " + found, refused?.Message ?? "(Foundry started)", StringComparison.Ordinal);
-        Assert.Contains("expects version 2", refused?.Message ?? "(Foundry started)", StringComparison.Ordinal);
+        Assert.Contains("expects version 3", refused?.Message ?? "(Foundry started)", StringComparison.Ordinal);
         Assert.Equal(before, await postgres.TablesOfAsync(database));
     }
 
@@ -166,8 +204,24 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
 
     public void Dispose() => Directory.Delete(folder, recursive: true);
 
-    private PostgresHost Host(string secret, string replica, Logs? logs = null) =>
-        new(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), Path.Combine(folder, replica, "decisions"), secret, logs);
+    private PostgresHost Host(string secret, string replica, Logs? logs = null, string projection = "PT10M") =>
+        new(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), Path.Combine(folder, replica, "decisions"), secret, logs, projection);
+
+    /// <summary>The catalogue once a pass listed acme-payments, or the last one read when the patience runs out.</summary>
+    private static async Task OnceProjectedAsync(PostgresHost host)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            using var response = await SendAsAsync(host, HttpMethod.Get, Catalogue, "Karim");
+            if ((await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Contains("acme-payments", StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            await Task.Delay(200, TestContext.Current.CancellationToken);
+        }
+    }
 
     /// <summary>Receives the recorded session, confirms the path patterns and previews the flow: the id of the contract it proposed.</summary>
     private static async Task<string> ProposeAsync(PostgresHost host)
@@ -249,7 +303,7 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
     /// A replica as it runs in <c>postgresql</c> mode on the database of that connection file, with a decisions directory of
     /// its own, reading the shared Microcks as its contract sources; its decisions taken at <see cref="DecidedAt"/>.
     /// </summary>
-    private sealed class PostgresHost(string microcks, string decisions, string secret, Logs? logs) : FoundryHost
+    private sealed class PostgresHost(string microcks, string decisions, string secret, Logs? logs, string projection) : FoundryHost
     {
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
@@ -258,6 +312,7 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
             ["foundry.decisions.directory"] = decisions,
             ["foundry.storage.mode"] = "postgresql",
             ["foundry.storage.postgresql.connection-path"] = secret,
+            ["foundry.catalogue.projection-interval"] = projection,
         };
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
