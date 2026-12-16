@@ -100,12 +100,14 @@ public static class CatalogueModule
         services.TryAddSingleton<IOperationContextWording, MessagesOperationContextWording>();
         services.TryAddSingleton<WriteOperationContextUseCase>();
         services.TryAddSingleton<ReadProposedContractUseCase>();
-        // EP-001-S07: the examples reviewed and delivered of each API, through the delivered examples journal of every team space.
+        // EP-001-S07: the examples reviewed and delivered of each API, through the delivered examples journal of every team space;
+        // EP-001-S13: each with its last test, in the last reading of Microcks kept (AddMicrocksReading below).
         services.TryAddSingleton<IProposedApis, ProposedApiList>();
         services.TryAddSingleton<IMergedExamples, MergedExampleList>();
         services.TryAddSingleton<IMergedExamplesGateway, ProposalMergedExamples>();
         services.TryAddSingleton<ProjectApiExamplesUseCase>();
-        // EP-001-S12: the examples of every team space read in Microcks, which the pass of the projection runs (TryAdd: the proposals compose it too).
+        // EP-001-S12: the examples of every team space read in Microcks, which the pass of the projection runs first, and the
+        // reading kept, which the examples above read (TryAdd: the proposals compose them too).
         ProposalModule.AddMicrocksReading(services, configuration);
         // EP-001-S05: the search of the catalogue, on the index of the internal view kept in memory.
         services.TryAddSingleton<SearchCatalogueUseCase>();
@@ -113,11 +115,13 @@ public static class CatalogueModule
     }
 
     /// <summary>
-    /// The pass of the projection the host runs: the catalogue, the operations of each API and the delivered examples it listed
-    /// (FR-103), the traffic counts of every replica summed (FR-102, FR-103), then the examples read in Microcks (FR-104,
-    /// EP-001-S12), all under the projection lock: one replica at a time, a pass that finds it held is skipped. A failure of the
-    /// catalogue (Microcks out of reach) does not keep the counts from being summed, nor the examples read; the operations are
-    /// kept only after a catalogue pass that succeeded.
+    /// The pass of the projection the host runs: the examples read in Microcks first (FR-104, EP-001-S12), so that the
+    /// examples the catalogue keeps carry the last tests of this same pass (EP-001-S13), then the catalogue, the delivered
+    /// examples and the operations of each API it listed (FR-103), then the traffic counts of every replica summed (FR-102,
+    /// FR-103), all under the projection lock: one replica at a time, a pass that finds it held is skipped. Microcks out of
+    /// reach keeps the last reading, with its date, and does not keep the catalogue from being projected nor the counts from
+    /// being summed; a failure of the catalogue does not keep the counts from being summed; the operations are kept only after
+    /// a catalogue pass that succeeded.
     /// </summary>
     public static Func<PassId, CancellationToken, Task> ProjectionPassOf(IServiceProvider provider)
     {
@@ -128,14 +132,14 @@ public static class CatalogueModule
         var sum = provider.GetRequiredService<SumTrafficCountsUseCase>();
         var examples = provider.GetRequiredService<ReadMicrocksExamplesUseCase>();
         var steps = StepsOf(
+            async (pass, stopping) => await examples.HandleAsync(new ReadMicrocksExamplesCommand(pass), stopping),
             async (pass, stopping) =>
             {
                 await project.HandleAsync(new ProjectCatalogueCommand(pass), stopping);
                 await delivered.HandleAsync(new ProjectApiExamplesCommand(pass), stopping);
                 await operations.HandleAsync(new ProjectApiOperationsCommand(pass), stopping);
             },
-            async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping),
-            async (pass, stopping) => await examples.HandleAsync(new ReadMicrocksExamplesCommand(pass), stopping));
+            async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping));
         return (pass, stopping) => projection.AloneAsync(token => steps(pass, token), stopping);
     }
 

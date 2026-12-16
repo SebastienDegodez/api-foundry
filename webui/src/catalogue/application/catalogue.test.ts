@@ -39,14 +39,14 @@ describe('catalogue', () => {
       { name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] }, importedAt: local(2026, 12, 9, 10, 12),
         audit: { errors: 2, warnings: 5, auditedAt: local(2026, 12, 9, 10, 20), failedAt: null },
         divergences: { breaking: 0, nonBreaking: 0, accepted: 0, checkedAt: local(2026, 12, 9, 8, 0), ageMinutes: 120 },
-        examples: { reviewed: 12, deliveredAt: local(2026, 12, 8, 16, 30) } },
+        examples: { reviewed: 12, deliveredAt: local(2026, 12, 8, 16, 30), verified: 3, verifiedAt: local(2026, 12, 8, 6, 10) } },
       { name: 'legacy-invoices', version: '1.0.0', protocol: 'REST', owner: { kind: 'unknown', teams: [] }, importedAt: null,
         audit: { errors: null, warnings: null, auditedAt: null, failedAt: local(2026, 12, 9, 10, 20) } }
     ])).toEqual([
       { key: 'acme-payments 2.3.0', name: 'acme-payments', protocol: 'ui.catalogue.protocol.REST', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'ui.catalogue.imported|2026-12-09|10:12',
         audit: 'ui.catalogue.audit.summary|ui.catalogue.audit.errors.many|2|ui.catalogue.audit.warnings.many|5|2026-12-09|10:20', auditFailed: false, proposal: null,
         divergences: 'ui.catalogue.divergences.checked|ui.catalogue.divergences.none|ui.catalogue.verified|ui.catalogue.age.hours|2', operations: true,
-        examples: 'ui.catalogue.examples.dated|ui.catalogue.examples.many|12|2026-12-08', protocolKey: 'rest', divergencesTone: 'ok', auditTone: 'warn', examplesTone: 'ok' },
+        examples: 'ui.catalogue.examples.dated|ui.catalogue.examples.verified.many|3|2026-12-08', protocolKey: 'rest', divergencesTone: 'ok', auditTone: 'warn', examplesTone: 'ok' },
       { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', protocol: 'ui.catalogue.protocol.REST', owner: 'ui.catalogue.owner.unknown', kind: 'unknown', version: 'v1.0.0', imported: 'ui.catalogue.importedUnknown',
         audit: 'ui.catalogue.audit.failed|2026-12-09|10:20', auditFailed: true, proposal: null, divergences: 'ui.catalogue.divergences.notObserved',
         operations: true, examples: 'ui.catalogue.examples.zero|0', protocolKey: 'rest', divergencesTone: 'none', auditTone: 'warn', examplesTone: 'none' }
@@ -88,24 +88,42 @@ describe('catalogue', () => {
   });
 
   // EP-001-S07 (FR-102, FR-104): the examples a person reviewed and a merged pull request delivered, dated by the day the
-  // last of them merged; « aucun exemple relu et livré » otherwise; never « vérifié » (AC-04).
+  // last of them merged; « aucun exemple relu et livré » otherwise; never « vérifié » while none is verified (AC-03).
   const examples = (key: string, ...parameters: unknown[]) => ({
     'ui.catalogue.examples.zero': 'aucun exemple relu et livré',
     'ui.catalogue.examples.one': `${parameters[0]} exemple relu et livré`,
     'ui.catalogue.examples.many': `${parameters[0]} exemples relus et livrés`,
-    'ui.catalogue.examples.dated': `${parameters[0]} au ${parameters[1]}`
+    'ui.catalogue.examples.dated': `${parameters[0]} au ${parameters[1]}`,
+    'ui.catalogue.examples.verified.one': `${parameters[0]} exemple vérifié dans Microcks`,
+    'ui.catalogue.examples.verified.many': `${parameters[0]} exemples vérifiés dans Microcks`,
+    'ui.catalogue.examples.verifiedMessages.one': `${parameters[0]} message exemple vérifié`,
+    'ui.catalogue.examples.verifiedMessages.many': `${parameters[0]} messages exemples vérifiés`
   })[key] ?? key;
+  const reviewedOnly = (reviewed: number, deliveredAt: string | null) => ({ reviewed, deliveredAt, verified: 0, verifiedAt: null });
 
   it.each([
-    [{ reviewed: 12, deliveredAt: local(2026, 12, 8, 16, 30) }, '12 exemples relus et livrés au 2026-12-08'],
-    [{ reviewed: 1, deliveredAt: local(2026, 12, 5, 9, 0) }, '1 exemple relu et livré au 2026-12-05'],
-    [{ reviewed: 0, deliveredAt: null }, 'aucun exemple relu et livré'],
-    [{ reviewed: 3, deliveredAt: 'not a date' }, '3 exemples relus et livrés'],
+    [reviewedOnly(12, local(2026, 12, 8, 16, 30)), '12 exemples relus et livrés au 2026-12-08'],
+    [reviewedOnly(1, local(2026, 12, 5, 9, 0)), '1 exemple relu et livré au 2026-12-05'],
+    [reviewedOnly(0, null), 'aucun exemple relu et livré'],
+    [reviewedOnly(3, 'not a date'), '3 exemples relus et livrés'],
     [null, 'aucun exemple relu et livré'],
     [undefined, 'aucun exemple relu et livré']
-  ])('writes the examples reviewed and delivered %j as « %s », never « vérifié »', (counted, text) => {
-    expect(examplesText(examples, counted)).toBe(text);
-    expect(examplesText(examples, counted)).not.toMatch(/vérifié/);
+  ])('writes the examples reviewed and delivered %j as « %s », never « vérifié » while none is verified', (counted, text) => {
+    expect(examplesText(examples, counted, 'REST')).toBe(text);
+    expect(examplesText(examples, counted, 'REST')).not.toMatch(/vérifié/);
+  });
+
+  // EP-001-S13 (FR-102, AC-02, AC-maquette-1): once some are verified, the card counts them, dated by the most recent of
+  // their last tests: « 48 exemples vérifiés dans Microcks au 2026-12-08 », « 12 messages exemples vérifiés au … » for an
+  // Events API.
+  it.each([
+    [{ reviewed: 5, deliveredAt: local(2026, 12, 4, 0, 0), verified: 3, verifiedAt: local(2026, 12, 8, 6, 10) }, 'REST', '3 exemples vérifiés dans Microcks au 2026-12-08'],
+    [{ reviewed: 48, deliveredAt: local(2026, 12, 4, 0, 0), verified: 48, verifiedAt: local(2026, 12, 8, 0, 0) }, 'REST', '48 exemples vérifiés dans Microcks au 2026-12-08'],
+    [{ reviewed: 12, deliveredAt: local(2026, 12, 4, 0, 0), verified: 12, verifiedAt: local(2026, 12, 8, 0, 0) }, 'EVENT', '12 messages exemples vérifiés au 2026-12-08'],
+    [{ reviewed: 2, deliveredAt: local(2026, 12, 4, 0, 0), verified: 1, verifiedAt: local(2026, 12, 8, 0, 0) }, 'EVENT', '1 message exemple vérifié au 2026-12-08'],
+    [{ reviewed: 2, deliveredAt: local(2026, 12, 4, 0, 0), verified: 1, verifiedAt: 'not a date' }, 'GRAPHQL', '1 exemple vérifié dans Microcks']
+  ])('counts the verified examples %j of a %s API as « %s »', (counted, protocol, text) => {
+    expect(examplesText(examples, counted, protocol)).toBe(text);
   });
 
   const proposals = (key: string, ...parameters: unknown[]) => ({
@@ -253,9 +271,11 @@ describe('catalogue', () => {
     expect(row?.auditTone).toBe(tone);
   });
 
+  // EP-001-S13: the dot is green only once some examples are verified; reviewed but none verified, nothing to say yet.
   it.each([
-    [{ reviewed: 3, deliveredAt: null }, 'ok'],
-    [{ reviewed: 0, deliveredAt: null }, 'none'],
+    [{ reviewed: 3, deliveredAt: null, verified: 1, verifiedAt: '2026-12-08T06:10:00Z' }, 'ok'],
+    [{ reviewed: 3, deliveredAt: null, verified: 0, verifiedAt: null }, 'none'],
+    [{ reviewed: 0, deliveredAt: null, verified: 0, verifiedAt: null }, 'none'],
     [null, 'none']
   ])('tones the examples %j %s', (examples, tone) => {
     const [row] = catalogueRows(label, [{ name: 'a', version: '1', protocol: 'EVENT', owner: { kind: 'common', teams: [] }, examples }]);

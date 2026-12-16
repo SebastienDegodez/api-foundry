@@ -9,9 +9,10 @@ namespace Foundry.Api.Catalogue;
 /// <see cref="CatalogueProjection"/> at start then every <c>foundry.catalogue.projection-interval</c>
 /// (<c>FOUNDRY_CATALOGUE_PROJECTION_INTERVAL</c>): ISO-8601 (<c>PT10M</c>, the default) or <c>hh:mm:ss</c>; zero or
 /// negative, as <c>PT0S</c>, switches the projection off. Each pass runs under the projection lock: one replica at a time.
-/// After the catalogue, the pass keeps the operations of each API it listed (FR-103), then sums the traffic counts of every replica
-/// (FR-102, FR-103), even when the catalogue failed, then reads in Microcks the delivered examples of every team space (FR-104,
-/// EP-001-S12), even when the others failed: each step runs whatever the steps before it did, and every failure of the pass is
+/// The pass first reads in Microcks the delivered examples of every team space (FR-104, EP-001-S12), so that the examples the
+/// catalogue keeps carry the last tests of the same pass (EP-001-S13); then, even when Microcks failed, the catalogue, its
+/// examples and the operations of each API it listed (FR-103); then it sums the traffic counts of every replica (FR-102,
+/// FR-103), even when the catalogue failed: each step runs whatever the steps before it did, and every failure of the pass is
 /// thrown at its end, together.
 /// </summary>
 internal static class CatalogueComposition

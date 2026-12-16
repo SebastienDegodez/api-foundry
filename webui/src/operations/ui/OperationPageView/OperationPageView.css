@@ -303,4 +303,15 @@
     font-weight: 600;
     color: var(--ink);
   }
+  /* EP-001-S13: the line under the title, then the badge of a verified example, in the green of a passed fact. */
+  .operation .examples .subtitle {
+    margin: -0.25em 0 0.5em;
+    font-size: 0.9em;
+    color: var(--muted);
+  }
+  .operation .examples li > .badge {
+    font-weight: 600;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--foundry-accepted, #2e7d4f) 22%, transparent);
+  }
 }

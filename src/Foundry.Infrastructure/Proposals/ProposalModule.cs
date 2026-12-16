@@ -225,7 +225,6 @@ public static class ProposalModule
         services.TryAddSingleton<IKeptDecisionsGateway>(provider => provider.GetRequiredService<IDecisionJournalGateway>());
         services.TryAddSingleton<IKeptContractChangesGateway>(provider => provider.GetRequiredService<IContractChangeJournalGateway>());
         services.TryAddSingleton<IKeptDeliveredExamplesGateway>(provider => provider.GetRequiredService<IDeliveredExamplesJournalGateway>());
-        services.TryAddSingleton<IKeptMicrocksReadingsGateway>(provider => provider.GetRequiredService<IMicrocksReadingStoreGateway>());
         services.TryAddSingleton<ListDecisionsUseCase>();
         services.TryAddSingleton<ListContractChangesUseCase>();
         // EP-001-S12: each entry with the last reading of Microcks, stale beyond the threshold of the catalogue (one setting).
@@ -316,11 +315,13 @@ public static class ProposalModule
     /// The reading of Microcks for the delivered examples (FR-104, EP-001-S12): Microcks at <c>foundry.microcks.url</c>, read with
     /// Foundry's read-only service account (<c>foundry.microcks.token-url</c>, <c>foundry.microcks.client-id</c>,
     /// <c>foundry.microcks.client-secret-path</c>) within <c>foundry.microcks.timeout</c>, none without an address; the store of the
-    /// last reading of each team space; and the use case the projection runs.
+    /// last reading of each team space, read through the same instance by the delivered examples list and the merged examples
+    /// the catalogue reads (EP-001-S13); and the use case the projection runs.
     /// </summary>
     internal static void AddMicrocksReading(IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton<IMicrocksExamplesGateway>(_ => MicrocksExamplesOf(configuration));
+        services.TryAddSingleton<IKeptMicrocksReadingsGateway>(provider => provider.GetRequiredService<IMicrocksReadingStoreGateway>());
         services.TryAddSingleton<ReadMicrocksExamplesUseCase>();
     }
 

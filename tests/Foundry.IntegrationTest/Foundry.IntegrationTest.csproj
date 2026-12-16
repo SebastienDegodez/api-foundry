@@ -92,6 +92,9 @@
     <!-- EP-001-S08: acme-payments and the mock of its three examples, and the journal of payments-team that delivered them. -->
     <None Include="../Resources/reference/mock-trial/**/*"
           Link="Simulations/reference/mock-trial/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- EP-001-S13: acme-payments and « refund-25-eur », which Microcks replays, and the journal of payments-team that delivered it. -->
+    <None Include="../Resources/reference/verified-examples/**/*"
+          Link="Simulations/reference/verified-examples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-001-S15: the proposed contracts of three APIs without contract, as the store of the decisions keeps them. -->
     <None Include="../Resources/reference/catalogue-without-contract/**/*.json"
           Link="Simulations/reference/catalogue-without-contract/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

@@ -12,7 +12,8 @@ namespace Foundry.UnitTest.Proposal;
 /// pull request of another team space, reads as that one delivered it; the merge instant decides, never the order the
 /// journal kept the lines in; a pull request still open, or closed without a merge, delivers nothing; the read model gives
 /// the reviewer and the instant of the review only for an example a person accepted, the status of its response and the
-/// kinds of origin of its values.
+/// kinds of origin of its values. Its last test in Microcks comes from the last reading kept for the team space whose merged
+/// delivery wins (EP-001-S13), joined by API version, operation and example name; none when that reading does not hold one.
 /// </summary>
 public sealed class MergedExampleListTests
 {
@@ -21,6 +22,7 @@ public sealed class MergedExampleListTests
     private static readonly DateTimeOffset ReviewedAt = At("2026-12-08T09:12:00Z");
 
     private readonly InMemoryDeliveredExamplesJournal journal = new();
+    private readonly InMemoryMicrocksReadings readings = new();
 
     [Fact]
     public async Task AnExampleDeliveredAgainByALaterMergeOfAnotherTeamSpaceReadsAsThatOneDeliveredIt()
@@ -66,11 +68,38 @@ public sealed class MergedExampleListTests
         Assert.Equal((null, null), (merged.ReviewedBy, merged.ReviewedAt));
     }
 
+    [Fact]
+    public async Task AnExampleDeliveredAgainByAnotherTeamSpaceReadsItsLastTestInTheReadingOfThatTeamSpace()
+    {
+        Deliver(Claims, ("52", "remboursement-total", Person("Hugo")), (PullRequestState.Merged, "2026-12-11T10:00:00Z"));
+        Deliver(Payments, ("47", "remboursement-total", Person("Inès Garnier")), (PullRequestState.Merged, "2026-12-08T16:30:00Z"));
+        Read(Payments, new LastTest(TestOutcome.Passed, At("2026-12-12T06:10:00Z")));
+        Read(Claims, new LastTest(TestOutcome.Failed, At("2026-12-12T06:20:00Z")));
+
+        var merged = Assert.Single(await List());
+
+        Assert.Equal(new LastTestFact("failed", At("2026-12-12T06:20:00Z")), merged.LastTest);
+    }
+
+    [Fact]
+    public async Task AnExampleTheReadingOfItsTeamSpaceDoesNotTestReadsNoLastTest()
+    {
+        Deliver(Payments, ("47", "remboursement-total", Person("Inès Garnier")), (PullRequestState.Merged, "2026-12-08T16:30:00Z"));
+        Deliver(Claims, ("52", "remboursement-partiel", Person("Hugo")), (PullRequestState.Merged, "2026-12-11T10:00:00Z"));
+        Read(Payments, null);
+
+        Assert.Equal([null, null], (await List()).Select(merged => merged.LastTest));
+    }
+
+    private void Read(TeamSpaceId team, LastTest? lastTest) => readings.Write(team, new MicrocksReading(At("2026-12-12T07:00:00Z"),
+        [new ExampleReading(new ExampleSubject(ApiIdentity.Of("acme-payments", "2.3.0"), new ReviewItemKey(new OperationKey("refunds.create"), new ItemName("remboursement-total"))),
+            ExampleInMicrocks.ImportedWith(lastTest))]));
+
     private static ExampleAcceptance Person(string name) => new(new Reviewer(name), ReviewedAt);
 
     private static DateTimeOffset At(string text) => DateTimeOffset.Parse(text, CultureInfo.InvariantCulture);
 
-    private async Task<IReadOnlyList<MergedExampleFact>> List() => await new MergedExampleList(journal).MergedAsync(TestContext.Current.CancellationToken);
+    private async Task<IReadOnlyList<MergedExampleFact>> List() => await new MergedExampleList(journal, readings).MergedAsync(TestContext.Current.CancellationToken);
 
     private void Deliver(TeamSpaceId team, (string Number, string Example, ExampleAcceptance Acceptance) opened, (PullRequestState State, string At)? settled)
     {

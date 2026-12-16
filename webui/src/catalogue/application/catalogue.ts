@@ -80,10 +80,22 @@ export function protocolText(label: Label, protocol: string): string {
 // line and no divergence line (EP-001-S16, Q1).
 const OPENAPI_PROTOCOL = 'REST';
 
-// The examples of an API a person reviewed and a merged pull request delivered, as Foundry counted them (EP-001-S07,
-// FR-102, FR-104): « 12 exemples relus et livrés au 2026-12-08 », dated by the day the last of them merged, or « aucun
-// exemple relu et livré ». Never those the team's rule accepted, never « vérifié »: none was replayed against the mock yet.
-export function examplesText(label: Label, examples: CatalogueExamples | null | undefined): string {
+// An Events API counts its examples as messages (AC-maquette-1 of EP-001-S13).
+const EVENTS_PROTOCOL = 'EVENT';
+
+// The examples of an API as Foundry counted them (FR-102, FR-104). Once some are verified, reviewed by a person and their
+// last test in Microcks passed (EP-001-S13): « 48 exemples vérifiés dans Microcks au 2026-12-08 », « 12 messages exemples
+// vérifiés au … » for an Events API, dated by the day of the most recent of those tests. Otherwise those a person reviewed
+// and a merged pull request delivered (EP-001-S07): « 12 exemples relus et livrés au 2026-12-08 », dated by the day the
+// last of them merged, or « aucun exemple relu et livré »; nothing that is not verified is written « vérifié ». Never those
+// the team's rule accepted.
+export function examplesText(label: Label, examples: CatalogueExamples | null | undefined, protocol: string): string {
+  const verified = examples?.verified ?? 0;
+  if (verified > 0) {
+    const counted = countText(label, protocol === EVENTS_PROTOCOL ? 'ui.catalogue.examples.verifiedMessages' : 'ui.catalogue.examples.verified', verified);
+    const replayed = dayAndTime(examples?.verifiedAt)?.[0];
+    return replayed ? label('ui.catalogue.examples.dated', counted, replayed) : counted;
+  }
   const reviewed = examples?.reviewed ?? 0;
   const counted = countText(label, 'ui.catalogue.examples', reviewed);
   const day = dayAndTime(examples?.deliveredAt)?.[0];
@@ -156,11 +168,11 @@ export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[
       proposal: proposalText(label, api.proposedContract),
       divergences: openApi ? divergencesText(label, api.divergences) : null,
       operations: openApi && !api.proposedContract,
-      examples: examplesText(label, api.examples),
+      examples: examplesText(label, api.examples, api.protocol),
       protocolKey: api.protocol.toLowerCase(),
       divergencesTone: openApi ? divergencesTone(api.divergences) : null,
       auditTone: openApi ? auditTone(api.audit) : null,
-      examplesTone: (api.examples?.reviewed ?? 0) > 0 ? 'ok' : 'none'
+      examplesTone: (api.examples?.verified ?? 0) > 0 ? 'ok' : 'none'
     };
   });
 }

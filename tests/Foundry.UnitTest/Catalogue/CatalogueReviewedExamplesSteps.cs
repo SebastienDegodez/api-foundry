@@ -14,10 +14,10 @@ using Foundry.Application.TeamSpace;
 // state. The page writes each count and each reviewer in French from the facts Foundry gives, with the messages it
 // serves (ui.catalogue.examples.*, ui.operations.examples.*): the steps compose the same texts from the same messages.
 // The clocks are fixed; the days are read in UTC.
+using Foundry.UnitTest.DeliveredExamples;
 using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
@@ -101,7 +101,7 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
             clock,
             NoProposedApis.Instance);
         projectExamples = new ProjectApiExamplesUseCase(
-            sources, new ProposalMergedExamples(new MergedExampleList(new FileDeliveredExamplesJournal(shared.FullName))));
+            sources, new ProposalMergedExamples(new MergedExampleList(new FileDeliveredExamplesJournal(shared.FullName), new InMemoryMicrocksReadings())));
         projectOperations = new ProjectApiOperationsUseCase(
             sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())), sources, sources, NoExampleRequests.Instance);
         readCatalogue = new ReadCatalogueUseCase(sources, threshold, clock);
@@ -256,12 +256,15 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
     [Then(@"^le mot « (.+) » n'apparaît pour aucun de ces exemples$")]
     public void TheWordNeverShows(string word)
     {
-        var told = JsonSerializer.Serialize(Card(api).Examples) + JsonSerializer.Serialize(Examples());
-        Assert.DoesNotContain("verif", told, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(word, told, StringComparison.OrdinalIgnoreCase);
-        Assert.All(
-            French.Keys.Where(key => key.StartsWith("ui.catalogue.examples", StringComparison.Ordinal) || key.StartsWith("ui.operations.examples", StringComparison.Ordinal)),
-            key => Assert.DoesNotContain(word, French.Raw(key), StringComparison.OrdinalIgnoreCase));
+        // None of these examples was replayed: the card counts none verified, and none is verified on the page (EP-001-S13).
+        var card = Card(api).Examples;
+        Assert.Equal((0, (DateTimeOffset?)null), (card.Verified, card.VerifiedAt));
+        Assert.DoesNotContain(word, CountText(card.Reviewed), StringComparison.OrdinalIgnoreCase);
+        Assert.NotEmpty(Examples().Reviewed);
+        Assert.False(Examples().AllVerified);
+        Assert.All(Examples().Reviewed.Concat(Examples().Automatic), example => Assert.False(example.Verified));
+        Assert.All(Examples().Reviewed.Concat(Examples().Automatic), example => Assert.Null(example.LastTest));
+        Assert.DoesNotContain(word, French.Text("ui.operations.examples.reviewed"), StringComparison.OrdinalIgnoreCase);
     }
 
     [Then(@"^ni « (\S+) » ni « (\S+) » n'apparaissent sur la page de \S+$")]

@@ -28,6 +28,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Proposal;
+using Foundry.UnitTest.DeliveredExamples;
 using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
 
@@ -85,7 +86,7 @@ public sealed partial class OperationTrialSteps : IDisposable
             clock,
             NoProposedApis.Instance);
         projectExamples = new ProjectApiExamplesUseCase(
-            sources, new ProposalMergedExamples(new MergedExampleList(new FileDeliveredExamplesJournal(shared.FullName))));
+            sources, new ProposalMergedExamples(new MergedExampleList(new FileDeliveredExamplesJournal(shared.FullName), new InMemoryMicrocksReadings())));
         projectOperations = new ProjectApiOperationsUseCase(
             sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())), sources, sources,
             requests);
