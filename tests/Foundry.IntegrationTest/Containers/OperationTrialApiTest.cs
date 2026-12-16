@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Foundry.Application.Catalogue;
 using Foundry.IntegrationTest.Api;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -56,6 +57,85 @@ public sealed class OperationTrialApiTest(SharedInfrastructure infrastructure) :
         Assert.DoesNotContain("remboursement-partiel", offered);
     }
 
+    // The relay of the trial by the server to the mock of acme-payments in the shared Microcks: its answer as it is, whatever its status.
+    [Theory]
+    [InlineData("remboursement-nominal", 201, "id", "rf_1042")]
+    [InlineData("devise-inconnue", 422, "error", "unsupported_currency")]
+    public async Task Karim_tries_a_reviewed_example_of_refunds_create_and_gets_the_answer_of_the_mock_as_it_is(string example, int status, string field, string value)
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var host = await StartedAsync(null, token);
+        using var client = host.CreateClient();
+        await OnceReviewed(client, token);
+
+        using var request = ContractApiTest.Request(HttpMethod.Post, RefundsCreate + "/examples/" + example + "/try", Karim);
+        using var response = await client.SendAsync(request, token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var answer = await ContractApiTest.Body(response);
+        Assert.Equal(["body", "mediaType", "status"], answer.EnumerateObject().Select(member => member.Name).Order(StringComparer.Ordinal));
+        Assert.Equal((status, "application/json"), (answer.GetProperty("status").GetInt32(), answer.GetProperty("mediaType").GetString()));
+        Assert.Equal(value, JsonDocument.Parse(answer.GetProperty("body").GetString()!).RootElement.GetProperty(field).GetString());
+    }
+
+    // An example the page does not offer (the team's rule accepted it, never reviewed; or none of that name) is refused: nothing is sent.
+    [Theory]
+    [InlineData("remboursement-partiel")]
+    [InlineData("remboursement-inconnu")]
+    public async Task An_example_the_page_does_not_offer_for_the_trial_is_refused(string example)
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var host = await StartedAsync(null, token);
+        using var client = host.CreateClient();
+        await OnceReviewed(client, token);
+
+        using var request = ContractApiTest.Request(HttpMethod.Post, RefundsCreate + "/examples/" + example + "/try", Karim);
+        using var response = await client.SendAsync(request, token);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("ExampleNotTryable", (await ContractApiTest.Body(response)).GetProperty("reason").GetString());
+    }
+
+    // AC-03: the mock out of reach (the Microcks the server relays the trial to, where nothing listens) is a bare 502, no answer invented.
+    [Fact]
+    public async Task The_mock_out_of_reach_is_a_bare_502_and_no_answer()
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var host = await StartedAsync(NothingListening(), token);
+        using var client = host.CreateClient();
+        await OnceReviewed(client, token);
+
+        using var request = ContractApiTest.Request(HttpMethod.Post, RefundsCreate + "/examples/remboursement-nominal/try", Karim);
+        using var response = await client.SendAsync(request, token);
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Empty(await response.Content.ReadAsByteArrayAsync(token));
+    }
+
+    /// <summary>
+    /// The host started on acme-payments imported in the shared Microcks and the journal of payments-team, the trial relayed
+    /// to the Microcks at <paramref name="trial"/> when given, else to the shared one.
+    /// </summary>
+    private async Task<OperationTrialHost> StartedAsync(Uri? trial, CancellationToken token)
+    {
+        infrastructure.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/mock-trial/acme-payments-2.3.0.yaml"), "acme-payments-2.3.0.yaml");
+        await new MicrocksImporters(infrastructure.Microcks.GetHttpEndpoint())
+            .DeclareAsync(GitHub + "/repos/acme/payments-contracts/contents/acme-payments-2.3.0.yaml", "acme-payments", "2.3.0", cancellation: token);
+        var team = Directory.CreateDirectory(Path.Combine(shared.FullName, "payments-team"));
+        File.Copy(SharedInfrastructure.Simulation("reference/mock-trial/payments-team/delivered-examples.jsonl"),
+            Path.Combine(team.FullName, "delivered-examples.jsonl"), overwrite: true);
+        return new OperationTrialHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), shared.FullName) { Trial = trial };
+    }
+
+    private static Uri NothingListening()
+    {
+        var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return new Uri("http://127.0.0.1:" + port);
+    }
+
     /// <summary>
     /// The operation of the page of refunds.create once the projection at start kept its reviewed examples, or as it last
     /// answered when the patience of the test runs out.
@@ -89,10 +169,22 @@ public sealed class OperationTrialApiTest(SharedInfrastructure infrastructure) :
     /// </summary>
     private sealed class OperationTrialHost(string url, string directory) : FoundryHost
     {
+        /// <summary>The Microcks the server relays the trial to, in place of <c>foundry.microcks.url</c>; none keeps it.</summary>
+        public Uri? Trial { get; init; }
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);
-            builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(new FixedTime(Pass))));
+            builder.ConfigureTestServices(services =>
+            {
+                services.Replace(ServiceDescriptor.Singleton<TimeProvider>(new FixedTime(Pass)));
+                if (Trial is { } trial)
+                {
+                    services.Replace(ServiceDescriptor.Singleton(provider => new TryExampleOnMockUseCase(
+                        provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(), trial,
+                        provider.GetRequiredService<IMicrocksMocksGateway>())));
+                }
+            });
         }
 
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>

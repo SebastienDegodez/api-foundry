@@ -35,7 +35,7 @@ public sealed class ApiOperationsProjectionTest
     public async Task An_API_whose_contract_cannot_be_described_keeps_its_operations_and_the_others_are_described(string failure)
     {
         var before = new CatalogueOperationDescription([new CatalogueOperation("GET /payments", "payments.list", null, [])]);
-        await kept.WriteAsync(ApiIdentity.Of("acme-payments", "2.3.0"), before, new OperationsTraffic(PassClock.Now, []), TestContext.Current.CancellationToken);
+        await kept.WriteAsync(ApiIdentity.Of("acme-payments", "2.3.0"), before, new OperationsTraffic(PassClock.Now, []), [], TestContext.Current.CancellationToken);
         microcks.Answer("acme-payments", failure);
         microcks.Answer("ledger-export", RefundsContract);
 
@@ -95,7 +95,7 @@ public sealed class ApiOperationsProjectionTest
         [
             new CatalogueOperation("POST /refunds", "refunds.create", "remboursements", []),
             new CatalogueOperation("GET /health", null, null, []),
-        ]), new OperationsTraffic(PassClock.Now, []), TestContext.Current.CancellationToken);
+        ]), new OperationsTraffic(PassClock.Now, []), [], TestContext.Current.CancellationToken);
 
         var page = await Page(["acme-payments"], null).HandleAsync(new ReadApiOperationQuery(new ApiName("acme-payments"), null), TestContext.Current.CancellationToken);
 
@@ -111,7 +111,7 @@ public sealed class ApiOperationsProjectionTest
         await kept.WriteAsync(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription(
         [
             new CatalogueOperation("POST /refunds", "refunds.create", "remboursements", []),
-        ]), new OperationsTraffic(PassClock.Now, []), TestContext.Current.CancellationToken);
+        ]), new OperationsTraffic(PassClock.Now, []), [], TestContext.Current.CancellationToken);
 
         var page = await Page(["acme-payments"], null).HandleAsync(new ReadApiOperationQuery(new ApiName("acme-payments"), "refunds.create"), TestContext.Current.CancellationToken);
 
@@ -174,7 +174,7 @@ public sealed class ApiOperationsProjectionTest
     {
         private readonly Dictionary<ApiIdentity, CatalogueOperationDescription> operations = [];
 
-        public Task WriteAsync(ApiIdentity api, CatalogueOperationDescription described, OperationsTraffic traffic, CancellationToken cancellationToken)
+        public Task WriteAsync(ApiIdentity api, CatalogueOperationDescription described, OperationsTraffic traffic, IReadOnlyList<ImportedExampleRequest> requests, CancellationToken cancellationToken)
         {
             operations[api] = described;
             return Task.CompletedTask;
@@ -184,6 +184,9 @@ public sealed class ApiOperationsProjectionTest
             Task.FromResult(operations.GetValueOrDefault(api));
 
         public Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult<OperationsTraffic?>(null);
+
+        public Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ImportedExampleRequest>>([]);
 
         public ValueTask<IReadOnlyList<ObservedApiTraffic>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
             ValueTask.FromResult<IReadOnlyList<ObservedApiTraffic>>([]);

@@ -39,5 +39,19 @@ public sealed record ApiExamples
     public IReadOnlyList<DeliveredApiExample> AutomaticOf(OperationKey operation) =>
         [.. examples.Where(example => !example.ByAPerson() && example.Of(operation))];
 
+    /// <summary>Whether a person reviewed this example: never one the team's rule accepted.</summary>
+    public bool HasReviewed(ExampleOfOperation example) => Reviewed().Any(reviewed => reviewed.Example == example);
+
+    /// <summary>
+    /// The examples of this operation a person reviewed whose request is among <paramref name="requested"/>, in their order:
+    /// those that pre-fill the trial of the operation on the mock of its API (FR-104, FR-105); never one the team's rule
+    /// accepted, never one without a request.
+    /// </summary>
+    public IReadOnlyList<DeliveredApiExample> TryableOf(OperationKey operation, IEnumerable<ExampleOfOperation> requested)
+    {
+        var kept = requested.ToHashSet();
+        return [.. ReviewedOf(operation).Where(example => kept.Contains(example.Example))];
+    }
+
     private IEnumerable<DeliveredApiExample> Reviewed() => examples.Where(example => example.ByAPerson());
 }

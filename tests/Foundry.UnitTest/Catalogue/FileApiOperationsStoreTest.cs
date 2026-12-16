@@ -39,8 +39,8 @@ public sealed class FileApiOperationsStoreTest : IDisposable
     [Fact]
     public async Task The_operations_written_by_a_pass_are_read_back_whole_in_a_document_of_their_own()
     {
-        await Store().WriteAsync(Payments, Described, NoCount, TestContext.Current.CancellationToken);
-        await Store().WriteAsync(ApiIdentity.Of("../ledger export", "1.0.0"), new CatalogueOperationDescription([]), NoCount, TestContext.Current.CancellationToken);
+        await Store().WriteAsync(Payments, Described, NoCount, [], TestContext.Current.CancellationToken);
+        await Store().WriteAsync(ApiIdentity.Of("../ledger export", "1.0.0"), new CatalogueOperationDescription([]), NoCount, [], TestContext.Current.CancellationToken);
 
         var read = (await Store().ReadAsync(Payments, TestContext.Current.CancellationToken));
 
@@ -53,8 +53,8 @@ public sealed class FileApiOperationsStoreTest : IDisposable
     [Fact]
     public async Task A_pass_replaces_the_operations_of_the_API()
     {
-        await Store().WriteAsync(Payments, Described, NoCount, TestContext.Current.CancellationToken);
-        await Store().WriteAsync(ApiIdentity.Of("acme-payments", "2.4.0"), new CatalogueOperationDescription([]), NoCount, TestContext.Current.CancellationToken);
+        await Store().WriteAsync(Payments, Described, NoCount, [], TestContext.Current.CancellationToken);
+        await Store().WriteAsync(ApiIdentity.Of("acme-payments", "2.4.0"), new CatalogueOperationDescription([]), NoCount, [], TestContext.Current.CancellationToken);
 
         Assert.Empty(Assert.IsType<CatalogueOperationDescription>(await Store().ReadAsync(ApiIdentity.Of("acme-payments", "2.4.0"), TestContext.Current.CancellationToken)).Operations);
         Assert.Null(await Store().ReadAsync(Payments, TestContext.Current.CancellationToken));
@@ -75,7 +75,7 @@ public sealed class FileApiOperationsStoreTest : IDisposable
             new OperationTraffic("POST /refunds", 1284, [new FieldTraffic("amount", 1284), new FieldTraffic("currency", 0)]),
             new OperationTraffic("GET /refunds", 0, []),
         ]);
-        await Store().WriteAsync(Payments, Described, counted, TestContext.Current.CancellationToken);
+        await Store().WriteAsync(Payments, Described, counted, [], TestContext.Current.CancellationToken);
 
         var read = Assert.IsType<OperationsTraffic>(await Store().TrafficOfAsync(Payments, TestContext.Current.CancellationToken));
 
@@ -101,7 +101,7 @@ public sealed class FileApiOperationsStoreTest : IDisposable
     [Fact]
     public async Task A_document_of_another_name_counts_as_none()
     {
-        await Store().WriteAsync(Payments, Described, NoCount, TestContext.Current.CancellationToken);
+        await Store().WriteAsync(Payments, Described, NoCount, [], TestContext.Current.CancellationToken);
         File.Move(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")),
             Path.Combine(directory, ".catalogue", "operations", FileName("acme-billing")));
 

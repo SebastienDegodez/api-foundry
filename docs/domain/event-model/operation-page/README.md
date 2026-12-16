@@ -13,6 +13,7 @@ timeline
     IDesignImportedContractTexts : Test design, the text of the contract Microcks holds for an API
     DescribeContractOperations : Contract governance, the operations a contract text describes
     CountOperationTraffic : Test design, the calls of each operation, of each field of its request and of each caller in the window
+    ImportedExampleRequests : Test design, the request of each example Microcks imported for a version of an API
     ReadApiOperation : the page of an API, and of one of its operations, as the last pass kept them
     TryExampleOnMock : the trial of a reviewed example of an operation on the mock of its API, relayed by the server
   section Read Model
@@ -41,6 +42,23 @@ Rules:
 - **One document per API**, beside the internal view: reading the catalogue never reads the operations, and a page reads only those of its API.
 - **The version described.** A document holds the version it describes; the page of an API reads the document of the version in force only.
 - **A failure keeps the last description.** No contract in Microcks, a text that cannot be read, is no OpenAPI 3.x document or is too large to describe, Microcks not answering for this contract: the document kept stays as it is, and the other APIs are described; nothing is thrown.
+
+## Keep the requests of the reviewed examples
+
+Context: Catalogue, reading Test design. Trigger: the same pass of `ProjectApiOperations`, once `ProjectApiExamples` kept on each entry the examples a merged pull request delivered.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ProjectApiOperations` (unchanged) | — |
+| Reads | Gateway | `IExampleRequestsGateway.RequestsOf` (new; its adapter `TestDesignExampleRequests` asks Test design's published `IDesignImportedExampleRequests`, new) | per API described: `ImportedExampleRequest` (`Operation: text` — `VERB /path` —, `Example: text`, `Method: text`, `Path: text`, `Query: text`, `Headers: map of text`, `Body: text`) |
+| Reads | Gateway | Test design: `IMicrocksExampleRequestsGateway.RequestsOf` (new; adapter `MicrocksRestExampleRequests`, read only, with the read-only service account) | the messages of the REST service of the API (`GET /api/services/{name}:{version}?messages=true`): by operation, the name of each request and response pair, its parameters, its headers and its body |
+| Writes | Gateway | `IApiOperationsStoreGateway.Write` (extended) | beside the operations and their traffic, `Requests: list of ImportedExampleRequest`, those of the reviewed examples only |
+
+Rules:
+
+- **Reviewed examples only.** The request of an example a person reviewed is kept; that of an example the team's rule accepted, « non relu », never is.
+- **The path as the example writes it.** Microcks lists the parameters of the path among those of the query: the path template of the operation (`/payments/{paymentId}/capture`) takes each parameter it names, escaped, and the others make the query string (`ExampleRequestPath`, Test design).
+- **A failure keeps the last requests.** An API whose contract cannot be described keeps its document, requests included; Microcks not answering for the requests keeps those kept before. No page reads Microcks.
 
 ## Count the calls of each field of an operation
 
@@ -146,5 +164,6 @@ Observed: `status`, `mediaType`, `body` (`POST /api/portal/apis/{name}/operation
 | Describe the operations of the APIs | #534 AC-01, AC-03, AC-07 |
 | Describe the operations of a contract | #534 AC-01 (fields, types, required, values, bounds, lengths), AC-07 (number, boolean, array, object, format, unit) |
 | Count the calls of each field of an operation | #541 AC-01 (calls of each field out of the total), AC-02 (never a value of the traffic), AC-04 (the window of the threshold), AC-05 (« 0 sur 1 284 appels »); #553 AC-01 (the calls of each caller), AC-04 (names and numbers only), AC-05 (the window of 7 days) |
+| Keep the requests of the reviewed examples | #538 AC-04 (only the reviewed examples pre-fill the trial), AC-01 (the request of the example, amount 4990, currency EUR) |
 | Try an example on the mock | #538 AC-01 (the answer of the mock as it is, rf_1042 « pending », « unsupported_currency »), AC-02 (the mock the only target), AC-03 (« mock injoignable », no answer), AC-04 (only the reviewed examples pre-fill the trial) |
 | Read the page of an API and of an operation | #541 AC-01, AC-03 (« 12 opérations observées sur 14 »), AC-04 (« ancienne » strictly beyond seven days), AC-05, AC-06 (« opération non observée », dated); #534 AC-01 (no value of the traffic), AC-02 (card and mock address, copied as shown), AC-03 (« propriétaire inconnu »), AC-04 (« vérifié le »), AC-05 (Microcks stopped, « ancienne » strictly beyond seven days), AC-06 (« Opération introuvable dans la version en vigueur », link to the page of the API), AC-07; #533 AC-04 (no private data of a team on the page of an operation); #553 AC-01 (« checkout-service · 1 284 appels », « vu le 2026-12-09 à 10:20 »), AC-02 (loyalty-batch named by its header), AC-03 (« appelant non identifié · 40 appels »), AC-04 (no value nor private context of the calling team), AC-05 (« aucun consommateur vu dans le trafic ») |
