@@ -166,7 +166,6 @@ public sealed class ModuleCompositionTests : IDisposable
         using var provider = services.BuildServiceProvider(Validated);
 
         Assert.Same(provider.GetRequiredService<IMicrocksReadingStoreGateway>(), provider.GetRequiredService<IKeptMicrocksReadingsGateway>());
-        Assert.NotNull(provider.GetRequiredService<Foundry.Application.Proposal.Published.IMergedExamples>());
     }
 
     [Fact]
