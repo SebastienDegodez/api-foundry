@@ -281,6 +281,7 @@ public sealed class CatalogueVerifiedExamplesSteps
         Assert.EndsWith(standing, Standing(shown, reviewed: false), StringComparison.Ordinal);
         Assert.DoesNotContain(verified, Parts(shown, reviewed: false));
         Assert.DoesNotContain(Examples().Reviewed, reviewed => reviewed.Example == example);
+        Assert.DoesNotContain(verified, Title(Examples()), StringComparison.Ordinal);
     }
 
     [Then(@"^(\S+) n'entre pas dans le compte d'exemples vérifiés de la carte$")]
