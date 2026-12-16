@@ -120,6 +120,21 @@ internal sealed class FileDeliveredExamplesJournal : IDeliveredExamplesJournalGa
 [JsonDerivedType(typeof(SettledLine), "settled")]
 internal abstract record DeliveredExampleLine
 {
+    /// <summary>The line of an opening, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
+    internal static string TextOf(ExamplePullRequestOpened opened) =>
+        JsonSerializer.Serialize(OpenedLine.Of(opened), DeliveredExampleLineJson.Default.DeliveredExampleLine);
+
+    /// <summary>The line of a settlement, as a row of a database keeps it.</summary>
+    internal static string TextOf(PullRequestSettled settled) =>
+        JsonSerializer.Serialize(SettledLine.Of(settled), DeliveredExampleLineJson.Default.DeliveredExampleLine);
+
+    /// <summary>The openings and the settlements of the lines read, in their order.</summary>
+    internal static ExampleDeliveries Deliveries(IEnumerable<object> read)
+    {
+        List<object> lines = [.. read];
+        return new ExampleDeliveries(lines.OfType<ExamplePullRequestOpened>(), lines.OfType<PullRequestSettled>());
+    }
+
     /// <summary>The opening or the settlement this line keeps; it throws when the line cannot be read.</summary>
     internal static object? Read(string line) => JsonSerializer.Deserialize(line, DeliveredExampleLineJson.Default.DeliveredExampleLine) switch
     {

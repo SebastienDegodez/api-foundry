@@ -1,5 +1,3 @@
-using Foundry.Application.Shared;
-using System.Text.Json;
 using Dapper;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
@@ -44,7 +42,7 @@ internal sealed class SqliteDeliveredExamplesJournal : IDeliveredExamplesJournal
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(opened);
         await using var connection = await database.OpenAsync(cancellationToken);
-        await SqliteStateDatabase.ExecuteAsync(connection, InsertQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@line", OpenedText(opened)));
+        await SqliteStateDatabase.ExecuteAsync(connection, InsertQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@line", DeliveredExampleLine.TextOf(opened)));
     }
 
     public async ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken)
@@ -53,14 +51,16 @@ internal sealed class SqliteDeliveredExamplesJournal : IDeliveredExamplesJournal
         ArgumentNullException.ThrowIfNull(settled);
         await using var connection = await database.OpenAsync(cancellationToken);
         return await SqliteStateDatabase.ExecuteAsync(connection, SettleQuery, cancellationToken,
-            ("@team", teamSpaceId.Value), ("@address", settled.Address.Value), ("@line", SettledText(settled))) == 1;
+            ("@team", teamSpaceId.Value), ("@address", settled.Address.Value), ("@line", DeliveredExampleLine.TextOf(settled))) == 1;
     }
 
     public async ValueTask<ExampleDeliveries> JournalAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         await using var connection = await database.OpenAsync(cancellationToken);
-        return Deliveries(await SqliteStateDatabase.RowsAsync(connection, null, JournalQuery, reader => reader.GetString(0), cancellationToken, ("@team", teamSpaceId.Value)));
+        var lines = await SqliteStateDatabase.RowsAsync(connection, null, JournalQuery, reader => reader.GetString(0), cancellationToken, ("@team", teamSpaceId.Value));
+        return DeliveredExampleLine.Deliveries(lines.Select(line =>
+            StoredRows.Read(line, DeliveredExampleLine.Read, skipped, "Skipped an unreadable line of the delivered examples journal of the database: ")).OfType<object>());
     }
 
     /// <summary>The team spaces that hold a journal, in ordinal order.</summary>
@@ -69,34 +69,5 @@ internal sealed class SqliteDeliveredExamplesJournal : IDeliveredExamplesJournal
         await using var connection = await database.OpenAsync(cancellationToken);
         var names = await SqliteStateDatabase.RowsAsync(connection, null, TeamSpacesQuery, reader => reader.GetString(0), cancellationToken);
         return [.. names.Select(name => new TeamSpaceId(name))];
-    }
-
-    // Typed: Dapper.AOT does not see the JSON source generator's types, and would leave an untyped value to reflection.
-    private static string OpenedText(ExamplePullRequestOpened opened) =>
-        JsonSerializer.Serialize(OpenedLine.Of(opened), DeliveredExampleLineJson.Default.DeliveredExampleLine);
-
-    private static string SettledText(PullRequestSettled settled) =>
-        JsonSerializer.Serialize(SettledLine.Of(settled), DeliveredExampleLineJson.Default.DeliveredExampleLine);
-
-    /// <summary>The openings and the settlements of the rows, those it cannot read left out.</summary>
-    private ExampleDeliveries Deliveries(IEnumerable<string> rows)
-    {
-        List<object> lines = [.. rows.Select(Read).OfType<object>()];
-        return new ExampleDeliveries(lines.OfType<ExamplePullRequestOpened>(), lines.OfType<PullRequestSettled>());
-    }
-
-    /// <summary>The opening or the settlement a row keeps, or null when it cannot be read.</summary>
-    private object? Read(string line)
-    {
-        try
-        {
-            return DeliveredExampleLine.Read(line);
-        }
-        catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
-        {
-            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
-            skipped(Printable.Of("Skipped an unreadable line of the delivered examples journal of the database: " + unreadable.Message));
-            return null;
-        }
     }
 }

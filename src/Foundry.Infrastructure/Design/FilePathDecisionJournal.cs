@@ -74,6 +74,12 @@ internal sealed record PathDecisionLine(string Decision, string Pattern, string 
     private const string Confirmed = "CONFIRMED";
     private const string Correction = "CORRECTED";
 
+    /// <summary>The line of the decision, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
+    internal static string TextOf(PathPatternDecided decided) => JsonSerializer.Serialize(Of(decided), PathDecisionLineJson.Default.PathDecisionLine);
+
+    /// <summary>The decision a line keeps; it throws when the line cannot be read.</summary>
+    internal static PathPatternDecided? DecidedOf(string line) => JsonSerializer.Deserialize(line, PathDecisionLineJson.Default.PathDecisionLine)?.Decided();
+
     internal static PathDecisionLine Of(PathPatternDecided decided)
     {
         var decider = decided.Stamp.Decider.Name;

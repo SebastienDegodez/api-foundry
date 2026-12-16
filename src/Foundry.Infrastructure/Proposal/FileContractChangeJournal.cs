@@ -79,6 +79,14 @@ internal sealed record ContractChangeLine(string Change, string File, string Add
         delivered.Delivered.Stamp.Reviewer.Name, StoreFiles.InstantText(delivered.Delivered.Stamp.DecidedAt),
         delivered.Opening?.Subject, delivered.Opening?.Previewed, delivered.Opening?.Branch.Value);
 
+    /// <summary>The line of the delivery, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
+    internal static string TextOf(ContractChangeDelivered delivered) =>
+        JsonSerializer.Serialize(Of(delivered), ContractChangeLineJson.Default.ContractChangeLine);
+
+    /// <summary>The delivery a line keeps; it throws when the line cannot be read.</summary>
+    internal static ContractChangeDelivered? DeliveredOf(string line) =>
+        JsonSerializer.Deserialize(line, ContractChangeLineJson.Default.ContractChangeLine)?.Delivered();
+
     internal ContractChangeDelivered Delivered() => new(
         new ChangedContract(ContractChanges.WithText(Change), new DocumentPath(File)),
         new ContractChangeDelivered.DeliveredBy(new PullRequestAddress(Address),

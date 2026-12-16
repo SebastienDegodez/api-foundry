@@ -138,6 +138,12 @@ internal sealed record StoredAudits(List<StoredAudit> Audits, StoredRepository? 
         new([.. kept.Audits.Select(StoredAudit.Of)], kept.ReadFrom is { } repository ? StoredRepository.Of(repository) : null);
 
     internal AuditsKept Kept() => new([.. Audits.Select(audit => audit.Audited())], Repository?.RepositoryName());
+
+    /// <summary>The document of the audits, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
+    internal static string TextOf(AuditsKept kept) => JsonSerializer.Serialize(Of(kept), StoredAuditsJson.Default.StoredAudits);
+
+    /// <summary>The audits a document keeps; it throws when the document cannot be read.</summary>
+    internal static AuditsKept? KeptOf(string document) => JsonSerializer.Deserialize(document, StoredAuditsJson.Default.StoredAudits)?.Kept();
 }
 
 /// <summary>The repository git audits were read from: its forge as a constant name (<c>GITHUB</c>, <c>AZURE_DEVOPS</c>).</summary>

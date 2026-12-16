@@ -1,5 +1,3 @@
-using Foundry.Application.Shared;
-using System.Text.Json;
 using Dapper;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
@@ -36,7 +34,7 @@ internal sealed class SqliteContractChangeJournal : IContractChangeJournalGatewa
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(delivered);
         await using var connection = await database.OpenAsync(cancellationToken);
-        await SqliteStateDatabase.ExecuteAsync(connection, InsertQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@line", LineOf(delivered)));
+        await SqliteStateDatabase.ExecuteAsync(connection, InsertQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@line", ContractChangeLine.TextOf(delivered)));
     }
 
     public async ValueTask<IReadOnlyList<ContractChangeDelivered>> DeliveriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
@@ -44,24 +42,7 @@ internal sealed class SqliteContractChangeJournal : IContractChangeJournalGatewa
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         await using var connection = await database.OpenAsync(cancellationToken);
         var lines = await SqliteStateDatabase.RowsAsync(connection, null, DeliveriesQuery, reader => reader.GetString(0), cancellationToken, ("@team", teamSpaceId.Value));
-        return [.. lines.Select(Delivered).OfType<ContractChangeDelivered>()];
-    }
-
-    /// <summary>The line the row holds for the delivery, typed: Dapper.AOT does not see the JSON source generator's types.</summary>
-    private static string LineOf(ContractChangeDelivered delivered) =>
-        JsonSerializer.Serialize(ContractChangeLine.Of(delivered), ContractChangeLineJson.Default.ContractChangeLine);
-
-    private ContractChangeDelivered? Delivered(string line)
-    {
-        try
-        {
-            return JsonSerializer.Deserialize(line, ContractChangeLineJson.Default.ContractChangeLine)?.Delivered();
-        }
-        catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
-        {
-            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
-            skipped(Printable.Of("Skipped an unreadable contract change of the database: " + unreadable.Message));
-            return null;
-        }
+        return [.. lines.Select(line => StoredRows.Read(line, ContractChangeLine.DeliveredOf, skipped, "Skipped an unreadable contract change of the database: "))
+            .OfType<ContractChangeDelivered>()];
     }
 }
