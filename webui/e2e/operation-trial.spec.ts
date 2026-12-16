@@ -8,7 +8,8 @@ import { expect, test, type Page } from '@playwright/test';
 // scenarios are tests/Foundry.UnitTest/Catalogue/operation-trial.feature; Foundry chooses the examples, keeps their
 // requests and relays them to the mock, so this journey checks that its answer reaches the panel as it is, that the
 // mock is the one target, shown as text, and that the panel takes no input. The mock serves English labels only: the
-// French wording, « mock injoignable » among it, is checked by src/operations/ui/TryOnMockPanel/TryOnMockPanel.test.tsx.
+// French wording « mock injoignable » is checked by tests/Foundry.IntegrationTest/Api/MessagesApiTest.cs and by the
+// binding of S4.
 
 const catalogue = (page: Page) => page.locator('#catalogue');
 const row = (page: Page, name: string) => catalogue(page).locator('.api-card', { has: page.locator('h3', { hasText: new RegExp(`^${name}$`) }) });

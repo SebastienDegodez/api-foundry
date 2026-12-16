@@ -20,6 +20,7 @@ public sealed class MessagesApiTest(FoundryHost host) : IClassFixture<FoundryHos
         var messages = labels.GetProperty("messages");
         Assert.Equal("Régénérer l'IA", messages.GetProperty("ui.generate.regenerateAi").GetString());
         Assert.Equal("{0} {1} : {2} opération", messages.GetProperty("ui.generate.contract.one").GetString());
+        Assert.Equal("mock injoignable", messages.GetProperty("ui.operations.try.unreachable").GetString());
     }
 
     [Fact]
