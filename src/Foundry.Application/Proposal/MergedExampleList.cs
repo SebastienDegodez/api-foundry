@@ -17,17 +17,17 @@ public sealed class MergedExampleList(IDeliveredExamplesJournalGateway journal, 
 {
     public async ValueTask<IReadOnlyList<MergedExampleFact>> MergedAsync(CancellationToken cancellationToken)
     {
-        var tested = new Dictionary<MergedExample, LastTest?>();
+        var lastTestOf = new Dictionary<MergedExample, LastTest?>();
         foreach (var team in await journal.TeamSpacesAsync(cancellationToken))
         {
             var reading = await readings.ReadAsync(team, cancellationToken);
             foreach (var merged in (await journal.JournalAsync(team, cancellationToken)).Merged())
             {
-                tested[merged] = reading?.StateOf(merged.Opened.Example.Subject)?.LastTest;
+                lastTestOf[merged] = reading?.StateOf(merged.Opened.Example.Subject)?.LastTest;
             }
         }
 
-        return [.. MergedExample.LastOfEach(tested.Keys).Select(merged => ViewOf(merged, tested[merged]))];
+        return [.. MergedExample.LastOfEach(lastTestOf.Keys).Select(merged => ViewOf(merged, lastTestOf[merged]))];
     }
 
     private static MergedExampleFact ViewOf(MergedExample merged, LastTest? lastTest)
