@@ -17,7 +17,7 @@ namespace Foundry.Infrastructure.Stores;
 internal sealed class PostgresStateDatabase : IDisposable, IAsyncDisposable
 {
     /// <summary>The version of the schema this Foundry reads and writes: the default of <c>foundry_schema.version</c>.</summary>
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = 2;
 
     private const string VersionQuery =
         "SELECT column_default FROM information_schema.columns "
