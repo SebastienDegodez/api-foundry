@@ -9,7 +9,7 @@
 // shell. An answer is dropped when it is no longer the one asked for (another API or operation, a new gateway, or the end
 // of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { ApiPage } from '../../../shared/kernel/foundry';
+import type { ApiPage, OperationTrial } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { OperationsGateway } from '../../application/OperationsGateway';
 import { apiTrafficText, cardLine, consumerLines, exampleLines, fieldRows, operationGroups, operationTrafficText, verifiedText, type ConsumerLines, type ExampleLines, type FieldRow, type OperationGroup, type VerbAndPath, verbAndPath } from '../../application/operations';
@@ -57,6 +57,10 @@ export type OperationPageViewModel = {
   copied: boolean;
   // Once the context of the operation chosen is in the clipboard (EP-002-S01).
   contextCopied: boolean;
+  // The trial of the operation chosen on the mock of its API, none when Foundry knows no Microcks (EP-001-S08), and whether
+  // its panel is open.
+  trial: OperationTrial | null;
+  trialOpen: boolean;
   groups: OperationGroup[];
   // The operation chosen, once Foundry answered it.
   chosen: string | null;
@@ -68,6 +72,9 @@ export type OperationPageViewModel = {
   copy: () => void;
   // Copies the context of the operation chosen for an agent, as Foundry writes it in Markdown (FR-206).
   copyContext: () => void;
+  // Opens and closes the panel « Essayer » of the operation chosen (EP-001-S08).
+  openTrial: () => void;
+  closeTrial: () => void;
   back: () => void;
 };
 
@@ -83,6 +90,7 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
   const [notFound, setNotFound] = useState<Refusal | null>(null);
   const [copied, setCopied] = useState(false);
   const [contextCopied, setContextCopied] = useState(false);
+  const [trialOpen, setTrialOpen] = useState(false);
   // The reading of one page through one gateway: another API or operation, a new gateway, or the end of the screen, closes
   // it. The operation chosen belongs to the API: app/ opens the page of another API as a new screen.
   const reading = useRef(0);
@@ -92,6 +100,7 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
     setNotFound(null);
     setCopied(false);
     setContextCopied(false);
+    setTrialOpen(false);
     const read = chosen === null ? api.apiPage(name) : api.operationPage(name, chosen);
     read.then(answer => {
       if (thisReading === reading.current) {
@@ -126,6 +135,8 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
     mockUrl: shown?.mockUrl ?? null,
     copied,
     contextCopied,
+    trial: operation?.trial ?? null,
+    trialOpen: trialOpen && Boolean(operation?.trial),
     groups: shown ? operationGroups(label, shown.operations) : [],
     chosen,
     operation: operation && {
@@ -153,6 +164,8 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
           .then(() => thisReading === reading.current && setContextCopied(true), error => onRefusal(refusalOf(error)));
       }
     },
+    openTrial: () => setTrialOpen(true),
+    closeTrial: () => setTrialOpen(false),
     back: onBack
   };
 }

@@ -1,5 +1,14 @@
 import { OperationPageView } from '../OperationPageView/OperationPageView';
+import { TryOnMockScreen } from '../TryOnMockScreen/TryOnMockScreen';
 import { useOperationPageViewModel, type OperationPageViewModelInput } from '../useOperationPageViewModel/useOperationPageViewModel';
 
-// Joins the ViewModel to the View; the only place that knows both.
-export const OperationPageScreen = (input: OperationPageViewModelInput) => <OperationPageView viewModel={useOperationPageViewModel(input)} />;
+// Joins the ViewModels to the Views; the only place that knows both. The panel « Essayer » is built for the operation
+// chosen once its trial is open, keyed by the operation, so that another operation starts it again.
+export const OperationPageScreen = (input: OperationPageViewModelInput) => {
+  const viewModel = useOperationPageViewModel(input);
+  const trialPanel = viewModel.trial && viewModel.operation ? (
+    <TryOnMockScreen key={viewModel.operation.name} api={input.api} name={input.name} operation={viewModel.operation.name}
+      trial={viewModel.trial} labels={input.labels} onClose={viewModel.closeTrial} />
+  ) : null;
+  return <OperationPageView viewModel={viewModel} trialPanel={trialPanel} />;
+};

@@ -187,6 +187,11 @@
   .copied {
     font-size: 0.9em;
   }
+  /* EP-001-S08: « Essayer », across the card of the mock, under its address. */
+  .mock .try {
+    width: 100%;
+    margin-top: 0.8em;
+  }
   /* EP-002-S01: « Pour votre agent IA », the dark card of the mock-up in Paper and Deep Ink alike, its button across it. */
   aside .card.agent {
     background: #0f1722;

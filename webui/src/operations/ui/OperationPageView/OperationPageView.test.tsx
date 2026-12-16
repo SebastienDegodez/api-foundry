@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { anOperationTrial } from '../../../testing/fakeFoundryApi';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
 import { OperationPageView } from './OperationPageView';
 
@@ -16,6 +17,8 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
   mockUrl: 'https://microcks.acme.internal/rest/acme-payments/2.3.0',
   copied: false,
   contextCopied: false,
+  trial: null,
+  trialOpen: false,
   groups: [
     { name: 'remboursements', operations: [{ operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements', verb: 'POST', path: '/refunds' }] },
     { name: 'Sans groupe', operations: [{ operation: 'GET /health', key: 'GET /health', group: null, verb: 'GET', path: '/health' }] }
@@ -27,6 +30,8 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
   backToApi: vi.fn(),
   copy: vi.fn(),
   copyContext: vi.fn(),
+  openTrial: vi.fn(),
+  closeTrial: vi.fn(),
   back: vi.fn(),
   ...overrides
 });
@@ -87,6 +92,27 @@ describe('OperationPageView', () => {
     expect(container.querySelector('aside .card.agent .copied')?.textContent).toBe('[ui.operations.context.copied]');
     rerender(<OperationPageView viewModel={viewModel()} />);
     expect(container.querySelector('.card.agent')).toBeNull();
+  });
+
+  // EP-001-S08: « Essayer » on the card of the mock opens the panel of the trial, shown under the examples.
+  it('offers « Essayer » on the card of the mock once the operation has a trial, and shows its panel under the examples once open', () => {
+    const openTrial = vi.fn();
+    const closed = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds, trial: anOperationTrial(), openTrial })}
+      trialPanel={<section className="trial">panel</section>} />);
+    const button = closed.getByRole('button', { name: '[ui.operations.try.open]' });
+    expect([button.closest('.mock') !== null, button.getAttribute('aria-expanded')]).toEqual([true, 'false']);
+    expect(closed.container.querySelector('.trial')).toBeNull();
+    fireEvent.click(button);
+    expect(openTrial).toHaveBeenCalled();
+    cleanup();
+    const open = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds, trial: anOperationTrial(), trialOpen: true })}
+      trialPanel={<section className="trial">panel</section>} />);
+    expect(open.container.querySelector('.examples + .trial')?.textContent).toBe('panel');
+  });
+
+  it('offers no « Essayer » when the operation has no trial, Foundry knowing no Microcks', () => {
+    const { queryByRole } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds, trial: null })} />);
+    expect(queryByRole('button', { name: '[ui.operations.try.open]' })).toBeNull();
   });
 
   it('says the copy is done, the page « ancienne », and that Foundry knows no mock address', () => {
