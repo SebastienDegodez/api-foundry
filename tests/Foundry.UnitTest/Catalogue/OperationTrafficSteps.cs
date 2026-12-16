@@ -266,7 +266,7 @@ public sealed partial class OperationTrafficSteps
             sources,
             new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())),
             sources,
-            new TestDesignOperationTraffic(new OperationTrafficOfDesign(volume), threshold)).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
+            new TestDesignOperationTraffic(new OperationTrafficOfDesign(volume), threshold), NoExampleRequests.Instance).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
     /// <summary>A pass as the projector of the instance runs it: a Microcks out of reach fails it, and nothing is written.</summary>

@@ -12,16 +12,21 @@ namespace Foundry.Application.Catalogue;
 /// others are described. An Events or GraphQL API, of which Microcks holds no OpenAPI contract, is never described
 /// (EP-001-S16). Beside its operations, each API keeps their traffic counted in the window that ends at the pass, read
 /// through <see cref="IOperationTrafficGateway"/> and dated by the pass (EP-001-S11): an API whose operations are kept as
-/// before keeps their counts and their date as before, so that they grow stale.
+/// before keeps their counts and their date as before, so that they grow stale. Beside them, each API keeps the request of
+/// each example a person reviewed, read through <see cref="IExampleRequestsGateway"/>, which pre-fills the trial of the
+/// operation on its mock (EP-001-S08, skeleton of DISTILL: DELIVER keeps them).
 /// </summary>
 public sealed class ProjectApiOperationsUseCase(
     ICatalogueStoreGateway catalogue,
     IApiContractTextsGateway contracts,
     IApiOperationsStoreGateway operations,
-    IOperationTrafficGateway traffic)
+    IOperationTrafficGateway traffic,
+    IExampleRequestsGateway requests)
 {
     public async Task HandleAsync(ProjectApiOperationsCommand command, CancellationToken cancellationToken)
     {
+        // EP-001-S08: the port DELIVER reads; the skeleton keeps no request.
+        _ = requests;
         if (await catalogue.ReadAsync(cancellationToken) is not { } kept)
         {
             return;

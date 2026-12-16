@@ -96,6 +96,9 @@
     <!-- EP-001-S07: the delivered examples journal of payments-team, 12 reviewed, 3 of the team rule, one open, one closed. -->
     <None Include="../Resources/reference/reviewed-examples/**/*.jsonl"
           Link="Catalogue/reference/reviewed-examples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- EP-001-S08: acme-payments and the examples of refunds.create Microcks imports, and the journal of payments-team that delivered them. -->
+    <None Include="../Resources/reference/mock-trial/**/*"
+          Link="Catalogue/reference/mock-trial/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- EP-001-S15: the proposed contracts of three APIs without contract, as the store of the decisions keeps them. -->
   <ItemGroup>

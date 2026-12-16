@@ -36,4 +36,10 @@ public sealed record OperationPageViewModel(string Operation, string Key, string
 
     /// <summary>Its calls and those of the fields of its request in the traffic counted, dated (EP-001-S11); none while the last pass kept no count of it.</summary>
     public OperationTrafficViewModel? Traffic { get; init; }
+
+    /// <summary>
+    /// Its trial on the mock of its API, pre-filled by an example a person reviewed (FR-104, FR-105, EP-001-S08); none when
+    /// Foundry knows no address of Microcks.
+    /// </summary>
+    public OperationTrialViewModel? Trial { get; init; }
 }

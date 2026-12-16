@@ -82,6 +82,8 @@ public static class CatalogueModule
         // of every replica, as AddDesignModule keeps them.
         services.TryAddSingleton<IDesignOperationTraffic, OperationTrafficOfDesign>();
         services.TryAddSingleton<IOperationTrafficGateway, TestDesignOperationTraffic>();
+        // EP-001-S08: the requests of the examples Microcks imported, which pre-fill the trial of an operation on its mock.
+        services.TryAddSingleton<IExampleRequestsGateway, TestDesignExampleRequests>();
         services.TryAddSingleton<ProjectApiOperationsUseCase>();
         services.TryAddSingleton(provider => new ReadApiOperationUseCase(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
