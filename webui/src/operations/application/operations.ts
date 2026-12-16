@@ -217,7 +217,9 @@ export type ExampleLine = { key: string; name: string; kind: string; technique: 
 
 export type ExampleLines = { reviewed: ExampleLine[]; automatic: ExampleLine[] };
 
-function exampleKindText(label: Label, example: OperationExample): string {
+// « nominal », or « erreur 422 » with the status of its response when known: the kind of an example as the person reads it,
+// on the page and in its trial on the mock (EP-001-S08).
+export function exampleKindText(label: Label, example: Pick<OperationExample, 'kind' | 'status'>): string {
   if (example.kind === 'nominal') {
     return label('ui.operations.examples.nominal');
   }

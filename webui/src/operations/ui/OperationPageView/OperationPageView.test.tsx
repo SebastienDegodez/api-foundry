@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
+import type { TryOnMockViewModel } from '../useTryOnMockViewModel/useTryOnMockViewModel';
 import { OperationPageView } from './OperationPageView';
 
 afterEach(cleanup);
@@ -40,7 +41,8 @@ const refunds = {
   traffic: null,
   trafficStale: false,
   seenColumn: false,
-  consumers: null
+  consumers: null,
+  trial: null
 };
 
 const reviewedExamples = {
@@ -202,7 +204,7 @@ describe('OperationPageView', () => {
   });
 
   it('says an operation has no field, and names an operation without id by its verb and path alone', () => {
-    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, rows: [], examples: { reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false, consumers: null } })} />);
+    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, rows: [], examples: { reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false, consumers: null, trial: null } })} />);
     expect(container.querySelector('.operation .empty')?.textContent).toBe('[ui.operations.noField]');
     expect(container.querySelector('header.title .name')).toBeNull();
     expect(container.querySelector('nav.crumbs')?.textContent).toBe('[ui.operations.catalogue] › acme-payments');
@@ -223,6 +225,36 @@ describe('OperationPageView', () => {
     expect(container.querySelector('.empty')?.textContent).toBe('[ui.operations.none]');
     fireEvent.click(container.querySelector('nav.crumbs button')!);
     expect(back).toHaveBeenCalled();
+  });
+
+  // EP-001-S08 (AC-02): the panel « Essayer » opens from the card of the mock and shows under the examples of the operation.
+  describe('the trial on the mock', () => {
+    const trial = (overrides: Partial<TryOnMockViewModel> = {}): TryOnMockViewModel => ({
+      label: (key, ...parameters) => `[${[key, ...parameters].join(' ')}]`,
+      offered: true, open: false, toggle: vi.fn(), target: 'https://microcks.acme.internal/rest/acme-payments/2.3.0',
+      choices: [{ name: 'remboursement-total', text: 'remboursement-total · nominal' }], chosen: 'remboursement-total', choose: vi.fn(),
+      request: 'POST /refunds', sending: false, send: vi.fn(), answer: null, unreachable: null, refusal: null, ...overrides
+    });
+
+    it('offers « Essayer » in the card of the mock, which opens the panel under the examples', () => {
+      const toggle = vi.fn();
+      const operated = viewModel({ chosen: 'refunds.create', operation: { ...refunds, examples: reviewedExamples } });
+      const { container, rerender } = render(<OperationPageView viewModel={operated} trial={trial({ toggle })} />);
+      const open = container.querySelector('aside .card.mock button[aria-controls="trial"]') as HTMLButtonElement;
+      expect([open.textContent, open.getAttribute('aria-expanded')]).toEqual(['[ui.operations.try.open]', 'false']);
+      expect(container.querySelector('#trial')).toBeNull();
+      fireEvent.click(open);
+      expect(toggle).toHaveBeenCalled();
+      rerender(<OperationPageView viewModel={operated} trial={trial({ open: true })} />);
+      expect([...container.querySelectorAll('.operation > section')].map(zone => zone.className)).toEqual(['fields card', 'examples card', 'trial card']);
+      expect(container.querySelector('aside .card.mock button[aria-controls="trial"]')?.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('offers no trial when the page has none', () => {
+      const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds })} trial={trial({ offered: false })} />);
+      expect(container.querySelector('[aria-controls="trial"]')).toBeNull();
+      expect(container.querySelector('#trial')).toBeNull();
+    });
   });
 
   it('shows nothing of the card before Foundry answers', () => {

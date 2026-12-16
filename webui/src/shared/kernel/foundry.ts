@@ -604,7 +604,18 @@ export type OperationPage = {
   fields: OperationField[];
   examples?: OperationExamples | null;
   traffic?: OperationTraffic | null;
+  // Its trial on the mock of its API (EP-001-S08); none when Foundry knows no address of Microcks.
+  trial?: OperationTrial | null;
 };
+// The trial of an operation on the mock of its API (EP-001-S08, FR-104, FR-105): its one target, the address of the mock as
+// the browser reaches it, and the examples that pre-fill it, the reviewed ones whose request the last pass kept, each with
+// its request, read only: its verb, its path and query resolved, its headers and its body as the example holds them.
+export type ExampleRequest = { method: string; path: string; query: string; headers: Record<string, string>; body: string };
+export type TryableExample = { example: string; kind: 'nominal' | 'error'; status: string | null; request: ExampleRequest };
+export type OperationTrial = { target: string; examples: TryableExample[] };
+// POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try: the answer of the mock as it is, whatever its
+// status: its status, its media type and its body as text. A mock that does not answer is a 502 without a body.
+export type MockAnswer = { status: number; mediaType: string | null; body: string };
 export type ApiPage = {
   name: string;
   version: string;

@@ -9,12 +9,16 @@
 // (« ancienne » once stale) and its operations observed in the traffic counted, then the address of its mock with
 // « Copier ». An operation the version in force no longer holds is said, with the way back to the page of the API. Once an
 // operation is chosen, a dark card « Pour votre agent IA » under the mock offers « Copier le contexte pour un agent », the
-// same page in Markdown (EP-002-S01). Read only; every expression is a row of the ViewModel.
+// same page in Markdown (EP-002-S01). The card of the mock offers « Essayer », which opens under the examples the panel of
+// the trial of the operation on its mock (EP-001-S08). Read only; every expression is a row of the ViewModel.
 import type { ExampleLine } from '../../application/operations';
+import { TryOnMockPanel } from '../TryOnMockPanel/TryOnMockPanel';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
+import type { TryOnMockViewModel } from '../useTryOnMockViewModel/useTryOnMockViewModel';
 import { VerbChip } from '../VerbChip/VerbChip';
 
-export type OperationPageViewProps = { viewModel: OperationPageViewModel };
+// The trial on the mock of the operation chosen (EP-001-S08), its own zone: none on a page that offers none.
+export type OperationPageViewProps = { viewModel: OperationPageViewModel; trial?: TryOnMockViewModel };
 
 // The items of a list of examples, each with its kind, technique, provenance, standing and reviewer.
 function exampleItems(lines: ExampleLine[]) {
@@ -30,7 +34,7 @@ function exampleItems(lines: ExampleLine[]) {
   ));
 }
 
-export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => {
+export const OperationPageView = ({ viewModel: vm, trial }: OperationPageViewProps) => {
   const { label } = vm;
   return (
     <section id="operations" aria-labelledby="operations-title">
@@ -133,6 +137,7 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
                   </>
                 )}
               </section>
+              {trial?.open ? <TryOnMockPanel viewModel={trial} /> : null}
             </article>
           ) : null}
         </div>
@@ -154,6 +159,11 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
                     <button type="button" className="secondary small" onClick={vm.copy}>{label('ui.operations.copy')}</button>
                   </p>
                   {vm.copied ? <p className="copied" role="status">{label('ui.operations.copied')}</p> : null}
+                  {vm.operation && trial?.offered ? (
+                    <button type="button" className="secondary small try" aria-expanded={trial.open} aria-controls="trial" onClick={trial.toggle}>
+                      {label('ui.operations.try.open')}
+                    </button>
+                  ) : null}
                 </>
               ) : <p className="none">{label('ui.operations.noMock')}</p>}
             </section>

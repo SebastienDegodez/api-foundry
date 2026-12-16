@@ -5,6 +5,7 @@ import type {
   Algorithms,
   ApiChanges,
   ApiPage,
+  MockAnswer,
   ProposedApiContract,
   ArazzoCompletion,
   AuditOverview,
@@ -161,6 +162,9 @@ export interface FoundryApi {
   operationPage(name: string, operation: string): Promise<ApiPage>;
   // The context of one of its operations for an agent, its page written in Markdown in the person's language (FR-201, FR-206).
   operationContext(name: string, operation: string): Promise<string>;
+  // One of its reviewed examples sent by Foundry to the mock of the API (EP-001-S08): the answer of the mock as it is, or
+  // « unreachable » when the mock does not answer (a 502, an outcome of the trial, not a refusal).
+  tryExample(name: string, operation: string, example: string): Promise<MockAnswer | 'unreachable'>;
   // The proposed contract of an API without contract, by its name, as the last pass of the projection kept it (FR-107).
   proposedApiContract(name: string): Promise<ProposedApiContract>;
   // The APIs, operations and fields of the catalogue whose name each word typed starts (FR-106).

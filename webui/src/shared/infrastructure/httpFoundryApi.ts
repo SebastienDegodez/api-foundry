@@ -39,6 +39,7 @@ import {
   type ItemKey,
   type MicrocksConnection,
   type Messages,
+  type MockAnswer,
   type OpenedPullRequest,
   type OpenProposals,
   type PathPatterns,
@@ -127,6 +128,21 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
       throw refusalOf(response.statusText, (await response.json().catch(() => ({}))) as Record<string, unknown>);
     }
     return response.text();
+  }
+
+  // A POST without a body whose answer is the answer of a mock relayed by Foundry (EP-001-S08), or « unreachable » when the
+  // mock did not answer (a 502 without a body); any other failure is a refusal.
+  async function askMock(path: string): Promise<MockAnswer | 'unreachable'> {
+    const headers: Record<string, string> = { Accept: ACCEPT, 'Accept-Language': language(), ...authorization(await token()) };
+    const response = await (fetcher ?? fetch)(`${base}${path}`, { method: 'POST', headers });
+    if (response.status === 502) {
+      return 'unreachable';
+    }
+    const answer = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!response.ok) {
+      throw refusalOf(response.statusText, answer);
+    }
+    return answer as MockAnswer;
   }
 
   // The item a decision is about, with what the decision adds.
@@ -237,6 +253,8 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
       ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`),
     operationContext: (name, operation) =>
       askText(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}/context.md`),
+    tryExample: (name, operation, example) => askMock(`/api/portal/apis/${encodeURIComponent(name)}/operations/`
+      + `${encodeURIComponent(operation)}/examples/${encodeURIComponent(example)}/try`),
     proposedApiContract: name => ask<ProposedApiContract>(`/api/portal/apis/${encodeURIComponent(name)}/proposed-contract`),
     searchCatalogue: text => ask<CatalogueSearch>(`/api/portal/search?q=${encodeURIComponent(text)}`),
     aiProviders: () => ask<AiProviders>('/api/admin/ai-providers'),

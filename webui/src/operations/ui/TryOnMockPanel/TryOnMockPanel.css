@@ -1,0 +1,81 @@
+/* The panel « Essayer » under the examples of an operation: its target and its request in the monospace of the page, the
+   examples offered as a row of toggles, the one chosen in the selected colour of the theme, the request and the answer of
+   the mock on the soft colour, « mock injoignable » in the colour of a rejection: AA in Paper and Deep Ink. */
+@scope (.trial) {
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1em;
+  }
+  h5 {
+    margin: 1em 0 0.4em;
+    font-size: 0.9em;
+    color: var(--muted);
+  }
+  .target {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.6em;
+    margin: 0;
+  }
+  .target span {
+    color: var(--muted);
+  }
+  .target code {
+    font-family: var(--mono);
+    overflow-wrap: anywhere;
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .choice {
+    padding: 0.3em 0.8em;
+    font: inherit;
+    font-size: 0.93em;
+    color: var(--ink);
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .choice[aria-pressed='true'] {
+    color: var(--primary);
+    background: var(--selected);
+    border-color: var(--primary);
+    font-weight: 600;
+  }
+  .choice:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  pre {
+    margin: 0 0 1em;
+    padding: 0.8em 1em;
+    font-family: var(--mono);
+    font-size: 0.88em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    background: var(--soft);
+    border-radius: 8px;
+  }
+  .outcome:empty {
+    display: none;
+  }
+  .unreachable,
+  .refusal {
+    margin: 1em 0 0;
+    font-weight: 600;
+    color: var(--rejected);
+  }
+  .none {
+    color: var(--muted);
+  }
+}

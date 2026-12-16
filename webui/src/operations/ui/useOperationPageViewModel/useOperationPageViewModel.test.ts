@@ -116,10 +116,19 @@ describe('useOperationPageViewModel', () => {
           provenance: 'provenance : dictionnaire', standing: 'relu et livré', by: 'relu par Inès Garnier' }],
         automatic: [{ key: 'remboursement-partiel', name: 'remboursement-partiel', kind: 'nominal', technique: 'technique : Nominal',
           provenance: 'provenance : dictionnaire', standing: 'accepté par la règle automatique, non relu', by: 'livré le ' }] },
-      traffic: null, trafficStale: false, seenColumn: false, consumers: null });
+      traffic: null, trafficStale: false, seenColumn: false, consumers: null, trial: null });
     act(() => hook.result.current.backToApi());
     await waitFor(() => expect(hook.result.current.chosen).toBeNull());
     expect(hook.result.current.operation).toBeNull();
+    hook.unmount();
+  });
+
+  // EP-001-S08: the trial of the operation on the mock of its API, as the page read it, for the panel « Essayer ».
+  it('reads the trial of the operation chosen: its one target and the reviewed examples offered with their request', async () => {
+    const trial = { target: 'http://microcks.acme.test/rest/acme-payments/2.3.0', examples: [{ example: 'remboursement-total', kind: 'nominal' as const, status: '201',
+      request: { method: 'POST', path: '/refunds', query: '', headers: {}, body: '{}' } }] };
+    const hook = setup({ operationPage: async () => ({ ...refundsPage, operation: { ...refundsPage.operation!, trial } }) }, { operation: 'refunds.create' });
+    await waitFor(() => expect(hook.result.current.operation?.trial).toEqual(trial));
     hook.unmount();
   });
 

@@ -3,13 +3,14 @@
 // operations by group, and, once one is chosen, the fields of its request with their type and the rules of the contract,
 // and its examples reviewed and delivered, then apart those the team's rule accepted (EP-001-S07); the traffic counted of the
 // API and of the operation, each field in how many calls of recette it appears (EP-001-S11); its context for an agent, the
-// same page Foundry writes in Markdown, copied with one click (EP-002-S01, FR-206).
+// same page Foundry writes in Markdown, copied with one click (EP-002-S01, FR-206); its trial on the mock of the API, as
+// the page read it, for the panel « Essayer » (EP-001-S08).
 // Read only: the page reads what the last pass of the projection kept, never Microcks. An operation the version in force
 // no longer holds is said on the page, with the way back to the page of the API; any other refusal is shown by the
 // shell. An answer is dropped when it is no longer the one asked for (another API or operation, a new gateway, or the end
 // of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { ApiPage } from '../../../shared/kernel/foundry';
+import type { ApiPage, OperationTrial } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { OperationsGateway } from '../../application/OperationsGateway';
 import { apiTrafficText, cardLine, consumerLines, exampleLines, fieldRows, operationGroups, operationTrafficText, verifiedText, type ConsumerLines, type ExampleLines, type FieldRow, type OperationGroup, type VerbAndPath, verbAndPath } from '../../application/operations';
@@ -41,6 +42,8 @@ export type OperationView = {
   seenColumn: boolean;
   // The services seen calling it in the traffic counted, dated (EP-003-S01); none before Foundry counted it.
   consumers: ConsumerLines | null;
+  // Its trial on the mock of its API, for the panel « Essayer » (EP-001-S08); none when Foundry knows no address of Microcks.
+  trial: OperationTrial | null;
 } & VerbAndPath;
 
 export type OperationPageViewModel = {
@@ -134,7 +137,8 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
       traffic: operationTrafficText(label, operation.traffic),
       trafficStale: operation.traffic?.stale ?? false,
       seenColumn: operation.traffic?.observed ?? false,
-      consumers: consumerLines(label, operation.traffic)
+      consumers: consumerLines(label, operation.traffic),
+      trial: operation.trial ?? null
     },
     notFound: notFound && refusalText(labels, notFound),
     choose: setChosen,
