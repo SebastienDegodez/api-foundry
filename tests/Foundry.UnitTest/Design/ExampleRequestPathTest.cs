@@ -17,9 +17,10 @@ public sealed class ExampleRequestPathTest
     [InlineData("/refunds", "status=en attente&page=2", "/refunds", "status=en%20attente&page=2")]
     public void The_template_takes_the_parameters_it_names_and_the_others_make_the_query(string template, string given, string path, string query)
     {
-        var parameters = given.Split('&', StringSplitOptions.RemoveEmptyEntries).Select(pair => pair.Split('=')).Select(pair => KeyValuePair.Create(pair[0], pair[1]));
+        var parameters = ExampleRequestParameters.Of(
+            given.Split('&', StringSplitOptions.RemoveEmptyEntries).Select(pair => pair.Split('=')).Select(pair => new ExampleRequestParameter(pair[0], pair[1])));
 
-        var resolved = ExampleRequestPath.Of(template, parameters);
+        var resolved = ExampleRequestPath.Of(new RequestPathTemplate(template), parameters);
 
         Assert.Equal((path, query), (resolved.Path, resolved.Query));
     }

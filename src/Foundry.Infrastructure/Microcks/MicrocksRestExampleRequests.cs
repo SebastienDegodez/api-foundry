@@ -43,8 +43,9 @@ internal sealed class MicrocksRestExampleRequests : IMicrocksExampleRequestsGate
             : new ImportedExampleMessage(
                 operation,
                 name,
-                [.. request.Path("queryParameters").Elements().Select(parameter => KeyValuePair.Create(parameter.Path("name").AsText(string.Empty), parameter.Path("value").AsText(string.Empty)))
-                    .Where(parameter => parameter.Key.Length > 0)],
+                ExampleRequestParameters.Of(request.Path("queryParameters").Elements()
+                    .Select(parameter => new ExampleRequestParameter(parameter.Path("name").AsText(string.Empty), parameter.Path("value").AsText(string.Empty)))
+                    .Where(parameter => parameter.Name.Length > 0)),
                 Headers(request.Path("headers")),
                 request.Path("content").AsText(string.Empty));
     }

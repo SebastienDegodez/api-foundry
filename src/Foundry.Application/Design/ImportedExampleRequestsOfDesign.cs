@@ -24,7 +24,7 @@ public sealed class ImportedExampleRequestsOfDesign(IMicrocksExampleRequestsGate
             return null;
         }
 
-        var resolved = ExampleRequestPath.Of(message.Operation[(separator + 1)..], message.Parameters);
+        var resolved = ExampleRequestPath.Of(new RequestPathTemplate(message.Operation[(separator + 1)..]), message.Parameters);
         return new PublishedExampleRequest(
             message.Operation, message.Example, message.Operation[..separator], resolved.Path, resolved.Query, message.Headers, message.Body);
     }

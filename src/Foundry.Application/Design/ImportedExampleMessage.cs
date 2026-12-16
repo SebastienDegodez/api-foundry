@@ -1,3 +1,5 @@
+using Foundry.Domain.Design;
+
 namespace Foundry.Application.Design;
 
 /// <summary>
@@ -9,6 +11,6 @@ namespace Foundry.Application.Design;
 public sealed record ImportedExampleMessage(
     string Operation,
     string Example,
-    IReadOnlyList<KeyValuePair<string, string>> Parameters,
+    ExampleRequestParameters Parameters,
     IReadOnlyDictionary<string, string> Headers,
     string Body);
