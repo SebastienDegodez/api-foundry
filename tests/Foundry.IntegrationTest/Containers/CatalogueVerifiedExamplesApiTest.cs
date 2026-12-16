@@ -14,13 +14,13 @@ namespace Foundry.IntegrationTest.Containers;
 /// « refund-25-eur » on refunds.create, which the delivered examples journal of payments-team holds, reviewed by Inès and
 /// merged; a team's CI replayed it with success against Microcks' own mocks. One pass of the projection reads that test in
 /// Microcks first, then keeps the examples of each API with their last test, and
-/// <c>GET /api/portal/apis/{name}/operations/{operation}</c>, read by checkout-team, serves « refund-25-eur » verified.
+/// <c>GET /api/portal/apis/{name}/operations/{operation}</c>, read by Claire of payments-team, serves « refund-25-eur » verified.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class CatalogueVerifiedExamplesApiTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>, IDisposable
 {
     private const string RefundsCreate = "/api/portal/apis/acme-payments/operations/refunds.create";
-    private const string Claire = "checkout-team";
+    private const string Claire = "payments-team";
     private const string Example = "refund-25-eur";
 
     /// <summary>The GitHub the host reads: the reserved host <c>github.invalid</c>, which never resolves, as Microcks never fetches it.</summary>

@@ -10,7 +10,8 @@ Feature: Claire distingue les exemples vérifiés dans Microcks de ceux seulemen
 
   Les scénarios entrent par la passe du projecteur, puis par la lecture du catalogue et de la page d'une opération, avec
   le journal des exemples livrés, Microcks, la lecture gardée et les magasins du catalogue en mémoire. Les libellés sont
-  ceux du produit, en français ; les jours se lisent en UTC.
+  ceux du produit, en français. Foundry donne chaque date à l'instant près et la page l'écrit à l'heure de la personne
+  (NFR-03) : Claire lit à l'heure UTC, celle des jours et des heures des scénarios.
 
   Background:
     Given acme-payments v2.3.0, de payments-team, dont les opérations refunds.create et payments.capture
@@ -82,6 +83,7 @@ Feature: Claire distingue les exemples vérifiés dans Microcks de ceux seulemen
     Given <api> v<version>, API <protocole> de payments-team, a <nombre> exemples relus et livrés, tous au dernier test Microcks réussi, le plus récent le 2026-12-08
     When Claire regarde la carte de l'API <api> au catalogue
     Then la carte de l'API <api> montre « <ligne> »
+    And ce compte porte la date du 2026-12-08
 
     Examples:
       | api           | version | protocole  | nombre | ligne                              |

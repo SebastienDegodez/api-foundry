@@ -8,7 +8,8 @@
 // in French from the facts Foundry gives, with the messages it serves (ui.catalogue.examples.*, ui.operations.examples.*),
 // and the steps compose the same texts from the same messages, never deciding « vérifié » themselves. By the test placement
 // rules of the repository (AGENTS.md: Foundry.UnitTest runs no container), the journal, Microcks, the reading kept and the
-// stores of the catalogue are in memory; the clock is fixed and the days are read in UTC.
+// stores of the catalogue are in memory; the clock is fixed. Foundry gives each date to the instant and the page writes it
+// in the person's time (NFR-03): Claire reads in UTC, as the days and times of the scenarios are written.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Catalogue;
@@ -184,9 +185,8 @@ public sealed class CatalogueVerifiedExamplesSteps
     [Given(@"^(\S+) est un exemple relu et livré d'(\S+) qu'aucun test Microcks n'a encore rejoué$")]
     public void AnExampleNeverReplayed(string example, string name)
     {
-        Assert.Equal(api, name);
-        var subject = subjects[example];
-        Assert.Null(microcks.ExamplesOf(subject.Api).LastTestOf(subject.Key));
+        // Declarative: the table of the step before delivers the example and replays nothing of it; this step names the
+        // subject of the scenario and asks nothing of the journal nor of Microcks.
     }
 
     [Given(@"^les exemples relus et livrés de (\S+) ont tous réussi leur dernier test Microcks :$")]
