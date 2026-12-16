@@ -2,8 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 
 // The trial of an operation on its mock from its page (EP-001-S08, FR-104, FR-105, NFR-03), AC-01 to AC-04 on the page,
 // against the mock of e2e/foundry-api.yaml: refunds.create of acme-payments, whose mock is at
-// https://microcks.acme.internal/rest/acme-payments/2.3.0, offers three reviewed examples for the trial; the trial
-// is dispatched on the name of the example: remboursement-nominal answers the refund rf_1042 (201), devise-inconnue the
+// https://microcks.acme.internal/rest/acme-payments/2.3.0, lists five reviewed examples and offers three of them for the
+// trial, those whose request Foundry kept; remboursement-partiel, of the team's rule, is never offered. The trial is
+// dispatched on the name of the example: remboursement-nominal answers the refund rf_1042 (201), devise-inconnue the
 // refusal unsupported_currency (422), remboursement-en-dollars a bare 502, the mock of the API not answering. The
 // scenarios are tests/Foundry.UnitTest/Catalogue/operation-trial.feature; Foundry chooses the examples, keeps their
 // requests and relays them to the mock, so this journey checks that its answer reaches the panel as it is, that the
@@ -40,6 +41,8 @@ test.describe('the trial of an operation on its mock', () => {
     await expect(trial(page).locator('.target code')).toHaveText('https://microcks.acme.internal/rest/acme-payments/2.3.0');
     await expect(trial(page).locator('.target .note')).toHaveText('the mock of the API, the only target');
     await expect(trial(page).locator('.choices code')).toHaveText(['remboursement-nominal', 'devise-inconnue', 'remboursement-en-dollars']);
+    const reviewed = await operations(page).locator('section.examples ul.reviewed li .name').allTextContents();
+    expect(reviewed).toEqual(expect.arrayContaining(['remboursement-nominal', 'devise-inconnue', 'remboursement-en-dollars']));
     await expect(trial(page)).not.toContainText('remboursement-partiel');
     await expect(trial(page).locator('input, textarea, select, [contenteditable]')).toHaveCount(0);
     await expect(trial(page).locator('.choices button').first()).toHaveAttribute('aria-pressed', 'true');

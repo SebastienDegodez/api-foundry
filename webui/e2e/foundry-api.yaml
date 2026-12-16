@@ -5361,7 +5361,13 @@ paths:
                             {"example": "remboursement-total", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
                              "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:12:00Z", "deliveredAt": "2026-12-08T16:30:00Z"},
                             {"example": "montant-superieur-au-paiement", "kind": "error", "status": "422", "technique": "declared-error", "origins": ["technique"],
-                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:14:00Z", "deliveredAt": "2026-12-08T16:30:00Z"}
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:14:00Z", "deliveredAt": "2026-12-08T16:30:00Z"},
+                            {"example": "remboursement-nominal", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:16:00Z", "deliveredAt": "2026-12-08T16:30:00Z"},
+                            {"example": "devise-inconnue", "kind": "error", "status": "422", "technique": "declared-error", "origins": ["technique"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:18:00Z", "deliveredAt": "2026-12-08T16:30:00Z"},
+                            {"example": "remboursement-en-dollars", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:20:00Z", "deliveredAt": "2026-12-08T16:30:00Z"}
                           ],
                           "automatic": [
                             {"example": "remboursement-partiel", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
