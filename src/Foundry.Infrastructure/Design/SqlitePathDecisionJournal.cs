@@ -1,5 +1,3 @@
-using Foundry.Application.Shared;
-using System.Text.Json;
 using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Application.Proposal;
@@ -36,36 +34,15 @@ internal sealed class SqlitePathDecisionJournal : IPathDecisionJournalGateway
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(decided);
         await using var connection = await database.OpenAsync(cancellationToken);
-        await SqliteStateDatabase.ExecuteAsync(connection, InsertQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@line", LineOf(decided)));
+        await SqliteStateDatabase.ExecuteAsync(connection, InsertQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@line", PathDecisionLine.TextOf(decided)));
     }
 
     public async ValueTask<IReadOnlyList<PathPatternDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         await using var connection = await database.OpenAsync(cancellationToken);
-        return DecidedLines(await SqliteStateDatabase.RowsAsync(connection, null, DecisionsQuery, reader => reader.GetString(0), cancellationToken, ("@team", teamSpaceId.Value)));
-    }
-
-    /// <summary>The line the row holds for the decision: the JSON the file mode appends, typed for the source generator.</summary>
-    private static string LineOf(PathPatternDecided decided) =>
-        // Typed: Dapper.AOT does not see the JSON source generator's types, and would leave an untyped value to reflection.
-        JsonSerializer.Serialize(PathDecisionLine.Of(decided), PathDecisionLineJson.Default.PathDecisionLine);
-
-    /// <summary>The decisions of the lines, those it cannot read left out, in the order the rows hold them.</summary>
-    private List<PathPatternDecided> DecidedLines(IEnumerable<string> lines) =>
-        [.. lines.Select(line => Decided(line)).OfType<PathPatternDecided>()];
-
-    private PathPatternDecided? Decided(string line)
-    {
-        try
-        {
-            return JsonSerializer.Deserialize(line, PathDecisionLineJson.Default.PathDecisionLine)?.Decided();
-        }
-        catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
-        {
-            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
-            skipped(Printable.Of("Skipped an unreadable path decision of the database: " + unreadable.Message));
-            return null;
-        }
+        var lines = await SqliteStateDatabase.RowsAsync(connection, null, DecisionsQuery, reader => reader.GetString(0), cancellationToken, ("@team", teamSpaceId.Value));
+        return [.. lines.Select(line => StoredRows.ReadOrSkip(line, PathDecisionLine.DecidedOf, skipped, "Skipped an unreadable path decision of the database: "))
+            .OfType<PathPatternDecided>()];
     }
 }

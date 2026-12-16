@@ -21,9 +21,6 @@ namespace Foundry.Infrastructure.Proposal;
 /// </summary>
 internal sealed class PostgresProposalStore : IProposalRepository, IKeptProposalsGateway
 {
-    /// <summary>The kind of rows of the lock a save takes per team space (design D4).</summary>
-    private const int ProposalsLock = 1;
-
     private const string DocumentQuery = "SELECT document FROM proposals WHERE team_space = @team AND id = @id";
 
     private const string AllInQuery = "SELECT document FROM proposals WHERE team_space = @team";
@@ -56,7 +53,7 @@ internal sealed class PostgresProposalStore : IProposalRepository, IKeptProposal
         var stored = StoredProposal.Of(proposal, DateTimeOffset.UnixEpoch);
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        await PostgresStateDatabase.LockAsync(transaction, ProposalsLock, stored.TeamSpace, cancellationToken).ConfigureAwait(false);
+        await PostgresStateDatabase.LockAsync(transaction, PostgresLockKinds.Proposals, stored.TeamSpace, cancellationToken).ConfigureAwait(false);
         var current = (await PostgresStateDatabase.RowsAsync(connection, transaction, DocumentQuery, reader => reader.GetString(0), cancellationToken,
             ("@team", stored.TeamSpace), ("@id", stored.Id)).ConfigureAwait(false)).SingleOrDefault();
         var (submittedAt, document) = documents.WrittenOverUnchanged(proposal, stored, current);

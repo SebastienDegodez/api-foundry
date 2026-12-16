@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 1
+  version bigint NOT NULL DEFAULT 2
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -45,3 +45,50 @@ CREATE TABLE decisions (
 );
 
 CREATE INDEX decisions_journal ON decisions (team_space, position);
+
+-- The contract changes journal (E1.13): one pull request per row, the JSON line the file mode appends, as text, in position
+-- order, never rewritten.
+CREATE TABLE contract_changes (
+  position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  team_space text NOT NULL,
+  line text NOT NULL
+);
+
+CREATE INDEX contract_changes_journal ON contract_changes (team_space, position);
+
+-- The delivered examples journal (FR-104): an opening or a settlement of a pull request per row, the JSON line the file
+-- mode appends, never a value of an example (NFR-02). A settlement names its pull request: at most one per pull request,
+-- whichever replica settles it first (an opening names none, and NULLs never collide).
+CREATE TABLE delivered_examples (
+  position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  team_space text NOT NULL,
+  settled_address text NULL,
+  line text NOT NULL
+);
+
+CREATE INDEX delivered_examples_journal ON delivered_examples (team_space, position);
+
+CREATE UNIQUE INDEX delivered_examples_settlement ON delivered_examples (team_space, settled_address);
+
+-- The last reading of Microcks of each team space (FR-104, NFR-03): the JSON document the file mode writes, replaced.
+CREATE TABLE microcks_readings (
+  team_space text NOT NULL PRIMARY KEY,
+  document text NOT NULL
+);
+
+-- The path decisions journal (E2.12): one decision per row, the JSON line the file mode appends, in position order,
+-- never rewritten.
+CREATE TABLE path_decisions (
+  position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  team_space text NOT NULL,
+  line text NOT NULL
+);
+
+CREATE INDEX path_decisions_journal ON path_decisions (team_space, position);
+
+-- The last audit of each contract of a team space and the repository its git audits were read from (E1.9): the JSON
+-- document the file mode writes, replaced under the lock of the team space's audits.
+CREATE TABLE contract_audits (
+  team_space text NOT NULL PRIMARY KEY,
+  document text NOT NULL
+);

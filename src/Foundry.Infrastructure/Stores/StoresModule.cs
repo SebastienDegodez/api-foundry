@@ -17,8 +17,9 @@ namespace Foundry.Infrastructure.Stores;
 /// journal (<c>contract-changes.jsonl</c>), the delivered examples journal (<c>delivered-examples.jsonl</c>) and the last
 /// reading of Microcks for its examples (<c>microcks-reading.json</c>), the path
 /// decisions journal (<c>path-decisions.jsonl</c>) and the last audits (<c>audits.json</c>). With <c>foundry.storage.mode</c>
-/// <c>sqlite</c>, the same stores in the SQLite database of the instance instead (<see cref="StateStorageModule"/>), whatever the
-/// order in which the compositions call this. Building them touches no file.
+/// <c>sqlite</c>, the same stores in the SQLite database of the instance instead, and with <c>postgresql</c> in the PostgreSQL
+/// database every replica shares (<see cref="StateStorageModule"/>), whatever the order in which the compositions call this.
+/// Building them touches no file.
 /// </summary>
 public static class StoresModule
 {
@@ -35,6 +36,17 @@ public static class StoresModule
             services.TryAddSingleton<IMicrocksReadingStoreGateway>(provider => new SqliteMicrocksReadings(provider.GetRequiredService<SqliteStateDatabase>()));
             services.TryAddSingleton<IPathDecisionJournalGateway>(provider => new SqlitePathDecisionJournal(provider.GetRequiredService<SqliteStateDatabase>()));
             services.TryAddSingleton<IContractAuditsGateway>(provider => new SqliteContractAudits(provider.GetRequiredService<SqliteStateDatabase>()));
+            return services;
+        }
+
+        if (services.TryAddPostgresStateDatabase(configuration))
+        {
+            // foundry.storage.mode postgresql: the same stores in the database every replica shares (PRD of the portal §12).
+            services.TryAddSingleton<IContractChangeJournalGateway>(provider => new PostgresContractChangeJournal(provider.GetRequiredService<PostgresStateDatabase>()));
+            services.TryAddSingleton<IDeliveredExamplesJournalGateway>(provider => new PostgresDeliveredExamplesJournal(provider.GetRequiredService<PostgresStateDatabase>()));
+            services.TryAddSingleton<IMicrocksReadingStoreGateway>(provider => new PostgresMicrocksReadings(provider.GetRequiredService<PostgresStateDatabase>()));
+            services.TryAddSingleton<IPathDecisionJournalGateway>(provider => new PostgresPathDecisionJournal(provider.GetRequiredService<PostgresStateDatabase>()));
+            services.TryAddSingleton<IContractAuditsGateway>(provider => new PostgresContractAudits(provider.GetRequiredService<PostgresStateDatabase>()));
             return services;
         }
 

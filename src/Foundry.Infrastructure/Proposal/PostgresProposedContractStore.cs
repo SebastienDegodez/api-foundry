@@ -19,9 +19,6 @@ namespace Foundry.Infrastructure.Proposal;
 /// </summary>
 internal sealed class PostgresProposedContractStore : IProposedContractRepository, IProposedContractSpacesGateway
 {
-    /// <summary>The kind of rows of the lock a save takes per team space (design D4).</summary>
-    private const int ProposedContractsLock = 2;
-
     private const string DocumentQuery = "SELECT document FROM proposed_contracts WHERE team_space = @team AND id = @id";
 
     private const string TeamSpacesQuery = "SELECT team_space FROM proposed_contracts GROUP BY team_space ORDER BY team_space COLLATE \"C\"";
@@ -59,7 +56,7 @@ internal sealed class PostgresProposedContractStore : IProposedContractRepositor
         var (stored, document) = ProposedContractDocuments.Written(contract);
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        await PostgresStateDatabase.LockAsync(transaction, ProposedContractsLock, stored.TeamSpace, cancellationToken).ConfigureAwait(false);
+        await PostgresStateDatabase.LockAsync(transaction, PostgresLockKinds.ProposedContracts, stored.TeamSpace, cancellationToken).ConfigureAwait(false);
         var current = (await PostgresStateDatabase.RowsAsync(connection, transaction, DocumentQuery, reader => reader.GetString(0), cancellationToken,
             ("@team", stored.TeamSpace), ("@id", stored.Id)).ConfigureAwait(false)).SingleOrDefault();
         if (!ProposedContractDocuments.MayWriteOver(contract, current))

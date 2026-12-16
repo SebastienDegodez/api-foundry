@@ -110,6 +110,12 @@ internal sealed record StoredReading(string ReadAt, List<StoredExample> Examples
     internal static StoredReading Of(MicrocksReading reading) => new(StoreFiles.InstantText(reading.ReadAt), [.. reading.Examples.Select(StoredExample.Of)]);
 
     internal MicrocksReading Reading() => new(StoreFiles.Instant(ReadAt), Examples.Select(example => example.Read()));
+
+    /// <summary>The document of the reading, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
+    internal static string TextOf(MicrocksReading reading) => JsonSerializer.Serialize(Of(reading), StoredReadingJson.Default.StoredReading);
+
+    /// <summary>The reading a document keeps; it throws when the document cannot be read.</summary>
+    internal static MicrocksReading? ReadingOf(string document) => JsonSerializer.Deserialize(document, StoredReadingJson.Default.StoredReading)?.Reading();
 }
 
 /// <summary>
