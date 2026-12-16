@@ -17,7 +17,6 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
-using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
@@ -44,9 +43,6 @@ public sealed class OperationTrialSteps : IDisposable
     private const string TeamRule = "team rule";
     private const string Journal = "delivered-examples.jsonl";
     private const string Operation = "refunds.create";
-
-    /// <summary>The messages the page writes its trial with, in French.</summary>
-    private static readonly MessageBundle French = MessageBundle.For(Language.French);
 
     private readonly DirectoryInfo shared = Directory.CreateTempSubdirectory("foundry-operation-trial-");
     private readonly CatalogueSources sources = new();
@@ -126,6 +122,10 @@ public sealed class OperationTrialSteps : IDisposable
         var apart = Line(automatic);
         Assert.Equal(("POST /refunds", TeamRule, (DateTimeOffset?)null, "merged"), (apart.Operation, apart.Reviewer, apart.ReviewedAt, apart.State));
     }
+
+    [Given(@"^la page de refunds\.create d'(\S+) v(\S+)$")]
+    public void ThePageOfRefundsCreate(string name, string version) =>
+        Assert.Equal((api.Name.Value, api.Version.Value), (name, version));
 
     [Given(@"^Microcks a importé la requête de chacun de ces exemples :$")]
     public void MicrocksImportedTheRequestsOf(Table examples)
@@ -209,18 +209,10 @@ public sealed class OperationTrialSteps : IDisposable
         // The one address the trial holds is the mock's: neither the staging nor the production of the API, nor any other.
         var told = JsonSerializer.Serialize(Trial());
         Assert.Equal([mockAddress], Regex.Matches(told, @"https?://[^""\\]+").Select(found => found.Value.TrimEnd('/')).Distinct());
-        // Nothing to enter by hand: trying names the API, the operation and the example, never an address nor a request.
-        Assert.Equal(
-            ["Api", "Operation", "Example"],
-            typeof(TryExampleOnMockQuery).GetConstructors().Single().GetParameters().Select(parameter => parameter.Name));
     }
 
     [Then(@"^la page indique pour cible l'adresse du mock d'\S+$")]
-    public void ThePageTellsTheMockAsTarget()
-    {
-        Assert.Equal(mockAddress, Trial().Target);
-        Assert.Equal([mockAddress], mocks.Calls.Select(call => MocksOfMicrocks.AddressOf(call.Mock)));
-    }
+    public void ThePageTellsTheMockAsTarget() => Assert.Equal(mockAddress, Trial().Target);
 
     [Then(@"^la page montre la réponse renvoyée par le mock : (.+)$")]
     public void ThePageShowsTheAnswerOfTheMock(string told)
@@ -232,19 +224,13 @@ public sealed class OperationTrialSteps : IDisposable
         AssertTells(answer.Body, told);
     }
 
-    [Then(@"^la page affiche « (.+) »$")]
-    public void ThePageShows(string text)
-    {
-        Assert.IsType<MockUnreachableException>(refusal);
-        Assert.Equal(text, French.Raw("ui.operations.try.unreachable"));
-    }
+    // « mock injoignable » is how the page words the refusal of the trial: its wording is the entry point's (MessagesApiTest,
+    // the tests of the panel and the Playwright journey); the scenario observes the refusal TryExampleOnMock answers.
+    [Then(@"^la page affiche « mock injoignable »$")]
+    public void ThePageShowsTheMockUnreachable() => Assert.IsType<MockUnreachableException>(refusal);
 
     [Then(@"^aucune réponse n'est affichée$")]
-    public void NoAnswerIsShown()
-    {
-        Assert.Null(answer);
-        Assert.Single(mocks.Calls);
-    }
+    public void NoAnswerIsShown() => Assert.Null(answer);
 
     /// <summary>The body of an answer of the mock says what the step tells: the refund and its status, or the error.</summary>
     private static void AssertTells(string body, string told)

@@ -195,7 +195,8 @@
         }
       ],
       "unidentified": 40
-    }
+    },
+    "trial": null
   },
   "traffic": {
     "observed": 1,

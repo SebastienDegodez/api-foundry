@@ -29,13 +29,22 @@ internal sealed record ApiOperationView(
             page.Operations, page.Operation is { } operation ? OperationPageView.Of(operation) : null, page.Traffic is { } traffic ? ApiTrafficView.Of(traffic) : null);
 }
 
-/// <summary>The operation asked, as JSON.</summary>
+/// <summary>
+/// The operation asked, as JSON, with <c>trial</c>, its trial on the mock of its API (EP-001-S08): its one target and the
+/// reviewed examples that pre-fill it, each with its request, read only; <c>null</c> when Foundry knows no address of Microcks.
+/// </summary>
 internal sealed record OperationPageView(
-    string Operation, string Key, string? Group, IReadOnlyList<CatalogueField> Fields, OperationExamplesViewModel Examples, OperationTrafficView? Traffic)
+    string Operation,
+    string Key,
+    string? Group,
+    IReadOnlyList<CatalogueField> Fields,
+    OperationExamplesViewModel Examples,
+    OperationTrafficView? Traffic,
+    OperationTrialViewModel? Trial)
 {
     public static OperationPageView Of(OperationPageViewModel operation) =>
         new(operation.Operation, operation.Key, operation.Group, operation.Fields, operation.Examples,
-            operation.Traffic is { } traffic ? OperationTrafficView.Of(traffic) : null);
+            operation.Traffic is { } traffic ? OperationTrafficView.Of(traffic) : null, operation.Trial);
 }
 
 /// <summary>The operations of the API observed, out of those of the version in force, dated, their age in whole minutes, as JSON.</summary>

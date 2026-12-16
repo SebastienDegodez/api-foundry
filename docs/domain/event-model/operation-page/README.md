@@ -14,10 +14,12 @@ timeline
     DescribeContractOperations : Contract governance, the operations a contract text describes
     CountOperationTraffic : Test design, the calls of each operation, of each field of its request and of each caller in the window
     ReadApiOperation : the page of an API, and of one of its operations, as the last pass kept them
+    TryExampleOnMock : the request of a reviewed example relayed by the Foundry server to the mock of the API, its answer as it is
   section Read Model
     CatalogueOperationDescription : per API and version, its operations and the fields of their request
     OperationsTraffic : per API and version, beside its operations, the calls counted of each and of each service calling it, dated by the pass
     ApiOperationViewModel : the card, the mock, the last verification, the operations, the operation asked
+    MockAnswerViewModel : the answer of the mock to a trial, its status, media type and body as the mock sent them
 ```
 
 ## Describe the operations of the APIs
@@ -107,6 +109,35 @@ Refusals:
 
 Observed: `name`, `version`, `owner` (`kind`, `teams`), `mockUrl`, `verifiedAt`, `stale`, `traffic` (`observed`, `operations`, `countedAt`, `ageMinutes`, `stale`), `operations` (`operation`, `key`, `group`) and `operation` (`operation`, `key`, `group`, `traffic` (`observed`, `calls`, `countedAt`, `ageMinutes`, `stale`, `fields` with `name`, `calls`, `consumers` with `service`, `calls`, and `unidentified`), `fields` with `name`, `place`, `type` (`kind`, `items`, `format`, `unit`), `required`, `rules` (`values`, `minimum`, `maximum` (`value`, `exclusive`), `minLength`, `maxLength`, `pattern`, `minItems`, `maxItems`)) (`GET /api/portal/apis/{name}/operations[/{operation}]`). The page, opened from the « Opérations » of an API in the catalogue, shows « Catalogue › acme-payments › remboursements », the operations of the API grouped by their group, then for refunds.create its key « POST /refunds » and a table Champ, Type, Règle: « paymentId · chaîne · requis », « amount · entier en centimes · requis · de 1 à 99 999 999 », « currency · chaîne · requis · parmi EUR, USD, GBP », « reason · chaîne · facultatif · 140 caractères au plus »; beside it the card « payments-team · version 2.3.0 », « vérifié le 2026-12-09 10:40 » (« · ancienne » once stale), and the address of the mock with its « Copier » button, which puts it in the clipboard exactly as shown. An operation absent of the version in force reads « Opération introuvable dans la version en vigueur » with a link to the page of its API.
 
+## Try an example on the mock
+
+Context: Catalogue. Trigger: on the page of an operation, a signed-in person picks one of the reviewed examples its trial offers and clicks « Essayer » (`POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try`, without a body); no team space is asked, as for the page. The request is the one the example gives, read only: nothing is entered by hand, neither an address nor a value. Writes nothing in Foundry.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `TryExampleOnMock` (new) | `Api: ApiName`, `Operation: text` (as its page names it), `Example: text` (the name of the example) |
+| Reads | Gateway | `IKeptCatalogueGateway.ReadAsync` | the `InternalCatalogue` of the last pass: the entry of the API, its version in force and its reviewed examples |
+| Reads | Gateway | `IKeptApiOperationsGateway.ReadAsync` | the operations kept for the version in force, with the request kept of each reviewed example |
+| Reads | Setting | the address of Microcks as the server reaches it | `foundry.microcks.url` |
+| Sends | Gateway | `IMicrocksMocksGateway.SendAsync` (new; its adapter `MicrocksMocks` calls the mock in Microcks) | `Mock: Uri`, the address of the mock of the API; `Request: ImportedExampleRequest` (`Method`, `Path`, `Query`, `Headers`, `Body`) → `MockAnswer` (`Status: int`, `MediaType: text?`, `Body: text`); `MockUnreachable` when the mock does not answer |
+| Outcome | Read Model | `MockAnswerViewModel` (new) | `Status: int`, `MediaType: text?`, `Body: text` |
+
+Rules:
+
+- **One target.** The trial goes to the mock of the API and nowhere else: the address of Microcks the server reaches, then `/rest/`, the name of the API and its version, then the path of the example; never the staging, never the production, never an address the request carries. A path that would leave `/rest/{api}/{version}` (`..`, an absolute address, `//`) is never sent.
+- **Reviewed examples only.** The example is one a person reviewed, delivered by a merged pull request, whose request the last pass kept; an example the team's rule accepted is « non relu » and is never tried.
+- **The answer as it is.** The status, the media type and the body the mock sent, whatever the status, an error of the contract included (« unsupported_currency »); Foundry makes none of it up and never answers in place of the mock.
+- **The relay.** Only the headers of the example go to the mock, never the token of the person nor of the service, nor `Authorization`, `Cookie`, `Host` or a hop-by-hop header; no redirect is followed; the call is bounded by `foundry.microcks.timeout` and by the size of the body read.
+
+Refusals:
+
+- `ApiNotInCatalogue` (404), `OperationNotFound` (404): as on the page.
+- `ExampleNotTryable` (404): the operation has no example of that name, or it is not reviewed, or the last pass kept no request of it.
+- `MockAddressUnknown` (404): Foundry knows no address of Microcks.
+- `MockUnreachable` (502, no body): the mock did not answer (connection refused, unknown host, delay passed, body beyond the bound); the page shows « mock injoignable » and no answer.
+
+Observed: `status`, `mediaType`, `body` (`POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try`). On the page of refunds.create, Karim picks « remboursement-nominal », relu par Inès le 2027-01-05, which pre-fills the trial with amount 4990 (entier en centimes) and currency EUR, clicks « Essayer » and reads, under the address of the mock « https://microcks.acme.internal/rest/acme-payments/2.3.0 », the refund rf_1042 at the status « pending » the mock sent; with « devise-inconnue », the error « unsupported_currency » as the mock sent it; the mock stopped, the page shows « mock injoignable » and no answer.
+
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
@@ -115,3 +146,4 @@ Observed: `name`, `version`, `owner` (`kind`, `teams`), `mockUrl`, `verifiedAt`,
 | Describe the operations of a contract | #534 AC-01 (fields, types, required, values, bounds, lengths), AC-07 (number, boolean, array, object, format, unit) |
 | Count the calls of each field of an operation | #541 AC-01 (calls of each field out of the total), AC-02 (never a value of the traffic), AC-04 (the window of the threshold), AC-05 (« 0 sur 1 284 appels »); #553 AC-01 (the calls of each caller), AC-04 (names and numbers only), AC-05 (the window of 7 days) |
 | Read the page of an API and of an operation | #541 AC-01, AC-03 (« 12 opérations observées sur 14 »), AC-04 (« ancienne » strictly beyond seven days), AC-05, AC-06 (« opération non observée », dated); #534 AC-01 (no value of the traffic), AC-02 (card and mock address, copied as shown), AC-03 (« propriétaire inconnu »), AC-04 (« vérifié le »), AC-05 (Microcks stopped, « ancienne » strictly beyond seven days), AC-06 (« Opération introuvable dans la version en vigueur », link to the page of the API), AC-07; #533 AC-04 (no private data of a team on the page of an operation); #553 AC-01 (« checkout-service · 1 284 appels », « vu le 2026-12-09 à 10:20 »), AC-02 (loyalty-batch named by its header), AC-03 (« appelant non identifié · 40 appels »), AC-04 (no value nor private context of the calling team), AC-05 (« aucun consommateur vu dans le trafic ») |
+| Try an example on the mock | #538 AC-01 (the answer of the mock as it is, rf_1042 « pending », « unsupported_currency »), AC-02 (the mock the only target), AC-03 (« mock injoignable », no answer made up) |

@@ -25,8 +25,7 @@ Feature: Karim essaie une opération sur son mock depuis sa page, pré-remplie p
 
   @AC-02 @happy-path
   Scenario: S2_Karim ne se voit proposer que le mock d'acme-payments pour cible de l'essai de refunds.create
-    Given refunds.create d'acme-payments v2.3.0 avec « remboursement-nominal » relu par Inès le 2027-01-05
-    And Microcks a importé la requête de « remboursement-nominal » : paymentId pay_31Fz9c, amount 4990 (entier en centimes), currency EUR
+    Given la page de refunds.create d'acme-payments v2.3.0
     When Karim ouvre le panneau « Essayer »
     Then la cible affichée est l'adresse du mock d'acme-payments
     And aucune autre cible n'est proposée : ni recette, ni production, ni adresse saisie à la main
