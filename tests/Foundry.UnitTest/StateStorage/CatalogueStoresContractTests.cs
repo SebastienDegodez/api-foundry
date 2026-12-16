@@ -320,7 +320,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
         var provider = new ServiceCollection().AddStateStorageModule(configuration).BuildServiceProvider();
         return new Stores(provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IApiOperationsStoreGateway>(),
             provider.GetRequiredService<IReplicaTrafficCountsRepository>(), provider.GetRequiredService<ISummedTrafficCountsGateway>(),
-            provider.GetRequiredService<IDivergenceDecisionJournalGateway>(), provider.GetRequiredService<CatalogueProjectionLock>());
+            provider.GetRequiredService<IDivergenceDecisionJournalGateway>(), provider.GetRequiredService<ICatalogueProjectionLock>());
     }
 
     protected static InternalCatalogue Catalogue(DateTimeOffset projectedAt, params string[] names) => InternalCatalogue.Of(
@@ -373,7 +373,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
         IReplicaTrafficCountsRepository Counts,
         ISummedTrafficCountsGateway Sums,
         IDivergenceDecisionJournalGateway Divergences,
-        CatalogueProjectionLock Projection);
+        ICatalogueProjectionLock Projection);
 
     private sealed class Recording : IReplicaTrafficCountsRecording
     {

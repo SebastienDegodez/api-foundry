@@ -37,6 +37,9 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
     private const string DecidedAt = "2027-01-06T10:00:00Z";
     private const string Catalogue = "/api/portal/catalogue";
 
+    /// <summary>The writes of the catalogue row in one pass: the catalogue, then its delivered examples; its generation rises with each.</summary>
+    private const int WritesOfOnePass = 2;
+
     /// <summary>An interval of the projection no test outlasts: every pass of S6 falls within the same one.</summary>
     private const string OneLongInterval = "PT960H";
 
@@ -135,7 +138,7 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
             await CatalogueModule.ProjectionPassOf(replica.Services)(PassId.New(), TestContext.Current.CancellationToken);
         }
 
-        Assert.Equal("1", await postgres.ExecuteAsync(database, "SELECT generation FROM catalogue"));
+        Assert.Equal(WritesOfOnePass.ToString(CultureInfo.InvariantCulture), await SettledGenerationAsync(database));
         List<string> served = [];
         foreach (var replica in replicas)
         {
@@ -206,6 +209,27 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
 
     private PostgresHost Host(string secret, string replica, Logs? logs = null, string projection = "PT10M") =>
         new(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), Path.Combine(folder, replica, "decisions"), secret, logs, projection);
+
+    /// <summary>
+    /// The generation of the catalogue row of that database once no pass of the projection runs on it any more (no advisory
+    /// lock held there) and its first pass wrote it whole, or the last one read when the patience runs out.
+    /// </summary>
+    private async Task<string> SettledGenerationAsync(string database)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while (true)
+        {
+            var settled = await postgres.ExecuteAsync("foundry",
+                "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = (SELECT oid FROM pg_database WHERE datname = '" + database + "')");
+            var generation = await postgres.ExecuteAsync(database, "SELECT coalesce(max(generation), 0) FROM catalogue");
+            if ((settled == "0" && long.Parse(generation, CultureInfo.InvariantCulture) >= WritesOfOnePass) || DateTimeOffset.UtcNow > deadline)
+            {
+                return generation;
+            }
+
+            await Task.Delay(200, TestContext.Current.CancellationToken);
+        }
+    }
 
     /// <summary>The catalogue once a pass listed acme-payments, or the last one read when the patience runs out.</summary>
     private static async Task OnceProjectedAsync(PostgresHost host)

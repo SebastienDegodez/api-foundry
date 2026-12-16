@@ -36,6 +36,13 @@ public static class CatalogueModule
 {
     public const string StaleAfter = "foundry.catalogue.stale-after";
 
+    /// <summary>The setting of the interval between two passes of the projection (<c>PT10M</c> unless set; zero or less switches it off).</summary>
+    public const string ProjectionInterval = "foundry.catalogue.projection-interval";
+
+    /// <summary>The interval of <see cref="ProjectionInterval"/>, ten minutes unless set: the host refuses at start one it cannot run.</summary>
+    internal static TimeSpan ProjectionIntervalOf(IConfiguration configuration) =>
+        FoundryDurations.Parse(FoundrySettings.Text(configuration, ProjectionInterval) is { Length: > 0 } text ? text : "PT10M");
+
     private static readonly TimeSpan StandardStaleAfter = TimeSpan.FromDays(7);
 
     private static readonly string[] MockSettings = ["foundry.microcks.console-url", "foundry.microcks.url"];
@@ -118,14 +125,17 @@ public static class CatalogueModule
     /// The pass of the projection the host runs: the examples read in Microcks first (FR-104, EP-001-S12), so that the
     /// examples the catalogue keeps carry the last tests of this same pass (EP-001-S13), then the catalogue, the delivered
     /// examples and the operations of each API it listed (FR-103), then the traffic counts of every replica summed (FR-102,
-    /// FR-103), all under the projection lock: one replica at a time, a pass that finds it held is skipped. Microcks out of
+    /// FR-103), all under the projection lock: one replica at a time, a pass that finds it held is skipped, and in
+    /// <c>postgresql</c> mode one pass per interval for the instance, a pass whose interval had one already skipped too
+    /// (<see cref="ICatalogueProjectionTurns"/>). Microcks out of
     /// reach keeps the last reading, with its date, and does not keep the catalogue from being projected nor the counts from
     /// being summed; a failure of the catalogue does not keep the counts from being summed; the operations are kept only after
     /// a catalogue pass that succeeded.
     /// </summary>
     public static Func<PassId, CancellationToken, Task> ProjectionPassOf(IServiceProvider provider)
     {
-        var projection = provider.GetRequiredService<CatalogueProjectionLock>();
+        var projection = provider.GetRequiredService<ICatalogueProjectionLock>();
+        var turns = provider.GetService<ICatalogueProjectionTurns>() ?? ICatalogueProjectionTurns.EveryPass;
         var project = provider.GetRequiredService<ProjectCatalogueUseCase>();
         var delivered = provider.GetRequiredService<ProjectApiExamplesUseCase>();
         var operations = provider.GetRequiredService<ProjectApiOperationsUseCase>();
@@ -140,7 +150,13 @@ public static class CatalogueModule
                 await operations.HandleAsync(new ProjectApiOperationsCommand(pass), stopping);
             },
             async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping));
-        return (pass, stopping) => projection.AloneAsync(token => steps(pass, token), stopping);
+        return (pass, stopping) => projection.AloneAsync(async token =>
+        {
+            if (await turns.TakeAsync(token))
+            {
+                await steps(pass, token);
+            }
+        }, stopping);
     }
 
     /// <summary>

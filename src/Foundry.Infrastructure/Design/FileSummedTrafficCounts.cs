@@ -89,6 +89,12 @@ internal sealed record StoredTrafficSum(string CountedAt, long WindowSeconds, Li
         (long)counts.Window.TotalSeconds,
         [.. counts.Apis.Select(api => new StoredSummedApi(api.ApiName, api.ApiVersion, [.. api.Operations.Select(StoredSummedOperation.Of)]))]);
 
+    /// <summary>The document of the sum, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
+    internal static string TextOf(SummedTrafficCounts counts) => JsonSerializer.Serialize(Of(counts), StoredTrafficSumJson.Default.StoredTrafficSum);
+
+    /// <summary>The sum a document keeps; it throws when the document cannot be read.</summary>
+    internal static SummedTrafficCounts? SumOf(string document) => JsonSerializer.Deserialize(document, StoredTrafficSumJson.Default.StoredTrafficSum)?.Sum();
+
     internal SummedTrafficCounts Sum() => new(
         StoreFiles.Instant(CountedAt),
         TimeSpan.FromSeconds(WindowSeconds),

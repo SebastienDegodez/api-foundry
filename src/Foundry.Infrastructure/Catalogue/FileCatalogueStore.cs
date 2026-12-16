@@ -151,6 +151,12 @@ internal sealed record StoredCatalogue(string ProjectedAt, List<StoredCatalogueA
         new(StoreFiles.InstantText(catalogue.ProjectedAt), [.. catalogue.Entries.Select(entry => StoredCatalogueApi.Of(entry, catalogue.Entries))],
             [.. catalogue.Comparisons.Select(StoredComparison.Of)]);
 
+    /// <summary>The document of the catalogue, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
+    internal static string TextOf(InternalCatalogue catalogue) => JsonSerializer.Serialize(Of(catalogue), StoredCatalogueJson.Default.StoredCatalogue);
+
+    /// <summary>The catalogue a document keeps; it throws when the document cannot be read.</summary>
+    internal static InternalCatalogue? CatalogueOf(string document) => JsonSerializer.Deserialize(document, StoredCatalogueJson.Default.StoredCatalogue)?.Catalogue();
+
     internal InternalCatalogue Catalogue() => InternalCatalogue.Of(
         CatalogueEntries.Of(Apis.Select(api => api.Entry()), Apis.Where(api => api.FirstVersion).Select(api => new ApiName(api.Name))),
         new CataloguePass(StoreFiles.Instant(ProjectedAt), VersionComparisons.Of((Comparisons ?? []).Select(comparison => comparison.Comparison()))));

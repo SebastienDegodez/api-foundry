@@ -112,7 +112,18 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
 /// (EP-001-S08), none in a document written before the requests were kept.
 /// </summary>
 internal sealed record StoredOperations(
-    string Name, string Version, CatalogueOperationDescription Operations, OperationsTraffic? Traffic = null, IReadOnlyList<ImportedExampleRequest>? Requests = null);
+    string Name, string Version, CatalogueOperationDescription Operations, OperationsTraffic? Traffic = null, IReadOnlyList<ImportedExampleRequest>? Requests = null)
+{
+    /// <summary>The document, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
+    internal string Text() => JsonSerializer.Serialize(this, StoredOperationsJson.Default.StoredOperations);
+
+    /// <summary>The operations a document keeps for that version of the API; none when it keeps another one.</summary>
+    internal static StoredOperations? Of(string document, ApiIdentity api) =>
+        JsonSerializer.Deserialize(document, StoredOperationsJson.Default.StoredOperations) is { } stored
+            && stored.Name == api.Name.Value && stored.Version == api.Version.Value
+            ? stored
+            : null;
+}
 
 /// <summary>The JSON of the operations of an API, generated at build time (Native AOT, no reflection): camel-case names, every field required.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
