@@ -14,6 +14,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System.Globalization;
 using System.Text.Json;
+using ExampleRequest = Foundry.Domain.Catalogue.ExampleRequest;
 
 namespace Foundry.UnitTest.StateStorage;
 
@@ -43,6 +44,15 @@ public abstract class CatalogueStoresContractTests : IDisposable
     private static readonly OperationsTraffic Counted = new(PassedAt, [new OperationTraffic("POST /refunds", 1284, [new FieldTraffic("amount", 1284)])]);
 
     protected static readonly OperationsTraffic NoCount = new(PassedAt, []);
+
+    /// <summary>The request of an example a person reviewed (EP-001-S08), its headers in their order.</summary>
+    private static readonly ExampleRequests Reviewed = ExampleRequests.Of(
+    [
+        new RequestOfExample(new ExampleOfOperation(Refunds, "remboursement-nominal"), new ExampleRequest(
+            new ExampleTarget("POST", new RequestAddress("/refunds", "notify=true")),
+            new ExampleMessage([new RequestHeader("Content-Type", "application/json"), new RequestHeader("Accept", "application/json")],
+                "{\"paymentId\":\"pay_31Fz9c\",\"amount\":4990,\"currency\":\"EUR\"}"))),
+    ]);
 
     protected string Folder { get; } = Directory.CreateTempSubdirectory("foundry-catalogue-stores-").FullName;
 
@@ -104,7 +114,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
         Assert.Equal(PassedAt, read?.ProjectedAt);
         Assert.Same(read, await store.ReadAsync(token));
 
-        await Start().Operations.WriteAsync(AcmePayments, Described, Counted, token);
+        await Start().Operations.WriteAsync(AcmePayments, Described, Counted, ExampleRequests.None, token);
         Assert.Equal(Text(Described), Text(await Start().Operations.ReadAsync(AcmePayments, token)));
         Assert.Equal(JsonSerializer.Serialize(Counted), JsonSerializer.Serialize(await Start().Operations.TrafficOfAsync(AcmePayments, token)));
         Assert.Null(await Start().Operations.TrafficOfAsync(ApiIdentity.Of("acme-payments", "2.4.0"), token));
@@ -114,15 +124,17 @@ public abstract class CatalogueStoresContractTests : IDisposable
     [Fact]
     public async Task The_operations_of_an_API_are_read_for_the_version_described_only_and_replaced_by_a_later_pass()
     {
-        await Start().Operations.WriteAsync(AcmePayments, Described, Counted, TestContext.Current.CancellationToken);
+        await Start().Operations.WriteAsync(AcmePayments, Described, Counted, Reviewed, TestContext.Current.CancellationToken);
 
         Assert.Equal(Text(Described), Text(await Start().Operations.ReadAsync(AcmePayments, TestContext.Current.CancellationToken)));
+        Assert.Equal(Reviewed, await Start().Operations.RequestsOfAsync(AcmePayments, TestContext.Current.CancellationToken));
+        Assert.Empty((await Start().Operations.RequestsOfAsync(ApiIdentity.Of("acme-payments", "2.4.0"), TestContext.Current.CancellationToken)).All);
         Assert.Equal(JsonSerializer.Serialize(Counted), JsonSerializer.Serialize(await Start().Operations.TrafficOfAsync(AcmePayments, TestContext.Current.CancellationToken)));
         Assert.Null(await Start().Operations.TrafficOfAsync(ApiIdentity.Of("acme-payments", "2.4.0"), TestContext.Current.CancellationToken));
         Assert.Null(await Start().Operations.ReadAsync(ApiIdentity.Of("acme-payments", "2.4.0"), TestContext.Current.CancellationToken));
         Assert.Null(await Start().Operations.ReadAsync(ApiIdentity.Of("acme-orders", "2.3.0"), TestContext.Current.CancellationToken));
 
-        await Start().Operations.WriteAsync(ApiIdentity.Of("acme-payments", "2.4.0"), new CatalogueOperationDescription([]), NoCount, TestContext.Current.CancellationToken);
+        await Start().Operations.WriteAsync(ApiIdentity.Of("acme-payments", "2.4.0"), new CatalogueOperationDescription([]), NoCount, ExampleRequests.None, TestContext.Current.CancellationToken);
 
         Assert.Null(await Start().Operations.ReadAsync(AcmePayments, TestContext.Current.CancellationToken));
         Assert.Empty((await Start().Operations.ReadAsync(ApiIdentity.Of("acme-payments", "2.4.0"), TestContext.Current.CancellationToken))!.Operations);
@@ -422,7 +434,7 @@ public sealed class SqliteCatalogueStoresTests : CatalogueStoresContractTests
         var stores = Start();
 
         await stores.Projection.AloneAsync(ct => stores.Catalogue.WriteAsync(InternalCatalogue.Of([], DateTimeOffset.UnixEpoch), ct), TestContext.Current.CancellationToken);
-        await stores.Operations.WriteAsync(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription([]), NoCount, TestContext.Current.CancellationToken);
+        await stores.Operations.WriteAsync(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription([]), NoCount, ExampleRequests.None, TestContext.Current.CancellationToken);
         await stores.Sums.WriteAsync(new TeamSpaceId("payments-team"), SummedTrafficCounts.Of(DateTimeOffset.UnixEpoch, RetentionPeriod.OfDays(7), TrafficSum.None()), TestContext.Current.CancellationToken);
 
         Assert.False(Directory.Exists(DecisionsDirectory));

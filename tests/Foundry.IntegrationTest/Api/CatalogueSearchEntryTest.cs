@@ -106,7 +106,7 @@ public sealed class CatalogueSearchEntryTest
             [
                 new CatalogueOperation("GET /refunds/{refundId}", "refunds.get", null, [Field("refundId")]),
                 new CatalogueOperation("POST /refunds/{refundId}/cancel", "refunds.cancel", null, [Field("refundId"), Field("reason")]),
-            ]), new OperationsTraffic(LastPass, []), cancellationToken);
+            ]), new OperationsTraffic(LastPass, []), ExampleRequests.None, cancellationToken);
         }
 
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>

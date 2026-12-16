@@ -39,5 +39,8 @@ public sealed record ApiExamples
     public IReadOnlyList<DeliveredApiExample> AutomaticOf(OperationKey operation) =>
         [.. examples.Where(example => !example.ByAPerson() && example.Of(operation))];
 
+    /// <summary>Whether a person reviewed this example of an operation (EP-001-S08): not when the team's rule accepted it, nor when it was not delivered.</summary>
+    public bool IsReviewed(ExampleOfOperation example) => Reviewed().Any(reviewed => reviewed.Example == example);
+
     private IEnumerable<DeliveredApiExample> Reviewed() => examples.Where(example => example.ByAPerson());
 }

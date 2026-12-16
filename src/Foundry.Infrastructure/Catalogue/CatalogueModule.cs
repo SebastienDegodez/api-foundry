@@ -12,6 +12,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Messages;
+using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
@@ -82,7 +83,10 @@ public static class CatalogueModule
         // of every replica, as AddDesignModule keeps them.
         services.TryAddSingleton<IDesignOperationTraffic, OperationTrafficOfDesign>();
         services.TryAddSingleton<IOperationTrafficGateway, TestDesignOperationTraffic>();
-        // EP-001-S08: the requests of the examples Microcks imported, which pre-fill the trial of an operation on its mock.
+        // EP-001-S08: the requests of the examples Microcks imported, read by Test design, which pre-fill the trial of an
+        // operation on its mock.
+        services.TryAddSingleton(_ => MicrocksExampleRequestsOf(configuration));
+        services.TryAddSingleton<IDesignImportedExampleRequests, ImportedExampleRequestsOfDesign>();
         services.TryAddSingleton<IExampleRequestsGateway, TestDesignExampleRequests>();
         services.TryAddSingleton<ProjectApiOperationsUseCase>();
         services.TryAddSingleton(provider => new ReadApiOperationUseCase(
@@ -169,6 +173,20 @@ public static class CatalogueModule
         MockSettings.Select(name => FoundrySettings.Text(configuration, name)?.Trim())
             .Select(written => Uri.TryCreate(written, UriKind.Absolute, out var address) ? address : null)
             .FirstOrDefault(address => address is not null);
+
+    /// <summary>The reads of the requests of the examples Microcks imported, as the read-only service account; none available without Microcks.</summary>
+    private static IMicrocksExampleRequestsGateway MicrocksExampleRequestsOf(IConfiguration configuration)
+    {
+        if (DesignModule.MicrocksUrlOf(configuration) is not { } url)
+        {
+            return new NoMicrocks();
+        }
+
+        var tokenUrl = FoundrySettings.Text(configuration, "foundry.microcks.token-url") is { Length: > 0 } token ? new Uri(token) : null;
+        var account = MicrocksServiceAccount.WithSecretFile(tokenUrl, DesignModule.MicrocksClientIdOf(configuration),
+            FoundrySettings.Text(configuration, "foundry.microcks.client-secret-path") is { Length: > 0 } secret ? secret : null);
+        return new MicrocksRestExampleRequests(new Uri(url), DesignModule.MicrocksTimeoutOf(configuration), account);
+    }
 
     private static StalenessThreshold StalenessThresholdOf(IConfiguration configuration)
     {

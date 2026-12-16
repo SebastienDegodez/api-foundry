@@ -1,3 +1,4 @@
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
@@ -11,4 +12,18 @@ public sealed record ImportedExampleRequest(OperationKey Operation, string Examp
 {
     /// <summary>The headers the example declares, by name; none by default.</summary>
     public IReadOnlyDictionary<string, string> Headers { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The request of this example, as the catalogue keeps it.</summary>
+    public static ImportedExampleRequest Of(ExampleOfOperation example, ExampleRequest request) =>
+        new(example.Operation, example.Name, request.Target.Method, request.Target.Address.Path, request.Target.Address.Query, request.Message.Body)
+        {
+            Headers = request.Message.Headers.DistinctBy(header => header.Name, StringComparer.Ordinal).ToDictionary(header => header.Name, header => header.Value, StringComparer.Ordinal),
+        };
+
+    /// <summary>This request as the catalogue keeps it, by its example.</summary>
+    public RequestOfExample OfExample() => new(
+        new ExampleOfOperation(Operation, Example),
+        new ExampleRequest(
+            new ExampleTarget(Method, new RequestAddress(Path, Query)),
+            new ExampleMessage([.. Headers.Select(header => new RequestHeader(header.Key, header.Value))], Body)));
 }

@@ -28,7 +28,7 @@ public sealed class SearchCatalogueIndexTest
         Assert.Equal([CatalogueSearchResultKind.Api], (await search.HandleAsync(new SearchCatalogueQuery("acme"), TestContext.Current.CancellationToken)).Results.Select(result => result.Kind));
         Assert.Empty((await search.HandleAsync(new SearchCatalogueQuery("split"), TestContext.Current.CancellationToken)).Results);
 
-        await operations.WriteAsync(Payments, Described("refunds.split", "refundId"), new OperationsTraffic(Pass, []), TestContext.Current.CancellationToken);
+        await operations.WriteAsync(Payments, Described("refunds.split", "refundId"), new OperationsTraffic(Pass, []), ExampleRequests.None, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             [(CatalogueSearchResultKind.Operation, "refunds.split", (string?)null)],
@@ -40,7 +40,7 @@ public sealed class SearchCatalogueIndexTest
     {
         var search = new SearchCatalogueUseCase(catalogue, operations);
         await catalogue.WriteAsync(InternalCatalogue.Of([Entry(Payments)], Pass), TestContext.Current.CancellationToken);
-        await operations.WriteAsync(Payments, Described("refunds.split", "refundId"), new OperationsTraffic(Pass, []), TestContext.Current.CancellationToken);
+        await operations.WriteAsync(Payments, Described("refunds.split", "refundId"), new OperationsTraffic(Pass, []), ExampleRequests.None, TestContext.Current.CancellationToken);
 
         await search.HandleAsync(new SearchCatalogueQuery("refunds"), TestContext.Current.CancellationToken);
         await search.HandleAsync(new SearchCatalogueQuery("refundId"), TestContext.Current.CancellationToken);
@@ -97,7 +97,7 @@ public sealed class SearchCatalogueIndexTest
 
         public int Reads { get; private set; }
 
-        public Task WriteAsync(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, CancellationToken cancellationToken)
+        public Task WriteAsync(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, ExampleRequests requests, CancellationToken cancellationToken)
         {
             kept[api] = operations;
             return Task.CompletedTask;
@@ -110,5 +110,7 @@ public sealed class SearchCatalogueIndexTest
         }
 
         public Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult<OperationsTraffic?>(null);
+
+        public Task<ExampleRequests> RequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult(ExampleRequests.None);
     }
 }

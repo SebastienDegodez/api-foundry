@@ -1,3 +1,4 @@
+using Foundry.Domain.Catalogue;
 using System.Text;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -12,7 +13,8 @@ namespace Foundry.UnitTest.Catalogue;
 /// The persisted shape of the operations of an API (FR-103): the document the file and SQLite stores write through the
 /// source-generated JSON of <c>StoredOperationsJson</c>, pinned by a fixture written by the store before the catalogue owned
 /// its records. An existing file or row must keep loading, and writing the same operations must give the same bytes, the
-/// traffic counted of them (EP-001-S11) added after them, names and numbers only.
+/// traffic counted of them (EP-001-S11) added after them, names and numbers only, then the requests of the examples a
+/// person reviewed (EP-001-S08), none in a document written before they were kept.
 /// </summary>
 public sealed class StoredOperationsShapeTest : IDisposable
 {
@@ -43,7 +45,7 @@ public sealed class StoredOperationsShapeTest : IDisposable
     /// <summary>The fixture, then the traffic counted of its operations, the last member of the document.</summary>
     private static readonly string WithTraffic = File.ReadAllText(Fixture, Encoding.UTF8)[..^1]
         + ",\"traffic\":{\"countedAt\":\"2026-12-09T08:30:00+00:00\",\"operations\":[{\"key\":\"POST /refunds\",\"calls\":1284,\"fields\":[{\"name\":\"amount\",\"calls\":1102}],"
-        + "\"consumers\":[{\"service\":\"checkout-service\",\"calls\":1244}]}]}}";
+        + "\"consumers\":[{\"service\":\"checkout-service\",\"calls\":1244}]}]},\"requests\":[]}";
 
     /// <summary>The same document as a pass wrote it before the callers were counted (FR-303): no consumers.</summary>
     private static readonly string WithTrafficBeforeConsumers = File.ReadAllText(Fixture, Encoding.UTF8)[..^1]
@@ -89,10 +91,42 @@ public sealed class StoredOperationsShapeTest : IDisposable
     [Fact]
     public async Task Writing_the_same_operations_gives_the_fixture_bytes()
     {
-        await new FileApiOperationsStore(directory, skipped.Add).WriteAsync(Payments, Described, Counted, TestContext.Current.CancellationToken);
+        await new FileApiOperationsStore(directory, skipped.Add).WriteAsync(Payments, Described, Counted, ExampleRequests.None, TestContext.Current.CancellationToken);
 
         var written = File.ReadAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), Encoding.UTF8);
         Assert.Equal(WithTraffic, written);
+    }
+
+    [Fact]
+    public async Task The_requests_of_the_reviewed_examples_are_kept_after_the_traffic()
+    {
+        var reviewed = ExampleRequests.Of(
+        [
+            new RequestOfExample(new ExampleOfOperation(new OperationKey("POST /refunds"), "remboursement-nominal"), new ExampleRequest(
+                new ExampleTarget("POST", new RequestAddress("/refunds", "notify=true")),
+                new ExampleMessage([new RequestHeader("Content-Type", "application/json")], "{\"amount\":4990}"))),
+        ]);
+        var store = new FileApiOperationsStore(directory, skipped.Add);
+
+        await store.WriteAsync(Payments, Described, Counted, reviewed, TestContext.Current.CancellationToken);
+
+        var written = File.ReadAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), Encoding.UTF8);
+        Assert.Equal(WithTraffic[..^"[]}".Length] + "[{\"operation\":\"POST /refunds\",\"example\":\"remboursement-nominal\",\"method\":\"POST\",\"path\":\"/refunds\","
+            + "\"query\":\"notify=true\",\"headers\":[{\"name\":\"Content-Type\",\"value\":\"application/json\"}],\"body\":\"{\\u0022amount\\u0022:4990}\"}]}", written);
+        Assert.Equal(reviewed, await store.RequestsOfAsync(Payments, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_document_written_before_the_requests_were_kept_holds_none()
+    {
+        var folder = Path.Combine(directory, ".catalogue", "operations");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, FileName("acme-payments")), WithTrafficBeforeConsumers);
+
+        var requests = await new FileApiOperationsStore(directory, skipped.Add).RequestsOfAsync(Payments, TestContext.Current.CancellationToken);
+
+        Assert.Equal([], skipped);
+        Assert.Empty(requests.All);
     }
 
     [Fact]
@@ -115,7 +149,7 @@ public sealed class StoredOperationsShapeTest : IDisposable
         var database = new SqliteStateDatabase(SqliteSchema.AppliedIn(directory));
         var store = new SqliteApiOperationsStore(database, skipped.Add);
 
-        await store.WriteAsync(Payments, Described, Counted, TestContext.Current.CancellationToken);
+        await store.WriteAsync(Payments, Described, Counted, ExampleRequests.None, TestContext.Current.CancellationToken);
 
         using var connection = database.Open();
         using var command = connection.CreateCommand();

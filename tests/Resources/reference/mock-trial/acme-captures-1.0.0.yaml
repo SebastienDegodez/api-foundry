@@ -1,0 +1,61 @@
+openapi: 3.0.3
+info:
+  title: acme-captures
+  version: "1.0.0"
+  description: >-
+    The capture of a payment as Microcks imports its example (EP-001-S08): the request of « capture-totale » gives the
+    identifier of the payment in its path, the mode of the capture in its query string and a header of trace, with a JSON
+    body, so that the reading of the requests Microcks imported resolves the path and keeps the query and the headers.
+paths:
+  /payments/{paymentId}/capture:
+    post:
+      operationId: payments.capture
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+          examples:
+            capture-totale:
+              value: pay_31Fz9c
+        - name: mode
+          in: query
+          schema:
+            type: string
+          examples:
+            capture-totale:
+              value: full
+        - name: X-Trace
+          in: header
+          schema:
+            type: string
+          examples:
+            capture-totale:
+              value: trace-42
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fee:
+                  type: integer
+            examples:
+              capture-totale:
+                value:
+                  fee: 120
+      responses:
+        '200':
+          description: The captured payment
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+              examples:
+                capture-totale:
+                  value:
+                    status: captured

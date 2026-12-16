@@ -13,8 +13,10 @@ namespace Foundry.Application.Catalogue;
 /// (EP-001-S16). Beside its operations, each API keeps their traffic counted in the window that ends at the pass, read
 /// through <see cref="IOperationTrafficGateway"/> and dated by the pass (EP-001-S11): an API whose operations are kept as
 /// before keeps their counts and their date as before, so that they grow stale. Beside them, each API keeps the request of
-/// each example a person reviewed, read through <see cref="IExampleRequestsGateway"/>, which pre-fills the trial of the
-/// operation on its mock (EP-001-S08, skeleton of DISTILL: DELIVER keeps them).
+/// each example a person reviewed and a merged pull request delivered, as the pass of the delivered examples kept them on
+/// its entry, read through <see cref="IExampleRequestsGateway"/>, which pre-fills the trial of the operation on its mock
+/// (EP-001-S08): never the request of an example the team's rule accepted. An API whose requests cannot be read now
+/// keeps its operations and its requests as before, as one whose contract cannot be described.
 /// </summary>
 public sealed class ProjectApiOperationsUseCase(
     ICatalogueStoreGateway catalogue,
@@ -25,8 +27,6 @@ public sealed class ProjectApiOperationsUseCase(
 {
     public async Task HandleAsync(ProjectApiOperationsCommand command, CancellationToken cancellationToken)
     {
-        // EP-001-S08: the port DELIVER reads; the skeleton keeps no request.
-        _ = requests;
         if (await catalogue.ReadAsync(cancellationToken) is not { } kept)
         {
             return;
@@ -35,16 +35,31 @@ public sealed class ProjectApiOperationsUseCase(
         var counted = (await traffic.CountedUntilAsync(kept.ProjectedAt, cancellationToken)).ToDictionary(observed => observed.Api);
         foreach (var entry in kept.Entries.Where(entry => entry.Api.HasOpenApiContract()))
         {
-            await DescribeAsync(entry.Api.Identity, kept.ProjectedAt, counted.GetValueOrDefault(entry.Api.Identity), cancellationToken);
+            await DescribeAsync(entry, kept.ProjectedAt, counted.GetValueOrDefault(entry.Api.Identity), cancellationToken);
         }
     }
 
-    private async Task DescribeAsync(ApiIdentity api, DateTimeOffset pass, ObservedApiTraffic? observed, CancellationToken cancellationToken)
+    private async Task DescribeAsync(CatalogueEntry entry, DateTimeOffset pass, ObservedApiTraffic? observed, CancellationToken cancellationToken)
     {
-        if (await TextOfAsync(api, cancellationToken) is { } text && await contracts.OperationsAsync(text.Content, cancellationToken) is { } described)
+        var api = entry.Api.Identity;
+        if (await TextOfAsync(api, cancellationToken) is { } text && await contracts.OperationsAsync(text.Content, cancellationToken) is { } described
+            && await RequestsOfAsync(api, cancellationToken) is { } imported)
         {
             // The write of the operations of an API is its one write: it takes the stop token, refuses a stop of the host before it writes, and ends the pass.
-            await operations.WriteAsync(api, described, OperationsTraffic.Of(pass, described, observed), cancellationToken);
+            await operations.WriteAsync(api, described, OperationsTraffic.Of(pass, described, observed), imported.ReviewedIn(entry.Examples), cancellationToken);
+        }
+    }
+
+    /// <summary>The requests of the examples Microcks imported for the API; none when they cannot be read now.</summary>
+    private async Task<ExampleRequests?> RequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return ExampleRequests.Of((await requests.RequestsOfAsync(api, cancellationToken)).Select(request => request.OfExample()));
+        }
+        catch (CatalogueMicrocksUnavailableException)
+        {
+            return null;
         }
     }
 

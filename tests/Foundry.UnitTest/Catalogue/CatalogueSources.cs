@@ -22,7 +22,7 @@ namespace Foundry.UnitTest.Catalogue;
 /// Microcks, with its Events and GraphQL services, is read in a container by the integration tests (§11 Tests); the suite
 /// of the scenarios runs no container (AGENTS.md). No pull request is open on any repository: no version is proposed. It
 /// keeps the operations each pass describes, per version of each API (EP-001-S04) with the traffic counted of them
-/// (EP-001-S11), no call counted of any; once Microcks is stopped, it answers no reading of Microcks, as a Microcks out of
+/// (EP-001-S11), no call counted of any, and the requests of the reviewed examples (EP-001-S08); once Microcks is stopped, it answers no reading of Microcks, as a Microcks out of
 /// reach.
 /// </summary>
 internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway, IRepositoryPullRequestsGateway, ITrafficDivergencesGateway, IApiOperationsStoreGateway,
@@ -53,6 +53,7 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     private readonly Dictionary<TeamSpaceId, AuditRuleChoices> rules = [];
     private readonly Dictionary<ApiIdentity, CatalogueOperationDescription> operations = [];
     private readonly Dictionary<ApiIdentity, OperationsTraffic> traffic = [];
+    private readonly Dictionary<ApiIdentity, ExampleRequests> requests = [];
     private readonly List<CountedApiDivergences> counted = [];
     private InternalCatalogue? kept;
     private bool microcksStopped;
@@ -97,12 +98,16 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
 
     public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(kept);
 
-    public Task WriteAsync(ApiIdentity api, CatalogueOperationDescription described, OperationsTraffic observed, CancellationToken cancellationToken)
+    public Task WriteAsync(ApiIdentity api, CatalogueOperationDescription described, OperationsTraffic observed, ExampleRequests reviewed, CancellationToken cancellationToken)
     {
         operations[api] = described;
         traffic[api] = observed;
+        requests[api] = reviewed;
         return Task.CompletedTask;
     }
+
+    public Task<ExampleRequests> RequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        Task.FromResult(requests.GetValueOrDefault(api) ?? ExampleRequests.None);
 
     public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         Task.FromResult(operations.GetValueOrDefault(api));

@@ -81,11 +81,15 @@ internal static class StateStorageChecks
             && await new SqliteCatalogueStore(database).ReadAsync(CancellationToken.None) is { } again && again.Entries.Count() == 1,
             "the SQLite store did not give the catalogue back");
         var operations = new SqliteApiOperationsStore(database);
+        var request = new RequestOfExample(new ExampleOfOperation(new OperationKey("POST /refunds"), "remboursement-nominal"), new Foundry.Domain.Catalogue.ExampleRequest(
+            new ExampleTarget("POST", new RequestAddress("/refunds", string.Empty)),
+            new ExampleMessage([new RequestHeader("Content-Type", "application/json")], "{\"amount\":4990}")));
         await operations.WriteAsync(api, new CatalogueOperationDescription([new CatalogueOperation("POST /refunds", "refunds.create", null, [])]),
-            new OperationsTraffic(DateTimeOffset.UnixEpoch, [new OperationTraffic("POST /refunds", 3, [])]), CancellationToken.None);
+            new OperationsTraffic(DateTimeOffset.UnixEpoch, [new OperationTraffic("POST /refunds", 3, [])]), ExampleRequests.Of([request]), CancellationToken.None);
         Assert.That((await operations.ReadAsync(api, CancellationToken.None))?.Operations.Count == 1
-            && (await operations.TrafficOfAsync(api, CancellationToken.None))?.Operations.Count == 1,
-            "the SQLite store did not give the operations and their traffic back");
+            && (await operations.TrafficOfAsync(api, CancellationToken.None))?.Operations.Count == 1
+            && (await operations.RequestsOfAsync(api, CancellationToken.None)).All.SequenceEqual([request]),
+            "the SQLite store did not give the operations, their traffic and the requests of the reviewed examples back");
         var hour = new DateTimeOffset(2027, 1, 6, 9, 0, 0, TimeSpan.Zero);
         var refunds = new OperationKey("POST /refunds");
         var counted = ReplicaTrafficCounts.Recall(team, new ReplicaId("replica-1"), new CountedReceptions(
