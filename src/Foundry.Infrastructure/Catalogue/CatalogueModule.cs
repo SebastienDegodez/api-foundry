@@ -12,6 +12,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Messages;
+using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
@@ -89,6 +90,11 @@ public static class CatalogueModule
         services.TryAddSingleton(provider => new ReadApiOperationUseCase(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
             provider.GetRequiredService<StalenessThreshold>(), MocksOf(configuration), provider.GetRequiredService<TimeProvider>()));
+        // EP-001-S08: the trial of an operation on the mock of its API, relayed by the server to the Microcks it reaches.
+        services.TryAddSingleton<IMicrocksMocksGateway>(_ => new MicrocksMocks(DesignModule.MicrocksTimeoutOf(configuration)));
+        services.TryAddSingleton(provider => new TryExampleOnMockUseCase(
+            provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
+            ServerMocksOf(configuration), provider.GetRequiredService<IMicrocksMocksGateway>()));
         // EP-002-S01: the context of an operation for an agent, the page of the operation written in Markdown.
         services.TryAddSingleton<IOperationContextWording, MessagesOperationContextWording>();
         services.TryAddSingleton<WriteOperationContextUseCase>();
@@ -170,6 +176,13 @@ public static class CatalogueModule
         MockSettings.Select(name => FoundrySettings.Text(configuration, name)?.Trim())
             .Select(written => Uri.TryCreate(written, UriKind.Absolute, out var address) ? address : null)
             .FirstOrDefault(address => address is not null);
+
+    /// <summary>
+    /// The Microcks whose mocks the server reaches, where a trial is sent: <c>foundry.microcks.url</c>; none when it is not
+    /// an absolute address, and a trial is then refused with <c>MockAddressUnknown</c>.
+    /// </summary>
+    private static Uri? ServerMocksOf(IConfiguration configuration) =>
+        Uri.TryCreate(DesignModule.MicrocksUrlOf(configuration), UriKind.Absolute, out var address) ? address : null;
 
     private static StalenessThreshold StalenessThresholdOf(IConfiguration configuration)
     {

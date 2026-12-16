@@ -567,6 +567,9 @@ operations:
             examples:
               reviewed: []
               automatic: []
+            trial:
+              target: http://microcks:8080/rest/Foundry+HTTP+API/reference
+              examples: []
             traffic:
               observed: false
               calls: 0
@@ -594,6 +597,25 @@ operations:
                   pattern: null
                   minItems: null
                   maxItems: null
+  # EP-001-S08: the trial of that operation on the mock of its API; the parity host delivered no example, so none is offered.
+  POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try:
+    example-not-tryable:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          operation: CatalogueResource_catalogue
+          example: remboursement-nominal
+        headers:
+          Accept: application/json
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: the example remboursement-nominal of CatalogueResource_catalogue is not offered for a trial
+          reason: ExampleNotTryable
+          parameters: [Foundry HTTP API, CatalogueResource_catalogue, remboursement-nominal]
   # EP-002-S01: the context of that operation for an agent, in Markdown.
   GET /api/portal/apis/{name}/operations/{operation}/context.md:
     context:

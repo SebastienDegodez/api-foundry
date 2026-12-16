@@ -15,7 +15,9 @@ namespace Foundry.IntegrationTest.Containers;
 /// « remboursement-partiel », imported by Microcks with their requests), keeps the requests of the examples the delivered
 /// examples journal of payments-team gives as reviewed (« remboursement-nominal », relu par Inès le 2027-01-05; never
 /// « remboursement-partiel », accepted by the team rule), and <c>GET /api/portal/apis/{name}/operations/{operation}</c>
-/// read by checkout-team.
+/// read by checkout-team; then the trial of refunds.create, <c>POST …/examples/{example}/try</c>, relayed by the server to
+/// the mock of acme-payments in that Microcks, its answer as it is, a 404 for an example the page does not offer and a 502
+/// without a body when the mock does not answer.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class OperationTrialApiTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>, IDisposable
@@ -63,6 +65,89 @@ public sealed class OperationTrialApiTest(SharedInfrastructure infrastructure) :
             // The other tests of the run read acme-payments from its reference contract, without the examples of the trial.
             infrastructure.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/api-operations/" + Contract), Contract);
         }
+    }
+
+    [Theory]
+    [InlineData("remboursement-nominal", 201, "rf_1042")]
+    [InlineData("devise-inconnue", 422, "unsupported_currency")]
+    public async Task Karim_tries_refunds_create_and_reads_the_answer_of_the_mock_as_it_is(string example, int status, string told)
+    {
+        var token = TestContext.Current.CancellationToken;
+        try
+        {
+            using var host = await ProjectedHostAsync(token);
+            using var client = host.CreateClient();
+
+            using var request = ContractApiTest.Request(HttpMethod.Post, RefundsCreate + "/examples/" + example + "/try", Karim);
+            using var response = await client.SendAsync(request, token);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var answer = await ContractApiTest.Body(response);
+            Assert.Equal(["body", "mediaType", "status"], answer.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
+            Assert.Equal(status, answer.GetProperty("status").GetInt32());
+            Assert.StartsWith("application/json", answer.GetProperty("mediaType").GetString(), StringComparison.Ordinal);
+            Assert.Contains(told, answer.GetProperty("body").GetString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            infrastructure.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/api-operations/" + Contract), Contract);
+        }
+    }
+
+    [Fact]
+    public async Task An_example_of_the_team_rule_is_refused_and_a_mock_that_does_not_answer_gives_a_502_without_a_body()
+    {
+        var token = TestContext.Current.CancellationToken;
+        try
+        {
+            using (var host = await ProjectedHostAsync(token))
+            {
+                using var client = host.CreateClient();
+                using var refused = ContractApiTest.Request(HttpMethod.Post, RefundsCreate + "/examples/remboursement-partiel/try", Karim);
+                using var refusal = await client.SendAsync(refused, token);
+                Assert.Equal(HttpStatusCode.NotFound, refusal.StatusCode);
+                Assert.Equal("ExampleNotTryable", (await ContractApiTest.Body(refusal)).GetProperty("reason").GetString());
+            }
+
+            // The same kept projection, the Microcks the server reaches now one where nothing listens.
+            using var stopped = new OperationTrialHost("http://127.0.0.1:" + FreePort(), shared.FullName);
+            using var stoppedClient = stopped.CreateClient();
+            using var request = ContractApiTest.Request(HttpMethod.Post, RefundsCreate + "/examples/remboursement-nominal/try", Karim);
+            using var response = await stoppedClient.SendAsync(request, token);
+
+            Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+            Assert.Empty(await response.Content.ReadAsByteArrayAsync(token));
+        }
+        finally
+        {
+            infrastructure.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/api-operations/" + Contract), Contract);
+        }
+    }
+
+    /// <summary>
+    /// The host once its projection at start kept the examples to try of refunds.create: the test contract imported, the
+    /// journal of payments-team in the shared folder.
+    /// </summary>
+    private async Task<OperationTrialHost> ProjectedHostAsync(CancellationToken token)
+    {
+        infrastructure.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/mock-trial/" + Contract), Contract);
+        await new MicrocksImporters(infrastructure.Microcks.GetHttpEndpoint())
+            .DeclareAsync(GitHub + "/repos/acme/payments-contracts/contents/" + Contract, "acme-payments", "2.3.0", cancellation: token);
+        var team = Directory.CreateDirectory(Path.Combine(shared.FullName, "payments-team"));
+        File.Copy(SharedInfrastructure.Simulation("reference/mock-trial/payments-team/delivered-examples.jsonl"),
+            Path.Combine(team.FullName, "delivered-examples.jsonl"), overwrite: true);
+        var host = new OperationTrialHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), shared.FullName);
+        using var client = host.CreateClient();
+        var (status, _) = await OnceTryable(client, token);
+        Assert.Equal(HttpStatusCode.OK, status);
+        return host;
+    }
+
+    private static int FreePort()
+    {
+        using var socket = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        socket.Start();
+        return ((IPEndPoint)socket.LocalEndpoint).Port;
     }
 
     /// <summary>

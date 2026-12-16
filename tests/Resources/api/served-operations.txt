@@ -25,6 +25,9 @@ GET /api/portal/apis/{name}/changes
 # one of its operations.
 GET /api/portal/apis/{name}/operations
 GET /api/portal/apis/{name}/operations/{operation}
+# EP-001-S08 (FR-104, FR-105): the trial of that operation on the mock of its API; the parity host delivered no example, so
+# it answers 404 ExampleNotTryable, which the contract declares.
+POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try
 # EP-002-S01 (FR-201): the context of that operation for an agent, in Markdown.
 GET /api/portal/apis/{name}/operations/{operation}/context.md
 # EP-001-S15 (FR-107): the page of the proposed contract of an API; empty for a name the parity host holds with a contract.

@@ -20,6 +20,9 @@ namespace Foundry.Api.Catalogue;
 /// team space asked: the APIs, operations and fields of the catalogue whose name each word typed starts (FR-106).
 /// <c>GET /api/portal/apis/{name}/operations/{operation}/context.md</c>: the context of an operation for an agent, its page
 /// written in Markdown (<c>text/markdown</c>) in the language of the request (FR-201, NFR-05).
+/// <c>POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try</c>, without a body: the trial of an
+/// operation on the mock of its API, pre-filled by one of its reviewed examples and relayed by the server (FR-104, FR-105):
+/// <c>{ status, mediaType, body }</c>, the answer of the mock as it is; <c>502</c> without a body when the mock does not answer.
 /// </summary>
 internal static class CatalogueEndpoints
 {
@@ -38,6 +41,19 @@ internal static class CatalogueEndpoints
         // its path escaped in the segment, and it is read back here.
         api.MapGet("/portal/apis/{name}/operations/{operation}", async (string name, string operation, ReadApiOperationUseCase read, CancellationToken cancellationToken) =>
             ApiOperationView.Of(await read.HandleAsync(new ReadApiOperationQuery(new ApiName(name), OperationOf(operation)), cancellationToken)));
+        // EP-001-S08: the trial of an operation on the mock of its API, pre-filled by a reviewed example and relayed by the
+        // server (FR-104, FR-105): the answer of the mock as it is, whatever its status; 502 without a body when it does not answer.
+        api.MapPost("/portal/apis/{name}/operations/{operation}/examples/{example}/try", async (string name, string operation, string example, TryExampleOnMockUseCase trying, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                return Results.Ok(await trying.HandleAsync(new TryExampleOnMockQuery(new ApiName(name), OperationOf(operation), example), cancellationToken));
+            }
+            catch (MockUnreachableException)
+            {
+                return Results.StatusCode(StatusCodes.Status502BadGateway);
+            }
+        });
         // EP-002-S01: the context of an operation for an agent, the page of the operation as the last pass kept it, written
         // in Markdown in the language of the request (FR-201, NFR-05): the same document as the page, read once.
         api.MapGet("/portal/apis/{name}/operations/{operation}/context.md", async (string name, string operation, HttpRequest request, ReadApiOperationUseCase read, WriteOperationContextUseCase write, CancellationToken cancellationToken) =>
