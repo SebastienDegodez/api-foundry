@@ -5367,8 +5367,65 @@ paths:
                             {"example": "remboursement-partiel", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
                              "reviewedBy": null, "reviewedAt": null, "deliveredAt": "2026-12-10T09:00:00Z"}
                           ]
-                        }}
+                        },
+                        "trial": {"target": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "examples": [
+                          {"example": "remboursement-total", "kind": "nominal", "status": "201", "request": {"method": "POST", "path": "/refunds", "query": "",
+                           "headers": {"Content-Type": "application/json"}, "body": "{\"paymentId\":\"pay_31Fz9c\",\"amount\":4990,\"currency\":\"EUR\"}"}},
+                          {"example": "montant-superieur-au-paiement", "kind": "error", "status": "422", "request": {"method": "POST", "path": "/refunds", "query": "",
+                           "headers": {"Content-Type": "application/json"}, "body": "{\"paymentId\":\"pay_31Fz9c\",\"amount\":999999,\"currency\":\"EUR\"}"}}
+                        ]}}
                     }
+  /api/portal/apis/{name}/operations/{operation}/examples/{example}/try:
+    post:
+      operationId: tryExampleOnMock
+      summary: 'The trial of an operation on the mock of its API (EP-001-S08, FR-104, FR-105): Foundry sends the reviewed example named to the mock of the API and gives back its answer as it is, whatever its status. Dispatched on the example: remboursement-total gives the refund rf_1042 « pending » (201), montant-superieur-au-paiement the error of the mock as it is (422). A mock that does not answer (502 without a body) is fulfilled by the journey itself: one Microcks cannot be both up and down.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            refunded:
+              value: acme-payments
+            refused:
+              value: acme-payments
+        - name: operation
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            refunded:
+              value: refunds.create
+            refused:
+              value: refunds.create
+        - name: example
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            refunded:
+              value: remboursement-total
+            refused:
+              value: montant-superieur-au-paiement
+      responses:
+        '200':
+          description: The answer of the mock as it is
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, mediaType, body]
+                properties:
+                  status: {type: integer}
+                  mediaType: {type: [string, 'null']}
+                  body: {type: string}
+              examples:
+                refunded:
+                  value: {"status": 201, "mediaType": "application/json", "body": "{\"id\":\"rf_1042\",\"paymentId\":\"pay_31Fz9c\",\"amount\":4990,\"status\":\"pending\"}"}
+                refused:
+                  value: {"status": 422, "mediaType": "application/json", "body": "{\"code\":\"amount_exceeds_payment\"}"}
+        '502':
+          description: The mock of the API did not answer; no body
   /api/portal/apis/{name}/operations/{operation}/context.md:
     get:
       operationId: operationContext

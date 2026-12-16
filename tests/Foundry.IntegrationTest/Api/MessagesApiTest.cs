@@ -20,6 +20,8 @@ public sealed class MessagesApiTest(FoundryHost host) : IClassFixture<FoundryHos
         var messages = labels.GetProperty("messages");
         Assert.Equal("Régénérer l'IA", messages.GetProperty("ui.generate.regenerateAi").GetString());
         Assert.Equal("{0} {1} : {2} opération", messages.GetProperty("ui.generate.contract.one").GetString());
+        // EP-001-S08 (AC-03): what the panel « Essayer » says of a mock that does not answer, and nothing else.
+        Assert.Equal("mock injoignable", messages.GetProperty("ui.operations.try.unreachable").GetString());
     }
 
     [Fact]
