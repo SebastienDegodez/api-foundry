@@ -18,8 +18,11 @@ public sealed class ProjectApiOperationsUseCase(
     ICatalogueStoreGateway catalogue,
     IApiContractTextsGateway contracts,
     IApiOperationsStoreGateway operations,
-    IOperationTrafficGateway traffic)
+    IOperationTrafficGateway traffic,
+    IExampleRequestsGateway requests)
 {
+    private readonly IExampleRequestsGateway requests = requests;
+
     public async Task HandleAsync(ProjectApiOperationsCommand command, CancellationToken cancellationToken)
     {
         if (await catalogue.ReadAsync(cancellationToken) is not { } kept)

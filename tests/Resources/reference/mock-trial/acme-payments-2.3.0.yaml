@@ -1,0 +1,145 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.3.0"
+  description: >-
+    acme-payments as Karim tries refunds.create on its mock (EP-001-S08): the operations of the page of an operation
+    (EP-001-S04), with the examples Microcks imports and mocks by name. « remboursement-nominal » refunds 4990 cents in
+    EUR and the mock answers the refund rf_1042 at the status « pending »; « devise-inconnue » asks the currency XYZ and the
+    mock answers the error « unsupported_currency »; « remboursement-partiel » refunds 2500 cents, an example the team rule
+    accepted, never reviewed.
+paths:
+  /refunds:
+    post:
+      operationId: refunds.create
+      tags: [remboursements]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+            examples:
+              remboursement-nominal:
+                value:
+                  paymentId: pay_31Fz9c
+                  amount: 4990
+                  currency: EUR
+              devise-inconnue:
+                value:
+                  paymentId: pay_31Fz9c
+                  amount: 4990
+                  currency: XYZ
+              remboursement-partiel:
+                value:
+                  paymentId: pay_31Fz9c
+                  amount: 2500
+                  currency: EUR
+      responses:
+        '201':
+          description: The refund
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+              examples:
+                remboursement-nominal:
+                  value:
+                    id: rf_1042
+                    paymentId: pay_31Fz9c
+                    amount: 4990
+                    currency: EUR
+                    status: pending
+                remboursement-partiel:
+                  value:
+                    id: rf_1043
+                    paymentId: pay_31Fz9c
+                    amount: 2500
+                    currency: EUR
+                    status: pending
+        '422':
+          description: The refund refused
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundError'
+              examples:
+                devise-inconnue:
+                  value:
+                    error: unsupported_currency
+  /payments/{paymentId}/capture:
+    post:
+      operationId: payments.capture
+      tags: [paiements]
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rate:
+                  type: number
+                notify:
+                  type: boolean
+                tags:
+                  type: array
+                  items:
+                    type: string
+                billing:
+                  type: object
+                  properties:
+                    city:
+                      type: string
+                capturedOn:
+                  type: string
+                  format: date
+                fee:
+                  type: integer
+                  x-unit: centimes
+      responses:
+        '200':
+          description: The captured payment
+components:
+  schemas:
+    RefundRequest:
+      type: object
+      required: [paymentId, amount, currency]
+      properties:
+        paymentId:
+          type: string
+        amount:
+          type: integer
+          x-unit: centimes
+          minimum: 1
+          maximum: 99999999
+        currency:
+          type: string
+          enum: [EUR, USD, GBP]
+        reason:
+          type: string
+          maxLength: 140
+    Refund:
+      type: object
+      properties:
+        id:
+          type: string
+        paymentId:
+          type: string
+        amount:
+          type: integer
+          x-unit: centimes
+        currency:
+          type: string
+        status:
+          type: string
+    RefundError:
+      type: object
+      properties:
+        error:
+          type: string

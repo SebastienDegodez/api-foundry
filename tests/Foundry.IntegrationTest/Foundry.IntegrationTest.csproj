@@ -89,6 +89,9 @@
     <!-- EP-001-S07: the delivered examples journal of payments-team the card of acme-payments counts. -->
     <None Include="../Resources/reference/reviewed-examples/**/*.jsonl"
           Link="Simulations/reference/reviewed-examples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- EP-001-S08: the test contract of the trial on the mock, with its named examples, and the delivered examples journal. -->
+    <None Include="../Resources/reference/mock-trial/**/*"
+          Link="Simulations/reference/mock-trial/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-001-S15: the proposed contracts of three APIs without contract, as the store of the decisions keeps them. -->
     <None Include="../Resources/reference/catalogue-without-contract/**/*.json"
           Link="Simulations/reference/catalogue-without-contract/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
