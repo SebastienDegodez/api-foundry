@@ -11,6 +11,9 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public sealed record CatalogueApiViewModel(ApiIdentity Api, ApiOwner Owner, string Protocol, DateTimeOffset? ImportedAt, CatalogueAuditViewModel Audit)
 {
+    /// <summary>What the contract says of the API, as written, never interpreted; none when it says nothing (EP-001-S18, FR-102).</summary>
+    public string? Description { get; init; }
+
     /// <summary>The dated review of its proposed contract when the API has no contract; none otherwise.</summary>
     public CatalogueProposalViewModel? Proposal { get; init; }
 

@@ -89,7 +89,7 @@ public sealed partial class CatalogueTrafficDivergencesSteps
             sources,
             clock,
             NoProposedApis.Instance);
-        read = new ReadCatalogueUseCase(sources, threshold, clock);
+        read = new ReadCatalogueUseCase(sources, sources, threshold, clock);
     }
 
     [Given(@"^(\S+) v(\S+), (?:de |d')(\S+), importée dans Microcks$")]

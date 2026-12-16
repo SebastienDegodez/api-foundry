@@ -31,13 +31,18 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
         new([.. nodes.Entries(nodes.Child(root, "paths"))
             .Where(path => !path.Key.StartsWith("x-", StringComparison.Ordinal))
             .SelectMany(path => Methods.Where(method => nodes.Child(path.Value, method) is not null)
-                .Select(method => Operation(method, path.Key, path.Value, nodes.Child(path.Value, method)!)))]);
+                .Select(method => Operation(method, path.Key, path.Value, nodes.Child(path.Value, method)!)))])
+        { Description = Written(nodes.Path(root, "info", "description")) };
 
     private DescribedOperation Operation(string method, string path, YamlNode item, YamlNode operation) =>
         new(method.ToUpperInvariant() + " " + path,
             nodes.Text(operation, "operationId"),
             ShapeNodes.Items(nodes.Child(operation, "tags")).Select(ShapeNodes.Text).FirstOrDefault(tag => tag is not null),
-            [.. Parameters(item, operation), .. RequestBody(nodes.Child(operation, "requestBody"))]);
+            [.. Parameters(item, operation), .. RequestBody(nodes.Child(operation, "requestBody"))])
+        { Description = Written(nodes.Child(operation, "description")) ?? Written(nodes.Child(operation, "summary")) };
+
+    /// <summary>The text a contract writes, trimmed, as written (never interpreted); none when it is not a text or is blank (EP-001-S18).</summary>
+    private static string? Written(YamlNode? node) => ShapeNodes.Text(node)?.Trim() is { Length: > 0 } text ? text : null;
 
     /// <summary>The parameters of the path item, then of the operation, one per place and name, the operation's last.</summary>
     private List<DescribedField> Parameters(YamlNode item, YamlNode operation)

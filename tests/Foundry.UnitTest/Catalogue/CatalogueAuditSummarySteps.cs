@@ -93,7 +93,7 @@ public sealed class CatalogueAuditSummarySteps
             sources,
             passClock,
             NoProposedApis.Instance);
-        read = new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), readClock);
+        read = new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), readClock);
     }
 
     /// <summary>The ruleset of payments-team: the common rules, the security rules on, one rule at error, one off.</summary>

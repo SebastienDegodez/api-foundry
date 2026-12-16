@@ -506,6 +506,8 @@ export type CatalogueApi = {
   version: string;
   protocol: string;
   owner: CatalogueOwner;
+  // What the contract says of the API (info.description), as written; none when it says nothing (EP-001-S18, FR-102).
+  description?: string | null;
   importedAt?: string | null;
   audit?: CatalogueAudit | null;
   proposedContract?: CatalogueProposal | null;
@@ -601,6 +603,8 @@ export type OperationPage = {
   operation: string;
   key: string;
   group: string | null;
+  // What the contract says of the operation, as written; none when it says nothing (EP-001-S18, FR-103).
+  description?: string | null;
   fields: OperationField[];
   examples?: OperationExamples | null;
   traffic?: OperationTraffic | null;

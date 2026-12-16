@@ -1,5 +1,6 @@
 // The card of one API in the catalogue of the portal, as the mock-up draws it (docs/portal/maquettes/portal-catalogue.png):
-// its name, which opens its « Changements » page, and its protocol; its owner and version, or « sans contrat » with the
+// its name, which opens its « Changements » page, and its protocol; under them its description as its contract writes it, on two
+// lines at most, none when it writes none (EP-001-S18, FR-102); its owner and version, or « sans contrat » with the
 // dated review of its proposed contract, which opens it (EP-001-S15); its dated facts, each after a dot of its tone: its
 // contract / traffic divergences and the summary of its audit for a REST API (EP-001-S03, EP-001-S10), its examples reviewed
 // and delivered (EP-001-S07), when Microcks imported it; and for a REST API with a contract, its « Opérations » (FR-103).
@@ -24,6 +25,7 @@ export const ApiCard = ({ row, label, onChanges, onOperations, onProposed }: Api
         </h3>
         <span className={`protocol ${row.protocolKey}`}>{row.protocol}</span>
       </header>
+      {row.description ? <p className="description">{row.description}</p> : null}
       <p className="meta">
         <span className={`owner ${row.kind}`}>{row.owner}</span>
         <span className="version">{row.version}</span>

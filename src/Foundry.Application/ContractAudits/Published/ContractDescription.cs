@@ -4,7 +4,11 @@ namespace Foundry.Application.ContractAudits.Published;
 /// The operations a contract text describes (FR-103), published by Contract governance as plain records: no type of its
 /// domain crosses them.
 /// </summary>
-public sealed record ContractDescription(IReadOnlyList<DescribedOperation> Operations);
+public sealed record ContractDescription(IReadOnlyList<DescribedOperation> Operations)
+{
+    /// <summary>What the contract says of the API (<c>info.description</c>), as written; none when it gives none (EP-001-S18).</summary>
+    public string? Description { get; init; }
+}
 
 /// <summary>
 /// An operation of a contract: its verb and path (<c>POST /refunds</c>), its <c>operationId</c> and its group, its first
@@ -14,6 +18,9 @@ public sealed record DescribedOperation(string Key, string? Id, string? Group, I
 {
     /// <summary>How a page names the operation: its <c>operationId</c>, else its verb and path.</summary>
     public string Name => Id ?? Key;
+
+    /// <summary>What the contract says of the operation (its <c>description</c>, else its <c>summary</c>), as written; none when it gives none (EP-001-S18).</summary>
+    public string? Description { get; init; }
 }
 
 /// <summary>

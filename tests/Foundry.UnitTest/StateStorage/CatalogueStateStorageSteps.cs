@@ -233,7 +233,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
                 stores.Operations,
                 new TestDesignOperationTraffic(new OperationTrafficOfDesign(stores.Counts), Threshold));
             sum = new SumTrafficCountsUseCase(stores.Counts, retentions, stores.Sums, clock);
-            Read = new ReadCatalogueUseCase(stores.Catalogue, Threshold, clock);
+            Read = new ReadCatalogueUseCase(stores.Catalogue, stores.Operations, Threshold, clock);
             readOperation = new ReadApiOperationUseCase(stores.Catalogue, stores.Operations, Threshold, new Uri("https://microcks.acme.internal"), clock);
         }
 

@@ -66,6 +66,18 @@
     color: color-mix(in srgb, var(--graphql) 70%, var(--ink));
     background: color-mix(in srgb, var(--graphql) 8%, var(--surface));
   }
+  /* What the contract says of the API, in the muted ink under the name; two lines at most, the rest cut with an ellipsis. */
+  .description {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
   .meta {
     display: flex;
     flex-wrap: wrap;

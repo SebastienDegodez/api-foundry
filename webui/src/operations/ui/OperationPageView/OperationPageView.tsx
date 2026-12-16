@@ -69,6 +69,7 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
               {vm.operation.name === vm.operation.key ? null : <p className="name">{vm.operation.name}</p>}
             </header>
           ) : null}
+          {vm.operation?.description ? <p className="description">{vm.operation.description}</p> : null}
           {vm.notFound ? (
             <p className="not-found" role="alert">
               {vm.notFound}{' · '}

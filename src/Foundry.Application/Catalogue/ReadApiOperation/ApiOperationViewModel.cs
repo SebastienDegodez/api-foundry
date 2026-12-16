@@ -31,6 +31,9 @@ public sealed record OperationSummaryViewModel(string Operation, string Key, str
 /// <summary>The operation asked: how the page names it, its key, its group and the fields of its request.</summary>
 public sealed record OperationPageViewModel(string Operation, string Key, string? Group, IReadOnlyList<CatalogueField> Fields)
 {
+    /// <summary>What the contract says of the operation, as written, never interpreted; none when it says nothing (EP-001-S18, FR-103).</summary>
+    public string? Description { get; init; }
+
     /// <summary>Its examples delivered by a merged pull request: reviewed, then apart those the team's rule accepted (FR-104).</summary>
     public OperationExamplesViewModel Examples { get; init; } = OperationExamplesViewModel.None;
 

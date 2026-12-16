@@ -31,10 +31,10 @@ internal sealed record ApiOperationView(
 
 /// <summary>The operation asked, as JSON.</summary>
 internal sealed record OperationPageView(
-    string Operation, string Key, string? Group, IReadOnlyList<CatalogueField> Fields, OperationExamplesViewModel Examples, OperationTrafficView? Traffic)
+    string Operation, string Key, string? Group, string? Description, IReadOnlyList<CatalogueField> Fields, OperationExamplesViewModel Examples, OperationTrafficView? Traffic)
 {
     public static OperationPageView Of(OperationPageViewModel operation) =>
-        new(operation.Operation, operation.Key, operation.Group, operation.Fields, operation.Examples,
+        new(operation.Operation, operation.Key, operation.Group, operation.Description, operation.Fields, operation.Examples,
             operation.Traffic is { } traffic ? OperationTrafficView.Of(traffic) : null);
 }
 

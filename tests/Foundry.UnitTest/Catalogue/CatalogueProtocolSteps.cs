@@ -175,7 +175,7 @@ public sealed partial class CatalogueProtocolSteps
     }
 
     private async Task<CatalogueViewModel> Read(ApiProtocol? protocol) =>
-        await new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), clock).HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, protocol)), TestContext.Current.CancellationToken);
+        await new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), clock).HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, protocol)), TestContext.Current.CancellationToken);
 
     private CatalogueViewModel Opened() => opened ?? throw new InvalidOperationException("Karim has not opened the catalogue");
 

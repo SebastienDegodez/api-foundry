@@ -90,7 +90,7 @@ public sealed class CatalogueWithoutContractTests
     private async Task<CatalogueViewModel> Read(ContractState? state = null)
     {
         await Project();
-        return (await new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock())
+        return (await new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock())
             .HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null), state), TestContext.Current.CancellationToken));
     }
 

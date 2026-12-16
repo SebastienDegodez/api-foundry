@@ -119,6 +119,8 @@ export type CatalogueRow = {
   owner: string;
   kind: CatalogueOwner['kind'];
   version: string;
+  // What its contract says of it, as written and never interpreted; none when it says nothing (EP-001-S18).
+  description: string | null;
   // When Microcks imported it, or « sans contrat » for an API seen only in the traffic.
   imported: string;
   // None for an API whose contract is never audited.
@@ -150,6 +152,7 @@ export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[
       owner: ownerText(label, api.owner),
       kind: api.owner.kind,
       version: versionText(api.version),
+      description: api.description || null,
       imported: api.proposedContract ? label('ui.catalogue.withoutContract') : importText(label, api.importedAt),
       audit: openApi ? auditText(label, api.audit) : null,
       auditFailed: openApi && Boolean(dayAndTime(api.audit?.failedAt)),
