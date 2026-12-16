@@ -5108,7 +5108,7 @@ paths:
                          "owner": {"kind": "team", "teams": ["orders-team"]}, "importedAt": "2026-12-08T16:45:00Z",
                          "audit": {"errors": 1, "warnings": 0, "auditedAt": "2026-12-08T17:00:00Z", "failedAt": "2026-12-10T08:50:00Z"},
                          "divergences": {"breaking": 1, "nonBreaking": 3, "accepted": 1, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 40},
-                         "examples": {"reviewed": 4, "deliveredAt": "2026-12-07T11:00:00Z", "verified": 0, "verifiedAt": null}},
+                         "examples": {"reviewed": 5, "deliveredAt": "2026-12-07T11:00:00Z", "verified": 0, "verifiedAt": null}},
                         {"name": "acme-payments", "version": "2.3.0", "protocol": "REST",
                          "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z",
                          "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
@@ -5290,7 +5290,7 @@ paths:
   /api/portal/apis/{name}/operations:
     get:
       operationId: apiPage
-      summary: 'The page of an API as the last pass kept it: its card, the address of its mock, the date of the pass, the operations the recette traffic reached (EP-001-S11) and its operations by group (FR-103, FR-105, NFR-03). One example, dispatched on its name.'
+      summary: 'The page of an API as the last pass kept it: its card, the address of its mock, the date of the pass, the operations the recette traffic reached (EP-001-S11) and its operations by group (FR-103, FR-105, NFR-03). One example per API, dispatched on its name: acme-payments, and acme-orders whose examples Microcks never replayed.'
       parameters:
         - name: name
           in: path
@@ -5299,6 +5299,8 @@ paths:
           examples:
             payments:
               value: acme-payments
+            orders:
+              value: acme-orders
       responses:
         '200':
           description: The page of the API
@@ -5319,10 +5321,21 @@ paths:
                       ],
                       "operation": null
                     }
+                orders:
+                  value:
+                    {
+                      "name": "acme-orders", "version": "1.2.0", "owner": {"kind": "team", "teams": ["orders-team"]},
+                      "mockUrl": "https://microcks.acme.internal/rest/acme-orders/1.2.0", "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
+                      "traffic": null,
+                      "operations": [
+                        {"operation": "orders.create", "key": "POST /orders", "group": "commandes"}
+                      ],
+                      "operation": null
+                    }
   /api/portal/apis/{name}/operations/{operation}:
     get:
       operationId: operationPage
-      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104); the calls of recette traffic of each field of its body (EP-001-S11); each example with its last test in Microcks and whether it is verified (EP-001-S13). One example per operation, dispatched on the API and the operation: refunds.create with 3 of its 5 reviewed examples verified, one whose last test failed, one never replayed, and one of the team rule replayed; payments.capture with every reviewed example verified.'
+      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104); the calls of recette traffic of each field of its body (EP-001-S11); each example with its last test in Microcks and whether it is verified (EP-001-S13). One example per operation, dispatched on the API and the operation: refunds.create with 3 of its 5 reviewed examples verified, one whose last test failed, one never replayed, and one of the team rule replayed; payments.capture with every reviewed example verified; orders.create of acme-orders with five reviewed examples and one of the team rule, none replayed.'
       parameters:
         - name: name
           in: path
@@ -5333,6 +5346,8 @@ paths:
               value: acme-payments
             capture:
               value: acme-payments
+            orders:
+              value: acme-orders
         - name: operation
           in: path
           required: true
@@ -5342,6 +5357,8 @@ paths:
               value: refunds.create
             capture:
               value: payments.capture
+            orders:
+              value: orders.create
       responses:
         '200':
           description: The page of the operation
@@ -5435,6 +5452,48 @@ paths:
                           ],
                           "automatic": [],
                           "allVerified": true
+                        },
+                        "trial": null}
+                    }
+                orders:
+                  value:
+                    {
+                      "name": "acme-orders", "version": "1.2.0", "owner": {"kind": "team", "teams": ["orders-team"]},
+                      "mockUrl": "https://microcks.acme.internal/rest/acme-orders/1.2.0", "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
+                      "traffic": null,
+                      "operations": [
+                        {"operation": "orders.create", "key": "POST /orders", "group": "commandes"}
+                      ],
+                      "operation": {"operation": "orders.create", "key": "POST /orders", "group": "commandes",
+                        "traffic": null,
+                        "fields": [
+                          {"name": "sku", "place": "body", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true,
+                           "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}}
+                        ],
+                        "examples": {
+                          "reviewed": [
+                            {"example": "commande-standard", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-07T09:12:00Z", "deliveredAt": "2026-12-07T11:00:00Z",
+                             "verified": false, "lastTest": null},
+                            {"example": "quantite-nulle", "kind": "error", "status": "422", "technique": "declared-error", "origins": ["technique"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-07T09:14:00Z", "deliveredAt": "2026-12-07T11:00:00Z",
+                             "verified": false, "lastTest": null},
+                            {"example": "commande-express", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-07T09:16:00Z", "deliveredAt": "2026-12-07T11:00:00Z",
+                             "verified": false, "lastTest": null},
+                            {"example": "article-inconnu", "kind": "error", "status": "422", "technique": "declared-error", "origins": ["technique"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-07T09:18:00Z", "deliveredAt": "2026-12-07T11:00:00Z",
+                             "verified": false, "lastTest": null},
+                            {"example": "commande-multiple", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-07T09:20:00Z", "deliveredAt": "2026-12-07T11:00:00Z",
+                             "verified": false, "lastTest": null}
+                          ],
+                          "automatic": [
+                            {"example": "commande-partielle", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": null, "reviewedAt": null, "deliveredAt": "2026-12-07T11:00:00Z",
+                             "verified": false, "lastTest": null}
+                          ],
+                          "allVerified": false
                         },
                         "trial": null}
                     }
