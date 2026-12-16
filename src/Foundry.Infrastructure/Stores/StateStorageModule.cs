@@ -101,7 +101,7 @@ public static class StateStorageModule
 
     /// <summary>
     /// The catalogue, the traffic counts and the divergence decisions in the database every replica shares, with the lock of
-    /// the database that lets one replica project at a time, and the turns that let the replicas project once per interval
+    /// the database that lets one replica project at a time, and the slots that let the replicas project once per interval
     /// of <c>foundry.catalogue.projection-interval</c> between them (#618 AC-02, Q1).
     /// </summary>
     private static void AddPostgresCatalogueAndTraffic(IServiceCollection services, IConfiguration configuration)
@@ -109,7 +109,7 @@ public static class StateStorageModule
         services.TryAddSingleton<ICatalogueStoreGateway>(provider => new PostgresCatalogueStore(provider.GetRequiredService<PostgresStateDatabase>()));
         services.TryAddSingleton<IApiOperationsStoreGateway>(provider => new PostgresApiOperationsStore(provider.GetRequiredService<PostgresStateDatabase>()));
         services.TryAddSingleton<ICatalogueProjectionLock>(provider => new PostgresCatalogueProjectionLock(provider.GetRequiredService<PostgresStateDatabase>()));
-        services.TryAddSingleton<ICatalogueProjectionTurns>(provider => new PostgresCatalogueProjectionTurns(provider.GetRequiredService<PostgresStateDatabase>(),
+        services.TryAddSingleton<ICatalogueProjectionSlots>(provider => new PostgresCatalogueProjectionSlots(provider.GetRequiredService<PostgresStateDatabase>(),
             CatalogueModule.ProjectionIntervalOf(configuration)));
         services.TryAddSingleton<IReplicaTrafficCountsRepository>(provider => new PostgresReplicaTrafficCounts(provider.GetRequiredService<PostgresStateDatabase>()));
         services.TryAddSingleton<ISummedTrafficCountsGateway>(provider => new PostgresSummedTrafficCounts(provider.GetRequiredService<PostgresStateDatabase>()));

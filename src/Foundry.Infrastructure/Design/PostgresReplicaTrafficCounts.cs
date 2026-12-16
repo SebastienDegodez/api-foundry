@@ -14,7 +14,7 @@ namespace Foundry.Infrastructure.Design;
 internal sealed class PostgresReplicaTrafficCounts : IReplicaTrafficCountsRepository
 {
     private const string FindQuery = "SELECT document FROM replica_traffic_counts WHERE team_space = @team AND replica = @replica";
-    private const string AllInQuery = "SELECT document FROM replica_traffic_counts WHERE team_space = @team ORDER BY replica || '.json' COLLATE \"C\"";
+    private const string AllInQuery = "SELECT document FROM replica_traffic_counts WHERE team_space = @team ORDER BY (replica || '.json') COLLATE \"C\"";
     private const string TeamSpacesQuery = "SELECT team_space FROM replica_traffic_counts UNION SELECT team_space FROM summed_traffic_counts";
     private const string SaveQuery =
         "INSERT INTO replica_traffic_counts (team_space, replica, document) VALUES (@team, @replica, @document) "

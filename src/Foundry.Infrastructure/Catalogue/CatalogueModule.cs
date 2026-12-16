@@ -127,7 +127,7 @@ public static class CatalogueModule
     /// examples and the operations of each API it listed (FR-103), then the traffic counts of every replica summed (FR-102,
     /// FR-103), all under the projection lock: one replica at a time, a pass that finds it held is skipped, and in
     /// <c>postgresql</c> mode one pass per interval for the instance, a pass whose interval had one already skipped too
-    /// (<see cref="ICatalogueProjectionTurns"/>). Microcks out of
+    /// (<see cref="ICatalogueProjectionSlots"/>). Microcks out of
     /// reach keeps the last reading, with its date, and does not keep the catalogue from being projected nor the counts from
     /// being summed; a failure of the catalogue does not keep the counts from being summed; the operations are kept only after
     /// a catalogue pass that succeeded.
@@ -135,7 +135,7 @@ public static class CatalogueModule
     public static Func<PassId, CancellationToken, Task> ProjectionPassOf(IServiceProvider provider)
     {
         var projection = provider.GetRequiredService<ICatalogueProjectionLock>();
-        var turns = provider.GetService<ICatalogueProjectionTurns>() ?? ICatalogueProjectionTurns.EveryPass;
+        var slots = provider.GetService<ICatalogueProjectionSlots>() ?? ICatalogueProjectionSlots.EveryPassRuns;
         var project = provider.GetRequiredService<ProjectCatalogueUseCase>();
         var delivered = provider.GetRequiredService<ProjectApiExamplesUseCase>();
         var operations = provider.GetRequiredService<ProjectApiOperationsUseCase>();
@@ -152,7 +152,7 @@ public static class CatalogueModule
             async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping));
         return (pass, stopping) => projection.AloneAsync(async token =>
         {
-            if (await turns.TakeAsync(token))
+            if (await slots.TryClaimAsync(token))
             {
                 await steps(pass, token);
             }

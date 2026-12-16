@@ -36,9 +36,9 @@ internal sealed class PostgresDivergenceDecisionJournal : IDivergenceDecisionJou
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         await PostgresStateDatabase.LockAsync(transaction, PostgresLockKinds.DivergenceDecisions, teamSpaceId.Value, cancellationToken).ConfigureAwait(false);
-        var rows = await PostgresStateDatabase.RowsAsync(connection, transaction, DivergenceRow.DecisionsQuery, DivergenceRow.Of, cancellationToken,
+        var rows = await PostgresStateDatabase.RowsAsync(connection, transaction, DivergenceRow.DecisionsQuery, DivergenceRow.FromReader, cancellationToken,
             ("@team", teamSpaceId.Value)).ConfigureAwait(false);
-        if (!admits(DivergenceRow.Decided(rows, limit, skipped)))
+        if (!admits(DivergenceRow.DecisionsOf(rows, limit, skipped)))
         {
             return false;
         }
@@ -52,7 +52,7 @@ internal sealed class PostgresDivergenceDecisionJournal : IDivergenceDecisionJou
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        return DivergenceRow.Decided(await PostgresStateDatabase.RowsAsync(connection, null, DivergenceRow.DecisionsQuery, DivergenceRow.Of, cancellationToken,
+        return DivergenceRow.DecisionsOf(await PostgresStateDatabase.RowsAsync(connection, null, DivergenceRow.DecisionsQuery, DivergenceRow.FromReader, cancellationToken,
             ("@team", teamSpaceId.Value)).ConfigureAwait(false), limit, skipped);
     }
 }

@@ -45,7 +45,7 @@ internal sealed class DivergenceRow
     public string DecidedAt { get; init; } = "";
 
     /// <summary>One row of <see cref="DecisionsQuery"/>, read by column position.</summary>
-    internal static DivergenceRow Of(DbDataReader reader) => new()
+    internal static DivergenceRow FromReader(DbDataReader reader) => new()
     {
         Api = reader.GetString(0),
         Version = reader.GetString(1),
@@ -72,10 +72,10 @@ internal sealed class DivergenceRow
     }
 
     /// <summary>The decisions of the rows, those it cannot read left out and told to <c>skipped</c>, at most the limit first.</summary>
-    internal static List<DivergenceDecided> Decided(IEnumerable<DivergenceRow> rows, int limit, Action<string> skipped) =>
-        [.. rows.Select(row => row.Decided(skipped)).OfType<DivergenceDecided>().Take(limit)];
+    internal static List<DivergenceDecided> DecisionsOf(IEnumerable<DivergenceRow> rows, int limit, Action<string> skipped) =>
+        [.. rows.Select(row => row.ToDecision(skipped)).OfType<DivergenceDecided>().Take(limit)];
 
-    private DivergenceDecided? Decided(Action<string> skipped)
+    private DivergenceDecided? ToDecision(Action<string> skipped)
     {
         try
         {

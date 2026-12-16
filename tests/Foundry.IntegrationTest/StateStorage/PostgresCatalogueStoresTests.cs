@@ -50,6 +50,7 @@ public sealed class PostgresCatalogueStoresTests(PostgresServer postgres) : Cata
         await stores.Sums.WriteAsync(Payments, Sum(3), token);
         Assert.True(await stores.Divergences.RecordAsync(Payments, Decided("status", DivergenceChoice.ContractOutdated, PassedAt), 10, _ => true, token));
 
+        // One row in each table: catalogue, api_operations, replica_traffic_counts, summed_traffic_counts, divergence_decisions.
         Assert.Equal("1,1,1,1,1", await postgres.ExecuteAsync(database,
             "SELECT concat_ws(',', (SELECT count(*) FROM catalogue), (SELECT count(*) FROM api_operations), (SELECT count(*) FROM replica_traffic_counts), "
             + "(SELECT count(*) FROM summed_traffic_counts), (SELECT count(*) FROM divergence_decisions))"));
@@ -57,7 +58,7 @@ public sealed class PostgresCatalogueStoresTests(PostgresServer postgres) : Cata
     }
 
     [Fact]
-    public async Task Two_replicas_recording_a_divergence_decision_only_one_may_take_keep_one()
+    public async Task Two_replicas_recording_conflicting_divergence_decisions_keep_only_one()
     {
         var token = TestContext.Current.CancellationToken;
         var replicaA = Start().Divergences;

@@ -36,8 +36,8 @@ internal sealed class SqliteDivergenceDecisionJournal : IDivergenceDecisionJourn
         var parameters = DivergenceRow.Parameters(teamSpaceId, decided);
         await using var connection = await database.OpenAsync(cancellationToken);
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
-        var rows = await SqliteStateDatabase.RowsAsync(connection, transaction, DivergenceRow.DecisionsQuery, DivergenceRow.Of, cancellationToken, ("@team", teamSpaceId.Value));
-        if (!admits(DivergenceRow.Decided(rows, limit, skipped)))
+        var rows = await SqliteStateDatabase.RowsAsync(connection, transaction, DivergenceRow.DecisionsQuery, DivergenceRow.FromReader, cancellationToken, ("@team", teamSpaceId.Value));
+        if (!admits(DivergenceRow.DecisionsOf(rows, limit, skipped)))
         {
             return false;
         }
@@ -51,7 +51,7 @@ internal sealed class SqliteDivergenceDecisionJournal : IDivergenceDecisionJourn
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         await using var connection = await database.OpenAsync(cancellationToken);
-        return DivergenceRow.Decided(
-            await SqliteStateDatabase.RowsAsync(connection, null, DivergenceRow.DecisionsQuery, DivergenceRow.Of, cancellationToken, ("@team", teamSpaceId.Value)), limit, skipped);
+        return DivergenceRow.DecisionsOf(
+            await SqliteStateDatabase.RowsAsync(connection, null, DivergenceRow.DecisionsQuery, DivergenceRow.FromReader, cancellationToken, ("@team", teamSpaceId.Value)), limit, skipped);
     }
 }

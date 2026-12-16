@@ -1,14 +1,10 @@
 using Foundry.UnitTest.ProposalAdapters;
 using Foundry.Application.Catalogue;
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.ContractAudits;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
-using Foundry.Infrastructure.Catalogue;
-using Foundry.Infrastructure.Stores;
 
 namespace Foundry.UnitTest.StateStorage;
 

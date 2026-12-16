@@ -212,7 +212,7 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
 
     /// <summary>
     /// The generation of the catalogue row of that database once no pass of the projection runs on it any more (no advisory
-    /// lock held there) and its first pass wrote it whole, or the last one read when the patience runs out.
+    /// lock held there) and its first pass wrote it whole, failing the test when the patience runs out.
     /// </summary>
     private async Task<string> SettledGenerationAsync(string database)
     {
@@ -222,16 +222,21 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
             var settled = await postgres.ExecuteAsync("foundry",
                 "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = (SELECT oid FROM pg_database WHERE datname = '" + database + "')");
             var generation = await postgres.ExecuteAsync(database, "SELECT coalesce(max(generation), 0) FROM catalogue");
-            if ((settled == "0" && long.Parse(generation, CultureInfo.InvariantCulture) >= WritesOfOnePass) || DateTimeOffset.UtcNow > deadline)
+            if (settled == "0" && long.Parse(generation, CultureInfo.InvariantCulture) >= WritesOfOnePass)
             {
                 return generation;
+            }
+
+            if (DateTimeOffset.UtcNow > deadline)
+            {
+                Assert.Fail("The projection of " + database + " did not settle within 30 s: generation " + generation + ", advisory locks " + settled + ".");
             }
 
             await Task.Delay(200, TestContext.Current.CancellationToken);
         }
     }
 
-    /// <summary>The catalogue once a pass listed acme-payments, or the last one read when the patience runs out.</summary>
+    /// <summary>Waits until a pass listed acme-payments in the catalogue, failing the test when the patience runs out.</summary>
     private static async Task OnceProjectedAsync(PostgresHost host)
     {
         var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
@@ -245,6 +250,8 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
 
             await Task.Delay(200, TestContext.Current.CancellationToken);
         }
+
+        Assert.Fail("No pass of the projection listed acme-payments within 30 s.");
     }
 
     /// <summary>Receives the recorded session, confirms the path patterns and previews the flow: the id of the contract it proposed.</summary>

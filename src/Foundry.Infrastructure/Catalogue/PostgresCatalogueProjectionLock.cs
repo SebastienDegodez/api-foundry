@@ -35,11 +35,26 @@ internal sealed class PostgresCatalogueProjectionLock(PostgresStateDatabase data
         }
         finally
         {
-            // Released whatever the pass did, even once the host stops: the token of the pass may be cancelled already, so the
-            // release waits on its own bound instead.
-            using var release = new CancellationTokenSource(ReleaseWait);
+            await ReleaseAsync(connection).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Releases the lock whatever the pass did, even once the host stops: the token of the pass may be cancelled already, so
+    /// the release waits on its own bound. A release that fails never hides the outcome of the pass: closing the connection
+    /// ends the session, and PostgreSQL releases the lock with it.
+    /// </summary>
+    private static async Task ReleaseAsync(Npgsql.NpgsqlConnection connection)
+    {
+        using var release = new CancellationTokenSource(ReleaseWait);
+        try
+        {
             await PostgresStateDatabase.RowsAsync(connection, null, UnlockQuery, row => row.GetBoolean(0), release.Token,
                 ("@kind", PostgresLockKinds.CatalogueProjection)).ConfigureAwait(false);
+        }
+        catch (Exception unreleased) when (unreleased is OperationCanceledException or System.Data.Common.DbException or TimeoutException)
+        {
+            // The session's end releases it.
         }
     }
 }
