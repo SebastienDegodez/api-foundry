@@ -51,7 +51,7 @@ public sealed partial class OperationTrialSteps : IDisposable
     private readonly DirectoryInfo shared = Directory.CreateTempSubdirectory("foundry-operation-trial-");
     private readonly CatalogueSources sources = new();
     private readonly ImportedExampleRequests requests = new();
-    private readonly MocksOfMicrocks mock = new();
+    private readonly MocksOfMicrocks mocks = new();
     private readonly InstanceClock clock = new() { Now = new DateTimeOffset(2027, 1, 6, 10, 0, 0, TimeSpan.Zero) };
     private readonly StalenessThreshold threshold = new(TimeSpan.FromDays(7));
     private readonly ProjectCatalogueUseCase project;
@@ -127,10 +127,10 @@ public sealed partial class OperationTrialSteps : IDisposable
 
     [Given(@"^le mock d'\S+ répond à « (\S+) » (.+)$")]
     public void TheMockAnswers(string example, string answered) =>
-        mock.Answer(mockAddress, requests.Of(api, example), MockAnswerOf(answered));
+        mocks.Answer(mockAddress, requests.Of(api, example), MockAnswerOf(answered));
 
     [Given(@"^le mock d'\S+ ne répond pas$")]
-    public void TheMockDoesNotAnswer() => mock.Stop(mockAddress);
+    public void TheMockDoesNotAnswer() => mocks.Stop(mockAddress);
 
     [Given(@"^Karim a choisi sur la page de refunds\.create l'exemple relu « (\S+) », qui pré-remplit l'essai avec amount (\d+) \(entier en centimes\) et currency (\S+)$")]
     public async Task KarimChoseAReviewedExample(string example, string amount, string currency)
@@ -146,7 +146,7 @@ public sealed partial class OperationTrialSteps : IDisposable
     [When(@"^Karim clique « Essayer »$")]
     public async Task KarimTries()
     {
-        var trying = new TryExampleOnMockUseCase(sources, sources, microcks, mock);
+        var trying = new TryExampleOnMockUseCase(sources, sources, microcks, mocks);
         try
         {
             answer = await trying.HandleAsync(
@@ -196,17 +196,18 @@ public sealed partial class OperationTrialSteps : IDisposable
     {
         Assert.Null(refusal);
         Assert.NotNull(answer);
-        var sent = MockAnswerOf(answered);
-        Assert.Equal((sent.Status, sent.MediaType, sent.Body), (answer.Status, answer.MediaType, answer.Body));
+        var expected = MockAnswerOf(answered);
+        Assert.Equal((expected.Status, expected.MediaType, expected.Body), (answer.Status, answer.MediaType, answer.Body));
         var body = JsonNode.Parse(answer.Body)!.AsObject();
         Assert.Equal(Facts(answered), body.Select(field => (field.Key, (string?)field.Value)).ToList());
     }
 
-    [Then(@"^la page affiche « (.+) »$")]
-    public void ThePageShows(string shown)
+    /// <summary>The trial failed on the mock out of reach, and the page words it with <c>ui.operations.try.unreachable</c>.</summary>
+    [Then(@"^la page affiche « (mock injoignable) »$")]
+    public void ThePageShowsTheMockUnreachable(string unreachable)
     {
         Assert.IsType<MockUnreachableException>(refusal);
-        Assert.Equal(shown, French.Raw("ui.operations.try.unreachable"));
+        Assert.Equal(unreachable, French.Raw("ui.operations.try.unreachable"));
     }
 
     [Then(@"^aucune réponse n'est affichée$")]
