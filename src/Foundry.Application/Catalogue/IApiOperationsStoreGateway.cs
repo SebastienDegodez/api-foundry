@@ -10,8 +10,10 @@ namespace Foundry.Application.Catalogue;
 public interface IApiOperationsStoreGateway : IKeptApiOperationsGateway
 {
     /// <summary>
-    /// Keeps the operations of this version of the API and the traffic counted of them, in place of those kept before for
-    /// the API (EP-001-S11).
+    /// Keeps the operations of this version of the API, the traffic counted of them and the requests of its reviewed
+    /// examples, in place of those kept before for the API (EP-001-S11, EP-001-S08).
     /// </summary>
-    Task WriteAsync(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, CancellationToken cancellationToken);
+    Task WriteAsync(
+        ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, IReadOnlyList<ImportedExampleRequest> requests,
+        CancellationToken cancellationToken);
 }

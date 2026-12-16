@@ -473,6 +473,8 @@ operations:
               examples:
                 reviewed: 12
                 deliveredAt: "2026-12-08T16:30:00Z"
+                verified: 3
+                verifiedAt: "2026-12-08T06:10:00Z"
           verifiedAt: "2026-12-10T09:00:00Z"
           ageMinutes: 8
           stale: false
@@ -567,6 +569,7 @@ operations:
             examples:
               reviewed: []
               automatic: []
+              allVerified: false
             traffic:
               observed: false
               calls: 0
@@ -618,6 +621,26 @@ operations:
           GET /api/portal/catalogue
           catalogue
           ```
+  # EP-001-S08: the trial of an example on the mock of that operation; no example of the parity host's catalogue was
+  # reviewed and delivered, so the example asked is not offered for the trial: the refusal, nothing sent to the mock.
+  POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try:
+    notTryable:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          operation: CatalogueResource_catalogue
+          example: remboursement-nominal
+        headers:
+          Accept: application/json
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: The operation CatalogueResource_catalogue of Foundry HTTP API offers no trial of the example remboursement-nominal
+          reason: ExampleNotTryable
+          parameters: [Foundry HTTP API, CatalogueResource_catalogue, remboursement-nominal]
   # EP-001-S15: the page of the proposed contract of a name the parity host's catalogue holds with a contract: empty.
   GET /api/portal/apis/{name}/proposed-contract:
     withContract:

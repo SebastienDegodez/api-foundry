@@ -135,7 +135,9 @@
           ],
           "reviewedBy": "Inès Garnier",
           "reviewedAt": "2026-12-08T09:12:00+00:00",
-          "deliveredAt": "2026-12-08T16:30:00+00:00"
+          "deliveredAt": "2026-12-08T16:30:00+00:00",
+          "verified": false,
+          "lastTest": null
         },
         {
           "example": "montant-superieur-au-paiement",
@@ -147,7 +149,9 @@
           ],
           "reviewedBy": "Inès Garnier",
           "reviewedAt": "2026-12-08T09:14:00+00:00",
-          "deliveredAt": "2026-12-08T16:30:00+00:00"
+          "deliveredAt": "2026-12-08T16:30:00+00:00",
+          "verified": false,
+          "lastTest": null
         }
       ],
       "automatic": [
@@ -161,9 +165,12 @@
           ],
           "reviewedBy": null,
           "reviewedAt": null,
-          "deliveredAt": "2026-12-10T09:00:00+00:00"
+          "deliveredAt": "2026-12-10T09:00:00+00:00",
+          "verified": false,
+          "lastTest": null
         }
-      ]
+      ],
+      "allVerified": false
     },
     "traffic": {
       "observed": true,
@@ -196,7 +203,8 @@
         }
       ],
       "unidentified": 40
-    }
+    },
+    "trial": null
   },
   "traffic": {
     "observed": 1,

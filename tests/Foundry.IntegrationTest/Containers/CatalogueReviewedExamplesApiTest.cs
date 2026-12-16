@@ -48,7 +48,7 @@ public sealed class CatalogueReviewedExamplesApiTest(SharedInfrastructure infras
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.True(acme.TryGetProperty("examples", out var examples), "each API of the catalogue carries its examples reviewed and delivered");
-        Assert.Equal(["deliveredAt", "reviewed"], examples.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["deliveredAt", "reviewed", "verified", "verifiedAt"], examples.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
         Assert.Equal(12, examples.GetProperty("reviewed").GetInt32());
         Assert.Equal(new DateTimeOffset(2026, 12, 8, 16, 30, 0, TimeSpan.Zero), examples.GetProperty("deliveredAt").GetDateTimeOffset());
     }

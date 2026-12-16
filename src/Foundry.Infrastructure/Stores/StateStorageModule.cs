@@ -142,7 +142,7 @@ public static class StateStorageModule
     /// version of the schema stops the start.
     /// </summary>
     /// <exception cref="InvalidOperationException">The postgresql mode without the path of the file of its connection URI.</exception>
-    private static bool TryAddPostgresStateDatabase(this IServiceCollection services, IConfiguration configuration)
+    internal static bool TryAddPostgresStateDatabase(this IServiceCollection services, IConfiguration configuration)
     {
         if (ModeOf(configuration) != "postgresql")
         {

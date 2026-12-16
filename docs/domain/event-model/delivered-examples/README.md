@@ -63,7 +63,7 @@ Rules:
 
 ## Read the delivered examples in Microcks
 
-Trigger: each pass of the projector of the catalogue (`CatalogueProjection`, at start then every `foundry.catalogue.projection-interval`, one replica at a time), after the catalogue and the traffic counts, even when they failed.
+Trigger: each pass of the projector of the catalogue (`CatalogueProjection`, at start then every `foundry.catalogue.projection-interval`, one replica at a time), first, before the catalogue, its examples and its operations, then the traffic counts, each step run even when the ones before it failed: the examples of the catalogue read the reading of the same pass ([Reviewed and delivered examples](../reviewed-examples/README.md)).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

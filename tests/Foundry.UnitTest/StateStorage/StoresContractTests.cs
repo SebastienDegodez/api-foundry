@@ -8,7 +8,6 @@ using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Stores;
-using Foundry.UnitTest.ProposalAdapters;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,13 +20,14 @@ namespace Foundry.UnitTest.StateStorage;
 /// One suite of the stores of <c>StoresModule</c>, played against each adapter an instance may choose (#617, AC-04): the
 /// files of <c>foundry.decisions.directory</c> and the SQLite database whose schema the chart's schema project gives. Each
 /// adapter is built as a start of Foundry builds it, from <c>foundry.storage.mode</c> (<c>AddStoresModule</c>); every
-/// reading comes from a new start, so that it survives a restart.
+/// reading comes from a new start, so that it survives a restart. Linked into Foundry.IntegrationTest, where it plays
+/// against PostgreSQL too (#618, AC-05).
 /// </summary>
 public abstract class StoresContractTests : IDisposable
 {
-    private static readonly DateTimeOffset Noon = DateTimeOffset.Parse("2027-01-06T12:00:00Z", CultureInfo.InvariantCulture);
-    private static readonly TeamSpaceId Payments = new("payments-team");
-    private static readonly TeamSpaceId Claims = new("claims-team");
+    protected static readonly DateTimeOffset Noon = DateTimeOffset.Parse("2027-01-06T12:00:00Z", CultureInfo.InvariantCulture);
+    protected static readonly TeamSpaceId Payments = new("payments-team");
+    protected static readonly TeamSpaceId Claims = new("claims-team");
     private static readonly RepositoryName Former = new(Forge.GitHub, "paiements/order-api");
     private static readonly RepositoryName Declared = new(Forge.GitHub, "paiements/acme-payments");
 
@@ -189,7 +189,7 @@ public abstract class StoresContractTests : IDisposable
     private static ExampleSubject Subject(string example) =>
         new(ApiIdentity.Of("acme-payments", "2.3.0"), new ReviewItemKey(new OperationKey("refunds.create"), new ItemName(example)));
 
-    private static ExamplePullRequestOpened Opened(string example, string number, DateTimeOffset at) => new(
+    protected static ExamplePullRequestOpened Opened(string example, string number, DateTimeOffset at) => new(
         new DeliveredExample(Subject(example),
             new ExampleReview(new ExampleProduction("traffic", new ValueOrigins(new[] { OriginKind.Traffic, OriginKind.Dictionary }.ToValueList())), new Reviewer("Inès"))),
         new PullRequestOpening(
@@ -197,7 +197,7 @@ public abstract class StoresContractTests : IDisposable
                 new Uri(Address(number)), new PullRequestPin(number, new MergeCommit("4f2a9c1"))),
             at));
 
-    private static PullRequestSettled Settled(string number, PullRequestState state, DateTimeOffset at) =>
+    protected static PullRequestSettled Settled(string number, PullRequestState state, DateTimeOffset at) =>
         new(new PullRequestAddress(Address(number)), new PullRequestSettlement(state, at));
 
     private static string Address(string number) => "https://github.com/paiements/acme-payments/pull/" + number;
@@ -218,7 +218,7 @@ public abstract class StoresContractTests : IDisposable
         _ => decision.ToString()!,
     };
 
-    private static ContractAudited Audited(SourceKind source, string artifact)
+    protected static ContractAudited Audited(SourceKind source, string artifact)
     {
         var outline = new YamlContractOutlines().Outline("openapi: 3.0.3\ninfo:\n  title: acme-payments\n  version: '2.3.0'\npaths:\n  /payments:\n"
             + "    post:\n      responses:\n        '201':\n          description: Created\n");
@@ -233,28 +233,4 @@ public abstract class StoresContractTests : IDisposable
         IMicrocksReadingStoreGateway MicrocksReadings,
         IPathDecisionJournalGateway PathDecisions,
         IContractAuditsGateway Audits);
-}
-
-/// <summary>The suite on the files of <c>foundry.decisions.directory</c>, the default mode.</summary>
-public sealed class FileStoresTests : StoresContractTests
-{
-    protected override Dictionary<string, string?> Settings() => new() { ["foundry:decisions:directory"] = Path.Combine(Folder, "decisions") };
-}
-
-/// <summary>The suite on a SQLite database whose schema is the one of the chart's schema project.</summary>
-public sealed class SqliteStoresTests : StoresContractTests
-{
-    private readonly string database;
-
-    public SqliteStoresTests()
-    {
-        database = SqliteSchema.AppliedIn(Folder);
-    }
-
-    protected override Dictionary<string, string?> Settings() => new()
-    {
-        ["foundry:storage:mode"] = "sqlite",
-        ["foundry:storage:sqlite:path"] = database,
-        ["foundry:decisions:directory"] = Path.Combine(Folder, "decisions"),
-    };
 }

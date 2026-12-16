@@ -499,8 +499,10 @@ export type CatalogueDivergences = {
   ageMinutes: number | null;
 };
 // The examples of an API a person reviewed and a merged pull request delivered (EP-001-S07, FR-102, FR-104): how many,
-// and when the last of them merged (null when none); never those the team's rule accepted.
-export type CatalogueExamples = { reviewed: number; deliveredAt: string | null };
+// and when the last of them merged (null when none); never those the team's rule accepted. Among them, how many are
+// verified, their last test in Microcks passed, and when the most recent of those tests was launched (EP-001-S13; null
+// when none is verified).
+export type CatalogueExamples = { reviewed: number; deliveredAt: string | null; verified: number; verifiedAt: string | null };
 export type CatalogueApi = {
   name: string;
   version: string;
@@ -568,6 +570,9 @@ export type OperationField = { name: string; place: string; type: FieldType; req
 // An example of an operation a merged pull request delivered (EP-001-S07, FR-104, NFR-02): its name, nominal or error with
 // the status of its response when known, its technique and the kinds of origin of its values (never a value), who
 // reviewed it and when (null for the team's rule, the date null for an older line of the journal), and when it merged.
+// Its last test in Microcks, passed or failed, and when it was launched (null when no test replayed it), and whether it is
+// verified, as Foundry decides it: reviewed by a person and its last test passed (EP-001-S13).
+export type ExampleLastTest = { outcome: 'passed' | 'failed'; at: string };
 export type OperationExample = {
   example: string;
   kind: 'nominal' | 'error';
@@ -577,9 +582,12 @@ export type OperationExample = {
   reviewedBy: string | null;
   reviewedAt: string | null;
   deliveredAt: string;
+  verified: boolean;
+  lastTest: ExampleLastTest | null;
 };
-// Those a person reviewed, then apart those the team's rule accepted; never one whose pull request did not merge.
-export type OperationExamples = { reviewed: OperationExample[]; automatic: OperationExample[] };
+// Those a person reviewed, then apart those the team's rule accepted; never one whose pull request did not merge. Whether
+// the operation has reviewed examples and every one of them is verified, as Foundry decides it (EP-001-S13).
+export type OperationExamples = { reviewed: OperationExample[]; automatic: OperationExample[]; allVerified: boolean };
 // The traffic counted of an operation (EP-001-S11, FR-103, NFR-02, NFR-03): whether it was observed in the last seven days of
 // counts, its calls, when the pass counted them and how long ago, « ancienne » beyond the threshold, and the calls of each
 // field of its request the counts cover. Numbers and dates only, never a value of the traffic.
@@ -599,6 +607,16 @@ export type OperationTraffic = {
 };
 // The operations of the API observed, out of those of the version in force, dated as the traffic of an operation.
 export type ApiTraffic = { observed: number; operations: number; countedAt: string; ageMinutes: number; stale: boolean };
+// The request of a reviewed example as the trial sends it, read only (EP-001-S08): its verb, its path, its query string
+// (empty when none), the headers it declares and its body as text (empty when none).
+export type ExampleRequest = { method: string; path: string; query: string; headers: Record<string, string>; body: string };
+// A reviewed example that pre-fills the trial: its name, nominal or an error, the status of its response when known, its request.
+export type TryableExample = { example: string; kind: 'nominal' | 'error'; status: string | null; request: ExampleRequest };
+// The trial of an operation on the mock of its API (EP-001-S08, FR-104, FR-105): its one target, the address of the mock,
+// and the reviewed examples whose request the last pass kept; none when Foundry knows no Microcks.
+export type OperationTrial = { target: string; examples: TryableExample[] };
+// The answer of the mock to the trial, as it is: its status, its media type and its body as text (EP-001-S08).
+export type MockAnswer = { status: number; mediaType: string; body: string };
 export type OperationPage = {
   operation: string;
   key: string;
@@ -608,6 +626,7 @@ export type OperationPage = {
   fields: OperationField[];
   examples?: OperationExamples | null;
   traffic?: OperationTraffic | null;
+  trial?: OperationTrial | null;
 };
 export type ApiPage = {
   name: string;

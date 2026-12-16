@@ -254,7 +254,7 @@ describe('operations', () => {
   });
 
   // EP-001-S07 (FR-104, NFR-02): each example as the page writes it, from the facts Foundry gives; never a value, never
-  // « vérifié » (AC-04).
+  // « vérifié » unless Foundry says it is verified (EP-001-S13).
   const examples = (key: string, ...parameters: unknown[]) => {
     const patterns: Record<string, string> = {
       'ui.operations.examples.nominal': 'nominal',
@@ -268,6 +268,16 @@ describe('operations', () => {
       'ui.operations.examples.reviewedByUndated': 'relu par {0}',
       'ui.operations.examples.automatic': 'accepté par la règle automatique, non relu',
       'ui.operations.examples.delivered': 'livré le {0}',
+      'ui.operations.examples': 'Exemples relus et livrés',
+      'ui.operations.examples.verified': 'vérifié',
+      'ui.operations.examples.replayedOn': 'Rejoué dans Microcks le {0}',
+      'ui.operations.examples.replayedBadge': '✓ Rejoué dans Microcks',
+      'ui.operations.examples.reviewedLastFailed': 'relu et livré · dernier test échoué le {0}',
+      'ui.operations.examples.automaticReplayed': 'accepté par la règle automatique, non relu · rejoué dans Microcks',
+      'ui.operations.examples.verifiedTitle': 'Exemples vérifiés',
+      'ui.operations.examples.allReplayed.many': '{0} exemples · chacun rejoué dans Microcks',
+      'ui.operations.examples.allReplayed.one': '{0} exemple · rejoué dans Microcks',
+      'ui.operations.examples.someVerified': '{0} sur {1} vérifiés dans Microcks',
       'ui.origin.kind.dictionary': 'dictionnaire',
       'ui.origin.kind.technique': 'technique'
     };
@@ -276,8 +286,9 @@ describe('operations', () => {
   const technique = (code: string) => ({ nominal: 'Nominal', 'declared-error': 'Erreurs déclarées' })[code] ?? code;
   const example = (overrides: Partial<OperationExample>): OperationExample => ({
     example: 'remboursement-total', kind: 'nominal', status: '201', technique: 'nominal', origins: ['dictionary'],
-    reviewedBy: 'Inès Garnier', reviewedAt: '2026-12-08T09:12:00Z', deliveredAt: '2026-12-08T16:30:00Z', ...overrides
+    reviewedBy: 'Inès Garnier', reviewedAt: '2026-12-08T09:12:00Z', deliveredAt: '2026-12-08T16:30:00Z', verified: false, lastTest: null, ...overrides
   });
+  const plain = { badge: null, replayed: null, verified: false };
 
   it('writes each example reviewed and delivered with its kind, technique, provenance and reviewer, then apart those of the automatic rule', () => {
     const local = (day: number, hours: number) => new Date(2026, 11, day, hours, 0).toISOString();
@@ -286,28 +297,70 @@ describe('operations', () => {
         example({ reviewedAt: local(8, 9) }),
         example({ example: 'montant-superieur-au-paiement', kind: 'error', status: '422', technique: 'declared-error', origins: ['technique'], reviewedAt: local(8, 9) }),
         example({ example: 'remboursement-sans-statut', kind: 'error', status: null, technique: 'constraint-negative', origins: [], reviewedAt: null })],
-      automatic: [example({ example: 'remboursement-partiel', reviewedBy: null, reviewedAt: null, deliveredAt: local(10, 9) })]
+      automatic: [example({ example: 'remboursement-partiel', reviewedBy: null, reviewedAt: null, deliveredAt: local(10, 9) })],
+      allVerified: false
     })).toEqual({
+      title: 'Exemples relus et livrés',
+      subtitle: null,
       reviewed: [
         { key: 'remboursement-total', name: 'remboursement-total', kind: 'nominal', technique: 'technique : Nominal', provenance: 'provenance : dictionnaire',
-          standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08' },
+          standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08', ...plain },
         { key: 'montant-superieur-au-paiement', name: 'montant-superieur-au-paiement', kind: 'erreur 422', technique: 'technique : Erreurs déclarées',
-          provenance: 'provenance : technique', standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08' },
+          provenance: 'provenance : technique', standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08', ...plain },
         { key: 'remboursement-sans-statut', name: 'remboursement-sans-statut', kind: 'erreur', technique: 'technique : constraint-negative',
-          provenance: 'provenance : —', standing: 'relu et livré', by: 'relu par Inès Garnier' }],
+          provenance: 'provenance : —', standing: 'relu et livré', by: 'relu par Inès Garnier', ...plain }],
       automatic: [
         { key: 'remboursement-partiel', name: 'remboursement-partiel', kind: 'nominal', technique: 'technique : Nominal', provenance: 'provenance : dictionnaire',
-          standing: 'accepté par la règle automatique, non relu', by: 'livré le 2026-12-10' }]
+          standing: 'accepté par la règle automatique, non relu', by: 'livré le 2026-12-10', ...plain }]
     });
   });
 
   it.each([null, undefined])('writes no example before Foundry answered them (%s)', answered => {
-    expect(exampleLines(examples, technique, answered)).toEqual({ reviewed: [], automatic: [] });
+    expect(exampleLines(examples, technique, answered)).toEqual({ title: 'Exemples relus et livrés', subtitle: null, reviewed: [], automatic: [] });
   });
 
-  it('never writes « vérifié » for an example', () => {
-    const lines = exampleLines(examples, technique, { reviewed: [example({})], automatic: [example({ reviewedBy: null, reviewedAt: null })] });
-    expect(JSON.stringify(lines)).not.toMatch(/vérifié/);
+  it('never writes « vérifié » for an example no test replayed', () => {
+    const lines = exampleLines(examples, technique, { reviewed: [example({})], automatic: [example({ reviewedBy: null, reviewedAt: null })], allVerified: false });
+    expect(JSON.stringify(lines)).not.toMatch(/vérifié|Rejoué/);
+  });
+
+  // EP-001-S13 (FR-104): each example from what Foundry says of its last test in Microcks, never deciding « vérifié » itself.
+  const day = (date: number, hours: number) => new Date(2026, 11, date, hours, 10).toISOString();
+  const passed = (date: number) => ({ outcome: 'passed' as const, at: day(date, 6) });
+  const failed = (date: number) => ({ outcome: 'failed' as const, at: day(date, 6) });
+
+  it('writes a verified example « vérifié », replayed in Microcks on the day of its last test, with the badge (AC-01)', () => {
+    const [line] = exampleLines(examples, technique, { reviewed: [example({ example: 'refund-25-eur', verified: true, lastTest: passed(8) })], automatic: [], allVerified: true }).reviewed;
+    expect(line).toMatchObject({ standing: 'vérifié', replayed: 'Rejoué dans Microcks le 2026-12-08', badge: '✓ Rejoué dans Microcks', verified: true,
+      technique: 'technique : Nominal', provenance: 'provenance : dictionnaire', by: 'relu par Inès Garnier le 2026-12-08' });
+  });
+
+  it.each([
+    ['never replayed (AC-03)', null, 'relu et livré'],
+    ['whose last test failed (AC-04)', failed(8), 'relu et livré · dernier test échoué le 2026-12-08']
+  ])('writes a reviewed example %s « %s », without « Rejoué dans Microcks » nor « vérifié »', (_case, lastTest, standing) => {
+    const [line] = exampleLines(examples, technique, { reviewed: [example({ lastTest })], automatic: [], allVerified: false }).reviewed;
+    expect(line).toMatchObject({ standing, replayed: null, badge: null, verified: false });
+  });
+
+  it.each([
+    [passed(8), 'accepté par la règle automatique, non relu · rejoué dans Microcks'],
+    [failed(8), 'accepté par la règle automatique, non relu'],
+    [null, 'accepté par la règle automatique, non relu']
+  ])('writes an example of the automatic rule whose last test is %j « %s », never verified (AC-05)', (lastTest, standing) => {
+    const [line] = exampleLines(examples, technique, { reviewed: [], automatic: [example({ reviewedBy: null, reviewedAt: null, lastTest })], allVerified: false }).automatic;
+    expect(line).toMatchObject({ standing, replayed: null, badge: null, verified: false });
+  });
+
+  it.each([
+    ['every reviewed example verified (AC-maquette-2)', [true, true], true, 'Exemples vérifiés', '2 exemples · chacun rejoué dans Microcks'],
+    ['its one reviewed example verified', [true], true, 'Exemples vérifiés', '1 exemple · rejoué dans Microcks'],
+    ['some reviewed examples verified', [true, false, false], false, 'Exemples relus et livrés', '1 sur 3 vérifiés dans Microcks'],
+    ['no reviewed example verified', [false, false], false, 'Exemples relus et livrés', null]
+  ])('titles the examples of an operation with %s « %s »', (_case, verified, allVerified, title, subtitle) => {
+    const reviewed = verified.map((isVerified, rank) => example({ example: `exemple-${rank}`, verified: isVerified, lastTest: isVerified ? passed(8) : null }));
+    expect(exampleLines(examples, technique, { reviewed, automatic: [example({ reviewedBy: null, reviewedAt: null, lastTest: passed(8) })], allVerified }))
+      .toMatchObject({ title, subtitle });
   });
 
   // The menu and the title of the mock-up show the verb in a chip, then the path: « POST » and « /refunds ».

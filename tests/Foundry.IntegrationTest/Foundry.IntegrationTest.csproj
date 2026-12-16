@@ -32,9 +32,10 @@
     <Protobuf Include="../Foundry.UnitTest/Traffic/Protos/opentelemetry/proto/**/*.proto" ProtoRoot="../Foundry.UnitTest/Traffic/Protos"
               GrpcServices="None" Link="Traffic/Protos/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
-  <!-- #618 (design D8): the suite of the state of Proposal and decision, played here against PostgreSQL (StateStorage/PostgresStateStoresTests.cs). -->
+  <!-- #618 (design D8): the suites of the state of Proposal and decision and of the stores beside it, played here against PostgreSQL (StateStorage/PostgresStateStoresTests.cs, StateStorage/PostgresStoresTests.cs). -->
   <ItemGroup>
     <Compile Include="../Foundry.UnitTest/ProposalAdapters/StateStoresContractTests.cs" Link="StateStorage/StateStoresContractTests.cs" />
+    <Compile Include="../Foundry.UnitTest/StateStorage/StoresContractTests.cs" Link="StateStorage/StoresContractTests.cs" />
   </ItemGroup>
   <!-- Every layer, to scan them all. -->
   <ItemGroup>
@@ -89,6 +90,12 @@
     <!-- EP-001-S07: the delivered examples journal of payments-team the card of acme-payments counts. -->
     <None Include="../Resources/reference/reviewed-examples/**/*.jsonl"
           Link="Simulations/reference/reviewed-examples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- EP-001-S08: acme-payments and the mock of its three examples, and the journal of payments-team that delivered them. -->
+    <None Include="../Resources/reference/mock-trial/**/*"
+          Link="Simulations/reference/mock-trial/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- EP-001-S13: acme-payments and « refund-25-eur », which Microcks replays, and the journal of payments-team that delivered it. -->
+    <None Include="../Resources/reference/verified-examples/**/*"
+          Link="Simulations/reference/verified-examples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-001-S15: the proposed contracts of three APIs without contract, as the store of the decisions keeps them. -->
     <None Include="../Resources/reference/catalogue-without-contract/**/*.json"
           Link="Simulations/reference/catalogue-without-contract/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

@@ -11,4 +11,7 @@ internal sealed class NoKeptOperations : IKeptApiOperationsGateway
 
     public Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         Task.FromResult<OperationsTraffic?>(null);
+
+    public Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ImportedExampleRequest>>([]);
 }

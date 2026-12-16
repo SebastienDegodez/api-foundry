@@ -64,6 +64,46 @@ public sealed class FileCatalogueStoreTest : IDisposable
             File.ReadAllText(Path.Combine(directory, ".catalogue", "internal.json")), "\"examples\""));
     }
 
+    /// <summary>
+    /// EP-001-S13: each example keeps its last test in Microcks, passed or failed, and when it was launched; an outcome no
+    /// version of Foundry writes, or a document written before the last tests were kept, reads as no last test.
+    /// </summary>
+    [Fact]
+    public async Task The_last_test_of_each_example_is_read_back_and_an_unknown_or_absent_one_reads_as_none()
+    {
+        var merged = new DateTimeOffset(2026, 12, 4, 0, 0, 0, TimeSpan.Zero);
+        var passed = new ExampleReplay(ReplayOutcome.Passed, new DateTimeOffset(2026, 12, 8, 6, 10, 0, TimeSpan.Zero));
+        var failed = new ExampleReplay(ReplayOutcome.Failed, new DateTimeOffset(2026, 12, 8, 0, 0, 0, TimeSpan.Zero));
+        var catalogue = InternalCatalogue.Of(
+        [
+            Entry("acme-payments", "2.3.0", ApiOwner.Of([new TeamSpaceId("payments-team")]), null).ExaminedAs(ApiExamples.Of(
+            [
+                Replayed("refund-25-eur", passed, merged),
+                Replayed("refund-over-limit", failed, merged),
+            ])),
+        ], PassedAt);
+        await Store().WriteAsync(catalogue, TestContext.Current.CancellationToken);
+
+        Assert.Equal([passed, failed], LastTests(await Store().ReadAsync(TestContext.Current.CancellationToken)));
+
+        var file = Path.Combine(directory, ".catalogue", "internal.json");
+        var written = File.ReadAllText(file);
+        File.WriteAllText(file, written.Replace("\"failed\"", "\"flaky\"", StringComparison.Ordinal));
+        Assert.Equal([passed, null], LastTests(await Store().ReadAsync(TestContext.Current.CancellationToken)));
+
+        File.WriteAllText(file, System.Text.RegularExpressions.Regex.Replace(written, ",?\\s*\"lastTest\"\\s*:\\s*\\{[^}]*\\}", string.Empty));
+        Assert.Equal([null, null], LastTests(await Store().ReadAsync(TestContext.Current.CancellationToken)));
+    }
+
+    private static IEnumerable<ExampleReplay?> LastTests(InternalCatalogue? read) =>
+        Assert.Single(read!.Entries).Examples.All.Select(example => example.Trace.Replay);
+
+    private static DeliveredApiExample Replayed(string name, ExampleReplay replay, DateTimeOffset deliveredAt) => new(
+        new ExampleOfOperation(new OperationKey("refunds.create"), name),
+        new ExampleTrace(
+            new ExampleMaking(new ExampleAnswer("nominal", "201"), ["dictionary"]),
+            new ExampleProof(new ExampleEndorsement(new ExampleReviewer("Inès", deliveredAt.AddDays(-2)), deliveredAt), replay)));
+
     private static DeliveredApiExample Delivered(string name, ExampleAnswer answer, ExampleReviewer? reviewer, DateTimeOffset deliveredAt) => new(
         new ExampleOfOperation(new OperationKey("refunds.create"), name),
         new ExampleTrace(new ExampleMaking(answer, ["dictionary", "technique"]), new ExampleEndorsement(reviewer, deliveredAt)));

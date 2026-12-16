@@ -33,11 +33,13 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway
     /// same row in one transaction, through the ADO.NET asynchronous API (Dapper.AOT does not take a command definition with
     /// a token).
     /// </summary>
-    public async Task WriteAsync(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, CancellationToken cancellationToken)
+    public async Task WriteAsync(
+        ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, IReadOnlyList<ImportedExampleRequest> requests,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
-        var written = JsonSerializer.Serialize(new StoredOperations(api.Name.Value, api.Version.Value, operations, traffic), StoredOperationsJson.Default.StoredOperations);
+        var written = JsonSerializer.Serialize(new StoredOperations(api.Name.Value, api.Version.Value, operations, traffic, requests), StoredOperationsJson.Default.StoredOperations);
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         await SqliteStateDatabase.WriteAsync(transaction,
@@ -54,6 +56,10 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway
     /// <summary>The traffic counted of the operations kept for this version of the API, read through ADO.NET asynchronously; none when none.</summary>
     public async Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await StoredAsync(api, cancellationToken).ConfigureAwait(false))?.Traffic;
+
+    /// <summary>The requests of the reviewed examples kept for this version of the API, read through ADO.NET asynchronously; none when none.</summary>
+    public async Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await StoredAsync(api, cancellationToken).ConfigureAwait(false))?.Requests ?? [];
 
     /// <summary>The document kept for this version of the API, read through ADO.NET asynchronously; none when none was kept for this version.</summary>
     private async Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken)

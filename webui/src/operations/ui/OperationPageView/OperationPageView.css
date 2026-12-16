@@ -198,6 +198,11 @@
   .copied {
     font-size: 0.9em;
   }
+  /* EP-001-S08: « Essayer », across the card of the mock, under its address. */
+  .mock .try {
+    width: 100%;
+    margin-top: 0.8em;
+  }
   /* EP-002-S01: « Pour votre agent IA », the dark card of the mock-up in Paper and Deep Ink alike, its button across it. */
   aside .card.agent {
     background: #0f1722;
@@ -308,5 +313,16 @@
   .operation .examples .standing {
     font-weight: 600;
     color: var(--ink);
+  }
+  /* EP-001-S13: the line under the title, then the badge of a verified example, in the green of a passed fact. */
+  .operation .examples .subtitle {
+    margin: -0.25em 0 0.5em;
+    font-size: 0.9em;
+    color: var(--muted);
+  }
+  .operation .examples li > .badge {
+    font-weight: 600;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--foundry-accepted, #2e7d4f) 22%, transparent);
   }
 }

@@ -202,6 +202,10 @@ paths:
                       "ui.catalogue.examples.dated": "{0} as of {1}",
                       "ui.catalogue.examples.many": "{0} examples reviewed and delivered",
                       "ui.catalogue.examples.one": "{0} example reviewed and delivered",
+                      "ui.catalogue.examples.verified.many": "{0} examples verified in Microcks",
+                      "ui.catalogue.examples.verified.one": "{0} example verified in Microcks",
+                      "ui.catalogue.examples.verifiedMessages.many": "{0} message examples verified",
+                      "ui.catalogue.examples.verifiedMessages.one": "{0} message example verified",
                       "ui.catalogue.examples.zero": "no example reviewed and delivered",
                       "ui.catalogue.filters": "Catalogue filters",
                       "ui.catalogue.imported": "imported on {0} at {1}",
@@ -934,7 +938,10 @@ paths:
                       "ui.operations.copied": "Copied",
                       "ui.operations.copy": "Copy",
                       "ui.operations.examples": "Reviewed and delivered examples",
+                      "ui.operations.examples.allReplayed.many": "{0} examples · each replayed in Microcks",
+                      "ui.operations.examples.allReplayed.one": "{0} example · replayed in Microcks",
                       "ui.operations.examples.automatic": "accepted by the automatic rule, not reviewed",
+                      "ui.operations.examples.automaticReplayed": "accepted by the automatic rule, not reviewed · replayed in Microcks",
                       "ui.operations.examples.automaticTitle": "Accepted by the automatic rule",
                       "ui.operations.examples.delivered": "delivered on {0}",
                       "ui.operations.examples.error": "error {0}",
@@ -943,10 +950,16 @@ paths:
                       "ui.operations.examples.none": "No example reviewed and delivered for this operation.",
                       "ui.operations.examples.noProvenance": "provenance: —",
                       "ui.operations.examples.provenance": "provenance: {0}",
+                      "ui.operations.examples.replayedBadge": "✓ Replayed in Microcks",
+                      "ui.operations.examples.replayedOn": "Replayed in Microcks on {0}",
                       "ui.operations.examples.reviewed": "reviewed and delivered",
                       "ui.operations.examples.reviewedBy": "reviewed by {0} on {1}",
                       "ui.operations.examples.reviewedByUndated": "reviewed by {0}",
+                      "ui.operations.examples.reviewedLastFailed": "reviewed and delivered · last test failed on {0}",
+                      "ui.operations.examples.someVerified": "{0} of {1} verified in Microcks",
                       "ui.operations.examples.technique": "technique: {0}",
+                      "ui.operations.examples.verified": "verified",
+                      "ui.operations.examples.verifiedTitle": "Verified examples",
                       "ui.operations.field": "Field",
                       "ui.operations.fields.title": "Request fields",
                       "ui.operations.mock": "Mock address",
@@ -991,6 +1004,19 @@ paths:
                       "ui.operations.traffic.notObserved": "operation not observed",
                       "ui.operations.traffic.observed.many": "{0} calls observed",
                       "ui.operations.traffic.observed.one": "{0} call observed",
+                      "ui.operations.try.answer": "Answer of the mock",
+                      "ui.operations.try.close": "Close",
+                      "ui.operations.try.example": "Reviewed example",
+                      "ui.operations.try.none": "No reviewed example to try for this operation.",
+                      "ui.operations.try.open": "Try",
+                      "ui.operations.try.request": "Request, read only",
+                      "ui.operations.try.send": "Try",
+                      "ui.operations.try.sending": "Sending…",
+                      "ui.operations.try.status": "status {0}",
+                      "ui.operations.try.target": "Target",
+                      "ui.operations.try.targetNote": "the mock of the API, the only target",
+                      "ui.operations.try.title": "Try on the mock",
+                      "ui.operations.try.unreachable": "mock unreachable",
                       "ui.operations.type": "Type",
                       "ui.operations.type.array": "array",
                       "ui.operations.type.array.array": "array of arrays",
@@ -1175,6 +1201,8 @@ paths:
                       "ui.proposedContract.unverified": "proposed · not verified",
                       "ui.proposedContract.version": "Version",
                       "ui.refusal.ApiNotInCatalogue": "No API {0} in the catalogue",
+                      "ui.refusal.ExampleNotTryable": "The operation {1} of {0} offers no trial of the example {2}",
+                      "ui.refusal.MockAddressUnknown": "Foundry knows no address of Microcks: no mock to try",
                       "ui.refusal.OperationNotFound": "Operation not found in the version in force",
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
                       "ui.reject": "Reject",
@@ -5079,24 +5107,25 @@ paths:
                         {"name": "acme-orders", "version": "1.2.0", "protocol": "REST", "description": "Commandes, paniers et suivi de livraison.",
                          "owner": {"kind": "team", "teams": ["orders-team"]}, "importedAt": "2026-12-08T16:45:00Z",
                          "audit": {"errors": 1, "warnings": 0, "auditedAt": "2026-12-08T17:00:00Z", "failedAt": "2026-12-10T08:50:00Z"},
-                         "divergences": {"breaking": 1, "nonBreaking": 3, "accepted": 1, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 40}},
+                         "divergences": {"breaking": 1, "nonBreaking": 3, "accepted": 1, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 40},
+                         "examples": {"reviewed": 5, "deliveredAt": "2026-12-07T11:00:00Z", "verified": 0, "verifiedAt": null}},
                         {"name": "acme-payments", "version": "2.3.0", "protocol": "REST", "description": "Paiements, remboursements et moyens de paiement des clients.",
                          "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z",
                          "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
                          "divergences": {"breaking": 0, "nonBreaking": 0, "accepted": 0, "checkedAt": "2026-12-10T07:00:00Z", "ageMinutes": 120},
-                         "examples": {"reviewed": 12, "deliveredAt": "2026-12-08T16:30:00Z"}},
+                         "examples": {"reviewed": 12, "deliveredAt": "2026-12-08T16:30:00Z", "verified": 3, "verifiedAt": "2026-12-08T06:10:00Z"}},
                         {"name": "catalog-graph", "version": "3.0.0", "protocol": "GRAPHQL",
                          "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T08:30:00Z",
                          "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
-                         "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "examples": {"reviewed": 0, "deliveredAt": null}},
+                         "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "examples": {"reviewed": 0, "deliveredAt": null, "verified": 0, "verifiedAt": null}},
                         {"name": "orders-events", "version": "1.2.0", "protocol": "EVENT",
                          "owner": {"kind": "team", "teams": ["logistics-team"]}, "importedAt": "2026-12-09T09:00:00Z",
                          "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
-                         "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "examples": {"reviewed": 0, "deliveredAt": null}},
+                         "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "examples": {"reviewed": 12, "deliveredAt": "2026-12-04T10:00:00Z", "verified": 12, "verifiedAt": "2026-12-08T05:00:00Z"}},
                         {"name": "stock-events", "version": "0.9.0", "protocol": "EVENT",
                          "owner": {"kind": "unknown", "teams": []}, "importedAt": "2026-12-05T14:00:00Z",
                          "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
-                         "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "examples": {"reviewed": 0, "deliveredAt": null}}
+                         "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "examples": {"reviewed": 0, "deliveredAt": null, "verified": 0, "verifiedAt": null}}
                       ],
                       "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"],
                       "recentChanges": [
@@ -5261,7 +5290,7 @@ paths:
   /api/portal/apis/{name}/operations:
     get:
       operationId: apiPage
-      summary: 'The page of an API as the last pass kept it: its card, the address of its mock, the date of the pass, the operations the recette traffic reached (EP-001-S11) and its operations by group (FR-103, FR-105, NFR-03). One example, dispatched on its name.'
+      summary: 'The page of an API as the last pass kept it: its card, the address of its mock, the date of the pass, the operations the recette traffic reached (EP-001-S11) and its operations by group (FR-103, FR-105, NFR-03). One example per API, dispatched on its name: acme-payments, and acme-orders whose examples Microcks never replayed.'
       parameters:
         - name: name
           in: path
@@ -5270,6 +5299,8 @@ paths:
           examples:
             payments:
               value: acme-payments
+            orders:
+              value: acme-orders
       responses:
         '200':
           description: The page of the API
@@ -5290,10 +5321,21 @@ paths:
                       ],
                       "operation": null
                     }
+                orders:
+                  value:
+                    {
+                      "name": "acme-orders", "version": "1.2.0", "owner": {"kind": "team", "teams": ["orders-team"]},
+                      "mockUrl": "https://microcks.acme.internal/rest/acme-orders/1.2.0", "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
+                      "traffic": null,
+                      "operations": [
+                        {"operation": "orders.create", "key": "POST /orders", "group": "commandes"}
+                      ],
+                      "operation": null
+                    }
   /api/portal/apis/{name}/operations/{operation}:
     get:
       operationId: operationPage
-      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104); the calls of recette traffic of each field of its body (EP-001-S11). One example, dispatched on the API and the operation.'
+      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104); the calls of recette traffic of each field of its body (EP-001-S11); each example with its last test in Microcks and whether it is verified (EP-001-S13). One example per operation, dispatched on the API and the operation: refunds.create with 3 of its 5 reviewed examples verified, one whose last test failed, one never replayed, and one of the team rule replayed; payments.capture with every reviewed example verified; orders.create of acme-orders with five reviewed examples and one of the team rule, none replayed.'
       parameters:
         - name: name
           in: path
@@ -5302,6 +5344,10 @@ paths:
           examples:
             refunds:
               value: acme-payments
+            capture:
+              value: acme-payments
+            orders:
+              value: acme-orders
         - name: operation
           in: path
           required: true
@@ -5309,6 +5355,10 @@ paths:
           examples:
             refunds:
               value: refunds.create
+            capture:
+              value: payments.capture
+            orders:
+              value: orders.create
       responses:
         '200':
           description: The page of the operation
@@ -5344,16 +5394,153 @@ paths:
                         "examples": {
                           "reviewed": [
                             {"example": "remboursement-total", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
-                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:12:00Z", "deliveredAt": "2026-12-08T16:30:00Z"},
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:12:00Z", "deliveredAt": "2026-12-08T16:30:00Z",
+                             "verified": true, "lastTest": {"outcome": "passed", "at": "2026-12-09T06:10:00Z"}},
                             {"example": "montant-superieur-au-paiement", "kind": "error", "status": "422", "technique": "declared-error", "origins": ["technique"],
-                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:14:00Z", "deliveredAt": "2026-12-08T16:30:00Z"}
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:14:00Z", "deliveredAt": "2026-12-08T16:30:00Z",
+                             "verified": false, "lastTest": {"outcome": "failed", "at": "2026-12-09T06:10:00Z"}},
+                            {"example": "remboursement-nominal", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:16:00Z", "deliveredAt": "2026-12-08T16:30:00Z",
+                             "verified": true, "lastTest": {"outcome": "passed", "at": "2026-12-09T06:10:00Z"}},
+                            {"example": "devise-inconnue", "kind": "error", "status": "422", "technique": "declared-error", "origins": ["technique"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:18:00Z", "deliveredAt": "2026-12-08T16:30:00Z",
+                             "verified": false, "lastTest": null},
+                            {"example": "remboursement-en-dollars", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:20:00Z", "deliveredAt": "2026-12-08T16:30:00Z",
+                             "verified": true, "lastTest": {"outcome": "passed", "at": "2026-12-09T06:10:00Z"}}
                           ],
                           "automatic": [
                             {"example": "remboursement-partiel", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
-                             "reviewedBy": null, "reviewedAt": null, "deliveredAt": "2026-12-10T09:00:00Z"}
-                          ]
-                        }}
+                             "reviewedBy": null, "reviewedAt": null, "deliveredAt": "2026-12-10T09:00:00Z",
+                             "verified": false, "lastTest": {"outcome": "passed", "at": "2026-12-09T06:10:00Z"}}
+                          ],
+                          "allVerified": false
+                        },
+                        "trial": {"target": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "examples": [
+                          {"example": "remboursement-nominal", "kind": "nominal", "status": "201", "request": {"method": "POST", "path": "/refunds", "query": "",
+                           "headers": {"Content-Type": "application/json"}, "body": "{\"paymentId\":\"pay_31Fz9c\",\"amount\":4990,\"currency\":\"EUR\"}"}},
+                          {"example": "devise-inconnue", "kind": "error", "status": "422", "request": {"method": "POST", "path": "/refunds", "query": "",
+                           "headers": {"Content-Type": "application/json"}, "body": "{\"paymentId\":\"pay_31Fz9c\",\"amount\":4990,\"currency\":\"XYZ\"}"}},
+                          {"example": "remboursement-en-dollars", "kind": "nominal", "status": "201", "request": {"method": "POST", "path": "/refunds", "query": "",
+                           "headers": {"Content-Type": "application/json"}, "body": "{\"paymentId\":\"pay_31Fz9c\",\"amount\":2500,\"currency\":\"USD\"}"}}
+                        ]}}
                     }
+                capture:
+                  value:
+                    {
+                      "name": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
+                      "mockUrl": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
+                      "traffic": {"observed": 1, "operations": 2, "countedAt": "2026-12-09T08:30:00Z", "ageMinutes": 120, "stale": false},
+                      "operations": [
+                        {"operation": "payments.capture", "key": "POST /payments/{paymentId}/capture", "group": "paiements"},
+                        {"operation": "refunds.create", "key": "POST /refunds", "group": "remboursements"}
+                      ],
+                      "operation": {"operation": "payments.capture", "key": "POST /payments/{paymentId}/capture", "group": "paiements",
+                        "traffic": null,
+                        "fields": [
+                          {"name": "paymentId", "place": "path", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true,
+                           "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}}
+                        ],
+                        "examples": {
+                          "reviewed": [
+                            {"example": "capture-full", "kind": "nominal", "status": "200", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-02T09:00:00Z", "deliveredAt": "2026-12-04T10:00:00Z",
+                             "verified": true, "lastTest": {"outcome": "passed", "at": "2026-12-08T06:10:00Z"}},
+                            {"example": "capture-minimal", "kind": "nominal", "status": "200", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-02T09:05:00Z", "deliveredAt": "2026-12-04T10:00:00Z",
+                             "verified": true, "lastTest": {"outcome": "passed", "at": "2026-12-07T18:00:00Z"}}
+                          ],
+                          "automatic": [],
+                          "allVerified": true
+                        },
+                        "trial": null}
+                    }
+                orders:
+                  value:
+                    {
+                      "name": "acme-orders", "version": "1.2.0", "owner": {"kind": "team", "teams": ["orders-team"]},
+                      "mockUrl": "https://microcks.acme.internal/rest/acme-orders/1.2.0", "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
+                      "traffic": null,
+                      "operations": [
+                        {"operation": "orders.create", "key": "POST /orders", "group": "commandes"}
+                      ],
+                      "operation": {"operation": "orders.create", "key": "POST /orders", "group": "commandes",
+                        "traffic": null,
+                        "fields": [
+                          {"name": "sku", "place": "body", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true,
+                           "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}}
+                        ],
+                        "examples": {
+                          "reviewed": [
+                            {"example": "commande-standard", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-07T09:12:00Z", "deliveredAt": "2026-12-07T11:00:00Z",
+                             "verified": false, "lastTest": null},
+                            {"example": "quantite-nulle", "kind": "error", "status": "422", "technique": "declared-error", "origins": ["technique"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-07T09:14:00Z", "deliveredAt": "2026-12-07T11:00:00Z",
+                             "verified": false, "lastTest": null},
+                            {"example": "commande-express", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-07T09:16:00Z", "deliveredAt": "2026-12-07T11:00:00Z",
+                             "verified": false, "lastTest": null},
+                            {"example": "article-inconnu", "kind": "error", "status": "422", "technique": "declared-error", "origins": ["technique"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-07T09:18:00Z", "deliveredAt": "2026-12-07T11:00:00Z",
+                             "verified": false, "lastTest": null},
+                            {"example": "commande-multiple", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-07T09:20:00Z", "deliveredAt": "2026-12-07T11:00:00Z",
+                             "verified": false, "lastTest": null}
+                          ],
+                          "automatic": [
+                            {"example": "commande-partielle", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": null, "reviewedAt": null, "deliveredAt": "2026-12-07T11:00:00Z",
+                             "verified": false, "lastTest": null}
+                          ],
+                          "allVerified": false
+                        },
+                        "trial": null}
+                    }
+  /api/portal/apis/{name}/operations/{operation}/examples/{example}/try:
+    post:
+      operationId: tryExampleOnMock
+      summary: 'The trial of a reviewed example of an operation on the mock of its API (EP-001-S08, FR-104, FR-105): the answer of the mock as it is. Dispatched on the name of the example: remboursement-nominal answers the refund rf_1042 (201), devise-inconnue the refusal unsupported_currency (422), remboursement-en-dollars a bare 502, the mock of the API not answering.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            nominal: {value: acme-payments}
+            currency: {value: acme-payments}
+            unreachable: {value: acme-payments}
+        - name: operation
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            nominal: {value: refunds.create}
+            currency: {value: refunds.create}
+            unreachable: {value: refunds.create}
+        - name: example
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            nominal: {value: remboursement-nominal}
+            currency: {value: devise-inconnue}
+            unreachable: {value: remboursement-en-dollars}
+      responses:
+        '200':
+          description: The answer of the mock
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockAnswer'
+              examples:
+                nominal:
+                  value: {"status": 201, "mediaType": "application/json", "body": "{\"id\":\"rf_1042\",\"status\":\"pending\"}"}
+                currency:
+                  value: {"status": 422, "mediaType": "application/json", "body": "{\"error\":\"unsupported_currency\"}"}
+        '502':
+          description: The mock of the API does not answer, no body
+          x-microcks-refs: [unreachable]
   /api/portal/apis/{name}/operations/{operation}/context.md:
     get:
       operationId: operationContext
@@ -7796,6 +7983,13 @@ components:
               credential: {type: string, description: 'Where the secret comes from (an environment variable or a key file), never the secret'}
               everySpace: {type: boolean}
               spaces: {type: array, items: {type: string}}
+    MockAnswer:
+      type: object
+      required: [status, mediaType, body]
+      properties:
+        status: {type: integer}
+        mediaType: {type: string}
+        body: {type: string}
     ApiPage:
       type: object
       required: [name, version, owner, mockUrl, verifiedAt, stale, operations, operation]

@@ -1,4 +1,4 @@
-import type { ApiPage, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison } from '../shared/kernel/foundry';
+import type { ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 
 // The page of an API as Foundry shows it, before any operation is asked, each part replaceable by a test.
@@ -8,6 +8,24 @@ export function anApiPage(overrides: Partial<ApiPage> = {}): ApiPage {
     mockUrl: 'https://microcks.acme.internal/rest/acme-payments/2.3.0', verifiedAt: null, stale: false, operations: [], operation: null,
     ...overrides
   };
+}
+
+// The trial of refunds.create on the mock of acme-payments (EP-001-S08): its target and « remboursement-nominal », reviewed,
+// with its request; each part replaceable by a test.
+export function anOperationTrial(overrides: Partial<OperationTrial> = {}): OperationTrial {
+  return {
+    target: 'https://microcks.acme.internal/rest/acme-payments/2.3.0',
+    examples: [{
+      example: 'remboursement-nominal', kind: 'nominal', status: '201',
+      request: { method: 'POST', path: '/refunds', query: '', headers: { 'Content-Type': 'application/json' }, body: '{"paymentId":"pay_31Fz9c","amount":4990,"currency":"EUR"}' }
+    }],
+    ...overrides
+  };
+}
+
+// The answer of the mock of acme-payments to « remboursement-nominal »: the refund rf_1042, « pending ».
+export function aMockAnswer(overrides: Partial<MockAnswer> = {}): MockAnswer {
+  return { status: 201, mediaType: 'application/json', body: '{"id":"rf_1042","status":"pending"}', ...overrides };
 }
 
 // A proposal of Acme Payments as Foundry shows it, each part replaceable by a test.
@@ -249,6 +267,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     apiPage: async name => anApiPage({ name }),
     operationPage: async name => anApiPage({ name }),
     operationContext: async (name, operation) => `# ${name} ${operation}\n`,
+    tryExample: async () => aMockAnswer(),
     proposedApiContract: async () => ({ name: null, version: null, operations: [] }),
     searchCatalogue: async () => ({ results: [], total: 0 }),
     aiProviders: async () => ({ providers: [] }),

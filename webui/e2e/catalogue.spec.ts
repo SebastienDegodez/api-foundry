@@ -331,34 +331,87 @@ test.describe('the services seen calling an operation in the recette traffic', (
 // The examples reviewed and delivered of an operation and their count by API (EP-001-S07, FR-102, FR-104, NFR-02), AC-01,
 // AC-03 and AC-04 on the page. The scenarios are tests/Foundry.UnitTest/Catalogue/catalogue-reviewed-examples.feature;
 // Foundry counts and sorts the examples, so this journey checks that its answer reaches the card and the page: the mock
-// answers acme-payments with 12 examples, the last delivered on 2026-12-08, and refunds.create with two reviewed examples
-// and one the team's rule accepted, with its English labels only: the French wording is checked by
-// src/catalogue/application/catalogue.test.ts and src/operations/application/operations.test.ts.
+// answers acme-orders with 5 examples reviewed and delivered, none replayed in Microcks, the last delivered on 2026-12-07,
+// and orders.create with those five reviewed examples and one the team's rule accepted, with its English labels only: the
+// French wording is checked by src/catalogue/application/catalogue.test.ts and src/operations/application/operations.test.ts.
 test.describe('the reviewed and delivered examples of an operation and their count by API', () => {
   test.use({ timezoneId: 'UTC' });
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
 
-  test('S1_S3_S4_Claire voit le compte daté sur la carte et les exemples relus de refunds.create, à part celui de la règle automatique, jamais « vérifié »', async ({ page }) => {
+  test('S1_S3_S4_Claire voit le compte daté sur la carte et les exemples relus de orders.create, à part celui de la règle automatique, jamais « vérifié »', async ({ page }) => {
     await page.goto('/#catalogue');
+    const acmeOrders = row(page, 'acme-orders');
+    await expect(acmeOrders.locator('li.examples')).toHaveText('5 examples reviewed and delivered as of 2026-12-07');
+    await expect(acmeOrders.locator('li.examples')).toHaveClass(/none/);
+    await acmeOrders.locator('button.operations').click();
+
+    const operations = page.locator('#operations');
+    await operations.locator('.sidebar').getByRole('button', { name: 'POST /orders' }).click();
+
+    const examples = operations.locator('section.examples');
+    await expect(examples.locator('ul.reviewed li .name')).toHaveText(
+      ['commande-standard', 'quantite-nulle', 'commande-express', 'article-inconnu', 'commande-multiple']);
+    await expect(examples.locator('ul.reviewed li .kind')).toHaveText(['nominal', 'error 422', 'nominal', 'error 422', 'nominal']);
+    await expect(examples.locator('ul.reviewed li .provenance')).toHaveText(
+      ['provenance: dictionary', 'provenance: technique', 'provenance: dictionary', 'provenance: technique', 'provenance: dictionary']);
+    await expect(examples.locator('ul.reviewed li .standing')).toHaveText(Array(5).fill('reviewed and delivered'));
+    await expect(examples.locator('ul.reviewed li .by')).toHaveText(Array(5).fill('reviewed by Inès Garnier on 2026-12-07'));
+    await expect(examples.locator('ul.automatic li .name')).toHaveText(['commande-partielle']);
+    await expect(examples.locator('ul.automatic li .standing')).toHaveText(['accepted by the automatic rule, not reviewed']);
+    await expect(examples.locator('ul.automatic li')).not.toContainText('reviewed by');
+    await expect(examples).not.toContainText(/verified/i);
+  });
+});
+
+// The examples verified in Microcks (EP-001-S13, FR-102, FR-104): on the card of each API, then on the page of its operations.
+// The scenarios are tests/Foundry.UnitTest/Catalogue/catalogue-verified-examples.feature; Foundry decides which example is
+// verified, reviewed by a person and its last test in Microcks passed, and counts them: this journey checks that its answer
+// reaches the card, then the page. The mock answers acme-payments with 3 verified examples, the most recent tested on
+// 2026-12-08, and orders-events, an Events API, with 12; refunds.create with 3 of its 5 reviewed examples verified, one whose
+// last test failed and one never replayed, and its example of the team's rule replayed; payments.capture with its 2 reviewed
+// examples verified. English labels only: the French wording is checked by src/catalogue/application/catalogue.test.ts and
+// src/operations/application/operations.test.ts.
+test.describe('the examples verified in Microcks, on the card of the API then on the page of its operations', () => {
+  test.use({ timezoneId: 'UTC' });
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test('S1_S2_S3_S4_S5_S6_S7_Claire lit le compte daté des exemples vérifiés sur la carte, puis chaque exemple rejoué dans Microcks sur la page de ses opérations', async ({ page }) => {
+    await page.goto('/#catalogue');
+    // AC-02, AC-maquette-1: the count of the verified examples, dated, « message examples » for an Events API, the dot green.
     const acmePayments = row(page, 'acme-payments');
-    await expect(acmePayments.locator('li.examples')).toHaveText('12 examples reviewed and delivered as of 2026-12-08');
+    await expect(acmePayments.locator('li.examples')).toHaveText('3 examples verified in Microcks as of 2026-12-08');
+    await expect(acmePayments.locator('li.examples')).toHaveClass(/ok/);
+    await expect(row(page, 'orders-events').locator('li.examples')).toHaveText('12 message examples verified as of 2026-12-08');
     await acmePayments.locator('button.operations').click();
 
     const operations = page.locator('#operations');
     await operations.locator('.sidebar').getByRole('button', { name: 'POST /refunds' }).click();
-
     const examples = operations.locator('section.examples');
-    await expect(examples.locator('ul.reviewed li .name')).toHaveText(['remboursement-total', 'montant-superieur-au-paiement']);
-    await expect(examples.locator('ul.reviewed li .kind')).toHaveText(['nominal', 'error 422']);
-    await expect(examples.locator('ul.reviewed li .provenance')).toHaveText(['provenance: dictionary', 'provenance: technique']);
-    await expect(examples.locator('ul.reviewed li .standing')).toHaveText(['reviewed and delivered', 'reviewed and delivered']);
-    await expect(examples.locator('ul.reviewed li .by')).toHaveText(['reviewed by Inès Garnier on 2026-12-08', 'reviewed by Inès Garnier on 2026-12-08']);
-    await expect(examples.locator('ul.automatic li .name')).toHaveText(['remboursement-partiel']);
-    await expect(examples.locator('ul.automatic li .standing')).toHaveText(['accepted by the automatic rule, not reviewed']);
-    await expect(examples.locator('ul.automatic li')).not.toContainText('reviewed by');
-    await expect(examples).not.toContainText(/verified/i);
+    // Not every reviewed example is verified: the title stays, with how many are.
+    await expect(examples.locator('h4')).toHaveText('Reviewed and delivered examples');
+    await expect(examples.locator('.subtitle')).toHaveText('3 of 5 verified in Microcks');
+    // AC-01, AC-03, AC-04: verified with its badge and the day of its last test; reviewed, its last test failed; never replayed.
+    await expect(examples.locator('ul.reviewed li .standing')).toHaveText(
+      ['verified', 'reviewed and delivered · last test failed on 2026-12-09', 'verified', 'reviewed and delivered', 'verified']);
+    await expect(examples.locator('ul.reviewed li.verified .name')).toHaveText(['remboursement-total', 'remboursement-nominal', 'remboursement-en-dollars']);
+    await expect(examples.locator('ul.reviewed li.verified .badge')).toHaveText(Array(3).fill('✓ Replayed in Microcks'));
+    await expect(examples.locator('ul.reviewed li.verified .replayed')).toHaveText(Array(3).fill('Replayed in Microcks on 2026-12-09'));
+    await expect(examples.locator('ul.reviewed li:not(.verified) :is(.badge, .replayed)')).toHaveCount(0);
+    // AC-05: the example of the team's rule replayed with success, never verified.
+    await expect(examples.locator('ul.automatic li .standing')).toHaveText(['accepted by the automatic rule, not reviewed · replayed in Microcks']);
+    await expect(examples.locator('ul.automatic li .badge')).toHaveCount(0);
+
+    // AC-maquette-2: every reviewed example of payments.capture verified, the card titled « Verified examples ».
+    await operations.locator('.sidebar').getByRole('button', { name: 'POST /payments/{paymentId}/capture' }).click();
+    await expect(examples.locator('h4')).toHaveText('Verified examples');
+    await expect(examples.locator('.subtitle')).toHaveText('2 examples · each replayed in Microcks');
+    await expect(examples.locator('ul.reviewed li .badge')).toHaveText(['✓ Replayed in Microcks', '✓ Replayed in Microcks']);
+    await expect(examples.locator('ul.reviewed li .replayed')).toHaveText(['Replayed in Microcks on 2026-12-08', 'Replayed in Microcks on 2026-12-07']);
+    await page.screenshot({ path: 'e2e-captures/verified-examples-light.png', fullPage: true });
   });
 });
 

@@ -1,0 +1,98 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.3.0"
+  description: >-
+    acme-payments as its mock answers the trial of the page of refunds.create (EP-001-S08): three examples, each with its
+    request and its response, dispatched by the currency then the amount of the body: « remboursement-nominal » (amount
+    4990, currency EUR) answers the refund rf_1042 at the status « pending », « devise-inconnue » (currency XYZ) the error
+    « unsupported_currency », « remboursement-partiel » (amount 2500) a refund the team's rule accepted, never reviewed.
+paths:
+  /refunds:
+    post:
+      operationId: refunds.create
+      tags: [remboursements]
+      x-microcks-operation:
+        dispatcher: JSON_BODY
+        dispatcherRules: |-
+          {"exp": "/currency", "operator": "equals", "cases": {"EUR": "remboursement-nominal", "XYZ": "devise-inconnue", "default": "remboursement-nominal"}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+            examples:
+              remboursement-nominal:
+                value:
+                  paymentId: pay_31Fz9c
+                  amount: 4990
+                  currency: EUR
+              devise-inconnue:
+                value:
+                  paymentId: pay_31Fz9c
+                  amount: 4990
+                  currency: XYZ
+              remboursement-partiel:
+                value:
+                  paymentId: pay_31Fz9c
+                  amount: 2500
+                  currency: EUR
+      responses:
+        '201':
+          description: The refund
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+              examples:
+                remboursement-nominal:
+                  value:
+                    id: rf_1042
+                    status: pending
+                remboursement-partiel:
+                  value:
+                    id: rf_1043
+                    status: pending
+        '422':
+          description: The refund is refused
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                devise-inconnue:
+                  value:
+                    error: unsupported_currency
+components:
+  schemas:
+    RefundRequest:
+      type: object
+      required: [paymentId, amount, currency]
+      properties:
+        paymentId:
+          type: string
+        amount:
+          type: integer
+          x-unit: centimes
+          minimum: 1
+          maximum: 99999999
+        currency:
+          type: string
+        reason:
+          type: string
+          maxLength: 140
+    Refund:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string

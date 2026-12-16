@@ -12,6 +12,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Messages;
+using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
@@ -82,6 +83,15 @@ public static class CatalogueModule
         // of every replica, as AddDesignModule keeps them.
         services.TryAddSingleton<IDesignOperationTraffic, OperationTrafficOfDesign>();
         services.TryAddSingleton<IOperationTrafficGateway, TestDesignOperationTraffic>();
+        // EP-001-S08: the request of each example Microcks imported, read by Test design, kept beside the operations for the
+        // trial of the page; the trial relayed by the server to the mock of the API in the Microcks it reaches.
+        services.TryAddSingleton(_ => MicrocksExampleRequestsOf(configuration));
+        services.TryAddSingleton<IDesignImportedExampleRequests, ImportedExampleRequestsOfDesign>();
+        services.TryAddSingleton<IExampleRequestsGateway, TestDesignExampleRequests>();
+        services.TryAddSingleton<IMicrocksMocksGateway>(_ => new MicrocksMocks(DesignModule.MicrocksTimeoutOf(configuration)));
+        services.TryAddSingleton(provider => new TryExampleOnMockUseCase(
+            provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
+            ServerMicrocksOf(configuration), provider.GetRequiredService<IMicrocksMocksGateway>()));
         services.TryAddSingleton<ProjectApiOperationsUseCase>();
         services.TryAddSingleton(provider => new ReadApiOperationUseCase(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
@@ -90,12 +100,14 @@ public static class CatalogueModule
         services.TryAddSingleton<IOperationContextWording, MessagesOperationContextWording>();
         services.TryAddSingleton<WriteOperationContextUseCase>();
         services.TryAddSingleton<ReadProposedContractUseCase>();
-        // EP-001-S07: the examples reviewed and delivered of each API, through the delivered examples journal of every team space.
+        // EP-001-S07: the examples reviewed and delivered of each API, through the delivered examples journal of every team space;
+        // EP-001-S13: each with its last test, in the last reading of Microcks kept (AddMicrocksReading below).
         services.TryAddSingleton<IProposedApis, ProposedApiList>();
         services.TryAddSingleton<IMergedExamples, MergedExampleList>();
         services.TryAddSingleton<IMergedExamplesGateway, ProposalMergedExamples>();
         services.TryAddSingleton<ProjectApiExamplesUseCase>();
-        // EP-001-S12: the examples of every team space read in Microcks, which the pass of the projection runs (TryAdd: the proposals compose it too).
+        // EP-001-S12: the examples of every team space read in Microcks, which the pass of the projection runs first, and the
+        // reading kept, which the examples above read (TryAdd: the proposals compose them too).
         ProposalModule.AddMicrocksReading(services, configuration);
         // EP-001-S05: the search of the catalogue, on the index of the internal view kept in memory.
         services.TryAddSingleton<SearchCatalogueUseCase>();
@@ -103,11 +115,13 @@ public static class CatalogueModule
     }
 
     /// <summary>
-    /// The pass of the projection the host runs: the catalogue, the operations of each API and the delivered examples it listed
-    /// (FR-103), the traffic counts of every replica summed (FR-102, FR-103), then the examples read in Microcks (FR-104,
-    /// EP-001-S12), all under the projection lock: one replica at a time, a pass that finds it held is skipped. A failure of the
-    /// catalogue (Microcks out of reach) does not keep the counts from being summed, nor the examples read; the operations are
-    /// kept only after a catalogue pass that succeeded.
+    /// The pass of the projection the host runs: the examples read in Microcks first (FR-104, EP-001-S12), so that the
+    /// examples the catalogue keeps carry the last tests of this same pass (EP-001-S13), then the catalogue, the delivered
+    /// examples and the operations of each API it listed (FR-103), then the traffic counts of every replica summed (FR-102,
+    /// FR-103), all under the projection lock: one replica at a time, a pass that finds it held is skipped. Microcks out of
+    /// reach keeps the last reading, with its date, and does not keep the catalogue from being projected nor the counts from
+    /// being summed; a failure of the catalogue does not keep the counts from being summed; the operations are kept only after
+    /// a catalogue pass that succeeded.
     /// </summary>
     public static Func<PassId, CancellationToken, Task> ProjectionPassOf(IServiceProvider provider)
     {
@@ -118,14 +132,14 @@ public static class CatalogueModule
         var sum = provider.GetRequiredService<SumTrafficCountsUseCase>();
         var examples = provider.GetRequiredService<ReadMicrocksExamplesUseCase>();
         var steps = StepsOf(
+            async (pass, stopping) => await examples.HandleAsync(new ReadMicrocksExamplesCommand(pass), stopping),
             async (pass, stopping) =>
             {
                 await project.HandleAsync(new ProjectCatalogueCommand(pass), stopping);
                 await delivered.HandleAsync(new ProjectApiExamplesCommand(pass), stopping);
                 await operations.HandleAsync(new ProjectApiOperationsCommand(pass), stopping);
             },
-            async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping),
-            async (pass, stopping) => await examples.HandleAsync(new ReadMicrocksExamplesCommand(pass), stopping));
+            async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping));
         return (pass, stopping) => projection.AloneAsync(token => steps(pass, token), stopping);
     }
 
@@ -167,6 +181,30 @@ public static class CatalogueModule
         MockSettings.Select(name => FoundrySettings.Text(configuration, name)?.Trim())
             .Select(written => Uri.TryCreate(written, UriKind.Absolute, out var address) ? address : null)
             .FirstOrDefault(address => address is not null);
+
+    /// <summary>
+    /// The Microcks whose mocks the server reaches, to relay the trial of an example (EP-001-S08): <c>foundry.microcks.url</c>;
+    /// none when it is no absolute address, and the trial is then refused.
+    /// </summary>
+    private static Uri? ServerMicrocksOf(IConfiguration configuration) =>
+        Uri.TryCreate(DesignModule.MicrocksUrlOf(configuration), UriKind.Absolute, out var address) ? address : null;
+
+    /// <summary>
+    /// The requests of the examples Microcks imported, read at <c>foundry.microcks.url</c> with Foundry's read-only service
+    /// account within <c>foundry.microcks.timeout</c> (EP-001-S08); none without an address.
+    /// </summary>
+    private static IMicrocksExampleRequestsGateway MicrocksExampleRequestsOf(IConfiguration configuration)
+    {
+        if (DesignModule.MicrocksUrlOf(configuration) is not { } url)
+        {
+            return new NoMicrocks();
+        }
+
+        var tokenUrl = FoundrySettings.Text(configuration, "foundry.microcks.token-url") is { Length: > 0 } token ? new Uri(token) : null;
+        var account = MicrocksServiceAccount.WithSecretFile(tokenUrl, DesignModule.MicrocksClientIdOf(configuration),
+            FoundrySettings.Text(configuration, "foundry.microcks.client-secret-path") is { Length: > 0 } secret ? secret : null);
+        return new MicrocksRestExampleRequests(new Uri(url), DesignModule.MicrocksTimeoutOf(configuration), account);
+    }
 
     private static StalenessThreshold StalenessThresholdOf(IConfiguration configuration)
     {

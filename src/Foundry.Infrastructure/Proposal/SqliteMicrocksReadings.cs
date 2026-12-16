@@ -1,5 +1,3 @@
-using Foundry.Application.Shared;
-using System.Text.Json;
 using Dapper;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
@@ -36,17 +34,11 @@ internal sealed class SqliteMicrocksReadings : IMicrocksReadingStoreGateway
 
     public async ValueTask WriteAsync(TeamSpaceId teamSpaceId, MicrocksReading reading, CancellationToken cancellationToken)
     {
-        var document = Document(teamSpaceId, reading);
-        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await SqliteStateDatabase.ExecuteAsync(connection, WriteQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@document", document)).ConfigureAwait(false);
-    }
-
-    private static string Document(TeamSpaceId teamSpaceId, MicrocksReading reading)
-    {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(reading);
-        // Typed: Dapper.AOT does not see the JSON source generator's types, and would leave an untyped value to reflection.
-        return JsonSerializer.Serialize(StoredReading.Of(reading), StoredReadingJson.Default.StoredReading);
+        var document = StoredReading.TextOf(reading);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await SqliteStateDatabase.ExecuteAsync(connection, WriteQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@document", document)).ConfigureAwait(false);
     }
 
     public async ValueTask<MicrocksReading?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
@@ -55,25 +47,8 @@ internal sealed class SqliteMicrocksReadings : IMicrocksReadingStoreGateway
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         var documents = await SqliteStateDatabase.RowsAsync(connection, null, ReadQuery, reader => reader.GetString(0), cancellationToken,
             ("@team", teamSpaceId.Value)).ConfigureAwait(false);
-        return Recalled(documents.FirstOrDefault());
-    }
-
-    private MicrocksReading? Recalled(string? document)
-    {
-        if (document is null)
-        {
-            return null;
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize(document, StoredReadingJson.Default.StoredReading)?.Reading();
-        }
-        catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
-        {
-            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
-            skipped(Printable.Of("Ignored the unreadable reading of Microcks of the database: " + unreadable.Message));
-            return null;
-        }
+        return documents.FirstOrDefault() is { } document
+            ? StoredRows.ReadOrSkip(document, StoredReading.ReadingOf, skipped, "Ignored the unreadable reading of Microcks of the database: ")
+            : null;
     }
 }

@@ -1,5 +1,3 @@
-using Foundry.Application.Shared;
-using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Foundry.Application.ContractAudits;
 using Foundry.Domain.Contract;
@@ -48,7 +46,7 @@ internal sealed class SqliteContractAudits : IContractAuditsGateway
             ("@team", teamSpaceId.Value)).ConfigureAwait(false)).SingleOrDefault();
         var next = FileContractAudits.Replaced(Read(current), source, readFrom, audited);
         await SqliteStateDatabase.WriteAsync(transaction, ReplaceQuery, cancellationToken,
-            ("@team", teamSpaceId.Value), ("@document", JsonSerializer.Serialize(StoredAudits.Of(next), StoredAuditsJson.Default.StoredAudits))).ConfigureAwait(false);
+            ("@team", teamSpaceId.Value), ("@document", StoredAudits.TextOf(next))).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -62,22 +60,7 @@ internal sealed class SqliteContractAudits : IContractAuditsGateway
     }
 
     /// <summary>The audits a document keeps; none without one, or when it cannot be read.</summary>
-    private AuditsKept Read(string? document)
-    {
-        if (document is null)
-        {
-            return StoredAudits.None;
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize(document, StoredAuditsJson.Default.StoredAudits)?.Kept() ?? StoredAudits.None;
-        }
-        catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
-        {
-            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
-            skipped(Printable.Of("Ignored the unreadable audits of the database: " + unreadable.Message));
-            return StoredAudits.None;
-        }
-    }
+    private AuditsKept Read(string? document) =>
+        (document is null ? null : StoredRows.ReadOrSkip(document, StoredAudits.KeptOf, skipped, "Ignored the unreadable audits of the database: "))
+        ?? StoredAudits.None;
 }

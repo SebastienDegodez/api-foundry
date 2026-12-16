@@ -6,7 +6,8 @@ namespace Foundry.Domain.Catalogue;
 /// The examples a merged pull request delivered for an API in its version in force, as the pass of the catalogue kept them
 /// (FR-102, FR-104), first-class collection: those a person reviewed, which the card counts and dates by the merge of the
 /// last of them, and those the team's rule accepted, which the page of an operation shows apart and nothing counts. Never an
-/// example whose pull request did not merge, never « verified »: none was replayed against the mock yet.
+/// example whose pull request did not merge. Among those a person reviewed, the verified ones, whose last test in Microcks
+/// passed (EP-001-S13), which the card counts and dates by the most recent of those tests.
 /// </summary>
 public sealed record ApiExamples
 {
@@ -32,6 +33,19 @@ public sealed record ApiExamples
     /// <summary>When the pull request of the last example a person reviewed merged; none when no person reviewed one.</summary>
     public DateTimeOffset? LastReviewedDeliveryAt() => Reviewed().Select(example => (DateTimeOffset?)example.DeliveredAt()).Max();
 
+    /// <summary>How many examples are verified: reviewed by a person, their last test in Microcks passed (EP-001-S13).</summary>
+    public int VerifiedCount() => Verified().Count();
+
+    /// <summary>When the most recent last test of the verified examples was launched; none when none is verified.</summary>
+    public DateTimeOffset? LastVerifiedAt() => Verified().Select(example => example.ReplayedAt()).Max();
+
+    /// <summary>Whether this operation has examples a person reviewed and every one of them is verified (EP-001-S13).</summary>
+    public bool AllVerifiedOf(OperationKey operation)
+    {
+        var reviewed = ReviewedOf(operation);
+        return reviewed.Count > 0 && reviewed.All(example => example.Verified());
+    }
+
     /// <summary>The examples of this operation a person reviewed, in their order.</summary>
     public IReadOnlyList<DeliveredApiExample> ReviewedOf(OperationKey operation) => [.. Reviewed().Where(example => example.Of(operation))];
 
@@ -39,5 +53,21 @@ public sealed record ApiExamples
     public IReadOnlyList<DeliveredApiExample> AutomaticOf(OperationKey operation) =>
         [.. examples.Where(example => !example.ByAPerson() && example.Of(operation))];
 
+    /// <summary>Whether a person reviewed this example: never one the team's rule accepted.</summary>
+    public bool HasReviewed(ExampleOfOperation example) => Reviewed().Any(reviewed => reviewed.Example == example);
+
+    /// <summary>
+    /// The examples of this operation a person reviewed whose request is among <paramref name="requested"/>, in their order:
+    /// those that pre-fill the trial of the operation on the mock of its API (FR-104, FR-105); never one the team's rule
+    /// accepted, never one without a request.
+    /// </summary>
+    public IReadOnlyList<DeliveredApiExample> TryableOf(OperationKey operation, IEnumerable<ExampleOfOperation> requested)
+    {
+        var kept = requested.ToHashSet();
+        return [.. ReviewedOf(operation).Where(example => kept.Contains(example.Example))];
+    }
+
     private IEnumerable<DeliveredApiExample> Reviewed() => examples.Where(example => example.ByAPerson());
+
+    private IEnumerable<DeliveredApiExample> Verified() => examples.Where(example => example.Verified());
 }
