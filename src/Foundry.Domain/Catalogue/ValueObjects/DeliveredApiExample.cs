@@ -14,6 +14,9 @@ public sealed record DeliveredApiExample(ExampleOfOperation Example, ExampleTrac
     /// <summary>When its pull request merged.</summary>
     public DateTimeOffset DeliveredAt() => Trace.Endorsement.DeliveredAt;
 
+    /// <summary>When its last test in Microcks was launched (EP-001-S13); none when no test replayed it.</summary>
+    public DateTimeOffset? ReplayedAt() => Trace.Replay?.At;
+
     /// <summary>Whether it is an example of this operation.</summary>
     public bool Of(OperationKey operation) => Example.Operation == operation;
 

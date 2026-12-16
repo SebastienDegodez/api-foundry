@@ -37,7 +37,7 @@ public sealed record ApiExamples
     public int VerifiedCount() => Verified().Count();
 
     /// <summary>When the most recent last test of the verified examples was launched; none when none is verified.</summary>
-    public DateTimeOffset? LastVerifiedAt() => Verified().Select(example => example.Trace.Replay?.At).Max();
+    public DateTimeOffset? LastVerifiedAt() => Verified().Select(example => example.ReplayedAt()).Max();
 
     /// <summary>Whether this operation has examples a person reviewed and every one of them is verified (EP-001-S13).</summary>
     public bool AllVerifiedOf(OperationKey operation)
