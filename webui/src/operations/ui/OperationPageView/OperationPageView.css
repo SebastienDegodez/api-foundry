@@ -127,10 +127,11 @@
   }
   /* What the contract says of the operation, in the muted ink under its title, as the mock-up draws it. */
   .title:has(+ .description) {
-    margin-bottom: 0.45em;
+    margin-bottom: 0.75em;
   }
   .description {
     margin: 0 0 1.4em;
+    white-space: pre-line;
     color: var(--muted);
     line-height: 1.5;
     overflow-wrap: anywhere;

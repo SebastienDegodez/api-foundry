@@ -25,7 +25,7 @@ export const ApiCard = ({ row, label, onChanges, onOperations, onProposed }: Api
         </h3>
         <span className={`protocol ${row.protocolKey}`}>{row.protocol}</span>
       </header>
-      {row.description ? <p className="description">{row.description}</p> : null}
+      {row.description ? <p className="description" title={row.description}>{row.description}</p> : null}
       <p className="meta">
         <span className={`owner ${row.kind}`}>{row.owner}</span>
         <span className="version">{row.version}</span>
