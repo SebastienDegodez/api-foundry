@@ -21,8 +21,6 @@ public sealed class ProjectApiOperationsUseCase(
     IOperationTrafficGateway traffic,
     IExampleRequestsGateway requests)
 {
-    private readonly IExampleRequestsGateway requests = requests;
-
     public async Task HandleAsync(ProjectApiOperationsCommand command, CancellationToken cancellationToken)
     {
         if (await catalogue.ReadAsync(cancellationToken) is not { } kept)
@@ -33,16 +31,31 @@ public sealed class ProjectApiOperationsUseCase(
         var counted = (await traffic.CountedUntilAsync(kept.ProjectedAt, cancellationToken)).ToDictionary(observed => observed.Api);
         foreach (var entry in kept.Entries.Where(entry => entry.Api.HasOpenApiContract()))
         {
-            await DescribeAsync(entry.Api.Identity, kept.ProjectedAt, counted.GetValueOrDefault(entry.Api.Identity), cancellationToken);
+            await DescribeAsync(entry, kept.ProjectedAt, counted.GetValueOrDefault(entry.Api.Identity), cancellationToken);
         }
     }
 
-    private async Task DescribeAsync(ApiIdentity api, DateTimeOffset pass, ObservedApiTraffic? observed, CancellationToken cancellationToken)
+    private async Task DescribeAsync(CatalogueEntry entry, DateTimeOffset pass, ObservedApiTraffic? observed, CancellationToken cancellationToken)
     {
-        if (await TextOfAsync(api, cancellationToken) is { } text && await contracts.OperationsAsync(text.Content, cancellationToken) is { } described)
+        var api = entry.Api.Identity;
+        if (await TextOfAsync(api, cancellationToken) is { } text && await contracts.OperationsAsync(text.Content, cancellationToken) is { } described
+            && await ReviewedRequestsAsync(entry, cancellationToken) is { } reviewed)
         {
             // The write of the operations of an API is its one write: it takes the stop token, refuses a stop of the host before it writes, and ends the pass.
-            await operations.WriteAsync(api, described, OperationsTraffic.Of(pass, described, observed), cancellationToken);
+            await operations.WriteAsync(api, described, OperationsTraffic.Of(pass, described, observed), reviewed, cancellationToken);
+        }
+    }
+
+    /// <summary>The requests Microcks imported of the examples of the API a person reviewed; none when they cannot be read now.</summary>
+    private async Task<IReadOnlyList<ImportedExampleRequest>?> ReviewedRequestsAsync(CatalogueEntry entry, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return [.. (await requests.RequestsOfAsync(entry.Api.Identity, cancellationToken)).Where(request => entry.Examples.IsReviewed(request.ExampleOf()))];
+        }
+        catch (CatalogueContractUnavailableException)
+        {
+            return null;
         }
     }
 

@@ -83,6 +83,7 @@ public static class CatalogueModule
         services.TryAddSingleton<IDesignOperationTraffic, OperationTrafficOfDesign>();
         services.TryAddSingleton<IOperationTrafficGateway, TestDesignOperationTraffic>();
         // EP-001-S08: the request of each example Microcks imported, kept for the reviewed ones that pre-fill the trial on the mock.
+        DesignModule.AddMicrocksExampleRequests(services, configuration);
         services.TryAddSingleton<IExampleRequestsGateway, TestDesignExampleRequests>();
         services.TryAddSingleton<ProjectApiOperationsUseCase>();
         services.TryAddSingleton(provider => new ReadApiOperationUseCase(

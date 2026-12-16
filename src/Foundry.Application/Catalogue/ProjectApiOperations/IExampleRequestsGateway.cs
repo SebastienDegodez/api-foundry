@@ -1,3 +1,4 @@
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
@@ -26,4 +27,22 @@ public sealed record ImportedExampleRequest(
     string Path,
     string Query,
     IReadOnlyDictionary<string, string> Headers,
-    string Body);
+    string Body)
+{
+    /// <summary>The request of this example, as the pass kept it.</summary>
+    public static ImportedExampleRequest Of(ExampleOfOperation example, ExampleRequest request)
+    {
+        var (target, message) = (request.Target, request.Message);
+        return new(example.Operation.Value, example.Name, target.Method, target.Route.Path, target.Route.Query, message.Headers, message.Body);
+    }
+
+    /// <summary>The requests kept for an API, each of its example.</summary>
+    public static ExampleRequests Kept(IEnumerable<ImportedExampleRequest> requests) =>
+        ExampleRequests.Of(requests.Select(request => KeyValuePair.Create(request.ExampleOf(), request.Request())));
+
+    /// <summary>Which example of which operation this request is of.</summary>
+    public ExampleOfOperation ExampleOf() => new(new OperationKey(Operation), Example);
+
+    /// <summary>This request as the catalogue reads it.</summary>
+    public ExampleRequest Request() => new(new ExampleTarget(Method, new ExampleRoute(Path, Query)), new ExampleMessage(Headers, Body));
+}

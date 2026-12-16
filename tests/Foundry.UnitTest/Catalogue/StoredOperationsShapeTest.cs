@@ -70,6 +70,7 @@ public sealed class StoredOperationsShapeTest : IDisposable
         Assert.Empty(skipped);
         Assert.NotNull(read);
         Assert.Null((await new FileApiOperationsStore(directory, skipped.Add).TrafficOfAsync(Payments, TestContext.Current.CancellationToken)));
+        Assert.Empty(await new FileApiOperationsStore(directory, skipped.Add).RequestsOfAsync(Payments, TestContext.Current.CancellationToken));
         var refunds = Assert.Single(read.Operations, operation => operation.Key == "POST /refunds");
         Assert.Equal("refunds.create", refunds.Id);
         Assert.Equal("refunds.create", refunds.Name);
@@ -89,7 +90,7 @@ public sealed class StoredOperationsShapeTest : IDisposable
     [Fact]
     public async Task Writing_the_same_operations_gives_the_fixture_bytes()
     {
-        await new FileApiOperationsStore(directory, skipped.Add).WriteAsync(Payments, Described, Counted, TestContext.Current.CancellationToken);
+        await new FileApiOperationsStore(directory, skipped.Add).WriteAsync(Payments, Described, Counted, [], TestContext.Current.CancellationToken);
 
         var written = File.ReadAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), Encoding.UTF8);
         Assert.Equal(WithTraffic, written);
@@ -115,13 +116,35 @@ public sealed class StoredOperationsShapeTest : IDisposable
         var database = new SqliteStateDatabase(SqliteSchema.AppliedIn(directory));
         var store = new SqliteApiOperationsStore(database, skipped.Add);
 
-        await store.WriteAsync(Payments, Described, Counted, TestContext.Current.CancellationToken);
+        await store.WriteAsync(Payments, Described, Counted, [], TestContext.Current.CancellationToken);
 
         using var connection = database.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT document FROM api_operations WHERE api = 'acme-payments'";
         Assert.Equal(WithTraffic, (string?)command.ExecuteScalar());
         Assert.Equal(2, (await store.ReadAsync(Payments, TestContext.Current.CancellationToken))?.Operations.Count);
+        Assert.Empty(skipped);
+    }
+
+    // EP-001-S08: the requests of the reviewed examples, kept beside the operations, read back whole in both modes.
+    [Theory]
+    [InlineData("file")]
+    [InlineData("sqlite")]
+    public async Task The_requests_of_the_reviewed_examples_are_read_back_whole(string mode)
+    {
+        IApiOperationsStoreGateway store = mode == "file"
+            ? new FileApiOperationsStore(directory, skipped.Add)
+            : new SqliteApiOperationsStore(new SqliteStateDatabase(SqliteSchema.AppliedIn(directory)), skipped.Add);
+        var request = new ImportedExampleRequest("POST /refunds", "remboursement-nominal", "POST", "/refunds", "notify=true",
+            new Dictionary<string, string> { ["Content-Type"] = "application/json" }, "{\"amount\":4990}");
+
+        await store.WriteAsync(Payments, Described, Counted, [request], TestContext.Current.CancellationToken);
+
+        var read = Assert.Single(await store.RequestsOfAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Equal((request.Operation, request.Example, request.Method, request.Path, request.Query, request.Body),
+            (read.Operation, read.Example, read.Method, read.Path, read.Query, read.Body));
+        Assert.Equal(request.Headers, read.Headers);
+        Assert.Empty(await store.RequestsOfAsync(ApiIdentity.Of("acme-payments", "2.4.0"), TestContext.Current.CancellationToken));
         Assert.Empty(skipped);
     }
 

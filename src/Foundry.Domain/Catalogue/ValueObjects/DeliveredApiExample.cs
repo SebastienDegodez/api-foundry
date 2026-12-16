@@ -16,4 +16,7 @@ public sealed record DeliveredApiExample(ExampleOfOperation Example, ExampleTrac
 
     /// <summary>Whether it is an example of this operation.</summary>
     public bool Of(OperationKey operation) => Example.Operation == operation;
+
+    /// <summary>Whether it is named <paramref name="name"/>.</summary>
+    public bool Named(string name) => Example.Name == name;
 }

@@ -54,6 +54,7 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     private readonly Dictionary<ApiIdentity, CatalogueOperationDescription> operations = [];
     private readonly Dictionary<ApiIdentity, OperationsTraffic> traffic = [];
     private readonly List<CountedApiDivergences> counted = [];
+    private readonly Dictionary<ApiIdentity, IReadOnlyList<ImportedExampleRequest>> keptRequests = [];
     private InternalCatalogue? kept;
     private bool microcksStopped;
 
@@ -97,12 +98,16 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
 
     public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(kept);
 
-    public Task WriteAsync(ApiIdentity api, CatalogueOperationDescription described, OperationsTraffic observed, CancellationToken cancellationToken)
+    public Task WriteAsync(ApiIdentity api, CatalogueOperationDescription described, OperationsTraffic observed, IReadOnlyList<ImportedExampleRequest> requests, CancellationToken cancellationToken)
     {
         operations[api] = described;
         traffic[api] = observed;
+        keptRequests[api] = requests;
         return Task.CompletedTask;
     }
+
+    public Task<IReadOnlyList<ImportedExampleRequest>> RequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        Task.FromResult(keptRequests.GetValueOrDefault(api) ?? []);
 
     public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         Task.FromResult(operations.GetValueOrDefault(api));

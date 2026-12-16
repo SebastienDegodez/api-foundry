@@ -2,23 +2,27 @@
 
 From the catalogue, a person opens the page of an API, then the page of one of its operations: the fields of its request, their types written in French (« chaîne », « entier », « nombre », « booléen », « tableau de … », « objet », with the format and the unit the contract declares, « chaîne, date », « entier en centimes »), the rules the contract gives them (required or optional, values, bounds, lengths, pattern, number of items), the card of the API (its team and its version) and the address of its mock in Microcks, to copy. Like every page of the portal, it shows when it was last verified, « ancienne » strictly beyond the staleness threshold of the instance. The page shows what the last pass of the catalogue kept: it never reads Microcks, so a Microcks stopped leaves the last operations verified on the page; no value of the traffic is shown. Beside each field of the body of the request, the page shows in how many calls of recette traffic it appeared, out of the calls of the operation, « 1 102 sur 1 284 appels », « 0 sur 1 284 appels » for a field no call carried, never an alert; an operation nobody called reads « opération non observée », and the card of the API « 12 opérations observées sur 14 », each dated by the pass that counted them and « ancienne » beyond the threshold. Beside its fields, the page lists the services seen calling the operation in that traffic, each with its calls, « checkout-service · 1 284 appels », then the calls of no named caller, « appelant non identifié · 40 appels », or « aucun consommateur vu dans le trafic », dated « vu le 2026-12-09 à 10:20 », never an alert nor a value of the traffic. An operation the version in force does not hold has no page: « Opération introuvable dans la version en vigueur », with a link to the page of its API; nothing is invented.
 
-Contexts: Catalogue (read only), which asks, through a port of its own whose adapter calls them, Contract governance's published `DescribeContractOperations` (new) for the operations of the text Test design's published `IDesignImportedContractTexts` (the text of its contract, unchanged). For the traffic, the pass asks, through a port of its own (`IOperationTrafficGateway`) whose adapter calls it, Test design's published `IDesignOperationTraffic.CountSince` (new). PRD: FR-103, FR-105 (the address of the mock), FR-303 (the services seen calling an operation), NFR-02, NFR-03.
+From the page of an operation, a person tries it on the mock of its API, pre-filled by one of its reviewed examples, read only: the Foundry server relays the request to the mock, and the page shows the answer of the mock as it is, or « mock injoignable ».
+
+Contexts: Catalogue (read only), which asks, through a port of its own whose adapter calls them, Contract governance's published `DescribeContractOperations` (new) for the operations of the text Test design's published `IDesignImportedContractTexts` (the text of its contract, unchanged). For the traffic, the pass asks, through a port of its own (`IOperationTrafficGateway`) whose adapter calls it, Test design's published `IDesignOperationTraffic.CountSince` (new). For the trial, the pass asks, through a port of its own (`IExampleRequestsGateway`) whose adapter calls it, Test design's published `IDesignImportedExampleRequests` (new), and the trial reaches the mocks Microcks serves. PRD: FR-103, FR-104 (the reviewed examples), FR-105 (the address of the mock, the trial on it), FR-303 (the services seen calling an operation), NFR-02, NFR-03.
 
 ```mermaid
 timeline
   title Operation page
   section Command
-    ProjectApiOperations : the operations of each API of the catalogue, after ProjectCatalogue in the same pass
+    ProjectApiOperations : the operations of each API of the catalogue and the requests of its reviewed examples, after ProjectCatalogue and ProjectApiExamples in the same pass
   section Query
     IDesignImportedContractTexts : Test design, the text of the contract Microcks holds for an API
     DescribeContractOperations : Contract governance, the operations a contract text describes
     CountOperationTraffic : Test design, the calls of each operation, of each field of its request and of each caller in the window
+    IDesignImportedExampleRequests : Test design, the request of each example Microcks imported for an API
     ReadApiOperation : the page of an API, and of one of its operations, as the last pass kept them
     TryExampleOnMock : the request of a reviewed example relayed by the Foundry server to the mock of the API, its answer as it is
   section Read Model
     CatalogueOperationDescription : per API and version, its operations and the fields of their request
     OperationsTraffic : per API and version, beside its operations, the calls counted of each and of each service calling it, dated by the pass
-    ApiOperationViewModel : the card, the mock, the last verification, the operations, the operation asked
+    ExampleRequests : per API and version, beside its operations, the request of each reviewed example
+    ApiOperationViewModel : the card, the mock, the last verification, the operations, the operation asked and its trial on the mock
     MockAnswerViewModel : the answer of the mock to a trial, its status, media type and body as the mock sent them
 ```
 
@@ -41,6 +45,24 @@ Rules:
 - **One document per API**, beside the internal view: reading the catalogue never reads the operations, and a page reads only those of its API.
 - **The version described.** A document holds the version it describes; the page of an API reads the document of the version in force only.
 - **A failure keeps the last description.** No contract in Microcks, a text that cannot be read, is no OpenAPI 3.x document or is too large to describe, Microcks not answering for this contract: the document kept stays as it is, and the other APIs are described; nothing is thrown.
+
+## Keep the requests of the reviewed examples
+
+Context: Catalogue, reading Test design's published query. Trigger: `ProjectApiOperations`, in the same pass, for each REST API it describes, once `ProjectApiExamples` has kept the examples delivered of each API. The requests pre-fill the trial on the mock: no page reads Microcks.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ProjectApiOperations` (extended) | — |
+| Reads | Gateway | `ICatalogueStoreGateway.Read` | per entry: its `ApiExamples`, the examples a person reviewed and those the team's rule accepted |
+| Reads | Gateway | `IExampleRequestsGateway.RequestsOf` (new; its adapter `TestDesignExampleRequests` asks Test design's published `IDesignImportedExampleRequests`, below, and translates `MicrocksUnavailable` into `CatalogueContractUnavailable`) | per entry: list of `ImportedExampleRequest` (`Operation`, `Example`, `Method`, `Path`, `Query`, `Headers`, `Body`) |
+| Writes | Gateway | `IApiOperationsStoreGateway.Write` (extended) | beside the operations and their traffic, `Requests: list of ImportedExampleRequest`, those of the reviewed examples only, left out of the document when none |
+
+Rules:
+
+- **Reviewed examples only.** The request of an example the team's rule accepted, or of one the catalogue does not list as delivered, is never kept (`ApiExamples.IsReviewed`).
+- **A failure keeps the last requests.** Microcks not answering for the requests of an API keeps its document as it is, operations, traffic and requests, as a contract that cannot be described does.
+
+Test design publishes the request of each example Microcks imported (`IDesignImportedExampleRequests`, new, served by `ImportedExampleRequestsOfDesign` over the port `IMicrocksExampleRequestsGateway`, whose adapter `MicrocksExampleRequests` reads `GET /api/services/{name}:{version}?messages=true` with the read-only service account): per operation and name of example, `PublishedExampleRequest` (`Operation`, `Example`, `Method`, `Path`, `Query`, `Headers`, `Body`). Microcks gives the parameters of the path and of the query of an example in one list: `ExampleAddress` (Test design's domain, new) replaces each placeholder of the path of the operation (`{paymentId}`) with the value the example gives it, escaped as a segment, and writes the others as the query string, in their order.
 
 ## Count the calls of each field of an operation
 
@@ -90,7 +112,8 @@ Context: Catalogue. Trigger: a signed-in person opens the page of an API from th
 | Reads | Setting | the address of Microcks as the browser reaches it | `foundry.microcks.console-url`, else `foundry.microcks.url` |
 | Reads | Clock | `TimeProvider` | the moment of the reading |
 | Reads | Gateway | `IApiOperationsStoreGateway.TrafficOf` (new) | the `OperationsTraffic` kept beside the operations of the version in force; none in a document written before the counts were kept |
-| Outcome | Read Model | `ApiOperationViewModel` (new) | `Api: ApiIdentity`, `Owner: ApiOwner`, `MockAddress: text?` (`MockAddress`, new), `VerifiedAt: date?`, `Stale: bool`, `Operations: list of OperationSummaryViewModel` (`Operation: text`, `Key: text`, `Group: text?`), `Operation: OperationPageViewModel?` (`Operation`, `Key`, `Group`, `Fields: list of CatalogueField`, `Traffic: OperationTrafficViewModel?` (`Observed: bool`, `Calls: int`, `CountedAt: date`, `Age`, `Stale: bool`, `Fields: list of FieldTrafficViewModel` (`Name`, `Calls`), `Consumers: list of ConsumerTrafficViewModel` (`Service`, `Calls`), `Unidentified: int`)), none on the page of the API; `Traffic: ApiTrafficViewModel?` (`Observed: int`, `Operations: int`, `CountedAt: date`, `Age`, `Stale: bool`) |
+| Reads | Gateway | `IKeptApiOperationsGateway.RequestsOf` (new) | the requests of the reviewed examples kept beside the operations of the version in force; none in a document written before they were kept |
+| Outcome | Read Model | `ApiOperationViewModel` (new) | `Api: ApiIdentity`, `Owner: ApiOwner`, `MockAddress: text?` (`MockAddress`, new), `VerifiedAt: date?`, `Stale: bool`, `Operations: list of OperationSummaryViewModel` (`Operation: text`, `Key: text`, `Group: text?`), `Operation: OperationPageViewModel?` (`Operation`, `Key`, `Group`, `Fields: list of CatalogueField`, `Traffic: OperationTrafficViewModel?` (`Observed: bool`, `Calls: int`, `CountedAt: date`, `Age`, `Stale: bool`, `Fields: list of FieldTrafficViewModel` (`Name`, `Calls`), `Consumers: list of ConsumerTrafficViewModel` (`Service`, `Calls`), `Unidentified: int`), `Trial: OperationTrialViewModel?` (`Target: text`, `Examples: list of TryableExampleViewModel` (`Example`, `Kind`, `Status`, `Request: ExampleRequestViewModel` (`Method`, `Path`, `Query`, `Headers`, `Body`)))), none on the page of the API; `Traffic: ApiTrafficViewModel?` (`Observed: int`, `Operations: int`, `CountedAt: date`, `Age`, `Stale: bool`) |
 
 Rules:
 
@@ -100,6 +123,7 @@ Rules:
 - **Owner.** As the catalogue tells it: its teams, « API commune », or « propriétaire inconnu ».
 - **Traffic.** Names and numbers only, never a value the traffic carried. An operation observed shows, for each field of the body of its request, the calls it appeared in, zero for one no call carried, never an alert; an operation of no call counted is « opération non observée », dated; the card counts the operations observed out of those of the version in force. Dated by the pass that counted them, « ancienne » strictly beyond the threshold, as the last verification.
 - **Consumers.** The services seen calling the operation in the counts the pass kept, the most calls first, then by name; `Unidentified`, the calls of the operation no named service covers (« appelant non identifié · 40 appels »), counts written before the callers were counted included; none of either for an operation nobody called (« aucun consommateur vu dans le trafic »). Dated by the pass, as the other counts of the page; never an alert, never an address nor a host taken for a name (FR-303, NFR-02, NFR-03).
+- **Trial.** The page of an operation offers its trial on the mock of its API: its one target, the address of the mock (as the browser reaches it, as the card shows it), and the examples to try (`TryableExamples`, new), the reviewed examples of the operation whose request the last pass kept, in their order, each with its request, read only; never one the team's rule accepted (« non relu »). None when Foundry knows no address of Microcks.
 - **The name of an operation.** Its `operationId`, else `VERB /path`; the page lists the operations of the version in force in the order of the contract.
 
 Refusals:
@@ -107,7 +131,7 @@ Refusals:
 - `ApiNotInCatalogue` (404): the catalogue of the last pass holds no API of that name.
 - `OperationNotFound` (404, « Opération introuvable dans la version en vigueur »): the version in force holds no operation of that name, or no description of it was kept; the page links to the page of the API and shows no field, type nor rule.
 
-Observed: `name`, `version`, `owner` (`kind`, `teams`), `mockUrl`, `verifiedAt`, `stale`, `traffic` (`observed`, `operations`, `countedAt`, `ageMinutes`, `stale`), `operations` (`operation`, `key`, `group`) and `operation` (`operation`, `key`, `group`, `traffic` (`observed`, `calls`, `countedAt`, `ageMinutes`, `stale`, `fields` with `name`, `calls`, `consumers` with `service`, `calls`, and `unidentified`), `fields` with `name`, `place`, `type` (`kind`, `items`, `format`, `unit`), `required`, `rules` (`values`, `minimum`, `maximum` (`value`, `exclusive`), `minLength`, `maxLength`, `pattern`, `minItems`, `maxItems`)) (`GET /api/portal/apis/{name}/operations[/{operation}]`). The page, opened from the « Opérations » of an API in the catalogue, shows « Catalogue › acme-payments › remboursements », the operations of the API grouped by their group, then for refunds.create its key « POST /refunds » and a table Champ, Type, Règle: « paymentId · chaîne · requis », « amount · entier en centimes · requis · de 1 à 99 999 999 », « currency · chaîne · requis · parmi EUR, USD, GBP », « reason · chaîne · facultatif · 140 caractères au plus »; beside it the card « payments-team · version 2.3.0 », « vérifié le 2026-12-09 10:40 » (« · ancienne » once stale), and the address of the mock with its « Copier » button, which puts it in the clipboard exactly as shown. An operation absent of the version in force reads « Opération introuvable dans la version en vigueur » with a link to the page of its API.
+Observed: `name`, `version`, `owner` (`kind`, `teams`), `mockUrl`, `verifiedAt`, `stale`, `traffic` (`observed`, `operations`, `countedAt`, `ageMinutes`, `stale`), `operations` (`operation`, `key`, `group`) and `operation` (`operation`, `key`, `group`, `traffic` (`observed`, `calls`, `countedAt`, `ageMinutes`, `stale`, `fields` with `name`, `calls`, `consumers` with `service`, `calls`, and `unidentified`), `fields` with `name`, `place`, `type` (`kind`, `items`, `format`, `unit`), `required`, `rules` (`values`, `minimum`, `maximum` (`value`, `exclusive`), `minLength`, `maxLength`, `pattern`, `minItems`, `maxItems`), `trial` (`target`, `examples` with `example`, `kind`, `status`, `request` (`method`, `path`, `query`, `headers`, `body`))) (`GET /api/portal/apis/{name}/operations[/{operation}]`). The page, opened from the « Opérations » of an API in the catalogue, shows « Catalogue › acme-payments › remboursements », the operations of the API grouped by their group, then for refunds.create its key « POST /refunds » and a table Champ, Type, Règle: « paymentId · chaîne · requis », « amount · entier en centimes · requis · de 1 à 99 999 999 », « currency · chaîne · requis · parmi EUR, USD, GBP », « reason · chaîne · facultatif · 140 caractères au plus »; beside it the card « payments-team · version 2.3.0 », « vérifié le 2026-12-09 10:40 » (« · ancienne » once stale), and the address of the mock with its « Copier » button, which puts it in the clipboard exactly as shown. An operation absent of the version in force reads « Opération introuvable dans la version en vigueur » with a link to the page of its API.
 
 ## Try an example on the mock
 
@@ -117,7 +141,7 @@ Context: Catalogue. Trigger: on the page of an operation, a signed-in person pic
 | --- | --- | --- | --- |
 | Trigger | Query | `TryExampleOnMock` (new) | `Api: ApiName`, `Operation: text` (as its page names it), `Example: text` (the name of the example) |
 | Reads | Gateway | `IKeptCatalogueGateway.ReadAsync` | the `InternalCatalogue` of the last pass: the entry of the API, its version in force and its reviewed examples |
-| Reads | Gateway | `IKeptApiOperationsGateway.ReadAsync` | the operations kept for the version in force, with the request kept of each reviewed example |
+| Reads | Gateway | `IKeptApiOperationsGateway.ReadAsync`, `RequestsOfAsync` | the operations kept for the version in force, and the request kept of each reviewed example |
 | Reads | Setting | the address of Microcks as the server reaches it | `foundry.microcks.url` |
 | Sends | Gateway | `IMicrocksMocksGateway.SendAsync` (new; its adapter `MicrocksMocks` calls the mock in Microcks) | `Mock: Uri`, the address of the mock of the API; `Request: ImportedExampleRequest` (`Method`, `Path`, `Query`, `Headers`, `Body`) → `MockAnswer` (`Status: int`, `MediaType: text?`, `Body: text`); `MockUnreachable` when the mock does not answer |
 | Outcome | Read Model | `MockAnswerViewModel` (new) | `Status: int`, `MediaType: text?`, `Body: text` |
@@ -143,7 +167,8 @@ Observed: `status`, `mediaType`, `body` (`POST /api/portal/apis/{name}/operation
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Describe the operations of the APIs | #534 AC-01, AC-03, AC-07 |
+| Keep the requests of the reviewed examples | #538 AC-01 (the request pre-filled by a reviewed example), AC-04 (never the request of an example « non relu ») |
 | Describe the operations of a contract | #534 AC-01 (fields, types, required, values, bounds, lengths), AC-07 (number, boolean, array, object, format, unit) |
 | Count the calls of each field of an operation | #541 AC-01 (calls of each field out of the total), AC-02 (never a value of the traffic), AC-04 (the window of the threshold), AC-05 (« 0 sur 1 284 appels »); #553 AC-01 (the calls of each caller), AC-04 (names and numbers only), AC-05 (the window of 7 days) |
-| Read the page of an API and of an operation | #541 AC-01, AC-03 (« 12 opérations observées sur 14 »), AC-04 (« ancienne » strictly beyond seven days), AC-05, AC-06 (« opération non observée », dated); #534 AC-01 (no value of the traffic), AC-02 (card and mock address, copied as shown), AC-03 (« propriétaire inconnu »), AC-04 (« vérifié le »), AC-05 (Microcks stopped, « ancienne » strictly beyond seven days), AC-06 (« Opération introuvable dans la version en vigueur », link to the page of the API), AC-07; #533 AC-04 (no private data of a team on the page of an operation); #553 AC-01 (« checkout-service · 1 284 appels », « vu le 2026-12-09 à 10:20 »), AC-02 (loyalty-batch named by its header), AC-03 (« appelant non identifié · 40 appels »), AC-04 (no value nor private context of the calling team), AC-05 (« aucun consommateur vu dans le trafic ») |
+| Read the page of an API and of an operation | #541 AC-01, AC-03 (« 12 opérations observées sur 14 »), AC-04 (« ancienne » strictly beyond seven days), AC-05, AC-06 (« opération non observée », dated); #534 AC-01 (no value of the traffic), AC-02 (card and mock address, copied as shown), AC-03 (« propriétaire inconnu »), AC-04 (« vérifié le »), AC-05 (Microcks stopped, « ancienne » strictly beyond seven days), AC-06 (« Opération introuvable dans la version en vigueur », link to the page of the API), AC-07; #533 AC-04 (no private data of a team on the page of an operation); #553 AC-01 (« checkout-service · 1 284 appels », « vu le 2026-12-09 à 10:20 »), AC-02 (loyalty-batch named by its header), AC-03 (« appelant non identifié · 40 appels »), AC-04 (no value nor private context of the calling team), AC-05 (« aucun consommateur vu dans le trafic »); #538 AC-02 (the mock the only target of the trial), AC-04 (only the reviewed examples offered) |
 | Try an example on the mock | #538 AC-01 (the answer of the mock as it is, rf_1042 « pending », « unsupported_currency »), AC-02 (the mock the only target), AC-03 (« mock injoignable », no answer made up) |

@@ -130,6 +130,24 @@ public static class DesignModule
         services.TryAddSingleton<ListAlgorithmsUseCase>();
     }
 
+    /// <summary>
+    /// The request of each example Microcks imported (EP-001-S08), read with the read-only service account, and Test design's
+    /// published query over it; none available without <c>foundry.microcks.url</c>. TryAdd: a test double wins.
+    /// </summary>
+    internal static void AddMicrocksExampleRequests(IServiceCollection services, IConfiguration configuration)
+    {
+        services.TryAddSingleton<IMicrocksExampleRequestsGateway>(_ => MicrocksUrlOf(configuration) is { } url
+            ? new MicrocksExampleRequests(new Uri(url), MicrocksTimeoutOf(configuration), ReadOnlyAccountOf(configuration))
+            : new NoMicrocks());
+        services.TryAddSingleton<IDesignImportedExampleRequests, ImportedExampleRequestsOfDesign>();
+    }
+
+    private static MicrocksServiceAccount ReadOnlyAccountOf(IConfiguration configuration) =>
+        MicrocksServiceAccount.WithSecretFile(
+            FoundrySettings.Text(configuration, "foundry.microcks.token-url") is { Length: > 0 } token ? new Uri(token) : null,
+            MicrocksClientIdOf(configuration),
+            FoundrySettings.Text(configuration, "foundry.microcks.client-secret-path") is { Length: > 0 } secret ? secret : null);
+
     private static IMicrocksContractsGateway MicrocksContracts(IConfiguration configuration)
     {
         if (MicrocksUrlOf(configuration) is not { } url)

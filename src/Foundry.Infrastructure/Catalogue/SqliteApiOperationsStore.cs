@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <summary>
 /// The operations of each API of the catalogue in the SQLite database of the instance (FR-103, PRD of the portal §12): one
 /// row of <c>api_operations</c> per API name, holding the version it describes and the very JSON document the file mode
-/// writes (<see cref="FileApiOperationsStore"/>), its operations and the traffic counted of them (EP-001-S11), so that both
+/// writes (<see cref="FileApiOperationsStore"/>), its operations, the traffic counted of them (EP-001-S11) and the requests of their reviewed examples (EP-001-S08), so that both
 /// modes read the same; a pass replaces it. A row of another
 /// version than the one asked counts as none; a document it cannot read (written by a later version) counts as none and
 /// is reported to <c>skipped</c>: the next pass writes it again.
@@ -33,11 +33,12 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway
     /// same row in one transaction, through the ADO.NET asynchronous API (Dapper.AOT does not take a command definition with
     /// a token).
     /// </summary>
-    public async Task WriteAsync(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, CancellationToken cancellationToken)
+    public async Task WriteAsync(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, IReadOnlyList<ImportedExampleRequest> requests, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
-        var written = JsonSerializer.Serialize(new StoredOperations(api.Name.Value, api.Version.Value, operations, traffic), StoredOperationsJson.Default.StoredOperations);
+        ArgumentNullException.ThrowIfNull(requests);
+        var written = JsonSerializer.Serialize(StoredOperations.Of(api, operations, traffic, requests), StoredOperationsJson.Default.StoredOperations);
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         await SqliteStateDatabase.WriteAsync(transaction,
@@ -54,6 +55,10 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway
     /// <summary>The traffic counted of the operations kept for this version of the API, read through ADO.NET asynchronously; none when none.</summary>
     public async Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await StoredAsync(api, cancellationToken).ConfigureAwait(false))?.Traffic;
+
+    /// <summary>The requests of the reviewed examples kept for this version of the API, read through ADO.NET asynchronously; none when none (EP-001-S08).</summary>
+    public async Task<IReadOnlyList<ImportedExampleRequest>> RequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await StoredAsync(api, cancellationToken).ConfigureAwait(false))?.Requests ?? [];
 
     /// <summary>The document kept for this version of the API, read through ADO.NET asynchronously; none when none was kept for this version.</summary>
     private async Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken)

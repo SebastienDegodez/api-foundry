@@ -82,10 +82,13 @@ internal static class StateStorageChecks
             "the SQLite store did not give the catalogue back");
         var operations = new SqliteApiOperationsStore(database);
         await operations.WriteAsync(api, new CatalogueOperationDescription([new CatalogueOperation("POST /refunds", "refunds.create", null, [])]),
-            new OperationsTraffic(DateTimeOffset.UnixEpoch, [new OperationTraffic("POST /refunds", 3, [])]), CancellationToken.None);
+            new OperationsTraffic(DateTimeOffset.UnixEpoch, [new OperationTraffic("POST /refunds", 3, [])]),
+            [new ImportedExampleRequest("POST /refunds", "remboursement-nominal", "POST", "/refunds", string.Empty,
+                new Dictionary<string, string> { ["Content-Type"] = "application/json" }, "{\"amount\":4990}")], CancellationToken.None);
         Assert.That((await operations.ReadAsync(api, CancellationToken.None))?.Operations.Count == 1
-            && (await operations.TrafficOfAsync(api, CancellationToken.None))?.Operations.Count == 1,
-            "the SQLite store did not give the operations and their traffic back");
+            && (await operations.TrafficOfAsync(api, CancellationToken.None))?.Operations.Count == 1
+            && (await operations.RequestsOfAsync(api, CancellationToken.None)) is [{ Headers.Count: 1 }],
+            "the SQLite store did not give the operations, their traffic and the requests of their examples back");
         var hour = new DateTimeOffset(2027, 1, 6, 9, 0, 0, TimeSpan.Zero);
         var refunds = new OperationKey("POST /refunds");
         var counted = ReplicaTrafficCounts.Recall(team, new ReplicaId("replica-1"), new CountedReceptions(

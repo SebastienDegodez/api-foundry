@@ -39,10 +39,11 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
     /// same document under the same gate of the process, which is awaited rather than blocked on, and written with the
     /// asynchronous streams.
     /// </summary>
-    public async Task WriteAsync(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, CancellationToken cancellationToken)
+    public async Task WriteAsync(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, IReadOnlyList<ImportedExampleRequest> requests, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
+        ArgumentNullException.ThrowIfNull(requests);
         var file = FileOf(api.Name);
         Directory.CreateDirectory(folder);
         var gate = StoreFiles.InProcess(file);
@@ -51,7 +52,7 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
         {
             StoreFiles.RefuseLinks(file);
             await StoreFiles.ReplaceAsync(file, JsonSerializer.SerializeToUtf8Bytes(
-                new StoredOperations(api.Name.Value, api.Version.Value, operations, traffic), StoredOperationsJson.Default.StoredOperations), cancellationToken);
+                StoredOperations.Of(api, operations, traffic, requests), StoredOperationsJson.Default.StoredOperations), cancellationToken);
         }
         finally
         {
@@ -66,6 +67,10 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
     /// <summary>The traffic counted of the operations kept for this version of the API; none when none, or when they were kept before the counts were.</summary>
     public async Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await StoredAsync(api, cancellationToken))?.Traffic;
+
+    /// <summary>The requests of the reviewed examples kept for this version of the API; none when none were kept (EP-001-S08).</summary>
+    public async Task<IReadOnlyList<ImportedExampleRequest>> RequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await StoredAsync(api, cancellationToken))?.Requests ?? [];
 
     /// <summary>The document kept for this version of the API, read without blocking; none when none was kept for this version.</summary>
     private async Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken)
@@ -101,9 +106,20 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
 
 /// <summary>
 /// The document of the operations of one API: its name, the version described, its operations and the traffic counted of
-/// them (EP-001-S11), none in a document written before the counts were kept.
+/// them (EP-001-S11), none in a document written before the counts were kept, and the requests of their reviewed examples
+/// (EP-001-S08), left out when none, so that a document without them keeps its bytes.
 /// </summary>
-internal sealed record StoredOperations(string Name, string Version, CatalogueOperationDescription Operations, OperationsTraffic? Traffic = null);
+internal sealed record StoredOperations(
+    string Name,
+    string Version,
+    CatalogueOperationDescription Operations,
+    OperationsTraffic? Traffic = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<ImportedExampleRequest>? Requests = null)
+{
+    /// <summary>The document of these operations of this version of the API, their traffic and the requests of their reviewed examples.</summary>
+    public static StoredOperations Of(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, IReadOnlyList<ImportedExampleRequest> requests) =>
+        new(api.Name.Value, api.Version.Value, operations, traffic, requests.Count == 0 ? null : requests);
+}
 
 /// <summary>The JSON of the operations of an API, generated at build time (Native AOT, no reflection): camel-case names, every field required.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]

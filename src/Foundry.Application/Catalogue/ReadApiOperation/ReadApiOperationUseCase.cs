@@ -11,7 +11,9 @@ namespace Foundry.Application.Catalogue;
 /// in the Microcks at <c>mocks</c>, the address the browser reaches (none when Foundry knows none), dated by the last pass
 /// and stale strictly beyond the threshold of the instance, as the catalogue; the page of an operation shows the examples a merged pull request delivered for it, those a
 /// person reviewed, then apart those the team's rule accepted (EP-001-S07), and the card and the page of an operation the
-/// traffic the last pass counted of them, dated and stale as the page (EP-001-S11). Refused with
+/// traffic the last pass counted of them, dated and stale as the page (EP-001-S11); the page of an operation offers its trial
+/// on the mock of its API, the one target, pre-filled by the reviewed examples whose request the last pass kept, none when
+/// Foundry knows no address of Microcks (EP-001-S08). Refused with
 /// <see cref="ApiNotInCatalogueException"/> for an API the catalogue does not hold, and with
 /// <see cref="OperationNotFoundException"/> for an operation the version in force does not hold.
 /// </summary>
@@ -38,7 +40,7 @@ public sealed class ReadApiOperationUseCase(
             verification.At,
             verification.IsStaleUnder(threshold),
             [.. described.Select(operation => new OperationSummaryViewModel(operation.Name, operation.Key, operation.Group))],
-            asked is null ? null : asked with { Traffic = TrafficOf(traffic, asked.Key, now) })
+            asked is null ? null : asked with { Traffic = TrafficOf(traffic, asked.Key, now), Trial = await TrialOfAsync(entry, asked.Key, cancellationToken) })
         {
             Traffic = traffic is null ? null : ApiTrafficViewModel.Of(traffic, now, threshold),
         };
@@ -51,6 +53,21 @@ public sealed class ReadApiOperationUseCase(
                 Examples = OperationExamplesViewModel.Of(examples, new OperationKey(operation.Key)),
             }
             : throw new OperationNotFoundException(query.Api, name);
+
+    /// <summary>
+    /// The trial of the operation of that key on the mock of its API, pre-filled by its reviewed examples whose request the
+    /// last pass kept; none when Foundry knows no address of Microcks.
+    /// </summary>
+    private async Task<OperationTrialViewModel?> TrialOfAsync(CatalogueEntry entry, string key, CancellationToken cancellationToken)
+    {
+        if (mocks is null)
+        {
+            return null;
+        }
+
+        var kept = ImportedExampleRequest.Kept(await operations.RequestsOfAsync(entry.Api.Identity, cancellationToken));
+        return OperationTrialViewModel.Of(MockAddress.Of(mocks, entry.Api.Identity), TryableExamples.Of(entry.Examples, kept, new OperationKey(key)));
+    }
 
     /// <summary>The traffic counted of the operation of that key; none while the last pass kept no count of it.</summary>
     private OperationTrafficViewModel? TrafficOf(OperationsTraffic? traffic, string key, DateTimeOffset now) =>

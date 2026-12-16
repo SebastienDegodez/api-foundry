@@ -108,8 +108,8 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
         Assert.Throws<ArgumentNullException>("database", () => new SqliteSummedTrafficCounts(null!));
         Assert.Throws<ArgumentNullException>("database", () => new SqliteDivergenceDecisionJournal(null!));
         await Assert.ThrowsAsync<ArgumentNullException>("catalogue", () => new SqliteCatalogueStore(database).WriteAsync(null!, TestContext.Current.CancellationToken));
-        await Assert.ThrowsAsync<ArgumentNullException>("api", () => operations.WriteAsync(null!, new CatalogueOperationDescription([]), new OperationsTraffic(DateTimeOffset.UnixEpoch, []), TestContext.Current.CancellationToken));
-        await Assert.ThrowsAsync<ArgumentNullException>("operations", () => operations.WriteAsync(AcmePayments, null!, new OperationsTraffic(DateTimeOffset.UnixEpoch, []), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>("api", () => operations.WriteAsync(null!, new CatalogueOperationDescription([]), new OperationsTraffic(DateTimeOffset.UnixEpoch, []), [], TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>("operations", () => operations.WriteAsync(AcmePayments, null!, new OperationsTraffic(DateTimeOffset.UnixEpoch, []), [], TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<ArgumentNullException>("api", () => operations.ReadAsync(null!, TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<ArgumentNullException>("teamSpaceId", async () => await counts.FindAsync(null!, new ReplicaId("replica-1"), TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<ArgumentNullException>("replica", async () => await counts.FindAsync(Payments, null!, TestContext.Current.CancellationToken));

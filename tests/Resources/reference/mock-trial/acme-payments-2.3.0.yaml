@@ -13,6 +13,10 @@ paths:
     post:
       operationId: refunds.create
       tags: [remboursements]
+      # Microcks picks the response of the example by the currency of the request: XYZ gets the error « unsupported_currency ».
+      x-microcks-operation:
+        dispatcher: JSON_BODY
+        dispatcherRules: '{"exp": "/currency", "operator": "equals", "cases": {"XYZ": "devise-inconnue", "default": "remboursement-nominal"}}'
       requestBody:
         required: true
         content:
