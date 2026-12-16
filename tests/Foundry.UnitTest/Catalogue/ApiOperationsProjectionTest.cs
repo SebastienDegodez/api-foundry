@@ -15,16 +15,20 @@ namespace Foundry.UnitTest.Catalogue;
 /// The operations of the APIs described at each pass and read on the page of an API (EP-001-S04, FR-103, FR-105): an API
 /// whose contract cannot be described keeps the operations described before, the others are described; the page of an API
 /// the catalogue does not hold is refused, the page of an API lists its operations, with no address of mock when Foundry
-/// knows no Microcks.
+/// knows no Microcks. Beside the operations, the pass keeps the requests of the reviewed examples only, for the trial on the
+/// mock (EP-001-S08), and an API whose contract cannot be described keeps those of before.
 /// </summary>
 public sealed class ApiOperationsProjectionTest
 {
     private const string RefundsContract = "openapi: 3.0.3\ninfo: {title: T, version: '1'}\npaths:\n  /refunds:\n    post: {operationId: refunds.create, tags: [remboursements]}\n";
 
     private static readonly DateTimeOffset PassedAt = new(2026, 12, 9, 10, 40, 0, TimeSpan.Zero);
+    private static readonly ApiIdentity AcmePayments = ApiIdentity.Of("acme-payments", "2.3.0");
+    private static readonly string[] DictionaryOrigin = ["dictionary"];
 
     private readonly Contracts microcks = new();
     private readonly KeptOperations kept = new();
+    private readonly CatalogueSources sources = new();
 
     [Theory]
     [InlineData("not described")]
@@ -129,11 +133,64 @@ public sealed class ApiOperationsProjectionTest
         Assert.Equal(("acme-payments", "refunds.create", OperationNotFoundException.Reason), (refusal.Api.Value, refusal.Operation, refusal.Message));
     }
 
+    [Fact]
+    public async Task The_pass_keeps_the_requests_of_the_reviewed_examples_only()
+    {
+        sources.Hold(AcmePayments, new ContractDocument("acme-payments-2.3.0.yaml", RefundsContract));
+        var imported = new ImportedExampleRequests();
+        imported.Import(AcmePayments, Request("remboursement-nominal", "/refunds"));
+        imported.Import(AcmePayments, Request("remboursement-partiel", "/refunds"));
+
+        await ReviewedProjection(imported).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
+
+        Assert.Equal(["remboursement-nominal"], (await sources.ExampleRequestsOfAsync(AcmePayments, TestContext.Current.CancellationToken)).Select(request => request.Example));
+    }
+
+    [Fact]
+    public async Task An_API_whose_contract_cannot_be_described_keeps_the_requests_kept_before()
+    {
+        await sources.WriteAsync(AcmePayments,
+            new CatalogueOperationDescription([new CatalogueOperation("POST /refunds", "refunds.create", null, [])]), new OperationsTraffic(PassedAt, []),
+            [Request("remboursement-nominal", "/refunds")], TestContext.Current.CancellationToken);
+        var imported = new ImportedExampleRequests();
+        imported.Import(AcmePayments, Request("remboursement-nominal", "/refunds/elsewhere"));
+
+        await ReviewedProjection(imported).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
+
+        Assert.Equal(["/refunds"], (await sources.ExampleRequestsOfAsync(AcmePayments, TestContext.Current.CancellationToken)).Select(request => request.Path));
+    }
+
     private ProjectApiOperationsUseCase Projection(string[] names) =>
         new(Catalogue(names), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept, NoExampleRequests.Instance);
 
     private ReadApiOperationUseCase Page(string[] names, Uri? mocks) =>
         new(Catalogue(names), kept, new StalenessThreshold(TimeSpan.FromDays(7)), mocks, new PassClock());
+
+    /// <summary>The pass over the contracts and the stores of <see cref="sources"/>, the catalogue holding <see cref="ReviewedCatalogue"/>.</summary>
+    private ProjectApiOperationsUseCase ReviewedProjection(IExampleRequestsGateway imported) =>
+        new(ReviewedCatalogue(), new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())),
+            sources, sources, imported);
+
+    /// <summary>
+    /// The catalogue the pass kept: acme-payments, with « remboursement-nominal » of refunds.create reviewed by Inès, and
+    /// « remboursement-partiel » accepted by the team's rule.
+    /// </summary>
+    private static KeptCatalogue ReviewedCatalogue() => new(InternalCatalogue.Of(
+        [
+            new CatalogueEntry(new ServedApi(AcmePayments, ApiProtocol.Rest), new ApiImport(ApiOwner.Common(), new ImportDate(null))).ExaminedAs(ApiExamples.Of(
+            [
+                Delivered("remboursement-nominal", new ExampleReviewer("Inès", PassedAt.AddDays(-1))),
+                Delivered("remboursement-partiel", null),
+            ])),
+        ],
+        PassedAt));
+
+    private static DeliveredApiExample Delivered(string example, ExampleReviewer? reviewer) => new(
+        new ExampleOfOperation(new OperationKey("POST /refunds"), example),
+        new ExampleTrace(new ExampleMaking(new ExampleAnswer("nominal", "201"), DictionaryOrigin.ToValueList()), new ExampleEndorsement(reviewer, PassedAt.AddHours(-12))));
+
+    private static ImportedExampleRequest Request(string example, string path) => new(
+        "POST /refunds", example, "POST", path, string.Empty, new Dictionary<string, string> { ["Content-Type"] = "application/json" }, "{}");
 
     private static KeptCatalogue Catalogue(string[] names) => new(InternalCatalogue.Of(
         [.. names.Select(name => new CatalogueEntry(new ServedApi(ApiIdentity.Of(name, "2.3.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Common(), new ImportDate(null))))],

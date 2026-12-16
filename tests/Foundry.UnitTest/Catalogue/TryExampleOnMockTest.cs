@@ -1,11 +1,6 @@
 using Foundry.Application.Catalogue;
-using Foundry.Application.ContractAudits;
-using Foundry.Application.Design;
 using Foundry.Domain.Catalogue;
-using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.Catalogue;
-using Foundry.Infrastructure.ContractCompatibility;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -13,17 +8,15 @@ namespace Foundry.UnitTest.Catalogue;
 /// The guards of the trial of an example on the mock of its API (EP-001-S08, FR-104, FR-105) that no scenario reaches: the
 /// trial is refused, and nothing is sent, for an example the page does not offer (none of that name, one the team's rule
 /// accepted, one whose request the pass did not keep, one whose request would leave the mock), when Foundry knows no
-/// Microcks, and for an API or an operation the catalogue does not hold; the page offers no trial without Microcks; the pass
-/// keeps the requests of the reviewed examples only, and an API whose contract cannot be described keeps those of before.
+/// Microcks, and for an API or an operation the catalogue does not hold; the page offers no trial without Microcks. What the
+/// pass keeps of the requests is tested by <see cref="ApiOperationsProjectionTest"/>.
 /// </summary>
 public sealed class TryExampleOnMockTest
 {
-    private const string RefundsContract = "openapi: 3.0.3\ninfo: {title: T, version: '1'}\npaths:\n  /refunds:\n    post: {operationId: refunds.create}\n";
-
     private static readonly ApiIdentity AcmePayments = ApiIdentity.Of("acme-payments", "2.3.0");
     private static readonly Uri Microcks = new("https://microcks.acme.internal");
     private static readonly OperationKey Refunds = new("POST /refunds");
-    private static readonly string[] Dictionary = ["dictionary"];
+    private static readonly string[] DictionaryOrigin = ["dictionary"];
     private static readonly DateTimeOffset PassedAt = new(2027, 1, 6, 10, 0, 0, TimeSpan.Zero);
 
     private readonly CatalogueSources kept = new();
@@ -77,35 +70,6 @@ public sealed class TryExampleOnMockTest
         Assert.Null(page.Operation.Trial);
     }
 
-    [Fact]
-    public async Task The_pass_keeps_the_requests_of_the_reviewed_examples_only()
-    {
-        kept.Hold(AcmePayments, new ContractDocument("acme-payments-2.3.0.yaml", RefundsContract));
-        var imported = new ImportedExampleRequests();
-        imported.Import(AcmePayments, Request("remboursement-nominal", "/refunds"));
-        imported.Import(AcmePayments, Request("remboursement-partiel", "/refunds"));
-
-        await Projection(imported).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
-
-        Assert.Equal(["remboursement-nominal"], (await kept.ExampleRequestsOfAsync(AcmePayments, TestContext.Current.CancellationToken)).Select(request => request.Example));
-    }
-
-    [Fact]
-    public async Task An_API_whose_contract_cannot_be_described_keeps_the_requests_kept_before()
-    {
-        await KeepAsync(Request("remboursement-nominal", "/refunds"));
-        var imported = new ImportedExampleRequests();
-        imported.Import(AcmePayments, Request("remboursement-nominal", "/refunds/elsewhere"));
-
-        await Projection(imported).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
-
-        Assert.Equal(["/refunds"], (await kept.ExampleRequestsOfAsync(AcmePayments, TestContext.Current.CancellationToken)).Select(request => request.Path));
-    }
-
-    private ProjectApiOperationsUseCase Projection(IExampleRequestsGateway imported) =>
-        new(Catalogue(), new PublishedContractTexts(new ImportedContractTextsOfDesign(kept), new ContractOperationsDescriptions(new YamlContractDescriptions())),
-            kept, kept, imported);
-
     private TryExampleOnMockUseCase Trial(Uri? microcks) => new(Catalogue(), kept, microcks, mocks);
 
     private Task KeepAsync(params ImportedExampleRequest[] requests) => kept.WriteAsync(AcmePayments,
@@ -132,7 +96,7 @@ public sealed class TryExampleOnMockTest
 
     private static DeliveredApiExample Delivered(string example, ExampleReviewer? reviewer) => new(
         new ExampleOfOperation(Refunds, example),
-        new ExampleTrace(new ExampleMaking(new ExampleAnswer("nominal", "201"), Dictionary.ToValueList()), new ExampleEndorsement(reviewer, PassedAt.AddHours(-12))));
+        new ExampleTrace(new ExampleMaking(new ExampleAnswer("nominal", "201"), DictionaryOrigin.ToValueList()), new ExampleEndorsement(reviewer, PassedAt.AddHours(-12))));
 
     private static ImportedExampleRequest Request(string example, string path) => new(
         "POST /refunds", example, "POST", path, string.Empty, new Dictionary<string, string> { ["Content-Type"] = "application/json" }, "{}");
