@@ -44,7 +44,7 @@ internal sealed class PostgresContractChangeJournal : IContractChangeJournalGate
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         var lines = await PostgresStateDatabase.RowsAsync(connection, null, DeliveriesQuery, reader => reader.GetString(0), cancellationToken,
             ("@team", teamSpaceId.Value)).ConfigureAwait(false);
-        return [.. lines.Select(line => StoredRows.Read(line, ContractChangeLine.DeliveredOf, skipped, "Skipped an unreadable contract change of the database: "))
+        return [.. lines.Select(line => StoredRows.ReadOrSkip(line, ContractChangeLine.DeliveredOf, skipped, "Skipped an unreadable contract change of the database: "))
             .OfType<ContractChangeDelivered>()];
     }
 }

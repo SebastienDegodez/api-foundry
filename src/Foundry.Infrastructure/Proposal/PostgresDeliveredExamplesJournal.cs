@@ -62,7 +62,7 @@ internal sealed class PostgresDeliveredExamplesJournal : IDeliveredExamplesJourn
         var lines = await PostgresStateDatabase.RowsAsync(connection, null, JournalQuery, reader => reader.GetString(0), cancellationToken,
             ("@team", teamSpaceId.Value)).ConfigureAwait(false);
         return DeliveredExampleLine.Deliveries(lines.Select(line =>
-            StoredRows.Read(line, DeliveredExampleLine.Read, skipped, "Skipped an unreadable line of the delivered examples journal of the database: ")).OfType<object>());
+            StoredRows.ReadOrSkip(line, DeliveredExampleLine.Read, skipped, "Skipped an unreadable line of the delivered examples journal of the database: ")).OfType<object>());
     }
 
     /// <summary>The team spaces that hold a journal, in ordinal order.</summary>

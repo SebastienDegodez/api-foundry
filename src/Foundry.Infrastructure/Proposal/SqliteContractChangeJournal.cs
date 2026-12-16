@@ -42,7 +42,7 @@ internal sealed class SqliteContractChangeJournal : IContractChangeJournalGatewa
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         await using var connection = await database.OpenAsync(cancellationToken);
         var lines = await SqliteStateDatabase.RowsAsync(connection, null, DeliveriesQuery, reader => reader.GetString(0), cancellationToken, ("@team", teamSpaceId.Value));
-        return [.. lines.Select(line => StoredRows.Read(line, ContractChangeLine.DeliveredOf, skipped, "Skipped an unreadable contract change of the database: "))
+        return [.. lines.Select(line => StoredRows.ReadOrSkip(line, ContractChangeLine.DeliveredOf, skipped, "Skipped an unreadable contract change of the database: "))
             .OfType<ContractChangeDelivered>()];
     }
 }

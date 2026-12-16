@@ -42,7 +42,7 @@ internal sealed class SqlitePathDecisionJournal : IPathDecisionJournalGateway
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         await using var connection = await database.OpenAsync(cancellationToken);
         var lines = await SqliteStateDatabase.RowsAsync(connection, null, DecisionsQuery, reader => reader.GetString(0), cancellationToken, ("@team", teamSpaceId.Value));
-        return [.. lines.Select(line => StoredRows.Read(line, PathDecisionLine.DecidedOf, skipped, "Skipped an unreadable path decision of the database: "))
+        return [.. lines.Select(line => StoredRows.ReadOrSkip(line, PathDecisionLine.DecidedOf, skipped, "Skipped an unreadable path decision of the database: "))
             .OfType<PathPatternDecided>()];
     }
 }

@@ -24,6 +24,10 @@ namespace Foundry.IntegrationTest.StateStorage;
 /// </summary>
 public sealed class PostgresStoresTests(PostgresServer postgres) : StoresContractTests, IClassFixture<PostgresServer>, IAsyncLifetime
 {
+    /// <summary>The rounds of a race between two replicas: enough that their transactions overlap.</summary>
+    private const int Rounds = 30;
+
+    private readonly List<ServiceProvider> replicas = [];
     private string database = "";
     private string secret = "";
 
@@ -33,9 +37,19 @@ public sealed class PostgresStoresTests(PostgresServer postgres) : StoresContrac
         secret = postgres.SecretOf(database);
     }
 
-    /// <summary>Closes the connections the starts of the test left in their pools, so that the server never runs out of them.</summary>
-    public async ValueTask DisposeAsync() =>
+    /// <summary>
+    /// Stops the replicas of the test, then closes the connections the starts of the suite left in their pools, so that the
+    /// server never runs out of them.
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var replica in replicas)
+        {
+            await replica.DisposeAsync();
+        }
+
         await postgres.ExecuteAsync("foundry", "SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE datname = '" + database + "'");
+    }
 
     protected override Dictionary<string, string?> Settings() => new()
     {
@@ -70,7 +84,7 @@ public sealed class PostgresStoresTests(PostgresServer postgres) : StoresContrac
         var token = TestContext.Current.CancellationToken;
         var replicaA = Replica().GetRequiredService<IDeliveredExamplesJournalGateway>();
         var replicaB = Replica().GetRequiredService<IDeliveredExamplesJournalGateway>();
-        foreach (var round in Enumerable.Range(1, 10))
+        foreach (var round in Enumerable.Range(1, Rounds))
         {
             var number = (500 + round).ToString(CultureInfo.InvariantCulture);
             await replicaA.RecordAsync(Payments, Opened("remboursement-partiel-25-eur", number, Noon), token);
@@ -91,7 +105,7 @@ public sealed class PostgresStoresTests(PostgresServer postgres) : StoresContrac
         var token = TestContext.Current.CancellationToken;
         var replicaA = Replica().GetRequiredService<IContractAuditsGateway>();
         var replicaB = Replica().GetRequiredService<IContractAuditsGateway>();
-        foreach (var round in Enumerable.Range(1, 10))
+        foreach (var round in Enumerable.Range(1, Rounds))
         {
             var git = "acme-payments-" + round.ToString(CultureInfo.InvariantCulture) + ".yaml";
             var microcks = "Acme Payments-" + round.ToString(CultureInfo.InvariantCulture) + ".yaml";
@@ -109,7 +123,9 @@ public sealed class PostgresStoresTests(PostgresServer postgres) : StoresContrac
     private ServiceProvider Replica()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(Settings()).Build();
-        return new ServiceCollection().AddStoresModule(configuration).BuildServiceProvider();
+        var replica = new ServiceCollection().AddStoresModule(configuration).BuildServiceProvider();
+        replicas.Add(replica);
+        return replica;
     }
 
     private static string Address(string number) => "https://github.com/paiements/acme-payments/pull/" + number;

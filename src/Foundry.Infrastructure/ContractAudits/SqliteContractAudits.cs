@@ -61,6 +61,6 @@ internal sealed class SqliteContractAudits : IContractAuditsGateway
 
     /// <summary>The audits a document keeps; none without one, or when it cannot be read.</summary>
     private AuditsKept Read(string? document) =>
-        (document is null ? null : StoredRows.Read(document, StoredAudits.KeptOf, skipped, "Ignored the unreadable audits of the database: "))
+        (document is null ? null : StoredRows.ReadOrSkip(document, StoredAudits.KeptOf, skipped, "Ignored the unreadable audits of the database: "))
         ?? StoredAudits.None;
 }

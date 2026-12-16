@@ -48,7 +48,7 @@ internal sealed class SqliteMicrocksReadings : IMicrocksReadingStoreGateway
         var documents = await SqliteStateDatabase.RowsAsync(connection, null, ReadQuery, reader => reader.GetString(0), cancellationToken,
             ("@team", teamSpaceId.Value)).ConfigureAwait(false);
         return documents.FirstOrDefault() is { } document
-            ? StoredRows.Read(document, StoredReading.ReadingOf, skipped, "Ignored the unreadable reading of Microcks of the database: ")
+            ? StoredRows.ReadOrSkip(document, StoredReading.ReadingOf, skipped, "Ignored the unreadable reading of Microcks of the database: ")
             : null;
     }
 }

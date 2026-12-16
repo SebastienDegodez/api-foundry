@@ -13,7 +13,7 @@ internal static class StoredRows
     /// <param name="read">What the text keeps; it throws when the text cannot be read.</param>
     /// <param name="skipped">Told why the text was skipped.</param>
     /// <param name="what">What the text is, opening the reason told to <paramref name="skipped"/>.</param>
-    internal static T? Read<T>(string text, Func<string, T?> read, Action<string> skipped, string what)
+    internal static T? ReadOrSkip<T>(string text, Func<string, T?> read, Action<string> skipped, string what)
         where T : class
     {
         try

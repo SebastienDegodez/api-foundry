@@ -60,7 +60,7 @@ internal sealed class SqliteDeliveredExamplesJournal : IDeliveredExamplesJournal
         await using var connection = await database.OpenAsync(cancellationToken);
         var lines = await SqliteStateDatabase.RowsAsync(connection, null, JournalQuery, reader => reader.GetString(0), cancellationToken, ("@team", teamSpaceId.Value));
         return DeliveredExampleLine.Deliveries(lines.Select(line =>
-            StoredRows.Read(line, DeliveredExampleLine.Read, skipped, "Skipped an unreadable line of the delivered examples journal of the database: ")).OfType<object>());
+            StoredRows.ReadOrSkip(line, DeliveredExampleLine.Read, skipped, "Skipped an unreadable line of the delivered examples journal of the database: ")).OfType<object>());
     }
 
     /// <summary>The team spaces that hold a journal, in ordinal order.</summary>
