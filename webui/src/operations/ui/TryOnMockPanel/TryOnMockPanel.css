@@ -1,0 +1,128 @@
+/* The trial on the mock, a card of the main column under the examples: its one target written in a soft field, never an
+   input; the reviewed examples as chips to choose, the one chosen in the selected colour of the theme; the request and
+   the body of the answer in monospace on the soft colour, wrapped; the status of the answer in the colour of a success or
+   of an error, drawn toward the ink on a light tint of it, as the chips of the page: AA in Paper and Deep Ink. */
+@scope (.trial) {
+  .target {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em;
+    margin: 0;
+    padding: 0.5em 0.6em;
+    background: var(--soft);
+    border-radius: 8px;
+  }
+  .target .what {
+    color: var(--muted);
+    font-size: 0.85em;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .target code {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.88em;
+    overflow-wrap: anywhere;
+  }
+  .hint,
+  .none,
+  .empty {
+    margin: 0.5em 0 0;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  h5 {
+    margin: 1em 0 0.5em;
+    color: var(--muted);
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.35em 0.75em;
+    font: inherit;
+    font-size: 0.9em;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .choice[aria-pressed='true'] {
+    background: var(--selected);
+    border-color: var(--primary);
+  }
+  .choice code {
+    font-weight: 600;
+  }
+  .choice .kind {
+    color: var(--muted);
+  }
+  .choice[aria-pressed='true'] .kind {
+    color: var(--ink);
+  }
+  pre {
+    margin: 0;
+    padding: 0.7em 0.8em;
+    font-family: var(--mono);
+    font-size: 0.85em;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    background: var(--soft);
+    border-radius: 8px;
+  }
+  .send {
+    margin-top: 0.9em;
+  }
+  .refusal {
+    margin: 0.9em 0 0;
+    color: var(--rejected);
+    font-weight: 600;
+  }
+  /* « mock injoignable »: the colour of an error, and nothing else of an answer. */
+  .unreachable {
+    margin: 0.9em 0 0;
+    color: color-mix(in srgb, var(--rejected) 70%, var(--ink));
+    font-weight: 600;
+  }
+  .answer {
+    margin-top: 0.4em;
+    border-top: 1px solid var(--line);
+  }
+  .answer .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em;
+    margin: 0 0 0.6em;
+  }
+  .status {
+    padding: 0.15em 0.65em;
+    border-radius: 999px;
+    font-size: 0.85em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--accepted) 70%, var(--ink));
+    background: color-mix(in srgb, var(--accepted) 8%, var(--surface));
+  }
+  .status.failed {
+    color: color-mix(in srgb, var(--rejected) 70%, var(--ink));
+    background: color-mix(in srgb, var(--rejected) 8%, var(--surface));
+  }
+  .media {
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+}

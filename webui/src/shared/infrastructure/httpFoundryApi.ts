@@ -38,6 +38,7 @@ import {
   type ImportedApi,
   type ItemKey,
   type MicrocksConnection,
+  type MockAnswer,
   type Messages,
   type OpenedPullRequest,
   type OpenProposals,
@@ -127,6 +128,21 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
       throw refusalOf(response.statusText, (await response.json().catch(() => ({}))) as Record<string, unknown>);
     }
     return response.text();
+  }
+
+  // A POST without body whose 502 is an answer of its own: the mock out of reach (EP-001-S08), an outcome of the panel,
+  // never a refusal; any other refusal is the problem Foundry answered.
+  async function askTrial(path: string): Promise<MockAnswer | 'unreachable'> {
+    const headers: Record<string, string> = { Accept: ACCEPT, 'Accept-Language': language(), ...authorization(await token()) };
+    const response = await (fetcher ?? fetch)(`${base}${path}`, { method: 'POST', headers });
+    if (response.status === BAD_GATEWAY) {
+      return 'unreachable';
+    }
+    const answer = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!response.ok) {
+      throw refusalOf(response.statusText, answer);
+    }
+    return answer as MockAnswer;
   }
 
   // The item a decision is about, with what the decision adds.
@@ -237,6 +253,8 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
       ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`),
     operationContext: (name, operation) =>
       askText(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}/context.md`),
+    tryExample: (name, operation, example) =>
+      askTrial(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}/examples/${encodeURIComponent(example)}/try`),
     proposedApiContract: name => ask<ProposedApiContract>(`/api/portal/apis/${encodeURIComponent(name)}/proposed-contract`),
     searchCatalogue: text => ask<CatalogueSearch>(`/api/portal/search?q=${encodeURIComponent(text)}`),
     aiProviders: () => ask<AiProviders>('/api/admin/ai-providers'),
@@ -306,6 +324,9 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
 
 // An answer, or the problem of a refusal.
 const ACCEPT = 'application/json, application/problem+json';
+
+// What Foundry answers a trial when the mock does not answer (EP-001-S08).
+const BAD_GATEWAY = 502;
 
 // The resources of the workflows Foundry builds.
 const SCENARIO_WORKFLOWS = '/api/workflows/scenarios';

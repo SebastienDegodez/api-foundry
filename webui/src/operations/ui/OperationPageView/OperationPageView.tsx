@@ -9,8 +9,11 @@
 // (« ancienne » once stale) and its operations observed in the traffic counted, then the address of its mock with
 // « Copier ». An operation the version in force no longer holds is said, with the way back to the page of the API. Once an
 // operation is chosen, a dark card « Pour votre agent IA » under the mock offers « Copier le contexte pour un agent », the
-// same page in Markdown (EP-002-S01). Read only; every expression is a row of the ViewModel.
+// same page in Markdown (EP-002-S01). The card of the mock offers « Essayer » once the operation has a trial: the panel opens
+// in the middle, under the examples, and « Fermer l'essai » closes it (EP-001-S08). Read only; every expression is a row
+// of the ViewModel.
 import type { ExampleLine } from '../../application/operations';
+import { TryOnMockScreen } from '../TryOnMockScreen/TryOnMockScreen';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
 import { VerbChip } from '../VerbChip/VerbChip';
 
@@ -133,6 +136,7 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
                   </>
                 )}
               </section>
+              {vm.trial ? <TryOnMockScreen key={vm.trial.operation} {...vm.trial} /> : null}
             </article>
           ) : null}
         </div>
@@ -156,6 +160,11 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
                   {vm.copied ? <p className="copied" role="status">{label('ui.operations.copied')}</p> : null}
                 </>
               ) : <p className="none">{label('ui.operations.noMock')}</p>}
+              {vm.canTry ? (
+                <button type="button" className="secondary small try" aria-expanded={vm.trying} onClick={vm.toggleTrial}>
+                  {label(vm.trying ? 'ui.operations.try.close' : 'ui.operations.try.open')}
+                </button>
+              ) : null}
             </section>
           ) : null}
           {vm.operation ? (

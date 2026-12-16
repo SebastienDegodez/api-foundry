@@ -217,7 +217,7 @@ export type ExampleLine = { key: string; name: string; kind: string; technique: 
 
 export type ExampleLines = { reviewed: ExampleLine[]; automatic: ExampleLine[] };
 
-function exampleKindText(label: Label, example: OperationExample): string {
+export function exampleKindText(label: Label, example: Pick<OperationExample, 'kind' | 'status'>): string {
   if (example.kind === 'nominal') {
     return label('ui.operations.examples.nominal');
   }

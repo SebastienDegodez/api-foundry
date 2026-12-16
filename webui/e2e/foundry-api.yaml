@@ -991,6 +991,20 @@ paths:
                       "ui.operations.traffic.notObserved": "operation not observed",
                       "ui.operations.traffic.observed.many": "{0} calls observed",
                       "ui.operations.traffic.observed.one": "{0} call observed",
+                      "ui.operations.try.answer": "Answer of the mock",
+                      "ui.operations.try.close": "Close the trial",
+                      "ui.operations.try.emptyBody": "Answer without a body",
+                      "ui.operations.try.examples": "Reviewed example that pre-fills the trial",
+                      "ui.operations.try.none": "No reviewed and delivered example to try for this operation.",
+                      "ui.operations.try.open": "Try",
+                      "ui.operations.try.request": "Request, read only",
+                      "ui.operations.try.send": "Try",
+                      "ui.operations.try.sending": "Trying…",
+                      "ui.operations.try.status": "Status {0}",
+                      "ui.operations.try.target": "Target",
+                      "ui.operations.try.targetHint": "The mock of the API, the one target of the trial: neither the staging nor the production.",
+                      "ui.operations.try.title": "Try on the mock",
+                      "ui.operations.try.unreachable": "mock unreachable",
                       "ui.operations.type": "Type",
                       "ui.operations.type.array": "array",
                       "ui.operations.type.array.array": "array of arrays",
@@ -1175,6 +1189,8 @@ paths:
                       "ui.proposedContract.unverified": "proposed · not verified",
                       "ui.proposedContract.version": "Version",
                       "ui.refusal.ApiNotInCatalogue": "No API {0} in the catalogue",
+                      "ui.refusal.ExampleNotTryable": "The example {2} of {1} cannot be tried: only a reviewed and delivered example whose request is known pre-fills the trial",
+                      "ui.refusal.MockAddressUnknown": "Foundry knows no address of Microcks: no mock of {0} to try",
                       "ui.refusal.OperationNotFound": "Operation not found in the version in force",
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
                       "ui.reject": "Reject",
@@ -5293,7 +5309,7 @@ paths:
   /api/portal/apis/{name}/operations/{operation}:
     get:
       operationId: operationPage
-      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104); the calls of recette traffic of each field of its body (EP-001-S11). One example, dispatched on the API and the operation.'
+      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104); the calls of recette traffic of each field of its body (EP-001-S11); its trial on the mock, pre-filled by the reviewed examples (EP-001-S08). Dispatched on the API and the operation: refunds.create, and payments.capture whose trial the mock does not answer.'
       parameters:
         - name: name
           in: path
@@ -5302,6 +5318,8 @@ paths:
           examples:
             refunds:
               value: acme-payments
+            capture:
+              value: acme-payments
         - name: operation
           in: path
           required: true
@@ -5309,6 +5327,8 @@ paths:
           examples:
             refunds:
               value: refunds.create
+            capture:
+              value: payments.capture
       responses:
         '200':
           description: The page of the operation
@@ -5352,8 +5372,97 @@ paths:
                             {"example": "remboursement-partiel", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
                              "reviewedBy": null, "reviewedAt": null, "deliveredAt": "2026-12-10T09:00:00Z"}
                           ]
-                        }}
+                        },
+                        "trial": {"target": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "examples": [
+                          {"example": "remboursement-total", "kind": "nominal", "status": "201",
+                           "request": {"method": "POST", "path": "/refunds", "query": "", "headers": {"Content-Type": "application/json"},
+                             "body": "{\"paymentId\":\"pay_31Fz9c\",\"amount\":4990,\"currency\":\"EUR\"}"}},
+                          {"example": "montant-superieur-au-paiement", "kind": "error", "status": "422",
+                           "request": {"method": "POST", "path": "/refunds", "query": "", "headers": {"Content-Type": "application/json"},
+                             "body": "{\"paymentId\":\"pay_31Fz9c\",\"amount\":999999,\"currency\":\"EUR\"}"}}
+                        ]}}
                     }
+                capture:
+                  value:
+                    {
+                      "name": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
+                      "mockUrl": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
+                      "operations": [
+                        {"operation": "payments.capture", "key": "POST /payments/{paymentId}/capture", "group": "paiements"},
+                        {"operation": "refunds.create", "key": "POST /refunds", "group": "remboursements"}
+                      ],
+                      "operation": {"operation": "payments.capture", "key": "POST /payments/{paymentId}/capture", "group": "paiements",
+                        "fields": [
+                          {"name": "paymentId", "place": "path", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true,
+                           "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}}
+                        ],
+                        "examples": {
+                          "reviewed": [
+                            {"example": "capture-totale", "kind": "nominal", "status": "200", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:20:00Z", "deliveredAt": "2026-12-08T16:30:00Z"}
+                          ],
+                          "automatic": []
+                        },
+                        "trial": {"target": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "examples": [
+                          {"example": "capture-totale", "kind": "nominal", "status": "200",
+                           "request": {"method": "POST", "path": "/payments/pay_31Fz9c/capture", "query": "mode=full",
+                             "headers": {"Content-Type": "application/json", "X-Trace": "trace-42"}, "body": "{\"fee\":120}"}}
+                        ]}}
+                    }
+  /api/portal/apis/{name}/operations/{operation}/examples/{example}/try:
+    post:
+      operationId: tryExample
+      summary: 'The trial of an example on the mock of its API (EP-001-S08, FR-105): Foundry sends the request of the example to the mock and nowhere else, and answers what the mock answered as it is, whatever its status; 502 without body when the mock does not answer. Dispatched on the example: remboursement-total answers 201, montant-superieur-au-paiement 422, capture-totale (of payments.capture) the mock out of reach.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            nominal:
+              value: acme-payments
+            error:
+              value: acme-payments
+            unreachable:
+              value: acme-payments
+        - name: operation
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            nominal:
+              value: refunds.create
+            error:
+              value: refunds.create
+            unreachable:
+              value: payments.capture
+        - name: example
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            nominal:
+              value: remboursement-total
+            error:
+              value: montant-superieur-au-paiement
+            unreachable:
+              value: capture-totale
+      responses:
+        '200':
+          description: The answer of the mock, as it is
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockAnswer'
+              examples:
+                nominal:
+                  value: {"status": 201, "mediaType": "application/json", "body": "{\"id\":\"rf_1042\",\"status\":\"pending\"}"}
+                error:
+                  value: {"status": 422, "mediaType": "application/json", "body": "{\"error\":\"amount_above_payment\"}"}
+        '502':
+          description: The mock did not answer, no body
+          x-microcks-refs:
+            - unreachable
   /api/portal/apis/{name}/operations/{operation}/context.md:
     get:
       operationId: operationContext
@@ -7809,6 +7918,13 @@ components:
         traffic: {type: [object, 'null']}
         operations: {type: array, items: {type: object}}
         operation: {type: [object, 'null']}
+    MockAnswer:
+      type: object
+      required: [status, mediaType, body]
+      properties:
+        status: {type: integer}
+        mediaType: {type: [string, 'null']}
+        body: {type: string}
     CatalogueSearch:
       type: object
       required: [results, total]
