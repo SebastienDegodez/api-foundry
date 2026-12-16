@@ -142,7 +142,7 @@ public sealed class TryExampleOnMockTest
     {
         public int Sent { get; private set; }
 
-        public Task<MockAnswer> SendAsync(Uri mock, ImportedExampleRequest request, CancellationToken cancellationToken)
+        public Task<MockAnswer> SendAsync(MockCall call, ImportedExampleRequest request, CancellationToken cancellationToken)
         {
             Sent++;
             return Task.FromResult(new MockAnswer(201, "application/json", "{}"));

@@ -5,14 +5,15 @@ using Foundry.Domain.Catalogue;
 namespace Foundry.Infrastructure.Microcks;
 
 /// <summary>
-/// Adapter of <see cref="IMicrocksMocksGateway"/> (FR-105, EP-001-S08): sends the request of an example to the mock of an
-/// API in Microcks, at the address of its mock and under it only (<see cref="MockCall"/>), and brings back the answer of the
-/// mock as it is: its status, whatever it is, its media type and its body as text. One static client, which follows no
-/// redirect, keeps no cookie and sends no credential: neither the service account of Foundry nor the token of the person
-/// who tries. It sends only the headers the example declares, never <c>Authorization</c>, <c>Cookie</c>, <c>Host</c> nor a
-/// hop-by-hop header. The exchange, body included, is bounded by <c>foundry.microcks.timeout</c>, and the body read by
-/// <see cref="BodyBound"/>: no answer within the timeout, an answer beyond the bound, a connection refused or a name that
-/// does not resolve is <see cref="MockUnreachableException"/>; no answer is invented nor cut.
+/// Adapter of <see cref="IMicrocksMocksGateway"/> (FR-105, EP-001-S08): sends the request of an example to the mock of
+/// an API in Microcks, at the address of the call the domain decided (<see cref="MockCall"/>) and nowhere else, and
+/// brings back the answer of the mock as it is: its status, whatever it is, its media type and its body as text; it
+/// decides no address of its own. One static client, which follows no redirect, keeps no cookie and sends no
+/// credential: neither the service account of Foundry nor the token of the person who tries. It sends only the headers
+/// the example declares, never <c>Authorization</c>, <c>Cookie</c>, <c>Host</c> nor a hop-by-hop header. The exchange,
+/// body included, is bounded by <c>foundry.microcks.timeout</c>, and the body read by <see cref="BodyBound"/>: no
+/// answer within the timeout, an answer beyond the bound, a connection refused or a name that does not resolve is
+/// <see cref="MockUnreachableException"/>; no answer is invented nor cut.
 /// </summary>
 internal sealed class MicrocksMocks(TimeSpan timeout) : IMicrocksMocksGateway
 {
@@ -32,11 +33,10 @@ internal sealed class MicrocksMocks(TimeSpan timeout) : IMicrocksMocksGateway
         "Transfer-Encoding", "Upgrade", "Content-Length", "Expect",
     };
 
-    public async Task<MockAnswer> SendAsync(Uri mock, ImportedExampleRequest request, CancellationToken cancellationToken)
+    public async Task<MockAnswer> SendAsync(MockCall call, ImportedExampleRequest request, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(call);
         ArgumentNullException.ThrowIfNull(request);
-        var call = MockCall.Of(mock, request.Path, request.Query)
-            ?? throw new ArgumentException("the request of the example leaves the mock " + mock, nameof(request));
         using var message = Message(call, request);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(timeout);

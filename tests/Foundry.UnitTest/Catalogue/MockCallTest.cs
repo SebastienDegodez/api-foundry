@@ -1,4 +1,5 @@
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -9,7 +10,7 @@ namespace Foundry.UnitTest.Catalogue;
 /// </summary>
 public sealed class MockCallTest
 {
-    private static readonly Uri Mock = new("https://microcks.acme.internal/rest/acme-payments/2.3.0");
+    private static readonly MockAddress Mock = MockAddress.Of(new Uri("https://microcks.acme.internal"), ApiIdentity.Of("acme-payments", "2.3.0"));
 
     [Theory]
     [InlineData("/refunds", "", "https://microcks.acme.internal/rest/acme-payments/2.3.0/refunds")]

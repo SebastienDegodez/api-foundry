@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Microcks;
 
@@ -14,7 +15,9 @@ namespace Foundry.IntegrationTest.Containers;
 /// examples Microcks imported for acme-payments 2.3.0, read from its messages by Test design, and the relay of a request to
 /// its mock in the shared Microcks of the run, the answer of the mock as it is (201 rf_1042 « pending », 422
 /// « unsupported_currency »). A mock where nothing listens is out of reach. What Microcks cannot show (a redirect, an answer
-/// that never ends, a body beyond the bound, the headers the mock received) is checked against a local server.
+/// that never ends, tried once and never again, a body beyond the bound, the headers the mock received) is checked against
+/// a local server. The adapter sends to the call the domain decided only: a request that would leave the mock is no call
+/// (<c>MockCallTest</c>), and the use case refuses it before anything is sent (<c>TryExampleOnMockTest</c>).
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
@@ -47,9 +50,9 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
     public async Task The_mock_of_the_API_answers_the_request_of_an_example_and_its_answer_comes_back_as_it_is(string currency, int status, string field, string value)
     {
         Import();
-        var mock = new Uri(infrastructure.Microcks.GetHttpEndpoint().AbsoluteUri.TrimEnd('/') + "/rest/acme-payments/2.3.0");
+        var refund = Refund(currency);
 
-        var answer = await new MicrocksMocks(Patience).SendAsync(mock, Refund(currency), TestContext.Current.CancellationToken);
+        var answer = await new MicrocksMocks(Patience).SendAsync(Call(infrastructure.Microcks.GetHttpEndpoint(), refund), refund, TestContext.Current.CancellationToken);
 
         Assert.Equal((status, "application/json"), (answer.Status, answer.MediaType));
         Assert.Equal(value, (string?)JsonNode.Parse(answer.Body)![field]);
@@ -58,9 +61,9 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
     [Fact]
     public async Task A_mock_where_nothing_listens_is_out_of_reach()
     {
-        var mock = new Uri(NothingListening() + "/rest/acme-payments/2.3.0");
+        var refund = Refund("EUR");
 
-        await Assert.ThrowsAsync<MockUnreachableException>(() => new MicrocksMocks(Patience).SendAsync(mock, Refund("EUR"), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<MockUnreachableException>(() => new MicrocksMocks(Patience).SendAsync(Call(NothingListening(), refund), refund, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -68,19 +71,23 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
     {
         using var server = LocalMock.Answering("HTTP/1.1 302 Found\r\nLocation: /elsewhere\r\nContent-Length: 0\r\n\r\n");
 
-        var answer = await new MicrocksMocks(Patience).SendAsync(server.Mock, Refund("EUR"), TestContext.Current.CancellationToken);
+        var refund = Refund("EUR");
+
+        var answer = await new MicrocksMocks(Patience).SendAsync(Call(server.Microcks, refund), refund, TestContext.Current.CancellationToken);
 
         Assert.Equal((302, string.Empty), (answer.Status, answer.Body));
         Assert.Equal(["POST /rest/acme-payments/2.3.0/refunds"], server.RequestLines);
     }
 
     [Fact]
-    public async Task A_mock_that_does_not_answer_within_the_timeout_is_out_of_reach()
+    public async Task A_mock_that_does_not_answer_within_the_timeout_is_out_of_reach_after_one_attempt()
     {
         using var server = LocalMock.Silent();
+        var refund = Refund("EUR");
 
         await Assert.ThrowsAsync<MockUnreachableException>(() =>
-            new MicrocksMocks(TimeSpan.FromMilliseconds(500)).SendAsync(server.Mock, Refund("EUR"), TestContext.Current.CancellationToken));
+            new MicrocksMocks(TimeSpan.FromMilliseconds(500)).SendAsync(Call(server.Microcks, refund), refund, TestContext.Current.CancellationToken));
+        Assert.Single(server.RequestLines);
     }
 
     [Fact]
@@ -88,8 +95,9 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
     {
         var beyond = MicrocksMocks.BodyBound + 1;
         using var server = LocalMock.Answering($"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n{new string('a', beyond)}");
+        var refund = Refund("EUR");
 
-        await Assert.ThrowsAsync<MockUnreachableException>(() => new MicrocksMocks(Patience).SendAsync(server.Mock, Refund("EUR"), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<MockUnreachableException>(() => new MicrocksMocks(Patience).SendAsync(Call(server.Microcks, refund), refund, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -109,7 +117,7 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
             },
         };
 
-        var answer = await new MicrocksMocks(Patience).SendAsync(server.Mock, declared, TestContext.Current.CancellationToken);
+        var answer = await new MicrocksMocks(Patience).SendAsync(Call(server.Microcks, declared), declared, TestContext.Current.CancellationToken);
 
         Assert.Equal((200, "{}"), (answer.Status, answer.Body));
         var received = server.Headers;
@@ -117,18 +125,8 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
         Assert.Equal("application/json", received.GetValueOrDefault("content-type"));
         Assert.DoesNotContain("authorization", received.Keys);
         Assert.DoesNotContain("cookie", received.Keys);
-        Assert.Equal(server.Mock.Authority, received["host"]);
+        Assert.Equal(server.Microcks.Authority, received["host"]);
         Assert.NotEqual("upgrade", received.GetValueOrDefault("connection"));
-    }
-
-    [Fact]
-    public async Task A_request_that_would_leave_the_mock_is_never_sent()
-    {
-        using var server = LocalMock.Answering("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
-
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            new MicrocksMocks(Patience).SendAsync(server.Mock, Refund("EUR") with { Path = "/../../api/services" }, TestContext.Current.CancellationToken));
-        Assert.Empty(server.RequestLines);
     }
 
     private void Import() =>
@@ -140,13 +138,18 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
         new Dictionary<string, string> { ["Content-Type"] = "application/json" },
         $$"""{"paymentId":"pay_31Fz9c","amount":4990,"currency":"{{currency}}"}""");
 
-    private static string NothingListening()
+    /// <summary>The call of this request on the mock of acme-payments 2.3.0 in the Microcks at <paramref name="microcks"/>, as the domain decides it.</summary>
+    private static MockCall Call(Uri microcks, ImportedExampleRequest request) =>
+        MockCall.Of(MockAddress.Of(microcks, AcmePayments), request.Path, request.Query)
+            ?? throw new ArgumentException("the request of the example leaves the mock", nameof(request));
+
+    private static Uri NothingListening()
     {
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         listener.Stop();
-        return "http://127.0.0.1:" + port;
+        return new Uri("http://127.0.0.1:" + port);
     }
 
     /// <summary>
@@ -168,7 +171,8 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
             _ = Task.Run(ServeAsync);
         }
 
-        public Uri Mock => new($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/rest/acme-payments/2.3.0");
+        /// <summary>The address of this server, standing for a Microcks: the mock of acme-payments 2.3.0 is under it.</summary>
+        public Uri Microcks => new($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}");
 
         public IReadOnlyList<string> RequestLines
         {
