@@ -41,22 +41,36 @@ const refunds = {
     { key: 'path paymentId', name: 'paymentId', place: 'chemin', type: 'chaîne', rule: 'requis', seen: null },
     { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null }
   ],
-  examples: { reviewed: [], automatic: [] },
+  examples: { title: '[ui.operations.examples]', subtitle: null, reviewed: [], automatic: [] },
   traffic: null,
   trafficStale: false,
   seenColumn: false,
   consumers: null
 };
 
+const plain = { verified: false, badge: null, replayed: null };
+
 const reviewedExamples = {
+  title: '[ui.operations.examples]',
+  subtitle: null,
   reviewed: [
     { key: 'remboursement-total', name: 'remboursement-total', kind: 'nominal', technique: 'technique : Nominal', provenance: 'provenance : dictionnaire',
-      standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08' },
+      standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08', ...plain },
     { key: 'montant-superieur-au-paiement', name: 'montant-superieur-au-paiement', kind: 'erreur 422', technique: 'technique : Erreurs déclarées',
-      provenance: 'provenance : technique', standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08' }],
+      provenance: 'provenance : technique', standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08', ...plain }],
   automatic: [
     { key: 'remboursement-partiel', name: 'remboursement-partiel', kind: 'nominal', technique: 'technique : Nominal', provenance: 'provenance : dictionnaire',
-      standing: 'accepté par la règle automatique, non relu', by: 'livré le 2026-12-10' }]
+      standing: 'accepté par la règle automatique, non relu', by: 'livré le 2026-12-10', ...plain }]
+};
+
+// EP-001-S13: every reviewed example of the operation verified, as the ViewModel writes them.
+const verifiedExamples = {
+  title: 'Exemples vérifiés',
+  subtitle: '2 exemples · chacun rejoué dans Microcks',
+  reviewed: ['refund-25-eur', 'refund-full'].map(name => ({
+    key: name, name, kind: 'nominal', technique: 'technique : Nominal', provenance: 'provenance : dictionnaire', standing: 'vérifié',
+    by: 'relu par Inès le 2026-12-02', verified: true, badge: '✓ Rejoué dans Microcks', replayed: 'Rejoué dans Microcks le 2026-12-08' })),
+  automatic: []
 };
 
 describe('OperationPageView', () => {
@@ -217,7 +231,22 @@ describe('OperationPageView', () => {
     expect([...section!.querySelectorAll('ul.automatic li')].map(item => [...item.children].map(part => part.textContent))).toEqual([
       ['remboursement-partiel', 'nominal', 'technique : Nominal', 'provenance : dictionnaire', 'accepté par la règle automatique, non relu', 'livré le 2026-12-10']]);
     expect(section?.querySelector('.no-example')).toBeNull();
+    expect(section?.querySelector('.subtitle')).toBeNull();
     expect(section?.textContent).not.toMatch(/vérifié/);
+  });
+
+  // EP-001-S13 (AC-01, AC-maquette-2): titled « Exemples vérifiés » with « 2 exemples · chacun rejoué dans Microcks » once
+  // every reviewed example is verified, each with the badge « ✓ Rejoué dans Microcks » by its name, « vérifié », and the day
+  // of its last test, besides its technique, provenance and reviewer.
+  it('titles the examples « Exemples vérifiés » once all are verified, each with its badge and the day it was replayed', () => {
+    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: { ...refunds, examples: verifiedExamples } })} />);
+    const section = container.querySelector('.operation section.examples');
+    expect([section?.querySelector('h4')?.textContent, section?.querySelector('h4 + .subtitle')?.textContent])
+      .toEqual(['Exemples vérifiés', '2 exemples · chacun rejoué dans Microcks']);
+    expect([...section!.querySelectorAll('ul.reviewed li')].map(item => [...item.children].map(part => part.textContent))).toEqual(
+      ['refund-25-eur', 'refund-full'].map(name =>
+        [name, '✓ Rejoué dans Microcks', 'nominal', 'technique : Nominal', 'provenance : dictionnaire', 'vérifié', 'Rejoué dans Microcks le 2026-12-08', 'relu par Inès le 2026-12-02']));
+    expect(section?.querySelectorAll('li.verified .badge')).toHaveLength(2);
   });
 
   it('says an operation has no example reviewed and delivered, and shows no part of the automatic rule without one', () => {
@@ -228,7 +257,7 @@ describe('OperationPageView', () => {
   });
 
   it('says an operation has no field, and names an operation without id by its verb and path alone', () => {
-    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, rows: [], examples: { reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false, consumers: null } })} />);
+    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, rows: [], examples: { title: '[ui.operations.examples]', subtitle: null, reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false, consumers: null } })} />);
     expect(container.querySelector('.operation .empty')?.textContent).toBe('[ui.operations.noField]');
     expect(container.querySelector('header.title .name')).toBeNull();
     expect(container.querySelector('nav.crumbs')?.textContent).toBe('[ui.operations.catalogue] › acme-payments');

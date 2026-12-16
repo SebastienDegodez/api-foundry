@@ -211,11 +211,30 @@ export function verifiedText(label: Label, page: Pick<ApiPage, 'verifiedAt' | 's
 
 // One example of the operation as the page writes it (EP-001-S07, FR-104, NFR-02): its name, « nominal » or « erreur 422 »
 // (« erreur » when Foundry knows no status), its technique, the provenance of its values by their kinds of origin (never
-// a value), then « relu et livré » with « relu par Inès Garnier le 2026-12-08 » for an example a person reviewed, or
-// « accepté par la règle automatique, non relu » with the day it was delivered for one the team's rule accepted.
-export type ExampleLine = { key: string; name: string; kind: string; technique: string; provenance: string; standing: string; by: string };
+// a value), then its standing with « relu par Inès Garnier le 2026-12-08 » for an example a person reviewed, or with the
+// day it was delivered for one the team's rule accepted. Its standing follows what Foundry says of its last test in
+// Microcks (EP-001-S13), never deciding « vérifié » itself: « vérifié », with the badge « ✓ Rejoué dans Microcks » and
+// « Rejoué dans Microcks le 2026-12-08 », for a verified example; « relu et livré · dernier test échoué le … » for a
+// reviewed one whose last test failed; « relu et livré » for one no test replayed; « accepté par la règle automatique, non
+// relu · rejoué dans Microcks » for one of the team's rule whose last test passed, « accepté par la règle automatique, non
+// relu » otherwise.
+export type ExampleLine = {
+  key: string;
+  name: string;
+  kind: string;
+  technique: string;
+  provenance: string;
+  standing: string;
+  by: string;
+  verified: boolean;
+  badge: string | null;
+  replayed: string | null;
+};
 
-export type ExampleLines = { reviewed: ExampleLine[]; automatic: ExampleLine[] };
+// The title of the examples of the operation and the line under it (EP-001-S13, AC-maquette-2): « Exemples vérifiés »
+// with « 2 exemples · chacun rejoué dans Microcks » once Foundry says every reviewed example is verified; otherwise
+// « Exemples relus et livrés », with « 1 sur 3 vérifiés dans Microcks » when some are, nothing when none is.
+export type ExampleLines = { title: string; subtitle: string | null; reviewed: ExampleLine[]; automatic: ExampleLine[] };
 
 function exampleKindText(label: Label, example: OperationExample): string {
   if (example.kind === 'nominal') {
@@ -235,22 +254,50 @@ function reviewerText(label: Label, example: OperationExample): string {
   return day ? label('ui.operations.examples.reviewedBy', example.reviewedBy, day) : label('ui.operations.examples.reviewedByUndated', example.reviewedBy);
 }
 
+function reviewedStanding(label: Label, example: OperationExample): string {
+  if (example.verified) {
+    return label('ui.operations.examples.verified');
+  }
+  const failedOn = example.lastTest?.outcome === 'failed' ? dayAndTime(example.lastTest.at)?.[0] : undefined;
+  return failedOn ? label('ui.operations.examples.reviewedLastFailed', failedOn) : label('ui.operations.examples.reviewed');
+}
+
+function automaticStanding(label: Label, example: OperationExample): string {
+  return label(example.lastTest?.outcome === 'passed' ? 'ui.operations.examples.automaticReplayed' : 'ui.operations.examples.automatic');
+}
+
 function lineOf(label: Label, technique: (code: string) => string, example: OperationExample, reviewed: boolean): ExampleLine {
+  const verified = reviewed && example.verified;
+  const replayedOn = verified ? dayAndTime(example.lastTest?.at)?.[0] : undefined;
   return {
     key: example.example,
     name: example.example,
     kind: exampleKindText(label, example),
     technique: label('ui.operations.examples.technique', technique(example.technique)),
     provenance: provenanceText(label, example.origins),
-    standing: label(reviewed ? 'ui.operations.examples.reviewed' : 'ui.operations.examples.automatic'),
-    by: reviewed ? reviewerText(label, example) : label('ui.operations.examples.delivered', dayAndTime(example.deliveredAt)?.[0] ?? '')
+    standing: reviewed ? reviewedStanding(label, example) : automaticStanding(label, example),
+    by: reviewed ? reviewerText(label, example) : label('ui.operations.examples.delivered', dayAndTime(example.deliveredAt)?.[0] ?? ''),
+    verified,
+    badge: verified ? label('ui.operations.examples.replayedBadge') : null,
+    replayed: replayedOn ? label('ui.operations.examples.replayedOn', replayedOn) : null
   };
 }
 
-// The examples of the operation in Foundry's order: those a person reviewed, then apart those the team's rule accepted;
-// none before Foundry answered them.
+function examplesSubtitle(label: Label, examples: OperationExamples | null | undefined): string | null {
+  const reviewed = examples?.reviewed ?? [];
+  if (examples?.allVerified) {
+    return reviewed.length === 1 ? label('ui.operations.examples.allReplayedOne') : label('ui.operations.examples.allReplayed', reviewed.length);
+  }
+  const verified = reviewed.filter(example => example.verified).length;
+  return verified > 0 ? label('ui.operations.examples.someVerified', verified, reviewed.length) : null;
+}
+
+// The examples of the operation in Foundry's order, under their title: those a person reviewed, then apart those the team's
+// rule accepted; none before Foundry answered them.
 export function exampleLines(label: Label, technique: (code: string) => string, examples: OperationExamples | null | undefined): ExampleLines {
   return {
+    title: label(examples?.allVerified ? 'ui.operations.examples.verifiedTitle' : 'ui.operations.examples'),
+    subtitle: examplesSubtitle(label, examples),
     reviewed: (examples?.reviewed ?? []).map(example => lineOf(label, technique, example, true)),
     automatic: (examples?.automatic ?? []).map(example => lineOf(label, technique, example, false))
   };

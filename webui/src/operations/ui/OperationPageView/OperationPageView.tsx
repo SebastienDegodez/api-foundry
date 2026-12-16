@@ -5,7 +5,8 @@
 // « Règle », and « Vu dans le trafic » once the operation was observed, EP-001-S11, never an alert), the services seen
 // calling it in that traffic, dated (EP-003-S01), then its examples
 // reviewed and delivered, each « relu et livré », and apart those the team's rule accepted, « accepté par la règle
-// automatique, non relu » (EP-001-S07), never « vérifié »; on the right, the card of the API with the date of the last pass
+// automatique, non relu » (EP-001-S07); a verified one « vérifié », with the badge « ✓ Rejoué dans Microcks » by its name and
+// the day of its last test, the card titled « Exemples vérifiés » once all are (EP-001-S13); on the right, the card of the API with the date of the last pass
 // (« ancienne » once stale) and its operations observed in the traffic counted, then the address of its mock with
 // « Copier ». An operation the version in force no longer holds is said, with the way back to the page of the API. Once an
 // operation is chosen, a dark card « Pour votre agent IA » under the mock offers « Copier le contexte pour un agent », the
@@ -19,15 +20,18 @@ import { VerbChip } from '../VerbChip/VerbChip';
 // The panel « Essayer » of the operation chosen, once opened, which the screen builds (EP-001-S08).
 export type OperationPageViewProps = { viewModel: OperationPageViewModel; trialPanel?: ReactNode };
 
-// The items of a list of examples, each with its kind, technique, provenance, standing and reviewer.
+// The items of a list of examples, each with its badge once verified, its kind, technique, provenance, standing, the day
+// of its last test once verified, and its reviewer.
 function exampleItems(lines: ExampleLine[]) {
   return lines.map(line => (
-    <li key={line.key}>
+    <li key={line.key} className={line.verified ? 'verified' : undefined}>
       <code className="name">{line.name}</code>
+      {line.badge ? <span className="badge">{line.badge}</span> : null}
       <span className="kind">{line.kind}</span>
       <span className="technique">{line.technique}</span>
       <span className="provenance">{line.provenance}</span>
       <span className="standing">{line.standing}</span>
+      {line.replayed ? <span className="replayed">{line.replayed}</span> : null}
       <span className="by">{line.by}</span>
     </li>
   ));
@@ -121,7 +125,8 @@ export const OperationPageView = ({ viewModel: vm, trialPanel = null }: Operatio
                 </section>
               ) : null}
               <section className="examples card" aria-labelledby="examples-title">
-                <h4 id="examples-title">{label('ui.operations.examples')}</h4>
+                <h4 id="examples-title">{vm.operation.examples.title}</h4>
+                {vm.operation.examples.subtitle ? <p className="subtitle">{vm.operation.examples.subtitle}</p> : null}
                 {vm.operation.examples.reviewed.length === 0 ? <p className="no-example">{label('ui.operations.examples.none')}</p> : (
                   <ul className="reviewed">
                     {exampleItems(vm.operation.examples.reviewed)}

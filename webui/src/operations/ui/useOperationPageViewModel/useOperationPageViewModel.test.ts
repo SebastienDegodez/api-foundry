@@ -18,6 +18,7 @@ const labels = {
   'ui.operations.rule.between': 'de {0} à {1}',
   'ui.operations.number.group': ' ',
   'ui.refusal.OperationNotFound': 'Opération introuvable dans la version en vigueur',
+  'ui.operations.examples': 'Exemples relus et livrés',
   'ui.operations.examples.nominal': 'nominal',
   'ui.operations.examples.technique': 'technique : {0}',
   'ui.operations.examples.provenance': 'provenance : {0}',
@@ -52,10 +53,10 @@ const operations = [
 
 const apiPage = anApiPage({ verifiedAt: local(2026, 12, 9, 10, 40), operations });
 // EP-001-S07: an example a person reviewed, whose review is not dated (an older line of the journal), and one of the team's rule.
-const delivered = { kind: 'nominal' as const, status: '201', technique: 'nominal', origins: ['dictionary'], reviewedAt: null, deliveredAt: 'not a date' };
+const delivered = { kind: 'nominal' as const, status: '201', technique: 'nominal', origins: ['dictionary'], reviewedAt: null, deliveredAt: 'not a date', verified: false, lastTest: null };
 const refundsPage: ApiPage = { ...apiPage, operation: { operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements', fields: [amount],
   examples: { reviewed: [{ ...delivered, example: 'remboursement-total', reviewedBy: 'Inès Garnier' }],
-    automatic: [{ ...delivered, example: 'remboursement-partiel', reviewedBy: null }] } } };
+    automatic: [{ ...delivered, example: 'remboursement-partiel', reviewedBy: null }], allVerified: false } } };
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -112,10 +113,12 @@ describe('useOperationPageViewModel', () => {
     expect(hook.result.current.operation).toEqual({ name: 'refunds.create', key: 'POST /refunds', verb: 'POST', path: '/refunds', group: 'remboursements', rows: [
       { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null }],
       examples: {
+        title: 'Exemples relus et livrés',
+        subtitle: null,
         reviewed: [{ key: 'remboursement-total', name: 'remboursement-total', kind: 'nominal', technique: 'technique : Nominal',
-          provenance: 'provenance : dictionnaire', standing: 'relu et livré', by: 'relu par Inès Garnier' }],
+          provenance: 'provenance : dictionnaire', standing: 'relu et livré', by: 'relu par Inès Garnier', verified: false, badge: null, replayed: null }],
         automatic: [{ key: 'remboursement-partiel', name: 'remboursement-partiel', kind: 'nominal', technique: 'technique : Nominal',
-          provenance: 'provenance : dictionnaire', standing: 'accepté par la règle automatique, non relu', by: 'livré le ' }] },
+          provenance: 'provenance : dictionnaire', standing: 'accepté par la règle automatique, non relu', by: 'livré le ', verified: false, badge: null, replayed: null }] },
       traffic: null, trafficStale: false, seenColumn: false, consumers: null });
     act(() => hook.result.current.backToApi());
     await waitFor(() => expect(hook.result.current.chosen).toBeNull());
