@@ -140,9 +140,11 @@ internal static class Refusals
         PullRequestTextMissingException => (400, PullRequestTextMissingException.Reason, []),
         PreviewDigestMissingException => (400, PreviewDigestMissingException.Reason, []),
 
-        // The catalogue: the page of an API and of one of its operations (FR-103).
+        // The catalogue: the page of an API and of one of its operations (FR-103), the trial of an operation on its mock (FR-105).
         ApiNotInCatalogueException refusal => (404, ApiNotInCatalogueException.Reason, [refusal.Api.Value]),
         OperationNotFoundException refusal => (404, OperationNotFoundException.Reason, [refusal.Api.Value, refusal.Operation]),
+        ExampleNotTryableException refusal => (404, ExampleNotTryableException.Reason, [refusal.Api.Value, refusal.Operation, refusal.Example]),
+        MockAddressUnknownException refusal => (404, MockAddressUnknownException.Reason, [refusal.Api.Value]),
 
         // Contracts.
         ContractNoLongerFoundException refusal => (404, ContractNoLongerFoundException.Reason, [refusal.Contract]),

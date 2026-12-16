@@ -20,6 +20,9 @@ namespace Foundry.Api.Catalogue;
 /// team space asked: the APIs, operations and fields of the catalogue whose name each word typed starts (FR-106).
 /// <c>GET /api/portal/apis/{name}/operations/{operation}/context.md</c>: the context of an operation for an agent, its page
 /// written in Markdown (<c>text/markdown</c>) in the language of the request (FR-201, NFR-05).
+/// <c>POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try</c>, signed in, no team space asked, no body:
+/// the trial of an operation on the mock of its API, pre-filled by an example a person reviewed (FR-104, FR-105), the answer
+/// of the mock as it is (<c>{ status, mediaType, body }</c>), <c>502</c> and no body when the mock does not answer.
 /// </summary>
 internal static class CatalogueEndpoints
 {
@@ -44,6 +47,20 @@ internal static class CatalogueEndpoints
             Results.Text(
                 write.Handle(new WriteOperationContextQuery(await read.HandleAsync(new ReadApiOperationQuery(new ApiName(name), OperationOf(operation)), cancellationToken), RequestLanguage.Of(request))),
                 "text/markdown; charset=utf-8"));
+        // EP-001-S08: the trial of an operation on the mock of its API, pre-filled by a reviewed example, relayed by the server to
+        // the mock and nowhere else: no body asked, the answer of the mock as it is in an envelope, 502 and no body when the
+        // mock does not answer. A query (it keeps nothing): the request token.
+        api.MapPost("/portal/apis/{name}/operations/{operation}/examples/{example}/try", async (string name, string operation, string example, TryExampleOnMockUseCase trial, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                return Results.Ok(MockAnswerView.Of(await trial.HandleAsync(new TryExampleOnMockQuery(new ApiName(name), OperationOf(operation), example), cancellationToken)));
+            }
+            catch (MockUnreachableException)
+            {
+                return Results.StatusCode(StatusCodes.Status502BadGateway);
+            }
+        });
         // EP-001-S05: the APIs, operations and fields whose name a word typed starts, as the last pass kept them (FR-106, NFR-02).
         api.MapGet("/portal/search", async (string? q, SearchCatalogueUseCase search, CancellationToken cancellationToken) =>
             CatalogueSearchView.Of(await search.HandleAsync(new SearchCatalogueQuery(Term(q)), cancellationToken)));

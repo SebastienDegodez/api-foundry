@@ -1493,6 +1493,45 @@ paths:
                                 deliveredAt:
                                   type: "string"
                                   format: "date-time"
+                      trial:
+                        description: "EP-001-S08 (FR-104, FR-105): the trial of the operation on the mock of its API, its one target the address of the mock, and the examples a person reviewed whose request the last pass kept, each with its request, read only. Null when Foundry knows no Microcks."
+                        type: "object"
+                        nullable: true
+                        required: ["target", "examples"]
+                        properties:
+                          target:
+                            type: "string"
+                          examples:
+                            type: "array"
+                            items:
+                              type: "object"
+                              required: ["example", "kind", "status", "request"]
+                              properties:
+                                example:
+                                  type: "string"
+                                kind:
+                                  type: "string"
+                                  enum: ["nominal", "error"]
+                                status:
+                                  type: "string"
+                                  nullable: true
+                                request:
+                                  type: "object"
+                                  required: ["method", "path", "query", "headers", "body"]
+                                  properties:
+                                    method:
+                                      type: "string"
+                                    path:
+                                      type: "string"
+                                    query:
+                                      type: "string"
+                                    headers:
+                                      type: "object"
+                                      additionalProperties:
+                                        type: "string"
+                                    body:
+                                      type: "string"
+                                      nullable: true
                       fields:
                         type: "array"
                         items:
@@ -1593,6 +1632,53 @@ paths:
             text/markdown:
               schema:
                 type: "string"
+  /api/portal/apis/{name}/operations/{operation}/examples/{example}/try:
+    post:
+      operationId: "CatalogueResource_tryExample"
+      description: "EP-001-S08 (FR-104, FR-105): the trial of an operation on the mock of its API, pre-filled by an example a person reviewed and a merged pull request delivered, whose request the last pass kept: no body, Foundry relays the request of the example to the mock of the API in Microcks and nowhere else, and answers what the mock answered as it is, whatever its status (status, media type, body as text). 404 ApiNotInCatalogue, OperationNotFound, ExampleNotTryable (an example the page does not offer for the trial) or MockAddressUnknown (no Microcks known); 502 and no body when the mock does not answer (« mock injoignable »)."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "operation"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "example"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "The answer of the mock, as it is"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["status", "mediaType", "body"]
+                properties:
+                  status:
+                    type: "integer"
+                    format: "int32"
+                  mediaType:
+                    type: "string"
+                    nullable: true
+                  body:
+                    type: "string"
+        "404":
+          description: "No such API, operation or tryable example, or no Microcks known"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: "The mock does not answer: no body"
+      tags:
+        - "catalogue"
   /api/proposals:
     post:
       operationId: "ProposalResource_generate"

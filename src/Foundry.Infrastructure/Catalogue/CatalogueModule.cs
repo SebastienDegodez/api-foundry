@@ -92,6 +92,12 @@ public static class CatalogueModule
         services.TryAddSingleton(provider => new ReadApiOperationUseCase(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
             provider.GetRequiredService<StalenessThreshold>(), MocksOf(configuration), provider.GetRequiredService<TimeProvider>()));
+        // EP-001-S08: the trial of an operation on the mock of its API, relayed to the Microcks the server reaches
+        // (foundry.microcks.url), within the timeout of Microcks (foundry.microcks.timeout).
+        services.TryAddSingleton<IMicrocksMocksGateway>(_ => new MicrocksMocks(DesignModule.MicrocksTimeoutOf(configuration)));
+        services.TryAddSingleton(provider => new TryExampleOnMockUseCase(
+            provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
+            ServerMicrocksOf(configuration), provider.GetRequiredService<IMicrocksMocksGateway>()));
         // EP-002-S01: the context of an operation for an agent, the page of the operation written in Markdown.
         services.TryAddSingleton<IOperationContextWording, MessagesOperationContextWording>();
         services.TryAddSingleton<WriteOperationContextUseCase>();
@@ -173,6 +179,13 @@ public static class CatalogueModule
         MockSettings.Select(name => FoundrySettings.Text(configuration, name)?.Trim())
             .Select(written => Uri.TryCreate(written, UriKind.Absolute, out var address) ? address : null)
             .FirstOrDefault(address => address is not null);
+
+    /// <summary>
+    /// The Microcks whose mocks the server reaches to relay a trial: <c>foundry.microcks.url</c>; none when it is not an
+    /// absolute address, and the trial is then refused (EP-001-S08).
+    /// </summary>
+    private static Uri? ServerMicrocksOf(IConfiguration configuration) =>
+        Uri.TryCreate(DesignModule.MicrocksUrlOf(configuration), UriKind.Absolute, out var address) ? address : null;
 
     /// <summary>The reads of the requests of the examples Microcks imported, as the read-only service account; none available without Microcks.</summary>
     private static IMicrocksExampleRequestsGateway MicrocksExampleRequestsOf(IConfiguration configuration)

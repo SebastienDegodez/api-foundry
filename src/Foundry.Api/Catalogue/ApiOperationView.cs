@@ -63,3 +63,13 @@ internal sealed record OperationTrafficView(
     public static OperationTrafficView Of(OperationTrafficViewModel traffic) =>
         new(traffic.Observed, traffic.Calls, traffic.CountedAt, (long)traffic.Age.TotalMinutes, traffic.Stale, traffic.Fields, traffic.Consumers, traffic.Unidentified);
 }
+
+/// <summary>
+/// The answer of the mock to a trial, as it is (FR-105, EP-001-S08): its status, whatever it is, its media type
+/// (<c>null</c> when it gives none) and its body as text, unchanged; an envelope, so that a 404 of the mock is never read as
+/// a refusal of Foundry.
+/// </summary>
+internal sealed record MockAnswerView(int Status, string? MediaType, string Body)
+{
+    public static MockAnswerView Of(MockAnswerViewModel answer) => new(answer.Status, answer.MediaType, answer.Body);
+}
