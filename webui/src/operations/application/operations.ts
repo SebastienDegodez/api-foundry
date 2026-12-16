@@ -286,7 +286,8 @@ function lineOf(label: Label, technique: (code: string) => string, example: Oper
 function examplesSubtitle(label: Label, examples: OperationExamples | null | undefined): string | null {
   const reviewed = examples?.reviewed ?? [];
   if (examples?.allVerified) {
-    return reviewed.length === 1 ? label('ui.operations.examples.allReplayedOne') : label('ui.operations.examples.allReplayed', reviewed.length);
+    const count = reviewed.length;
+    return count === 1 ? label('ui.operations.examples.allReplayed.one', count) : label('ui.operations.examples.allReplayed.many', count);
   }
   const verified = reviewed.filter(example => example.verified).length;
   return verified > 0 ? label('ui.operations.examples.someVerified', verified, reviewed.length) : null;

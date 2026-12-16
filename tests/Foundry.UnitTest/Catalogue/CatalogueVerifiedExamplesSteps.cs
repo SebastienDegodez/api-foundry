@@ -413,7 +413,7 @@ public sealed class CatalogueVerifiedExamplesSteps
     {
         var verified = examples.Reviewed.Count(example => example.Verified);
         return examples.AllVerified
-            ? French.Text("ui.operations.examples.allReplayed", examples.Reviewed.Count)
+            ? French.Text("ui.operations.examples.allReplayed." + Plural(examples.Reviewed.Count), examples.Reviewed.Count)
             : verified > 0 ? French.Text("ui.operations.examples.someVerified", verified, examples.Reviewed.Count) : null;
     }
 

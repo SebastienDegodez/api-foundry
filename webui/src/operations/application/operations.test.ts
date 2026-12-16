@@ -275,8 +275,8 @@ describe('operations', () => {
       'ui.operations.examples.reviewedLastFailed': 'relu et livré · dernier test échoué le {0}',
       'ui.operations.examples.automaticReplayed': 'accepté par la règle automatique, non relu · rejoué dans Microcks',
       'ui.operations.examples.verifiedTitle': 'Exemples vérifiés',
-      'ui.operations.examples.allReplayed': '{0} exemples · chacun rejoué dans Microcks',
-      'ui.operations.examples.allReplayedOne': '1 exemple · rejoué dans Microcks',
+      'ui.operations.examples.allReplayed.many': '{0} exemples · chacun rejoué dans Microcks',
+      'ui.operations.examples.allReplayed.one': '{0} exemple · rejoué dans Microcks',
       'ui.operations.examples.someVerified': '{0} sur {1} vérifiés dans Microcks',
       'ui.origin.kind.dictionary': 'dictionnaire',
       'ui.origin.kind.technique': 'technique'
