@@ -57,7 +57,7 @@ Context: Catalogue, reading Test design. Trigger: the same pass of `ProjectApiOp
 Rules:
 
 - **Reviewed examples only.** The request of an example a person reviewed is kept; that of an example the team's rule accepted, « non relu », never is.
-- **The path as the example writes it.** Microcks lists the parameters of the path among those of the query: the path template of the operation (`/payments/{paymentId}/capture`) takes each parameter it names, escaped, and the others make the query string (`ExampleRequestPath`, Test design).
+- **The path as the example writes it.** Microcks lists the parameters of the path among those of the query: the path template of the operation (`/payments/{paymentId}/capture`) takes each parameter it names, escaped, and the others make the query string (`ExampleRequestPath` of a `RequestPathTemplate` and `ExampleRequestParameters`, Test design).
 - **A failure keeps the last requests.** An API whose contract cannot be described keeps its document, requests included; Microcks not answering for the requests keeps those kept before. No page reads Microcks.
 
 ## Count the calls of each field of an operation
@@ -137,13 +137,13 @@ Context: Catalogue. Trigger: on the page of an operation, a signed-in person cli
 | Reads | Gateway | `IKeptCatalogueGateway` | the `InternalCatalogue` of the last pass: the entry of the API, its version in force and the examples a person reviewed |
 | Reads | Gateway | `IKeptApiOperationsGateway` | the operation of the version in force and the request kept of the example: `ImportedExampleRequest` (`Operation: text` — `VERB /path` —, `Example: text`, `Method: text`, `Path: text`, `Query: text`, `Headers: map of text`, `Body: text`) |
 | Reads | Setting | the address of Microcks as the server reaches it | `foundry.microcks.url` |
-| Sends | Gateway | `IMicrocksMocksGateway.SendAsync` (new; adapter `MicrocksMocks`) | `Mock: Uri`, the address of the mock of the API on `foundry.microcks.url` (`MockAddress`), and the request of the example; answers `MockAnswer` (`Status: int`, `MediaType: text`, `Body: text`), or throws `MockUnreachable` |
+| Sends | Gateway | `IMicrocksMocksGateway.SendAsync` (new; adapter `MicrocksMocks`) | `Call: MockCall`, the call the domain decided under the address of the mock of the API on `foundry.microcks.url` (`MockAddress`), sent to its address and nowhere else, and the request of the example; answers `MockAnswer` (`Status: int`, `MediaType: text`, `Body: text`), or throws `MockUnreachable` |
 | Outcome | Read Model | `MockAnswerViewModel` (new) | `Status: int`, `MediaType: text`, `Body: text`: the answer of the mock as it is |
 
 Rules:
 
 - **The trial on the page.** `ReadApiOperation` gives the page of an operation its trial, `Trial: OperationTrialViewModel?` (`Target: text`, the `MockAddress` the page shows, the only target; `Examples: list of` the reviewed examples of the operation whose request the pass kept, each with its request, read only); none when Foundry knows no address of Microcks. An example accepted by the team's rule, « non relu », is never offered.
-- **The mock, and nowhere else.** The request goes to the mock of the API, under `/rest/{api}/{version}` of the Microcks the server reaches, and to no other address: the query carries neither an address nor a body, and a path that would leave the mock (`..`, an absolute address, `//`) is refused (`MockCall`).
+- **The mock, and nowhere else.** The request goes to the mock of the API, under `/rest/{api}/{version}` of the Microcks the server reaches, and to no other address: the query carries neither an address nor a body, and a path that would leave the mock (`..`, an absolute address, `//`) is refused (`MockCall`, built of the `MockAddress` before anything is sent; the adapter decides no address).
 - **The request as the example writes it.** Its verb, its path, its query string, its body and the headers the example declares, never `Authorization`, `Cookie`, `Host` nor a hop-by-hop header; no redirection is followed.
 - **The answer as it is.** Whatever its status, an error of the mock (`422`, `5xx`, no matching answer) included, the status, the media type and the body of the mock come back unchanged; Foundry never makes up an answer.
 - **Out of reach.** Connection refused, unknown host, no answer within `foundry.microcks.timeout`, or a body beyond 1 MiB: « mock injoignable » and no answer, nothing truncated.
