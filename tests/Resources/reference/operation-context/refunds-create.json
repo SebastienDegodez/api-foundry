@@ -26,6 +26,7 @@
     "operation": "refunds.create",
     "key": "POST /refunds",
     "group": "remboursements",
+    "description": null,
     "fields": [
       {
         "name": "paymentId",
