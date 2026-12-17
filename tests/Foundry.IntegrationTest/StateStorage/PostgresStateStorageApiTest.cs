@@ -154,7 +154,7 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
     // table (AC-06)
     [Theory]
     [InlineData("CREATE TABLE foundry_schema (version bigint NOT NULL DEFAULT 0)", "0")]
-    [InlineData("CREATE TABLE foundry_schema (version bigint NOT NULL DEFAULT 2)", "2")]
+    [InlineData("CREATE TABLE foundry_schema (version bigint NOT NULL DEFAULT 3)", "3")]
     [InlineData("", "none")]
     public async Task S5_Foundry_does_not_start_on_a_PostgreSQL_database_at_another_schema_version_and_creates_or_changes_no_table(string schema, string found)
     {
@@ -170,7 +170,7 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
         var refused = Record.Exception(() => replica.CreateClient());
 
         Assert.Contains("schema version " + found, refused?.Message ?? "(Foundry started)", StringComparison.Ordinal);
-        Assert.Contains("expects version 3", refused?.Message ?? "(Foundry started)", StringComparison.Ordinal);
+        Assert.Contains("expects version 4", refused?.Message ?? "(Foundry started)", StringComparison.Ordinal);
         Assert.Equal(before, await postgres.TablesOfAsync(database));
     }
 

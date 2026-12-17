@@ -6,7 +6,6 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.Ai;
 using Foundry.Infrastructure.TeamContext;
-using Foundry.UnitTest.ProposalAdapters;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,16 +16,17 @@ namespace Foundry.UnitTest.StateStorage;
 /// One suite of the team context and the AI stores, played against each adapter an instance may choose (#617, AC-04): the
 /// files of <c>foundry.decisions.directory</c> and the SQLite database whose schema the chart's schema project gives. Each
 /// adapter is built as a start of Foundry builds it, from <c>foundry.storage.mode</c> (<c>AddTeamSpaceModule</c>,
-/// <c>AddAiModule</c>); every reading comes from a new start, so that it survives a restart.
+/// <c>AddAiModule</c>); every reading comes from a new start, so that it survives a restart. Linked into
+/// Foundry.IntegrationTest, where it plays against PostgreSQL too (#618).
 /// </summary>
 public abstract class TeamContextAndAiStoresContractTests : IDisposable
 {
-    private static readonly DateTimeOffset Noon = DateTimeOffset.Parse("2026-01-06T12:00:00Z", CultureInfo.InvariantCulture);
-    private static readonly TeamSpaceId Payments = new("payments-team");
-    private static readonly TeamSpaceId Claims = new("claims-team");
-    private static readonly AiProvider OpenAi = new("openai");
-    private static readonly AiProvider Copilot = new("copilot-cli");
-    private static readonly ApiIdentity AcmePayments = ApiIdentity.Of("acme-payments", "2.3.0");
+    protected static readonly DateTimeOffset Noon = DateTimeOffset.Parse("2026-01-06T12:00:00Z", CultureInfo.InvariantCulture);
+    protected static readonly TeamSpaceId Payments = new("payments-team");
+    protected static readonly TeamSpaceId Claims = new("claims-team");
+    protected static readonly AiProvider OpenAi = new("openai");
+    protected static readonly AiProvider Copilot = new("copilot-cli");
+    protected static readonly ApiIdentity AcmePayments = ApiIdentity.Of("acme-payments", "2.3.0");
 
     private readonly Clock clock = new(Noon);
 
@@ -38,7 +38,7 @@ public abstract class TeamContextAndAiStoresContractTests : IDisposable
     protected abstract Dictionary<string, string?> Settings();
 
     /// <summary>The lines the setup journal of this team space keeps, as this mode stores them.</summary>
-    protected abstract IReadOnlyList<string> SetupLines(TeamSpaceId teamSpace);
+    protected abstract Task<IReadOnlyList<string>> SetupLinesAsync(TeamSpaceId teamSpace);
 
     [Fact]
     public async Task The_memory_keeps_the_discards_then_the_confirmations_of_its_team_space_only()
@@ -70,8 +70,8 @@ public abstract class TeamContextAndAiStoresContractTests : IDisposable
                 """{"setAt":"2026-01-06T12:00:00Z","author":"nadia","repository":"payments/order-api","contractFiles":"**/openapi.yaml","delivery":"zip","microcks":"skipped"}""",
                 """{"setAt":"2026-01-06T12:00:00Z","author":"omar","repository":"payments/order-api","contractFiles":"**/openapi.yaml","delivery":"zip","microcks":"https://microcks.preprod.local"}""",
             ],
-            SetupLines(Payments));
-        Assert.Single(SetupLines(Claims));
+            await SetupLinesAsync(Payments));
+        Assert.Single(await SetupLinesAsync(Claims));
     }
 
     [Fact]
@@ -152,13 +152,13 @@ public abstract class TeamContextAndAiStoresContractTests : IDisposable
             provider.GetRequiredService<IAiUsageJournalGateway>(), provider.GetRequiredService<IAiOutputsGateway>());
     }
 
-    private static TeamSetup Setup(MicrocksLink? microcks) => new(
+    protected static TeamSetup Setup(MicrocksLink? microcks) => new(
         new ContractSource(new RepositoryName(Forge.GitHub, "payments/order-api"), new ContractFilePattern("**/openapi.yaml")),
         new DeliveryPlan(DeliveryChannel.Zip, microcks));
 
-    private static AiCalled Call(string input, AiCallReason reason) => new(OpenAi, "gpt-4o-mini", "gap-filling", input, new AiScore(1, 1), reason);
+    protected static AiCalled Call(string input, AiCallReason reason) => new(OpenAi, "gpt-4o-mini", "gap-filling", input, new AiScore(1, 1), reason);
 
-    private static WrittenAiOutputs Outputs((string Operation, string Answer) answered) =>
+    protected static WrittenAiOutputs Outputs((string Operation, string Answer) answered) =>
         new([new AnsweredOperation(new OperationPrint(new OperationKey(answered.Operation), new string('a', 64)),
             new Dictionary<ValuePath, GapAnswer> { [new ValuePath("request.body.amount")] = new(answered.Answer, ValueOrigin.SuggestedBy(OpenAi, "gpt-4o-mini")) })]);
 
@@ -174,65 +174,5 @@ public abstract class TeamContextAndAiStoresContractTests : IDisposable
         public void Set(DateTimeOffset time) => current = time;
 
         public override DateTimeOffset GetUtcNow() => current;
-    }
-}
-
-/// <summary>The suite on the files of <c>foundry.decisions.directory</c>, the default mode.</summary>
-public sealed class FileTeamContextAndAiStoresTests : TeamContextAndAiStoresContractTests
-{
-    protected override Dictionary<string, string?> Settings() => new() { ["foundry:decisions:directory"] = DecisionsDirectory };
-
-    protected override IReadOnlyList<string> SetupLines(TeamSpaceId teamSpace) => File.ReadAllLines(Path.Combine(DecisionsDirectory, teamSpace.Value, "setups.jsonl"));
-}
-
-/// <summary>The suite on a SQLite database whose schema is the one of the chart's schema project: nothing goes to the decisions directory.</summary>
-public sealed class SqliteTeamContextAndAiStoresTests : TeamContextAndAiStoresContractTests
-{
-    private readonly string database;
-
-    public SqliteTeamContextAndAiStoresTests()
-    {
-        database = SqliteSchema.AppliedIn(Folder);
-    }
-
-    [Fact]
-    public async Task Nothing_of_the_team_context_nor_of_the_AI_is_written_in_the_decisions_directory()
-    {
-        var token = TestContext.Current.CancellationToken;
-        var stores = Start();
-        await stores.Memory.RecordAsync(new TeamSpaceId("payments-team"), MemoryEntry.Discarded(LearnedValue.Named("currency", "GBP")!), "Inès", token);
-        await stores.Setups.RecordAsync(new TeamSpaceId("payments-team"), new SetupAuthor("nadia"), new TeamSetup(
-            new ContractSource(new RepositoryName(Forge.GitHub, "payments/order-api"), new ContractFilePattern("**/openapi.yaml")),
-            new DeliveryPlan(DeliveryChannel.Zip, null)), token);
-        Assert.True(await stores.Usage.RecordAsync(new TeamSpaceId("payments-team"),
-            new AiCalled(new AiProvider("openai"), "gpt-4o-mini", "gap-filling", "POST /refunds", new AiScore(1, 1)), token));
-        await stores.Outputs.UpdateAsync(new TeamSpaceId("payments-team"), new AiProvider("openai"), ApiIdentity.Of("acme-payments", "2.3.0"),
-            _ => new WrittenAiOutputs([]), token);
-
-        Assert.False(Directory.Exists(DecisionsDirectory));
-    }
-
-    protected override Dictionary<string, string?> Settings() => new()
-    {
-        ["foundry:storage:mode"] = "sqlite",
-        ["foundry:storage:sqlite:path"] = database,
-        ["foundry:decisions:directory"] = DecisionsDirectory,
-    };
-
-    protected override IReadOnlyList<string> SetupLines(TeamSpaceId teamSpace)
-    {
-        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = database, Pooling = false }.ToString());
-        connection.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT line FROM team_setups WHERE team_space = $team ORDER BY position";
-        command.Parameters.AddWithValue("$team", teamSpace.Value);
-        using var reader = command.ExecuteReader();
-        var lines = new List<string>();
-        while (reader.Read())
-        {
-            lines.Add(reader.GetString(0));
-        }
-
-        return lines;
     }
 }
