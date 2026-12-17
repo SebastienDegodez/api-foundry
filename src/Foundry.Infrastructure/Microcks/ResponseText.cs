@@ -15,7 +15,7 @@ internal static class ResponseText
         var named = Named(contentType);
         try
         {
-            return named is null ? Utf8() : Encoding.GetEncoding(named, EncoderFallback.ReplacementFallback, new DecoderReplacementFallback("�"));
+            return named is null ? Utf8() : Encoding.GetEncoding(named, EncoderFallback.ReplacementFallback, new DecoderReplacementFallback("\uFFFD"));
         }
         catch (ArgumentException)
         {
