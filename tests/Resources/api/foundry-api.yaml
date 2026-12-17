@@ -803,6 +803,28 @@ paths:
           description: "Error answered by the host"
       tags:
         - "teamcontext"
+  /api/storage/connection:
+    get:
+      operationId: "StorageConnectionResource_connection"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["mode", "reachable"]
+                properties:
+                  mode:
+                    type: "string"
+                    enum: ["file", "sqlite", "postgresql"]
+                  reachable:
+                    type: "boolean"
+                    nullable: true
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "teamcontext"
   /api/portal/catalogue:
     get:
       operationId: "CatalogueResource_catalogue"

@@ -119,6 +119,36 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
         Assert.DoesNotContain(await File.ReadAllTextAsync(secret, TestContext.Current.CancellationToken), written, StringComparison.Ordinal);
     }
 
+    // AC-04 : base indisponible, Foundry reste vivant (NFR-003). A replica whose database does not answer starts (Q3: the
+    // version is read at the first connection that succeeds), its probes stay green, and Settings says the database is
+    // unavailable.
+    [Fact]
+    public async Task AC04_a_replica_whose_database_is_stopped_stays_alive_and_says_the_database_is_unavailable()
+    {
+        var stopped = Path.Combine(folder, "stopped", "connection-uri");
+        Directory.CreateDirectory(Path.GetDirectoryName(stopped)!);
+        await File.WriteAllTextAsync(stopped, "postgresql://foundry:stopped@127.0.0.1:1/foundry?sslmode=disable&connect_timeout=2", TestContext.Current.CancellationToken);
+        await using var replica = Host(stopped, "replica-a");
+
+        foreach (var probe in new[] { "/q/health/started", "/q/health/live", "/q/health/ready" })
+        {
+            using var client = replica.CreateClient();
+            using var answer = await client.GetAsync(probe, TestContext.Current.CancellationToken);
+            Assert.True(answer.StatusCode == HttpStatusCode.OK, probe + " answered " + answer.StatusCode);
+        }
+
+        Assert.Equal("""{"mode":"postgresql","reachable":false}""", await ConnectionAsync(replica));
+    }
+
+    // AC-04, its other side: the database that answers is said to answer.
+    [Fact]
+    public async Task AC04_a_replica_whose_database_answers_says_so()
+    {
+        await using var replica = Host(postgres.SecretOf(await postgres.AppliedDatabaseAsync()), "replica-a");
+
+        Assert.Equal("""{"mode":"postgresql","reachable":true}""", await ConnectionAsync(replica));
+    }
+
     // S6_Les trois répliques projettent le catalogue une seule fois par passe et le servent à l'identique (AC-02)
     [Fact]
     public async Task S6_three_replicas_project_the_catalogue_once_in_a_pass_and_serve_it_the_same()
@@ -293,6 +323,14 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
     }
 
     /// <summary>A request of payments-team by that person, with that JSON body when one is given.</summary>
+    /// <summary>The state of the database as the Settings screen asks it.</summary>
+    private static async Task<string> ConnectionAsync(PostgresHost host)
+    {
+        using var response = await SendAsAsync(host, HttpMethod.Get, "/api/storage/connection", "Malik");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+    }
+
     private static async Task<HttpResponseMessage> SendAsAsync(PostgresHost host, HttpMethod method, string path, string subject, object? body = null)
     {
         using var client = host.CreateClient();

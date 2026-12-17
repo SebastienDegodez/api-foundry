@@ -10,6 +10,8 @@ GET /api/traffic/exchanges
 POST /api/contracts
 GET /api/microcks/apis/{name}/{version}
 GET /api/microcks/connection
+# #618 AC-04: the storage of the instance and whether its database answers (file mode on the parity host).
+GET /api/storage/connection
 GET /api/algorithms
 GET /api/proposals/open
 GET /api/decisions

@@ -5047,6 +5047,32 @@ paths:
                       "unreadable": ["legacy-space"],
                       "listed": true
                     }
+  /api/storage/connection:
+    get:
+      operationId: storageConnection
+      summary: 'The storage of the instance and whether its database answers (#618 AC-04): null in file mode.'
+      responses:
+        '200':
+          description: The answer
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mode, reachable]
+                properties:
+                  mode:
+                    type: string
+                    enum: [file, sqlite, postgresql]
+                  reachable:
+                    type: boolean
+                    nullable: true
+              examples:
+                connection:
+                  value:
+                    {
+                      "mode": "postgresql",
+                      "reachable": true
+                    }
   /api/portal/catalogue:
     get:
       operationId: catalogue
