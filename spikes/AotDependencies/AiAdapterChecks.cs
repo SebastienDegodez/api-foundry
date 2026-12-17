@@ -62,7 +62,7 @@ internal static class AiAdapterChecks
         try
         {
             var script = Path.Combine(folder, "copilot");
-            File.WriteAllText(script, "#!/bin/sh\necho 'Sure:'\necho '{\"1\": 12.50}'\n");
+            await File.WriteAllTextAsync(script, "#!/bin/sh\necho 'Sure:'\necho '{\"1\": 12.50}'\n");
 #pragma warning disable CA1416 // Not Windows, checked above.
             File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 #pragma warning restore CA1416

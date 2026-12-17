@@ -92,7 +92,7 @@ internal sealed class MicrocksMocks(TimeSpan timeout) : IMicrocksMocksGateway
                 throw new IOException($"the answer of the mock is beyond {BodyBound} bytes");
             }
 
-            read.Write(buffer, 0, count);
+            await read.WriteAsync(buffer.AsMemory(0, count), cancellationToken).ConfigureAwait(false);
         }
 
         return read.ToArray();

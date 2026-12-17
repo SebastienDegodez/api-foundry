@@ -63,8 +63,7 @@ public sealed class EnumeratedValues
     {
         if (values.All(value => value.IsText()))
         {
-            // Stryker disable once Linq : OutsideTexts() never ends, First never runs out
-            return OutsideTexts().Select(ExampleValue.OfText).First(candidate => !values.Contains(candidate));
+            return OutsideText();
         }
         if (values.All(value => value.IsNumber()))
         {
@@ -74,13 +73,15 @@ public sealed class EnumeratedValues
         return null;
     }
 
-    private IEnumerable<string> OutsideTexts()
+    /// <summary>The last value, prefixed until it is none of the values: each prefix makes it longer, so it ends.</summary>
+    private ExampleValue OutsideText()
     {
         var text = OutsidePrefix + values[^1].Text();
-        while (true)
+        while (values.Contains(ExampleValue.OfText(text)))
         {
-            yield return text;
             text = OutsidePrefix + text;
         }
+
+        return ExampleValue.OfText(text);
     }
 }

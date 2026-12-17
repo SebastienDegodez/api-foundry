@@ -30,11 +30,15 @@ internal sealed class AuditCommand(TextWriter output, CliEnvironment environment
         var document = await ContractSources.Of(contract, workingDirectory, () => new RetrieveImportedContractUseCase(connection.Contracts())).ReadAsync(cancellation);
         var audit = new AuditContractUseCase(ContractAuditsModule.Outlines(), Ruleset.Foundry()).Audit(Origin(contract, document), document.Content);
         var messages = Messages;
-        ContractAuditsModule.ConsoleLines(messages, audit).ToList().ForEach(line => output.Write(line + "\n"));
+        foreach (var line in ContractAuditsModule.ConsoleLines(messages, audit))
+        {
+            await output.WriteAsync(line + "\n");
+        }
+
         if (sarif is not null)
         {
             await ContractAuditsModule.WriteReportAsync(workingDirectory, sarif, ContractAuditsModule.SarifOfCommandLine(Domain.SharedKernel.Language.English, audit), cancellation);
-            output.Write(messages.Text("report.written", ContractAuditsModule.Displayed(sarif)) + "\n");
+            await output.WriteAsync(messages.Text("report.written", ContractAuditsModule.Displayed(sarif)) + "\n");
         }
         return audit.Report.Findings.Errors() > 0 ? ExitCode.ErrorFound : ExitCode.Valid;
     }
