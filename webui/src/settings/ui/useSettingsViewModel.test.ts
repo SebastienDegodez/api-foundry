@@ -5,6 +5,7 @@ import {
   FoundryRefusal,
   type DivergenceFollowUps,
   type MicrocksConnection,
+  type StorageConnection,
   type OpenedPullRequest,
   type SpaceSettings,
   type TeamFolder,
@@ -42,6 +43,10 @@ const labels = {
   'ui.settings.microcks.checking': 'Checking',
   'ui.settings.microcks.unknown': 'Unknown',
   'ui.settings.microcks.none': 'None',
+  'ui.settings.database.reachable': 'Reachable',
+  'ui.settings.database.unavailable': 'Database unavailable',
+  'ui.settings.database.checking': 'Checking',
+  'ui.settings.database.mode.postgresql': 'PostgreSQL',
   'ui.context.open': 'Open PR on {0}',
   'ui.refusal.PrLanguageNotSupported': 'The language {0} is not supported',
   'ui.refusal.RetentionDaysInvalid': 'Retention out of range',
@@ -62,6 +67,7 @@ const followUps = (overrides: Partial<DivergenceFollowUps> = {}): DivergenceFoll
 const connection = (overrides: Partial<MicrocksConnection> = {}): MicrocksConnection => ({
   configured: true, url: 'https://microcks.acme.test', serviceAccount: 'foundry-reader', reachable: true, ...overrides
 });
+const storage = (overrides: Partial<StorageConnection> = {}): StorageConnection => ({ mode: 'postgresql', reachable: true, ...overrides });
 const opened = (n = 11): OpenedPullRequest => ({ address: `https://github.com/acme/payments/pull/${n}`, branch: `foundry/settings-${n}` });
 
 // A promise the test settles when it wants, to make an answer arrive late or out of order.
@@ -76,7 +82,7 @@ function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}, input: Part
   const onRefusal = vi.fn();
   const api = fakeFoundryApi({
     divergenceFollowUps: async () => followUps(), teamFolder: async () => folder(), spaceSettings: async () => settings(),
-    microcksConnection: async () => connection(), ...overrides
+    microcksConnection: async () => connection(), storageConnection: async () => storage(), ...overrides
   });
   const hook = renderHook((props: Partial<SettingsViewModelInput>) => useSettingsViewModel({
     api, labels, teamSpace: 'acme-payments', onRefusal, ...input, ...props
@@ -139,6 +145,25 @@ describe('useSettingsViewModel', () => {
     await ready(hook);
     expect(hook.result.current.language).toMatchObject({ value: '', blankOption: true, invalid: '« de » is not a language of Foundry' });
     expect(hook.result.current.retention).toMatchObject({ value: '400', invalid: '« 400 » is not between 1 and 90' });
+  });
+
+  describe('the database of the instance (#618 AC-04)', () => {
+    it('is checking until Foundry answers, then says the database is unavailable when it does not answer', async () => {
+      const answer = deferred<StorageConnection>();
+      const hook = setup({ storageConnection: () => answer.promise });
+      await ready(hook);
+      expect(hook.result.current.database).toMatchObject({ status: 'checking', statusText: 'Checking', unavailable: false });
+      await act(async () => answer.resolve(storage({ reachable: false })));
+      expect(hook.result.current.database).toEqual({ status: 'unavailable', statusText: 'Database unavailable', mode: 'PostgreSQL', unavailable: true });
+    });
+
+    it('is unknown, with no refusal, when the question itself failed, and holds no other zone back', async () => {
+      const hook = setup({ storageConnection: async () => { throw new Error('timeout'); } });
+      await ready(hook);
+      await waitFor(() => expect(hook.result.current.database.status).toBe('unknown'));
+      expect(hook.onRefusal).not.toHaveBeenCalled();
+      expect(hook.result.current.divergences).not.toBeNull();
+    });
   });
 
   describe('the status of Microcks', () => {

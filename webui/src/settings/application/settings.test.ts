@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODES, changedSettings, microcksStatus, outputs, refusedField } from './settings';
+import { MODES, changedSettings, databaseStatus, microcksStatus, outputs, refusedField } from './settings';
 
 describe('the settings the person changed', () => {
   const read = { language: 'fr', retentionDays: '30' };
@@ -45,6 +45,20 @@ describe('zone 6, the status of Microcks', () => {
   it('is checking until Foundry answers, unknown when the question failed', () => {
     expect(microcksStatus(undefined)).toBe('checking');
     expect(microcksStatus(null)).toBe('unknown');
+  });
+});
+
+describe('the database of the instance (#618 AC-04)', () => {
+  it('says whether the database answers, and that the files need none', () => {
+    expect(databaseStatus({ mode: 'postgresql', reachable: true })).toBe('reachable');
+    expect(databaseStatus({ mode: 'postgresql', reachable: false })).toBe('unavailable');
+    expect(databaseStatus({ mode: 'sqlite', reachable: null })).toBe('unknown');
+    expect(databaseStatus({ mode: 'file', reachable: null })).toBe('none');
+  });
+
+  it('is checking until Foundry answers, unknown when the question failed', () => {
+    expect(databaseStatus(undefined)).toBe('checking');
+    expect(databaseStatus(null)).toBe('unknown');
   });
 });
 

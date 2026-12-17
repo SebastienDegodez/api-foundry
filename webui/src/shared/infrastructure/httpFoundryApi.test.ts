@@ -447,13 +447,13 @@ describe('the resources of the Settings screen', () => {
     return sent[0]!;
   };
 
-  it('reads the settings of the space, the follow-up of divergences and the Microcks connection with a GET each', async () => {
+  it('reads the settings of the space, the follow-up of divergences, the Microcks connection and the storage with a GET each', async () => {
     const urls = await Promise.all([
-      asked(api => api.spaceSettings()), asked(api => api.divergenceFollowUps()), asked(api => api.microcksConnection())
+      asked(api => api.spaceSettings()), asked(api => api.divergenceFollowUps()), asked(api => api.microcksConnection()), asked(api => api.storageConnection())
     ]);
     expect(urls.map(sent => sent.url)).toEqual(['http://foundry/api/team-folder/settings',
-      'http://foundry/api/traffic/divergences/follow-ups', 'http://foundry/api/microcks/connection']);
-    expect(urls.map(sent => sent.method)).toEqual([undefined, undefined, undefined]);
+      'http://foundry/api/traffic/divergences/follow-ups', 'http://foundry/api/microcks/connection', 'http://foundry/api/storage/connection']);
+    expect(urls.map(sent => sent.method)).toEqual([undefined, undefined, undefined, undefined]);
   });
 
   it('previews the changed settings with a POST of only what changed, then opens the pull request onto the repository and base branch', async () => {

@@ -441,6 +441,17 @@ operations:
           url: http://microcks:8080
           serviceAccount: foundry-reader
           reachable: true
+  GET /api/storage/connection:
+    answering:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          mode: file
+          reachable: null
   GET /api/portal/catalogue:
     listed:
       request:

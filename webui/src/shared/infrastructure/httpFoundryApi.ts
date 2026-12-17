@@ -38,6 +38,7 @@ import {
   type ImportedApi,
   type ItemKey,
   type MicrocksConnection,
+  type StorageConnection,
   type Messages,
   type MockAnswer,
   type OpenedPullRequest,
@@ -267,6 +268,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     teamSkills: () => ask<TeamSkills>('/api/skills'),
     spaceSettings: () => ask<SpaceSettings>('/api/team-folder/settings'),
     microcksConnection: () => ask<MicrocksConnection>('/api/microcks/connection'),
+    storageConnection: () => ask<StorageConnection>('/api/storage/connection'),
     divergenceFollowUps: () => ask<DivergenceFollowUps>('/api/traffic/divergences/follow-ups'),
     fieldDivergences: () => ask<FieldDivergenceList>('/api/traffic/divergences'),
     decideDivergence: (divergence, choice) =>

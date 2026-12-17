@@ -66,6 +66,18 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
             contract.GetProperty("decidedBy").GetString(), contract.GetProperty("decidedAt").GetString()));
     }
 
+    // AC-04 de #618 : la carte « Base de données » des Réglages dit que la base SQLite de l'instance répond
+    [Fact]
+    public async Task The_settings_say_the_SQLite_database_of_the_instance_answers()
+    {
+        await using var host = Host(await AppliedByAtlasAsync());
+
+        using var connection = await SendAsAsync(host, HttpMethod.Get, "/api/storage/connection", "Inès");
+
+        Assert.Equal(HttpStatusCode.OK, connection.StatusCode);
+        Assert.Equal("""{"mode":"sqlite","reachable":true}""", await connection.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
     // Walking skeleton of S8_Karim retrouve après un redémarrage en mode sqlite le catalogue que la dernière passe a vérifié
     [Fact]
     public async Task The_catalogue_a_pass_read_from_Microcks_is_listed_after_a_restart_on_the_same_SQLite_database_without_a_pass()

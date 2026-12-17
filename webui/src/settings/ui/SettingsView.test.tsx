@@ -39,6 +39,7 @@ const viewModel = (overrides: Partial<SettingsViewModel> = {}): SettingsViewMode
   language: { value: 'fr', setValue: noop, disabled: false, blankOption: false, options: [{ value: 'fr', text: 'Français' }, { value: 'en', text: 'English' }], invalid: null, refused: null },
   retention: { value: '30', setValue: noop, disabled: false, invalid: null, refused: null, hint: 'Between 1 and 90 days' },
   microcks: { status: 'reachable', statusText: 'Reachable', url: 'https://microcks.acme.test', account: 'foundry-reader', unreachable: false },
+  database: { status: 'reachable', statusText: 'Reachable', mode: 'PostgreSQL', unavailable: false },
   change: null,
   ...overrides
 });
@@ -46,13 +47,13 @@ const viewModel = (overrides: Partial<SettingsViewModel> = {}): SettingsViewMode
 afterEach(cleanup);
 
 describe('SettingsView', () => {
-  it('writes the header and the five zones with their ids and classes', () => {
+  it('writes the header and the six zones with their ids and classes', () => {
     const { container } = render(<SettingsView viewModel={viewModel()} />);
     expect(container.querySelector('section#settings.settings')?.getAttribute('aria-labelledby')).toBe('settings-title');
     expect(container.querySelector('h2#settings-title')?.textContent).toBe('[ui.settings.heading]');
     expect(container.querySelector('.heading p')?.textContent).toBe('Settings of acme-payments');
     expect(container.querySelector('.save button.primary')?.textContent).toBe('[ui.settings.save]');
-    expect([...container.querySelectorAll('.zones > section')].map(zone => zone.id)).toEqual(['divergence-handling', 'outputs', 'space-language', 'retention', 'microcks']);
+    expect([...container.querySelectorAll('.zones > section')].map(zone => zone.id)).toEqual(['divergence-handling', 'outputs', 'space-language', 'retention', 'microcks', 'database']);
     expect(container.querySelector('#space-language')?.classList.contains('wide')).toBe(true);
     expect(container.querySelector('.change')).toBeNull();
   });
@@ -113,6 +114,13 @@ describe('SettingsView', () => {
     expect([...container.querySelectorAll<HTMLOptionElement>('#space-language-choice option')].map(option => option.value)).toEqual(['', 'fr', 'en']);
     expect([...container.querySelectorAll('#space-language p.refused[role="alert"]')].map(p => p.textContent)).toEqual(['« de » is not a language', 'Unsupported']);
     expect([...container.querySelectorAll('#retention p.refused[role="alert"]')].map(p => p.textContent)).toEqual(['« 400 » is out of range', 'Out of range']);
+  });
+
+  it('says the database is unavailable in its status, and that Foundry stays alive (#618 AC-04)', () => {
+    const { container } = render(<SettingsView viewModel={viewModel({ database: { status: 'unavailable', statusText: 'Database unavailable', mode: 'PostgreSQL', unavailable: true } })} />);
+    expect(container.querySelector('#database-status.status.unavailable[role="status"]')?.textContent).toBe('Database unavailable');
+    expect(container.querySelector<HTMLInputElement>('#database-mode')?.value).toBe('PostgreSQL');
+    expect(container.querySelector('#database p.warning')?.textContent).toBe('[ui.settings.database.unavailableHint]');
   });
 
   it('writes the status of Microcks in its class, and warns when it does not answer', () => {
