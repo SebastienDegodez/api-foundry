@@ -75,6 +75,15 @@ test.describe('standalone Settings', () => {
     await expect(page.locator('#settings #microcks p.warning')).toHaveCount(0);
   });
 
+  test('reads the database of the instance, read only (#618 AC-04)', async ({ page }) => {
+    await page.goto('/#settings');
+    await expect(page.locator('#settings #database-status')).toHaveText('Reachable');
+    await expect(page.locator('#settings #database-status')).toHaveClass(/reachable/);
+    await expect(page.locator('#settings #database-mode')).toHaveValue('PostgreSQL');
+    await expect(page.locator('#settings #database-mode')).toHaveAttribute('readonly', '');
+    await expect(page.locator('#settings #database p.warning')).toHaveCount(0);
+  });
+
   test('says nothing changed, and sends nothing, when Save is pressed on the settings as they were read', async ({ page }) => {
     await page.goto('/#settings');
     await expect(page.locator('#retention-days')).toHaveValue('7');
