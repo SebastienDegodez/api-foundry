@@ -35,6 +35,7 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
   chooseState: vi.fn(),
   recentChanges: [{ key: '0 acme-payments 3.0.0', api: 'acme-payments', text: 'acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09', breaking: true, verdict: 'cassant' }],
   recentEmpty: null,
+  indexUrl: 'http://foundry/llms.txt',
   openChanges: vi.fn(),
   openOperations: vi.fn(),
   openProposed: vi.fn(),
@@ -54,6 +55,14 @@ describe('CatalogueView', () => {
     expect(container.querySelector('.columns > #recent-changes h3')?.textContent).toBe('[ui.catalogue.recent.title]');
     expect(container.querySelector('table')).toBeNull();
     expect(container.querySelector('.empty')).toBeNull();
+  });
+
+  // EP-002-S02 (FR-202): the index of the catalogue for an agent, linked from the header of the page.
+  it('links the index of the catalogue for an agent from its header', () => {
+    const { container } = render(<CatalogueView viewModel={viewModel()} />);
+    const link = container.querySelector('header.zone-header a.agents-index');
+    expect(link?.getAttribute('href')).toBe('http://foundry/llms.txt');
+    expect(link?.textContent).toBe('[ui.catalogue.agentsIndex]');
   });
 
   it('says that the catalogue lists no API, without cards', () => {

@@ -1,0 +1,33 @@
+{
+  "name": "acme-payments",
+  "version": "2.3.0",
+  "owner": {
+    "kind": "team",
+    "teams": [
+      "payments-team"
+    ]
+  },
+  "mockUrl": "https://microcks.acme.internal/rest/acme-payments/2.3.0",
+  "verifiedAt": "2026-12-09T10:20:00+00:00",
+  "stale": false,
+  "operations": [
+    {
+      "operation": "payments.capture",
+      "key": "POST /payments/{paymentId}/capture",
+      "group": "paiements"
+    },
+    {
+      "operation": "refunds.create",
+      "key": "POST /refunds",
+      "group": "remboursements"
+    }
+  ],
+  "operation": null,
+  "traffic": {
+    "observed": 1,
+    "operations": 2,
+    "countedAt": "2026-12-09T10:20:00+00:00",
+    "ageMinutes": 40,
+    "stale": false
+  }
+}

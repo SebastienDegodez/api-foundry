@@ -94,6 +94,13 @@ describe('useCatalogueViewModel', () => {
     hook.unmount();
   });
 
+  // EP-002-S02 (FR-202): the address of the index of the catalogue for an agent, at the root of Foundry, whatever the catalogue says.
+  it('gives the address of the index of the catalogue for an agent, before Foundry answers', () => {
+    const hook = setup({ catalogue: () => new Promise(() => {}) });
+    expect(hook.result.current.indexUrl).toBe('http://foundry/llms.txt');
+    hook.unmount();
+  });
+
   it('says that the catalogue lists no API yet', async () => {
     const hook = setup({ catalogue: async () => none() });
     await waitFor(() => expect(hook.result.current.empty).toBe('Aucune API au catalogue'));
