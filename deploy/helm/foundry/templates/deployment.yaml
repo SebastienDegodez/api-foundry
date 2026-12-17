@@ -8,7 +8,7 @@ metadata:
 spec:
   {{- $sqlite := include "foundry.sqlite" . }}
   {{- $postgresql := include "foundry.postgresql" . }}
-  {{- if and (gt (int .Values.replicaCount) 1) (not .Values.decisions.volume) }}
+  {{- if and (gt (int .Values.replicaCount) 1) (not .Values.decisions.volume) (not $postgresql) }}
   {{- fail "decisions.volume is required when replicaCount > 1: every replica appends to the same decision journal, so name a volume they all share (a ReadWriteMany persistentVolumeClaim)" }}
   {{- end }}
   replicas: {{ .Values.replicaCount }}
@@ -95,7 +95,7 @@ spec:
             {{- end }}
             - name: FOUNDRY_TEAM_SPACES_DIRECTORY
               value: {{ include "foundry.teamSpacesDir" . | quote }}
-            {{- if not $sqlite }}
+            {{- if not (or $sqlite $postgresql) }}
             - name: FOUNDRY_DECISIONS_DIRECTORY
               value: {{ include "foundry.decisionsDir" . | quote }}
             {{- end }}
@@ -264,7 +264,8 @@ spec:
             # In sqlite mode no state is kept in files: the database replaces the decisions volume.
             - name: state
               mountPath: {{ include "foundry.stateDir" . }}
-            {{- else }}
+            {{- else if not $postgresql }}
+            # In postgresql mode neither: every state is in the database the replicas share.
             - name: decisions
               mountPath: {{ include "foundry.decisionsDir" . }}
             {{- end }}
@@ -315,7 +316,7 @@ spec:
         {{- if $sqlite }}
         - name: state
           {{- toYaml .Values.storage.sqlite.volume | nindent 10 }}
-        {{- else }}
+        {{- else if not $postgresql }}
         - name: decisions
           {{- if .Values.decisions.volume }}
           {{- toYaml .Values.decisions.volume | nindent 10 }}

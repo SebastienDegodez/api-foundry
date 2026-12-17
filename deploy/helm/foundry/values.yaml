@@ -8,8 +8,8 @@
 
 # The state Foundry produces (proposals, journals, audits, catalogue, traffic
 # counts, team memory, AI calls and outputs) lives on `decisions.volume` (or in
-# SQLite: `storage.mode`), which every replica must share: with more than one replica the chart refuses to
-# render without it. Received traffic stays in each pod's memory (see
+# a database: `storage.mode`), which every replica must share in file mode: with more than one replica the
+# chart refuses to render without it, unless the state is in PostgreSQL. Received traffic stays in each pod's memory (see
 # `service.sessionAffinity`).
 replicaCount: 2
 
@@ -182,7 +182,8 @@ storage:
   # version. Switching an instance from file to sqlite imports nothing: the files
   # stay on decisions.volume, the database starts empty. In sqlite mode no state is
   # kept in files: decisions.volume is not mounted. postgresql: an existing
-  # PostgreSQL database shared by every replica (storage.postgresql).
+  # PostgreSQL database shared by every replica (storage.postgresql), with no
+  # decisions.volume.
   mode: file
   sqlite:
     # Volume source of the database, required in sqlite mode: a ReadWriteOnce
@@ -196,8 +197,8 @@ storage:
     #   postgresql://foundry:<password>@db.example:5432/foundry?sslmode=require
     # Never the URI itself in these values. The Secret is mounted read-only, and
     # Foundry and the schema Job are given only the path of its file. The database is
-    # Foundry's own; its tables live in the schema public. Until every state is in
-    # the database, decisions.volume stays required beyond one replica.
+    # Foundry's own; its tables live in the schema public. Every state is in the
+    # database: decisions.volume is not mounted, and no replica needs a shared volume.
     connectionSecret:
       name: ""
       key: connection-uri

@@ -22,4 +22,13 @@ internal static class PostgresLockKinds
 
     /// <summary>The pass of the catalogue projection of the instance, held for the whole pass by one replica (design D5).</summary>
     internal const int CatalogueProjection = 5;
+
+    /// <summary>The discards of the memory of a team space, whose room is measured before one is added (<c>team_memory</c>).</summary>
+    internal const int TeamMemory = 6;
+
+    /// <summary>The slices of the AI calls of a team space (<c>ai_calls</c>).</summary>
+    internal const int AiCalls = 7;
+
+    /// <summary>The AI outputs of a team space (<c>ai_outputs</c>).</summary>
+    internal const int AiOutputs = 8;
 }

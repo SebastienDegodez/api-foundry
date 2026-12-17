@@ -11,6 +11,7 @@ using Foundry.IntegrationTest.Containers;
 using Foundry.IntegrationTest.Traffic;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.Stores;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -360,15 +361,18 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
             builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<IDecisionClock>(new FixedClock())));
         }
 
-        /// <summary>The state storage of the start, resolved once the <see cref="TraceMarker"/> is logged.</summary>
+        /// <summary>
+        /// The database of the state of the start, built once the <see cref="TraceMarker"/> is logged: whichever store of the
+        /// state is resolved first, the refusal of a start comes after it.
+        /// </summary>
         private static void TraceMarked(IServiceCollection services)
         {
-            var storage = services.Last(descriptor => descriptor.ServiceType == typeof(IProposalRepository));
-            services.Replace(ServiceDescriptor.Singleton<IProposalRepository>(provider =>
+            var database = services.Last(descriptor => descriptor.ServiceType == typeof(PostgresStateDatabase));
+            services.Replace(ServiceDescriptor.Singleton(provider =>
             {
                 provider.GetRequiredService<ILoggerFactory>().CreateLogger("Microsoft.AspNetCore.Hosting")
                     .Log(LogLevel.Trace, default, TraceMarker, null, (message, _) => message);
-                return (IProposalRepository)storage.ImplementationFactory!(provider);
+                return (PostgresStateDatabase)database.ImplementationFactory!(provider);
             }));
         }
 

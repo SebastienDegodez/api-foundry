@@ -28,7 +28,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// composed before it); the company's and each team's skills by <see cref="FileSystemTeamSkills"/> under the same directory;
 /// the forges by <see cref="ForgesModule"/>; the team bindings by <see cref="ConfiguredTeamBindings"/>; the team memory and
 /// first-launch journals by <see cref="FileMemoryJournal"/> and <see cref="FileSetupJournal"/> beside the decisions, or by their
-/// SQLite adapters as <c>foundry.storage.mode</c> says. Each port
+/// SQLite or PostgreSQL adapters as <c>foundry.storage.mode</c> says. Each port
 /// is registered with <c>TryAdd</c> so that an adapter composed first (a test double) takes its place. Needs Traffic
 /// observation (<c>AddTrafficModule</c>) for the exchanges the dictionary proposals read through
 /// <see cref="ObservedTrafficExchanges"/>.
@@ -71,7 +71,8 @@ public static class TeamSpaceModule
 
     /// <summary>
     /// The memory journal and the first-launch journal: beside the decisions, or with <c>foundry.storage.mode</c>
-    /// <c>sqlite</c> in the SQLite database of the instance (<see cref="StateStorageModule"/>), whatever the order of the compositions.
+    /// <c>sqlite</c> in the SQLite database of the instance, or <c>postgresql</c> in the PostgreSQL database every replica
+    /// shares (<see cref="StateStorageModule"/>), whatever the order of the compositions.
     /// </summary>
     private static void AddJournals(IServiceCollection services, IConfiguration configuration)
     {
@@ -81,6 +82,15 @@ public static class TeamSpaceModule
                 new SqliteMemoryJournal(provider.GetRequiredService<SqliteStateDatabase>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
             services.TryAddSingleton<ISetupJournalGateway>(provider =>
                 new SqliteSetupJournal(provider.GetRequiredService<SqliteStateDatabase>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+            return;
+        }
+
+        if (services.TryAddPostgresStateDatabase(configuration))
+        {
+            services.TryAddSingleton<IMemoryJournalGateway>(provider =>
+                new PostgresMemoryJournal(provider.GetRequiredService<PostgresStateDatabase>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+            services.TryAddSingleton<ISetupJournalGateway>(provider =>
+                new PostgresSetupJournal(provider.GetRequiredService<PostgresStateDatabase>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
             return;
         }
 

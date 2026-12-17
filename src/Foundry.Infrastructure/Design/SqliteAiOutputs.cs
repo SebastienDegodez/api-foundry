@@ -1,5 +1,3 @@
-using System.Text;
-using System.Text.Json;
 using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -47,7 +45,7 @@ internal sealed class SqliteAiOutputs : IAiOutputsGateway
         try
         {
             await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-            return Read(await DocumentAsync(connection, null, teamSpaceId, provider, api, cancellationToken).ConfigureAwait(false), provider, api);
+            return StoredAiOutputs.Read(await DocumentAsync(connection, null, teamSpaceId, provider, api, cancellationToken).ConfigureAwait(false), provider, api, skipped);
         }
         catch (SqliteException unreadable)
         {
@@ -69,8 +67,8 @@ internal sealed class SqliteAiOutputs : IAiOutputsGateway
         ArgumentNullException.ThrowIfNull(change);
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        var current = Read(await DocumentAsync(connection, transaction, teamSpaceId, provider, api, cancellationToken).ConfigureAwait(false), provider, api);
-        if (Next(teamSpaceId, provider, api, change(current)) is not { } next)
+        var current = StoredAiOutputs.Read(await DocumentAsync(connection, transaction, teamSpaceId, provider, api, cancellationToken).ConfigureAwait(false), provider, api, skipped);
+        if (StoredAiOutputs.Next(teamSpaceId, provider, api, change(current), skipped) is not { } next)
         {
             return;
         }
@@ -90,46 +88,5 @@ internal sealed class SqliteAiOutputs : IAiOutputsGateway
         command.Parameters.AddWithValue("@api", api.Name.Value);
         command.Parameters.AddWithValue("@version", api.Version.Value);
         return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as string;
-    }
-
-    /// <summary>The next document, serialized; none, and told, when it is beyond the largest document kept.</summary>
-    private string? Next(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, WrittenAiOutputs outputs)
-    {
-        var next = JsonSerializer.Serialize(AiOutputsDocument.Of(provider, api, outputs), AiOutputsJson.Default.AiOutputsDocument);
-        if (Encoding.UTF8.GetByteCount(next) <= FileAiOutputs.LargestDocument)
-        {
-            return next;
-        }
-
-        // Stryker disable once String : log text; outputs not kept are the tested contract
-        skipped("Did not keep the AI outputs of " + teamSpaceId.Value + ": they are larger than " + FileAiOutputs.LargestDocument + " bytes");
-        return null;
-    }
-
-    private WrittenAiOutputs Read(string? document, AiProvider provider, ApiIdentity api)
-    {
-        if (document is null)
-        {
-            return WrittenAiOutputs.None();
-        }
-
-        try
-        {
-            var read = JsonSerializer.Deserialize(document, AiOutputsJson.Default.AiOutputsDocument);
-            if (read is null || !read.IsFor(provider, api))
-            {
-                // Stryker disable once String : log text; no output is the tested contract
-                skipped("Ignored AI outputs of the database written for another provider, API or version");
-                return WrittenAiOutputs.None();
-            }
-
-            return read.Outputs();
-        }
-        catch (Exception unreadable) when (unreadable is JsonException or ArgumentException or FormatException or InvalidOperationException)
-        {
-            // Stryker disable once String : log text; no output is the tested contract
-            skipped("Ignored unreadable AI outputs of the database: " + unreadable.GetType().Name);
-            return WrittenAiOutputs.None();
-        }
     }
 }

@@ -40,6 +40,13 @@ public static class AiModule
                 new SqliteAiUsageJournal(provider.GetRequiredService<SqliteStateDatabase>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
             services.TryAddSingleton<IAiOutputsGateway>(provider => new SqliteAiOutputs(provider.GetRequiredService<SqliteStateDatabase>()));
         }
+        else if (services.TryAddPostgresStateDatabase(configuration))
+        {
+            // foundry.storage.mode postgresql: the journal and the outputs in the database every replica shares (#618).
+            services.TryAddSingleton<IAiUsageJournalGateway>(provider =>
+                new PostgresAiUsageJournal(provider.GetRequiredService<PostgresStateDatabase>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+            services.TryAddSingleton<IAiOutputsGateway>(provider => new PostgresAiOutputs(provider.GetRequiredService<PostgresStateDatabase>()));
+        }
         else
         {
             services.TryAddSingleton<IAiUsageJournalGateway>(provider =>

@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Text;
-using System.Text.Json;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -59,7 +57,7 @@ internal sealed class SqliteMemoryJournal : IMemoryJournalGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(entry);
-        var line = LineOf(entry, author);
+        var line = StoredMemoryLines.LineOf(entry, author, time.GetUtcNow());
         var discarded = entry.Verdict == MemoryVerdict.Discarded;
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
@@ -69,7 +67,7 @@ internal sealed class SqliteMemoryJournal : IMemoryJournalGateway
             command.Transaction = transaction;
             command.CommandText = HeldDiscards;
             command.Parameters.AddWithValue("@team", teamSpaceId.Value);
-            RefuseBeyondTheRoom(teamSpaceId, Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture), line);
+            StoredMemoryLines.RefuseBeyondTheRoom(teamSpaceId, Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture), line);
         }
 
         await SqliteStateDatabase.WriteAsync(transaction, Insert, cancellationToken,
@@ -84,7 +82,7 @@ internal sealed class SqliteMemoryJournal : IMemoryJournalGateway
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         var discarded = await LinesAsync(connection, FirstDiscards, teamSpaceId, FileMemoryJournal.MostDiscards, cancellationToken).ConfigureAwait(false);
         var confirmed = await LinesAsync(connection, LastConfirmations, teamSpaceId, FileMemoryJournal.Tail, cancellationToken).ConfigureAwait(false);
-        return MemoryOf(discarded.Concat(confirmed));
+        return StoredMemoryLines.MemoryOf(discarded.Concat(confirmed), skipped);
     }
 
     private static async Task<List<string>> LinesAsync(SqliteConnection connection, string query, TeamSpaceId teamSpaceId, long most, CancellationToken cancellationToken)
@@ -101,35 +99,5 @@ internal sealed class SqliteMemoryJournal : IMemoryJournalGateway
         }
 
         return lines;
-    }
-
-    private static void RefuseBeyondTheRoom(TeamSpaceId teamSpaceId, long held, string line)
-    {
-        if (held + Encoding.UTF8.GetByteCount(line) + 1 > FileMemoryJournal.MostDiscards)
-        {
-            throw new TeamMemoryFullException(teamSpaceId);
-        }
-    }
-
-    private string LineOf(MemoryEntry entry, string author) =>
-        JsonSerializer.Serialize(MemoryLine.Of(entry, author, time.GetUtcNow()), MemoryLineJson.Default.MemoryLine);
-
-    private TeamMemory MemoryOf(IEnumerable<string> lines) =>
-        new(new ValueList<MemoryEntry>([.. lines.Select(Entry).OfType<MemoryEntry>()]));
-
-    private MemoryEntry? Entry(string line)
-    {
-        try
-        {
-            return JsonSerializer.Deserialize(line, MemoryLineJson.Default.MemoryLine)?.Entry()
-                // Stryker disable once String : exception message, the row is skipped and the text only goes to the log
-                ?? throw new FormatException("A field or a value out of the bounds of the memory");
-        }
-        catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
-        {
-            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
-            skipped("Skipped an unreadable entry of the memory journal of the database: " + unreadable.GetType().Name);
-            return null;
-        }
     }
 }
