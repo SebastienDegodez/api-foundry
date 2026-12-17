@@ -17,7 +17,7 @@ namespace Foundry.Api.Catalogue;
 /// </summary>
 internal static class CatalogueComposition
 {
-    public const string Setting = "foundry.catalogue.projection-interval";
+    public const string Setting = CatalogueModule.ProjectionInterval;
 
     public static IServiceCollection AddFoundryCatalogueProjection(this IServiceCollection services, IConfiguration configuration)
     {

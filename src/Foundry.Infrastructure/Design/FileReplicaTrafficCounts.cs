@@ -193,6 +193,13 @@ internal sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
 /// </summary>
 internal sealed record StoredReplicaCounts(string Replica, string Since, string Last, List<StoredCountedHour> Hours)
 {
+    /// <summary>The document, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
+    internal string Text() => JsonSerializer.Serialize(this, StoredReplicaCountsJson.Default.StoredReplicaCounts);
+
+    /// <summary>The counts a document keeps for that team space; it throws when the document cannot be read.</summary>
+    internal static ReplicaTrafficCounts? CountsOf(string document, TeamSpaceId teamSpaceId) =>
+        JsonSerializer.Deserialize(document, StoredReplicaCountsJson.Default.StoredReplicaCounts)?.Counts(teamSpaceId);
+
     /// <summary>The team space of the counts and their file.</summary>
     internal static (TeamSpaceId TeamSpaceId, StoredReplicaCounts Stored) Of(ReplicaTrafficCounts counts)
     {

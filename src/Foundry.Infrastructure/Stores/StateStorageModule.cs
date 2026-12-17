@@ -64,7 +64,7 @@ public static class StateStorageModule
             services.TryAddSingleton<IProposedContractRepository>(provider => provider.GetRequiredService<PostgresProposedContractStore>());
             services.TryAddSingleton<IProposedContractSpacesGateway>(provider => provider.GetRequiredService<PostgresProposedContractStore>());
             services.TryAddSingleton<IDecisionJournalGateway>(provider => new PostgresDecisionJournal(provider.GetRequiredService<PostgresStateDatabase>()));
-            AddFileCatalogueAndTraffic(services, directory);
+            AddPostgresCatalogueAndTraffic(services, configuration);
             return services;
         }
 
@@ -93,10 +93,27 @@ public static class StateStorageModule
     {
         services.TryAddSingleton<ICatalogueStoreGateway>(provider => new SqliteCatalogueStore(provider.GetRequiredService<SqliteStateDatabase>()));
         services.TryAddSingleton<IApiOperationsStoreGateway>(provider => new SqliteApiOperationsStore(provider.GetRequiredService<SqliteStateDatabase>()));
-        services.TryAddSingleton(_ => CatalogueProjectionLock.OneReplica());
+        services.TryAddSingleton<ICatalogueProjectionLock>(_ => CatalogueProjectionLock.OneReplica());
         services.TryAddSingleton<IReplicaTrafficCountsRepository>(provider => new SqliteReplicaTrafficCounts(provider.GetRequiredService<SqliteStateDatabase>()));
         services.TryAddSingleton<ISummedTrafficCountsGateway>(provider => new SqliteSummedTrafficCounts(provider.GetRequiredService<SqliteStateDatabase>()));
         services.TryAddSingleton<IDivergenceDecisionJournalGateway>(provider => new SqliteDivergenceDecisionJournal(provider.GetRequiredService<SqliteStateDatabase>()));
+    }
+
+    /// <summary>
+    /// The catalogue, the traffic counts and the divergence decisions in the database every replica shares, with the lock of
+    /// the database that lets one replica project at a time, and the slots that let the replicas project once per interval
+    /// of <c>foundry.catalogue.projection-interval</c> between them (#618 AC-02, Q1).
+    /// </summary>
+    private static void AddPostgresCatalogueAndTraffic(IServiceCollection services, IConfiguration configuration)
+    {
+        services.TryAddSingleton<ICatalogueStoreGateway>(provider => new PostgresCatalogueStore(provider.GetRequiredService<PostgresStateDatabase>()));
+        services.TryAddSingleton<IApiOperationsStoreGateway>(provider => new PostgresApiOperationsStore(provider.GetRequiredService<PostgresStateDatabase>()));
+        services.TryAddSingleton<ICatalogueProjectionLock>(provider => new PostgresCatalogueProjectionLock(provider.GetRequiredService<PostgresStateDatabase>()));
+        services.TryAddSingleton<ICatalogueProjectionSlots>(provider => new PostgresCatalogueProjectionSlots(provider.GetRequiredService<PostgresStateDatabase>(),
+            CatalogueModule.ProjectionIntervalOf(configuration)));
+        services.TryAddSingleton<IReplicaTrafficCountsRepository>(provider => new PostgresReplicaTrafficCounts(provider.GetRequiredService<PostgresStateDatabase>()));
+        services.TryAddSingleton<ISummedTrafficCountsGateway>(provider => new PostgresSummedTrafficCounts(provider.GetRequiredService<PostgresStateDatabase>()));
+        services.TryAddSingleton<IDivergenceDecisionJournalGateway>(provider => new PostgresDivergenceDecisionJournal(provider.GetRequiredService<PostgresStateDatabase>()));
     }
 
     /// <summary>
@@ -108,7 +125,7 @@ public static class StateStorageModule
     {
         services.TryAddSingleton<ICatalogueStoreGateway>(_ => new FileCatalogueStore(directory));
         services.TryAddSingleton<IApiOperationsStoreGateway>(_ => new FileApiOperationsStore(directory));
-        services.TryAddSingleton(_ => new CatalogueProjectionLock(directory));
+        services.TryAddSingleton<ICatalogueProjectionLock>(_ => new CatalogueProjectionLock(directory));
         services.TryAddSingleton<IReplicaTrafficCountsRepository>(_ => new FileReplicaTrafficCounts(directory));
         services.TryAddSingleton<ISummedTrafficCountsGateway>(_ => new FileSummedTrafficCounts(directory));
         services.TryAddSingleton<IDivergenceDecisionJournalGateway>(_ => new FileDivergenceDecisionJournal(directory,

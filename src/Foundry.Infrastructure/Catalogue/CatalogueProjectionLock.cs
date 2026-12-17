@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// it held skips its pass, the other one is writing the same catalogue. When one replica alone writes the state (the
 /// <c>sqlite</c> storage mode, PRD of the portal §12), <see cref="OneReplica"/> is a lock of the process only, with no file.
 /// </summary>
-internal sealed class CatalogueProjectionLock
+internal sealed class CatalogueProjectionLock : ICatalogueProjectionLock
 {
     private const string FileName = "projection.lock";
 
