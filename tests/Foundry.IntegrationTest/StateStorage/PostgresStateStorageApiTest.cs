@@ -140,6 +140,27 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
         Assert.Equal("""{"mode":"postgresql","reachable":false}""", await ConnectionAsync(replica));
     }
 
+    // AC-04 : a replica started while its database did not answer reads the schema version at the first connection that
+    // answers, and refuses another version there as the start would, creating and changing no table.
+    [Fact]
+    public async Task AC04_a_replica_started_without_its_database_refuses_it_when_it_answers_at_another_schema_version()
+    {
+        var database = await postgres.AppliedDatabaseAsync();
+        await postgres.ExecuteAsync(database, "ALTER TABLE foundry_schema ALTER COLUMN version SET DEFAULT 3");
+        await postgres.ExecuteAsync("foundry", "ALTER DATABASE " + database + " ALLOW_CONNECTIONS false");
+        await using var replica = Host(postgres.SecretOf(database), "replica-a");
+        using (replica.CreateClient())
+        {
+        }
+
+        await postgres.ExecuteAsync("foundry", "ALTER DATABASE " + database + " ALLOW_CONNECTIONS true");
+        var before = await postgres.TablesOfAsync(database);
+        using var listed = await SendAsAsync(replica, HttpMethod.Get, "/api/proposed-contracts", "Inès");
+
+        Assert.Equal(HttpStatusCode.InternalServerError, listed.StatusCode);
+        Assert.Equal(before, await postgres.TablesOfAsync(database));
+    }
+
     // AC-04, its other side: the database that answers is said to answer.
     [Fact]
     public async Task AC04_a_replica_whose_database_answers_says_so()
@@ -322,7 +343,6 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
         }
     }
 
-    /// <summary>A request of payments-team by that person, with that JSON body when one is given.</summary>
     /// <summary>The state of the database as the Settings screen asks it.</summary>
     private static async Task<string> ConnectionAsync(PostgresHost host)
     {
@@ -331,6 +351,7 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
         return await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
     }
 
+    /// <summary>A request of payments-team by that person, with that JSON body when one is given.</summary>
     private static async Task<HttpResponseMessage> SendAsAsync(PostgresHost host, HttpMethod method, string path, string subject, object? body = null)
     {
         using var client = host.CreateClient();

@@ -25,7 +25,7 @@ internal sealed class PostgresStateDatabase : IStateDatabase, IDisposable, IAsyn
 
     private const string LockQuery = "SELECT pg_advisory_xact_lock(@kind, hashtext(@team))";
 
-    /// <summary>How long the question « does the database answer? » of the Settings screen waits (design D6).</summary>
+    /// <summary>How long the question « does the database answer? » of the Settings screen waits (#618 AC-04).</summary>
     private static readonly TimeSpan AnswerWait = TimeSpan.FromSeconds(2);
 
     private readonly NpgsqlDataSource dataSource;
@@ -34,15 +34,14 @@ internal sealed class PostgresStateDatabase : IStateDatabase, IDisposable, IAsyn
     private volatile bool verified;
 
     /// <param name="connectionPath">The file holding the connection URI, mounted from the connection Secret.</param>
-    /// <param name="unreachable">Told when the database does not answer at start; a warning on the standard error by default.</param>
     /// <exception cref="InvalidOperationException">The file holds no connection URI, or the database is at another version of the schema.</exception>
-    public PostgresStateDatabase(string connectionPath, Action<string>? unreachable = null)
+    public PostgresStateDatabase(string connectionPath)
     {
         dataSource = new NpgsqlSlimDataSourceBuilder(PostgresConnectionUri.Read(connectionPath)).Build();
         try
         {
             using var connection = dataSource.OpenConnection();
-            Verify(connection);
+            Accept(connection.QuerySingleOrDefault<string>(VersionQuery));
         }
         catch (InvalidOperationException)
         {
@@ -51,10 +50,10 @@ internal sealed class PostgresStateDatabase : IStateDatabase, IDisposable, IAsyn
         }
         catch (Exception unanswered) when (IsUnanswered(unanswered))
         {
-            // #618 Q3: a database that does not answer never stops the start; its version is read at the first connection
-            // that succeeds. The message never names the connection string (design D9).
+            // A database that does not answer never stops the start (#618 AC-04): its version is read at the first
+            // connection that succeeds. The message never names the connection string, which may hold a password.
             // Stryker disable once String : log text; the start that goes on is the tested contract (AC-04)
-            (unreachable ?? StoreFiles.Warn)("The PostgreSQL database of " + StateStorageModule.PostgresqlConnectionPath
+            StoreFiles.Warn("The PostgreSQL database of " + StateStorageModule.PostgresqlConnectionPath
                 + " does not answer at start (" + unanswered.GetType().Name + "): Foundry starts and reads its schema version at the first connection");
         }
     }
@@ -71,7 +70,8 @@ internal sealed class PostgresStateDatabase : IStateDatabase, IDisposable, IAsyn
         {
             try
             {
-                Verify(connection);
+                var versions = await RowsAsync(connection, null, VersionQuery, reader => reader.IsDBNull(0) ? null : reader.GetString(0), token).ConfigureAwait(false);
+                Accept(versions.SingleOrDefault());
             }
             catch
             {
@@ -83,7 +83,7 @@ internal sealed class PostgresStateDatabase : IStateDatabase, IDisposable, IAsyn
         return connection;
     }
 
-    /// <summary>Whether the database answers within two seconds (design D6): a state, never an error.</summary>
+    /// <summary>Whether the database answers within two seconds (the Settings screen, #618 AC-04): a state, never an error.</summary>
     internal async Task<bool> AnswersAsync(CancellationToken token)
     {
         using var bounded = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -172,9 +172,9 @@ internal sealed class PostgresStateDatabase : IStateDatabase, IDisposable, IAsyn
 
     /// <summary>Reads the version the schema of the database carries, and refuses another one than <see cref="SchemaVersion"/>.</summary>
     /// <exception cref="InvalidOperationException">The database is at another version of the schema, or has none.</exception>
-    private void Verify(NpgsqlConnection connection)
+    private void Accept(string? version)
     {
-        var found = connection.QuerySingleOrDefault<string>(VersionQuery) ?? "none";
+        var found = version ?? "none";
         if (found != SchemaVersion.ToString(CultureInfo.InvariantCulture))
         {
             // Stryker disable once String : exception message; the scenario reads the two versions it names (AC-06)

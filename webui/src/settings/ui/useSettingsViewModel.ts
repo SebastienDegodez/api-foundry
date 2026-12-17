@@ -28,7 +28,7 @@ import { diffKind, diffLine } from '../../shared/kernel/diff';
 import { MODES } from '../application/settings';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { forgeName } from '../../shared/application/forge';
-import { LANGUAGES, changedSettings, databaseStatus, microcksStatus, outputs, refusedField } from '../application/settings';
+import { LANGUAGES, changedSettings, type DatabaseStatus, databaseStatus, microcksStatus, outputs, refusedField } from '../application/settings';
 
 export type SettingsViewModelInput = {
   api: SettingsGateway;
@@ -79,7 +79,7 @@ export type SettingsViewModel = {
   };
   microcks: { status: string; statusText: string; url: string; account: string; unreachable: boolean };
   // The database of the instance (#618 AC-04), read only: the administrator chooses it.
-  database: { status: string; statusText: string; mode: string; unavailable: boolean };
+  database: { status: DatabaseStatus; statusText: string; mode: string; unavailable: boolean };
   // The pull request the change would open, once previewed.
   change: {
     chips: { target: string | null; base: string; branch: string };

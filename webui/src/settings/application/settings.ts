@@ -55,7 +55,9 @@ export function microcksStatus(connection: Pick<MicrocksConnection, 'configured'
 
 // The database card (#618 AC-04): what its status chip says; « none » when the instance keeps its state in files,
 // « checking » while Foundry has not answered, « unknown » when the question failed or Foundry cannot say.
-export function databaseStatus(connection: StorageConnection | null | undefined): string {
+export type DatabaseStatus = 'checking' | 'unknown' | 'none' | 'reachable' | 'unavailable';
+
+export function databaseStatus(connection: StorageConnection | null | undefined): DatabaseStatus {
   if (connection === undefined) {
     return 'checking';
   }
