@@ -28,7 +28,7 @@ export type Ownable = {
 // change, its own and the common ones, so that a common API is never hidden),
 // then the common APIs alone, every API, and one per Microcks label.
 export function filters(label: Label, apis: Ownable[]) {
-  const labels = [...new Set(apis.flatMap(api => api.labels ?? []))].sort();
+  const labels = [...new Set(apis.flatMap(api => api.labels ?? []))].sort((a, b) => Number(a > b) - Number(a < b));
   return [
     { value: MINE, text: label('ui.ownership.mine') },
     { value: COMMON, text: label('ui.ownership.common') },

@@ -43,12 +43,12 @@ foreach (var (name, run) in checks)
     try
     {
         await run();
-        Console.Out.WriteLine($"OK {name}");
+        await Console.Out.WriteLineAsync($"OK {name}");
     }
     catch (Exception e)
     {
         failed++;
-        Console.Out.WriteLine($"FAIL {name}: {e.GetType().Name} {e.Message.ReplaceLineEndings(" ")}");
+        await Console.Out.WriteLineAsync($"FAIL {name}: {e.GetType().Name} {e.Message.ReplaceLineEndings(" ")}");
     }
 }
 

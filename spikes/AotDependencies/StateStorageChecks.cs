@@ -30,10 +30,10 @@ internal static class StateStorageChecks
             var path = Path.Combine(folder, "foundry.db");
             using (var connection = new SqliteConnection("Data Source=" + path + ";Pooling=False"))
             {
-                connection.Open();
+                await connection.OpenAsync();
                 using var schema = connection.CreateCommand();
                 schema.CommandText = Repository.Read(root, "deploy/helm/foundry/schema/sqlite/schema.sql");
-                schema.ExecuteNonQuery();
+                await schema.ExecuteNonQueryAsync();
             }
 
             var database = new SqliteStateDatabase(path);

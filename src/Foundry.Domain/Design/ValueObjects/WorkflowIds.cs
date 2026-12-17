@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Foundry.Domain.SharedKernel;
 
@@ -45,19 +46,23 @@ internal sealed partial class WorkflowIds
     private WorkflowId Free(string ascii)
     {
         var baseName = ascii.Length == 0 || ascii == Traffic ? ascii + unnamed : ascii;
-        // Stryker disable once Linq : Ranks() never ends, First never runs out
-        var id = Ranks().Select(rank => Cut(baseName, LongestId - rank.Length) + rank).First(candidate => !taken.Contains(candidate));
+        var rank = 1;
+        var id = Cut(baseName, LongestId);
+        // Each rank is a suffix no other rank has, so a free id comes before the ranks run past the ids taken.
+        while (taken.Contains(id))
+        {
+            rank++;
+            id = Ranked(baseName, rank);
+        }
+
         taken.Add(id);
         return new WorkflowId(id);
     }
 
-    private static IEnumerable<string> Ranks()
+    private static string Ranked(string baseName, int rank)
     {
-        yield return "";
-        for (var rank = 2; ; rank++)
-        {
-            yield return "-" + rank;
-        }
+        var suffix = "-" + rank.ToString(CultureInfo.InvariantCulture);
+        return Cut(baseName, LongestId - suffix.Length) + suffix;
     }
 
     private static string Cut(string baseName, int longest) => baseName[..Math.Min(longest, baseName.Length)].TrimEnd('-');

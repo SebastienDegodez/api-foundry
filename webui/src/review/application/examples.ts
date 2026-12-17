@@ -100,7 +100,7 @@ function parsed(text: string): unknown {
 function summary(example: unknown, operation: string): ExampleSummary {
   const at = (...path: string[]) => (isMap(example) ? example.getIn(path, true) : undefined);
   const parameters = at('request', 'parameters');
-  const call = operation.replace(/\{([^}]+)}/g, (whole: string, name: string) => {
+  const call = operation.replace(/\{([^{}]+)}/g, (whole: string, name: string) => {
     const value = isMap(parameters) ? parameters.get(name) : undefined;
     return value === undefined || value === null ? whole : encodeURIComponent(String(value));
   });

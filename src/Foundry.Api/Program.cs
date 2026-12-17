@@ -10,7 +10,7 @@ builder.Services.AddFoundryHttpApi(builder.Configuration);
 var app = builder.Build();
 app.MapFoundryProbes();
 app.MapFoundryHttpApi();
-app.Run();
+await app.RunAsync();
 
 /// <summary>Entry point, visible to the host tests.</summary>
 public partial class Program;

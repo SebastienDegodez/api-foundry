@@ -26,11 +26,15 @@ internal sealed class ShapeNodes
 
     /// <summary>The entries with a scalar key, in document order.</summary>
     public IEnumerable<KeyValuePair<string, YamlNode>> Entries(YamlNode? node) =>
-        node is YamlMapping map && Index(map).Count >= 0
-            ? map.Entries.Where(entry => entry.Key is YamlScalar).Select(entry => KeyValuePair.Create(Text(entry.Key)!, entry.Value))
-            : [];
+        node is YamlMapping map ? EntriesOf(map) : [];
 
     public static IEnumerable<YamlNode> Items(YamlNode? node) => node is YamlSequence sequence ? sequence.Items : [];
+
+    private IEnumerable<KeyValuePair<string, YamlNode>> EntriesOf(YamlMapping map)
+    {
+        _ = Index(map); // Refuses a mapping with a duplicate key before any entry is read.
+        return map.Entries.Where(entry => entry.Key is YamlScalar).Select(entry => KeyValuePair.Create(Text(entry.Key)!, entry.Value));
+    }
 
     private Dictionary<string, YamlNode> Index(YamlMapping map)
     {

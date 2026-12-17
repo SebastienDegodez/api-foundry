@@ -14,5 +14,5 @@ gzip -c "$report" > "$memory/mutation-report.json.gz"
 python3 scripts/mutation/summary.py --threshold "$WARN" --label "$LABEL" "$report" > "$memory/summary.txt" || true
 echo "$GITHUB_SHA" > "$memory/sha.txt"
 echo api > "$memory/target.txt"
-if [ -n "$rescued" ] && [ -f "$rescued" ]; then cp "$rescued" "$memory/rescued.json"; fi
+if [[ -n "$rescued" ]] && [[ -f "$rescued" ]]; then cp "$rescued" "$memory/rescued.json"; fi
 bash scripts/mutation/memory.sh save "$memory" "$GITHUB_SHA" mutation-api

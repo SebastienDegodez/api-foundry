@@ -46,6 +46,6 @@ internal static class Probes
     {
         context.Response.ContentType = "application/json";
         var status = report.Status == HealthStatus.Unhealthy ? "DOWN" : "UP";
-        return context.Response.WriteAsync($$"""{"status":"{{status}}","checks":[]}""");
+        return context.Response.WriteAsync($$"""{"status":"{{status}}","checks":[]}""", context.RequestAborted);
     }
 }

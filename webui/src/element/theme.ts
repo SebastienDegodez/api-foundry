@@ -5,9 +5,7 @@ import themeCss from '../theme/foundry-theme.css?inline';
 // inheritance); the element's own selectors become `:host`; the rules that look at the host page
 // (`:has(microcks-foundry...)`) are left to the page, which gets the whole sheet from adoptPageTheme.
 export function shadowTheme(css: string): string {
-  return css
-    .replace(/:root\s*\{[^}]*\}/, '')
-    .replace(/[^{}]*:has\([^{}]*\{[^}]*\}/g, '')
+  return withoutHostRules(css.replace(/:root\s*\{[^}]*\}/, ''))
     .replace(/:root\[data-theme='deep-ink'\]/g, ":host([theme='deep-ink'])")
     .replace(/microcks-foundry\[theme='deep-ink'\]/g, ":host([theme='deep-ink'])")
     .replace(/:root/g, ':host');
@@ -55,4 +53,24 @@ export function adoptPageTheme(document: Document, css: string = themeCss): void
   sheet.replaceSync(css);
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   adopted.add(document);
+}
+
+// Drops each rule whose selector holds `:has(`, from the end of the previous block to its closing brace.
+function withoutHostRules(css: string): string {
+  let out = '';
+  let position = 0;
+  let search = 0;
+  for (let has = css.indexOf(':has(', search); has >= 0; has = css.indexOf(':has(', search)) {
+    search = has + ':has('.length;
+    const open = css.slice(search).search(/[{}]/);
+    if (open < 0 || css.charAt(search + open) !== '{') continue;
+    const close = css.indexOf('}', search + open);
+    if (close < 0) continue;
+    let start = has;
+    while (start > position && css.charAt(start - 1) !== '{' && css.charAt(start - 1) !== '}') start -= 1;
+    out += css.slice(position, start);
+    position = close + 1;
+    search = position;
+  }
+  return out + css.slice(position);
 }

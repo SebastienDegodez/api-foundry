@@ -39,7 +39,7 @@ internal static class BoundedBody
                     return read.ToArray();
                 }
 
-                read.Write(buffer, 0, count);
+                await read.WriteAsync(buffer.AsMemory(0, count), cancellation).ConfigureAwait(false);
                 if (read.Length > longest)
                 {
                     return null;
