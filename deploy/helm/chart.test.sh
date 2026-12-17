@@ -80,7 +80,7 @@ else
 fi
 
 # Storage of the state in PostgreSQL (#618): the connection string stays in an existing Secret, mounted read-only.
-postgresql=("${oidc[@]}" --set storage.mode=postgresql --set replicaCount=3 --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions)
+postgresql=("${oidc[@]}" --set storage.mode=postgresql --set replicaCount=3)
 withSecret=("${postgresql[@]}" --set storage.postgresql.connectionSecret.name=foundry-postgresql)
 secretDir=/var/run/secrets/foundry/postgresql
 
@@ -108,10 +108,15 @@ else
   pass "AC-01 postgresql runs three replicas rolled one at a time"
 fi
 
-# Non-regression until every state is in the database (PR 4 of #618 inverts it): decisions.volume stays required beyond
-# one replica in postgresql mode.
-refuses "postgresql with three replicas and no decisions.volume, until PR 4" "decisions.volume is required" \
-  "${oidc[@]}" --set storage.mode=postgresql --set replicaCount=3 --set storage.postgresql.connectionSecret.name=foundry-postgresql
+# AC-03 (PR 4 of #618): every state is in the database, so three replicas need no shared volume and no state is kept
+# in files: no decisions volume nor directory is given to Foundry.
+output="$(render "${oidc[@]}" --set storage.mode=postgresql --set replicaCount=3 --set storage.postgresql.connectionSecret.name=foundry-postgresql)" \
+  || fail "AC-03 postgresql with three replicas and no decisions.volume: $output"
+if grep -q 'FOUNDRY_DECISIONS_DIRECTORY\|name: decisions\|claimName: foundry-decisions' <<<"$output"; then
+  fail "AC-03 postgresql still keeps a state in the files of a decisions volume"
+else
+  pass "AC-03 postgresql runs three replicas with no shared volume and no decisions directory"
+fi
 
 # S7 (AC-06): the schema is applied by the chart's Atlas Job before the start, never by Foundry. Rendered again: refuses
 # above leaves its own output in $output.

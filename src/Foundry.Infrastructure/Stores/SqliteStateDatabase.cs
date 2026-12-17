@@ -15,7 +15,7 @@ namespace Foundry.Infrastructure.Stores;
 /// turns on write-ahead logging, so that a reading never waits for a writing. Each operation opens its own connection
 /// (pooled) and waits up to 30 seconds for another writer.
 /// </summary>
-internal sealed class SqliteStateDatabase
+internal sealed class SqliteStateDatabase : IStateDatabase
 {
     /// <summary>The version of the schema this Foundry reads and writes: the default of <c>foundry_schema.version</c>.</summary>
     public const int SchemaVersion = 4;
@@ -57,6 +57,13 @@ internal sealed class SqliteStateDatabase
         connection.Open();
         return connection;
     }
+
+    async Task<System.Data.Common.DbConnection> IStateDatabase.OpenConnectionAsync(CancellationToken token) => await OpenAsync(token).ConfigureAwait(false);
+
+    /// <summary>Nothing to hold: one replica writes, and the transaction holds the write lock of the database once it writes.</summary>
+    Task IStateDatabase.HoldAsync(System.Data.Common.DbTransaction transaction, int lockKind, string teamSpace, CancellationToken token) => Task.CompletedTask;
+
+    string IStateDatabase.BytesOf(string column) => "length(CAST(" + column + " AS BLOB))";
 
     /// <summary>
     /// The asynchronous form of <see cref="Open"/>: the connection opens without blocking the thread, and the token stops

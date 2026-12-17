@@ -32,11 +32,12 @@
     <Protobuf Include="../Foundry.UnitTest/Traffic/Protos/opentelemetry/proto/**/*.proto" ProtoRoot="../Foundry.UnitTest/Traffic/Protos"
               GrpcServices="None" Link="Traffic/Protos/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
-  <!-- #618 (design D8): the suites of the state of Proposal and decision, of the stores beside it and of the catalogue, traffic and divergences, played here against PostgreSQL (StateStorage/PostgresStateStoresTests.cs, StateStorage/PostgresStoresTests.cs, StateStorage/PostgresCatalogueStoresTests.cs). -->
+  <!-- #618 (design D8): the suites of the state of Proposal and decision, of the stores beside it and of the catalogue, traffic and divergences, and of the team context and the AI, played here against PostgreSQL (StateStorage/PostgresStateStoresTests.cs, StateStorage/PostgresStoresTests.cs, StateStorage/PostgresCatalogueStoresTests.cs, StateStorage/PostgresTeamContextAndAiStoresTests.cs). -->
   <ItemGroup>
     <Compile Include="../Foundry.UnitTest/ProposalAdapters/StateStoresContractTests.cs" Link="StateStorage/StateStoresContractTests.cs" />
     <Compile Include="../Foundry.UnitTest/StateStorage/StoresContractTests.cs" Link="StateStorage/StoresContractTests.cs" />
     <Compile Include="../Foundry.UnitTest/StateStorage/CatalogueStoresContractTests.cs" Link="StateStorage/CatalogueStoresContractTests.cs" />
+    <Compile Include="../Foundry.UnitTest/StateStorage/TeamContextAndAiStoresContractTests.cs" Link="StateStorage/TeamContextAndAiStoresContractTests.cs" />
   </ItemGroup>
   <!-- Every layer, to scan them all. -->
   <ItemGroup>

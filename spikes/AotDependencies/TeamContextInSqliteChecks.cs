@@ -35,7 +35,7 @@ internal static class TeamContextInSqliteChecks
             var database = new SqliteStateDatabase(path);
             var team = new TeamSpaceId("payments-team");
 
-            var memory = new SqliteMemoryJournal(database);
+            var memory = new DatabaseMemoryJournal(database);
             var eur = LearnedValue.Named("currency", "EUR")!;
             await memory.RecordAsync(team, MemoryEntry.Confirmed(eur, "p-1"), "Inès", SpikeToken.Token);
             await memory.RecordAsync(team, MemoryEntry.Discarded(LearnedValue.Named("currency", "GBP")!), "Inès", SpikeToken.Token);
@@ -48,12 +48,12 @@ internal static class TeamContextInSqliteChecks
             var setup = new TeamSetup(
                 new ContractSource(new RepositoryName(Forge.GitHub, "payments/order-api"), new ContractFilePattern("**/openapi.yaml")),
                 new DeliveryPlan(DeliveryChannel.Zip, null));
-            var setups = new SqliteSetupJournal(database);
+            var setups = new DatabaseSetupJournal(database);
             await setups.RecordAsync(team, new SetupAuthor("nadia"), setup, SpikeToken.Token);
             await setups.RecordAsync(team, new SetupAuthor("omar"), setup, SpikeToken.Token);
 
             var openAi = new AiProvider("openai");
-            var journal = new SqliteAiUsageJournal(database);
+            var journal = new DatabaseAiUsageJournal(database);
             var call = new AiCalled(openAi, "gpt-4o-mini", "gap-filling", "POST /refunds request.body.amount", new AiScore(1, 1));
             Assert.That(await journal.RecordAsync(team, call, SpikeToken.Token), "the SQLite journal did not keep the first AI call");
             Assert.That(await journal.RecordAsync(team, call, SpikeToken.Token), "the SQLite journal did not keep the second AI call");
@@ -65,7 +65,7 @@ internal static class TeamContextInSqliteChecks
             var api = ApiIdentity.Of("acme-payments", "2.3.0");
             var operation = new AnsweredOperation(new OperationPrint(new OperationKey("POST /refunds"), new string('a', 64)),
                 new Dictionary<ValuePath, GapAnswer> { [new ValuePath("request.body.amount")] = new("25.00", ValueOrigin.SuggestedBy(openAi, "gpt-4o-mini")) });
-            var outputs = new SqliteAiOutputs(database);
+            var outputs = new DatabaseAiOutputs(database);
             await outputs.UpdateAsync(team, openAi, api, _ => new WrittenAiOutputs([operation]), SpikeToken.Token);
             await outputs.UpdateAsync(team, openAi, api, current => current, SpikeToken.Token);
             Assert.That((await outputs.WrittenAsync(team, openAi, api, SpikeToken.Token)).Operations is [var kept] && kept.Print == operation.Print && kept.Answers.Single().Value.Json == "25.00",

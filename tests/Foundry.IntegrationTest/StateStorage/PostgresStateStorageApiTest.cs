@@ -11,6 +11,7 @@ using Foundry.IntegrationTest.Containers;
 using Foundry.IntegrationTest.Traffic;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.Stores;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -154,7 +155,7 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
     // table (AC-06)
     [Theory]
     [InlineData("CREATE TABLE foundry_schema (version bigint NOT NULL DEFAULT 0)", "0")]
-    [InlineData("CREATE TABLE foundry_schema (version bigint NOT NULL DEFAULT 2)", "2")]
+    [InlineData("CREATE TABLE foundry_schema (version bigint NOT NULL DEFAULT 3)", "3")]
     [InlineData("", "none")]
     public async Task S5_Foundry_does_not_start_on_a_PostgreSQL_database_at_another_schema_version_and_creates_or_changes_no_table(string schema, string found)
     {
@@ -170,7 +171,7 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
         var refused = Record.Exception(() => replica.CreateClient());
 
         Assert.Contains("schema version " + found, refused?.Message ?? "(Foundry started)", StringComparison.Ordinal);
-        Assert.Contains("expects version 3", refused?.Message ?? "(Foundry started)", StringComparison.Ordinal);
+        Assert.Contains("expects version 4", refused?.Message ?? "(Foundry started)", StringComparison.Ordinal);
         Assert.Equal(before, await postgres.TablesOfAsync(database));
     }
 
@@ -360,15 +361,18 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
             builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<IDecisionClock>(new FixedClock())));
         }
 
-        /// <summary>The state storage of the start, resolved once the <see cref="TraceMarker"/> is logged.</summary>
+        /// <summary>
+        /// The database of the state of the start, built once the <see cref="TraceMarker"/> is logged: whichever store of the
+        /// state is resolved first, the refusal of a start comes after it.
+        /// </summary>
         private static void TraceMarked(IServiceCollection services)
         {
-            var storage = services.Last(descriptor => descriptor.ServiceType == typeof(IProposalRepository));
-            services.Replace(ServiceDescriptor.Singleton<IProposalRepository>(provider =>
+            var database = services.Last(descriptor => descriptor.ServiceType == typeof(PostgresStateDatabase));
+            services.Replace(ServiceDescriptor.Singleton(provider =>
             {
                 provider.GetRequiredService<ILoggerFactory>().CreateLogger("Microsoft.AspNetCore.Hosting")
                     .Log(LogLevel.Trace, default, TraceMarker, null, (message, _) => message);
-                return (IProposalRepository)storage.ImplementationFactory!(provider);
+                return (PostgresStateDatabase)database.ImplementationFactory!(provider);
             }));
         }
 
