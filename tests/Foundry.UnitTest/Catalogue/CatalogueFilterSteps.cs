@@ -102,7 +102,7 @@ public sealed partial class CatalogueFilterSteps
     [Then(@"^la page (n'est pas|est) marquée « ancienne »$")]
     public void ThePageIsMarkedStale(string marked) => Assert.Equal(marked == "est", Opened().Stale);
 
-    private async Task<CatalogueViewModel> Read(CatalogueFilter filter) => (await new ReadCatalogueUseCase(store, threshold, clock).HandleAsync(new ReadCatalogueQuery(filter), TestContext.Current.CancellationToken));
+    private async Task<CatalogueViewModel> Read(CatalogueFilter filter) => (await new ReadCatalogueUseCase(store, new NoKeptOperations(), threshold, clock).HandleAsync(new ReadCatalogueQuery(filter), TestContext.Current.CancellationToken));
 
     private CatalogueViewModel Opened() => opened ?? throw new InvalidOperationException("the catalogue has not been opened");
 

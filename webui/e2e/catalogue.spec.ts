@@ -248,6 +248,34 @@ test.describe('the page of an operation', () => {
   });
 });
 
+// What a contract says of an API and of an operation (EP-001-S18, FR-102, FR-103), AC-01 to AC-03 in a real browser. The
+// scenarios are tests/Foundry.UnitTest/Catalogue/api-descriptions.feature; this journey checks that the mock's answer
+// reaches the card of the catalogue and the page of an operation, as text, and that an API whose contract says nothing
+// shows no line, in both themes of the standalone page.
+test.describe('the description of an API and of an operation', () => {
+  test.use({ timezoneId: 'UTC' });
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  for (const theme of ['paper', 'deep-ink'] as const) {
+    test(`S1_S2_S4_Karim lit la description d'acme-payments et de refunds.create, et rien sur acme-legacy (${theme})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await page.goto('/#catalogue');
+      await expect(row(page, 'acme-payments').locator('.description')).toHaveText('Paiements, remboursements et moyens de paiement des clients.');
+      await expect(row(page, 'acme-legacy').locator('.description')).toHaveCount(0);
+      await page.screenshot({ path: `e2e-captures/descriptions-catalogue-${theme}.png`, fullPage: true });
+
+      await row(page, 'acme-payments').locator('button.operations').click();
+      const operations = page.locator('#operations');
+      await operations.locator('.sidebar').getByRole('button', { name: 'POST /refunds' }).click();
+      await expect(operations.locator('header.title + p.description')).toHaveText(
+        'Rembourse tout ou partie d\'un paiement capturé. Le montant cumulé des remboursements ne peut pas dépasser le montant du paiement.');
+      await page.screenshot({ path: `e2e-captures/descriptions-operation-${theme}.png`, fullPage: true });
+    });
+  }
+});
+
 // The calls of recette traffic of each field on the page of an operation (EP-001-S11, FR-103, NFR-02, NFR-03), AC-01
 // and AC-03 on the page. The scenarios are tests/Foundry.UnitTest/Catalogue/operation-traffic.feature; Foundry counts the
 // calls and dates them, so this journey checks that its answer reaches the card and the column « Seen in traffic »: the

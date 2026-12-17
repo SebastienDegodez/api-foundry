@@ -43,14 +43,25 @@ describe('catalogue', () => {
       { name: 'legacy-invoices', version: '1.0.0', protocol: 'REST', owner: { kind: 'unknown', teams: [] }, importedAt: null,
         audit: { errors: null, warnings: null, auditedAt: null, failedAt: local(2026, 12, 9, 10, 20) } }
     ])).toEqual([
-      { key: 'acme-payments 2.3.0', name: 'acme-payments', protocol: 'ui.catalogue.protocol.REST', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'ui.catalogue.imported|2026-12-09|10:12',
+      { key: 'acme-payments 2.3.0', name: 'acme-payments', protocol: 'ui.catalogue.protocol.REST', owner: 'payments-team', kind: 'team', version: 'v2.3.0', description: null, imported: 'ui.catalogue.imported|2026-12-09|10:12',
         audit: 'ui.catalogue.audit.summary|ui.catalogue.audit.errors.many|2|ui.catalogue.audit.warnings.many|5|2026-12-09|10:20', auditFailed: false, proposal: null,
         divergences: 'ui.catalogue.divergences.checked|ui.catalogue.divergences.none|ui.catalogue.verified|ui.catalogue.age.hours|2', operations: true,
         examples: 'ui.catalogue.examples.dated|ui.catalogue.examples.verified.many|3|2026-12-08', protocolKey: 'rest', divergencesTone: 'ok', auditTone: 'warn', examplesTone: 'ok' },
-      { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', protocol: 'ui.catalogue.protocol.REST', owner: 'ui.catalogue.owner.unknown', kind: 'unknown', version: 'v1.0.0', imported: 'ui.catalogue.importedUnknown',
+      { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', protocol: 'ui.catalogue.protocol.REST', owner: 'ui.catalogue.owner.unknown', kind: 'unknown', version: 'v1.0.0', description: null, imported: 'ui.catalogue.importedUnknown',
         audit: 'ui.catalogue.audit.failed|2026-12-09|10:20', auditFailed: true, proposal: null, divergences: 'ui.catalogue.divergences.notObserved',
         operations: true, examples: 'ui.catalogue.examples.zero|0', protocolKey: 'rest', divergencesTone: 'none', auditTone: 'warn', examplesTone: 'none' }
     ]);
+  });
+
+  // EP-001-S18 (FR-102): the description the contract writes of the API, as written; none when it writes none, never a stand-in.
+  it.each([
+    ['Paiements, remboursements et moyens de paiement des clients.', 'Paiements, remboursements et moyens de paiement des clients.'],
+    ['<b>Paiements</b> **bold**', '<b>Paiements</b> **bold**'],
+    ['', null],
+    [null, null],
+    [undefined, null]
+  ])('shows the description %j of the API as %j, never a stand-in', (description, shown) => {
+    expect(catalogueRows(label, [{ name: 'acme-geo', version: '1.0.0', protocol: 'REST', owner: { kind: 'common', teams: [] }, description }])[0]?.description).toBe(shown);
   });
 
   // EP-001-S16 (FR-101, Q1): an Events or GraphQL API is labelled with its protocol and shows no audit line, no divergence
@@ -80,7 +91,7 @@ describe('catalogue', () => {
       { name: 'loyalty-points', version: '0.1.0', protocol: 'REST', owner: { kind: 'team', teams: ['loyalty-team'] }, importedAt: null,
         audit: { errors: null, warnings: null, auditedAt: null, failedAt: null }, proposedContract: { state: 'inReview', at: local(2026, 12, 4, 9, 30) } }
     ])).toEqual([
-      { key: 'loyalty-points 0.1.0', name: 'loyalty-points', protocol: 'ui.catalogue.protocol.REST', owner: 'loyalty-team', kind: 'team', version: 'v0.1.0', imported: 'ui.catalogue.withoutContract',
+      { key: 'loyalty-points 0.1.0', name: 'loyalty-points', protocol: 'ui.catalogue.protocol.REST', owner: 'loyalty-team', kind: 'team', version: 'v0.1.0', description: null, imported: 'ui.catalogue.withoutContract',
         audit: 'ui.catalogue.audit.notYet', auditFailed: false, proposal: 'ui.catalogue.proposal.inReview|2026-12-04',
         divergences: 'ui.catalogue.divergences.notObserved', operations: false, examples: 'ui.catalogue.examples.zero|0',
         protocolKey: 'rest', divergencesTone: 'none', auditTone: 'none', examplesTone: 'none' }

@@ -104,7 +104,7 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
             sources, new ProposalMergedExamples(new MergedExampleList(new FileDeliveredExamplesJournal(shared.FullName), new InMemoryMicrocksReadings())));
         projectOperations = new ProjectApiOperationsUseCase(
             sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())), sources, sources, NoExampleRequests.Instance);
-        readCatalogue = new ReadCatalogueUseCase(sources, threshold, clock);
+        readCatalogue = new ReadCatalogueUseCase(sources, sources, threshold, clock);
         readOperation = new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), clock);
     }
 

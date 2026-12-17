@@ -4,7 +4,7 @@ import { ApiCard, type ApiCardProps } from './ApiCard';
 import type { CatalogueRow } from '../../application/catalogue';
 
 const payments: CatalogueRow = {
-  key: 'acme-payments 2.3.0', name: 'acme-payments', protocol: 'REST', protocolKey: 'rest', owner: 'payments-team', kind: 'team', version: 'v2.3.0',
+  key: 'acme-payments 2.3.0', name: 'acme-payments', protocol: 'REST', protocolKey: 'rest', owner: 'payments-team', kind: 'team', version: 'v2.3.0', description: null,
   imported: 'importée le 2026-12-09 à 10:12', audit: 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20', auditFailed: false,
   proposal: null, divergences: '1 écart cassant · 3 non cassants, dont 1 accepté · vérifié il y a 40 min', operations: true,
   examples: '12 exemples relus et livrés au 2026-12-08', divergencesTone: 'warn', auditTone: 'warn', examplesTone: 'ok'
@@ -26,6 +26,17 @@ const card = (row: CatalogueRow, overrides: Partial<ApiCardProps> = {}) =>
 afterEach(cleanup);
 
 describe('ApiCard', () => {
+  // EP-001-S18 (FR-102): the description under the name, as text; nothing, not even an empty line, when the contract writes none.
+  it('shows the description of the API under its name as plain text, and nothing without one', () => {
+    const { container, rerender } = card({ ...payments, description: '<b>Paiements</b> et remboursements' });
+    const description = container.querySelector('article > p.description');
+    expect(description?.textContent).toBe('<b>Paiements</b> et remboursements');
+    expect(description?.querySelector('b')).toBeNull();
+    expect(description?.previousElementSibling?.tagName).toBe('HEADER');
+    rerender(<ApiCard row={{ ...payments, description: null }} label={key => `[${key}]`} onChanges={vi.fn()} onOperations={vi.fn()} onProposed={vi.fn()} />);
+    expect(container.querySelector('.description')).toBeNull();
+  });
+
   it('titles the card with the name of the API and its protocol, then its owner and version, as the mock-up does', () => {
     const { container } = card(payments);
     const article = container.querySelector('article.api-card');

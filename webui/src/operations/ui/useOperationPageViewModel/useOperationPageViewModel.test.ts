@@ -110,7 +110,7 @@ describe('useOperationPageViewModel', () => {
     await waitFor(() => expect(hook.result.current.operation).not.toBeNull());
     expect(operationPage).toHaveBeenCalledWith('acme-payments', 'refunds.create');
     expect(hook.result.current.chosen).toBe('refunds.create');
-    expect(hook.result.current.operation).toEqual({ name: 'refunds.create', key: 'POST /refunds', verb: 'POST', path: '/refunds', group: 'remboursements', rows: [
+    expect(hook.result.current.operation).toEqual({ name: 'refunds.create', key: 'POST /refunds', verb: 'POST', path: '/refunds', group: 'remboursements', description: null, rows: [
       { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null }],
       examples: {
         title: 'Exemples relus et livrés',
@@ -124,6 +124,22 @@ describe('useOperationPageViewModel', () => {
     await waitFor(() => expect(hook.result.current.chosen).toBeNull());
     expect(hook.result.current.operation).toBeNull();
     hook.unmount();
+  });
+
+  // EP-001-S18 (FR-103): the description the contract writes of the operation, as written; none when it writes none.
+  it('shows the description of the operation chosen as the contract writes it, and none when it writes none', async () => {
+    const described = vi.fn(async () => ({ ...refundsPage, operation: { ...refundsPage.operation!, description: 'Rembourse tout ou partie d\'un paiement capturé.' } }));
+    const hook = setup({ operationPage: described });
+    await waitFor(() => expect(hook.result.current.card).not.toBeNull());
+    act(() => hook.result.current.choose('refunds.create'));
+    await waitFor(() => expect(hook.result.current.operation?.description).toBe('Rembourse tout ou partie d\'un paiement capturé.'));
+    hook.unmount();
+    const silent = setup({ operationPage: vi.fn(async () => refundsPage) });
+    await waitFor(() => expect(silent.result.current.card).not.toBeNull());
+    act(() => silent.result.current.choose('refunds.create'));
+    await waitFor(() => expect(silent.result.current.operation).not.toBeNull());
+    expect(silent.result.current.operation?.description).toBeNull();
+    silent.unmount();
   });
 
   // EP-001-S08: the trial of the operation chosen on its mock, its panel opened by « Essayer », closed with another operation.

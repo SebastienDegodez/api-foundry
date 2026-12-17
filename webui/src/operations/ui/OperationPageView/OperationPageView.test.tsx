@@ -45,7 +45,8 @@ const refunds = {
   traffic: null,
   trafficStale: false,
   seenColumn: false,
-  consumers: null
+  consumers: null,
+  description: null
 };
 
 const plain = { verified: false, badge: null, replayed: null };
@@ -74,6 +75,16 @@ const verifiedExamples = {
 };
 
 describe('OperationPageView', () => {
+  // EP-001-S18 (FR-103): under the title, as the mock-up draws it; as text, and nothing without one.
+  it('shows the description of the operation under its title as plain text, and nothing without one', () => {
+    const { container, rerender } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: { ...refunds, description: '<i>Rembourse</i> un paiement.' } })} />);
+    const description = container.querySelector('header.title + p.description');
+    expect(description?.textContent).toBe('<i>Rembourse</i> un paiement.');
+    expect(description?.querySelector('i')).toBeNull();
+    rerender(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds })} />);
+    expect(container.querySelector('.description')).toBeNull();
+  });
+
   it('shows on the right the card of the API with the date of the last pass, then the address of its mock to copy', () => {
     const copy = vi.fn();
     const { container } = render(<OperationPageView viewModel={viewModel({ copy })} />);
@@ -257,7 +268,7 @@ describe('OperationPageView', () => {
   });
 
   it('says an operation has no field, and names an operation without id by its verb and path alone', () => {
-    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, rows: [], examples: { title: '[ui.operations.examples]', subtitle: null, reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false, consumers: null } })} />);
+    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, description: null, rows: [], examples: { title: '[ui.operations.examples]', subtitle: null, reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false, consumers: null } })} />);
     expect(container.querySelector('.operation .empty')?.textContent).toBe('[ui.operations.noField]');
     expect(container.querySelector('header.title .name')).toBeNull();
     expect(container.querySelector('nav.crumbs')?.textContent).toBe('[ui.operations.catalogue] › acme-payments');

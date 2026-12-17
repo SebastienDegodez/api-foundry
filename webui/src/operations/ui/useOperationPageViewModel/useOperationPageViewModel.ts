@@ -34,6 +34,8 @@ export type OperationView = {
   name: string;
   key: string;
   group: string | null;
+  // What the contract says of the operation, as written and never interpreted; none when it says nothing (EP-001-S18).
+  description: string | null;
   rows: FieldRow[];
   examples: ExampleLines;
   traffic: string | null;
@@ -140,7 +142,7 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
     groups: shown ? operationGroups(label, shown.operations) : [],
     chosen,
     operation: operation && {
-      name: operation.operation, key: operation.key, ...verbAndPath(operation.key), group: operation.group, rows: fieldRows(label, operation.fields, operation.traffic),
+      name: operation.operation, key: operation.key, ...verbAndPath(operation.key), group: operation.group, description: operation.description || null, rows: fieldRows(label, operation.fields, operation.traffic),
       examples: exampleLines(label, technique => techniqueLabel(labels, technique), operation.examples),
       traffic: operationTrafficText(label, operation.traffic),
       trafficStale: operation.traffic?.stale ?? false,

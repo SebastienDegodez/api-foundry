@@ -34,10 +34,10 @@ internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts,
         ValueTask.FromResult(descriptions.Operations(content) is { } described ? Described(described) : null);
 
     private static CatalogueOperationDescription Described(ContractDescription described) =>
-        new([.. described.Operations.Select(Operation)]);
+        new([.. described.Operations.Select(Operation)]) { Description = described.Description };
 
     private static CatalogueOperation Operation(DescribedOperation operation) =>
-        new(operation.Key, operation.Id, operation.Group, [.. operation.Fields.Select(Field)]);
+        new(operation.Key, operation.Id, operation.Group, [.. operation.Fields.Select(Field)]) { Description = operation.Description };
 
     private static CatalogueField Field(DescribedField field) =>
         new(field.Name, field.Place, Type(field.Type), field.Required, Rules(field.Rules));

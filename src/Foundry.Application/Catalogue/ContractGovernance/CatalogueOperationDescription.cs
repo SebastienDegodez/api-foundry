@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -5,7 +7,12 @@ namespace Foundry.Application.Catalogue;
 /// and its stores never read the published records of Contract governance. The shape is the one stored: its property names
 /// and their order are the stored JSON, which must not change.
 /// </summary>
-public sealed record CatalogueOperationDescription(IReadOnlyList<CatalogueOperation> Operations);
+public sealed record CatalogueOperationDescription(IReadOnlyList<CatalogueOperation> Operations)
+{
+    /// <summary>What the contract says of the API (<c>info.description</c>), as written; none when it gives none, or when the document was kept before it was (EP-001-S18).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Description { get; init; }
+}
 
 /// <summary>
 /// An operation of a contract: its verb and path (<c>POST /refunds</c>), its <c>operationId</c> and its group, its first
@@ -15,6 +22,10 @@ public sealed record CatalogueOperation(string Key, string? Id, string? Group, I
 {
     /// <summary>How a page names the operation: its <c>operationId</c>, else its verb and path.</summary>
     public string Name => Id ?? Key;
+
+    /// <summary>What the contract says of the operation, as written; none when it gives none, or when the document was kept before it was (EP-001-S18).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Description { get; init; }
 }
 
 /// <summary>

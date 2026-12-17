@@ -1,4 +1,5 @@
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
@@ -17,12 +18,14 @@ namespace Foundry.Application.Catalogue;
 public sealed class ReadCatalogueUseCase
 {
     private readonly IKeptCatalogueGateway store;
+    private readonly IKeptApiOperationsGateway operations;
     private readonly StalenessThreshold threshold;
     private readonly TimeProvider clock;
 
-    public ReadCatalogueUseCase(IKeptCatalogueGateway store, StalenessThreshold threshold, TimeProvider clock)
+    public ReadCatalogueUseCase(IKeptCatalogueGateway store, IKeptApiOperationsGateway operations, StalenessThreshold threshold, TimeProvider clock)
     {
         this.store = store;
+        this.operations = operations;
         this.threshold = threshold;
         this.clock = clock;
     }
@@ -32,9 +35,12 @@ public sealed class ReadCatalogueUseCase
         var catalogue = await store.ReadAsync(cancellationToken);
         var now = clock.GetUtcNow();
         var verification = catalogue?.VerificationAt(now) ?? CatalogueVerification.None;
-        return new((catalogue?.Entries ?? CatalogueEntries.None).KeptBy(query.Filter).KeptBy(query.State ?? ContractState.Any).Select(entry => new CatalogueApiViewModel(
+        var kept = (catalogue?.Entries ?? CatalogueEntries.None).KeptBy(query.Filter).KeptBy(query.State ?? ContractState.Any).ToList();
+        var descriptions = await DescriptionsOfAsync(kept, cancellationToken);
+        return new(kept.Select(entry => new CatalogueApiViewModel(
             entry.Api.Identity, entry.Import.Owner, entry.Api.Protocol.Name, entry.Import.Date.At, CatalogueAuditViewModel.Of(entry.Audit))
         {
+            Description = descriptions.GetValueOrDefault(entry.Api.Identity),
             Proposal = CatalogueProposalViewModel.Of(entry.Proposal),
             Divergences = CatalogueDivergencesViewModel.Of(entry.Divergences, now),
             Examples = CatalogueExamplesViewModel.Of(entry.Examples),
@@ -46,5 +52,20 @@ public sealed class ReadCatalogueUseCase
             Protocols = ApiProtocols.Known,
             RecentChanges = [.. (catalogue?.Comparisons ?? VersionComparisons.None).Select(RecentChangeViewModel.Of)],
         };
+    }
+
+    /// <summary>What each API's contract says of it (EP-001-S18), read in what the last pass kept of its operations; an API whose operations were not kept says nothing.</summary>
+    private async Task<Dictionary<ApiIdentity, string>> DescriptionsOfAsync(IEnumerable<CatalogueEntry> entries, CancellationToken cancellationToken)
+    {
+        Dictionary<ApiIdentity, string> described = [];
+        foreach (var entry in entries)
+        {
+            if ((await operations.ReadAsync(entry.Api.Identity, cancellationToken))?.Description is { } description)
+            {
+                described[entry.Api.Identity] = description;
+            }
+        }
+
+        return described;
     }
 }

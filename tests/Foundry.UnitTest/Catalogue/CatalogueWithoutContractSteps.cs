@@ -73,7 +73,7 @@ public sealed class CatalogueWithoutContractSteps : IDisposable
             sources,
             new PassClock(),
             new ProposedApisOfTeamSpaces(new ProposedApiList(store, store)));
-        read = new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock());
+        read = new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock());
         readProposed = new ReadProposedContractUseCase(sources);
     }
 

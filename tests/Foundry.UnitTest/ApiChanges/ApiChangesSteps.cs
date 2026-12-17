@@ -83,7 +83,7 @@ public sealed class ApiChangesSteps
             clock,
             NoProposedApis.Instance);
         readChanges = new ReadApiChangesUseCase(sources);
-        readCatalogue = new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), clock);
+        readCatalogue = new ReadCatalogueUseCase(sources, new Foundry.UnitTest.Catalogue.NoKeptOperations(), new StalenessThreshold(TimeSpan.FromDays(7)), clock);
     }
 
     [Given(@"^l'administrateur lie le dépôt « (\S+) » à (\S+)$")]

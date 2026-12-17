@@ -6,14 +6,14 @@ import type { CatalogueViewModel } from '../useCatalogueViewModel/useCatalogueVi
 const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewModel => ({
   label: key => `[${key}]`,
   rows: [
-    { key: 'acme-payments 2.3.0', name: 'acme-payments', protocol: 'REST', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'importée le 2026-12-09 à 10:12',
+    { key: 'acme-payments 2.3.0', name: 'acme-payments', protocol: 'REST', owner: 'payments-team', kind: 'team', version: 'v2.3.0', description: null, imported: 'importée le 2026-12-09 à 10:12',
       audit: 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20', auditFailed: false, proposal: null,
       divergences: '1 écart cassant · 3 non cassants, dont 1 accepté · vérifié il y a 40 min', operations: true,
       examples: '12 exemples relus et livrés au 2026-12-08', protocolKey: 'rest', divergencesTone: 'warn', auditTone: 'warn', examplesTone: 'ok' },
-    { key: 'orders-events 1.2.0', name: 'orders-events', protocol: 'Événements', owner: 'logistics-team', kind: 'team', version: 'v1.2.0', imported: 'importée le 2026-12-09 à 10:12',
+    { key: 'orders-events 1.2.0', name: 'orders-events', protocol: 'Événements', owner: 'logistics-team', kind: 'team', version: 'v1.2.0', description: null, imported: 'importée le 2026-12-09 à 10:12',
       audit: null, auditFailed: false, proposal: null, divergences: null, operations: false,
       examples: 'aucun exemple relu et livré', protocolKey: 'event', divergencesTone: null, auditTone: null, examplesTone: 'none' },
-    { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', protocol: 'REST', owner: 'propriétaire inconnu', kind: 'unknown', version: 'v1.0.0', imported: 'importée le 2026-12-01 à 08:00',
+    { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', protocol: 'REST', owner: 'propriétaire inconnu', kind: 'unknown', version: 'v1.0.0', description: null, imported: 'importée le 2026-12-01 à 08:00',
       audit: 'audit en échec le 2026-12-09 à 10:20', auditFailed: true, proposal: null, divergences: 'pas de trafic observé', operations: true,
       examples: 'aucun exemple relu et livré', protocolKey: 'rest', divergencesTone: 'none', auditTone: 'warn', examplesTone: 'none' }],
   empty: null,

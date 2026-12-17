@@ -53,7 +53,7 @@ public sealed class CatalogueSteps
             sources,
             new PassClock(),
             NoProposedApis.Instance);
-        read = new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock());
+        read = new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock());
     }
 
     [Given(@"^l'administrateur lie le dépôt « (\S+) » à (\S+) et le dépôt « (\S+) » à (\S+)$")]

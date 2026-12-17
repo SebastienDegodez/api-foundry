@@ -51,6 +51,7 @@ public sealed class ReadApiOperationUseCase(
         described.FirstOrDefault(operation => operation.Name == name) is { } operation
             ? new OperationPageViewModel(operation.Name, operation.Key, operation.Group, operation.Fields)
             {
+                Description = operation.Description,
                 Examples = OperationExamplesViewModel.Of(examples, new OperationKey(operation.Key)),
             }
             : throw new OperationNotFoundException(query.Api, name);
