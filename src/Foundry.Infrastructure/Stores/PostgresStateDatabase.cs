@@ -41,7 +41,9 @@ internal sealed class PostgresStateDatabase : IStateDatabase, IDisposable, IAsyn
         try
         {
             using var connection = dataSource.OpenConnection();
-            Accept(connection.QuerySingleOrDefault<string>(VersionQuery));
+            // Through Npgsql itself: Dapper.AOT left this call to Dapper's reflection, which Native AOT refuses.
+            using var version = new NpgsqlCommand(VersionQuery, connection);
+            Accept(version.ExecuteScalar() as string);
         }
         catch (InvalidOperationException)
         {
