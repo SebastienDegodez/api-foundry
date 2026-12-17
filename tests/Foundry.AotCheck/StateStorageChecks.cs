@@ -22,6 +22,8 @@ namespace Foundry.AotCheck;
 /// </summary>
 internal static class StateStorageChecks
 {
+    private const string Refunds = "POST /refunds";
+
     public static async Task Run(string root)
     {
         var folder = Directory.CreateTempSubdirectory("foundry-sqlite-state-").FullName;
@@ -81,16 +83,16 @@ internal static class StateStorageChecks
             && await new SqliteCatalogueStore(database).ReadAsync(CancellationToken.None) is { } again && again.Entries.Count() == 1,
             "the SQLite store did not give the catalogue back");
         var operations = new SqliteApiOperationsStore(database);
-        await operations.WriteAsync(api, new CatalogueOperationDescription([new CatalogueOperation("POST /refunds", "refunds.create", null, [])]),
-            new OperationsTraffic(DateTimeOffset.UnixEpoch, [new OperationTraffic("POST /refunds", 3, [])]),
-            [new ImportedExampleRequest("POST /refunds", "remboursement-nominal", "POST", "/refunds", string.Empty,
+        await operations.WriteAsync(api, new CatalogueOperationDescription([new CatalogueOperation(Refunds, "refunds.create", null, [])]),
+            new OperationsTraffic(DateTimeOffset.UnixEpoch, [new OperationTraffic(Refunds, 3, [])]),
+            [new ImportedExampleRequest(Refunds, "remboursement-nominal", "POST", "/refunds", string.Empty,
                 new Dictionary<string, string> { ["Content-Type"] = "application/json" }, "{}")], CancellationToken.None);
         Assert.That((await operations.ReadAsync(api, CancellationToken.None))?.Operations.Count == 1
             && (await operations.TrafficOfAsync(api, CancellationToken.None))?.Operations.Count == 1
             && (await operations.ExampleRequestsOfAsync(api, CancellationToken.None)) is [{ Headers.Count: 1 }],
             "the SQLite store did not give the operations, their traffic and the requests of their examples back");
         var hour = new DateTimeOffset(2027, 1, 6, 9, 0, 0, TimeSpan.Zero);
-        var refunds = new OperationKey("POST /refunds");
+        var refunds = new OperationKey(Refunds);
         var counted = ReplicaTrafficCounts.Recall(team, new ReplicaId("replica-1"), new CountedReceptions(
             new CountedPeriod(new CountingSince(hour), hour.AddMinutes(10)),
             HourlyCounts.Of([KeyValuePair.Create(new ApiHour(api, CountedHour.Of(hour)),

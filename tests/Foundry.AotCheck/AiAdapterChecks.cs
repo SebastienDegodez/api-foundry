@@ -16,6 +16,8 @@ namespace Foundry.AotCheck;
 /// </summary>
 internal static class AiAdapterChecks
 {
+    private const string Model = "gpt-4o-mini";
+    private const string PriceAnswer = "12.50";
     private static readonly AiProvider OpenAi = new("openai");
     private static readonly ValueList<AskedField> Price = [new AskedField("POST /pastry", "request.body.price", "price", "{\"type\":\"number\"}")];
 
@@ -45,10 +47,10 @@ internal static class AiAdapterChecks
             context.Response.Close();
         });
 
-        using var engine = new OpenAiCompatibleEngine(new OpenAiEngineOptions(new Uri($"http://127.0.0.1:{port}/v1"), "gpt-4o-mini", null, TimeSpan.FromSeconds(10), 1), EnabledSpaces.Every());
+        using var engine = new OpenAiCompatibleEngine(new OpenAiEngineOptions(new Uri($"http://127.0.0.1:{port}/v1"), Model, null, TimeSpan.FromSeconds(10), 1), EnabledSpaces.Every());
         var answer = await engine.FillAsync(new AiQuestion(OpenAi, Price), CheckToken.Token);
         await served;
-        Assert.That(answer is { Model: "gpt-4o-mini" } && answer.Replies.Single() == new AiReply("12.50", null), "the OpenAI-compatible answer was not read");
+        Assert.That(answer is { Model: Model } && answer.Replies.Single() == new AiReply(PriceAnswer, null), "the OpenAI-compatible answer was not read");
     }
 
     private static async Task CopilotEngine()
@@ -68,7 +70,7 @@ internal static class AiAdapterChecks
 #pragma warning restore CA1416
             using var engine = new CopilotCliEngine(script, "gpt-4.1", TimeSpan.FromSeconds(10));
             var answer = await engine.FillAsync(new AiQuestion(new AiProvider("copilot-cli"), Price), CheckToken.Token);
-            Assert.That(answer is { Model: "gpt-4.1" } && answer.Replies.Single() == new AiReply("12.50", null), "the Copilot CLI answer was not read");
+            Assert.That(answer is { Model: "gpt-4.1" } && answer.Replies.Single() == new AiReply(PriceAnswer, null), "the Copilot CLI answer was not read");
         }
         finally
         {
@@ -83,7 +85,7 @@ internal static class AiAdapterChecks
         {
             var journal = new FileAiUsageJournal(directory);
             var team = new TeamSpaceId("payments-team");
-            var call = new AiCalled(OpenAi, "gpt-4o-mini", "gap-filling", "POST /pastry request.body.price (price)", new AiScore(1, 1));
+            var call = new AiCalled(OpenAi, Model, "gap-filling", "POST /pastry request.body.price (price)", new AiScore(1, 1));
             Assert.That(await journal.RecordAsync(team, call, CheckToken.Token), "the call was not kept");
             var read = new List<AiCallEntry>();
             Assert.That(await journal.ReadAsync(team, DateTimeOffset.MinValue, read.Add, CheckToken.Token) && read.Single().Call == call && (await journal.TeamSpacesAsync(CheckToken.Token)).Single() == team, "the call was not read back");
@@ -104,10 +106,10 @@ internal static class AiAdapterChecks
             var outputs = new FileAiOutputs(directory);
             var operation = new AnsweredOperation(
                 new OperationPrint(new OperationKey("POST /pastry"), new string('a', 64)),
-                new Dictionary<ValuePath, GapAnswer> { [new ValuePath("request.body.price")] = new("12.50", ValueOrigin.SuggestedBy(OpenAi, "gpt-4o-mini")) });
+                new Dictionary<ValuePath, GapAnswer> { [new ValuePath("request.body.price")] = new(PriceAnswer, ValueOrigin.SuggestedBy(OpenAi, Model)) });
             await outputs.UpdateAsync(team, OpenAi, api, _ => new WrittenAiOutputs([operation]), CheckToken.Token);
             var read = (await outputs.WrittenAsync(team, OpenAi, api, CheckToken.Token)).Operations.Single();
-            Assert.That(read.Print == operation.Print && read.Answers.Single().Value.Json == "12.50", "the AI outputs were not read back");
+            Assert.That(read.Print == operation.Print && read.Answers.Single().Value.Json == PriceAnswer, "the AI outputs were not read back");
         }
         finally
         {
