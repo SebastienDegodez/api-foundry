@@ -35,7 +35,9 @@ export function numberText(label: Label, written: string): string {
     return written;
   }
   const [, sign, whole, decimals] = parts;
-  const grouped = (whole ?? '').replace(/\B(?=(\d{3})+(?!\d))/g, label('ui.operations.number.group'));
+  const digits = whole ?? '';
+  const separator = label('ui.operations.number.group');
+  const grouped = [...digits].map((digit, index) => ((digits.length - index) % 3 === 0 && index > 0 ? separator + digit : digit)).join('');
   return sign + grouped + (decimals ? label('ui.operations.number.decimal') + decimals : '');
 }
 

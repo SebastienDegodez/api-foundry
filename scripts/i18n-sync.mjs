@@ -26,7 +26,8 @@ function logicalLines(text) {
     // Leading white space of a continuation line is not part of the value.
     const line = raw.trimStart();
     const current = pending === null ? line : pending + line;
-    const slashes = current.match(/\\*$/)[0].length;
+    let slashes = 0;
+    while (slashes < current.length && current.charAt(current.length - 1 - slashes) === '\\') slashes += 1;
     if (slashes % 2 === 1) {
       pending = current.slice(0, -1);
     } else {
@@ -84,18 +85,21 @@ export function parseJson(text) {
 
 export function parseResx(text) {
   const keys = new Set();
-  for (const match of text.matchAll(/<data\s+[^>]*?name\s*=\s*"([^"]+)"/g)) {
-    keys.add(match[1]);
+  for (const element of text.matchAll(/<data\s([^>]*)>/g)) {
+    const name = /name\s*=\s*"([^"]+)"/.exec(element[1]);
+    if (name) keys.add(name[1]);
   }
   return keys;
 }
+
+const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 // The keys of the union that a dictionary lacks. `dictionaries` maps a name
 // to its Set of keys; the result maps each name to its sorted missing keys.
 export function missingKeys(dictionaries) {
   const union = new Set([...Object.values(dictionaries)].flatMap(keys => [...keys]));
   return Object.fromEntries(Object.entries(dictionaries)
-    .map(([name, keys]) => [name, [...union].filter(key => !keys.has(key)).sort()]));
+    .map(([name, keys]) => [name, [...union].filter(key => !keys.has(key)).sort(byCodeUnit)]));
 }
 
 // Only literal keys: a template literal or a concatenation builds its key at
@@ -179,7 +183,7 @@ export function run(argv) {
         }
       }
     }
-    const absent = [...used].filter(([key]) => !known.has(key)).sort();
+    const absent = [...used].filter(([key]) => !known.has(key)).sort(([a], [b]) => byCodeUnit(a, b));
     if (absent.length) {
       failed = true;
       console.log(`${absent.length} key(s) used but absent from the dictionaries`);

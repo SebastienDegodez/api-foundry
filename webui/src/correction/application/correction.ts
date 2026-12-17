@@ -134,7 +134,7 @@ export function fieldDifferences(label: Label, compatibility: Pick<ContractCompa
   return [...operations].map(([operation, rows]) => {
     const verdict = rows
       .map(row => row.verdict)
-      .reduce((worst, next) => (SEVERITY.indexOf(next) > SEVERITY.indexOf(worst) ? next : worst));
+      .reduce((worst, next) => (SEVERITY.indexOf(next) > SEVERITY.indexOf(worst) ? next : worst), rows[0]!.verdict);
     return { operation, verdict, label: label(`ui.compatibility.verdict.${verdict}`), rows };
   });
 }

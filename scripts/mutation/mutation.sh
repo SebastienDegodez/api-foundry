@@ -44,7 +44,7 @@ case "$mode" in
     cd "$root/tests/Foundry.IntegrationTest"
     mutate=()
     while IFS= read -r pattern; do
-      [ -n "$pattern" ] && mutate+=(--mutate "$pattern")
+      [[ -n "$pattern" ]] && mutate+=(--mutate "$pattern")
     done <<< "${MUTATE:-}"
     dotnet tool run dotnet-stryker --skip-version-check --config-file "$config" --project "$project.csproj" \
       --output "$out" "${mutate[@]}"

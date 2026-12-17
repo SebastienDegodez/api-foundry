@@ -7,7 +7,7 @@
 set -euo pipefail
 
 folder="${1:?usage: .github/scripts/mutation-unit-changes.sh <folder>}"
-if [ ! -f "$folder/mutation-report.json.gz" ] && [ ! -f "$folder/mutation-report.json" ]; then
+if [[ ! -f "$folder/mutation-report.json.gz" ]] && [[ ! -f "$folder/mutation-report.json" ]]; then
   echo "No report of the unit run on memory: nothing to rescue."
   exit 1
 fi
@@ -16,5 +16,5 @@ if ! git merge-base --is-ancestor "$base" HEAD 2>/dev/null; then
   echo "The report of the unit run ($base) is not of an earlier commit: nothing to rescue."
   exit 1
 fi
-[ ! -f "$folder/mutation-report.json.gz" ] || gunzip -f "$folder/mutation-report.json.gz"
+[[ ! -f "$folder/mutation-report.json.gz" ]] || gunzip -f "$folder/mutation-report.json.gz"
 git diff --name-only --no-renames "$base" HEAD > "$folder/changed.txt" # a rename = deleted + added

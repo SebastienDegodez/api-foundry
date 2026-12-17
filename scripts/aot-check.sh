@@ -72,7 +72,7 @@ set +e
 LC_ALL= LANG=en_US.UTF-8 "$cli" review accept --foundry-url http://127.0.0.1:9 --proposal p-1 --item 1 >/dev/null 2>&1
 code=$?
 set -e
-[ "$code" -eq 1 ] || { echo "Unexpected exit code $code for an unreachable Foundry instance"; exit 1; }
+[[ "$code" -eq 1 ]] || { echo "Unexpected exit code $code for an unreachable Foundry instance"; exit 1; }
 echo "Native Foundry instance commands: help identical, unreachable instance refused"
 
 # foundry generate (EP-015) must run natively too: the pipeline on the reference Order API 1.0 prints its coverage report and
@@ -90,10 +90,10 @@ set +e
 (cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0-secret/openapi.yaml" --output-directory refused >/dev/null 2>&1)
 code=$?
 set -e
-[ "$code" -eq 2 ] || { echo "Unexpected exit code $code for a secret in the examples"; exit 1; }
-[ ! -e "$team/refused" ] || { echo "Files written despite a failed check"; exit 1; }
+[[ "$code" -eq 2 ]] || { echo "Unexpected exit code $code for a secret in the examples"; exit 1; }
+[[ ! -e "$team/refused" ]] || { echo "Files written despite a failed check"; exit 1; }
 (cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0/openapi.yaml" --out zip --output-directory archive >/dev/null)
-[ -s "$team/archive/order-api-1.0-examples.zip" ] || { echo "No archive written by --out zip"; exit 1; }
+[[ -s "$team/archive/order-api-1.0-examples.zip" ]] || { echo "No archive written by --out zip"; exit 1; }
 # --merge-into (#624, #626): the new examples and dispatchers are added to the API's files, the APIMetadata file beside the
 # examples file, and the report for a machine names it; a second run finds nothing new for either file (exit code 3).
 api="$team/apis/order-api"
@@ -104,5 +104,5 @@ set +e
 (cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0/openapi.yaml" --merge-into "$api/order-api.examples.yaml" >/dev/null)
 code=$?
 set -e
-[ "$code" -eq 3 ] || { echo "Unexpected exit code $code when nothing is new"; exit 1; }
+[[ "$code" -eq 3 ]] || { echo "Unexpected exit code $code when nothing is new"; exit 1; }
 echo "Native foundry generate: coverage report, examples and metadata files, merge and failed check as the tests"

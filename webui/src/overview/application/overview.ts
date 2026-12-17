@@ -65,8 +65,16 @@ export type PullRequest = {
 
 const linked = (address: string | undefined): address is string => /^https:\/\//.test(address ?? '');
 
+// The digits ending an address, with or without a closing slash.
+function trailingNumber(address: string): string {
+  const trimmed = address.endsWith('/') ? address.slice(0, -1) : address;
+  let start = trimmed.length;
+  while (start > 0 && trimmed.charAt(start - 1) >= '0' && trimmed.charAt(start - 1) <= '9') start -= 1;
+  return trimmed.slice(start);
+}
+
 function delivered(address: string, openedAt: string | undefined, kind: string, file: string): Omit<PullRequest, 'merged'> {
-  return { address, number: address.match(/(\d+)\/?$/)?.[1] ?? '', forge: forgeOf(address), kind, file, openedAt };
+  return { address, number: trailingNumber(address), forge: forgeOf(address), kind, file, openedAt };
 }
 
 // Zone 8: each pull request Foundry delivered, once, the most recent first: the pull requests a person opened for a

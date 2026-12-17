@@ -240,7 +240,7 @@ describe('the correction of a pattern', () => {
   const open = async (name = 'Correct /payments/{paymentId}') => {
     await screen.findByRole('button', { name });
     fireEvent.click(screen.getByRole('button', { name }));
-    return screen.findByLabelText('Pattern for /payments/{paymentId}') as Promise<HTMLInputElement>;
+    return (await screen.findByLabelText('Pattern for /payments/{paymentId}')) as HTMLInputElement;
   };
 
   it('opens on the pattern, takes the focus, and sends what is typed for the pattern of that row', async () => {
