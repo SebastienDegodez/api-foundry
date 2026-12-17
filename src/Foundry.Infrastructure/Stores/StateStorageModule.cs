@@ -172,6 +172,27 @@ public static class StateStorageModule
         return true;
     }
 
+    /// <summary>
+    /// Registers the database of the instance's state as the stores that read and write the same rows in both dialects see
+    /// it (<see cref="IStateDatabase"/>): SQLite or PostgreSQL as <c>foundry.storage.mode</c> says; false in file mode.
+    /// </summary>
+    internal static bool TryAddDatabaseOfState(this IServiceCollection services, IConfiguration configuration)
+    {
+        if (services.TryAddStateDatabase(configuration))
+        {
+            services.TryAddSingleton<IStateDatabase>(provider => provider.GetRequiredService<SqliteStateDatabase>());
+            return true;
+        }
+
+        if (services.TryAddPostgresStateDatabase(configuration))
+        {
+            services.TryAddSingleton<IStateDatabase>(provider => provider.GetRequiredService<PostgresStateDatabase>());
+            return true;
+        }
+
+        return false;
+    }
+
     /// <summary>The storage mode of <c>foundry.storage.mode</c>, <c>file</c> when unset.</summary>
     /// <exception cref="InvalidOperationException">A mode Foundry does not know.</exception>
     private static string ModeOf(IConfiguration configuration)

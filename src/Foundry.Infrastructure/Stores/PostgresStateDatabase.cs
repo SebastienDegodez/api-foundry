@@ -14,7 +14,7 @@ namespace Foundry.Infrastructure.Stores;
 /// or without a schema: it never creates nor changes a table, and no message of it names the connection string. Each
 /// operation opens its own connection from the pool of one slim data source.
 /// </summary>
-internal sealed class PostgresStateDatabase : IDisposable, IAsyncDisposable
+internal sealed class PostgresStateDatabase : IStateDatabase, IDisposable, IAsyncDisposable
 {
     /// <summary>The version of the schema this Foundry reads and writes: the default of <c>foundry_schema.version</c>.</summary>
     public const int SchemaVersion = 4;
@@ -45,6 +45,13 @@ internal sealed class PostgresStateDatabase : IDisposable, IAsyncDisposable
     /// <summary>A connection open on the database, from the pool: the token stops the wait.</summary>
     internal async Task<NpgsqlConnection> OpenAsync(CancellationToken token) =>
         await dataSource.OpenConnectionAsync(token).ConfigureAwait(false);
+
+    async Task<System.Data.Common.DbConnection> IStateDatabase.OpenConnectionAsync(CancellationToken token) => await OpenAsync(token).ConfigureAwait(false);
+
+    Task IStateDatabase.HoldAsync(System.Data.Common.DbTransaction transaction, int lockKind, string teamSpace, CancellationToken token) =>
+        LockAsync((NpgsqlTransaction)transaction, lockKind, teamSpace, token);
+
+    string IStateDatabase.BytesOf(string column) => "octet_length(" + column + ")";
 
     /// <summary>
     /// Holds, until the transaction ends, the lock of the rows of that kind of that team space (design D4): a reading that

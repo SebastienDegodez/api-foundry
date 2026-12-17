@@ -33,19 +33,13 @@ public static class AiModule
     {
         services.TryAddSingleton<IAiEngineGateway>(_ => Engines(configuration));
         services.TryAddSingleton<AiStartCheck>();
-        if (services.TryAddStateDatabase(configuration))
+        if (services.TryAddDatabaseOfState(configuration))
         {
-            // foundry.storage.mode sqlite: the journal and the outputs in the database of the instance (PRD of the portal §12).
+            // foundry.storage.mode sqlite or postgresql: the journal and the outputs in the database of the instance (PRD of
+            // the portal §12, #617, #618).
             services.TryAddSingleton<IAiUsageJournalGateway>(provider =>
-                new SqliteAiUsageJournal(provider.GetRequiredService<SqliteStateDatabase>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
-            services.TryAddSingleton<IAiOutputsGateway>(provider => new SqliteAiOutputs(provider.GetRequiredService<SqliteStateDatabase>()));
-        }
-        else if (services.TryAddPostgresStateDatabase(configuration))
-        {
-            // foundry.storage.mode postgresql: the journal and the outputs in the database every replica shares (#618).
-            services.TryAddSingleton<IAiUsageJournalGateway>(provider =>
-                new PostgresAiUsageJournal(provider.GetRequiredService<PostgresStateDatabase>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
-            services.TryAddSingleton<IAiOutputsGateway>(provider => new PostgresAiOutputs(provider.GetRequiredService<PostgresStateDatabase>()));
+                new DatabaseAiUsageJournal(provider.GetRequiredService<IStateDatabase>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+            services.TryAddSingleton<IAiOutputsGateway>(provider => new DatabaseAiOutputs(provider.GetRequiredService<IStateDatabase>()));
         }
         else
         {
