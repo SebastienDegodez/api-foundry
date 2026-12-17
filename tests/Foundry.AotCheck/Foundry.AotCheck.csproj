@@ -3,7 +3,7 @@
     <OutputType>Exe</OutputType>
     <PublishAot>true</PublishAot>
     <IsPackable>false</IsPackable>
-    <!-- Spike code: documentation and style analyzers are not the point, trimming and AOT analyzers are. -->
+    <!-- A check, not a product: documentation and style analyzers are not the point, trimming and AOT analyzers are. -->
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <!-- Dapper.AOT generates its command and row mapping at build time, through interceptors. -->
     <InterceptorsNamespaces>$(InterceptorsNamespaces);Dapper.AOT</InterceptorsNamespaces>
@@ -12,16 +12,12 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.OpenApi" />
     <PackageReference Include="Microsoft.OpenApi.YamlReader" />
-    <PackageReference Include="YamlDotNet" />
-    <PackageReference Include="JsonSchema.Net" />
-    <PackageReference Include="Gherkin" />
     <PackageReference Include="Grpc.AspNetCore" />
     <PackageReference Include="Google.Protobuf" />
     <PackageReference Include="Grpc.Net.Client" />
     <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
-    <PackageReference Include="System.CommandLine" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="Dapper" />
     <PackageReference Include="Dapper.AOT" />
