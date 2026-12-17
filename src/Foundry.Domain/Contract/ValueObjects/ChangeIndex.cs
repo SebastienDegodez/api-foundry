@@ -27,10 +27,9 @@ public sealed class ChangeIndex
             return known;
         }
 
-        held.Add(change, false); // Not held while its holders are looked at: a cycle of holders ends there.
-        var holds = Holders(change).Any(holder => holder.Holds(change) && !Held(holder) && !Decisive(holder, change));
-        held[change] = holds;
-        return holds;
+        held[change] = false;
+        held[change] = Holders(change).Any(holder => holder.Holds(change) && !Held(holder) && !Decisive(holder, change));
+        return held[change];
     }
 
     /// <summary>

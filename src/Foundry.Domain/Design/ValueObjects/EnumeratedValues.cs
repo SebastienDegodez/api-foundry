@@ -76,12 +76,15 @@ public sealed class EnumeratedValues
     /// <summary>The last value, prefixed until it is none of the values: each prefix makes it longer, so it ends.</summary>
     private ExampleValue OutsideText()
     {
-        var text = OutsidePrefix + values[^1].Text();
-        while (values.Contains(ExampleValue.OfText(text)))
+        var prefixes = 1;
+        while (values.Contains(Prefixed(prefixes)))
         {
-            text = OutsidePrefix + text;
+            prefixes++;
         }
 
-        return ExampleValue.OfText(text);
+        return Prefixed(prefixes);
     }
+
+    private ExampleValue Prefixed(int prefixes) =>
+        ExampleValue.OfText(string.Concat(Enumerable.Repeat(OutsidePrefix, prefixes)) + values[^1].Text());
 }
