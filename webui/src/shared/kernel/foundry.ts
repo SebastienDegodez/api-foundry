@@ -740,6 +740,10 @@ export type SettingsChange = { language?: string; retentionDays?: string };
 // answers (null: Foundry cannot ask).
 export type MicrocksConnection = { configured: boolean; url: string | null; serviceAccount: string; reachable: boolean | null };
 
+// GET /api/storage/connection (#618 AC-04): where the instance keeps its state, chosen by its administrator, and whether
+// its database answers (null: files, or Foundry cannot say).
+export type StorageConnection = { mode: 'file' | 'sqlite' | 'postgresql'; reachable: boolean | null };
+
 // GET /api/traffic/divergences/follow-ups (E2.6, E2.10, E2.13): how the team follows its divergences up: its mode, how a
 // contract update is proposed, the treatment of each rule, the APIs whose mode it overrides and the follow-up of each
 // divergence.

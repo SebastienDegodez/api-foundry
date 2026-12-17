@@ -176,4 +176,17 @@ internal sealed class SqliteStateDatabase : IStateDatabase
         var value = await command.ExecuteScalarAsync(token).ConfigureAwait(false);
         return value as string ?? "none";
     }
+
+    /// <summary>Whether the database file opens and answers (design D6 of #618): a state, never an error.</summary>
+    internal async Task<bool> AnswersAsync(CancellationToken token)
+    {
+        try
+        {
+            return await VersionAsync(token).ConfigureAwait(false) != "none";
+        }
+        catch (SqliteException)
+        {
+            return false;
+        }
+    }
 }

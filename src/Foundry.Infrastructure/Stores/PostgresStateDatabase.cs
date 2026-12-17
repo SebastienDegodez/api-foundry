@@ -25,26 +25,81 @@ internal sealed class PostgresStateDatabase : IStateDatabase, IDisposable, IAsyn
 
     private const string LockQuery = "SELECT pg_advisory_xact_lock(@kind, hashtext(@team))";
 
+    /// <summary>How long the question « does the database answer? » of the Settings screen waits (design D6).</summary>
+    private static readonly TimeSpan AnswerWait = TimeSpan.FromSeconds(2);
+
     private readonly NpgsqlDataSource dataSource;
 
+    /// <summary>Whether the version of the schema was read and is the one expected: read at start, or at the first connection that succeeds.</summary>
+    private volatile bool verified;
+
     /// <param name="connectionPath">The file holding the connection URI, mounted from the connection Secret.</param>
+    /// <param name="unreachable">Told when the database does not answer at start; a warning on the standard error by default.</param>
     /// <exception cref="InvalidOperationException">The file holds no connection URI, or the database is at another version of the schema.</exception>
-    public PostgresStateDatabase(string connectionPath)
+    public PostgresStateDatabase(string connectionPath, Action<string>? unreachable = null)
     {
         dataSource = new NpgsqlSlimDataSourceBuilder(PostgresConnectionUri.Read(connectionPath)).Build();
-        var found = VersionOf();
-        if (found != SchemaVersion.ToString(CultureInfo.InvariantCulture))
+        try
+        {
+            using var connection = dataSource.OpenConnection();
+            Verify(connection);
+        }
+        catch (InvalidOperationException)
         {
             dataSource.Dispose();
-            // Stryker disable once String : exception message; the scenario reads the two versions it names (AC-06)
-            throw new InvalidOperationException(
-                $"The PostgreSQL database of {StateStorageModule.PostgresqlConnectionPath} has schema version {found}, Foundry expects version {SchemaVersion}: apply the schema of the chart (its schema Job, atlas schema apply --env postgresql) before starting Foundry");
+            throw;
+        }
+        catch (Exception unanswered) when (IsUnanswered(unanswered))
+        {
+            // #618 Q3: a database that does not answer never stops the start; its version is read at the first connection
+            // that succeeds. The message never names the connection string (design D9).
+            // Stryker disable once String : log text; the start that goes on is the tested contract (AC-04)
+            (unreachable ?? StoreFiles.Warn)("The PostgreSQL database of " + StateStorageModule.PostgresqlConnectionPath
+                + " does not answer at start (" + unanswered.GetType().Name + "): Foundry starts and reads its schema version at the first connection");
         }
     }
 
-    /// <summary>A connection open on the database, from the pool: the token stops the wait.</summary>
-    internal async Task<NpgsqlConnection> OpenAsync(CancellationToken token) =>
-        await dataSource.OpenConnectionAsync(token).ConfigureAwait(false);
+    /// <summary>
+    /// A connection open on the database, from the pool: the token stops the wait. The first one that succeeds after a start
+    /// without database reads the version of the schema, and refuses another one as the start would.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The database is at another version of the schema.</exception>
+    internal async Task<NpgsqlConnection> OpenAsync(CancellationToken token)
+    {
+        var connection = await dataSource.OpenConnectionAsync(token).ConfigureAwait(false);
+        if (!verified)
+        {
+            try
+            {
+                Verify(connection);
+            }
+            catch
+            {
+                await connection.DisposeAsync().ConfigureAwait(false);
+                throw;
+            }
+        }
+
+        return connection;
+    }
+
+    /// <summary>Whether the database answers within two seconds (design D6): a state, never an error.</summary>
+    internal async Task<bool> AnswersAsync(CancellationToken token)
+    {
+        using var bounded = CancellationTokenSource.CreateLinkedTokenSource(token);
+        bounded.CancelAfter(AnswerWait);
+        try
+        {
+            await using var connection = await dataSource.OpenConnectionAsync(bounded.Token).ConfigureAwait(false);
+            await using var command = new NpgsqlCommand("SELECT 1", connection);
+            await command.ExecuteScalarAsync(bounded.Token).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception unanswered) when (IsUnanswered(unanswered) || (unanswered is OperationCanceledException && !token.IsCancellationRequested))
+        {
+            return false;
+        }
+    }
 
     async Task<System.Data.Common.DbConnection> IStateDatabase.OpenConnectionAsync(CancellationToken token) => await OpenAsync(token).ConfigureAwait(false);
 
@@ -112,10 +167,21 @@ internal sealed class PostgresStateDatabase : IStateDatabase, IDisposable, IAsyn
         return command;
     }
 
-    /// <summary>The version the schema of the database carries; <c>none</c> without one.</summary>
-    private string VersionOf()
+    /// <summary>A failure to reach or to use the database (down, unknown, slow, starting or refusing the role): never Foundry's own refusal of a version.</summary>
+    private static bool IsUnanswered(Exception failure) => failure is NpgsqlException or TimeoutException;
+
+    /// <summary>Reads the version the schema of the database carries, and refuses another one than <see cref="SchemaVersion"/>.</summary>
+    /// <exception cref="InvalidOperationException">The database is at another version of the schema, or has none.</exception>
+    private void Verify(NpgsqlConnection connection)
     {
-        using var connection = dataSource.OpenConnection();
-        return connection.QuerySingleOrDefault<string>(VersionQuery) ?? "none";
+        var found = connection.QuerySingleOrDefault<string>(VersionQuery) ?? "none";
+        if (found != SchemaVersion.ToString(CultureInfo.InvariantCulture))
+        {
+            // Stryker disable once String : exception message; the scenario reads the two versions it names (AC-06)
+            throw new InvalidOperationException(
+                $"The PostgreSQL database of {StateStorageModule.PostgresqlConnectionPath} has schema version {found}, Foundry expects version {SchemaVersion}: apply the schema of the chart (its schema Job, atlas schema apply --env postgresql) before starting Foundry");
+        }
+
+        verified = true;
     }
 }

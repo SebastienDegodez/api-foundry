@@ -195,7 +195,7 @@ public static class StateStorageModule
 
     /// <summary>The storage mode of <c>foundry.storage.mode</c>, <c>file</c> when unset.</summary>
     /// <exception cref="InvalidOperationException">A mode Foundry does not know.</exception>
-    private static string ModeOf(IConfiguration configuration)
+    public static string ModeOf(IConfiguration configuration)
     {
         var mode = FoundrySettings.Text(configuration, Mode) is { Length: > 0 } chosen ? chosen : "file";
         if (mode is not ("file" or "sqlite" or "postgresql"))
@@ -206,4 +206,16 @@ public static class StateStorageModule
 
         return mode;
     }
+
+    /// <summary>
+    /// Whether the database of the instance answers within two seconds (#618 AC-04), <c>null</c> in file mode where there is
+    /// none. A database that does not answer is a state, never an error, and Foundry's own probes never ask it (NFR-003).
+    /// </summary>
+    public static async Task<bool?> DatabaseAnswersAsync(this IServiceProvider services, IConfiguration configuration, CancellationToken cancellation) =>
+        ModeOf(configuration) switch
+        {
+            "postgresql" => await services.GetRequiredService<PostgresStateDatabase>().AnswersAsync(cancellation).ConfigureAwait(false),
+            "sqlite" => await services.GetRequiredService<SqliteStateDatabase>().AnswersAsync(cancellation).ConfigureAwait(false),
+            _ => null,
+        };
 }

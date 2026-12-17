@@ -40,6 +40,7 @@ import type {
   Messages,
   MockAnswer,
   MicrocksConnection,
+  StorageConnection,
   MicrocksTestProposal,
   OpenProposals,
   OpenedPullRequest,
@@ -181,6 +182,8 @@ export interface FoundryApi {
   spaceSettings(): Promise<SpaceSettings>;
   // Asked on its own: an unreachable Microcks is a state, never a refusal.
   microcksConnection(): Promise<MicrocksConnection>;
+  // Asked on its own too: a database that does not answer is a state, never a refusal.
+  storageConnection(): Promise<StorageConnection>;
   divergenceFollowUps(): Promise<DivergenceFollowUps>;
   // The field-level divergences of the contracts (E2.9, E2.11).
   fieldDivergences(): Promise<FieldDivergenceList>;

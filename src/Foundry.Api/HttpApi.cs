@@ -81,6 +81,7 @@ internal static class HttpApi
             .MapArazzoExamples()
             .MapAlgorithms()
             .MapMicrocksConnection(app.Configuration)
+            .MapStorageConnection(app.Configuration)
             .MapTraffic(app.Configuration)
             .MapTrafficContracts()
             .MapTrafficWorkflows()

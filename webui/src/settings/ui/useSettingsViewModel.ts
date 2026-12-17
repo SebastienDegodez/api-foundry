@@ -17,6 +17,7 @@ import type {
   OpenedPullRequest,
   SettingsChange,
   SpaceSettings,
+  StorageConnection,
   TeamFolder,
   TeamFolderChange
 } from '../../shared/kernel/foundry';
@@ -27,7 +28,7 @@ import { diffKind, diffLine } from '../../shared/kernel/diff';
 import { MODES } from '../application/settings';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { forgeName } from '../../shared/application/forge';
-import { LANGUAGES, changedSettings, microcksStatus, outputs, refusedField } from '../application/settings';
+import { LANGUAGES, changedSettings, databaseStatus, microcksStatus, outputs, refusedField } from '../application/settings';
 
 export type SettingsViewModelInput = {
   api: SettingsGateway;
@@ -77,6 +78,8 @@ export type SettingsViewModel = {
     hint: string;
   };
   microcks: { status: string; statusText: string; url: string; account: string; unreachable: boolean };
+  // The database of the instance (#618 AC-04), read only: the administrator chooses it.
+  database: { status: string; statusText: string; mode: string; unavailable: boolean };
   // The pull request the change would open, once previewed.
   change: {
     chips: { target: string | null; base: string; branch: string };
@@ -114,6 +117,7 @@ export const useSettingsViewModel = ({ api, labels, teamSpace = '', onRefusal }:
   const [read, setRead] = useState<SpaceSettings | null>(null);
   // Undefined while Foundry has not answered, null when the question itself failed.
   const [microcks, setMicrocks] = useState<MicrocksConnection | null | undefined>(undefined);
+  const [storage, setStorage] = useState<StorageConnection | null | undefined>(undefined);
   const [language, setLanguage] = useState('en');
   const [retention, setRetention] = useState('7');
   const [preview, setPreview] = useState<TeamFolderChange | null>(null);
@@ -179,6 +183,7 @@ export const useSettingsViewModel = ({ api, labels, teamSpace = '', onRefusal }:
     setFolder(null);
     setRead(null);
     setMicrocks(undefined);
+    setStorage(undefined);
     setLanguage('en');
     setRetention('7');
     setPreview(null);
@@ -216,6 +221,7 @@ export const useSettingsViewModel = ({ api, labels, teamSpace = '', onRefusal }:
       setRetention(settings.retentionDays);
     }, shell);
     ask(() => api.microcksConnection(), setMicrocks, () => setMicrocks(null));
+    ask(() => api.storageConnection(), setStorage, () => setStorage(null));
   }, [api]);
 
   async function save() {
@@ -286,6 +292,7 @@ export const useSettingsViewModel = ({ api, labels, teamSpace = '', onRefusal }:
   const shownRefusal = (where: Where) => (refused?.where === where ? refusalText(labels, refused.refusal) : null);
   const offered = outputs(folder?.repositories);
   const status = microcksStatus(microcks);
+  const database = databaseStatus(storage);
   const languageInvalid = read && !read.languageValid;
 
   return {
@@ -362,6 +369,12 @@ export const useSettingsViewModel = ({ api, labels, teamSpace = '', onRefusal }:
       url: microcks?.url ?? '',
       account: microcks?.serviceAccount ?? '',
       unreachable: status === 'unreachable'
+    },
+    database: {
+      status: database,
+      statusText: label(`ui.settings.database.${database}`),
+      mode: storage ? label(`ui.settings.database.mode.${storage.mode}`) : '',
+      unavailable: database === 'unavailable'
     },
     change:
       preview && {

@@ -2,7 +2,7 @@
 // the retention and the Microcks of the space, and which settings she changed. Every rule of a change (the languages,
 // the bounds of the retention, the lines of config.yaml) is Foundry's: the screen only shows its answers. The resources
 // it reads are the HTTP adapter's.
-import type { MicrocksConnection, Repository, SettingsChange, SpaceSettings } from '../../shared/kernel/foundry';
+import type { MicrocksConnection, Repository, SettingsChange, SpaceSettings, StorageConnection } from '../../shared/kernel/foundry';
 
 export const LANGUAGES = ['fr', 'en'];
 
@@ -51,6 +51,24 @@ export function microcksStatus(connection: Pick<MicrocksConnection, 'configured'
     return 'unknown';
   }
   return connection.reachable ? 'reachable' : 'unreachable';
+}
+
+// The database card (#618 AC-04): what its status chip says; « none » when the instance keeps its state in files,
+// « checking » while Foundry has not answered, « unknown » when the question failed or Foundry cannot say.
+export function databaseStatus(connection: StorageConnection | null | undefined): string {
+  if (connection === undefined) {
+    return 'checking';
+  }
+  if (connection === null) {
+    return 'unknown';
+  }
+  if (connection.mode === 'file') {
+    return 'none';
+  }
+  if (connection.reachable === null || connection.reachable === undefined) {
+    return 'unknown';
+  }
+  return connection.reachable ? 'reachable' : 'unavailable';
 }
 
 // Where a refusal of « Save » is shown: under the field that caused it.

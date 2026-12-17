@@ -281,6 +281,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
       language: 'en', languageValid: true, retentionDays: '7', retentionValid: true, retentionMinimum: 1, retentionMaximum: 30
     }),
     microcksConnection: async () => ({ configured: true, url: 'https://microcks.acme.test', serviceAccount: 'foundry-reader', reachable: true }),
+    storageConnection: async () => ({ mode: 'postgresql', reachable: true }),
     divergenceFollowUps: async () => ({ mode: 'alert-pr-on-demand', update: 'on-demand', rules: [], apis: [], followUps: [], alerts: 0 }),
     fieldDivergences: async () => ({ algorithm: 'diff.classifier v1', rules: [], apis: [], unreached: [] }),
     decideDivergence: async (divergence, choice) => ({
