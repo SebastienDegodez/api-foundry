@@ -14,6 +14,15 @@ server {
     proxy_read_timeout 120s;
   }
 
+  # The index of the catalogue for an agent, at the root of the portal (FR-202): served by Foundry, signed in as /api/.
+  location = /llms.txt {
+    proxy_pass http://${FOUNDRY_API_HOST}:8080;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Authorization $http_authorization;
+  }
+
   location /q/ {
     proxy_pass http://${FOUNDRY_API_HOST}:8080;
     proxy_set_header Host $http_host;

@@ -1,15 +1,85 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
-/// Handles <see cref="WriteApiContextQuery"/> (FR-201, NFR-02, NFR-03, NFR-05): the card of an API in the catalogue and its
-/// page written in Markdown for an agent, with the address of the Markdown of each of its operations.
+/// Handles <see cref="WriteApiContextQuery"/> (FR-201, NFR-02, NFR-03, NFR-05): the fiche of an API written in Markdown for an
+/// agent, with the words of the card in the catalogue and of the page of the API (<see cref="IOperationContextWording"/>):
+/// the name and the card line, its protocol, the date of its last verification (« ancienne » once stale), the operations
+/// observed in the traffic counted; then its dated facts as the card says them (divergences, examples, audit, import or
+/// proposed contract, <see cref="ApiContextWords"/>); the address of its mock; and each operation of the version in force,
+/// with the address of its own Markdown (<see cref="ContextAddress"/>, EP-002-S01). It writes what the card and the page hold
+/// and nothing else: nothing private to a team, no value of the traffic, nothing read elsewhere. Each text that comes from
+/// the contract is in a block announced as such (<see cref="ContractTextBlock"/>); the hours are written in UTC.
 /// </summary>
 public sealed class WriteApiContextUseCase(IOperationContextWording wording)
 {
     public string Handle(WriteApiContextQuery query)
     {
-        _ = wording;
-        _ = query;
-        return string.Empty;
+        var page = query.Page;
+        string Say(Phrase phrase) => wording.Said(phrase, query.Language);
+        var card = query.Catalogue.Apis.FirstOrDefault(api => api.Api.Name == page.Api.Name);
+        var context = new OperationContextMarkdown(Say(Phrase.Label("operation.context.contract")));
+        context.Heading(1, Say(Phrase.Label("api.context.title")));
+        context.Paragraph(Say(Phrase.Label("api.context.preamble")));
+        context.Heading(2, Say(Phrase.Label("operation.context.api")));
+        context.Contract([page.Api.Name.Value, Say(OperationContextWords.Card(page.Owner, page.Api.Version.Value))]);
+        if (card is not null)
+        {
+            context.Paragraph(Say(ApiContextWords.Protocol(card)));
+        }
+
+        if (page.VerifiedAt is { } verifiedAt)
+        {
+            context.Paragraph(Say(OperationContextWords.Verified(verifiedAt, page.Stale)));
+        }
+
+        if (page.Traffic is { } traffic)
+        {
+            context.Paragraph(Say(OperationContextWords.ApiTraffic(traffic)));
+        }
+
+        if (card is not null)
+        {
+            context.Heading(2, Say(Phrase.Label("api.context.facts")));
+            foreach (var fact in ApiContextWords.Facts(card))
+            {
+                context.Paragraph(Say(fact));
+            }
+        }
+
+        context.Heading(2, Say(Phrase.Label("ui.operations.mock")));
+        IReadOnlyList<IReadOnlyList<string>> mock = page.MockAddress is { } address ? [[address]] : [];
+        context.Contracts(mock, Say(Phrase.Label("ui.operations.noMock")));
+        WriteOperations(context, Say, page);
+        return context.Text();
+    }
+
+    /// <summary>Each operation of the version in force (its name, its key when it differs, its group), then the link to its Markdown.</summary>
+    private static void WriteOperations(OperationContextMarkdown context, Func<Phrase, string> say, ApiOperationViewModel page)
+    {
+        context.Heading(2, say(Phrase.Label("ui.catalogue.operations")));
+        if (page.Operations.Count == 0)
+        {
+            context.Paragraph(say(Phrase.Label("ui.operations.none")));
+        }
+
+        var link = say(Phrase.Label("api.context.operation"));
+        foreach (var operation in page.Operations)
+        {
+            List<string> named = [operation.Operation];
+            if (operation.Key != operation.Operation)
+            {
+                named.Add(operation.Key);
+            }
+
+            if (operation.Group is { } group)
+            {
+                named.Add(group);
+            }
+
+            context.Contract(named);
+            context.Paragraph("[" + link + "](" + ContextAddress.Of(page.Api.Name, operation.Operation) + ")");
+        }
     }
 }

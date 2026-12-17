@@ -1,0 +1,21 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Application.Catalogue;
+
+/// <summary>
+/// The addresses an agent reads, from the root of the portal (FR-201, FR-202): the Markdown of an API and that of one of its
+/// operations, as the entry point serves them. A name is escaped whole, as one segment of a path: no text of a contract can
+/// end the address, open another one or close the link that carries it.
+/// </summary>
+internal static class ContextAddress
+{
+    private const string Apis = "/api/portal/apis/";
+
+    /// <summary>« /api/portal/apis/acme-payments/context.md ».</summary>
+    public static string Of(ApiName api) => Apis + Segment(api.Value) + "/context.md";
+
+    /// <summary>« /api/portal/apis/acme-payments/operations/refunds.create/context.md ».</summary>
+    public static string Of(ApiName api, string operation) => Apis + Segment(api.Value) + "/operations/" + Segment(operation) + "/context.md";
+
+    private static string Segment(string name) => Uri.EscapeDataString(name);
+}
