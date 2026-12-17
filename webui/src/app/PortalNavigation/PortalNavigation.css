@@ -1,0 +1,50 @@
+/* The entries of the portal in its top bar (EP-001-S17): the name of the portal after a rule beside the logo, then one
+   entry per page, the current one filled with the selected colour of the theme. */
+@scope (.foundry > header.top-bar) to (.search) {
+  .portal-name {
+    padding-left: 0.85em;
+    border-left: 1px solid var(--line);
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  nav.portal {
+    margin-right: auto;
+  }
+  nav.portal ul {
+    display: flex;
+    gap: 0.25em;
+    margin: 0 0 0 1em;
+    padding: 0;
+    list-style: none;
+  }
+  nav.portal button {
+    font: inherit;
+    color: var(--ink);
+    background: none;
+    border: none;
+    border-radius: 6px;
+    padding: 0.45em 0.85em;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  nav.portal button:hover:not([aria-current='page']) {
+    background: var(--soft);
+  }
+  /* The primary colour on the selected one: AA with the brand tokens the standalone page always carries (shell/brand.css),
+     5.0:1 in Paper and 5.2:1 in Deep Ink. */
+  nav.portal button[aria-current='page'] {
+    font-weight: 600;
+    color: var(--primary);
+    background: var(--selected);
+  }
+  nav.portal button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+  @media (max-width: 760px) {
+    nav.portal ul {
+      margin-left: 0;
+    }
+  }
+}

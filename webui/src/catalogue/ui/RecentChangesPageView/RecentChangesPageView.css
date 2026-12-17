@@ -1,0 +1,12 @@
+/* « Changements », a page of the portal: its title as the catalogue writes its own, the panel of the recent changes under
+   it at the width of a reading column. */
+@scope (section.recent-changes-page) to (#recent-changes) {
+  :scope {
+    max-width: 48em;
+  }
+  h2 {
+    margin: 0 0 1.2em;
+    font-size: 1.7em;
+    letter-spacing: -0.01em;
+  }
+}

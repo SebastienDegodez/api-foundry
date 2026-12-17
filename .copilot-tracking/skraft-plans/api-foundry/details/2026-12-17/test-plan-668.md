@@ -19,7 +19,7 @@ Walking skeleton exemption: the story adds no endpoint, command or message; the 
 | S2 | standalone page | Entry point (browser) | Microcks mocking `e2e/foundry-api.yaml` | — | P1 |
 | S3 (Paper, Deep Ink) | standalone page | Entry point (browser) | Microcks mocking `e2e/foundry-api.yaml` | — | P1 |
 | Portal pages and entries of the bar, current entry | `portalEntries`, `portalPage` | Shared application | none | — | P1 |
-| The bar, its entries, the current one | `PortalBar` | View (Vitest) | none | — | P1 |
+| The bar, its entries, the current one | `PortalNavigation` | View (Vitest) | none | — | P1 |
 | « / » outside a field, never from a field, in the shadow root | `useSearchViewModel` | ViewModel (Vitest) | `fakeFoundryApi` | — | P1 |
 | The portal bar in place of the top bar and the sidebar; inside Microcks unchanged; « Changements » | `App` | Composition (Vitest) | `fakeFoundryApi` | — | P1 |
 | The recent changes page | `useRecentChangesViewModel` | ViewModel (Vitest) | `fakeFoundryApi` | — | P2 |

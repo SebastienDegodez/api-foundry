@@ -1,9 +1,35 @@
 // Entry of the standalone shell (index.html): owns the language picker and the colours button, the OIDC login when the page
-// configures one, and passes lang, theme and a `session` function to <microcks-foundry>.
+// configures one with the avatar of the person signed in, and passes lang, theme and a `session` function to
+// <microcks-foundry>.
 import { defineFoundryElement, type MicrocksFoundryElement } from '../element/MicrocksFoundryElement';
 import './brand.css';
 import { createLogin, oidcConfigOf } from './login';
+import { initialsOf, nameOf } from './person';
 import { DEEP_INK, LANGUAGE_KEY, SHELL_LABELS, THEME_KEY, keep, otherTheme, recall, shellLanguage, shellTheme } from './preferences';
+
+// The avatar's name, read aloud in the language of the page.
+function labelAvatar(document: Document): void {
+  const avatar = document.getElementById('avatar');
+  const name = avatar?.dataset.name;
+  if (avatar && name) {
+    const labels = SHELL_LABELS[document.documentElement.lang] ?? SHELL_LABELS.en!;
+    avatar.setAttribute('aria-label', labels.signedInAs.replace('{0}', name));
+  }
+}
+
+// The avatar of the person signed in (EP-001-S17): their initials, their name on hover; none when the token names nobody.
+function showPerson(document: Document, name: string | null): void {
+  const avatar = document.getElementById('avatar');
+  if (!avatar || !name) {
+    return;
+  }
+  avatar.textContent = initialsOf(name);
+  avatar.title = name;
+  avatar.dataset.name = name;
+  avatar.hidden = false;
+  document.documentElement.dataset.signedIn = 'true';
+  labelAvatar(document);
+}
 
 function startPreferences(document: Document, window: Window, element: HTMLElement): void {
   const page = document.documentElement;
@@ -23,6 +49,7 @@ function startPreferences(document: Document, window: Window, element: HTMLEleme
     const signOutButton = document.getElementById('sign-out') as HTMLButtonElement;
     signOutButton.setAttribute('aria-label', labels.signOut);
     signOutButton.title = labels.signOut;
+    labelAvatar(document);
   };
   const paint = (theme: string) => {
     page.dataset.theme = theme;
@@ -76,6 +103,7 @@ async function startLogin(element: MicrocksFoundryElement): Promise<void> {
     if (back.has('code') || back.has('error')) {
       window.history.replaceState(null, '', `${redirectUri}${login.returnedSearch()}${login.returnedHash()}`);
     }
+    showPerson(document, nameOf(login.token()));
   }
 }
 

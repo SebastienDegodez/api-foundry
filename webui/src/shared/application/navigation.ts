@@ -15,7 +15,13 @@ export const GROUPS: { key: string; screens: string[] }[] = [
   { key: 'administration', screens: ['admin'] }
 ];
 
-export const SCREENS = [HOME, ...GROUPS.flatMap(group => group.screens)];
+// The pages of the portal (EP-001-S17): under its own top bar, without the sidebar of the tooling screens. The page of an
+// API or of one of its operations opens inside the catalogue, under its entry. « Pour les agents » joins them with its
+// page (EP-002).
+export const PORTAL_PAGES = ['catalogue', 'changes'];
+
+// The recent changes are a page of the portal only: no entry of the tooling navigation.
+export const SCREENS = [HOME, ...GROUPS.flatMap(group => group.screens), 'changes'];
 
 // The screen a link opens standalone: « #generate » opens Generate; any
 // other link, or one to the Review, which needs a proposal, opens the Overview.
@@ -120,7 +126,7 @@ function trafficState(traffic: { apis?: { calls: number }[] } | null | undefined
 }
 
 // The screens the React front shows so far; the others come with their own issues.
-export const AVAILABLE_SCREENS = [HOME, 'catalogue', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin'];
+export const AVAILABLE_SCREENS = [HOME, 'catalogue', 'changes', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin'];
 
 // The screen the page opens on: standalone, the one its link names (« #generate ») when it is built; inside Microcks,
 // the Overview. The Review has no link of its own: it needs a proposal (« ?proposal=<id> », or one Generate created).
@@ -154,4 +160,16 @@ export function navigationEntries(label: Label, screen: string, grouped: boolean
       ? shown.map((group): NavigationGroup => ({ ...group, heading: label(`ui.nav.${group.key}`) }))
       : [{ key: 'all', heading: null, entries: shown.flatMap(group => group.entries) } satisfies NavigationGroup]
   };
+}
+
+// Whether a screen is a page of the portal, which shows the top bar of the portal and no sidebar.
+export function portalPage(screen: string) {
+  return PORTAL_PAGES.includes(screen);
+}
+
+export type PortalEntry = { screen: string; text: string; current: boolean };
+
+// The entries of the top bar of the portal, in the order of its mock-up, the one of the page open current.
+export function portalEntries(label: Label, screen: string): PortalEntry[] {
+  return PORTAL_PAGES.map(page => ({ screen: page, text: screenLabel(label, page), current: page === screen }));
 }

@@ -9,7 +9,7 @@
 ## Use cases
 
 - No Command or Query. Two pure helpers of the shared navigation (`src/shared/application/navigation.ts`): the portal pages (`catalogue`, `changes`) and the entries of the portal bar, the one of the page open marked current; the page of an API or of an operation stays under « Catalogue ».
-- Display: `PortalBar` (new, `src/app/`), in place of the tooling top bar on a portal page: the lockup, « Portail », the entries, the search of the catalogue (FR-106) with its « / » shortcut; no tooling sidebar.
+- Display: `PortalNavigation` (new, `src/app/`), in the top bar in place of the team space on a portal page: the lockup, « Portail », the entries, the search of the catalogue (FR-106) with its « / » shortcut; no tooling sidebar.
 - Display: « Changements » (new portal page `changes`): the recent changes Foundry kept (`GET /api/portal/catalogue`, `recentChanges`), each opening the « Changements » page of its API.
 - Shell: the avatar of the person signed in, the initials of the name the access token carries (`name`, else `preferred_username`).
 
