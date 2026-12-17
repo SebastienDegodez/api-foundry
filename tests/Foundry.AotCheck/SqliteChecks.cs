@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 
 [module: DapperAot]
 
-namespace AotDependencies;
+namespace Foundry.AotCheck;
 
 /// <summary>
 /// A local SQLite file per replica, read and written through Microsoft.Data.Sqlite, with or without Dapper.AOT:

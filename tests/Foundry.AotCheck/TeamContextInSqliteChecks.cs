@@ -8,7 +8,7 @@ using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
 using Microsoft.Data.Sqlite;
 
-namespace AotDependencies;
+namespace Foundry.AotCheck;
 
 /// <summary>
 /// The SQLite adapters of the team context and the AI, natively (#617): the chart's schema applied to a new database,
@@ -37,38 +37,38 @@ internal static class TeamContextInSqliteChecks
 
             var memory = new DatabaseMemoryJournal(database);
             var eur = LearnedValue.Named("currency", "EUR")!;
-            await memory.RecordAsync(team, MemoryEntry.Confirmed(eur, "p-1"), "Inès", SpikeToken.Token);
-            await memory.RecordAsync(team, MemoryEntry.Discarded(LearnedValue.Named("currency", "GBP")!), "Inès", SpikeToken.Token);
-            Assert.That((await memory.MemoryAsync(team, SpikeToken.Token)).Entries is [{ Verdict: MemoryVerdict.Discarded }, { Verdict: MemoryVerdict.Confirmed } confirmed] && confirmed.Value == eur,
+            await memory.RecordAsync(team, MemoryEntry.Confirmed(eur, "p-1"), "Inès", CheckToken.Token);
+            await memory.RecordAsync(team, MemoryEntry.Discarded(LearnedValue.Named("currency", "GBP")!), "Inès", CheckToken.Token);
+            Assert.That((await memory.MemoryAsync(team, CheckToken.Token)).Entries is [{ Verdict: MemoryVerdict.Discarded }, { Verdict: MemoryVerdict.Confirmed } confirmed] && confirmed.Value == eur,
                 "the SQLite journal did not give the team memory back");
-            await memory.RecordAsync(team, MemoryEntry.Discarded(LearnedValue.Named("currency", "USD")!), "Inès", SpikeToken.Token);
-            Assert.That((await memory.MemoryAsync(team, SpikeToken.Token)).Entries.Count == 3,
+            await memory.RecordAsync(team, MemoryEntry.Discarded(LearnedValue.Named("currency", "USD")!), "Inès", CheckToken.Token);
+            Assert.That((await memory.MemoryAsync(team, CheckToken.Token)).Entries.Count == 3,
                 "the SQLite journal did not give the team memory back asynchronously");
 
             var setup = new TeamSetup(
                 new ContractSource(new RepositoryName(Forge.GitHub, "payments/order-api"), new ContractFilePattern("**/openapi.yaml")),
                 new DeliveryPlan(DeliveryChannel.Zip, null));
             var setups = new DatabaseSetupJournal(database);
-            await setups.RecordAsync(team, new SetupAuthor("nadia"), setup, SpikeToken.Token);
-            await setups.RecordAsync(team, new SetupAuthor("omar"), setup, SpikeToken.Token);
+            await setups.RecordAsync(team, new SetupAuthor("nadia"), setup, CheckToken.Token);
+            await setups.RecordAsync(team, new SetupAuthor("omar"), setup, CheckToken.Token);
 
             var openAi = new AiProvider("openai");
             var journal = new DatabaseAiUsageJournal(database);
             var call = new AiCalled(openAi, "gpt-4o-mini", "gap-filling", "POST /refunds request.body.amount", new AiScore(1, 1));
-            Assert.That(await journal.RecordAsync(team, call, SpikeToken.Token), "the SQLite journal did not keep the first AI call");
-            Assert.That(await journal.RecordAsync(team, call, SpikeToken.Token), "the SQLite journal did not keep the second AI call");
+            Assert.That(await journal.RecordAsync(team, call, CheckToken.Token), "the SQLite journal did not keep the first AI call");
+            Assert.That(await journal.RecordAsync(team, call, CheckToken.Token), "the SQLite journal did not keep the second AI call");
             var read = new List<AiCallEntry>();
-            Assert.That(await journal.ReadAsync(team, DateTimeOffset.MinValue, read.Add, SpikeToken.Token) && read.Count == 2 && read[0].Call == call
-                && (await journal.TeamSpacesAsync(SpikeToken.Token)).SequenceEqual([team]),
+            Assert.That(await journal.ReadAsync(team, DateTimeOffset.MinValue, read.Add, CheckToken.Token) && read.Count == 2 && read[0].Call == call
+                && (await journal.TeamSpacesAsync(CheckToken.Token)).SequenceEqual([team]),
                 "the SQLite journal did not give the AI calls back");
 
             var api = ApiIdentity.Of("acme-payments", "2.3.0");
             var operation = new AnsweredOperation(new OperationPrint(new OperationKey("POST /refunds"), new string('a', 64)),
                 new Dictionary<ValuePath, GapAnswer> { [new ValuePath("request.body.amount")] = new("25.00", ValueOrigin.SuggestedBy(openAi, "gpt-4o-mini")) });
             var outputs = new DatabaseAiOutputs(database);
-            await outputs.UpdateAsync(team, openAi, api, _ => new WrittenAiOutputs([operation]), SpikeToken.Token);
-            await outputs.UpdateAsync(team, openAi, api, current => current, SpikeToken.Token);
-            Assert.That((await outputs.WrittenAsync(team, openAi, api, SpikeToken.Token)).Operations is [var kept] && kept.Print == operation.Print && kept.Answers.Single().Value.Json == "25.00",
+            await outputs.UpdateAsync(team, openAi, api, _ => new WrittenAiOutputs([operation]), CheckToken.Token);
+            await outputs.UpdateAsync(team, openAi, api, current => current, CheckToken.Token);
+            Assert.That((await outputs.WrittenAsync(team, openAi, api, CheckToken.Token)).Operations is [var kept] && kept.Print == operation.Print && kept.Answers.Single().Value.Json == "25.00",
                 "the SQLite store did not give the AI outputs back");
         }
         finally

@@ -27,7 +27,7 @@ dotnet test --solution Foundry.slnx -c Release
 ```
 
 Production projects are Native AOT compatible and every warning is an error. Check that the entry points still publish
-with Native AOT, without a trimming or AOT warning, and run the dependency spike (`spikes/AotDependencies`):
+with Native AOT, without a trimming or AOT warning, and run the Native AOT check (`tests/Foundry.AotCheck`):
 
 ```shell
 bash scripts/aot-check.sh

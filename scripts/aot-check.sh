@@ -11,7 +11,7 @@ out="${1:-$root/artifacts/aot}"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 rid="${FOUNDRY_AOT_RID:-linux-x64}"
-entry_points=(src/Foundry.Api/Foundry.Api.csproj src/Foundry.Cli/Foundry.Cli.csproj spikes/AotDependencies/AotDependencies.csproj)
+entry_points=(src/Foundry.Api/Foundry.Api.csproj src/Foundry.Cli/Foundry.Cli.csproj tests/Foundry.AotCheck/Foundry.AotCheck.csproj)
 
 cd "$root"
 for project in "${entry_points[@]}"; do
@@ -31,9 +31,10 @@ for project in "${entry_points[@]}"; do
 done
 echo "Native AOT: no trimming or AOT warning"
 
-# The dependency spike must also run: every risky dependency is exercised by the Native AOT binary.
-echo "Running the AotDependencies spike"
-"$out/AotDependencies/AotDependencies" "$root"
+# The Native AOT check must also run: the adapters and dependencies that the native runs of foundry below do not reach (the
+# HTTP host's gRPC and JwtBearer, OpenAPI 3.1, the stores in SQLite and PostgreSQL) are exercised by its native binary.
+echo "Running the Native AOT check"
+"$out/Foundry.AotCheck/Foundry.AotCheck" "$root"
 
 # The command line must also work as a native binary: foundry audit on the golden contracts (EP-015-S01) gives the very
 # console report, SARIF report and exit code as the golden outputs (tests/Resources/cli/golden/audit).

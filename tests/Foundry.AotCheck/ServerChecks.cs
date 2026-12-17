@@ -14,12 +14,12 @@ using Microsoft.IdentityModel.Tokens;
 using OpenTelemetry.Proto.Collector.Trace.V1;
 using OpenTelemetry.Proto.Trace.V1;
 
-namespace AotDependencies;
+namespace Foundry.AotCheck;
 
 internal static class ServerChecks
 {
     private static readonly RSA Rsa = RSA.Create(2048);
-    private const string KeyId = "spike-key";
+    private const string KeyId = "check-key";
 
     /// <summary>HTTP/1.1 address: what real OTLP/HTTP exporters and OIDC metadata discovery use.</summary>
     private static string Http1Address = "";

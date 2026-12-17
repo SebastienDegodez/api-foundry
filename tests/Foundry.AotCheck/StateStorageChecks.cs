@@ -12,7 +12,7 @@ using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Stores;
 using Microsoft.Data.Sqlite;
 
-namespace AotDependencies;
+namespace Foundry.AotCheck;
 
 /// <summary>
 /// The SQLite adapters of the state, natively (#617): the chart's schema applied to a new database, then a proposal, a
@@ -42,25 +42,25 @@ internal static class StateStorageChecks
                 new ProposedContent(new ProposalSubject(ApiIdentity.Of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),
                     new ProposedFiles([new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples")]), new CoverageReport([])),
                 [ReviewItem.Pending(new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal")), new Provenance("nominal"))]);
-            await new SqliteProposalStore(database).SaveAsync(proposal, SpikeToken.Token);
-            var kept = await new SqliteProposalStore(database).FindAsync(new ProposalId("proposal-1"), team, SpikeToken.Token);
+            await new SqliteProposalStore(database).SaveAsync(proposal, CheckToken.Token);
+            var kept = await new SqliteProposalStore(database).FindAsync(new ProposalId("proposal-1"), team, CheckToken.Token);
             Assert.That(kept is not null && kept.PendingCount() == 1, "the SQLite store did not give the proposal back");
             var decided = new ProposalItemDecided(new DecidedItem(new ProposalId("proposal-1"), new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal"))),
                 new Ruling(Verdict.Accepted(), new DecisionStamp(new Reviewer("Inès"), DateTimeOffset.UnixEpoch)));
-            await new SqliteDecisionJournal(database).RecordAsync(team, decided, SpikeToken.Token);
-            Assert.That((await new SqliteDecisionJournal(database).DecisionsAsync(team, SpikeToken.Token)).SequenceEqual([decided]), "the SQLite journal did not give the decision back");
+            await new SqliteDecisionJournal(database).RecordAsync(team, decided, CheckToken.Token);
+            Assert.That((await new SqliteDecisionJournal(database).DecisionsAsync(team, CheckToken.Token)).SequenceEqual([decided]), "the SQLite journal did not give the decision back");
             var document = "openapi: 3.0.3\ninfo: {title: payment-webhooks, version: 1.0.0}\n";
             var id = new ProposedContractId(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(document))));
             await new SqliteProposedContractStore(database).SaveAsync(ProposedContract.Propose(id, team,
                 new ProposedContractContent(new ProposedFlow(new TrafficFlowName("payment-webhooks"), new ItemName("payment-webhooks.openapi.yaml")),
-                    new ContractStructure(new ProposedOperations([]), new DocumentText(document))), DateTimeOffset.UnixEpoch), SpikeToken.Token);
+                    new ContractStructure(new ProposedOperations([]), new DocumentText(document))), DateTimeOffset.UnixEpoch), CheckToken.Token);
             var contracts = new SqliteProposedContractStore(database);
-            Assert.That(await contracts.FindAsync(id, team, SpikeToken.Token) is not null && (await contracts.AllInAsync(team, SpikeToken.Token)).Count == 1 && (await contracts.TeamSpacesAsync(SpikeToken.Token)).SequenceEqual([team]),
+            Assert.That(await contracts.FindAsync(id, team, CheckToken.Token) is not null && (await contracts.AllInAsync(team, CheckToken.Token)).Count == 1 && (await contracts.TeamSpacesAsync(CheckToken.Token)).SequenceEqual([team]),
                 "the SQLite store did not give the proposed contract back");
             var proposals = new SqliteProposalStore(database);
-            Assert.That((await proposals.TeamSpacesAsync(SpikeToken.Token)).SequenceEqual([team]) && (await proposals.AllInAsync(team, SpikeToken.Token)).Count == 1, "the SQLite store did not list the proposal");
-            await proposals.ForgetSubmittedBeforeAsync(team, DateTimeOffset.MaxValue, SpikeToken.Token);
-            Assert.That((await proposals.AllInAsync(team, SpikeToken.Token)).Count == 0, "the SQLite store did not forget the proposal");
+            Assert.That((await proposals.TeamSpacesAsync(CheckToken.Token)).SequenceEqual([team]) && (await proposals.AllInAsync(team, CheckToken.Token)).Count == 1, "the SQLite store did not list the proposal");
+            await proposals.ForgetSubmittedBeforeAsync(team, DateTimeOffset.MaxValue, CheckToken.Token);
+            Assert.That((await proposals.AllInAsync(team, CheckToken.Token)).Count == 0, "the SQLite store did not forget the proposal");
             await CatalogueAndCountsAsync(database, team);
         }
         finally
@@ -96,22 +96,22 @@ internal static class StateStorageChecks
             HourlyCounts.Of([KeyValuePair.Create(new ApiHour(api, CountedHour.Of(hour)),
                 ApiTrafficCounts.Of([KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedOperation(refunds), new CallCount(3))]))])));
         var counts = new SqliteReplicaTrafficCounts(database);
-        await counts.SaveAsync(counted, SpikeToken.Token);
-        Assert.That(await counts.FindAsync(team, new ReplicaId("replica-1"), SpikeToken.Token) is not null && (await counts.AllInAsync(team, SpikeToken.Token)).Count == 1 && (await counts.TeamSpacesAsync(SpikeToken.Token)).Count == 1,
+        await counts.SaveAsync(counted, CheckToken.Token);
+        Assert.That(await counts.FindAsync(team, new ReplicaId("replica-1"), CheckToken.Token) is not null && (await counts.AllInAsync(team, CheckToken.Token)).Count == 1 && (await counts.TeamSpacesAsync(CheckToken.Token)).Count == 1,
             "the SQLite store did not give the counts back");
         var sum = SummedTrafficCounts.Of(hour, RetentionPeriod.OfDays(7), counted.AddTo(TrafficSum.None(), hour.AddDays(-7)));
         var sums = new SqliteSummedTrafficCounts(database);
-        await sums.WriteAsync(team, sum, SpikeToken.Token);
-        Assert.That(await sums.ReadAsync(team, SpikeToken.Token) == sum, "the SQLite store did not give the sum back");
-        await counts.RemoveAsync(counted, SpikeToken.Token);
-        Assert.That((await counts.AllInAsync(team, SpikeToken.Token)).Count == 0, "the SQLite store did not remove the counts");
+        await sums.WriteAsync(team, sum, CheckToken.Token);
+        Assert.That(await sums.ReadAsync(team, CheckToken.Token) == sum, "the SQLite store did not give the sum back");
+        await counts.RemoveAsync(counted, CheckToken.Token);
+        Assert.That((await counts.AllInAsync(team, CheckToken.Token)).Count == 0, "the SQLite store did not remove the counts");
         var decided = new DivergenceDecided(
             new DivergenceVerdict(new DivergenceSubject(api, new DivergencePoint(refunds, new DivergenceKey(
                 new DivergencePlace("request", new DivergenceField(DivergenceLocation.Body, new FieldPath(["note"]))), DivergenceRule.FieldNotDeclared))),
                 DivergenceChoice.RuleIgnored),
             new DivergenceStamp(new Decider("Inès"), hour));
         var journal = new SqliteDivergenceDecisionJournal(database);
-        Assert.That(await journal.RecordAsync(team, decided, 10, held => held.Count == 0, SpikeToken.Token) && !await journal.RecordAsync(team, decided, 10, held => held.Count == 0, SpikeToken.Token)
-            && (await journal.DecisionsAsync(team, 10, SpikeToken.Token)).SequenceEqual([decided]), "the SQLite journal did not keep the divergence decision once");
+        Assert.That(await journal.RecordAsync(team, decided, 10, held => held.Count == 0, CheckToken.Token) && !await journal.RecordAsync(team, decided, 10, held => held.Count == 0, CheckToken.Token)
+            && (await journal.DecisionsAsync(team, 10, CheckToken.Token)).SequenceEqual([decided]), "the SQLite journal did not keep the divergence decision once");
     }
 }

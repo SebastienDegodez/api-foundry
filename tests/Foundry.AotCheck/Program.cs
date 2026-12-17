@@ -1,31 +1,25 @@
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
-using AotDependencies;
+using Foundry.AotCheck;
 
-// Usage: AotDependencies [repository-root]. Prints "OK <name>" or "FAIL <name>: reason" and exits non-zero on any FAIL.
+// Usage: foundry-aot-check [repository-root]. Prints "OK <name>" or "FAIL <name>: reason" and exits non-zero on any FAIL.
 var root = args.Length > 0 ? args[0] : Repository.FindRoot();
 var checks = new (string Name, Func<Task> Run)[]
 {
-    ("Microsoft.OpenApi 3.0", () => OpenApiChecks.MicrosoftOpenApi(root, "tests/Resources/reference/order-api-1.3-compatibility/openapi.yaml")),
     ("Microsoft.OpenApi 3.1", () => OpenApiChecks.MicrosoftOpenApi(root, "tests/Resources/openapi/hostile/F.yaml")),
-    ("YamlDotNet OpenAPI 3.0", () => OpenApiChecks.YamlTree(root, "tests/Resources/reference/order-api-1.3-compatibility/openapi.yaml")),
-    ("YamlDotNet OpenAPI 3.1", () => OpenApiChecks.YamlTree(root, "tests/Resources/openapi/hostile/F.yaml")),
     ("Foundry design adapters", () => DesignAdapterChecks.Run(root)),
     ("Foundry proposal adapters", () => ProposalAdapterChecks.Run(root)),
     ("Foundry AI adapters", AiAdapterChecks.Run),
-    ("JsonSchema.Net 2020-12", () => JsonSchemaChecks.Validate(root)),
-    ("Gherkin", () => GherkinChecks.Parse(root)),
     ("Grpc.AspNetCore + Google.Protobuf OTLP", () => ServerChecks.Run(ServerChecks.Otlp)),
     ("JwtBearer", () => ServerChecks.Run(ServerChecks.Jwt)),
-    ("System.CommandLine", () => CommandLineChecks.Parse()),
     ("Microsoft.Data.Sqlite WAL + FTS5", SqliteChecks.WalAndFullText),
     ("Dapper.AOT on SQLite", SqliteChecks.DapperAot),
     ("Foundry state in SQLite", () => StateStorageChecks.Run(root)),
     ("Foundry stores in SQLite", () => StoresInSqliteChecks.Run(root)),
     ("Foundry team context and AI in SQLite", () => TeamContextInSqliteChecks.Run(root)),
 };
-// PostgreSQL (#618): run natively against the server FOUNDRY_SPIKE_POSTGRESQL names; without one, the publication alone.
+// PostgreSQL (#618): run natively against the server FOUNDRY_AOT_CHECK_POSTGRESQL names; without one, the publication alone.
 if (PostgresChecks.Given)
 {
     checks = [.. checks, ("Npgsql slim and Dapper.AOT on PostgreSQL", PostgresChecks.NpgsqlAndDapperAot),
@@ -36,7 +30,7 @@ else
     await Console.Out.WriteLineAsync($"SKIP PostgreSQL: {PostgresChecks.Variable} names no server, the publication alone is checked");
 }
 
-using var timeout = SpikeToken.Start();
+using var timeout = CheckToken.Start();
 var failed = 0;
 foreach (var (name, run) in checks)
 {
@@ -54,7 +48,7 @@ foreach (var (name, run) in checks)
 
 return failed == 0 ? 0 : 1;
 
-namespace AotDependencies
+namespace Foundry.AotCheck
 {
     internal static class Repository
     {
