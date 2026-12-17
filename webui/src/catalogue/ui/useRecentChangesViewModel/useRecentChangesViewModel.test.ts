@@ -1,5 +1,5 @@
-import { renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FoundryRefusal, type Catalogue } from '../../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { useRecentChangesViewModel } from './useRecentChangesViewModel';
@@ -22,6 +22,8 @@ const aCatalogue = (overrides: Partial<Catalogue> = {}): Catalogue => ({
 });
 
 describe('useRecentChangesViewModel', () => {
+  afterEach(() => cleanup());
+
   it('reads the whole catalogue and shows each comparison Foundry kept, each opening the « Changements » page of its API', async () => {
     const catalogue = vi.fn(async () => aCatalogue());
     const onChanges = vi.fn();
