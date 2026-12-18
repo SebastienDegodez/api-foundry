@@ -1,0 +1,54 @@
+{
+  "organization": "api_foundry",
+  "organizationDescription": "API Foundry",
+  "configurationAccount": "foundry-mcp-config",
+  "quotas": [
+    {"metric": "exposition.count", "enabled": true, "limit": 10},
+    {"metric": "gateway-group.count", "enabled": true, "limit": 0}
+  ],
+  "service": {
+    "name": "API Foundry",
+    "version": "1",
+    "contract": "/mcp/foundry-api.yaml"
+  },
+  "elicitationSecret": {
+    "name": "foundry-api-person",
+    "description": "The person's own token toward the Foundry API, obtained by elicitation",
+    "type": "ENDPOINT",
+    "authMethod": "OAUTH2_AUTHORIZATION_CODE",
+    "useElicitation": true,
+    "oauth2ClientConfiguration": {
+      "clientId": "foundry-mcp",
+      "clientSecret": "${env:FOUNDRY_MCP_CLIENT_SECRET}",
+      "authorizationEndpoint": "http://localhost:8180/realms/foundry/protocol/openid-connect/auth",
+      "tokenEndpoint": "http://keycloak:8080/realms/foundry/protocol/openid-connect/token",
+      "scopes": ["openid"]
+    }
+  },
+  "configurationPlan": {
+    "name": "api-foundry",
+    "description": "API Foundry MCP: read the catalogue",
+    "backendEndpoint": "http://foundry-api:8080",
+    "backendTimeout": 10000,
+    "includedOperations": [
+      "GET /api/portal/search",
+      "GET /api/portal/apis/{name}/operations/{operation}"
+    ],
+    "oauth2Configuration": {
+      "authorizationServers": ["http://localhost:8180/realms/foundry"],
+      "jwksUri": "http://keycloak:8080/realms/foundry/protocol/openid-connect/certs",
+      "scopes": [],
+      "staticAudiences": [],
+      "disableAudienceValidation": false
+    },
+    "headerPolicy": {
+      "request": {"allow": [], "deny": ["authorization", "cookie"], "rename": []},
+      "response": {"allow": [], "deny": ["set-cookie"], "rename": []}
+    },
+    "audit": true
+  },
+  "exposition": {
+    "name": "catalogue",
+    "gatewayGroupId": "1"
+  }
+}

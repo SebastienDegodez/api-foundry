@@ -65,6 +65,17 @@
 - Keep `underwriting/advisor.sh` deterministic, and the contract's named examples telling one coherent case (UW-1002):
   the workflow steps take them.
 
+## API Foundry MCP (profile `mcp`)
+
+- Build the gateway from `deploy/mcp/Dockerfile`; run reShapr's control plane image as is, pinned by digest, never
+  published on a port, and never reShapr's web interface.
+- Reach the gateway only through `mcp` (nginx, port 7777): it routes `/mcp/`, `/.well-known/oauth-protected-resource/`
+  and `/elicitation/`, and drops the `X-Reshapr-*` headers. Keep `RESHAPR_GATEWAY_FQDNS` equal to its public address.
+- Change the configuration in `mcp/api-foundry-mcp.json`; `mcp-configure` applies it through the control plane's API at
+  each start (`mcp/configure.py`, idempotent, standard library only).
+- Keep the elicitation's client secret in the gateway's environment (`${env:...}` in the plan), never in the plan.
+- Use the client `foundry-mcp-check` (direct grant) only in `mcp/check.sh`.
+
 ## Walkthroughs
 
 - One folder per case under `walkthroughs/`: a `README.md` (step, do, see) and a `play.sh` sourcing `lib.sh`.
