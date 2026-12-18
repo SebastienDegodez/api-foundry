@@ -45,6 +45,21 @@ builds the contract from what was observed.
 
 Greenhouse publishes on port 8090; `GREENHOUSE_PORT=<port>` before the `up` when it is taken.
 
+## API Foundry MCP (profile `mcp`)
+
+The MCP server of the portal, built on reShapr's gateway and control plane ([ADR-001](../../docs/adr/adr-001-api-foundry-mcp-on-reshapr.md)),
+with its own PostgreSQL and a job that configures it. Agents connect at `http://localhost:7777/mcp/api_foundry/catalogue`.
+
+```bash
+docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile mcp up -d --build --wait
+bash samples/docker-compose/mcp/check.sh   # the agent and the person, with curl
+```
+
+`check.sh` plays an agent of karim: refused without a token and with a token for the Foundry API, then connected; its
+first search asks karim to connect to the Foundry API in a browser page, which it fills as karim on Keycloak; the
+search then answers with karim's rights. Until Foundry issues agent tokens (#694), Keycloak's client
+`foundry-mcp-check` stands in for it.
+
 ## Step by step
 
 [walkthroughs/](walkthroughs/README.md) plays four cases, each with a guide and a script that pauses between steps:
