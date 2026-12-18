@@ -2,14 +2,15 @@
 // proposes before its merge, compared with the version in force (« v2.4.1 → v3.0.0 »), proposed or « fusionnée le »,
 // « comparée le », and its changes under their operation with the verdict of diff.classifier v1 as Foundry kept it; or
 // « première version, rien à comparer », dated by its import; the replay pull request of each version (FR-302) and the date
-// of the last verification, « ancienne » beyond the threshold. Read only: the page reads what the last pass of the
+// of the last verification, « ancienne » beyond the threshold; under each breaking change its migration guide published or
+// « guide de migration non publié » (FR-304), and the address of the page in Markdown for an agent (FR-201). Read only: the page reads what the last pass of the
 // projection kept, never Microcks nor the forge, and classifies nothing. A refusal is shown by the shell; an answer is
 // dropped when it is no longer the one asked for (another API, a new gateway, or the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { ApiChanges } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { ApiChangesGateway } from '../../application/ApiChangesGateway';
-import { comparisonBlocks, verificationText, withoutComparison, type ComparisonBlock, type VerificationBlock } from '../../application/changes';
+import { changesContextUrl, comparisonBlocks, verificationText, withoutComparison, type ComparisonBlock, type VerificationBlock } from '../../application/changes';
 
 export type ApiChangesViewModelInput = {
   api: ApiChangesGateway;
@@ -31,6 +32,8 @@ export type ApiChangesViewModel = {
   empty: string | null;
   // « vérifiée le … » and « ancienne » beyond the threshold (NFR-03); none before the page is read or the first pass.
   verification: VerificationBlock | null;
+  // The address of this page in Markdown for an agent (FR-201).
+  contextUrl: string;
   back: () => void;
 };
 
@@ -60,6 +63,7 @@ export function useApiChangesViewModel({ api, name, labels, onRefusal, onBack }:
     comparisons: changes && comparisonBlocks(labels, changes.comparisons),
     empty: changes && withoutComparison(labels, changes),
     verification: changes && verificationText(labels, changes),
+    contextUrl: changesContextUrl(api, name),
     back: onBack
   };
 }

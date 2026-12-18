@@ -90,6 +90,12 @@ describe('useApiChangesViewModel', () => {
     hook.unmount();
   });
 
+  it('gives the address of the page in Markdown for an agent (FR-201)', () => {
+    const hook = setup({});
+    expect(hook.result.current.contextUrl).toBe('http://foundry/api/portal/apis/acme-payments/changes.md');
+    hook.unmount();
+  });
+
   it('goes back to the catalogue', () => {
     const hook = setup();
     hook.result.current.back();
