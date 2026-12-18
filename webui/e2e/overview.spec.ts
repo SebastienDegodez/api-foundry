@@ -135,7 +135,7 @@ test.describe('standalone Overview', () => {
     const changes = page.locator('section#changes');
     await expect(changes.locator('h2')).toHaveText('acme-payments');
     await expect(changes.locator('thead th').last()).toHaveText('Consumers seen in the traffic');
-    await expect(changes.locator('td.consumers')).toHaveText(['billing-service, checkout-service', 'no consumer seen in the traffic']);
+    await expect(changes.locator('td.consumers')).toHaveText(['billing-service, checkout-service', 'no consumer seen in the traffic', 'no consumer seen in the traffic']);
   });
 
   test('captures the notices to the consumers and the « Changements » page in both themes', async ({ browser }) => {
@@ -154,7 +154,7 @@ test.describe('standalone Overview', () => {
       await expect(notices.locator('#consumer-notices li')).toHaveCount(1);
       await notices.screenshot({ path: `e2e-captures/consumer-notices-${theme}.png` });
       await notices.getByRole('button', { name: 'See the changes' }).click();
-      await expect(page.locator('section#changes td.consumers')).toHaveCount(2);
+      await expect(page.locator('section#changes td.consumers')).toHaveCount(3);
       await page.screenshot({ path: `e2e-captures/changes-consumers-${theme}.png`, fullPage: true });
       await context.close();
     }

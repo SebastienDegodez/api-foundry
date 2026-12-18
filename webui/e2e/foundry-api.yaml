@@ -5378,7 +5378,7 @@ paths:
   /api/portal/apis/{name}/changes:
     get:
       operationId: apiChanges
-      summary: 'The « Changements » page of an API (EP-003-S02, FR-301, NFR-03): each version a pull request proposes, compared with the version in force, its changes by operation with the verdict of diff.classifier v1, and the services seen calling each changed operation in the traffic (EP-003-S06, FR-303). One example: acme-payments v2.4.1 → v3.0.0, refunds.create called by checkout-service and billing-service, methods.list by no service.'
+      summary: 'The « Changements » page of an API (EP-003-S02, FR-301, NFR-03): each version a pull request proposes, compared with the version in force, its changes by operation with the verdict of diff.classifier v1, and the services seen calling each changed operation in the traffic (EP-003-S06, FR-303). One example: acme-payments v2.4.1 → v3.0.0 proposed by the pull request n°42, « reason » now required in refunds.create called by checkout-service and billing-service, refunds.cancel removed and refunds.list given a compatible parameter, both called by no service; the migration guides of #556 review the two breaking changes.'
       parameters:
         - name: name
           in: path
@@ -5403,11 +5403,12 @@ paths:
                          "pullRequest": {"repository": "acme/payments-contracts", "number": 42, "url": "https://github.com/acme/payments-contracts/pull/42", "head": "a1b2c3d"},
                          "comparedAt": "2026-12-09T11:05:00Z", "unavailable": false, "replay": null,
                          "operations": [
-                           {"operation": "refunds.create", "key": "POST /refunds", "consumers": ["billing-service", "checkout-service"], "changes": [
-                             {"part": "request", "location": ["body", "reason"], "kind": "property", "value": "", "sign": "added", "verdict": "breaking"},
-                             {"part": "201", "location": ["body", "note"], "kind": "property", "value": "", "sign": "removed", "verdict": "breaking"}]},
-                           {"operation": "methods.list", "key": "GET /methods", "consumers": [], "changes": [
-                             {"part": "200", "location": ["body", "status"], "kind": "enum-value", "value": "SUSPENDED", "sign": "removed", "verdict": "breaking"}]}
+                           {"operation": "refunds.create", "key": "POST /payments/{paymentId}/refunds", "consumers": ["billing-service", "checkout-service"], "changes": [
+                             {"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}]},
+                           {"operation": "refunds.cancel", "key": "POST /payments/{paymentId}/refunds/{refundId}/cancel", "consumers": [], "changes": [
+                             {"part": "operation", "location": [], "kind": "operation", "value": "", "sign": "removed", "verdict": "breaking"}]},
+                           {"operation": "refunds.list", "key": "GET /payments/{paymentId}/refunds", "consumers": [], "changes": [
+                             {"part": "request", "location": ["query", "since"], "kind": "parameter", "value": "", "sign": "added", "verdict": "compatible"}]}
                          ]}
                       ],
                       "firstVersion": false, "importedAt": "2026-12-01T08:00:00Z", "verifiedAt": "2026-12-09T11:10:00Z", "stale": false
@@ -5443,26 +5444,6 @@ paths:
                           {"place": "response 201", "path": "balance", "required": true, "types": ["integer"]}]}
                       ]
                     }
-  /api/portal/apis/{name}/changes:
-    get:
-      operationId: apiChanges
-      summary: 'The « Changements » page of an API (FR-301, NFR-03). One example: acme-payments, v3.0.0 proposed by the pull request n°42, two breaking changes and one compatible.'
-      parameters:
-        - name: name
-          in: path
-          required: true
-          schema: {type: string}
-          examples:
-            payments: {value: acme-payments}
-      responses:
-        '200':
-          description: The comparisons of the API
-          content:
-            application/json:
-              schema: {type: object}
-              examples:
-                payments:
-                  value: {"comparisons": [{"currentVersion": "2.4.1", "proposedVersion": "3.0.0", "state": "proposed", "mergedAt": null, "pullRequest": {"repository": "acme/payments-contracts", "number": 42, "url": "https://github.com/acme/payments-contracts/pull/42", "head": "a1b2c3d"}, "comparedAt": "2026-12-09T09:50:00Z", "unavailable": false, "operations": [{"operation": "refunds.create", "key": "POST /payments/{paymentId}/refunds", "changes": [{"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}]}, {"operation": "refunds.cancel", "key": "POST /payments/{paymentId}/refunds/{refundId}/cancel", "changes": [{"part": "operation", "location": [], "kind": "operation", "value": "", "sign": "removed", "verdict": "breaking"}]}, {"operation": "refunds.list", "key": "GET /payments/{paymentId}/refunds", "changes": [{"part": "request", "location": ["query", "since"], "kind": "parameter", "value": "", "sign": "added", "verdict": "compatible"}]}]}], "firstVersion": false, "importedAt": "2026-12-01T08:00:00Z"}
   /api/portal/apis/{name}/migration-guides/review:
     get:
       operationId: migrationGuideReview
