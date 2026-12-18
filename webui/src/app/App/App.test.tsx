@@ -291,12 +291,13 @@ describe('App', () => {
 
     it('open « For agents » from the bar (EP-002-S03): the page of the address of API Foundry MCP, under the top bar of the portal', async () => {
       window.history.replaceState(null, '', '/#catalogue');
-      const { container } = await mount();
+      await mount();
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'For agents' }));
       expect(currentEntries()).toEqual([null, null, 'page']);
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
-      expect(container.querySelector('#agents h2')?.textContent).toBe('Connect an AI agent');
-      await waitFor(() => expect(container.querySelector('#agents code.address')?.textContent).toBe('https://foundry.acme.test/mcp/api-foundry/catalogue'));
+      const agents = screen.getByRole('region', { name: 'Connect an AI agent' });
+      expect(within(agents).getByRole('heading', { level: 2, name: 'Connect an AI agent' })).toBeTruthy();
+      expect(await within(agents).findByText('https://foundry.acme.test/mcp/api-foundry/catalogue')).toBeTruthy();
     });
 
     it('open « Changes » from its link', async () => {

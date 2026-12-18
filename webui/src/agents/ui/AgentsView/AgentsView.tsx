@@ -27,8 +27,8 @@ export const AgentsView = ({ viewModel: vm }: AgentsViewProps) => {
             ) : (
               <p className="unpublished">{label('ui.agents.unpublished')}</p>
             )}
-            <h4>{label('ui.agents.connect')}</h4>
-            <ol className="steps">
+            <h4 id="agents-connect">{label('ui.agents.connect')}</h4>
+            <ol className="steps" aria-labelledby="agents-connect">
               <li>
                 {label('ui.agents.connect.add')}
                 {page.command ? <code className="command">{page.command}</code> : null}
@@ -36,14 +36,14 @@ export const AgentsView = ({ viewModel: vm }: AgentsViewProps) => {
               <li>{label('ui.agents.connect.signIn')}</li>
               <li>{label('ui.agents.connect.noToken')}</li>
             </ol>
-            <h4>{label('ui.agents.access')}</h4>
-            <ul className="pills">
+            <h4 id="agents-access">{label('ui.agents.access')}</h4>
+            <ul className="pills" aria-labelledby="agents-access">
               {page.pills.map(pill => <li key={pill}>{pill}</li>)}
             </ul>
             {page.also.length > 0 ? (
               <>
-                <h4>{label('ui.agents.also')}</h4>
-                <ul className="also">
+                <h4 id="agents-also">{label('ui.agents.also')}</h4>
+                <ul className="also" aria-labelledby="agents-also">
                   {page.also.map(item => (
                     <li key={item.key}>
                       {item.address ? <a href={item.address} target="_blank" rel="noreferrer">{item.text}</a> : item.text}
@@ -58,7 +58,7 @@ export const AgentsView = ({ viewModel: vm }: AgentsViewProps) => {
               <h3 id="agents-tools">{label('ui.agents.tools')}</h3>
               <p className="count">{page.count}</p>
             </header>
-            <table>
+            <table aria-labelledby="agents-tools">
               <thead>
                 <tr>
                   <th scope="col">{label('ui.agents.tool.name')}</th>
