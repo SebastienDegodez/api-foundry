@@ -7,11 +7,12 @@ namespace Foundry.Application.Catalogue;
 /// internal view of the catalogue, the most recent first; « première version, rien à comparer », dated by its import, for
 /// an API Microcks holds in one version and that no comparison names. Reading never reads Microcks nor the forge.
 /// </summary>
-public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store)
+public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, StalenessThreshold threshold, TimeProvider clock)
 {
     public async Task<ApiChangesViewModel> HandleAsync(ReadApiChangesQuery query, CancellationToken cancellationToken)
     {
         var catalogue = await store.ReadAsync(cancellationToken);
+        _ = (threshold, clock);
         var comparisons = (catalogue?.Comparisons ?? VersionComparisons.None).Of(query.Api);
         var entries = catalogue?.Entries ?? CatalogueEntries.None;
         return new(comparisons.Select(VersionComparisonViewModel.Of))

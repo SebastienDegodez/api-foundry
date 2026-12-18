@@ -20,8 +20,14 @@ internal sealed class MicrocksRestExampleRequests : IMicrocksExampleRequestsGate
     private readonly MicrocksReads reads;
 
     public MicrocksRestExampleRequests(Uri microcks, TimeSpan timeout, MicrocksServiceAccount serviceAccount)
+        : this(new MicrocksReads(microcks, timeout, serviceAccount))
     {
-        reads = new MicrocksReads(microcks, timeout, serviceAccount);
+    }
+
+    /// <summary>Through these reads of Microcks.</summary>
+    public MicrocksRestExampleRequests(MicrocksReads reads)
+    {
+        this.reads = reads;
     }
 
     public async ValueTask<IReadOnlyList<ImportedExampleMessage>> RequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken)

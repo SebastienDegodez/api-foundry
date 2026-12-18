@@ -77,6 +77,11 @@
     <None Include="../Resources/reference/**/*.yaml"
           Link="Dispatchers/reference/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- EP-003-S03: the 64 examples of acme-payments 2.4.1 whose verified ones the replay of v3.0.0 writes again. -->
+  <ItemGroup>
+    <None Include="../Resources/reference/version-replay/*.yaml"
+          Link="VersionReplay/reference/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <!-- EP-001-S03: the contracts the in-memory Microcks of the scenarios of the audit summary of the catalogue holds. -->
   <ItemGroup>
     <None Include="../Resources/reference/api-catalogue/*.yaml"
