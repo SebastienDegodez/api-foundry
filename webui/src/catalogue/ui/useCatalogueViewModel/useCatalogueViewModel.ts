@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Catalogue, CatalogueScope, CatalogueState } from '../../../shared/kernel/foundry';
 import type { CatalogueGateway } from '../../application/CatalogueGateway';
-import { catalogueRows, protocolText, recentChangeLines, verificationText, verifiedOnText, type CatalogueRow, type RecentChangeLine } from '../../application/catalogue';
+import { catalogueIndexUrl, catalogueRows, protocolText, recentChangeLines, verificationText, verifiedOnText, type CatalogueRow, type RecentChangeLine } from '../../application/catalogue';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 
 export type CatalogueViewModelInput = {
@@ -58,6 +58,8 @@ export type CatalogueViewModel = {
   // The « Changements récents » panel once the catalogue is read, and what it says when Foundry kept no comparison.
   recentChanges: RecentChangeLine[] | null;
   recentEmpty: string | null;
+  // The address of the index of the catalogue for an agent, at the root of Foundry (EP-002-S02, FR-202).
+  indexUrl: string;
   openChanges: (api: string) => void;
   openOperations: (api: string) => void;
   openProposed: (api: string) => void;
@@ -111,6 +113,7 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOpe
     chooseState: chosen => setState(current => (current === chosen ? '' : chosen)),
     recentChanges: catalogue && recentChangeLines(label, catalogue.recentChanges),
     recentEmpty: catalogue && catalogue.recentChanges.length === 0 ? label('ui.catalogue.recent.empty') : null,
+    indexUrl: catalogueIndexUrl(api),
     openChanges: onChanges,
     openOperations: onOperations,
     openProposed: onProposed

@@ -97,7 +97,7 @@ internal static partial class OperationContextWords
     }
 
     /// <summary>An age as the page writes it: its two largest units from the first that is not zero (« 2 h 10 min », « 8 j »), « 0 min » under a minute.</summary>
-    private static Phrase AgeText(TimeSpan age)
+    internal static Phrase AgeText(TimeSpan age)
     {
         var minutes = (long)age.TotalMinutes;
         (long Count, string Key)[] units = [(minutes / MinutesADay, "ui.catalogue.age.days"), (minutes % MinutesADay / 60, "ui.catalogue.age.hours"), (minutes % 60, "ui.catalogue.age.minutes")];

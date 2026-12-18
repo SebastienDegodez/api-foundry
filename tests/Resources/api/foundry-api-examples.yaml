@@ -8,6 +8,21 @@ metadata:
   name: Foundry HTTP API
   version: reference
 operations:
+  # EP-002-S02: the index of the catalogue for an agent, at the root of the portal.
+  GET /llms.txt:
+    index:
+      request:
+        headers:
+          Accept: text/plain
+      response:
+        status: 200
+        mediaType: text/plain
+        body: |
+          # API Foundry: API catalogue
+
+          ## API
+
+          - [Foundry HTTP API](/api/portal/apis/Foundry%20HTTP%20API/context.md): API common · version reference · REST
   GET /api/messages:
     english:
       request:
@@ -608,6 +623,31 @@ operations:
                   pattern: null
                   minItems: null
                   maxItems: null
+  # EP-002-S02: the context of the API the parity host's catalogue holds (the HTTP API contract itself), in Markdown.
+  GET /api/portal/apis/{name}/context.md:
+    context:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: text/markdown
+      response:
+        status: 200
+        mediaType: text/markdown
+        body: |
+          # Context of an API for an agent
+
+          ## Operations
+
+          Contract text:
+
+          ```text
+          CatalogueResource_catalogue
+          GET /api/portal/catalogue
+          catalogue
+          ```
+
+          [Context of the operation for an agent](/api/portal/apis/Foundry%20HTTP%20API/operations/CatalogueResource_catalogue/context.md)
   # EP-002-S01: the context of that operation for an agent, in Markdown.
   GET /api/portal/apis/{name}/operations/{operation}/context.md:
     context:

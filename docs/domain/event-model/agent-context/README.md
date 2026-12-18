@@ -2,7 +2,9 @@
 
 From the page of an operation, a person copies its context for an agent in one click: the same page, written in Markdown, that the agent also reads at its own address. The Markdown says what the page says and nothing more: the card of the API, the date of its last verification and « ancienne » strictly beyond the staleness threshold of the instance, the address of its mock, the operation, the fields of its request with their type and the rules of the contract, written with the words of the page in the language asked, and its examples reviewed and delivered. Each text that comes from the contract sits in a fenced code block announced « Texte du contrat », whose fence outlasts any run of backticks the text holds: a contract cannot write a heading, a link or an instruction for the agent outside it. Nothing private to a team and no value of the traffic is in it, since the page holds none.
 
-Contexts: Catalogue (read only), entry point. PRD: FR-201 (each operation in Markdown, same content as its page), FR-206 (the button that copies it), NFR-02, NFR-03, NFR-05 (one source; a test checks the page and the Markdown agree).
+An agent that knows no API starts from one text file at the root of the portal, linked from the catalogue page: the index of the catalogue, one entry per API of the internal view with the address of its Markdown. The Markdown of an API is its fiche written the same way: its card in the catalogue and its page, every fact dated, and the address of the Markdown of each of its operations.
+
+Contexts: Catalogue (read only), entry point. PRD: FR-201 (each API and each operation in Markdown, same content as its page), FR-202 (the index at the root of the portal, readable by an agent), FR-206 (the button that copies the context of an operation), NFR-02, NFR-03, NFR-05 (one source; a test checks the page and the Markdown agree).
 
 ```mermaid
 timeline
@@ -10,9 +12,14 @@ timeline
   section Query
     ReadApiOperation : the page of the operation, as the last pass kept it (unchanged)
     WriteOperationContext : that page written in Markdown, in a language
+    ReadCatalogue : the catalogue, as the last pass kept it (unchanged)
+    WriteApiContext : the card and the page of an API written in Markdown, in a language
+    WriteCatalogueIndex : the catalogue written as the index for an agent, in a language
   section Read Model
     ApiOperationViewModel : the one document of the page
-    Markdown : text/markdown, the context of the operation for an agent
+    CatalogueViewModel : the one document of the cards of the catalogue
+    Markdown : text/markdown, the context of an operation or of an API for an agent
+    Index : text/plain, /llms.txt, one entry per API
 ```
 
 ## Write the context of an operation
@@ -35,8 +42,50 @@ Rules:
 
 Observed: `GET /api/portal/apis/acme-payments/operations/refunds.create/context.md` in French gives, in blocks « Texte du contrat », « acme-payments », « payments-team · version 2.3.0 », « refunds.create », « POST /refunds », « remboursements » and the four fields of the page, then « vérifié le 2026-12-09 10:20 UTC » outside them; the page of refunds.create shows « Copier le contexte pour un agent », and after the click « Contexte copié » with that Markdown in the clipboard.
 
+## Write the context of an API
+
+Context: Catalogue. Trigger: a signed-in person or their agent reads `GET /api/portal/apis/{name}/context.md`, the address the index gives; no team space is asked. The entry point reads the page of the API (`ReadApiOperation`, no operation) and the catalogue (`ReadCatalogue`, every API), then hands both to `WriteApiContext`: no use case calls another, and the Markdown never reads anything the fiche did not.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Reads | Query | `ReadApiOperation` (unchanged) | `Api: ApiName`, `Operation: none`; refusal `ApiNotInCatalogue` (404), as the page |
+| Reads | Query | `ReadCatalogue` (unchanged) | `Filter: every API`, as the catalogue page with « Toutes » |
+| Trigger | Query | `WriteApiContext` (new) | `Catalogue: CatalogueViewModel`, `Page: ApiOperationViewModel`, `Language: Language` (from `Accept-Language`) |
+| Reads | Port | `IOperationContextWording` (unchanged) | the labels of the card (`ui.catalogue.*`), of the page (`ui.operations.*`) and of the Markdown alone (`api.context.*`, `operation.context.*`) |
+| Outcome | Read Model | Markdown (`text/markdown; charset=utf-8`) | the title and preamble; « API »: the name and the card line in a block, « Protocole : REST », « vérifié le 2026-12-09 10:20 UTC » (« · ancienne » once stale), the operations observed; « Faits datés »: the divergences as the card says them then their date (« 0 écart contrat / trafic · vérifié il y a 40 min · le 2026-12-09 10:20 UTC »), the examples (« 61 exemples relus et livrés au 2026-12-08 »), the summary of the audit (« audit : 0 erreur, 2 avertissements · audité le 2026-12-09 à 10:20 UTC »), the import or the review of the proposed contract; the address of the mock; each operation in a block, then the link to its Markdown |
+
+Rules:
+
+- **One source.** The Markdown writes the card and the page the fiche reads, at the same instant; the card of an API of another name is never used.
+- **The words of the card.** The same labels and the same choices as the card: audit and divergences for a REST API only, verified examples before reviewed ones, messages for an Events API; only the hours differ, written in UTC, and the divergences carry their date besides their age.
+- **A text of the contract stays in its block.** Names, keys and groups of the operations are in fenced blocks; the address of the Markdown of an operation escapes its name whole, so that no text of the contract can end the link.
+- **Nothing else.** Never the detail of the audit, a dictionary, a memory note, a rule or a skill of a team, nor a value of the traffic: the internal view holds none.
+
+Observed: `GET /api/portal/apis/acme-payments/context.md` in French gives « payments-team · version 2.3.0 » in a block « Texte du contrat », the dated facts of the card of acme-payments, and one link per operation, `/api/portal/apis/acme-payments/operations/refunds.create/context.md` among them.
+
+## Write the index of the catalogue
+
+Context: Catalogue. Trigger: a signed-in person or their agent reads `GET /llms.txt` at the root of the portal, from the link « Index pour les agents IA (llms.txt) » of the catalogue page; no team space is asked, and the index is the same for every internal team. The entry point reads the catalogue (`ReadCatalogue`, every API), then hands it to `WriteCatalogueIndex`.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Reads | Query | `ReadCatalogue` (unchanged) | `Filter: every API` |
+| Trigger | Query | `WriteCatalogueIndex` (new) | `Catalogue: CatalogueViewModel`, `Language: Language` (from `Accept-Language`) |
+| Reads | Port | `IOperationContextWording` (unchanged) | the labels of the card and of the index alone (`catalogue.index.*`) |
+| Outcome | Read Model | Index (`text/plain; charset=utf-8`), the format of llmstxt.org | « # API Foundry : catalogue des API », a summary in a quote, « vérifié le … UTC » (« · ancienne » once stale), then « ## API » and one entry per API, in the order of the catalogue: `- [acme-payments](/api/portal/apis/acme-payments/context.md): payments-team · version 2.3.0 · REST` |
+
+Rules:
+
+- **Every API of the internal view.** One entry per API, whoever reads it; « Mes API » is never put first.
+- **A text of the contract never becomes Markdown.** The name and the version of an API are written inline, their line breaks made spaces and every mark that could open a link, an emphasis or code escaped; the address escapes the name whole.
+- **Nothing private.** No audit, no team record, no traffic: names, owners, versions and protocols only.
+
+Observed: `GET /llms.txt` read by a member of checkout-team gives 42 entries for a catalogue of 42 APIs, acme-payments leading to `/api/portal/apis/acme-payments/context.md`.
+
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Write the context of an operation | #546 AC-01 (the button copies the Markdown read at its address), AC-02 (same content as the page), AC-03 (date and « ancienne », seven days strictly), AC-04 (nothing private, no value of the traffic), AC-05 (a change of the contract on the page and in the Markdown alike, test of coherence), AC-06 (a text of the contract never leaves its block), AC-maquette (the dark card « Pour votre agent IA » of the right column, under the card of the API and the mock, holds the button); #541 (the calls of recette traffic, written as the page says them, Q2 of #546) |
+| Write the context of an API | #547 AC-02 (the dated facts of the fiche and a link per operation, test of coherence), AC-03 (date and « ancienne » as the fiche), AC-04 (nothing private, the summary of the audit only) |
+| Write the index of the catalogue | #547 AC-01 (one entry per API of the internal view, each leading to its Markdown, linked from the catalogue page), AC-04 (nothing private), Q1 (`/llms.txt`, llmstxt.org), Q2 (one index for every internal team) |

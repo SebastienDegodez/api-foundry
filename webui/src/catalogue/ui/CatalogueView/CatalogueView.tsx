@@ -1,6 +1,6 @@
 // The catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03), as the mock-up draws it
 // (docs/portal/maquettes/portal-catalogue.png): its header with the date of the last verification (« ancienne » once
-// stale), the filters as chips (« Toutes », « Mes API », « Communes », the protocols, the states), then a card per REST,
+// stale) and the link to the index of the catalogue for an agent (EP-002-S02), the filters as chips (« Toutes », « Mes API », « Communes », the protocols, the states), then a card per REST,
 // Events and GraphQL API (ApiCard); beside them, the « Changements récents » panel (FR-301, NFR-03). Read only; every
 // expression is a row of the ViewModel.
 import { ApiCard } from '../ApiCard/ApiCard';
@@ -22,6 +22,7 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
             <time dateTime={vm.verifiedAt ?? undefined} title={vm.verifiedOn ?? undefined}>{vm.verification}</time>
           </p>
         ) : null}
+        <p className="agents"><a className="agents-index" href={vm.indexUrl}>{label('ui.catalogue.agentsIndex')}</a></p>
       </header>
       <div className="columns">
         <div className="apis">

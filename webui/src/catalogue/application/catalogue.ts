@@ -1,5 +1,6 @@
 import type { Catalogue, CatalogueApi, CatalogueAudit, CatalogueDivergences, CatalogueExamples, CatalogueOwner, CatalogueProposal, RecentChange } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
+import type { CatalogueGateway } from './CatalogueGateway';
 import { ageText, dayAndTime, versionText } from '../../shared/kernel/written';
 // The catalogue of the portal (FR-101, FR-102) as pure functions: what Karim reads of each API Foundry listed. Every rule
 // (which APIs, which version, who owns them) is Foundry's: the page only writes its answers.
@@ -178,6 +179,14 @@ export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[
       examplesTone: (api.examples?.verified ?? 0) > 0 ? 'ok' : 'none'
     };
   });
+}
+
+// The index of the catalogue for an agent (EP-002-S02, FR-202): a text file at the root of Foundry, one entry per API of the
+// internal view with the address of its Markdown; the same for every internal team.
+const CATALOGUE_INDEX = '/llms.txt';
+
+export function catalogueIndexUrl(gateway: Pick<CatalogueGateway, 'url'>): string {
+  return gateway.url(CATALOGUE_INDEX);
 }
 
 // How long ago the catalogue was verified, as the portal writes every age (« 8 min », « 7 j 1 h »).
