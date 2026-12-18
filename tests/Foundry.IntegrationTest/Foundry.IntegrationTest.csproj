@@ -65,6 +65,8 @@
           Link="Simulations/keycloak/microcks-realm.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/keycloak/foundry-realm.json"
           Link="Simulations/keycloak/foundry-realm.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/keycloak/agents-realm.json"
+          Link="Simulations/keycloak/agents-realm.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/openai/openai-ai-engine.yaml"
           Link="Simulations/openai/openai-ai-engine.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/github/api.github.com.2022-11-28.yaml"
