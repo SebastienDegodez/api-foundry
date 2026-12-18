@@ -107,6 +107,9 @@ algorithms only. A 403 carries no `WWW-Authenticate: error="insufficient_scope"`
 scope by itself. In the sample, Keycloak's `foundry-mcp-check` client stands in for Foundry: a Keycloak token for the
 Foundry API is refused (403), a forged one too (401).
 
+The reference TypeScript MCP SDK, given the sample's agent token, connects with its latest protocol revision, lists
+the two tools and receives the first call's elicitation as its own `UrlElicitationRequiredError`.
+
 To validate with OpenIddict (#694): access tokens as JWT, not encrypted (OpenIddict encrypts them by default), signed
 RSA (no ECDSA), `aud` set from the `resource` parameter to the server's address, `iat` present, the JWKS reachable by
 the gateway. **To verify:** the connection of a real Claude Code; it needs an authorization server it can register
@@ -142,8 +145,10 @@ account `foundry-mcp-config`, the organization `api_foundry`, the membership and
 token of that account for the rest: the contract imported as service « API Foundry », the elicitation secret, the
 plan (backend, two operations, issuer, JWKS, header rules, audit), the exposition `catalogue` on the default gateway
 group. Each object is found by name first: two runs in a row create then update; after PostgreSQL was dropped, one
-run brought the server back. In the sample it runs at each `up` and each restart of the control plane
-(`depends_on … restart: true`); in the chart it will be a Job, run again on each start of the control plane.
+run brought the server back. In the sample it runs at each `up` and when compose restarts the control plane
+(`depends_on … restart: true`, tested), not when the control plane's process restarts by itself; in the chart it will
+be a Job, or a sidecar of the control plane, so that it follows every start. The gateway stops when the control plane
+is unreachable at its own start (`restart: on-failure` in the sample); once started it serves without it.
 
 The gateway authenticates to the control plane with a gateway token. The tokens set by
 `reshapr.default-gateway-tokens` belong to reShapr's built-in organization, are valid until 24 December 2027 whatever
@@ -170,7 +175,8 @@ at most. The control plane's service accounts sign in with Kubernetes service ac
 
 Measured with `docker stats` a minute after `check.sh`, memory-limited containers: control plane about 250 MiB (limit
 400 MiB), gateway about 200 MiB (limit 320 MiB), PostgreSQL about 45 MiB, nginx 5 MiB; CPU under 1 % each. Without a
-limit both JVMs size their heap to 80 % of the machine's memory: the sample sets `JAVA_MAX_MEM_RATIO`. Each image is
+limit both JVMs size their heap to 80 % of the machine's memory; with the sample's `JAVA_MAX_MEM_RATIO` of 25 and no
+limit, about 350 MiB and 280 MiB. Each image is
 about 780 MB (about 240 MB compressed); the database about 9 MB. Under load: **to verify**.
 
 ### 8. Read-only and writing tools
