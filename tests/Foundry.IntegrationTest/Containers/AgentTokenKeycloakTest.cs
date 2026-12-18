@@ -26,14 +26,17 @@ public sealed class AgentTokenKeycloakTest(SharedInfrastructure infrastructure) 
 
     private static readonly HttpClient Http = new();
 
+    // One key for the whole class: Keycloak caches a client's public key, so a second certificate uploaded for the
+    // same client may not be seen by the next assertion (failed in CI as "Signature on JWT token failed validation").
+    private static readonly RSA ClientKey = RSA.Create(2048);
+
     [Fact]
     public async Task A_client_signing_its_assertion_with_its_private_key_gets_an_agent_token_for_the_MCP_address()
     {
         var cancellation = TestContext.Current.CancellationToken;
-        using var key = RSA.Create(2048);
-        await RegisterCertificateAsync(key, cancellation);
+        await RegisterCertificateAsync(ClientKey, cancellation);
 
-        using var response = await TokenAsync(Assertion(key, TokenEndpoint()), cancellation);
+        using var response = await TokenAsync(Assertion(ClientKey, TokenEndpoint()), cancellation);
 
         Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(cancellation));
         var token = await AccessTokenAsync(response, cancellation);
@@ -52,9 +55,8 @@ public sealed class AgentTokenKeycloakTest(SharedInfrastructure infrastructure) 
     public async Task An_assertion_signed_with_another_key_is_refused()
     {
         var cancellation = TestContext.Current.CancellationToken;
-        using var key = RSA.Create(2048);
         using var impostor = RSA.Create(2048);
-        await RegisterCertificateAsync(key, cancellation);
+        await RegisterCertificateAsync(ClientKey, cancellation);
 
         using var response = await TokenAsync(Assertion(impostor, TokenEndpoint()), cancellation);
 
