@@ -1,0 +1,67 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.3.0"
+  description: >-
+    acme-payments as an agent searches it through API Foundry MCP (search_apis): refunds.create, in the group
+    « remboursements », receives paymentId, amount, currency and the merchant's own reference, merchantReference;
+    payments.capture receives the amount captured.
+paths:
+  /refunds:
+    post:
+      operationId: refunds.create
+      tags: [remboursements]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+            example:
+              paymentId: pay_31Fz9c
+              amount: 2500
+              currency: EUR
+      responses:
+        '201':
+          description: The refund
+  /payments/{paymentId}/capture:
+    post:
+      operationId: payments.capture
+      tags: [paiements]
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: integer
+                  x-unit: centimes
+      responses:
+        '200':
+          description: The captured payment
+components:
+  schemas:
+    RefundRequest:
+      type: object
+      required: [paymentId, amount, currency]
+      properties:
+        paymentId:
+          type: string
+        amount:
+          type: integer
+          x-unit: centimes
+          minimum: 1
+          maximum: 99999999
+        currency:
+          type: string
+          enum: [EUR, USD, GBP]
+        merchantReference:
+          type: string
+          maxLength: 64

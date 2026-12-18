@@ -33,9 +33,10 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     private const string KeycloakImage = "keycloak/keycloak:26.2.5";
 
     /// <summary>The name Keycloak answers to on the containers' network: the front-end URL of the Microcks realm.</summary>
-    private const string KeycloakAlias = "keycloak";
+    public const string KeycloakAlias = "keycloak";
 
-    private const string KeycloakPort = "8080";
+    /// <summary>The port Keycloak listens on inside its container, on the containers' network.</summary>
+    public const string KeycloakPort = "8080";
 
     private const string KeycloakImportDirectory = "/opt/keycloak/data/import/";
 
@@ -76,6 +77,9 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     public int HostPort => containers.HostPort;
 
     public KeycloakContainer Keycloak => containers.Keycloak ?? throw new InvalidOperationException("Keycloak is not started");
+
+    /// <summary>The network Keycloak is on, as <see cref="KeycloakAlias"/>: a container of a test joins it to reach Keycloak.</summary>
+    public INetwork Network => containers.Network ?? throw new InvalidOperationException("The network is not created");
 
     /// <summary>
     /// The Microcks protected by realm <c>microcks</c> of Keycloak (Keycloak enabled, same JVM image), started once per run on
