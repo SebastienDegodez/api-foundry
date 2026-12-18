@@ -5,4 +5,8 @@ public sealed record ChangedOperation(OperationName Name, OperationChanges Chang
 {
     /// <summary>How many of its changes break a consumer.</summary>
     public int Breaking() => Changes.Breaking();
+
+    /// <summary>Its changes that break a consumer, each with the operation it changes, in their order.</summary>
+    internal IEnumerable<NamedChange> BreakingChanges() =>
+        Changes.Where(change => change.IsBreaking()).Select(change => new NamedChange(Name, change));
 }

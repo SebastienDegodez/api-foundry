@@ -8,6 +8,9 @@ public sealed record PullRequestKey(RepositoryName Repository, PullRequestNumber
     /// <summary>Whether it is a pull request of this repository.</summary>
     internal bool IsOn(RepositoryName repository) => Repository == repository;
 
+    /// <summary>What identifies it: its repository and its number.</summary>
+    internal IEnumerable<string> Fingerprint() => [Repository.Value, Number.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)];
+
     /// <summary>Its order against another pull request: by repository, then by number.</summary>
     internal int CompareWith(PullRequestKey other)
     {

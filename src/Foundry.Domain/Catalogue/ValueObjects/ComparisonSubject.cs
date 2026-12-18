@@ -7,6 +7,9 @@ public sealed record ComparisonSubject(ApiName Api, ProposingPullRequest PullReq
 {
     internal PullRequestKey Key() => PullRequest.Key;
 
+    /// <summary>What identifies it: its API and its pull request.</summary>
+    internal IEnumerable<string> Fingerprint() => [Api.Value, .. Key().Fingerprint()];
+
     internal bool IsAt(CommitId commit) => PullRequest.IsAt(commit);
 
     internal bool IsOn(RepositoryName repository) => PullRequest.IsOn(repository);

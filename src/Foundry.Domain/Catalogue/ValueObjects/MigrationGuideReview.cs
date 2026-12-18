@@ -7,4 +7,10 @@ public sealed record MigrationGuideReview(MigrationGuideId Guide, GuideVerdict V
 {
     /// <summary>Whether the owner team accepted it: then it is published.</summary>
     public bool IsAccepted() => Verdict.IsAccepted();
+
+    /// <summary>The guide published as it was accepted; none once rejected.</summary>
+    public PublishedGuide? Published() => Verdict.Published;
+
+    /// <summary>Who reviewed it and when.</summary>
+    public GuideReviewer Reviewer() => Verdict.Reviewer;
 }

@@ -38,20 +38,27 @@ public sealed record MigrationGuideViewModel(
     public static MigrationGuideViewModel Of(MigrationGuide guide, MigrationGuideReview? review)
     {
         var (comparison, (operation, change)) = guide.Subject.Change;
-        var versions = comparison.Outcome.Basis.Versions;
-        var published = review?.Verdict.Published;
+        var (current, proposed) = comparison.Versions();
+        var published = review?.Published();
+        var reviewer = review?.Reviewer();
         var calls = review is null || published is null ? guide.Calls : published.Calls;
         return new(
-            guide.Id.Text, versions.Current.Value, versions.Proposed.Value, operation.Shown(), operation.Key.Value,
-            new ApiChangeViewModel(change.Site.Place.Part.Text, change.Site.Place.Location, change.Site.Facet.Kind.Text, change.Site.Facet.Value.Text,
-                change.Judgement.Sign.Text, change.Judgement.Verdict.Text),
-            calls is null ? null : new MigrationCallsViewModel(calls.Example, calls.Code.Before, calls.Code.After),
+            guide.Id.Text, current.Value, proposed.Value, operation.Shown(), operation.Key.Value,
+            ApiChangeViewModel.Of(change),
+            calls is null ? null : MigrationCallsViewModel.Of(calls),
             review is null ? Proposed : published is null ? Rejected : Accepted,
             published?.Explanation.Text,
-            review?.Verdict.Reviewer.Team.Value,
-            review?.Verdict.Reviewer.At);
+            reviewer?.Team.Value,
+            reviewer?.At);
     }
 }
 
 /// <summary>The call before and after in C# of a guide, and the verified example they are drawn from; no call after for an operation removed.</summary>
-public sealed record MigrationCallsViewModel(string Example, string Before, string? After);
+public sealed record MigrationCallsViewModel(string Example, string Before, string? After)
+{
+    public static MigrationCallsViewModel Of(MigrationCalls calls)
+    {
+        var (example, (before, after)) = calls;
+        return new(example, before, after);
+    }
+}

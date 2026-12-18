@@ -14,20 +14,20 @@ internal static class CallAdaptation
     private const string Request = "request";
     private const string Removed = "removed";
     private const string Operation = "operation";
-    private static readonly string[] Shown = ["property", "required", "parameter"];
+    private static readonly string[] ShownKinds = ["property", "required", "parameter"];
 
     /// <summary>The calls before and after of this change of this operation with this request; none when the request does not illustrate it.</summary>
     internal static CallPair? Adapt(OperationKey operation, OperationChange change, CallRequest request)
     {
         var (site, judgement) = change;
-        var removed = judgement.Sign.Text == Removed;
-        if (site.Facet.Kind.Text == Operation && removed)
+        var removed = judgement.IsSigned(Removed);
+        if (site.IsOfKind(Operation) && removed)
         {
             return new CallPair(KiotaCalls.Written(operation, request), null);
         }
 
-        var location = site.Place.Location;
-        if (site.Place.Part.Text != Request || !Shown.Contains(site.Facet.Kind.Text) || !CallRequest.Shows(location))
+        var location = site.Location();
+        if (!site.IsIn(Request) || !ShownKinds.Any(site.IsOfKind) || !CallRequest.Shows(location))
         {
             return new CallPair(KiotaCalls.Written(operation, request), KiotaCalls.Written(operation, request));
         }
