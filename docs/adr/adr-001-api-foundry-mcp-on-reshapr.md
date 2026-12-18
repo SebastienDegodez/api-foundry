@@ -27,7 +27,7 @@ questions before #548 (search_apis for agents) is cut. What follows was observed
 and digests are in `deploy/mcp/Dockerfile` and `samples/docker-compose/compose.yaml`), by reading their decompiled
 classes and resources and by running them: `deploy/mcp/image.test.sh` and the profile `mcp` of the compose sample
 with `samples/docker-compose/mcp/check.sh`. Agent tokens came from test JWTs signed with our own RSA key and, in the
-sample, from a Keycloak client standing in for Foundry until the OpenIddict spike (#694) issues them.
+sample, from a Keycloak client; ADR-002 (spike #694) makes Keycloak the issuer.
 
 ## Decision
 
@@ -110,10 +110,10 @@ Foundry API is refused (403), a forged one too (401).
 The reference TypeScript MCP SDK, given the sample's agent token, connects with its latest protocol revision, lists
 the two tools and receives the first call's elicitation as its own `UrlElicitationRequiredError`.
 
-To validate with OpenIddict (#694): access tokens as JWT, not encrypted (OpenIddict encrypts them by default), signed
+To validate with Keycloak (ADR-002): access tokens as JWT, not encrypted, signed
 RSA (no ECDSA), `aud` set from the `resource` parameter to the server's address, `iat` present, the JWKS reachable by
 the gateway. **To verify:** the connection of a real Claude Code; it needs an authorization server it can register
-with (dynamic registration or Client ID Metadata Documents), which Keycloak's sample realm does not offer and #694 must.
+with (dynamic registration or Client ID Metadata Documents), which Keycloak's sample realm does not offer yet (ADR-002, open points).
 
 ### 4. Elicitation toward the Foundry API (A6.7, A6.9)
 

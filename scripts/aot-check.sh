@@ -32,8 +32,7 @@ done
 echo "Native AOT: no trimming or AOT warning"
 
 # The Native AOT check must also run: the adapters and dependencies that the native runs of foundry below do not reach (the
-# HTTP host's gRPC and JwtBearer, OpenIddict's agent tokens, OpenAPI 3.1, the stores in SQLite and PostgreSQL) are exercised by
-# its native binary.
+# HTTP host's gRPC and JwtBearer, OpenAPI 3.1, the stores in SQLite and PostgreSQL) are exercised by its native binary.
 echo "Running the Native AOT check"
 "$out/Foundry.AotCheck/Foundry.AotCheck" "$root"
 

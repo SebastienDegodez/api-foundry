@@ -157,6 +157,7 @@ public sealed class SharedInfrastructure : IAsyncLifetime
                 .WithNetworkAliases(KeycloakAlias)
                 .WithRealm(MicrocksRealm(realmDirectory))
                 .WithResourceMapping(new FileInfo(Simulation("keycloak/foundry-realm.json")), KeycloakImportDirectory)
+                .WithResourceMapping(new FileInfo(Simulation("keycloak/agents-realm.json")), KeycloakImportDirectory)
                 .Build();
             await Task.WhenAll(containers.Microcks.StartAsync(), containers.Keycloak.StartAsync());
         }
