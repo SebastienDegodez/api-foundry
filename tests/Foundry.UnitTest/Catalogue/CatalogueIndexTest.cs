@@ -59,8 +59,40 @@ public sealed class CatalogueIndexTest
     public void A_text_of_no_word_finds_nothing() =>
         Assert.Same(SearchAnswer.None, CatalogueIndex.Of([Api("acme-payments")]).Find(SearchWords.Of(" - ")));
 
+    /// <summary>EP-002-S03: the teams that own an API find the API, never its operations nor its fields.</summary>
+    [Fact]
+    public void The_teams_that_own_an_API_find_the_API_alone()
+    {
+        var index = CatalogueIndex.Of([
+            Owned("acme-payments", ["payments-team", "billing-team"], new SearchableOperation("refunds.get", ["teamId"])),
+            Api("teams")]);
+
+        Assert.Equal(["api acme-payments"], Found(index, "billing"));
+        Assert.Equal(["api acme-payments"], Found(index, "payments-team"));
+        Assert.Equal(["api acme-payments", "api teams", "field teamId in refunds.get of acme-payments"], Found(index, "team"));
+    }
+
+    /// <summary>EP-002-S03: the group of an operation finds the operation, never its fields; a name found so is no exact match.</summary>
+    [Fact]
+    public void The_group_of_an_operation_finds_the_operation_after_the_operation_named_exactly()
+    {
+        var index = CatalogueIndex.Of([
+            Api("acme-payments",
+                new SearchableOperation(new OperationLabel("refunds.create", "remboursements"), ["amount"]),
+                new SearchableOperation(new OperationLabel("remboursements", null), []))]);
+
+        Assert.Equal(["operation remboursements of acme-payments", "operation refunds.create of acme-payments"], Found(index, "remboursements"));
+        Assert.Equal(["operation refunds.create of acme-payments"], Found(index, "remboursement refunds"));
+    }
+
     private static SearchableApi Api(string name, params SearchableOperation[] operations) =>
         new(new CatalogueEntry(new ServedApi(ApiIdentity.Of(name, "1.0.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Common(), new ImportDate(Pass))),
+            [.. operations]);
+
+    private static SearchableApi Owned(string name, string[] teams, params SearchableOperation[] operations) =>
+        new(new CatalogueEntry(
+                new ServedApi(ApiIdentity.Of(name, "1.0.0"), ApiProtocol.Rest),
+                new ApiImport(ApiOwner.Of(teams.Select(team => new TeamSpaceId(team))), new ImportDate(Pass))),
             [.. operations]);
 
     private static IEnumerable<string> Found(CatalogueIndex index, string typed) =>

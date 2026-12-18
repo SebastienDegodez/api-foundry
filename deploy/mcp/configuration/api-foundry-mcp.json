@@ -9,8 +9,9 @@
   "service": {
     "name": "API Foundry",
     "version": "1",
-    "contract": "/mcp/foundry-api.yaml"
+    "contract": "{{FOUNDRY_API_CONTRACT}}"
   },
+  "tools": ["{{CONFIGURATION_DIRECTORY}}/search-apis.json"],
   "elicitationSecret": {
     "name": "foundry-api-person",
     "description": "The person's own token toward the Foundry API, obtained by elicitation",
@@ -18,27 +19,27 @@
     "authMethod": "OAUTH2_AUTHORIZATION_CODE",
     "useElicitation": true,
     "oauth2ClientConfiguration": {
-      "clientId": "foundry-mcp",
+      "clientId": "{{PERSON_CLIENT_ID}}",
       "clientSecret": "${env:FOUNDRY_MCP_CLIENT_SECRET}",
-      "authorizationEndpoint": "http://localhost:8180/realms/foundry/protocol/openid-connect/auth",
-      "tokenEndpoint": "http://keycloak:8080/realms/foundry/protocol/openid-connect/token",
+      "authorizationEndpoint": "{{PERSON_AUTHORIZATION_ENDPOINT}}",
+      "tokenEndpoint": "{{PERSON_TOKEN_ENDPOINT}}",
       "scopes": ["openid"]
     }
   },
   "configurationPlan": {
     "name": "api-foundry",
     "description": "API Foundry MCP: read the catalogue",
-    "backendEndpoint": "http://foundry-api:8080",
+    "backendEndpoint": "{{FOUNDRY_API_URL}}",
     "backendTimeout": 10000,
     "includedOperations": [
-      "GET /api/portal/search",
-      "GET /api/portal/apis/{name}/operations/{operation}"
+      "GET /api/portal/search"
     ],
+    "includedArtifacts": ["search-apis.json"],
     "oauth2Configuration": {
-      "authorizationServers": ["http://localhost:8180/realms/foundry"],
-      "jwksUri": "http://keycloak:8080/realms/foundry/protocol/openid-connect/certs",
-      "scopes": [],
-      "staticAudiences": [],
+      "authorizationServers": ["{{AGENT_TOKEN_ISSUER}}"],
+      "jwksUri": "{{AGENT_TOKEN_JWKS_URI}}",
+      "scopes": ["api_foundry.catalogue"],
+      "staticAudiences": ["{{PUBLIC_ADDRESS}}"],
       "disableAudienceValidation": false
     },
     "headerPolicy": {

@@ -1,0 +1,27 @@
+{
+  "apiVersion": "reshapr.io/v1alpha1",
+  "kind": "CustomTools",
+  "service": {
+    "name": "API Foundry",
+    "version": "1"
+  },
+  "customTools": {
+    "search_apis": {
+      "description": "Searches the API catalogue of the portal, as the person who connected the agent sees it in the search of the portal: the APIs, operations and fields whose name, operation group or owner team holds each word of q (a word starts a word of the name; case and accents are ignored). Each result gives its API, the API's owner team and version, the operation or field found, and the API's contract / traffic divergences with the date they were checked (null when no traffic was observed). At most 50 results, with total, how many were found in all. Read only.",
+      "tool": "GET /api/portal/search",
+      "input": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "What the agent looks for: a need, an operation, a field or a team, e.g. refund, merchantReference, payments-team"
+          }
+        },
+        "required": ["q"]
+      },
+      "arguments": {
+        "q": "${q}"
+      }
+    }
+  }
+}

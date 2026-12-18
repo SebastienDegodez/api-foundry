@@ -1,0 +1,89 @@
+{
+  "realm": "foundry-agents",
+  "enabled": true,
+  "sslRequired": "none",
+  "attributes": {
+    "frontendUrl": "@KEYCLOAK_URL@"
+  },
+  "groups": [
+    {"name": "checkout-team"},
+    {"name": "payments-team"}
+  ],
+  "users": [
+    {
+      "username": "karim",
+      "enabled": true,
+      "email": "karim@example.test",
+      "emailVerified": true,
+      "firstName": "Karim",
+      "lastName": "Checkout",
+      "credentials": [{"type": "password", "value": "karim-password", "temporary": false}],
+      "groups": ["/checkout-team"]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "microcks-foundry",
+      "name": "The Foundry API: the portal's sign-in, and the token of the person the gateway obtains by elicitation",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "foundry-agents-portal-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {"claim.name": "groups", "full.path": "false", "access.token.claim": "true", "id.token.claim": "true", "userinfo.token.claim": "true"}
+        },
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {"included.client.audience": "microcks-foundry", "access.token.claim": "true", "id.token.claim": "false"}
+        }
+      ]
+    },
+    {
+      "clientId": "foundry-mcp",
+      "name": "API Foundry MCP: the elicitation that gets the person's own token for the Foundry API",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "foundry-mcp-test-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["@MCP_ORIGIN@/elicitation/callback"],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {"claim.name": "groups", "full.path": "false", "access.token.claim": "true", "id.token.claim": "true", "userinfo.token.claim": "true"}
+        },
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {"included.client.audience": "microcks-foundry", "access.token.claim": "true", "id.token.claim": "false"}
+        }
+      ]
+    },
+    {
+      "clientId": "foundry-agent",
+      "name": "Agent tokens for API Foundry MCP, until Foundry issues them (ADR-002): Keycloak stands in, direct grant",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {"included.custom.audience": "@PUBLIC_ADDRESS@", "access.token.claim": "true", "id.token.claim": "false"}
+        }
+      ]
+    }
+  ]
+}

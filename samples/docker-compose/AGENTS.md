@@ -69,12 +69,16 @@
 
 - Build the gateway from `deploy/mcp/Dockerfile`; run reShapr's control plane image as is, pinned by digest, never
   published on a port, and never reShapr's web interface.
-- Reach the gateway only through `mcp` (nginx, port 7777): it routes `/mcp/`, `/.well-known/oauth-protected-resource/`
+- Reach the gateway only through `mcp` (nginx, port 7777): it routes `/mcp/api-foundry/` (rewritten to the gateway's
+  `/mcp/api_foundry/`, and back in the challenge and the resource metadata), `/.well-known/oauth-protected-resource/`
   and `/elicitation/`, and drops the `X-Reshapr-*` headers. Keep `RESHAPR_GATEWAY_FQDNS` equal to its public address.
-- Change the configuration in `mcp/api-foundry-mcp.json`; `mcp-configure` applies it through the control plane's API at
-  each start (`mcp/configure.py`, idempotent, standard library only).
+  The tests of `tests/Foundry.IntegrationTest/Mcp/` run this `mcp/nginx.conf` as is.
+- Change the configuration in `deploy/mcp/configuration/` (`api-foundry-mcp.json`, the tools of `search-apis.json`);
+  `mcp-configure` applies it through the control plane's API at each start (`configure.py`, idempotent, standard
+  library only), each `{{NAME}}` of it from the variable `MCP_NAME` of the job.
 - Keep the elicitation's client secret in the gateway's environment (`${env:...}` in the plan), never in the plan.
-- Use the client `foundry-mcp-check` (direct grant) only in `mcp/check.sh`.
+- Use the client `foundry-mcp-check` (direct grant) only in `mcp/check.sh`; `mcp-keycloak-scope` gives it the scope
+  `api_foundry.catalogue` (a realm import that declares client scopes would drop Keycloak's built-in ones).
 
 ## Walkthroughs
 
