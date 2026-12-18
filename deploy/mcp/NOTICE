@@ -1,0 +1,12 @@
+API Foundry MCP
+
+This image is built on the reShapr MCP gateway (the proxy image published by the reShapr project), which is licensed
+under the Apache License, Version 2.0. A copy of the license is in /licenses/LICENSE.
+
+Changes made by API Foundry to the reShapr gateway (Apache License, Version 2.0, section 4):
+- the Qute templates of the elicitation pages (templates/base.html and templates/ElicitationController/*.html of the
+  application jar) are replaced by the templates of deploy/mcp/templates in the API Foundry repository;
+- the gateway icon (web/static/assets/reshapr-icon.png of the application jar and its copy served from
+  META-INF/resources/static/assets of quarkus/generated-bytecode.jar) is replaced by a transparent pixel: the pages
+  draw the API Foundry logo inline.
+No class of the gateway is changed.

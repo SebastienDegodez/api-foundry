@@ -206,5 +206,127 @@ services:
       underwriting:
         condition: service_started
 
+  # API Foundry MCP (profile "mcp"): the MCP server of the portal, built on reShapr's gateway (deploy/mcp/Dockerfile)
+  # and reShapr's control plane, with its own PostgreSQL. Never reShapr's web interface. ADR-001.
+  #   docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile mcp up -d --build --wait
+  #   bash samples/docker-compose/mcp/check.sh
+  # Agents connect at http://localhost:7777/mcp/api_foundry/catalogue. Until Foundry issues agent tokens (#694),
+  # Keycloak's client foundry-mcp-check stands in for it.
+  mcp-postgres:
+    profiles: ["mcp"]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: mcp
+      POSTGRES_USER: mcp
+      POSTGRES_PASSWORD: mcp-sample-password
+    volumes:
+      - mcp-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mcp -d mcp"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mcp-ctrl:
+    profiles: ["mcp"]
+    image: docker.io/reshapr/reshapr-ctrl:1.3.0@sha256:b04aed979d9b9ae08c3113e2eabe49a6f5c3153dac2fbe533111e5e7ea84de34
+    # The jar ships a well-known signing key ("must be changed before going live"): a key of this container's own,
+    # made at each start, signs the short-lived tokens of the configuration job instead.
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        rm -f /tmp/ctrl-jwt.p12 &&
+        keytool -genkeypair -alias jwt -keyalg RSA -keysize 2048 -validity 30 -dname CN=mcp-ctrl -storetype PKCS12
+        -keystore /tmp/ctrl-jwt.p12 -storepass "$$SMALLRYE_JWT_KEYSTORE_PASSWORD" &&
+        exec /opt/jboss/container/java/run/run-java.sh
+    environment:
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://mcp-postgres:5432/mcp
+      QUARKUS_DATASOURCE_USERNAME: mcp
+      QUARKUS_DATASOURCE_PASSWORD: mcp-sample-password
+      QUARKUS_OTEL_SDK_DISABLED: "true"
+      QUARKUS_BANNER_ENABLED: "false"
+      JAVA_MAX_MEM_RATIO: "25"
+      # The admin key of the configuration job and the key that encrypts the secrets kept in PostgreSQL: secrets in
+      # production, sample values here (the encryption key is a Base64 AES-256 key).
+      RESHAPR_CTRL_API_KEY: mcp-sample-admin-key
+      RESHAPR_ENCRYPTION_KEYS_V1: c2FtcGxlLW9ubHktYWVzLWtleS0zMi1ieXRlcyEhISE=
+      SMALLRYE_JWT_SIGN_KEY_LOCATION: file:/tmp/ctrl-jwt.p12
+      MP_JWT_VERIFY_PUBLICKEY_LOCATION: file:/tmp/ctrl-jwt.p12
+      SMALLRYE_JWT_KEYSTORE_TYPE: PKCS12
+      SMALLRYE_JWT_KEYSTORE_PASSWORD: mcp-sample-keystore
+      SMALLRYE_JWT_KEYSTORE_SIGN_KEY_ALIAS: jwt
+      SMALLRYE_JWT_KEYSTORE_VERIFY_KEY_ALIAS: jwt
+      # The owner of the gateway token: reShapr ties the default gateway tokens to an admin account.
+      RESHAPR_ADMIN_NAME: mcp-admin
+      RESHAPR_ADMIN_EMAIL: mcp-admin@api-foundry.invalid
+      RESHAPR_ADMIN_PASSWORD: mcp-sample-admin-password
+      # The gateway presents it as reshapr-<token> (reShapr's built-in organization holds the default gateway group).
+      RESHAPR_DEFAULT_GATEWAY_TOKENS: mcp-sample-gateway-token
+    depends_on:
+      mcp-postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5555/q/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+      start_period: 10s
+
+  # Applies the configuration (organization, service "API Foundry", plan, exposition) through the control plane's API,
+  # then exits; it runs again at each "up" and each restart of the control plane. Python of the control plane's image.
+  mcp-configure:
+    profiles: ["mcp"]
+    image: docker.io/reshapr/reshapr-ctrl:1.3.0@sha256:b04aed979d9b9ae08c3113e2eabe49a6f5c3153dac2fbe533111e5e7ea84de34
+    entrypoint: ["python3", "/mcp/configure.py"]
+    environment:
+      CTRL_URL: http://mcp-ctrl:5555
+      CTRL_API_KEY: mcp-sample-admin-key
+      MCP_PLAN: /mcp/api-foundry-mcp.json
+    volumes:
+      - ./mcp/configure.py:/mcp/configure.py:ro
+      - ./mcp/api-foundry-mcp.json:/mcp/api-foundry-mcp.json:ro
+      - ../../tests/Resources/api/foundry-api.yaml:/mcp/foundry-api.yaml:ro
+    depends_on:
+      mcp-ctrl:
+        condition: service_healthy
+        restart: true
+
+  mcp:
+    profiles: ["mcp"]
+    build:
+      context: ../..
+      dockerfile: deploy/mcp/Dockerfile
+    environment:
+      RESHAPR_CTRL_HOST: mcp-ctrl
+      RESHAPR_CTRL_PORT: "5555"
+      RESHAPR_CTRL_TOKEN: reshapr-mcp-sample-gateway-token
+      RESHAPR_GATEWAY_ID: api-foundry-mcp-0
+      # The labels of the default gateway group, where the configuration job places the exposition.
+      RESHAPR_GATEWAY_LABELS: env=dev;team=reshapr
+      # The public address: the audience of agent tokens, the resource of RFC 9728 and the elicitation's callback.
+      RESHAPR_GATEWAY_FQDNS: localhost:7777
+      RESHAPR_GATEWAY_API_KEY: mcp-sample-gateway-admin-key
+      # Read by the plan's elicitation secret (${env:FOUNDRY_MCP_CLIENT_SECRET}): never stored in PostgreSQL.
+      FOUNDRY_MCP_CLIENT_SECRET: foundry-mcp-sample-secret
+      QUARKUS_OTEL_SDK_DISABLED: "true"
+      JAVA_MAX_MEM_RATIO: "25"
+    ports:
+      - "127.0.0.1:7777:7777"
+    depends_on:
+      mcp-configure:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+      webui:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:7777/q/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+      start_period: 10s
+
 volumes:
   foundry-decisions:
+  mcp-postgres:
