@@ -35,7 +35,7 @@ public sealed class AgentTokenKeycloakTest(SharedInfrastructure infrastructure) 
 
         using var response = await TokenAsync(Assertion(key, TokenEndpoint()), cancellation);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(cancellation));
         var token = await AccessTokenAsync(response, cancellation);
         var checkedToken = await CheckedAsync(token);
         Assert.True(checkedToken.IsValid, checkedToken.Exception?.Message);
@@ -87,14 +87,15 @@ public sealed class AgentTokenKeycloakTest(SharedInfrastructure infrastructure) 
 
     private static string Assertion(RSA key, Uri audience)
     {
-        var now = DateTime.UtcNow;
+        // Keycloak's clock may run slightly behind the runner's: an assertion "not yet valid" is refused as invalid_client.
+        var now = DateTime.UtcNow.AddSeconds(-30);
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = Client,
             Audience = audience.ToString(),
             IssuedAt = now,
             NotBefore = now,
-            Expires = now.AddMinutes(1),
+            Expires = now.AddMinutes(2),
             Claims = new Dictionary<string, object>
             {
                 ["sub"] = Client,
