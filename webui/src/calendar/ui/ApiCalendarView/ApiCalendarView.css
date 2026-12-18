@@ -1,0 +1,79 @@
+@scope (#api-calendar) {
+  :scope {
+    margin-top: 2em;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.9em 1.2em;
+  }
+  h2 {
+    margin: 0 0 0.3em;
+    font-size: 1.3em;
+  }
+  /* « vérifié le » in the muted colour; « ancienne » in the warning colour of the theme, as on the « Changements » page. */
+  .verified {
+    margin: 0 0 0.8em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .verified .stale {
+    color: var(--warning);
+    font-weight: 600;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));
+    gap: 0.75em 1.5em;
+    margin: 0;
+  }
+  dt {
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 0.2em;
+  }
+  dd {
+    margin: 0;
+    color: var(--ink);
+  }
+  /* Not yet on the mock: the line stays muted; available, it takes the colour of what is accepted. */
+  .availability dd {
+    color: var(--muted);
+  }
+  .availability.available dd {
+    color: var(--accepted);
+    font-weight: 600;
+  }
+  .changed {
+    display: block;
+    font-size: 0.9em;
+    color: var(--muted);
+  }
+  .announce {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em 0.75em;
+    margin-top: 1em;
+    padding-top: 0.9em;
+    border-top: 1px solid var(--line);
+  }
+  .announce label {
+    font-weight: 600;
+  }
+  input[type='date'] {
+    font: inherit;
+    color: var(--ink);
+    padding: 0.3em 0.6em;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--soft);
+    color-scheme: light dark;
+  }
+  .owner {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+}

@@ -29,6 +29,7 @@ import {
   type FollowUp,
   type MicrocksTestProposal,
   type MigrationGuidesReview,
+  type ApiCalendar,
   type PublishedMigrationGuides,
   type DictionaryProposals,
   type Decisions,
@@ -256,6 +257,8 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
       ask<MigrationGuidesReview>(`${migrationGuidesPath(name)}/${encodeURIComponent(guide)}/accept`, { json: { explanation } }),
     rejectMigrationGuide: (name, guide) => ask<MigrationGuidesReview>(`${migrationGuidesPath(name)}/${encodeURIComponent(guide)}/reject`, 'post'),
     publishedMigrationGuides: name => ask<PublishedMigrationGuides>(migrationGuidesPath(name)),
+    apiCalendar: name => ask<ApiCalendar>(calendarPath(name)),
+    announceServiceEnd: (name, version, servedUntil) => ask<ApiCalendar>(`${calendarPath(name)}/service-end`, { json: { version, servedUntil } }),
     apiPage: name => ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations`),
     operationPage: (name, operation) =>
       ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`),
@@ -406,6 +409,7 @@ const proposalPath = (proposalId: string) => `/api/proposals/${encodeURIComponen
 
 const proposedContractPath = (id: string) => `/api/proposed-contracts/${encodeURIComponent(id)}`;
 const migrationGuidesPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/migration-guides`;
+const calendarPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/calendar`;
 
 // The chosen contract in a form: the API Microcks imported (name, version), else the file.
 export function withContract(form: FormData, contract: ContractSource): FormData {

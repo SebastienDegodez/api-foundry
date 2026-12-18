@@ -43,6 +43,7 @@ import type {
   StorageConnection,
   MicrocksTestProposal,
   MigrationGuidesReview,
+  ApiCalendar,
   PublishedMigrationGuides,
   OpenProposals,
   OpenedPullRequest,
@@ -167,6 +168,10 @@ export interface FoundryApi {
   acceptMigrationGuide(name: string, guide: string, explanation: string): Promise<MigrationGuidesReview>;
   rejectMigrationGuide(name: string, guide: string): Promise<MigrationGuidesReview>;
   publishedMigrationGuides(name: string): Promise<PublishedMigrationGuides>;
+  // The « Calendrier » panel of the « Changements » page (EP-003-S10): the new version and since when it is available on
+  // the mock, the day until which the old one stays served, and its announcement by the owner team, answering the panel.
+  apiCalendar(name: string): Promise<ApiCalendar>;
+  announceServiceEnd(name: string, version: string, servedUntil: string): Promise<ApiCalendar>;
   // The page of an API, and of one of its operations, as the last pass of the projection kept them (FR-103, FR-105, NFR-03).
   apiPage(name: string): Promise<ApiPage>;
   operationPage(name: string, operation: string): Promise<ApiPage>;

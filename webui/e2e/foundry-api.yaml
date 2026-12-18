@@ -166,6 +166,19 @@ paths:
                       "ui.banner.withoutMicrocks.connect": "Connect Microcks",
                       "ui.banner.withoutMicrocks.text": "Contracts come from git. Examples are delivered as PR or ZIP, ready to import in any Microcks.",
                       "ui.banner.withoutMicrocks.title": "Working without Microcks.",
+                      "ui.calendar.available": "{0} available on the mock since {1}",
+                      "ui.calendar.changed": "changed on {0} by {1}",
+                      "ui.calendar.date": "Served until",
+                      "ui.calendar.newVersion": "New version",
+                      "ui.calendar.noServiceEnd": "{0}: no end of service announced",
+                      "ui.calendar.notAvailable": "{0} not yet available on the mock",
+                      "ui.calendar.oldVersion": "Replaced version",
+                      "ui.calendar.owner": "Only {0} sets this date; the consuming teams read it here.",
+                      "ui.calendar.save": "Save the date",
+                      "ui.calendar.servedUntil": "{0} served until {1}",
+                      "ui.calendar.stale": "stale",
+                      "ui.calendar.title": "Calendar",
+                      "ui.calendar.verified": "verified on {0} at {1}",
                       "ui.cancel": "Cancel",
                       "ui.catalogue.age.days": "{0} d",
                       "ui.catalogue.age.hours": "{0} h",
@@ -1234,6 +1247,10 @@ paths:
                       "ui.refusal.MockAddressUnknown": "Foundry knows no address of Microcks: no mock to try",
                       "ui.refusal.OperationNotFound": "Operation not found in the version in force",
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
+                      "ui.refusal.ServiceEndInThePast": "The end of service {0} is passed: choose {1} or a later day",
+                      "ui.refusal.ServiceEndPassed": "v{0} is no longer served since {1}: its end of service is not moved any more",
+                      "ui.refusal.ServiceEndReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} fixes the date until which its old version is served",
+                      "ui.refusal.ServiceEndVersionUnknown": "{0} has no version {1} that a proposed version replaces: no end of service to announce for it",
                       "ui.reject": "Reject",
                       "ui.reject.confirm": "Reject with this reason",
                       "ui.reject.heading": "Reject {0}",
@@ -5459,6 +5476,61 @@ paths:
               examples:
                 rejected:
                   value: {"team": "payments-team", "guides": [{"id": "3f9c2a71b04e8d15", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "operation": "refunds.create", "key": "POST /payments/{paymentId}/refunds", "change": {"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}, "calls": {"example": "remboursement partiel", "before": "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n});", "after": "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n    Reason = \"duplicate\",\n});"}, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}, {"id": "9d41e07a6c2b53f8", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "operation": "refunds.cancel", "key": "POST /payments/{paymentId}/refunds/{refundId}/cancel", "change": {"part": "operation", "location": [], "kind": "operation", "value": "", "sign": "removed", "verdict": "breaking"}, "calls": null, "state": "rejected", "explanation": null, "reviewedBy": "payments-team", "reviewedAt": "2026-12-10T09:05:00Z"}]}
+  /api/portal/apis/{name}/calendar:
+    get:
+      operationId: apiCalendar
+      summary: 'The « Calendrier » panel of the « Changements » page of an API (EP-003-S10, NFR-03). One example: acme-payments for payments-team, v3.0.0 proposed by the pull request n°42 and not yet on the mock, v2.4.1 served until 2027-07-31 as payments-team moved it on 2027-03-02, verified that day at 09:00.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: acme-payments}
+      responses:
+        '200':
+          description: The panel
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiCalendar'
+              examples:
+                payments:
+                  value: {"team": "payments-team", "newVersion": {"version": "3.0.0", "availableSince": null}, "oldVersion": {"version": "2.4.1", "servedUntil": "2027-07-31", "changedBy": "payments-team", "changedAt": "2027-03-02T09:00:00Z"}, "verifiedAt": "2027-03-02T09:00:00Z", "stale": false}
+  /api/portal/apis/{name}/calendar/service-end:
+    post:
+      operationId: announceServiceEnd
+      summary: 'Fixes or moves the day until which the old version of an API stays served, by its owner team (EP-003-S10), answering the panel as it now is. One example: payments-team moves v2.4.1 to 2027-08-31 on 2027-03-02 at 10:00.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            moved: {value: acme-payments}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, servedUntil]
+              properties:
+                version: {type: string}
+                servedUntil: {type: string, format: date}
+            examples:
+              moved:
+                value: {"version": "2.4.1", "servedUntil": "2027-08-31"}
+      responses:
+        '200':
+          description: The panel, the day moved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiCalendar'
+              examples:
+                moved:
+                  value: {"team": "payments-team", "newVersion": {"version": "3.0.0", "availableSince": null}, "oldVersion": {"version": "2.4.1", "servedUntil": "2027-08-31", "changedBy": "payments-team", "changedAt": "2027-03-02T10:00:00Z"}, "verifiedAt": "2027-03-02T09:00:00Z", "stale": false}
   /api/portal/apis/{name}/operations:
     get:
       operationId: apiPage
@@ -6937,6 +7009,27 @@ paths:
                       automaticAcceptance: false
 components:
   schemas:
+    ApiCalendar:
+      type: object
+      required: [team, newVersion, oldVersion, verifiedAt, stale]
+      properties:
+        team: {type: [string, 'null']}
+        newVersion:
+          type: [object, 'null']
+          required: [version, availableSince]
+          properties:
+            version: {type: string}
+            availableSince: {type: [string, 'null'], format: date-time}
+        oldVersion:
+          type: [object, 'null']
+          required: [version, servedUntil, changedBy, changedAt]
+          properties:
+            version: {type: string}
+            servedUntil: {type: [string, 'null'], format: date}
+            changedBy: {type: [string, 'null']}
+            changedAt: {type: [string, 'null'], format: date-time}
+        verifiedAt: {type: [string, 'null'], format: date-time}
+        stale: {type: boolean}
     MigrationGuidesReview:
       type: object
       required: [team, guides]
