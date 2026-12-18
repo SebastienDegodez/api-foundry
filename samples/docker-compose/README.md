@@ -48,7 +48,9 @@ Greenhouse publishes on port 8090; `GREENHOUSE_PORT=<port>` before the `up` when
 ## API Foundry MCP (profile `mcp`)
 
 The MCP server of the portal, built on reShapr's gateway and control plane ([ADR-001](../../docs/adr/adr-001-api-foundry-mcp-on-reshapr.md)),
-with its own PostgreSQL and a job that configures it. Agents connect at `http://localhost:7777/mcp/api_foundry/catalogue`.
+with its own PostgreSQL and a job that applies its configuration (`deploy/mcp/configuration`). Agents connect at
+`http://localhost:7777/mcp/api-foundry/catalogue` and find one tool, `search_apis`: the search of the catalogue of the
+portal, with the rights of the person who connected them.
 
 ```bash
 docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile mcp up -d --build --wait
@@ -56,9 +58,10 @@ bash samples/docker-compose/mcp/check.sh   # the agent and the person, with curl
 ```
 
 `check.sh` plays an agent of karim: refused without a token and with a token for the Foundry API, then connected; its
-first search asks karim to connect to the Foundry API in a browser page, which it fills as karim on Keycloak; the
-search then answers with karim's rights. Until Foundry issues agent tokens (#694), Keycloak's client
-`foundry-mcp-check` stands in for it.
+first `search_apis` asks karim to connect to the Foundry API in a browser page, which it fills as karim on Keycloak;
+the search then answers with karim's rights. Until Foundry issues agent tokens (#694), Keycloak's client
+`foundry-mcp-check` stands in for it, its tokens for the public address with the scope `api_foundry.catalogue`
+(given by `mcp-keycloak-scope`). `check.sh` needs the Foundry API (`foundry-api`) up to answer the search.
 
 ## Step by step
 

@@ -19,8 +19,8 @@ internal sealed class WordPostings
     }
 
     /// <summary>The postings of the words of these names, the position of each name its rank in the sequence.</summary>
-    internal static WordPostings Of(IEnumerable<SearchWords> names) =>
-        new(names.SelectMany((name, position) => name.Words.Select(word => (word, position)))
+    internal static WordPostings Of(IEnumerable<NameWords> names) =>
+        new(names.SelectMany((name, position) => name.All().Select(word => (word, position)))
             .GroupBy(posting => posting.word, posting => posting.position, StringComparer.Ordinal));
 
     /// <summary>The positions, in order, of the names one word of which starts with this word.</summary>

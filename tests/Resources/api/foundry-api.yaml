@@ -1146,7 +1146,7 @@ paths:
   /api/portal/search:
     get:
       operationId: "CatalogueResource_search"
-      description: "EP-001-S05 (FR-106, NFR-02): the APIs, operations and fields of the catalogue whose name each word of q starts (a name cut into words at - . _ / and at its capitals, without case nor accents), as the last pass of the projection kept them: the APIs, then the operations, then the fields, each kind the exact names first then in alphabetical order, 50 at most, with total, how many were found in all. The term is not written back: a term only a team keeps answers as a term no name holds."
+      description: "EP-001-S05 (FR-106, NFR-02): the APIs, operations and fields of the catalogue whose name each word of q starts (a name cut into words at - . _ / and at its capitals, without case nor accents), as the last pass of the projection kept them: the APIs, then the operations, then the fields, each kind the exact names first then in alphabetical order, 50 at most, with total, how many were found in all. EP-002-S03 (FR-203): an API is also found by the teams that own it, an operation by its group; each result carries the contract / traffic divergences of its API with the date they were checked; the tool search_apis of API Foundry MCP calls this operation on behalf of the person who connected the agent. The term is not written back: a term only a team keeps answers as a term no name holds."
       parameters:
         - name: "q"
           in: "query"
@@ -1166,7 +1166,7 @@ paths:
                     maxItems: 50
                     items:
                       type: "object"
-                      required: ["kind", "api", "version", "owner", "operation", "field"]
+                      required: ["kind", "api", "version", "owner", "operation", "field", "divergences"]
                       properties:
                         kind:
                           type: "string"
@@ -1192,6 +1192,21 @@ paths:
                         field:
                           type: "string"
                           nullable: true
+                        divergences:
+                          type: "object"
+                          nullable: true
+                          description: "The contract / traffic divergences of the API of the result, as the last pass dated them; null when no traffic of it was observed"
+                          required: ["breaking", "nonBreaking", "accepted", "checkedAt"]
+                          properties:
+                            breaking:
+                              type: "integer"
+                            nonBreaking:
+                              type: "integer"
+                            accepted:
+                              type: "integer"
+                            checkedAt:
+                              type: "string"
+                              format: "date-time"
                   total:
                     type: "integer"
         default:

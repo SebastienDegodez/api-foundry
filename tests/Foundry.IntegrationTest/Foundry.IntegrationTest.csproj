@@ -65,6 +65,8 @@
           Link="Simulations/keycloak/microcks-realm.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/keycloak/foundry-realm.json"
           Link="Simulations/keycloak/foundry-realm.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/keycloak/agents-realm.json"
+          Link="Simulations/keycloak/agents-realm.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/openai/openai-ai-engine.yaml"
           Link="Simulations/openai/openai-ai-engine.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/github/api.github.com.2022-11-28.yaml"
@@ -157,6 +159,15 @@
     <!-- The contract test of the HTTP API (EP-014): its OpenAPI, the requests Microcks sends and the operations the host serves. -->
     <None Include="../Resources/api/foundry-api.yaml" Link="ApiContract/foundry-api.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/api/foundry-api-examples.yaml;../Resources/api/served-operations.txt" Link="ApiContract/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- EP-002-S03: API Foundry MCP as it is delivered, run by the tests of Mcp/: the build context of its image (deploy/mcp,
+       the lockup, the license), its configuration, the front of the sample and the realm the agents connect through. -->
+  <ItemGroup>
+    <None Include="../../deploy/mcp/**/*" Link="Mcp/image/deploy/mcp/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/brand/lockup-light.svg" Link="Mcp/image/docs/brand/lockup-light.svg" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../LICENSE" Link="Mcp/image/LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../samples/docker-compose/mcp/nginx.conf" Link="Mcp/front/nginx.conf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/keycloak/foundry-agents-realm.json" Link="Mcp/foundry-agents-realm.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- EP-014-S03: the other simulations of the OpenAI-compatible endpoint the AI engine tests ask (keyed, slow, skills), from tests/Resources. -->
   <ItemGroup>

@@ -20,14 +20,14 @@ ratified_by: null
 
 ## Context
 
-`docs/PRD-access.md` (A6.5 to A6.13, QA1, decision « Serveur MCP ») wants an MCP server named API Foundry MCP that we
+`docs/PRD-access.md` (decision « Serveur MCP ») wants an MCP server named API Foundry MCP that we
 do not write: reShapr (Apache 2.0) without its web interface, in an image of Foundry's own, optional, with its own
-PostgreSQL. Only reShapr's MCP gateway (the proxy) and its control plane are used. The spike #695 answers eight
-questions before #548 (search_apis for agents) is cut. What follows was observed on the pinned images (the release
+PostgreSQL. Only reShapr's MCP gateway (the proxy) and its control plane are used. Eight questions are answered
+before the search of APIs for agents is built. What follows was observed on the pinned images (the release
 and digests are in `deploy/mcp/Dockerfile` and `samples/docker-compose/compose.yaml`), by reading their decompiled
 classes and resources and by running them: `deploy/mcp/image.test.sh` and the profile `mcp` of the compose sample
 with `samples/docker-compose/mcp/check.sh`. Agent tokens came from test JWTs signed with our own RSA key and, in the
-sample, from a Keycloak client standing in for Foundry until the OpenIddict spike (#694) issues them.
+sample, from a Keycloak client; Keycloak is the issuer.
 
 ## Decision
 
@@ -58,12 +58,12 @@ Yes, with two corrections to the starting hypothesis.
 - The templates use the expressions the originals used, or fewer (the internal backend address and the identity
   provider's error message are no longer shown). Whether a new expression would render was not tried: the templates
   are type-checked when reShapr is built, not when we patch them.
-- The form page of reShapr asks the person to paste a token, which A6.9 forbids. Ours asks nothing; the configuration
+- The form page of reShapr asks the person to paste a token, which the PRD forbids (no token handed over by hand). Ours asks nothing; the configuration
   never selects it (an elicitation secret with an OAuth client always goes to `/elicitation/connect`).
 
 `image.test.sh` passes on our image and fails fourteen times on reShapr's own.
 
-### 2. Does « reShapr » remain in what the agent or the person sees? (A6.12)
+### 2. Does « reShapr » remain in what the agent or the person sees?
 
 Not through the front. `check.sh` searches every header and body the agent and the person received, from the refusals
 to the tool result: no `reshapr`. Without the front, these remain:
@@ -82,7 +82,7 @@ What the agent sees otherwise: the server announces itself as `API Foundry MCP s
 to the service name); the URL elicitation says « Please provide backend secret information by visiting the above
 URL. », a fixed English sentence that names no product but speaks of a secret; refusals are bare 401 and 403. The
 organization in the address cannot be `api-foundry`: the control plane accepts letters, digits and underscores only,
-so the address is `/mcp/api_foundry/catalogue`, not the `/mcp/api-foundry/<exposition>` #548 Q1 settled on. The
+so the address is `/mcp/api_foundry/catalogue`, not the `/mcp/api-foundry/<exposition>` first wanted. The
 resource metadata publishes the configured JWKS address as is: in production it must be the public one.
 
 ### 3. Agent tokens: discovery, connection, wrong audience
@@ -110,12 +110,12 @@ Foundry API is refused (403), a forged one too (401).
 The reference TypeScript MCP SDK, given the sample's agent token, connects with its latest protocol revision, lists
 the two tools and receives the first call's elicitation as its own `UrlElicitationRequiredError`.
 
-To validate with OpenIddict (#694): access tokens as JWT, not encrypted (OpenIddict encrypts them by default), signed
+To validate with Keycloak: access tokens as JWT, not encrypted, signed
 RSA (no ECDSA), `aud` set from the `resource` parameter to the server's address, `iat` present, the JWKS reachable by
 the gateway. **To verify:** the connection of a real Claude Code; it needs an authorization server it can register
-with (dynamic registration or Client ID Metadata Documents), which Keycloak's sample realm does not offer and #694 must.
+with (dynamic registration or Client ID Metadata Documents), which Keycloak's sample realm does not offer yet (Client ID Metadata Documents are an experimental Keycloak feature).
 
-### 4. Elicitation toward the Foundry API (A6.7, A6.9)
+### 4. Elicitation toward the Foundry API
 
 The whole flow runs in `check.sh`: the first `tools/call` answers the JSON-RPC error `-32042` with one URL-mode
 elicitation `http://localhost:7777/elicitation/connect?elicitationId=…`; that page redirects the browser to Keycloak
@@ -131,12 +131,13 @@ Limits seen:
 
 - **No binding between the agent and the person who signs in.** An agent of karim, whose elicitation link was opened
   by nadia, called the Foundry API with nadia's token (her groups). Anyone who opens an agent's link lends it their
-  rights: a phishing path against A6.7. To close upstream (below) before an agent writes (#550).
+  rights: a phishing path against the rule that an agent acts only with its person's rights. To close upstream (below)
+  before an agent may write.
 - The authorization request carries neither PKCE nor `scope` (the scopes of the configuration are ignored); the state
   is the elicitation id.
 - No refresh token: when the Foundry API answers 401, the gateway forgets the token and elicits again.
 - **To verify:** the same flow against the Foundry API itself (`check.sh` on the sample with its own image).
-- The consent screen is the identity provider's (Keycloak here, Foundry once #694 is done); the gateway's pages only
+- The consent screen is the identity provider's (Keycloak); the gateway's pages only
   start and close the connection. **To verify:** how Claude Code renders a URL elicitation.
 
 ### 5. Configuration by a job
@@ -198,9 +199,9 @@ method and path (`get_api_portal_search`); a CustomTools artifact attached to th
 - The configuration is code in the repository, replayed at each start: the database holds nothing that cannot be rebuilt.
 
 **Negative / trade-offs:**
-- A front is required for A6.12; the address says `api_foundry`.
+- A front is required so that no « reShapr » shows; the address says `api_foundry`.
 - The elicitation does not bind the person to the agent and uses neither PKCE nor scopes: acceptable for reading the
-  catalogue (#548), to fix before an agent writes (#550).
+  catalogue, to fix before an agent may write.
 - No tool annotations, an English elicitation message and the suffix « MCP server » are fixed by reShapr.
 - Two JVMs and a PostgreSQL for an optional component; patching jars depends on reShapr's internal layout.
 
@@ -209,7 +210,7 @@ method and path (`get_api_portal_search`); a CustomTools artifact attached to th
 
 ## Proposals to reShapr
 
-To file upstream (not done from this spike):
+To file upstream (not done yet):
 
 1. Settable branding: the title, the logo and the texts of the elicitation pages (a template directory or properties),
    the elicitation message, the suffix of the server name, and the `X-Reshapr-*` response headers (off or renamed).

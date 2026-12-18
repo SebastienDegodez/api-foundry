@@ -128,7 +128,7 @@
           "name": "audience",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
-          "config": { "included.custom.audience": "http://localhost:7777/mcp/api_foundry/catalogue", "access.token.claim": "true", "id.token.claim": "false" }
+          "config": { "included.custom.audience": "http://localhost:7777/mcp/api-foundry/catalogue", "access.token.claim": "true", "id.token.claim": "false" }
         }
       ]
     }

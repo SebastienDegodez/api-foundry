@@ -1,0 +1,99 @@
+{
+  "realm": "agents",
+  "enabled": true,
+  "users": [
+    {
+      "username": "karim",
+      "enabled": true,
+      "email": "karim@example.test",
+      "emailVerified": true,
+      "firstName": "Karim",
+      "lastName": "Claims",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "karim-password",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "clientScopes": [
+    {
+      "name": "api_foundry.catalogue",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Read the API catalogue"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience of API Foundry MCP",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "https://foundry.example.test/mcp/api-foundry/catalogue",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "foundry_space",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "foundry_space",
+            "claim.value": "claims-team",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "foundry_permissions",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "foundry_permissions",
+            "claim.value": "read",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "foundry-agent-proof",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-jwt",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "fullScopeAllowed": false,
+      "attributes": {
+        "token.endpoint.auth.signing.alg": "RS256"
+      },
+      "defaultClientScopes": [],
+      "optionalClientScopes": [
+        "api_foundry.catalogue"
+      ],
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": {
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}
