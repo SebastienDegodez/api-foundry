@@ -38,7 +38,13 @@ public sealed record VersionComparisonViewModel(
     };
 
     /// <summary>The comparison as the page shows it, its changes as <c>diff.classifier v1</c> gave them.</summary>
-    public static VersionComparisonViewModel Of(VersionComparison comparison)
+    public static VersionComparisonViewModel Of(VersionComparison comparison) => Of(comparison, _ => null);
+
+    /// <summary>
+    /// The comparison as the page shows it, each breaking change with the guide <paramref name="guideOf"/> gives it
+    /// (FR-304); a compatible or risky change with none.
+    /// </summary>
+    public static VersionComparisonViewModel Of(VersionComparison comparison, Func<NamedChange, ChangeGuideViewModel?> guideOf)
     {
         var (subject, outcome) = comparison;
         var key = subject.PullRequest.Key;
@@ -51,7 +57,7 @@ public sealed record VersionComparisonViewModel(
             new ProposingPullRequestViewModel(key.Repository.Value, key.Number.Value, subject.PullRequest.Head.Address, subject.PullRequest.Head.Commit.Text),
             state.ComparedAt,
             outcome.Findings.Operations.Unavailable,
-            [.. outcome.Findings.Operations.Select(OperationChangesViewModel.Of)]);
+            [.. outcome.Findings.Operations.Select(operation => OperationChangesViewModel.Of(operation, guideOf))]);
     }
 }
 
@@ -71,8 +77,12 @@ public sealed record OperationChangesViewModel(string Operation, string Key, IRe
     /// </summary>
     public IReadOnlyList<string> Consumers { get; init; } = [];
 
-    public static OperationChangesViewModel Of(ChangedOperation operation) =>
-        new(operation.Name.Shown(), operation.Name.Key.Value, [.. operation.Changes.Select(ApiChangeViewModel.Of)]);
+    /// <summary>The operation and its changes, each breaking one with the guide <paramref name="guideOf"/> gives it.</summary>
+    public static OperationChangesViewModel Of(ChangedOperation operation, Func<NamedChange, ChangeGuideViewModel?> guideOf) =>
+        new(operation.Name.Shown(), operation.Name.Key.Value, [.. operation.Changes.Select(change => ApiChangeViewModel.Of(change) with
+        {
+            Guide = change.IsBreaking() ? guideOf(new NamedChange(operation.Name, change)) : null,
+        })]);
 }
 
 /// <summary>
@@ -84,7 +94,7 @@ public sealed record ApiChangeViewModel(string Part, IReadOnlyList<string> Locat
 {
     /// <summary>
     /// The migration guide of a breaking change on the « Changements » page, published or not (FR-304); none for a
-    /// compatible or risky change, and none where the change is the subject of a guide itself.
+    /// compatible or risky change, and none where the change is the subject of a guide itself (<see cref="MigrationGuideViewModel"/>).
     /// </summary>
     public ChangeGuideViewModel? Guide { get; init; }
 

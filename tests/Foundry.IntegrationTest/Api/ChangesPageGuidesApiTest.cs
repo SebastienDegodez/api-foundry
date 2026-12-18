@@ -60,7 +60,8 @@ public sealed class ChangesPageGuidesApiTest
         var markdown = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Contains("```text\nstatus sans PENDING\n```", markdown, StringComparison.Ordinal);
         Assert.Contains("```csharp\n" + Before + "\n```", markdown, StringComparison.Ordinal);
-        Assert.Contains("\nrelu par orders-team le 2026-12-08\n", markdown, StringComparison.Ordinal);
+        // The host reads the real clock: the review may be « ancien » by now, its day stays written.
+        Assert.Contains("\nrelu par orders-team le 2026-12-08", markdown, StringComparison.Ordinal);
         Assert.Contains("\nguide de migration non publié\n", markdown, StringComparison.Ordinal);
     }
 
