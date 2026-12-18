@@ -17,7 +17,9 @@ namespace Foundry.IntegrationTest.Containers;
 /// a team's CI replayed with success; the pull request n°42 of the GitHub simulation proposes v3.0.0. One pass compares it,
 /// keeps both examples verified, reads them in Microcks and hands the replay pull request to the forge, simulated here by a
 /// recording of what it is handed (AC-01, AC-03); <c>GET /api/portal/apis/{name}/changes</c> serves the replay, not imported.
-/// Microcks then holds no example of v3.0.0 and no test was launched: Foundry wrote nothing there (AC-03).
+/// Foundry reaches Microcks through a relay that records each of its requests: every one is a read (<c>GET</c>), never a
+/// write nor the launch of a test, and Microcks then holds no example of v3.0.0 and no test more (AC-03). Its service
+/// account is anonymous here: the token, when there is one, is asked of the identity provider, never of Microcks.
 /// acme-payments v2.4.1 is removed from Microcks at the end, so the other tests of the collection read the catalogue as they
 /// left it.
 /// </summary>
@@ -50,9 +52,10 @@ public sealed class VersionReplayApiTest(SharedInfrastructure infrastructure) : 
         File.Copy(SharedInfrastructure.Simulation("reference/version-replay/payments-team/delivered-examples.jsonl"),
             Path.Combine(team.FullName, "delivered-examples.jsonl"));
         var forge = new RecordedReplays();
+        using var relay = new MicrocksRelay(microcks);
         try
         {
-            using var host = new VersionReplayHost(infrastructure, shared.FullName, forge);
+            using var host = new VersionReplayHost(relay.Address, infrastructure, shared.FullName, forge);
             using var client = host.CreateClient();
 
             var (status, replay) = await ReplayOnceOpened(client, token);
@@ -65,6 +68,8 @@ public sealed class VersionReplayApiTest(SharedInfrastructure infrastructure) : 
             var delivery = Assert.Single(forge.Deliveries);
             Assert.Equal("3.0.0", delivery.Replayed.Version.Value);
             Assert.Equal(["consultation-01", "remboursement-01"], delivery.Examples.Written.Select(example => example.Example).Order(StringComparer.Ordinal));
+            Assert.NotEmpty(relay.Requests);
+            Assert.All(relay.Requests, request => Assert.StartsWith("GET ", request, StringComparison.Ordinal));
             Assert.Equal(HttpStatusCode.NotFound, await StatusOfAsync(microcks, "api/services/acme-payments:3.0.0", token));
             Assert.Equal(launchedBefore, await tests.CountAsync(service, token));
         }
@@ -149,17 +154,17 @@ public sealed class VersionReplayApiTest(SharedInfrastructure infrastructure) : 
     }
 
     /// <summary>
-    /// The host reading the shared Microcks anonymously and GitHub through its simulation, acme/payments-contracts bound to
+    /// The host reading the shared Microcks anonymously through the relay, and GitHub through its simulation, acme/payments-contracts bound to
     /// payments-team, its shared folder the one holding the journal of payments-team, the replay pull requests recorded; its
     /// clock fixed at the pass of 2026-12-10 at 09:15.
     /// </summary>
-    private sealed class VersionReplayHost(SharedInfrastructure infrastructure, string directory, RecordedReplays forge) : FoundryHost
+    private sealed class VersionReplayHost(Uri microcks, SharedInfrastructure infrastructure, string directory, RecordedReplays forge) : FoundryHost
     {
         private static readonly DateTimeOffset Now = new(2026, 12, 10, 9, 15, 0, TimeSpan.Zero);
 
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
-            ["foundry.microcks.url"] = infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'),
+            ["foundry.microcks.url"] = microcks.ToString().TrimEnd('/'),
             ["foundry.microcks.timeout"] = "5s",
             ["foundry.github-app.id"] = GitHubSimulation.AppId,
             ["foundry.github-app.private-key-path"] = GitHubAppKeys.Pkcs1File(),
