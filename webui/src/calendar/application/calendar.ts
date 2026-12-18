@@ -30,11 +30,10 @@ export function announceServiceEnd(gateway: CalendarGateway, name: string, versi
   return gateway.announceServiceEnd(name, version, servedUntil);
 }
 
-const twoDigits = (value: number) => String(value).padStart(2, '0');
-
-// The day of an instant in the person's time zone, « 2027-01-13 ».
+// The day of an instant in UTC, « 2027-01-13 »: the day Foundry judges an announcement against, whatever the time zone of
+// the person.
 export function dayOf(at: Date): string {
-  return `${at.getFullYear()}-${twoDigits(at.getMonth() + 1)}-${twoDigits(at.getDate())}`;
+  return at.toISOString().slice(0, 10);
 }
 
 // Whether a day can be announced (Q2): a day written « 2027-07-31 », today or later; a day already passed cannot.

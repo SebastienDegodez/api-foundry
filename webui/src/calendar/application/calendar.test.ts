@@ -67,8 +67,10 @@ describe('calendar', () => {
     expect(movable(anApiCalendar({ newVersion: null, oldVersion: null }), '2027-03-02')).toBe(false);
   });
 
-  it('writes the day of an instant in the time zone of the person', () => {
-    expect(dayOf(new Date(2027, 0, 13, 23, 59))).toBe('2027-01-13');
+  it('writes the day of an instant in UTC, as Foundry judges it, whatever the time zone of the person', () => {
+    expect(dayOf(new Date('2027-01-13T23:59:00Z'))).toBe('2027-01-13');
+    expect(dayOf(new Date('2027-01-13T20:30:00-05:00'))).toBe('2027-01-14');
+    expect(dayOf(new Date('2027-01-14T00:30:00+02:00'))).toBe('2027-01-13');
   });
 
   it('reads the panel and announces a day through the gateway', async () => {

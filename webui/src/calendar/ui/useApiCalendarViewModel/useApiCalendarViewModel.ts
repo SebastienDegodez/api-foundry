@@ -24,7 +24,7 @@ export type ServiceEndForm = {
   owner: string;
   // The day as the owner team types it, prefilled with the day announced.
   day: string;
-  // The first day it may choose: today (Q2).
+  // The first day it may choose: today in UTC, as Foundry judges it (Q2).
   min: string;
   canSave: boolean;
   busy: boolean;
@@ -41,9 +41,9 @@ export type ApiCalendarViewModel = {
   save: () => void;
 };
 
-const browserToday = () => dayOf(new Date());
+const utcToday = () => dayOf(new Date());
 
-export function useApiCalendarViewModel({ api, name, labels, onRefusal, today = browserToday }: ApiCalendarViewModelInput): ApiCalendarViewModel {
+export function useApiCalendarViewModel({ api, name, labels, onRefusal, today = utcToday }: ApiCalendarViewModelInput): ApiCalendarViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
   const [calendar, setCalendar] = useState<ApiCalendar | null>(null);
