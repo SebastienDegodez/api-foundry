@@ -413,19 +413,30 @@ internal sealed record StoredChange(string Part, List<string> Location, string K
 }
 
 /// <summary>
-/// The replay of a version proposed (FR-302): the API and the version it replays, the address of its pull request and when it
-/// was opened, the examples it writes by operation and name, how many verified examples it left out because the version
-/// removes their operation (Q1), and since when they are available on the mock, absent while they are not. Names only (NFR-02).
+/// The replay of a version proposed (FR-302): the API and the version it replays, the prints of the shapes the comparison of
+/// that version compared when it last wrote its examples (Q2), the address of its pull request and when it was opened, the
+/// examples it writes by operation and name, how many verified examples it left out because the version removes their
+/// operation (Q1), and since when they are available on the mock, absent while they are not. Names only (NFR-02).
 /// </summary>
-internal sealed record StoredReplay(string Api, string Version, string Address, string OpenedAt, List<StoredReplayedExample> Examples, int Withdrawn, string? ImportedAt = null)
+internal sealed record StoredReplay(
+    string Api,
+    string Version,
+    string CurrentPrint,
+    string ProposedPrint,
+    string Address,
+    string OpenedAt,
+    List<StoredReplayedExample> Examples,
+    int Withdrawn,
+    string? ImportedAt = null)
 {
     internal static StoredReplay Of(VersionReplay replay) => new(
-        replay.Replayed.Name.Value, replay.Replayed.Version.Value, replay.Opening.Address.AbsoluteUri, StoreFiles.InstantText(replay.Opening.OpenedAt),
+        replay.Replayed.Name.Value, replay.Replayed.Version.Value, replay.Proposal.Print.Current.Digest, replay.Proposal.Print.Proposed.Digest,
+        replay.Opening.Address.AbsoluteUri, StoreFiles.InstantText(replay.Opening.OpenedAt),
         [.. replay.Selection.Examples.Select(example => new StoredReplayedExample(example.Operation.Value, example.Name))], replay.Selection.Withdrawn,
         replay.ImportedAt is { } importedAt ? StoreFiles.InstantText(importedAt) : null);
 
     internal VersionReplay Replay() => new(
-        ApiIdentity.Of(Api, Version),
+        new ReplayedProposal(ApiIdentity.Of(Api, Version), new ComparisonPrint(new OperationsPrint(CurrentPrint), new OperationsPrint(ProposedPrint))),
         new ReplayProgress(
             new ReplayOpening(new Uri(Address), StoreFiles.Instant(OpenedAt)),
             new ReplayImport(

@@ -25,16 +25,32 @@ public sealed class InternalCatalogue
     public VersionReplays Replays => pass.Replays;
 
     /// <summary>
-    /// The versions proposed whose replay is to open (FR-302, Q2): each comparison whose pull request is still open, whose
-    /// version has no replay yet, whose API this catalogue holds, and whose version in force has a verified example of an
-    /// operation the new version keeps.
+    /// The versions proposed whose replay is to open (FR-302): each version a pull request still open proposes, whose replay
+    /// is not opened yet, of an API this catalogue holds, whose version in force has a verified example of an operation the
+    /// new version keeps.
     /// </summary>
-    public IEnumerable<ReplayToOpen> ReplaysToOpen() =>
+    public IEnumerable<ReplaySource> ReplaysToOpen() => Sources().Where(source => Replays.Of(source.Comparison) is null);
+
+    /// <summary>
+    /// The replays whose version was proposed again before its merge (Q2): each replay not imported yet whose version the
+    /// most recent comparison, its pull request still open, compared with other shapes; their pull request is rewritten.
+    /// </summary>
+    public IEnumerable<ReplayToRewrite> ReplaysToRewrite() =>
+        Sources()
+            .Select(source => Replays.Of(source.Comparison) is { } replay && replay.IsBehind(source.Comparison) ? new ReplayToRewrite(replay, source) : null)
+            .OfType<ReplayToRewrite>();
+
+    /// <summary>
+    /// What the replays write from: the most recent comparison of each version proposed, its pull request still open, of an
+    /// API this catalogue holds, whose version in force has a verified example of an operation the new version keeps.
+    /// </summary>
+    private IEnumerable<ReplaySource> Sources() =>
         Comparisons
-            .Where(comparison => !comparison.IsMerged() && Replays.Of(comparison) is null)
-            .Select(comparison => Entries.Named(comparison.Api()) is { } entry ? new ReplayToOpen(comparison, entry) : null)
-            .OfType<ReplayToOpen>()
-            .Where(replay => !replay.Selection().IsEmpty());
+            .Where(comparison => !comparison.IsMerged())
+            .DistinctBy(comparison => comparison.Replayed())
+            .Select(comparison => Entries.Named(comparison.Api()) is { } entry ? new ReplaySource(comparison, entry) : null)
+            .OfType<ReplaySource>()
+            .Where(source => !source.Selection().IsEmpty());
 
     /// <summary>The same catalogue, of the same pass, with these replays.</summary>
     public InternalCatalogue WithReplays(VersionReplays replays) => new(Entries, pass with { Proposed = pass.Proposed with { Replays = replays } });

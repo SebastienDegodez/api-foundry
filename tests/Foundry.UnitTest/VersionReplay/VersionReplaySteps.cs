@@ -49,7 +49,7 @@ public sealed class VersionReplaySteps
 
     public VersionReplaySteps()
     {
-        prepare = new PrepareVersionReplaysUseCase(store, microcks, new ForgeReplayPullRequests(forge.OpenAsync, forge.AddressOfAsync, forge, forge), clock);
+        prepare = new PrepareVersionReplaysUseCase(store, microcks, new ForgeReplayPullRequests(forge.OpenAsync, forge.AddressOfAsync, forge.UpdateAsync, forge, forge), clock);
     }
 
     [Given(@"^l'administrateur lie le dépôt « (\S+) » à (\S+), qui écrit ses PR en français$")]
@@ -362,6 +362,9 @@ public sealed class VersionReplaySteps
 
         public ValueTask<Uri?> AddressOfAsync(RepositoryName repository, BranchName head, CancellationToken cancellationToken) =>
             ValueTask.FromResult(branches.GetValueOrDefault(head));
+
+        public ValueTask<Uri?> UpdateAsync(Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("No scenario proposes a version again.");
 
         public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
             ValueTask.FromResult<IReadOnlyList<OpenPullRequest>>(Proposing is { } open ? [open] : []);

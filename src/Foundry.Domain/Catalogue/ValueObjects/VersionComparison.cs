@@ -29,6 +29,9 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
     /// <summary>Whether this pull request proposes it.</summary>
     public bool IsProposedBy(PullRequestKey pullRequest) => Subject.Key() == pullRequest;
 
+    /// <summary>The prints of the shapes it compared.</summary>
+    public ComparisonPrint Print() => Outcome.Print();
+
     /// <summary>Whether it compared the shapes of these prints: then nothing is computed again.</summary>
     public bool HasCompared(ComparisonPrint print) => Outcome.Print() == print;
 

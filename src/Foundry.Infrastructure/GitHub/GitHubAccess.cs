@@ -13,11 +13,12 @@ namespace Foundry.Infrastructure.GitHub;
 /// </summary>
 internal sealed class GitHubAccess
 {
-    private GitHubAccess(IRepositoryContractsGateway contracts, IRepositoryContractFilesGateway files, IPullRequestForgeGateway pullRequests, IPullRequestMergesGateway merges, IRepositoryPullRequestsGateway pullRequestReads)
+    private GitHubAccess(IRepositoryContractsGateway contracts, IRepositoryContractFilesGateway files, IForgePullRequests pullRequests, IPullRequestMergesGateway merges, IRepositoryPullRequestsGateway pullRequestReads)
     {
         Contracts = contracts;
         Files = files;
         PullRequests = pullRequests;
+        Updates = pullRequests;
         Merges = merges;
         PullRequestReads = pullRequestReads;
     }
@@ -28,6 +29,9 @@ internal sealed class GitHubAccess
     public IRepositoryContractFilesGateway Files { get; }
 
     public IPullRequestForgeGateway PullRequests { get; }
+
+    /// <summary>The gateway that rewrites a pull request open from a branch (FR-302, Q2).</summary>
+    public IForgePullRequestUpdates Updates { get; }
 
     /// <summary>The gateway that reads and merges a pull request Foundry opened (E4.3).</summary>
     public IPullRequestMergesGateway Merges { get; }

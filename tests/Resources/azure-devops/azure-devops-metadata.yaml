@@ -43,6 +43,9 @@ operations:
       if (repository === "order-api" && onMain && one("path") === "/absent.yaml") { return "absent-file"; }
       if (repository === "unknown-api" && onMain) { return "absent-file"; }
       if (repository === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && atBase && one("path") === "/openapi.yaml") { return "contract-at-base"; }
+      const atReplayHead = one("versionDescriptor.versionType") === "commit" && one("versionDescriptor.version") === "1b3d5f7a9c0e2a4c6e8a0b2d4f6a8c0e2b4d6f09"
+          && one("includeContent") === undefined;
+      if (repository === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && atReplayHead && one("path") === "/examples/order-api-1.4.examples.yaml") { return "replay-examples-at-head"; }
       if (repository === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && atBase && one("path") === "/examples/order-api-1.3.examples.yaml") { return "absent-file"; }
       if (repository === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && atBase && one("path") === "/.foundry/config.yaml") { return "config-at-base"; }
       if (repository === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && atBase && one("path") === "/.foundry/dictionaries/pastry-names.csv") { return "stale-dictionary-at-base"; }
@@ -117,6 +120,7 @@ operations:
       if (filter === "heads/main") { return "main"; }
       if (filter === "heads/develop") { return "develop"; }
       if (filter === "heads/foundry/order-api-1.3-taken") { return "taken"; }
+      if (filter === "heads/foundry/replay/order-api-1.4") { return "replay-branch"; }
       if (filter.indexOf("heads/foundry/order-api-1.3-") === 0) { return "free"; }
       if (filter.indexOf("heads/foundry/config-") === 0) { return "free"; }
       return "unexpected-refs";
@@ -192,6 +196,13 @@ operations:
           && changes[0].changeType === "edit" && changes[0].item && changes[0].item.path === "/.foundry/config.yaml"
           && changes[0].newContent && changes[0].newContent.contentType === "rawtext" && changes[0].newContent.content === configuration;
       if (teamFolder) { return "order-api-push"; }
+      const replay = onPayments && mockRequest.getURIParameter("repositoryId") === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && updates.length === 1
+          && name === "refs/heads/foundry/replay/order-api-1.4" && updates[0].oldObjectId === "1b3d5f7a9c0e2a4c6e8a0b2d4f6a8c0e2b4d6f09"
+          && commits.length === 1 && commits[0].comment === "Replay order-api 1.4" && changes.length === 1
+          && changes[0].changeType === "edit" && changes[0].item && changes[0].item.path === "/examples/order-api-1.4.examples.yaml"
+          && changes[0].newContent && changes[0].newContent.contentType === "rawtext"
+          && typeof changes[0].newContent.content === "string" && changes[0].newContent.content.indexOf("version: '1.4'") >= 0;
+      if (replay) { return "replay-push"; }
       if (!wellFormed) { return "unexpected-push"; }
       if (name === prefix + "moved") { return "branch-moved"; }
       if (name === prefix + "blocked") { return "policy-refused"; }
@@ -241,6 +252,10 @@ operations:
       const one = (name) => (query[name] || [])[0];
       if (!suppressed || !reader) { return "unauthorized-reads"; }
       if (onContracts && one("searchCriteria.status") === "active" && one("$top") === "100") { return "payments-contracts-active"; }
+      const onOrderApi = mockRequest.getURIParameter("organization") === "contoso" && mockRequest.getURIParameter("project") === "Payments"
+          && mockRequest.getURIParameter("repositoryId") === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b";
+      const replays = {"refs/heads/foundry/replay/order-api-1.4": "order-api-replay-active", "refs/heads/foundry/replay/order-api-2.0": "order-api-replay-none"};
+      if (onOrderApi && one("searchCriteria.status") === "active" && replays[one("searchCriteria.sourceRefName")]) { return replays[one("searchCriteria.sourceRefName")]; }
       return "unexpected-pull-requests";
   GET /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests/{pullRequestId}/iterations:
     dispatcher: JS
@@ -316,6 +331,9 @@ operations:
           "25": [pushed, "completion-pending-25"]};
       const number = mockRequest.getURIParameter("pullRequestId");
       const commit = (request.lastMergeSourceCommit || {}).commitId;
+      if (suppressed && writer && onOrderApi && number === "31" && request.title === "Replay order-api 1.4"
+          && request.description === "1 verified example of order-api 1.3 replayed for 1.4.\n\n1 example of removed operations, not replayed."
+          && Object.keys(request).sort().join(",") === "description,title") { return "replay-rewritten-31"; }
       if (!suppressed || !writer || !onOrderApi || !heads[number] || request.status !== "completed" || options.bypassPolicy !== false
           || commit !== heads[number][0]) { return "unexpected-completion"; }
       return heads[number][1];

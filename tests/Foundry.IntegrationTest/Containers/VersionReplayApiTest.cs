@@ -151,6 +151,9 @@ public sealed class VersionReplayApiTest(SharedInfrastructure infrastructure) : 
                 return ValueTask.FromResult(new Uri($"https://github.com/{Repository}/pull/{100 + deliveries.Count}"));
             }
         }
+
+        public ValueTask<Uri?> UpdateAsync(ReplayDelivery delivery, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("The pull request n°42 proposes v3.0.0 once.");
     }
 
     /// <summary>

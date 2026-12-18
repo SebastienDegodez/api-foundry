@@ -5,13 +5,17 @@ namespace Foundry.Domain.Catalogue;
 /// <summary>
 /// The replay of a version a pull request proposes (FR-302, NFR-03): the verified examples of the version in force written as
 /// examples of that version in a replay pull request of the owner team, then available on its mock once the importer of
-/// Microcks imported them. One per version proposed (Q2): a new commit of the proposing pull request opens no other.
+/// Microcks imported them. One per version proposed (Q2): a new proposal of the version opens no other, it rewrites its pull
+/// request while its examples are not imported.
 /// </summary>
-public sealed record VersionReplay(ApiIdentity Replayed, ReplayProgress Progress)
+public sealed record VersionReplay(ReplayedProposal Proposal, ReplayProgress Progress)
 {
-    /// <summary>The replay of this version, its pull request opened so, writing these examples, none imported yet.</summary>
-    public static VersionReplay Opened(ApiIdentity replayed, ReplayOpening opening, ReplaySelection selection) =>
-        new(replayed, ReplayProgress.Opened(opening, selection));
+    /// <summary>The replay of the version this comparison proposes, its pull request opened so, writing these examples, none imported yet.</summary>
+    public static VersionReplay Opened(VersionComparison comparison, ReplayOpening opening, ReplaySelection selection) =>
+        new(ReplayedProposal.Of(comparison), ReplayProgress.Opened(opening, selection));
+
+    /// <summary>The version it replays.</summary>
+    public ApiIdentity Replayed => Proposal.Version;
 
     public ReplayOpening Opening => Progress.Opening;
 
@@ -24,7 +28,17 @@ public sealed record VersionReplay(ApiIdentity Replayed, ReplayProgress Progress
     public bool IsImported() => Progress.IsImported();
 
     /// <summary>Whether it is the replay of the version this comparison proposes.</summary>
-    public bool IsOf(VersionComparison comparison) => comparison.Replayed() == Replayed;
+    public bool IsOf(VersionComparison comparison) => Proposal.IsOf(comparison);
+
+    /// <summary>
+    /// Whether this comparison proposes its version again with other shapes while its examples are not imported (Q2): then
+    /// its pull request is rewritten.
+    /// </summary>
+    public bool IsBehind(VersionComparison comparison) => !IsImported() && Proposal.IsBehind(comparison);
+
+    /// <summary>The same replay, its pull request rewritten for this comparison with these examples, none imported yet (Q2).</summary>
+    public VersionReplay RewrittenFor(VersionComparison comparison, ReplaySelection selection) =>
+        new(ReplayedProposal.Of(comparison), Progress.Rewritten(selection));
 
     /// <summary>
     /// The same replay once its import is checked against the examples Microcks holds for the version replayed,

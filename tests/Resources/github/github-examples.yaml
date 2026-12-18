@@ -39,7 +39,11 @@
 # delivery of the examples of acme-payments 2.3.0: a token only for acme-payments with contents:write and
 # pull_requests:write, the tree only on the head tree of main with the one file examples/acme-payments-2.3.0.examples.yaml,
 # the commit only of that tree on the head of main, the branch only foundry/acme-payments-2.3.0-<proposal> on that commit,
-# and the pull request onto main from such a branch, whatever its title and body: it opens as #482. The repository
+# and the pull request onto main from such a branch, whatever its title and body: it opens as #482. Its replay pull request
+# #483 is open from foundry/replay/acme-payments-3.0.0, at head e5a7c9d (tree f6b8d0e): it is rewritten (FR-302) only as
+# one tree on that tree with the one file examples/acme-payments-3.0.0.examples.yaml, one commit titled "Rejeu
+# acme-payments 3.0.0" on that head, the branch moved to that commit (its ref read by its path: Microcks reaches a ref
+# holding slashes only by the exact path of an example), and #483 given that title and its body; no pull request is open from foundry/replay/acme-payments-4.0.0. The repository
 # acme/payments-contracts (installation 1004, contents and pull requests readable), the importer's repository of
 # acme-payments, holds a pull request open, #42, at head a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0, that changes the
 # contract file acme-payments.yaml to propose acme-payments 3.0.0 (EP-003-S02): a token only for payments-contracts with
@@ -513,6 +517,20 @@ operations:
         body:
           message: Unexpected push
   GET /repos/{owner}/{repo}/git/ref/{ref}:
+    acme-payments-replay-branch:
+      request:
+        parameters:
+          owner: paiements
+          repo: acme-payments
+          ref: heads/foundry/replay/acme-payments-3.0.0
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          ref: refs/heads/foundry/replay/acme-payments-3.0.0
+          object:
+            type: commit
+            sha: e5a7c9d14c6f8b0d2e4a6c8e0b2d4f6a8c0e2a05
     order-api-main:
       request:
         parameters:
@@ -581,6 +599,19 @@ operations:
             type: commit
             sha: 8d2f3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a
   GET /repos/{owner}/{repo}/git/commits/{commit_sha}:
+    acme-payments-replay-head:
+      request:
+        parameters:
+          owner: paiements
+          repo: acme-payments
+          commit_sha: e5a7c9d14c6f8b0d2e4a6c8e0b2d4f6a8c0e2a05
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          sha: e5a7c9d14c6f8b0d2e4a6c8e0b2d4f6a8c0e2a05
+          tree:
+            sha: f6b8d0e25d7a9c1e3f5b7d9f1c3e5a7b9d1f3b06
     order-api-main-head:
       request:
         parameters:
@@ -819,6 +850,23 @@ operations:
           - path: refunds/openapi-notes.md
             type: blob
   POST /repos/{owner}/{repo}/git/trees:
+    acme-payments-replay-tree:
+      request:
+        parameters:
+          owner: paiements
+          repo: acme-payments
+        body:
+          base_tree: f6b8d0e25d7a9c1e3f5b7d9f1c3e5a7b9d1f3b06
+          tree:
+          - path: examples/acme-payments-3.0.0.examples.yaml
+            mode: '100644'
+            type: blob
+            content: "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata:\n  name: acme-payments\n  version: 3.0.0\n"
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          sha: a7c9e1f36e8b0d2f4a6c8e0a2d4f6b8c0e2a4c07
     order-api-tree:
       request:
         parameters:
@@ -938,6 +986,21 @@ operations:
         body:
           message: Unexpected tree
   POST /repos/{owner}/{repo}/git/commits:
+    acme-payments-replay-commit:
+      request:
+        parameters:
+          owner: paiements
+          repo: acme-payments
+        body:
+          message: 'Rejeu acme-payments 3.0.0'
+          tree: a7c9e1f36e8b0d2f4a6c8e0a2d4f6b8c0e2a4c07
+          parents:
+          - e5a7c9d14c6f8b0d2e4a6c8e0b2d4f6a8c0e2a05
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          sha: b8d0f2a47f9c1e3a5b7d9f1b3e5a7c9d1f3b5d08
     order-api-commit:
       request:
         parameters:
@@ -1708,6 +1771,37 @@ operations:
         body:
           message: Validation Failed
   GET /repos/{owner}/{repo}/pulls:
+    acme-payments-replay-open:
+      request:
+        parameters:
+          owner: paiements
+          repo: acme-payments
+          head: paiements:foundry/replay/acme-payments-3.0.0
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 483
+          state: open
+          draft: false
+          html_url: https://github.com/paiements/acme-payments/pull/483
+          head:
+            ref: foundry/replay/acme-payments-3.0.0
+            sha: e5a7c9d14c6f8b0d2e4a6c8e0b2d4f6a8c0e2a05
+          base:
+            ref: main
+    acme-payments-replay-none:
+      request:
+        parameters:
+          owner: paiements
+          repo: acme-payments
+          head: paiements:foundry/replay/acme-payments-4.0.0
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body: []
     payments-contracts-open:
       request:
         parameters:
@@ -1766,3 +1860,49 @@ operations:
         mediaType: application/json
         body:
           message: Not Found
+  PATCH /repos/{owner}/{repo}/git/refs/{ref}:
+    acme-payments-replay-branch:
+      request:
+        parameters:
+          owner: paiements
+          repo: acme-payments
+          ref: heads/foundry/replay/acme-payments-3.0.0
+        body:
+          sha: b8d0f2a47f9c1e3a5b7d9f1b3e5a7c9d1f3b5d08
+          force: false
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          ref: refs/heads/foundry/replay/acme-payments-3.0.0
+          object:
+            type: commit
+            sha: b8d0f2a47f9c1e3a5b7d9f1b3e5a7c9d1f3b5d08
+  PATCH /repos/{owner}/{repo}/pulls/{pull_number}:
+    acme-payments-replay-pull-request-483:
+      request:
+        parameters:
+          owner: paiements
+          repo: acme-payments
+          pull_number: 483
+        body:
+          title: Rejeu acme-payments 3.0.0
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 483
+          state: open
+          html_url: https://github.com/paiements/acme-payments/pull/483
+          title: Rejeu acme-payments 3.0.0
+    unexpected-pull-request-update:
+      request:
+        parameters:
+          owner: paiements
+          repo: acme-payments
+          pull_number: 0
+      response:
+        status: '422'
+        mediaType: application/json
+        body:
+          message: Validation Failed

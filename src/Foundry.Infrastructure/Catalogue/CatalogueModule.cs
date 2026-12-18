@@ -123,9 +123,11 @@ public static class CatalogueModule
         services.TryAddSingleton<IReplayPullRequestsGateway>(provider =>
         {
             var forge = provider.GetRequiredService<IPullRequestForgeGateway>();
+            var updates = provider.GetRequiredService<IForgePullRequestUpdates>();
             return new ForgeReplayPullRequests(
                 async (delivery, token) => await ReplayOpenedAsync(forge, delivery, token).ConfigureAwait(false),
                 forge.AddressOfAsync,
+                async (delivery, token) => await ReplayRewrittenAsync(updates, delivery, token).ConfigureAwait(false),
                 provider.GetRequiredService<IRepositoryPullRequestsGateway>(),
                 provider.GetRequiredService<ITeamSpaceSettings>());
         });
@@ -238,11 +240,33 @@ public static class CatalogueModule
         {
             return (await forge.OpenAsync(delivery, cancellationToken).ConfigureAwait(false)).Address;
         }
-        catch (Exception refused) when (refused is ForgeUnavailableException or PullRequestRefusedException or PullRequestBranchExistsException)
+        catch (Exception refused) when (Refused(refused))
         {
             throw new CatalogueRepositoryUnavailableException(refused);
         }
     }
+
+    /// <summary>
+    /// The address of the replay pull request the forge rewrote, none when none is open from its branch (Q2); a forge that does
+    /// not answer or refuses it is the catalogue's <see cref="CatalogueRepositoryUnavailableException"/>, so that the next
+    /// pass tries again (EP-003-S03).
+    /// </summary>
+    private static async Task<Uri?> ReplayRewrittenAsync(IForgePullRequestUpdates updates, Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await updates.UpdateAsync(delivery, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception refused) when (Refused(refused))
+        {
+            throw new CatalogueRepositoryUnavailableException(refused);
+        }
+    }
+
+    /// <summary>A forge that does not answer, or refuses the replay pull request whatever the reason: the next pass tries again.</summary>
+    private static bool Refused(Exception refused) =>
+        refused is ForgeUnavailableException or PullRequestRefusedException or PullRequestBranchExistsException or ForgePermissionMissingException
+            or ForgeRulesRefusedException or ForgeRepositoryNotFoundException;
 
     /// <summary>
     /// The reads of the Microcks at <c>foundry.microcks.url</c>, with Foundry's read-only service account, within

@@ -27,9 +27,12 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// DevOps refuses is logged, without the token. The pull request opened from a branch is read back
 /// (<c>GET .../pullrequests?searchCriteria.sourceRefName=refs/heads/{branch}&amp;searchCriteria.status=all</c>, the most
 /// recent first), at the repository's <c>webUrl</c> then <c>/pullrequest/{id}</c>: none on another forge, on a repository
-/// Azure DevOps does not know, or when it lists none.
+/// Azure DevOps does not know, or when it lists none. A pull request active from the branch of a delivery is rewritten
+/// (FR-302, Q2): found by its source branch (<c>searchCriteria.status=active</c>), none otherwise; one push moves the branch
+/// from its head to one commit of every file (edited when that head holds it), then the pull request is given the title and
+/// description of the delivery (<c>PATCH .../pullrequests/{id}</c>).
 /// </summary>
-internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log) : IPullRequestForgeGateway
+internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log) : IForgePullRequests
 {
     /// <summary>The longest description Azure DevOps keeps.</summary>
     public const int DescriptionLimit = 4_000;
@@ -75,6 +78,20 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
             var target = TargetOf(repository, delivery, await api.GetAsync(repository.Path(), cancellationToken).ConfigureAwait(false));
             await target.CheckRightsAsync(api, cancellationToken).ConfigureAwait(false);
             return await new Writing(api, target, delivery, log).OpenAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (AzureDevOpsUnreachableException unreachable)
+        {
+            throw new ForgeUnavailableException(Forge.AzureDevOps, unreachable);
+        }
+    }
+
+    public async ValueTask<Uri?> UpdateAsync(PullRequestDelivery delivery, CancellationToken cancellationToken)
+    {
+        var repository = Checked(delivery);
+        try
+        {
+            var target = TargetOf(repository, delivery, await api.GetAsync(repository.Path(), cancellationToken).ConfigureAwait(false));
+            return await new Writing(api, target, delivery, log).UpdateAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (AzureDevOpsUnreachableException unreachable)
         {
@@ -195,6 +212,26 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
                 await DeleteBranchAsync(commit, cancellation).ConfigureAwait(false);
                 throw;
             }
+        }
+
+        /// <summary>
+        /// The pull request active from the branch of the delivery, rewritten: one push of its files from the head of the
+        /// branch, then its title and description those of the delivery; none when none is active from that branch, or the
+        /// branch is gone.
+        /// </summary>
+        public async Task<Uri?> UpdateAsync(CancellationToken cancellation)
+        {
+            var listed = RefusedWrite(await Api.GetAsync(Target.Path() + "/pullrequests?searchCriteria.sourceRefName=" + Uri.EscapeDataString(Heads + Delivery.Branch().Value)
+                + "&searchCriteria.status=active", cancellation).ConfigureAwait(false));
+            var number = listed.Path("value").Elements().Select(pullRequest => pullRequest.Path("pullRequestId").AsText(string.Empty)).FirstOrDefault(id => id.Length > 0);
+            if (number is null || HeadOf(await Api.GetAsync(HeadPath(Delivery.Branch()), cancellation).ConfigureAwait(false), Delivery.Branch()) is not { } head)
+            {
+                return null;
+            }
+
+            PushedCommit(await Api.PostAsync(Target.Path() + "/pushes", await PushAsync(head, cancellation).ConfigureAwait(false), cancellation).ConfigureAwait(false));
+            RefusedWrite(await Api.PatchAsync(Target.Path() + "/pullrequests/" + number, PullRequestText(), cancellation).ConfigureAwait(false));
+            return new Uri(Target.Web + "/pullrequest/" + number, UriKind.RelativeOrAbsolute);
         }
 
         private OpenedPullRequest Opened(AzureDevOpsAnswer opened, string commit)
@@ -372,6 +409,12 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
         /// <summary>The update of the proposal's branch from one commit to another.</summary>
         private JsonArray Update(string from, string to) =>
             new(new JsonObject { ["name"] = Heads + Delivery.Branch().Value, ["oldObjectId"] = from, ["newObjectId"] = to });
+
+        private JsonObject PullRequestText() => new()
+        {
+            ["title"] = Delivery.Description().Title.Value,
+            ["description"] = Delivery.Description().Body.Value,
+        };
 
         private JsonObject PullRequest() => new()
         {

@@ -16,12 +16,15 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <c>examples/&lt;api&gt;-&lt;version&gt;.examples.yaml</c>, in the format of the delivered examples of phase 1. Its branch,
 /// <c>foundry/replay/&lt;api&gt;-&lt;version&gt;</c>, starts from the branch the proposing pull request targets; its title and
 /// body are in the pull request language of the owner team (« Rejeu acme-payments 3.0.0 »). A replay already opened from that
-/// branch is not opened again: its address is given back (Q2). A forge that does not answer, or a proposing pull request no
-/// longer open, is the catalogue's <see cref="CatalogueRepositoryUnavailableException"/>: the next pass tries again.
+/// branch is not opened again: its address is given back. The version proposed again before its merge (Q2), the replay pull
+/// request open from that branch is rewritten: the examples file pushed again there as one more commit, the body counting
+/// the examples written and those left out (Q1). A forge that does not answer, or a proposing pull request no longer open,
+/// is the catalogue's <see cref="CatalogueRepositoryUnavailableException"/>: the next pass tries again.
 /// </summary>
 internal sealed class ForgeReplayPullRequests(
     Func<PullRequestDelivery, CancellationToken, ValueTask<Uri>> open,
     Func<RepositoryName, BranchName, CancellationToken, ValueTask<Uri?>> addressOf,
+    Func<PullRequestDelivery, CancellationToken, ValueTask<Uri?>> update,
     IRepositoryPullRequestsGateway pullRequests,
     ITeamSpaceSettings settings) : IReplayPullRequestsGateway
 {
@@ -29,30 +32,49 @@ internal sealed class ForgeReplayPullRequests(
 
     public async ValueTask<Uri> OpenAsync(ReplayDelivery delivery, CancellationToken cancellationToken)
     {
-        var repository = delivery.ProposedBy.Repository;
-        var slug = Domain.Design.ApiSlug.Of(delivery.Replayed);
-        var branch = new BranchName(BranchPrefix + slug.Value);
         try
         {
-            if (await addressOf(repository, branch, cancellationToken).ConfigureAwait(false) is { } opened)
+            if (await addressOf(delivery.ProposedBy.Repository, BranchOf(delivery), cancellationToken).ConfigureAwait(false) is { } opened)
             {
                 return opened;
             }
 
-            var proposing = await ProposingAsync(delivery.ProposedBy, cancellationToken).ConfigureAwait(false);
-            var bundle = MessageBundle.For(await LanguageOfAsync(delivery.Owner, cancellationToken).ConfigureAwait(false));
-            return await open(
-                new PullRequestDelivery(
-                    new PullRequestBranches(new RepositoryBranch(repository, new BranchName(proposing.Base)), branch),
-                    new PullRequestChange(
-                        CommitFiles.Of(new ProposedFiles([new ProposedFile(new Domain.Design.ExamplesFileName(slug).Path(), FileText(delivery))])),
-                        Text(bundle, delivery, proposing.Address))),
-                cancellationToken).ConfigureAwait(false);
+            return await open(await PullRequestOfAsync(delivery, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         }
         catch (RepositoryUnavailableException unavailable)
         {
             throw new CatalogueRepositoryUnavailableException(unavailable);
         }
+    }
+
+    public async ValueTask<Uri?> UpdateAsync(ReplayDelivery delivery, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await update(await PullRequestOfAsync(delivery, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        }
+        catch (RepositoryUnavailableException unavailable)
+        {
+            throw new CatalogueRepositoryUnavailableException(unavailable);
+        }
+    }
+
+    /// <summary><c>foundry/replay/&lt;api&gt;-&lt;version&gt;</c>.</summary>
+    private static BranchName BranchOf(ReplayDelivery delivery) => new(BranchPrefix + Domain.Design.ApiSlug.Of(delivery.Replayed).Value);
+
+    /// <summary>
+    /// The replay pull request of this delivery, from the branch the proposing pull request targets, in the language of the
+    /// owner team: its one examples file, its title and its body.
+    /// </summary>
+    private async Task<PullRequestDelivery> PullRequestOfAsync(ReplayDelivery delivery, CancellationToken cancellationToken)
+    {
+        var repository = delivery.ProposedBy.Repository;
+        var proposing = await ProposingAsync(delivery.ProposedBy, cancellationToken).ConfigureAwait(false);
+        var bundle = MessageBundle.For(await LanguageOfAsync(delivery.Owner, cancellationToken).ConfigureAwait(false));
+        var file = new ProposedFile(new Domain.Design.ExamplesFileName(Domain.Design.ApiSlug.Of(delivery.Replayed)).Path(), FileText(delivery));
+        return new PullRequestDelivery(
+            new PullRequestBranches(new RepositoryBranch(repository, new BranchName(proposing.Base)), BranchOf(delivery)),
+            new PullRequestChange(CommitFiles.Of(new ProposedFiles([file])), Text(bundle, delivery, proposing.Address)));
     }
 
     /// <summary>The proposing pull request, still open, with the branch it targets; refused when it is no longer open or names no target.</summary>

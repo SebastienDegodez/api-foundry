@@ -10,9 +10,10 @@ namespace Foundry.UnitTest.VersionReplay;
 
 /// <summary>
 /// The rules of the replay of a proposed version (EP-003-S03, FR-302) the scenarios do not walk through: the verified
-/// examples of an operation the new version removes left out and counted (Q1), a replay opened once per version (Q2), its
-/// examples imported only once all held, a replay kept as long as its comparison, the replays kept in the document of the
-/// catalogue, and the replay pull request as the forge receives it.
+/// examples of an operation the new version removes left out and counted (Q1), a replay opened once per version and its pull
+/// request rewritten when the version is proposed again before its merge (Q2), its examples imported only once all held, a
+/// replay kept as long as its comparison, the replays kept in the document of the catalogue, and the replay pull request as
+/// the forge receives it, opened or rewritten.
 /// </summary>
 public sealed class VersionReplayTests
 {
@@ -53,8 +54,7 @@ public sealed class VersionReplayTests
     [Fact]
     public void A_replay_is_imported_once_Microcks_holds_all_its_examples_and_is_never_dated_again()
     {
-        var opened = Domain.Catalogue.VersionReplay.Opened(ApiIdentity.Of("acme-payments", "3.0.0"), new ReplayOpening(new Uri("https://github.com/pr/101"), At),
-            new ReplaySelection([Refund, Lookup], 0));
+        var opened = Opened(Comparison(ChangedOperations.Of([])));
 
         var partly = opened.ImportCheckedAgainst([Refund], At.AddHours(1));
         var whole = partly.ImportCheckedAgainst([Refund, Lookup], At.AddHours(2));
@@ -78,6 +78,81 @@ public sealed class VersionReplayTests
     }
 
     [Fact]
+    public void A_version_proposed_again_with_other_shapes_before_its_merge_has_its_replay_rewritten_until_its_examples_are_imported()
+    {
+        var first = Comparison(ChangedOperations.Of([]));
+        var again = ProposedAgain(first);
+        var replays = VersionReplays.Of([Opened(first)]);
+
+        Assert.Empty(Catalogue(first).WithReplays(replays).ReplaysToRewrite());
+        var behind = Assert.Single(Catalogue(again).WithReplays(replays).ReplaysToRewrite());
+        Assert.Equal(again, behind.Source.Comparison);
+        Assert.Equal(new ReplaySelection([Refund], 1), behind.Source.Selection());
+        Assert.Empty(Catalogue(again).WithReplays(replays).ReplaysToOpen());
+        Assert.Empty(Catalogue(Merged(again)).WithReplays(replays).ReplaysToRewrite());
+        Assert.Empty(Catalogue(again).WithReplays(VersionReplays.Of([Opened(first).ImportCheckedAgainst([Refund, Lookup], At)])).ReplaysToRewrite());
+    }
+
+    [Fact]
+    public void A_replay_rewritten_keeps_its_pull_request_and_writes_its_new_examples_for_the_new_proposal()
+    {
+        var first = Comparison(ChangedOperations.Of([]));
+        var again = ProposedAgain(first);
+
+        var rewritten = Opened(first).RewrittenFor(again, new ReplaySelection([Refund], 1));
+
+        Assert.Equal(Opened(first).Opening, rewritten.Opening);
+        Assert.Equal(new ReplaySelection([Refund], 1), rewritten.Selection);
+        Assert.False(rewritten.IsBehind(again));
+        Assert.True(rewritten.IsBehind(first));
+    }
+
+    [Fact]
+    public async Task The_replay_pull_request_of_a_version_proposed_again_is_rewritten_with_its_new_examples_never_opened_again()
+    {
+        var first = Comparison(ChangedOperations.Of([]));
+        var forge = new RecordingReplays();
+
+        var kept = await PassAsync(Catalogue(ProposedAgain(first)).WithReplays(VersionReplays.Of([Opened(first)])), forge);
+
+        var rewrite = Assert.Single(forge.Updated);
+        Assert.Empty(forge.Opened);
+        Assert.Equal(["remboursement-01"], rewrite.Examples.Written.Select(example => example.Example));
+        Assert.Equal(1, rewrite.Examples.Withdrawn);
+        var replay = Assert.Single(kept.Replays);
+        Assert.Equal(new ReplaySelection([Refund], 1), replay.Selection);
+        Assert.Equal(Opened(first).Opening, replay.Opening);
+        Assert.Empty(kept.ReplaysToRewrite());
+    }
+
+    [Fact]
+    public async Task A_version_proposed_again_with_the_same_examples_leaves_its_replay_pull_request_as_it_is()
+    {
+        var first = Comparison(ChangedOperations.Of([]));
+        var forge = new RecordingReplays();
+
+        var kept = await PassAsync(Catalogue(ProposedAgain(first, ChangedOperations.Of([]))).WithReplays(VersionReplays.Of([Opened(first)])), forge);
+
+        Assert.Empty(forge.Updated);
+        Assert.Equal(Opened(first).Selection, Assert.Single(kept.Replays).Selection);
+        Assert.Empty(kept.ReplaysToRewrite());
+    }
+
+    [Fact]
+    public async Task A_replay_pull_request_no_longer_open_keeps_its_examples_and_one_that_does_not_answer_is_rewritten_at_the_next_pass()
+    {
+        var first = Comparison(ChangedOperations.Of([]));
+        var catalogue = Catalogue(ProposedAgain(first)).WithReplays(VersionReplays.Of([Opened(first)]));
+
+        var closed = await PassAsync(catalogue, new RecordingReplays { Open = false });
+        var unanswered = await PassAsync(catalogue, new RecordingReplays { Unanswered = true });
+
+        Assert.Equal(Opened(first).Selection, Assert.Single(closed.Replays).Selection);
+        Assert.Empty(closed.ReplaysToRewrite());
+        Assert.Single(unanswered.ReplaysToRewrite());
+    }
+
+    [Fact]
     public void A_replay_is_kept_as_long_as_a_comparison_of_its_version_is_kept()
     {
         var comparison = Comparison(ChangedOperations.Of([]));
@@ -94,7 +169,7 @@ public sealed class VersionReplayTests
         try
         {
             var comparison = Comparison(ChangedOperations.Of([]));
-            var replay = Domain.Catalogue.VersionReplay.Opened(comparison.Replayed(), new ReplayOpening(new Uri("https://github.com/pr/101"), At), new ReplaySelection([Refund], 1)).ImportCheckedAgainst([Refund], At.AddHours(2));
+            var replay = Domain.Catalogue.VersionReplay.Opened(comparison, new ReplayOpening(new Uri("https://github.com/pr/101"), At), new ReplaySelection([Refund], 1)).ImportCheckedAgainst([Refund], At.AddHours(2));
             var catalogue = Catalogue(comparison).WithReplays(VersionReplays.Of([replay]));
             var store = new FileCatalogueStore(directory, _ => { });
 
@@ -102,7 +177,7 @@ public sealed class VersionReplayTests
             var read = await new FileCatalogueStore(directory, _ => { }).ReadAsync(TestContext.Current.CancellationToken);
 
             var kept = Assert.Single(read!.Replays);
-            Assert.Equal(replay.Replayed, kept.Replayed);
+            Assert.Equal(replay.Proposal, kept.Proposal);
             Assert.Equal(replay.Opening, kept.Opening);
             Assert.Equal(replay.Selection, kept.Selection);
             Assert.Equal(At.AddHours(2), kept.ImportedAt);
@@ -146,6 +221,24 @@ public sealed class VersionReplayTests
     }
 
     [Fact]
+    public async Task The_replay_pull_request_rewritten_writes_its_examples_file_again_on_its_branch_with_the_examples_left_out_counted()
+    {
+        var forge = new RecordingForge();
+
+        var address = await Replays(forge).UpdateAsync(Delivery(withdrawn: 3), TestContext.Current.CancellationToken);
+
+        var (delivery, file) = (Assert.Single(forge.Updated), Assert.Single(forge.Updated[0].Files()));
+        Assert.Equal(new Uri("https://github.com/acme/payments-contracts/pull/101"), address);
+        Assert.Empty(forge.Opened);
+        Assert.Equal("foundry/replay/acme-payments-3.0.0", delivery.Branch().Value);
+        Assert.Equal("examples/acme-payments-3.0.0.examples.yaml", file.Path);
+        Assert.EndsWith("3 examples of removed operations, not replayed.", delivery.Description().Body.Value, StringComparison.Ordinal);
+        Assert.Null(await Replays(new RecordingForge { Existing = null, Rewritable = false }).UpdateAsync(Delivery(withdrawn: 0), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<CatalogueRepositoryUnavailableException>(async () =>
+            await Replays(new RecordingForge { Proposing = null }).UpdateAsync(Delivery(withdrawn: 0), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task A_proposing_pull_request_no_longer_open_or_a_forge_that_does_not_answer_leaves_the_replay_to_the_next_pass()
     {
         await Assert.ThrowsAsync<CatalogueRepositoryUnavailableException>(async () =>
@@ -154,7 +247,29 @@ public sealed class VersionReplayTests
             await Replays(new RecordingForge { Unanswered = true }).OpenAsync(Delivery(withdrawn: 0), TestContext.Current.CancellationToken));
     }
 
-    private static ForgeReplayPullRequests Replays(RecordingForge forge) => new(forge.OpenAsync, forge.AddressOfAsync, forge, forge);
+    private static ForgeReplayPullRequests Replays(RecordingForge forge) => new(forge.OpenAsync, forge.AddressOfAsync, forge.UpdateAsync, forge, forge);
+
+    /// <summary>One pass of the replays over this catalogue, Microcks holding both examples of v2.4.1, at an hour after <see cref="At"/>; the catalogue it kept.</summary>
+    private static async Task<InternalCatalogue> PassAsync(InternalCatalogue catalogue, RecordingReplays forge)
+    {
+        var store = new KeptCatalogue(catalogue);
+        await new PrepareVersionReplaysUseCase(store, new HeldExamples(), forge, new FixedClock(At.AddHours(1)))
+            .HandleAsync(new PrepareVersionReplaysCommand(new PassId(Guid.NewGuid())), TestContext.Current.CancellationToken);
+        return store.Kept;
+    }
+
+    /// <summary>The same version proposed again, at a later pass, with other shapes: by default, its lookup removed.</summary>
+    private static VersionComparison ProposedAgain(VersionComparison comparison, ChangedOperations? operations = null) =>
+        comparison with
+        {
+            Outcome = new ComparisonOutcome(
+                comparison.Outcome.Basis with { Print = new ComparisonPrint(new OperationsPrint("print-2.4.1"), new OperationsPrint("print-3.0.0-again")) },
+                new ComparisonFindings(ComparisonState.ProposedAt(At.AddMinutes(30)),
+                    operations ?? ChangedOperations.Of([Changed("GET /refunds/{refundId}", Change("operation", "removed"))]))),
+        };
+
+    private static VersionComparison Merged(VersionComparison comparison) =>
+        comparison with { Outcome = comparison.Outcome with { Findings = comparison.Outcome.Findings with { State = new ComparisonState(At, At) } } };
 
     private static ReplayDelivery Delivery(int withdrawn) => new(
         new PullRequestKey(Repository, new PullRequestNumber(42)), ApiIdentity.Of("acme-payments", "3.0.0"), new ApiVersion("2.4.1"),
@@ -200,12 +315,16 @@ public sealed class VersionReplayTests
         new CataloguePass(At, VersionComparisons.Of([comparison])));
 
     private static Domain.Catalogue.VersionReplay Opened(VersionComparison comparison) =>
-        Domain.Catalogue.VersionReplay.Opened(comparison.Replayed(), new ReplayOpening(new Uri("https://github.com/acme/payments-contracts/pull/101"), At), new ReplaySelection([Refund, Lookup], 0));
+        Domain.Catalogue.VersionReplay.Opened(comparison, new ReplayOpening(new Uri("https://github.com/acme/payments-contracts/pull/101"), At), new ReplaySelection([Refund, Lookup], 0));
 
     /// <summary>The forge of acme/payments-contracts: the proposing pull request open on it, every delivery recorded instead of opened.</summary>
     private sealed class RecordingForge : IRepositoryPullRequestsGateway, ITeamSpaceSettings
     {
         public List<Domain.Proposal.PullRequestDelivery> Opened { get; } = [];
+
+        public List<Domain.Proposal.PullRequestDelivery> Updated { get; } = [];
+
+        public bool Rewritable { get; init; } = true;
 
         public Uri? Existing { get; init; }
 
@@ -220,6 +339,12 @@ public sealed class VersionReplayTests
         }
 
         public ValueTask<Uri?> AddressOfAsync(RepositoryName repository, BranchName head, CancellationToken cancellationToken) => ValueTask.FromResult(Existing);
+
+        public ValueTask<Uri?> UpdateAsync(Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken)
+        {
+            Updated.Add(delivery);
+            return ValueTask.FromResult(Rewritable ? new Uri("https://github.com/acme/payments-contracts/pull/101") : null);
+        }
 
         public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken)
         {
@@ -247,5 +372,62 @@ public sealed class VersionReplayTests
         public ValueTask<AiChoice> AiChoiceOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public ValueTask<DisabledAlgorithms> DisabledAlgorithmsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+    /// <summary>The internal view of the catalogue, kept in memory.</summary>
+    private sealed class KeptCatalogue(InternalCatalogue catalogue) : ICatalogueStoreGateway
+    {
+        public InternalCatalogue Kept { get; private set; } = catalogue;
+
+        public Task WriteAsync(InternalCatalogue written, CancellationToken cancellationToken)
+        {
+            Kept = written;
+            return Task.CompletedTask;
+        }
+
+        public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult<InternalCatalogue?>(Kept);
+    }
+
+    /// <summary>Microcks holding « remboursement-01 » and « consultation-01 » of acme-payments v2.4.1, nothing of another version.</summary>
+    private sealed class HeldExamples : IReplayExamplesGateway
+    {
+        public ValueTask<IReadOnlyList<ReplayableExample>> ExamplesOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ReplayableExample>>(api == ApiIdentity.Of("acme-payments", "2.4.1") ? [Replayable(Refund), Replayable(Lookup)] : []);
+
+        private static ReplayableExample Replayable(ExampleOfOperation example) =>
+            new(example.Operation.Value, example.Name, new ReplayedRequest([], [], string.Empty), new ReplayedResponse("200", string.Empty, [], string.Empty));
+    }
+
+    /// <summary>The replay pull requests, recorded: opened, rewritten while one is open from its branch, or a forge that does not answer.</summary>
+    private sealed class RecordingReplays : IReplayPullRequestsGateway
+    {
+        public List<ReplayDelivery> Opened { get; } = [];
+
+        public List<ReplayDelivery> Updated { get; } = [];
+
+        public bool Open { get; init; } = true;
+
+        public bool Unanswered { get; init; }
+
+        public ValueTask<Uri> OpenAsync(ReplayDelivery delivery, CancellationToken cancellationToken)
+        {
+            Opened.Add(delivery);
+            return ValueTask.FromResult(new Uri("https://github.com/acme/payments-contracts/pull/102"));
+        }
+
+        public ValueTask<Uri?> UpdateAsync(ReplayDelivery delivery, CancellationToken cancellationToken)
+        {
+            if (Unanswered)
+            {
+                throw new CatalogueRepositoryUnavailableException();
+            }
+
+            Updated.Add(delivery);
+            return ValueTask.FromResult(Open ? new Uri("https://github.com/acme/payments-contracts/pull/101") : null);
+        }
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 }
