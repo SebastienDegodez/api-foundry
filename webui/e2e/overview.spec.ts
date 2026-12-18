@@ -122,8 +122,6 @@ test.describe('standalone Overview', () => {
     await expect(coverage.getByText('11 / 14')).toBeVisible();
   });
 
-  // The mock serves English labels only (it does not choose a language from Accept-Language): the switch is
-  // checked on the lang attribute reaching the element and the page.
   // EP-003-S06 (FR-303): the notice the team space of checkout-team keeps before the merge of the version that breaks what
   // its service calls, and the way to the « Changements » page of the API, where each changed operation names the services
   // seen calling it. The French wording is the Gherkin scenarios' and the view model tests'.
@@ -137,7 +135,7 @@ test.describe('standalone Overview', () => {
     const changes = page.locator('section#changes');
     await expect(changes.locator('h2')).toHaveText('acme-payments');
     await expect(changes.locator('thead th').last()).toHaveText('Consumers seen in the traffic');
-    await expect(changes.locator('td.consumers')).toHaveText(['checkout-service, billing-service', 'no consumer seen in the traffic']);
+    await expect(changes.locator('td.consumers')).toHaveText(['billing-service, checkout-service', 'no consumer seen in the traffic']);
   });
 
   test('captures the notices to the consumers and the « Changements » page in both themes', async ({ browser }) => {
@@ -162,6 +160,8 @@ test.describe('standalone Overview', () => {
     }
   });
 
+  // The mock serves English labels only (it does not choose a language from Accept-Language): the switch is
+  // checked on the lang attribute reaching the element and the page.
   test('switches the language to French', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
