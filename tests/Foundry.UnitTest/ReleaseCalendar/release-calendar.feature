@@ -49,7 +49,7 @@ Feature: Inès annonce le calendrier d'une nouvelle version d'acme-payments sur 
     And la PR n°42 est fusionnée le 2027-01-12 à 10:30
     And acme-payments v3.0.0 importée dans Microcks le 2027-01-12 à 10:40 par l'importeur du dépôt « acme/payments-contracts »
     And une passe du catalogue faite le 2027-01-12 à 10:50
-    And Microcks est arrêté depuis 8 jours, une passe du catalogue tentée le 2027-01-20 à 10:50
+    And Microcks est arrêté depuis 8 jours quand une passe du catalogue est tentée
     When Karim, de checkout-team, ouvre le panneau « Calendrier » de la page « Changements » d'acme-payments le 2027-01-20 à 10:55
     Then le panneau affiche « v3.0.0 disponible sur le mock depuis le 2027-01-12 »
     And l'information porte « vérifié le 2027-01-12 à 10:50 »

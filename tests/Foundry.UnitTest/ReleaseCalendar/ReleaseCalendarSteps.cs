@@ -100,14 +100,14 @@ public sealed class ReleaseCalendarSteps : IDisposable
         await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
-    // Microcks stopped, the pass fails and writes nothing: the catalogue keeps the last pass that succeeded.
-    [Given(@"^Microcks est arrêté depuis (\d+) jours, une passe du catalogue tentée le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
-    public async Task MicrocksIsStoppedAndAPassIsTried(int days, string day, string time)
+    // Microcks stops right after the last pass that succeeded; a pass is tried <days> days after it, fails and writes
+    // nothing: the catalogue keeps the last pass that succeeded.
+    [Given(@"^Microcks est arrêté depuis (\d+) jours quand une passe du catalogue est tentée$")]
+    public async Task MicrocksIsStoppedAndAPassIsTried(int days)
     {
         sources.Stop();
-        clock.Now = At(day, time);
-        Assert.True(days > 0);
-        await Assert.ThrowsAnyAsync<Exception>(() => project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken));
+        clock.Now += TimeSpan.FromDays(days);
+        await Assert.ThrowsAsync<CatalogueMicrocksUnavailableException>(() => project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken));
     }
 
     [Given(@"^le seuil d'ancienneté est de (\d+) jours$")]
