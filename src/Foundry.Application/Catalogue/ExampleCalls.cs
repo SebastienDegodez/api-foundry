@@ -27,6 +27,7 @@ internal static class ExampleCalls
             return Value(document.RootElement);
         }
         catch (JsonException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;
         }

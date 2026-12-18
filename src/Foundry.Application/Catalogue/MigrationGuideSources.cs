@@ -16,8 +16,7 @@ internal static class MigrationGuideSources
         IKeptCatalogueGateway catalogue, IKeptApiOperationsGateway operations, ApiName api, IReadOnlyList<TeamSpaceId> teams, CancellationToken cancellationToken)
     {
         var kept = await catalogue.ReadAsync(cancellationToken);
-        var entry = kept?.Entries.Named(api);
-        if (kept is null || entry is null)
+        if (kept?.Entries.Named(api) is not { } entry)
         {
             return new ProposedGuides(null, []);
         }
