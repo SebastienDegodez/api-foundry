@@ -7,9 +7,16 @@ namespace Foundry.Domain.Catalogue;
 /// </summary>
 public sealed record ConsumerNotice(NoticeHeading Heading, NoticedOperations Operations)
 {
-    /// <summary>Whether it is about this proposal: the same API and the same proposing pull request.</summary>
-    public bool IsAbout(VersionProposal proposal) => Heading.Version.Proposal == proposal;
+    /// <summary>When the comparison that found the version proposed was made.</summary>
+    public DateTimeOffset NoticedAt() => Heading.NoticedAt;
+
+    /// <summary>Whether both are about the same proposal: the same API and the same proposing pull request.</summary>
+    public bool IsAboutTheProposalOf(ConsumerNotice other) => other.HasTheProposalOf(Heading);
 
     /// <summary>Whether it tells what that notice tells (Q4): the same proposal and the same operations touched.</summary>
-    public bool Repeats(ConsumerNotice other) => other.IsAbout(Heading.Version.Proposal) && Operations.NameTheSameAs(other.Operations);
+    public bool Repeats(ConsumerNotice other) => IsAboutTheProposalOf(other) && other.NamesTheSameOperationsAs(Operations);
+
+    private bool HasTheProposalOf(NoticeHeading heading) => Heading.IsAboutTheProposalOf(heading);
+
+    private bool NamesTheSameOperationsAs(NoticedOperations operations) => Operations.NameTheSameAs(operations);
 }

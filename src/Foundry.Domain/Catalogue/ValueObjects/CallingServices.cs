@@ -21,10 +21,10 @@ public sealed class CallingServices : IEnumerable<ServiceName>
     public bool IsEmpty() => services.Count == 0;
 
     /// <summary>The team spaces that declare one of these services (Q1): none for a service no team declares.</summary>
-    public IEnumerable<TeamSpaceId> TeamsAmong(ServiceTeams teams) => services.SelectMany(teams.TeamsOf);
+    public IEnumerable<TeamSpaceId> TeamsAmong(ServiceTeams teams) => services.SelectMany(teams.TeamsDeclaring);
 
     /// <summary>Those of these services this team space declares, in their order.</summary>
-    public CallingServices DeclaredBy(TeamSpaceId team, ServiceTeams teams) => new(services.Where(service => teams.TeamsOf(service).Contains(team)));
+    public CallingServices DeclaredBy(TeamSpaceId team, ServiceTeams teams) => new(services.Where(service => teams.TeamsDeclaring(service).Contains(team)));
 
     public IEnumerator<ServiceName> GetEnumerator() => services.GetEnumerator();
 

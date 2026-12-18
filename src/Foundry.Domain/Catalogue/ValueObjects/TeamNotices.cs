@@ -21,10 +21,10 @@ public sealed class TeamNotices : IEnumerable<ConsumerNotice>
     /// new proposal of the version that touches other consumed operations is new.
     /// </summary>
     public bool HasNoticed(ConsumerNotice notice) =>
-        notices.LastOrDefault(kept => kept.IsAbout(notice.Heading.Version.Proposal)) is { } last && notice.Repeats(last);
+        notices.LastOrDefault(kept => kept.IsAboutTheProposalOf(notice)) is { } last && notice.Repeats(last);
 
     /// <summary>The notices, the most recent first; of one date, the last kept first.</summary>
-    public IEnumerable<ConsumerNotice> MostRecentFirst() => notices.Reverse().OrderByDescending(notice => notice.Heading.NoticedAt);
+    public IEnumerable<ConsumerNotice> MostRecentFirst() => notices.Reverse().OrderByDescending(notice => notice.NoticedAt());
 
     public IEnumerator<ConsumerNotice> GetEnumerator() => notices.GetEnumerator();
 

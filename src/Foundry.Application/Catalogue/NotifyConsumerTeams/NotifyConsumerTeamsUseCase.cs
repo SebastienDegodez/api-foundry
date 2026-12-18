@@ -23,19 +23,13 @@ public sealed class NotifyConsumerTeamsUseCase(
         var declared = await teams.DeclaredAsync(cancellationToken);
         foreach (var comparison in kept.Comparisons)
         {
-            var consumers = await ConsumersAsync(kept.Entries.Named(comparison.Api()), cancellationToken);
+            var consumers = await InForceConsumers.OfAsync(operations, kept.Entries.Named(comparison.Api()), cancellationToken);
             foreach (var (team, notice) in ConsumerNoticing.NoticesOf(comparison, consumers, declared))
             {
                 await NotifyAsync(team, notice, cancellationToken);
             }
         }
     }
-
-    /// <summary>The services seen calling each operation of the version in force of the API; none without traffic kept for it.</summary>
-    private async Task<OperationConsumers> ConsumersAsync(CatalogueEntry? inForce, CancellationToken cancellationToken) =>
-        inForce is not null && await operations.TrafficOfAsync(inForce.Api.Identity, cancellationToken) is { } traffic
-            ? traffic.Consumers()
-            : OperationConsumers.None;
 
     /// <summary>Keeps the notice in the team space, unless it tells nothing new there (Q4).</summary>
     private async Task NotifyAsync(TeamSpaceId team, ConsumerNotice notice, CancellationToken cancellationToken)

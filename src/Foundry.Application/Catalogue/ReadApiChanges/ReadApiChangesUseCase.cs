@@ -18,7 +18,7 @@ public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, IKeptApiO
         var entries = catalogue?.Entries ?? CatalogueEntries.None;
         var replays = catalogue?.Replays ?? VersionReplays.None;
         var verification = catalogue?.VerificationAt(clock.GetUtcNow()) ?? CatalogueVerification.None;
-        var consumers = await ConsumersAsync(entries.Named(query.Api), cancellationToken);
+        var consumers = await InForceConsumers.OfAsync(operations, entries.Named(query.Api), cancellationToken);
         return new(comparisons.Select(comparison => VersionComparisonViewModel.Of(comparison).CalledBy(consumers) with { Replay = VersionReplayViewModel.Of(replays.Of(comparison)) }))
         {
             FirstVersion = !comparisons.Any() && entries.IsFirstVersion(query.Api),
@@ -27,10 +27,4 @@ public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, IKeptApiO
             Stale = verification.IsStaleUnder(threshold),
         };
     }
-
-    /// <summary>The services seen calling each operation in the traffic the last pass kept for the version in force (FR-303); none without it.</summary>
-    private async Task<OperationConsumers> ConsumersAsync(CatalogueEntry? inForce, CancellationToken cancellationToken) =>
-        inForce is not null && await operations.TrafficOfAsync(inForce.Api.Identity, cancellationToken) is { } traffic
-            ? traffic.Consumers()
-            : OperationConsumers.None;
 }

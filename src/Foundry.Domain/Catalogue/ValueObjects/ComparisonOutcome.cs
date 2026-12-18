@@ -7,6 +7,12 @@ public sealed record ComparisonOutcome(ComparisonBasis Basis, ComparisonFindings
 
     internal ComparisonPrint Print() => Basis.Print;
 
+    /// <summary>The version in force and the version proposed it compared.</summary>
+    internal ComparedVersions Versions() => Basis.Versions;
+
+    /// <summary>The operations of which a change breaks a consumer (Q2 of FR-303).</summary>
+    internal IEnumerable<ChangedOperation> BreakingOperations() => Findings.BreakingOperations();
+
     /// <summary>Whether the shape in force it compared has this print.</summary>
     internal bool HasComparedInForce(OperationsPrint print) => Basis.HasCurrent(print);
 

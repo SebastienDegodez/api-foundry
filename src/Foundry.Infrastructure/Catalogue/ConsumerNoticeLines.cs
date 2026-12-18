@@ -20,8 +20,8 @@ internal static class ConsumerNoticeLines
         var ((proposal, versions), noticedAt) = notice.Heading;
         var repository = proposal.PullRequest.Repository;
         return JsonSerializer.Serialize(new ConsumerNoticeLine(
-            proposal.Api.Value, repository.Forge.Identifier, repository.Value, proposal.PullRequest.Number.Value,
-            versions.Current.Value, versions.Proposed.Value, StoreFiles.InstantText(noticedAt),
+            new NoticedProposalLine(proposal.Api.Value, repository.Forge.Identifier, repository.Value, proposal.PullRequest.Number.Value),
+            new NoticedVersionsLine(versions.Current.Value, versions.Proposed.Value), StoreFiles.InstantText(noticedAt),
             [.. notice.Operations.Select(operation => new NoticedOperationLine(
                 operation.Operation.Key.Value, operation.Operation.Identifier?.Text, [.. operation.Services.Select(service => service.Text)]))]),
             ConsumerNoticeLineJson.Default.ConsumerNoticeLine);
@@ -36,8 +36,12 @@ internal static class ConsumerNoticeLines
         try
         {
             var read = JsonSerializer.Deserialize(line, ConsumerNoticeLineJson.Default.ConsumerNoticeLine);
-            return read is { Api: not null, Forge: not null, Repository: not null, Current: not null, Proposed: not null, At: not null, Operations: not null }
-                ? NoticeOf(read, Forge.Named(read.Forge))
+            return read is
+            {
+                Proposal: { Api: not null, Forge: not null, Repository: not null } proposal, Versions: { Current: not null, Proposed: not null },
+                At: not null, Operations: not null,
+            }
+                ? NoticeOf(read, Forge.Named(proposal.Forge))
                 : Skipped(skipped);
         }
         catch (Exception error) when (error is JsonException or FormatException or ArgumentException or RepositoryLocationInvalidException)
@@ -47,14 +51,15 @@ internal static class ConsumerNoticeLines
     }
 
     private static ConsumerNotice NoticeOf(ConsumerNoticeLine line, Forge forge) => new(
-        new NoticeHeading(
-            new NoticedVersion(
-                new VersionProposal(new ApiName(line.Api!), new PullRequestKey(new RepositoryName(forge, line.Repository!), new PullRequestNumber(line.Number))),
-                new ComparedVersions(new ApiVersion(line.Current!), new ApiVersion(line.Proposed!))),
-            StoreFiles.Instant(line.At!)),
+        new NoticeHeading(new NoticedVersion(ProposalOf(line.Proposal!, forge), VersionsOf(line.Versions!)), StoreFiles.Instant(line.At!)),
         NoticedOperations.Of(line.Operations!.Where(operation => operation.Key is not null).Select(operation => new NoticedOperation(
             new OperationName(new OperationKey(operation.Key!), operation.Id is null ? null : new OperationId(operation.Id)),
             CallingServices.Of((operation.Services ?? []).Where(service => service is not null).Select(service => new ServiceName(service!)))))));
+
+    private static VersionProposal ProposalOf(NoticedProposalLine proposal, Forge forge) =>
+        new(new ApiName(proposal.Api!), new PullRequestKey(new RepositoryName(forge, proposal.Repository!), new PullRequestNumber(proposal.Number)));
+
+    private static ComparedVersions VersionsOf(NoticedVersionsLine versions) => new(new ApiVersion(versions.Current!), new ApiVersion(versions.Proposed!));
 
     private static ConsumerNotice? Skipped(Action<string> skipped)
     {
@@ -63,9 +68,14 @@ internal static class ConsumerNoticeLines
     }
 }
 
-/// <summary>One notice as a line. Additions only.</summary>
-internal sealed record ConsumerNoticeLine(
-    string? Api, string? Forge, string? Repository, int Number, string? Current, string? Proposed, string? At, IReadOnlyList<NoticedOperationLine>? Operations);
+/// <summary>One notice as a line: what it is about, the versions compared, its date and its operations. Additions only.</summary>
+internal sealed record ConsumerNoticeLine(NoticedProposalLine? Proposal, NoticedVersionsLine? Versions, string? At, IReadOnlyList<NoticedOperationLine>? Operations);
+
+/// <summary>The proposal a notice is about: the API, and the forge, repository and number of the proposing pull request.</summary>
+internal sealed record NoticedProposalLine(string? Api, string? Forge, string? Repository, int Number);
+
+/// <summary>The version in force and the version proposed a notice names.</summary>
+internal sealed record NoticedVersionsLine(string? Current, string? Proposed);
 
 /// <summary>An operation a notice names, and the services of the team that call it.</summary>
 internal sealed record NoticedOperationLine(string? Key, string? Id, IReadOnlyList<string?>? Services);

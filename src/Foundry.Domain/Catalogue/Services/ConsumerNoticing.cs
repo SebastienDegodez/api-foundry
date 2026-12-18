@@ -13,8 +13,8 @@ public static class ConsumerNoticing
     public static IReadOnlyList<TeamNotice> NoticesOf(VersionComparison comparison, OperationConsumers consumers, ServiceTeams teams)
     {
         ArgumentNullException.ThrowIfNull(comparison);
-        var touched = comparison.IsMerged() ? NoticedOperations.Of([]) : comparison.Touched(consumers);
-        var heading = new NoticeHeading(comparison.Noticed(), comparison.ComparedAt());
-        return [.. touched.Teams(teams).Select(team => new TeamNotice(team, new ConsumerNotice(heading, touched.For(team, teams))))];
+        var touched = comparison.IsMerged() ? NoticedOperations.Of([]) : comparison.BreakingOperationsCalledBy(consumers);
+        var heading = new NoticeHeading(comparison.VersionToNotice(), comparison.ComparedAt());
+        return [.. touched.TeamsToNotify(teams).Select(team => new TeamNotice(team, new ConsumerNotice(heading, touched.ForTeam(team, teams))))];
     }
 }
