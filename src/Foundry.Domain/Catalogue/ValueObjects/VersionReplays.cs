@@ -31,6 +31,9 @@ public sealed class VersionReplays : IEnumerable<VersionReplay>
     /// <summary>The replays whose version one of these comparisons still proposes: a comparison withdrawn withdraws its replay.</summary>
     public VersionReplays KeptFor(VersionComparisons comparisons) => new(replays.Where(replay => comparisons.Any(replay.IsOf)));
 
+    /// <summary>Whether these replays hold the same replays as those: a pass that changed none of them has nothing to write.</summary>
+    public bool HoldTheSame(VersionReplays other) => replays.SequenceEqual(other.replays);
+
     /// <summary>The replays whose examples are not available on the mock yet.</summary>
     public IEnumerable<VersionReplay> Waiting() => replays.Where(replay => !replay.IsImported());
 

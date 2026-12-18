@@ -13,7 +13,7 @@ namespace Foundry.Application.Catalogue;
 /// again, rewrite its pull request when they changed; none open from its branch any more, the replay keeps its examples.
 /// Then, for each replay not imported yet, the examples Microcks holds for the version replayed tell whether they are all
 /// there: imported since this pass (AC-03). Foundry writes nothing in Microcks. A forge or a Microcks that does not answer
-/// leaves that replay as it was: the next pass tries again. Before the first pass of the catalogue, it does nothing.
+/// leaves that replay as it was: the next pass tries again. Before the first pass of the catalogue, or when no replay changed, it writes nothing.
 /// </summary>
 public sealed class PrepareVersionReplaysUseCase(ICatalogueStoreGateway catalogue, IReplayExamplesGateway microcks, IReplayPullRequestsGateway forge, TimeProvider clock)
 {
@@ -39,6 +39,12 @@ public sealed class PrepareVersionReplaysUseCase(ICatalogueStoreGateway catalogu
         foreach (var waiting in replays.Waiting())
         {
             replays = replays.With(await ImportCheckedAsync(waiting, now, cancellationToken));
+        }
+
+        // A pass that changed no replay writes nothing: the internal view keeps its generation.
+        if (replays.HoldTheSame(kept.Replays))
+        {
+            return;
         }
 
         // The write of the internal view is the one write of the step: it takes the stop token, refuses a stop of the host before it writes.

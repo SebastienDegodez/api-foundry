@@ -52,6 +52,17 @@ public sealed class VersionReplayTests
     }
 
     [Fact]
+    public void Replays_holding_the_same_replays_are_the_same_whatever_was_handled_again()
+    {
+        var opened = Opened(Comparison(ChangedOperations.Of([])));
+        var kept = VersionReplays.Of([opened]);
+
+        Assert.True(kept.With(opened with { }).HoldTheSame(kept));
+        Assert.False(kept.With(opened.ImportCheckedAgainst([Refund, Lookup], At.AddHours(1))).HoldTheSame(kept));
+        Assert.False(VersionReplays.None.HoldTheSame(kept));
+    }
+
+    [Fact]
     public void A_replay_is_imported_once_Microcks_holds_all_its_examples_and_is_never_dated_again()
     {
         var opened = Opened(Comparison(ChangedOperations.Of([])));
