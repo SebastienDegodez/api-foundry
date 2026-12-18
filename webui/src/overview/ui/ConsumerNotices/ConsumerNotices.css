@@ -1,0 +1,36 @@
+@scope (section.overview section.zone[aria-labelledby='consumer-notices-title']) {
+  h3 {
+    margin: 0;
+    color: var(--ink);
+    font-size: var(--card-title);
+    font-weight: 700;
+  }
+  p {
+    margin: 0;
+  }
+  .intro,
+  .empty {
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+  /* One notice per line, the way to the « Changements » page at its end; a notice is a warning before a merge, so its
+     line carries the rejected colour as a left rule, the text staying in the ink colour (WCAG AA). */
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.6em;
+  }
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5em;
+    align-items: baseline;
+    color: var(--ink);
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+    border-left: 3px solid var(--rejected);
+    padding-left: 0.6em;
+  }
+}

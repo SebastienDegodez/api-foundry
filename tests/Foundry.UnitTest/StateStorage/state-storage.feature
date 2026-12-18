@@ -66,7 +66,7 @@ Feature: Choisir le stockage de l'état : fichiers ou SQLite
   Scenario: S4_La base d'une instance en mode sqlite ne range que l'état que Foundry produit
     Given une instance de Foundry dont le mode de stockage est « sqlite »
     When on liste les tables de sa base
-    Then chacune range un état que Foundry produit ou la version du schéma : « la version du schéma », « les propositions », « les contrats proposés », « les décisions », « le catalogue », « les opérations des API », « les comptes de trafic des répliques », « les comptes de trafic additionnés », « les décisions d'écarts », « les changements de contrat », « les exemples livrés », « les lectures de Microcks », « les décisions de chemins », « les audits », « la mémoire des équipes », « les mises en place des équipes », « les appels à l'IA », « les sorties de l'IA », « les relectures des guides de migration », « les dates de fin de service des versions »
+    Then chacune range un état que Foundry produit ou la version du schéma : « la version du schéma », « les propositions », « les contrats proposés », « les décisions », « le catalogue », « les opérations des API », « les comptes de trafic des répliques », « les comptes de trafic additionnés », « les décisions d'écarts », « les changements de contrat », « les exemples livrés », « les lectures de Microcks », « les décisions de chemins », « les audits », « la mémoire des équipes », « les mises en place des équipes », « les appels à l'IA », « les sorties de l'IA », « les relectures des guides de migration », « les avis aux consommateurs », « les dates de fin de service des versions »
     And aucune ne range de contrat d'un dépôt, d'exemple d'un dépôt, de règle de génération ni de page Markdown
 
   @AC-06 @edge-case

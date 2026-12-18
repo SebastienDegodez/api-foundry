@@ -74,9 +74,11 @@ export function aVersionComparison(overrides: Partial<VersionComparison> = {}): 
     operations: [
       { operation: 'refunds.create', key: 'POST /refunds', changes: [
         { part: '201', location: ['body', 'reason'], kind: 'property', value: '', sign: 'removed', verdict: 'breaking' },
-        { part: 'request', location: ['body', 'metadata'], kind: 'property', value: '', sign: 'added', verdict: 'compatible' }] },
+        { part: 'request', location: ['body', 'metadata'], kind: 'property', value: '', sign: 'added', verdict: 'compatible' }],
+        consumers: ['billing-service', 'checkout-service'] },
       { operation: 'refunds.get', key: 'GET /refunds/{id}', changes: [
-        { part: '200', location: ['body', 'status'], kind: 'enum-value', value: 'PARTIALLY_REFUNDED', sign: 'added', verdict: 'risky' }] }
+        { part: '200', location: ['body', 'status'], kind: 'enum-value', value: 'PARTIALLY_REFUNDED', sign: 'added', verdict: 'risky' }],
+        consumers: [] }
     ],
     ...overrides
   };
@@ -223,6 +225,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     messages: async () => ({ messages: {}, language: 'en' }),
     decisions: async () => ({ entries: [] }),
     contractChanges: async () => ({ changes: [] }),
+    consumerNotices: async () => ({ notices: [] }),
     deliveredExamples: async () => ({ entries: [] }),
     proposedContracts: async () => ({ contracts: [] }),
     proposedContract: async id => ({ ...aProposedContract(), id }),

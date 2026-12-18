@@ -763,6 +763,7 @@ operations:
                       value: ""
                       sign: removed
                       verdict: breaking
+                  consumers: []
               replay:
                 url: https://github.com/acme/payments-contracts/pull/43
                 openedAt: "2026-12-10T09:15:00Z"
@@ -773,6 +774,17 @@ operations:
           importedAt: "2026-12-01T08:00:00Z"
           verifiedAt: "2026-12-10T09:15:00Z"
           stale: false
+  # EP-003-S06 (FR-303): the notices to the consumers kept for payments-team, none on the parity host.
+  GET /api/consumer-notices:
+    none:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          notices: []
   # EP-003-S08: the migration guides of an API the parity host's catalogue holds (the HTTP API contract itself): none
   # published, none to review for its unknown owner, and the review of a guide no comparison proposes refused.
   GET /api/portal/apis/{name}/migration-guides:

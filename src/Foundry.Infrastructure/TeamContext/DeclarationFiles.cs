@@ -5,13 +5,14 @@ namespace Foundry.Infrastructure.TeamContext;
 
 /// <summary>
 /// Reads the declaration files of a team space's <c>.foundry/dictionaries/</c> that are no value dictionary
-/// (<c>links.yaml</c>, <c>transitions.yaml</c>): the first YAML document of the file, or none. A file larger than
+/// (<c>links.yaml</c>, <c>transitions.yaml</c>), or of another folder of <c>.foundry/</c> when one is named (the folder
+/// itself for <c>services.yaml</c>, FR-303): the first YAML document of the file, or none. A file larger than
 /// <see cref="Largest"/> bytes, one that is not a regular file with content (a symbolic link, even to a file of the team
 /// space, a named pipe, a folder), one in a folder whose real path leaves the team space's (§11 Isolation), or one that
 /// cannot be read reads as none. The file checked is then opened by name, within <see cref="Patience"/>, on a thread of
 /// the pool: a file swapped for a named pipe between the two never holds the request, it reads as none.
 /// </summary>
-internal sealed class DeclarationFiles(string directory)
+internal sealed class DeclarationFiles(string directory, string folder = DeclarationFiles.DictionariesFolder)
 {
     /// <summary>The largest declaration file read, in bytes.</summary>
     internal const long Largest = 1_048_576;
@@ -51,12 +52,12 @@ internal sealed class DeclarationFiles(string directory)
     private FileInfo? Readable(TeamSpaceId teamSpaceId, string fileName)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
-        var folder = Path.Combine(teamSpaces.FoundryFolder(teamSpaceId), DictionariesFolder);
-        var file = new FileInfo(Path.Combine(folder, fileName));
+        var declarations = Path.Combine(teamSpaces.FoundryFolder(teamSpaceId), folder);
+        var file = new FileInfo(Path.Combine(declarations, fileName));
         try
         {
             return file.LinkTarget is not null || !file.Exists || file.Length is 0 or > Largest
-                || !teamSpaces.Within(teamSpaceId, TeamFiles.RealPath(folder))
+                || !teamSpaces.Within(teamSpaceId, TeamFiles.RealPath(declarations))
                 ? null
                 : file;
         }

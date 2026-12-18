@@ -33,7 +33,8 @@ internal sealed record VersionComparisonView(
             new PullRequestView(comparison.PullRequest.Repository, comparison.PullRequest.Number, comparison.PullRequest.Address.ToString(), comparison.PullRequest.Head),
             comparison.ComparedAt, comparison.Unavailable,
             [.. comparison.Operations.Select(operation => new OperationChangesView(operation.Operation, operation.Key,
-                [.. operation.Changes.Select(change => new ApiChangeView(change.Part, change.Location, change.Kind, change.Value, change.Sign, change.Verdict))]))],
+                [.. operation.Changes.Select(change => new ApiChangeView(change.Part, change.Location, change.Kind, change.Value, change.Sign, change.Verdict))],
+                operation.Consumers))],
             comparison.Replay is { } replay
                 ? new VersionReplayView(replay.Address.ToString(), replay.OpenedAt, replay.Examples, replay.Withdrawn, replay.ImportedAt)
                 : null);
@@ -45,8 +46,8 @@ internal sealed record VersionReplayView(string Url, DateTimeOffset OpenedAt, in
 /// <summary>The pull request that proposes a version, as JSON.</summary>
 internal sealed record PullRequestView(string Repository, int Number, string Url, string Head);
 
-/// <summary>The changes of one operation, as JSON.</summary>
-internal sealed record OperationChangesView(string Operation, string Key, IReadOnlyList<ApiChangeView> Changes);
+/// <summary>The changes of one operation, as JSON, and the services seen calling it, names only (FR-303).</summary>
+internal sealed record OperationChangesView(string Operation, string Key, IReadOnlyList<ApiChangeView> Changes, IReadOnlyList<string> Consumers);
 
 /// <summary>One change as <c>diff.classifier v1</c> gives it, as JSON.</summary>
 internal sealed record ApiChangeView(string Part, IReadOnlyList<string> Location, string Kind, string Value, string Sign, string Verdict);

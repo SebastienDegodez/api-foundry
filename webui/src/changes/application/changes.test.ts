@@ -37,7 +37,8 @@ const french = {
   'ui.changes.change.enum-value.request.added': '{1} ajoutée à l\'énumération {0} de la requête',
   'ui.changes.change.enum-value.response.removed': '{1} retirée de l\'énumération {0} de la réponse',
   'ui.changes.change.enum-value.response.added': '{1} ajoutée à l\'énumération {0} de la réponse',
-  'ui.compatibility.change.required.added': '{1} devient requis'
+  'ui.compatibility.change.required.added': '{1} devient requis',
+  'ui.changes.consumers.none': 'aucun consommateur vu dans le trafic'
 };
 
 const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
@@ -79,13 +80,20 @@ describe('changes', () => {
       ['refunds.get', 'GET /refunds/{id}', [['PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', 'risqué pour les clients', 'risky']]]]);
   });
 
+  it('names the services seen calling each changed operation, or that none was seen (AC-01, AC-04)', () => {
+    const [block] = comparisonBlocks(french, [aComparison()]);
+    expect(block?.operations.map(operation => [operation.operation, operation.consumers, operation.seen])).toEqual([
+      ['refunds.create', 'billing-service, checkout-service', true],
+      ['refunds.get', 'aucun consommateur vu dans le trafic', false]]);
+  });
+
   it('marks a merged comparison « fusionnée le » with the date the forge gave', () => {
     const [block] = comparisonBlocks(french, [aComparison({ state: 'merged', mergedAt: local(2026, 12, 10, 14, 5) })]);
     expect([block?.merged, block?.stateText]).toEqual([true, 'fusionnée le 2026-12-10 à 14:05']);
   });
 
   it('names an operation without identifier by its verb and path alone', () => {
-    const [block] = comparisonBlocks(french, [aComparison({ operations: [{ operation: 'POST /refunds', key: 'POST /refunds', changes: [] }] })]);
+    const [block] = comparisonBlocks(french, [aComparison({ operations: [{ operation: 'POST /refunds', key: 'POST /refunds', changes: [], consumers: [] }] })]);
     expect(block?.operations.map(operation => [operation.operation, operation.path])).toEqual([['POST /refunds', null]]);
   });
 

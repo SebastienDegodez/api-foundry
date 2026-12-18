@@ -535,7 +535,8 @@ export type RecentChange = { api: string; currentVersion: string; proposedVersio
 // by operation with the verdict of diff.classifier v1, unchanged; whether it is the first version of its name, with
 // nothing to compare, and when Microcks imported it.
 export type ApiChange = { part: string; location: string[]; kind: string; value: string; sign: string; verdict: string };
-export type OperationChanges = { operation: string; key: string; changes: ApiChange[] };
+// consumers: the services seen calling the operation in the traffic of the version in force, names only (FR-303).
+export type OperationChanges = { operation: string; key: string; changes: ApiChange[]; consumers: string[] };
 export type ProposingPullRequest = { repository: string; number: number; url: string; head: string };
 export type VersionComparison = {
   currentVersion: string;
@@ -559,6 +560,12 @@ export type ApiChanges = {
   verifiedAt: string | null;
   stale: boolean;
 };
+// GET /api/consumer-notices (FR-303, NFR-02): the notices kept in the team space, the most recent first: a version a pull
+// request still open proposes that breaks an operation a service of the team calls, dated by its comparison, with each
+// such operation and the services of the team that call it. Names and a date only.
+export type NoticedOperation = { operation: string; services: string[] };
+export type ConsumerNotice = { api: string; currentVersion: string; proposedVersion: string; noticedAt: string; operations: NoticedOperation[] };
+export type ConsumerNotices = { notices: ConsumerNotice[] };
 // GET /api/portal/apis/{name}/migration-guides[/review] (FR-304, FR-410, NFR-02): the guide of each breaking change of a
 // comparison kept, deterministic: the change as diff.classifier v1 gave it, the calls before and after in C# drawn from a
 // verified example (none when no verified example illustrates it; none after for an operation removed), its state, and once

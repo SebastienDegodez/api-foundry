@@ -1,4 +1,5 @@
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
@@ -27,6 +28,15 @@ public sealed record VersionComparisonViewModel(
     /// <summary>The state of a comparison whose pull request was merged, kept until the next version.</summary>
     public const string Merged = "merged";
 
+    /// <summary>
+    /// The same comparison, each operation with the services seen calling it in the traffic of the version in force, names
+    /// only (FR-303, NFR-02).
+    /// </summary>
+    public VersionComparisonViewModel CalledBy(OperationConsumers consumers) => this with
+    {
+        Operations = [.. Operations.Select(operation => operation with { Consumers = [.. consumers.CallersOf(new OperationKey(operation.Key)).Select(service => service.Text)] })],
+    };
+
     /// <summary>The comparison as the page shows it, its changes as <c>diff.classifier v1</c> gave them.</summary>
     public static VersionComparisonViewModel Of(VersionComparison comparison)
     {
@@ -54,6 +64,13 @@ public sealed record ProposingPullRequestViewModel(string Repository, int Number
 /// </summary>
 public sealed record OperationChangesViewModel(string Operation, string Key, IReadOnlyList<ApiChangeViewModel> Changes)
 {
+    /// <summary>
+    /// The services seen calling the operation in the traffic the last pass kept for the version in force, by name, names
+    /// only, their order telling nothing of their calls (FR-303, NFR-02); none for an operation nobody called: « aucun
+    /// consommateur vu dans le trafic ».
+    /// </summary>
+    public IReadOnlyList<string> Consumers { get; init; } = [];
+
     public static OperationChangesViewModel Of(ChangedOperation operation) =>
         new(operation.Name.Shown(), operation.Name.Key.Value, [.. operation.Changes.Select(ApiChangeViewModel.Of)]);
 }

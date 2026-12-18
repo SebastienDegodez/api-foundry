@@ -1,7 +1,7 @@
 // The « Changements » page of an API (FR-301, NFR-03): the way back to the catalogue, the name of the API, then each
 // version a pull request proposes, the most recent first: « v2.4.1 → v3.0.0 », its pull request (or « fusionnée le »),
 // « comparée le », its replay pull request and its examples (FR-302), and one table of its changes, grouped by operation,
-// each with the verdict of diff.classifier v1; under the name, « vérifiée le », « ancienne » beyond the threshold. Read
+// each with the verdict of diff.classifier v1 and the services seen calling the operation in the traffic (FR-303); under the name, « vérifiée le », « ancienne » beyond the threshold. Read
 // only; every expression is a row of the ViewModel: the view classifies and reclassifies nothing.
 import type { ApiChangesViewModel } from '../useApiChangesViewModel/useApiChangesViewModel';
 
@@ -47,6 +47,7 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
                   <th scope="col">{label('ui.changes.operation')}</th>
                   <th scope="col">{label('ui.changes.change')}</th>
                   <th scope="col">{label('ui.changes.verdict')}</th>
+                  <th scope="col">{label('ui.changes.consumers')}</th>
                 </tr>
               </thead>
               {comparison.operations.map(operation => (
@@ -61,6 +62,9 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
                       ) : null}
                       <td className="change">{row.text}</td>
                       <td><span className={`verdict ${row.verdict}`}>{row.label}</span></td>
+                      {rank === 0 ? (
+                        <td className={operation.seen ? 'consumers' : 'consumers none'} rowSpan={operation.rows.length}>{operation.consumers}</td>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>

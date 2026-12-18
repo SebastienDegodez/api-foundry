@@ -122,6 +122,44 @@ test.describe('standalone Overview', () => {
     await expect(coverage.getByText('11 / 14')).toBeVisible();
   });
 
+  // EP-003-S06 (FR-303): the notice the team space of checkout-team keeps before the merge of the version that breaks what
+  // its service calls, and the way to the « Changements » page of the API, where each changed operation names the services
+  // seen calling it. The French wording is the Gherkin scenarios' and the view model tests'.
+  test('shows the notices to the consumers and opens the « Changements » page of the API, naming the services seen calling each operation', async ({ page }) => {
+    await page.goto('/');
+    const notices = page.getByRole('region', { name: 'Notices to consumers', exact: true });
+    await expect(notices.locator('#consumer-notices li .notice')).toHaveText([
+      'acme-payments v2.4.1 → v3.0.0 proposed: refunds.create, called by checkout-service, is affected · 2026-12-09 11:05'
+    ]);
+    await notices.getByRole('button', { name: 'See the changes' }).click();
+    const changes = page.locator('section#changes');
+    await expect(changes.locator('h2')).toHaveText('acme-payments');
+    await expect(changes.locator('thead th').last()).toHaveText('Consumers seen in the traffic');
+    await expect(changes.locator('td.consumers')).toHaveText(['billing-service, checkout-service', 'no consumer seen in the traffic', 'no consumer seen in the traffic']);
+  });
+
+  test('captures the notices to the consumers and the « Changements » page in both themes', async ({ browser }) => {
+    for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
+      const context = await browser.newContext({
+        viewport: { width: 1440, height: 1000 },
+        deviceScaleFactor: 2,
+        timezoneId: 'UTC',
+        locale: 'en-US',
+        colorScheme: theme
+      });
+      const page = await context.newPage();
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
+      const notices = page.getByRole('region', { name: 'Notices to consumers', exact: true });
+      await expect(notices.locator('#consumer-notices li')).toHaveCount(1);
+      await notices.screenshot({ path: `e2e-captures/consumer-notices-${theme}.png` });
+      await notices.getByRole('button', { name: 'See the changes' }).click();
+      await expect(page.locator('section#changes td.consumers')).toHaveCount(3);
+      await page.screenshot({ path: `e2e-captures/changes-consumers-${theme}.png`, fullPage: true });
+      await context.close();
+    }
+  });
+
   // The mock serves English labels only (it does not choose a language from Accept-Language): the switch is
   // checked on the lang attribute reaching the element and the page.
   test('switches the language to French', async ({ page }) => {
