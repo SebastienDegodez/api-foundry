@@ -84,6 +84,18 @@ public static class CatalogueModule
         services.TryAddSingleton<IKeptApiOperationsGateway>(provider => provider.GetRequiredService<IApiOperationsStoreGateway>());
         services.TryAddSingleton<ReadCatalogueUseCase>();
         services.TryAddSingleton<ReadApiChangesUseCase>();
+        // EP-003-S08: the migration guides of the breaking changes, reviewed by the owner team (FR-304).
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IMigrationGuideJournalGateway>(provider => new DatabaseMigrationGuideJournal(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        services.TryAddSingleton<IMigrationGuideJournalGateway>(_ => new FileMigrationGuideJournal(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IKeptMigrationGuideReviewsGateway>(provider => provider.GetRequiredService<IMigrationGuideJournalGateway>());
+        services.TryAddSingleton<ReviewMigrationGuidesUseCase>();
+        services.TryAddSingleton<AcceptMigrationGuideUseCase>();
+        services.TryAddSingleton<RejectMigrationGuideUseCase>();
+        services.TryAddSingleton<ReadMigrationGuidesUseCase>();
         // EP-001-S04: the page of an operation, its fields, types and rules, and the address of the mock of its API.
         services.TryAddSingleton<IContractDescriptions, YamlContractDescriptions>();
         services.TryAddSingleton<IContractOperations, ContractOperationsDescriptions>();

@@ -785,6 +785,107 @@ operations:
         mediaType: application/json
         body:
           notices: []
+  # EP-003-S08: the migration guides of an API the parity host's catalogue holds (the HTTP API contract itself): none
+  # published, none to review for its unknown owner, and the review of a guide no comparison proposes refused.
+  GET /api/portal/apis/{name}/migration-guides:
+    published:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          guides:
+            - id: 3f9c2a71b04e8d15
+              currentVersion: 2.4.1
+              proposedVersion: 3.0.0
+              operation: refunds.create
+              key: POST /payments/{paymentId}/refunds
+              change:
+                part: requestBody
+                location: [body, reason]
+                kind: required
+                value: ""
+                sign: added
+                verdict: breaking
+              calls:
+                example: remboursement partiel
+                before: "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    MerchantReference = \"CHK-20931\",\n});"
+                after: "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    MerchantReference = \"CHK-20931\",\n    Reason = \"duplicate\",\n});"
+              state: accepted
+              explanation: The reason of a refund is now required.
+              reviewedBy: payments-team
+              reviewedAt: "2026-12-10T09:00:00Z"
+  GET /api/portal/apis/{name}/migration-guides/review:
+    reviewed:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          team: payments-team
+          guides:
+            - id: 9d41e07a6c2b53f8
+              currentVersion: 2.4.1
+              proposedVersion: 3.0.0
+              operation: refunds.cancel
+              key: POST /payments/{paymentId}/refunds/{refundId}/cancel
+              change:
+                part: operation
+                location: []
+                kind: operation
+                value: ""
+                sign: removed
+                verdict: breaking
+              calls: null
+              state: proposed
+              explanation: null
+              reviewedBy: null
+              reviewedAt: null
+  POST /api/portal/apis/{name}/migration-guides/{guide}/accept:
+    notProposed:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          guide: 3f9c2a71b04e8d15
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+        body:
+          explanation: The reason of a refund is now required.
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: no migration guide 3f9c2a71b04e8d15 to review for Foundry HTTP API
+          reason: MigrationGuideNotFound
+          parameters: [Foundry HTTP API, 3f9c2a71b04e8d15]
+  POST /api/portal/apis/{name}/migration-guides/{guide}/reject:
+    notProposed:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          guide: 9d41e07a6c2b53f8
+        headers:
+          Accept: application/json
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: no migration guide 9d41e07a6c2b53f8 to review for Foundry HTTP API
+          reason: MigrationGuideNotFound
+          parameters: [Foundry HTTP API, 9d41e07a6c2b53f8]
   GET /api/algorithms:
     catalogue:
       request:

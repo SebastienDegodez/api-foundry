@@ -1,0 +1,25 @@
+// How the portal writes one change of a contract, the same on the « Changements » page of an API and in its migration
+// guides (FR-301, FR-304): the words follow the verdict of diff.classifier v1, never reclassified.
+import type { ApiChange } from './foundry';
+import { labelOf, type Labels } from './labels';
+
+// A property added to a request is optional when diff.classifier v1 finds it compatible, and required when it finds it
+// breaking: the verdict is the algorithm's, the page only chooses its words from it.
+const WORDED_BY_VERDICT = ['compatible', 'breaking'];
+
+// One change as a person reads it: « champ reason retiré de la réponse », « champ facultatif metadata ajouté à la
+// requête », « PARTIALLY_REFUNDED ajoutée à l'énumération status de la réponse »; a change of another kind is written as
+// the compatibility of a correction writes it.
+export function changeText(labels: Labels, change: ApiChange): string {
+  const field = change.location[change.location.length - 1] ?? '';
+  const side = change.part === 'request' ? 'request' : 'response';
+  const worded = `ui.changes.change.${change.kind}.${side}.${change.sign}`;
+  const byVerdict = `${worded}.${change.verdict}`;
+  if (change.sign === 'added' && WORDED_BY_VERDICT.includes(change.verdict) && byVerdict in labels) {
+    return labelOf(labels, byVerdict, field, change.value);
+  }
+  if (worded in labels) {
+    return labelOf(labels, worded, field, change.value);
+  }
+  return labelOf(labels, `ui.compatibility.change.${change.kind}.${change.sign}`, change.value, change.location.join('.'), change.part);
+}

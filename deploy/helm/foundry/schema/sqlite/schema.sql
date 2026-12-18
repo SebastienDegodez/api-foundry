@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 5
+  version INTEGER NOT NULL DEFAULT 6
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -195,3 +195,12 @@ CREATE TABLE consumer_notices (
 );
 
 CREATE INDEX consumer_notices_journal ON consumer_notices (team_space, position);
+-- The reviews of the migration guides of the breaking changes (FR-304): one review per guide of an API, the JSON line the
+-- file mode appends (the owner team, the date and, once accepted, the guide published), never rewritten; the key refuses
+-- a second review of one guide.
+CREATE TABLE migration_guide_reviews (
+  api TEXT NOT NULL,
+  guide TEXT NOT NULL,
+  line TEXT NOT NULL,
+  PRIMARY KEY (api, guide)
+);

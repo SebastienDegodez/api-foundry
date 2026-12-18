@@ -1,4 +1,4 @@
-import type { ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison } from '../shared/kernel/foundry';
+import type { ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 
 // The page of an API as Foundry shows it, before any operation is asked, each part replaceable by a test.
@@ -39,6 +39,20 @@ export function aProposal(overrides: Partial<ReviewedProposal> = {}): ReviewedPr
 
 // acme-payments v3.0.0 proposed by the pull request 42, as diff.classifier v1 classified it against v2.4.1, compared on
 // 2026-12-09 at 09:50 UTC.
+export function aMigrationGuide(overrides: Partial<MigrationGuide> = {}): MigrationGuide {
+  return {
+    id: '3f9c2a71b04e8d15', currentVersion: '2.4.1', proposedVersion: '3.0.0', operation: 'refunds.create', key: 'POST /payments/{paymentId}/refunds',
+    change: { part: 'request', location: ['body', 'reason'], kind: 'required', value: '', sign: 'added', verdict: 'breaking' },
+    calls: {
+      example: 'remboursement partiel',
+      before: 'await client.Payments["pay-7731"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    MerchantReference = "CHK-20931",\n});',
+      after: 'await client.Payments["pay-7731"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    MerchantReference = "CHK-20931",\n    Reason = "duplicate",\n});'
+    },
+    state: 'proposed', explanation: null, reviewedBy: null, reviewedAt: null,
+    ...overrides
+  };
+}
+
 export function aVersionComparison(overrides: Partial<VersionComparison> = {}): VersionComparison {
   return {
     currentVersion: '2.4.1', proposedVersion: '3.0.0', state: 'proposed', mergedAt: null,
@@ -267,6 +281,10 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     aiEngines: async () => ({ engines: [], chosen: null }),
     catalogue: async () => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], recentChanges: [] }),
     apiChanges: async () => ({ comparisons: [], firstVersion: false, importedAt: null, verifiedAt: null, stale: false }),
+    migrationGuideReview: async () => ({ team: null, guides: [] }),
+    acceptMigrationGuide: async () => ({ team: null, guides: [] }),
+    rejectMigrationGuide: async () => ({ team: null, guides: [] }),
+    publishedMigrationGuides: async () => ({ guides: [] }),
     apiPage: async name => anApiPage({ name }),
     operationPage: async name => anApiPage({ name }),
     operationContext: async (name, operation) => `# ${name} ${operation}\n`,

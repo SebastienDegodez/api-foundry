@@ -29,6 +29,8 @@ import {
   type FieldDivergenceList,
   type FollowUp,
   type MicrocksTestProposal,
+  type MigrationGuidesReview,
+  type PublishedMigrationGuides,
   type DictionaryProposals,
   type Decisions,
   type DeliveredExamples,
@@ -251,6 +253,11 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
       + (filter.protocol ? `&protocol=${encodeURIComponent(filter.protocol)}` : '')
       + (filter.state ? `&state=${filter.state}` : '')),
     apiChanges: name => ask<ApiChanges>(`/api/portal/apis/${encodeURIComponent(name)}/changes`),
+    migrationGuideReview: name => ask<MigrationGuidesReview>(`${migrationGuidesPath(name)}/review`),
+    acceptMigrationGuide: (name, guide, explanation) =>
+      ask<MigrationGuidesReview>(`${migrationGuidesPath(name)}/${encodeURIComponent(guide)}/accept`, { json: { explanation } }),
+    rejectMigrationGuide: (name, guide) => ask<MigrationGuidesReview>(`${migrationGuidesPath(name)}/${encodeURIComponent(guide)}/reject`, 'post'),
+    publishedMigrationGuides: name => ask<PublishedMigrationGuides>(migrationGuidesPath(name)),
     apiPage: name => ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations`),
     operationPage: (name, operation) =>
       ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`),
@@ -400,6 +407,7 @@ const apiQuery = (apiName: string, apiVersion: string) => `api=${encodeURICompon
 const proposalPath = (proposalId: string) => `/api/proposals/${encodeURIComponent(proposalId)}`;
 
 const proposedContractPath = (id: string) => `/api/proposed-contracts/${encodeURIComponent(id)}`;
+const migrationGuidesPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/migration-guides`;
 
 // The chosen contract in a form: the API Microcks imported (name, version), else the file.
 export function withContract(form: FormData, contract: ContractSource): FormData {

@@ -1,7 +1,8 @@
 // The « Changements » page of an API (FR-301, NFR-03) as pure functions: each version proposed before its merge, compared
 // with the version in force, its changes by operation. Every rule (which pull requests, which versions, which verdict) is
 // Foundry's and diff.classifier v1's: the page only writes their answers, it classifies and reclassifies nothing.
-import type { ApiChange, ApiChanges, OperationChanges, VersionComparison, VersionReplay } from '../../shared/kernel/foundry';
+import { changeText } from '../../shared/kernel/changes';
+import type { ApiChanges, OperationChanges, VersionComparison, VersionReplay } from '../../shared/kernel/foundry';
 import { labelOf, type Labels } from '../../shared/kernel/labels';
 import { dayAndTime, versionText } from '../../shared/kernel/written';
 
@@ -30,26 +31,7 @@ export type ComparisonBlock = {
 // « vérifiée le 2026-12-20 à 06:00 », and « ancienne » beyond the staleness threshold of the instance (NFR-03).
 export type VerificationBlock = { text: string; stale: string | null };
 
-// A property added to a request is optional when diff.classifier v1 finds it compatible, and required when it finds it
-// breaking: the verdict is the algorithm's, the page only chooses its words from it.
-const WORDED_BY_VERDICT = ['compatible', 'breaking'];
-
-// One change as a person reads it: « champ reason retiré de la réponse », « champ facultatif metadata ajouté à la
-// requête », « PARTIALLY_REFUNDED ajoutée à l'énumération status de la réponse »; a change of another kind is written as
-// the compatibility of a correction writes it.
-export function changeText(labels: Labels, change: ApiChange): string {
-  const field = change.location[change.location.length - 1] ?? '';
-  const side = change.part === 'request' ? 'request' : 'response';
-  const worded = `ui.changes.change.${change.kind}.${side}.${change.sign}`;
-  const byVerdict = `${worded}.${change.verdict}`;
-  if (change.sign === 'added' && WORDED_BY_VERDICT.includes(change.verdict) && byVerdict in labels) {
-    return labelOf(labels, byVerdict, field, change.value);
-  }
-  if (worded in labels) {
-    return labelOf(labels, worded, field, change.value);
-  }
-  return labelOf(labels, `ui.compatibility.change.${change.kind}.${change.sign}`, change.value, change.location.join('.'), change.part);
-}
+export { changeText };
 
 function operationBlock(labels: Labels, operation: OperationChanges): OperationBlock {
   return {

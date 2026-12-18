@@ -18,7 +18,7 @@ namespace Foundry.Infrastructure.Stores;
 internal sealed class SqliteStateDatabase : IStateDatabase
 {
     /// <summary>The version of the schema this Foundry reads and writes: the default of <c>foundry_schema.version</c>.</summary>
-    public const int SchemaVersion = 5;
+    public const int SchemaVersion = 6;
 
     private const string VersionQuery = "SELECT dflt_value FROM pragma_table_info('foundry_schema') WHERE name = 'version'";
 

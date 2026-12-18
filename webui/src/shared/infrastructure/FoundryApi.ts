@@ -43,6 +43,8 @@ import type {
   MicrocksConnection,
   StorageConnection,
   MicrocksTestProposal,
+  MigrationGuidesReview,
+  PublishedMigrationGuides,
   OpenProposals,
   OpenedPullRequest,
   PathPatterns,
@@ -161,6 +163,13 @@ export interface FoundryApi {
   catalogue(filter: CatalogueFilter): Promise<Catalogue>;
   // The « Changements » page of an API, by its name, as the last pass of the projection kept it (FR-301, NFR-03).
   apiChanges(name: string): Promise<ApiChanges>;
+  // The migration guides of its breaking changes (FR-304): the review of the owner team the person belongs to, its
+  // acceptance with the explanation corrected and its rejection, each answering the review as it now is, and the guides
+  // published for everyone.
+  migrationGuideReview(name: string): Promise<MigrationGuidesReview>;
+  acceptMigrationGuide(name: string, guide: string, explanation: string): Promise<MigrationGuidesReview>;
+  rejectMigrationGuide(name: string, guide: string): Promise<MigrationGuidesReview>;
+  publishedMigrationGuides(name: string): Promise<PublishedMigrationGuides>;
   // The page of an API, and of one of its operations, as the last pass of the projection kept them (FR-103, FR-105, NFR-03).
   apiPage(name: string): Promise<ApiPage>;
   operationPage(name: string, operation: string): Promise<ApiPage>;

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { anApiPage, aVersionComparison, fakeFoundryApi } from '../../testing/fakeFoundryApi';
+import { aMigrationGuide, anApiPage, aVersionComparison, fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { CatalogueWithChanges } from './CatalogueWithChanges';
 
 const labels = {
@@ -28,6 +28,21 @@ describe('CatalogueWithChanges', () => {
     fireEvent.click(container.querySelector('#changes nav.crumbs button')!);
     expect(container.querySelector('#changes')).toBeNull();
     await waitFor(() => expect(container.querySelector('#recent-changes li')).not.toBeNull());
+  });
+
+  it('shows the migration guides of the owner team under the « Changements » page of an API', async () => {
+    const migrationGuideReview = vi.fn(async () => ({ team: 'payments-team', guides: [aMigrationGuide()] }));
+    const api = fakeFoundryApi({
+      catalogue: async () => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'],
+        recentChanges: [{ api: 'acme-payments', currentVersion: '2.4.1', proposedVersion: '3.0.0', breaking: 1, comparedAt: '2026-12-09T09:50:00Z' }] }),
+      apiChanges: async () => ({ comparisons: [aVersionComparison()], firstVersion: false, importedAt: null, verifiedAt: null, stale: false }),
+      migrationGuideReview
+    });
+    const { container } = render(<CatalogueWithChanges api={api} labels={labels} onRefusal={() => {}} />);
+    await waitFor(() => expect(container.querySelector('#recent-changes li button')).not.toBeNull());
+    fireEvent.click(container.querySelector('#recent-changes li button')!);
+    await waitFor(() => expect(container.querySelector('#migration-guides article.guide h3')?.textContent).toBe('refunds.createPOST /payments/{paymentId}/refunds'));
+    expect(migrationGuideReview).toHaveBeenCalledWith('acme-payments');
   });
 
   it('opens the page of the operations of an API from its card and comes back to the catalogue', async () => {

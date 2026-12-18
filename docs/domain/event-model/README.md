@@ -65,6 +65,7 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Catalogue search](catalogue-search/README.md) | Catalogue, entry point |
 | [Agent context](agent-context/README.md) | Catalogue, entry point |
 | [Portal navigation](portal-navigation/README.md) | entry point (reads Catalogue) |
+| [Migration guides](migration-guides/README.md) | Catalogue, entry point |
 | [Replay of a proposed version](version-replay/README.md) | Catalogue, reads Team context, entry point |
 | [Notices to the consumers of a proposed version](consumer-notices/README.md) | Catalogue, Team context, entry point |
 

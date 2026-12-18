@@ -65,6 +65,15 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
     /// <summary>Whether a comparison of the same API was made after this one: the next version.</summary>
     internal bool IsFollowedBy(VersionComparison other) => other.Api() == Api() && other.ComparedAt() > ComparedAt();
 
+    /// <summary>The two versions it compared.</summary>
+    public ComparedVersions Versions() => Outcome.Versions();
+
+    /// <summary>Its changes that break a consumer, operation by operation, in the order of its changes.</summary>
+    internal IEnumerable<NamedChange> BreakingChanges() => Outcome.BreakingChanges();
+
+    /// <summary>What identifies it for a migration guide: its API, its pull request and the digest of the shape proposed.</summary>
+    internal IEnumerable<string> Fingerprint() => [.. Subject.Fingerprint(), Outcome.ProposedDigest()];
+
     /// <summary>The pull request that proposes it.</summary>
     public PullRequestKey PullRequest() => Subject.Key();
 

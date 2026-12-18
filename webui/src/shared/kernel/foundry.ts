@@ -566,6 +566,27 @@ export type ApiChanges = {
 export type NoticedOperation = { operation: string; services: string[] };
 export type ConsumerNotice = { api: string; currentVersion: string; proposedVersion: string; noticedAt: string; operations: NoticedOperation[] };
 export type ConsumerNotices = { notices: ConsumerNotice[] };
+// GET /api/portal/apis/{name}/migration-guides[/review] (FR-304, FR-410, NFR-02): the guide of each breaking change of a
+// comparison kept, deterministic: the change as diff.classifier v1 gave it, the calls before and after in C# drawn from a
+// verified example (none when no verified example illustrates it; none after for an operation removed), its state, and once
+// reviewed the owner team and the day, the explanation once accepted. The review names the owner team the person reviews
+// for, none when they belong to none; the published guides are the accepted ones only.
+export type MigrationCalls = { example: string; before: string; after: string | null };
+export type MigrationGuide = {
+  id: string;
+  currentVersion: string;
+  proposedVersion: string;
+  operation: string;
+  key: string;
+  change: ApiChange;
+  calls: MigrationCalls | null;
+  state: 'proposed' | 'accepted' | 'rejected';
+  explanation: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+};
+export type MigrationGuidesReview = { team: string | null; guides: MigrationGuide[] };
+export type PublishedMigrationGuides = { guides: MigrationGuide[] };
 // GET /api/portal/apis/{name}/operations[/{operation}] (FR-103, FR-105, NFR-03): the page of an API and of one of its
 // operations, as the last pass kept them: the card of the API (its owner and its version), the address of its mock in
 // Microcks (null when Foundry knows none), the date of the last pass and whether it is stale, the operations of the version

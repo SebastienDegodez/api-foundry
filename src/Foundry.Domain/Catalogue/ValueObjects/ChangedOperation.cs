@@ -16,6 +16,9 @@ public sealed record ChangedOperation(OperationName Name, OperationChanges Chang
 
     /// <summary>It, as a notice names it, with the services seen calling it in the traffic of the version in force (FR-303).</summary>
     public NoticedOperation CalledBy(OperationConsumers consumers) => new(Name, consumers.CallersOf(Key()));
+    /// <summary>Its changes that break a consumer, each with the operation it changes, in their order.</summary>
+    internal IEnumerable<NamedChange> BreakingChanges() =>
+        Changes.Where(change => change.IsBreaking()).Select(change => new NamedChange(Name, change));
 
     /// <summary>Whether the version proposed removes it.</summary>
     public bool IsRemoved() => Changes.Any(change => change.RemovesItsOperation());

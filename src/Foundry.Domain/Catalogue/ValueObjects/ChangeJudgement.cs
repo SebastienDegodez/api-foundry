@@ -7,4 +7,9 @@ namespace Foundry.Domain.Catalogue;
 public sealed record ChangeJudgement(ChangeSign Sign, ChangeVerdict Verdict)
 {
     public bool IsBreaking() => Verdict.IsBreaking();
+
+    /// <summary>Whether its sign is this one (<c>removed</c>, <c>added</c>).</summary>
+    internal bool IsSigned(string sign) => Sign.Text == sign;
+
+    internal IEnumerable<string> Fingerprint() => [Sign.Text];
 }
