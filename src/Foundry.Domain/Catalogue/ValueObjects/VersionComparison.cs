@@ -23,6 +23,17 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
     /// <summary>The operations the version it proposes removes (Q1).</summary>
     public IReadOnlySet<OperationKey> RemovedOperations() => Outcome.Findings.Operations.Removed();
 
+    /// <summary>
+    /// The operations it breaks (Q2: at least one breaking change), each with the services seen calling it in the traffic of
+    /// the version in force (FR-303).
+    /// </summary>
+    public NoticedOperations Touched(OperationConsumers consumers) =>
+        NoticedOperations.Of(Outcome.Findings.Operations.Where(operation => operation.Breaking() > 0)
+            .Select(operation => new NoticedOperation(operation.Name, consumers.CallersOf(operation.Name.Key))));
+
+    /// <summary>The proposal it compares and its versions, as a notice to the consumers names them (FR-303).</summary>
+    public NoticedVersion Noticed() => new(new VersionProposal(Api(), PullRequest()), Outcome.Basis.Versions);
+
     /// <summary>Whether its pull request is one of this repository.</summary>
     public bool IsOn(RepositoryName repository) => Subject.IsOn(repository);
 

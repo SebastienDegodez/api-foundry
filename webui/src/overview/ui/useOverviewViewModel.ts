@@ -20,6 +20,7 @@ import {
 } from '../application/overview';
 import { forgeName } from '../../shared/application/forge';
 import { decidable, fieldText, operationCount, proposedOn, stateText, withDecided } from '../application/proposedContracts';
+import { consumerNoticeLines } from '../application/consumerNotices';
 
 export type PullRequestRow = {
   address: string;
@@ -71,6 +72,12 @@ export type ProposedContractLine = {
 };
 
 export type ProposedContractsZone = { intro: string; rows: ProposedContractLine[]; empty: string | null; refusal: string | null };
+
+// The notices to the consumers of the team space (FR-303): one dated line per notice and, when the page can open it, the
+// link to the « Changements » page of the API.
+export type ConsumerNoticeRow = { key: string; text: string; changes: { text: string; run: () => void } | null };
+
+export type ConsumerNoticesZone = { intro: string; rows: ConsumerNoticeRow[]; empty: string | null };
 
 export type LogRow = { key: number; who: string; what: string; when: string };
 
@@ -126,6 +133,7 @@ export type OverviewViewModel = {
   noDelivery: boolean;
   deliveredExamples: DeliveredExamplesZone;
   proposedContracts: ProposedContractsZone;
+  consumerNotices: ConsumerNoticesZone;
   log: LogRow[];
   teamRule: RuleLine;
   mergeRule: RuleLine;
@@ -139,7 +147,8 @@ export type OverviewViewModel = {
 const quiet = (kind: string) => kind === 'unobserved' || kind === 'silent';
 
 const NOTHING_READ: OverviewData = {
-  entries: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: [], contracts: null, open: null, traffic: null, followUps: null
+  entries: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: [], contracts: null, open: null, traffic: null, followUps: null,
+  notices: []
 };
 
 export type OverviewViewModelInput = {
@@ -154,11 +163,13 @@ export type OverviewViewModelInput = {
   // Open the Audit and Generate screens, from the actions of the heading.
   onAudit?: (() => void) | undefined;
   onGenerate?: (() => void) | undefined;
+  // Opens the « Changements » page of an API, from a notice to the consumers (FR-303).
+  onChanges?: ((name: string) => void) | undefined;
 };
 
 // The ViewModel of the Overview: reads the resources through the use case, then shapes what the view writes.
 // The traffic listener and divergences cards (zones 2 and 4) stay in their empty state.
-export function useOverviewViewModel({ api, labels, language, proposalId, onRefusal, onDivergences, onAudit, onGenerate }: OverviewViewModelInput): OverviewViewModel {
+export function useOverviewViewModel({ api, labels, language, proposalId, onRefusal, onDivergences, onAudit, onGenerate, onChanges }: OverviewViewModelInput): OverviewViewModel {
   const [data, setData] = useState<OverviewData>(NOTHING_READ);
   const [coverage, setCoverage] = useState<ProposalCoverage | null>(null);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal?.(refusal));
@@ -325,6 +336,13 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
   // A list that could not be read is unavailable, never empty.
   const proposedEmpty = data.proposed === null ? 'ui.overview.proposedContracts.unavailable' : 'ui.overview.proposedContracts.empty';
 
+  const notices: ConsumerNoticeRow[] = consumerNoticeLines(labels, data.notices ?? []).map(line => ({
+    key: line.key,
+    text: line.text,
+    changes: onChanges ? { text: label('ui.overview.consumerNotices.changes'), run: () => onChanges(line.api) } : null
+  }));
+  const noticesEmpty = data.notices === null ? 'ui.overview.consumerNotices.unavailable' : 'ui.overview.consumerNotices.empty';
+
   const actions: HeadingAction[] = [
     ...(onAudit ? [{ id: 'overview-audit', text: label('ui.overview.audit'), primary: false, run: onAudit }] : []),
     ...(onGenerate ? [{ id: 'overview-generate', text: label('ui.generate'), primary: true, run: onGenerate }] : [])
@@ -413,6 +431,11 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
       rows: proposedRows,
       empty: proposedRows.length === 0 ? label(proposedEmpty) : null,
       refusal: proposalRefusal ? refusalText(labels, proposalRefusal) : null
+    },
+    consumerNotices: {
+      intro: label('ui.overview.consumerNotices.intro'),
+      rows: notices,
+      empty: notices.length === 0 ? label(noticesEmpty) : null
     },
     log: latestEntries(data.entries).map((entry, key) => ({
       key,

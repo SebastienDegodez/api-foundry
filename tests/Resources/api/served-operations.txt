@@ -25,6 +25,8 @@ GET /api/proposed-contracts
 GET /api/portal/catalogue
 # EP-003-S02 (FR-301): the « Changements » page of an API the parity host's catalogue holds.
 GET /api/portal/apis/{name}/changes
+# EP-003-S06 (FR-303): the notices to the consumers kept for the team space of the caller, none on the parity host.
+GET /api/consumer-notices
 # EP-001-S04 (FR-103, FR-105): the page of an API the parity host's catalogue holds (the HTTP API contract itself), and of
 # one of its operations.
 GET /api/portal/apis/{name}/operations

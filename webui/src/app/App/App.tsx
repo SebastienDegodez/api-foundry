@@ -101,7 +101,8 @@ export const App = ({ base, host, language, session }: AppProps) => {
   const [picked, setPicked] = useState<ImportedApi | null>(null);
   // A name of the catalogue the search of the top bar found (EP-001-S05): the catalogue opens on the page of its API or of
   // its operation, anew for each choice, and no longer once another screen is shown.
-  const [found, setFound] = useState<{ name: string; operation: string | null; round: number } | null>(null);
+  // A notice to the consumers of the Overview opens the « Changements » page of its API the same way (FR-303).
+  const [found, setFound] = useState<{ page?: 'operations' | 'changes'; name: string; operation: string | null; round: number } | null>(null);
   useOnChange([screen], () => {
     if (screen !== 'catalogue') {
       setFound(null);
@@ -330,6 +331,10 @@ export const App = ({ base, host, language, session }: AppProps) => {
             onDivergences={() => setScreen('divergences')}
             onAudit={() => setScreen('audit')}
             onGenerate={() => setScreen('generate')}
+            onChanges={name => {
+              setFound(last => ({ page: 'changes', name, operation: null, round: (last?.round ?? 0) + 1 }));
+              setScreen('catalogue');
+            }}
           />
         ) : null}
         <p id="refusal" className="refusal" role="alert">{refusalText(speech.labels, refusal ?? unreadable ?? speech.refusal)}</p>

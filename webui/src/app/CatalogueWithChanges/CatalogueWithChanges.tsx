@@ -11,8 +11,9 @@ import type { ProposedContractViewModelInput } from '../../proposedContract/ui/u
 
 export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges' | 'onOperations' | 'onProposed' | 'api'> & {
   api: CatalogueViewModelInput['api'] & ApiChangesViewModelInput['api'] & OperationPageViewModelInput['api'] & ProposedContractViewModelInput['api'];
-  // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it.
-  opening?: { name: string; operation: string | null } | null;
+  // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it;
+  // or the « Changements » page of an API a notice to the consumers points to (FR-303).
+  opening?: { page?: 'operations' | 'changes'; name: string; operation: string | null } | null;
   // The page of the portal the screen opens on, and comes back to from the page of an API (EP-001-S17): the catalogue, or
   // « Changements », the recent changes alone.
   home?: 'catalogue' | 'changes';
@@ -25,7 +26,7 @@ type Opened = { page: 'changes' | 'operations' | 'proposed'; name: string; opera
 // The catalogue of the portal, or its recent changes, and the page of an API that replaces it while it is open, a new
 // screen for each API.
 export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, home = 'catalogue' }: CatalogueWithChangesProps) => {
-  const [opened, setOpened] = useState<Opened | null>(() => opening && { page: 'operations', ...opening });
+  const [opened, setOpened] = useState<Opened | null>(() => opening && { ...opening, page: opening.page ?? 'operations' });
   const back = () => setOpened(null);
   if (opened === null && home === 'changes') {
     return <RecentChangesPageScreen api={api} labels={labels} onRefusal={onRefusal} onChanges={name => setOpened({ page: 'changes', name })} />;

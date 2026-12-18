@@ -142,6 +142,11 @@ public static class CatalogueModule
         services.TryAddSingleton<ITeamServiceFilesGateway>(_ => new FileSystemTeamServices(TeamSpaceModule.TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ITeamSpaceServices, TeamSpaceServices>();
         services.TryAddSingleton<IConsumerTeamsGateway, TeamContextConsumerTeams>();
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IConsumerNoticesGateway>(provider => new DatabaseConsumerNotices(provider.GetRequiredService<IStateDatabase>()));
+        }
+
         services.TryAddSingleton<IConsumerNoticesGateway>(_ => new FileConsumerNotices(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IKeptConsumerNoticesGateway>(provider => provider.GetRequiredService<IConsumerNoticesGateway>());
         services.TryAddSingleton<NotifyConsumerTeamsUseCase>();

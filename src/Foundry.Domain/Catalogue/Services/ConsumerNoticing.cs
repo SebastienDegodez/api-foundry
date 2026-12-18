@@ -1,0 +1,20 @@
+namespace Foundry.Domain.Catalogue;
+
+/// <summary>
+/// Which teams a proposed version must notify before its merge, and of what (FR-303, NFR-02): each operation it breaks
+/// (Q2: a breaking change, as <c>diff.classifier v1</c> judged it; a compatible or risky change notifies nobody), the
+/// services seen calling it, and the team spaces that declare those services (Q1); one notice per team space, naming only
+/// the operations its services call and only its services. A merged version notifies nobody: the notice comes before the
+/// merge.
+/// </summary>
+public static class ConsumerNoticing
+{
+    /// <summary>The notice of each team space this comparison concerns; none once merged, or when no declared service calls an operation it breaks.</summary>
+    public static IReadOnlyList<TeamNotice> NoticesOf(VersionComparison comparison, OperationConsumers consumers, ServiceTeams teams)
+    {
+        ArgumentNullException.ThrowIfNull(comparison);
+        var touched = comparison.IsMerged() ? NoticedOperations.Of([]) : comparison.Touched(consumers);
+        var heading = new NoticeHeading(comparison.Noticed(), comparison.ComparedAt());
+        return [.. touched.Teams(teams).Select(team => new TeamNotice(team, new ConsumerNotice(heading, touched.For(team, teams))))];
+    }
+}

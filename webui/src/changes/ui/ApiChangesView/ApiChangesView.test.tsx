@@ -14,9 +14,11 @@ const comparison = {
   operations: [
     { key: 'POST /refunds', operation: 'refunds.create', path: 'POST /refunds', rows: [
       { key: '0', text: 'champ reason retiré de la réponse', verdict: 'breaking', label: 'cassant' },
-      { key: '1', text: 'champ facultatif metadata ajouté à la requête', verdict: 'compatible', label: 'compatible' }] },
+      { key: '1', text: 'champ facultatif metadata ajouté à la requête', verdict: 'compatible', label: 'compatible' }],
+      consumers: 'checkout-service, billing-service', seen: true },
     { key: 'GET /refunds/{id}', operation: 'refunds.get', path: 'GET /refunds/{id}', rows: [
-      { key: '0', text: 'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', verdict: 'risky', label: 'risqué pour les clients' }] }
+      { key: '0', text: 'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', verdict: 'risky', label: 'risqué pour les clients' }],
+      consumers: 'aucun consommateur vu dans le trafic', seen: false }
   ],
   replay: null
 };
@@ -48,9 +50,15 @@ describe('ApiChangesView', () => {
     expect(article?.querySelector('.compared')?.textContent).toBe('comparée le 2026-12-09 à 09:50');
     expect([...container.querySelectorAll('tbody')].map(group => [...group.querySelectorAll('tr')].map(row => [...row.children].map(cell => cell.textContent))))
       .toEqual([
-        [['refunds.createPOST /refunds', 'champ reason retiré de la réponse', 'cassant'], ['champ facultatif metadata ajouté à la requête', 'compatible']],
-        [['refunds.getGET /refunds/{id}', 'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', 'risqué pour les clients']]]);
+        [['refunds.createPOST /refunds', 'champ reason retiré de la réponse', 'cassant', 'checkout-service, billing-service'],
+          ['champ facultatif metadata ajouté à la requête', 'compatible']],
+        [['refunds.getGET /refunds/{id}', 'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', 'risqué pour les clients',
+          'aucun consommateur vu dans le trafic']]]);
     expect(container.querySelector('tbody th')?.getAttribute('rowspan')).toBe('2');
+    expect([...container.querySelectorAll('thead th')].map(header => header.textContent))
+      .toEqual(['[ui.changes.operation]', '[ui.changes.change]', '[ui.changes.verdict]', '[ui.changes.consumers]']);
+    expect([...container.querySelectorAll('td.consumers')].map(cell => [cell.getAttribute('rowspan'), cell.className]))
+      .toEqual([['2', 'consumers'], ['1', 'consumers none']]);
     expect([...container.querySelectorAll('.verdict')].map(verdict => verdict.className)).toEqual(['verdict breaking', 'verdict compatible', 'verdict risky']);
     expect(container.querySelector('.empty, .note')).toBeNull();
   });

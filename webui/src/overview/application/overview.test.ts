@@ -183,6 +183,8 @@ describe('loadOverview', () => {
     id: 'b6f1d1c0', flow: 'payment-webhooks', proposedAt: '2026-12-09T10:00:00Z', operations: 3, state: 'pending' as const,
     decidedBy: null, decidedAt: null
   };
+  const notice = { api: 'acme-payments', currentVersion: '2.4.1', proposedVersion: '3.0.0', noticedAt: '2026-12-09T11:05:00Z',
+    operations: [{ operation: 'refunds.create', services: ['checkout-service'] }] };
   const answering = {
     url: (path: string) => path,
     messages: async () => ({ messages: {}, language: 'en' }),
@@ -197,13 +199,15 @@ describe('loadOverview', () => {
     openProposals: async () => ({ pendingItems: 4 }),
     trafficCoverage: async () => traffic,
     divergenceFollowUps: async () => followUps,
-    proposalCoverage: async () => { throw new Error('not asked'); }
+    proposalCoverage: async () => { throw new Error('not asked'); },
+    consumerNotices: async () => ({ notices: [notice] })
   };
 
-  it('reads the eight resources of the overview', async () => {
+  it('reads the nine resources of the overview', async () => {
     expect(await loadOverview(answering)).toEqual({
       entries: [{ decision: 'accepted', decidedAt: 'x' }], teamRule: true, mergeRule: false, changes: [], delivered: [refund],
-      reading: { readOn: '2027-01-07', stale: true }, proposed: [proposed], contracts: 3, open: { pendingItems: 4 }, traffic, followUps
+      reading: { readOn: '2027-01-07', stale: true }, proposed: [proposed], contracts: 3, open: { pendingItems: 4 }, traffic, followUps,
+      notices: [notice]
     });
   });
 
@@ -212,8 +216,9 @@ describe('loadOverview', () => {
       throw new Error('down');
     };
     expect(await loadOverview({ ...answering, decisions: refusing, microcksApis: refusing, openProposals: refusing,
-      contractChanges: refusing, deliveredExamples: refusing, proposedContracts: refusing, trafficCoverage: refusing, divergenceFollowUps: refusing })).toEqual({
-      entries: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: null, contracts: null, open: null, traffic: null, followUps: null
+      contractChanges: refusing, deliveredExamples: refusing, proposedContracts: refusing, trafficCoverage: refusing, divergenceFollowUps: refusing, consumerNotices: refusing })).toEqual({
+      entries: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: null, contracts: null, open: null, traffic: null, followUps: null,
+      notices: null
     });
   });
 });

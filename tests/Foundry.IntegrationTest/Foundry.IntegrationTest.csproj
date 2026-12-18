@@ -38,6 +38,7 @@
     <Compile Include="../Foundry.UnitTest/StateStorage/StoresContractTests.cs" Link="StateStorage/StoresContractTests.cs" />
     <Compile Include="../Foundry.UnitTest/StateStorage/CatalogueStoresContractTests.cs" Link="StateStorage/CatalogueStoresContractTests.cs" />
     <Compile Include="../Foundry.UnitTest/StateStorage/TeamContextAndAiStoresContractTests.cs" Link="StateStorage/TeamContextAndAiStoresContractTests.cs" />
+    <Compile Include="../Foundry.UnitTest/StateStorage/ConsumerNoticesStoresContractTests.cs" Link="StateStorage/ConsumerNoticesStoresContractTests.cs" />
   </ItemGroup>
   <!-- Every layer, to scan them all. -->
   <ItemGroup>

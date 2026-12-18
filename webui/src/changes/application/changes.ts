@@ -6,7 +6,9 @@ import { labelOf, type Labels } from '../../shared/kernel/labels';
 import { dayAndTime, versionText } from '../../shared/kernel/written';
 
 export type ChangeRow = { key: string; text: string; verdict: string; label: string };
-export type OperationBlock = { key: string; operation: string; path: string | null; rows: ChangeRow[] };
+// consumers: « checkout-service, billing-service », the services seen calling the operation in the traffic (FR-303), or
+// « aucun consommateur vu dans le trafic »; seen is false then.
+export type OperationBlock = { key: string; operation: string; path: string | null; rows: ChangeRow[]; consumers: string; seen: boolean };
 // The replay pull request of the version proposed (FR-302): « PR de rejeu ouverte le 2026-12-10 », its address, then its
 // examples, « 61 exemples, pas encore importés » or « 61 exemples disponibles sur le mock de la v3.0.0 depuis le … », and
 // those of removed operations, not replayed, apart (Q1).
@@ -59,7 +61,9 @@ function operationBlock(labels: Labels, operation: OperationChanges): OperationB
       text: changeText(labels, change),
       verdict: change.verdict,
       label: labelOf(labels, `ui.changes.verdict.${change.verdict}`)
-    }))
+    })),
+    consumers: operation.consumers.length > 0 ? operation.consumers.join(', ') : labelOf(labels, 'ui.changes.consumers.none'),
+    seen: operation.consumers.length > 0
   };
 }
 

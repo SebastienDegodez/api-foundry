@@ -18,6 +18,7 @@ import type {
   Conformance,
   ContractAudit,
   ContractChange,
+  ConsumerNotices,
   ContractOverview,
   ContractSource,
   ContractSources,
@@ -84,6 +85,8 @@ export interface FoundryApi {
   // The journal of the team space, or of one proposal.
   decisions(proposalId?: string): Promise<Decisions>;
   contractChanges(): Promise<{ changes: ContractChange[] }>;
+  // The notices to the consumers kept in the team space (FR-303).
+  consumerNotices(): Promise<ConsumerNotices>;
   // The delivered examples journal of the team space (FR-104).
   deliveredExamples(): Promise<DeliveredExamples>;
   // The proposed contracts of the team space (FR-107), one whole, and the decision on one: accept or reject.

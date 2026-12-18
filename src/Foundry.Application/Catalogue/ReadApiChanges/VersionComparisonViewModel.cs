@@ -1,4 +1,5 @@
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
@@ -26,6 +27,15 @@ public sealed record VersionComparisonViewModel(
 
     /// <summary>The state of a comparison whose pull request was merged, kept until the next version.</summary>
     public const string Merged = "merged";
+
+    /// <summary>
+    /// The same comparison, each operation with the services seen calling it in the traffic of the version in force, names
+    /// only (FR-303, NFR-02).
+    /// </summary>
+    public VersionComparisonViewModel CalledBy(OperationConsumers consumers) => this with
+    {
+        Operations = [.. Operations.Select(operation => operation with { Consumers = [.. consumers.CallersOf(new OperationKey(operation.Key)).Select(service => service.Text)] })],
+    };
 
     /// <summary>The comparison as the page shows it, its changes as <c>diff.classifier v1</c> gave them.</summary>
     public static VersionComparisonViewModel Of(VersionComparison comparison)

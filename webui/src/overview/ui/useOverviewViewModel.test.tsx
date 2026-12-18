@@ -316,6 +316,54 @@ describe('useOverviewViewModel', () => {
     });
   });
 
+  describe('the notices to the consumers of the team space (FR-303)', () => {
+    const noticeLabels = {
+      'ui.overview.consumerNotices.intro': 'Before their merge.',
+      'ui.overview.consumerNotices.empty': 'No proposed version breaks what the team calls.',
+      'ui.overview.consumerNotices.unavailable': 'Not read this time.',
+      'ui.overview.consumerNotices.operation': '{0}, called by {1},',
+      'ui.overview.consumerNotices.and': 'and',
+      'ui.overview.consumerNotices.one': '{0} {1} → {2} proposed: {3} is affected · {4} {5}',
+      'ui.overview.consumerNotices.changes': 'See the changes'
+    };
+    const notice = {
+      api: 'acme-payments', currentVersion: '2.4.1', proposedVersion: '3.0.0', noticedAt: new Date(2026, 11, 9, 11, 5).toISOString(),
+      operations: [{ operation: 'refunds.create', services: ['checkout-service'] }]
+    };
+
+    it('writes each notice dated, and opens the « Changements » page of its API (AC-02)', async () => {
+      const opened: string[] = [];
+      const api = fakeFoundryApi({ consumerNotices: async () => ({ notices: [notice] }) });
+      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: noticeLabels, language: 'en', onChanges: name => opened.push(name) }));
+      await waitFor(() => expect(result.current.consumerNotices.rows).toHaveLength(1));
+      const zone = result.current.consumerNotices;
+      expect([zone.intro, zone.empty]).toEqual(['Before their merge.', null]);
+      expect(zone.rows.map(row => [row.text, row.changes?.text])).toEqual([
+        ['acme-payments v2.4.1 → v3.0.0 proposed: refunds.create, called by checkout-service, is affected · 2026-12-09 11:05', 'See the changes']]);
+      act(() => zone.rows[0]?.changes?.run());
+      expect(opened).toEqual(['acme-payments']);
+      unmount();
+    });
+
+    it('offers no way to a page the page cannot open', async () => {
+      const api = fakeFoundryApi({ consumerNotices: async () => ({ notices: [notice] }) });
+      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: noticeLabels, language: 'en' }));
+      await waitFor(() => expect(result.current.consumerNotices.rows).toHaveLength(1));
+      expect(result.current.consumerNotices.rows[0]?.changes).toBeNull();
+      unmount();
+    });
+
+    it('says so when no version breaks what the team calls, and when the notices could not be read', async () => {
+      const empty = renderHook(() => useOverviewViewModel({ api: fakeFoundryApi(), labels: noticeLabels, language: 'en' }));
+      await waitFor(() => expect(empty.result.current.consumerNotices.empty).toBe('No proposed version breaks what the team calls.'));
+      const down = fakeFoundryApi({ consumerNotices: async () => { throw new Error('down'); } });
+      const unread = renderHook(() => useOverviewViewModel({ api: down, labels: noticeLabels, language: 'en' }));
+      await waitFor(() => expect(unread.result.current.consumerNotices.empty).toBe('Not read this time.'));
+      empty.unmount();
+      unread.unmount();
+    });
+  });
+
   describe('the proposed contracts of the team space (FR-107)', () => {
     const proposedLabels = {
       'ui.overview.proposedContracts.intro': 'Structure only.',

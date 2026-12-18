@@ -55,6 +55,7 @@ public sealed partial class StateStorageSteps : IDisposable
         ["les mises en place des équipes"] = "team_setups",
         ["les appels à l'IA"] = "ai_calls",
         ["les sorties de l'IA"] = "ai_outputs",
+        ["les avis aux consommateurs"] = "consumer_notices",
     };
 
     private static readonly MessageBundle French = MessageBundle.For(Language.French);

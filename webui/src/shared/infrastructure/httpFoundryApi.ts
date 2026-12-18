@@ -16,6 +16,7 @@ import {
   type Catalogue,
   type CatalogueSearch,
   type ContractChange,
+  type ConsumerNotices,
   type ContractAudit,
   type ContractSources,
   type Conformance,
@@ -158,6 +159,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     decisions: proposalId =>
       ask<Decisions>(proposalId ? `/api/decisions?proposal=${encodeURIComponent(proposalId)}` : '/api/decisions'),
     contractChanges: () => ask<{ changes: ContractChange[] }>('/api/contract-changes'),
+    consumerNotices: () => ask<ConsumerNotices>('/api/consumer-notices'),
     deliveredExamples: () => ask<DeliveredExamples>('/api/delivered-examples'),
     proposedContracts: () => ask<ProposedContracts>('/api/proposed-contracts'),
     proposedContract: id => ask<ProposedContract>(proposedContractPath(id)),

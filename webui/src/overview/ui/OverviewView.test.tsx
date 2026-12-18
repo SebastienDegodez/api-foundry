@@ -19,6 +19,7 @@ const viewModel: OverviewViewModel = {
   noDelivery: false,
   deliveredExamples: { rows: [], empty: '[ui.deliveredExamples.empty]', reading: null, stale: null },
   proposedContracts: { intro: '[ui.overview.proposedContracts.intro]', rows: [], empty: '[ui.overview.proposedContracts.empty]', refusal: null },
+  consumerNotices: { intro: '[ui.overview.consumerNotices.intro]', rows: [], empty: '[ui.overview.consumerNotices.empty]' },
   log: [{ key: 0, who: 'Ada', what: 'accepted getOrder', when: 'GET /orders · 10:00' }],
   teamRule: { title: 'Team rule', summary: 'auto-accepted 2 examples', state: 'on' },
   mergeRule: { title: 'Team rule', summary: 'auto-merged 1 pull requests', state: 'merge off' },

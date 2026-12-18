@@ -261,6 +261,8 @@ paths:
                       "ui.changes.change.property.response.added": "field {0} added to the response",
                       "ui.changes.change.property.response.removed": "field {0} removed from the response",
                       "ui.changes.compared": "compared on {0} at {1}",
+                      "ui.changes.consumers": "Consumers seen in the traffic",
+                      "ui.changes.consumers.none": "no consumer seen in the traffic",
                       "ui.changes.firstVersion": "first version, nothing to compare · {0}",
                       "ui.changes.merged": "merged on {0} at {1}",
                       "ui.changes.noChange": "Nothing changes for the consumers but the version.",
@@ -1067,6 +1069,15 @@ paths:
                       "ui.overview.column.finding": "Finding",
                       "ui.overview.column.impact": "Impact",
                       "ui.overview.column.operation": "Operation",
+                      "ui.overview.consumerNotices": "Notices to consumers",
+                      "ui.overview.consumerNotices.and": "and",
+                      "ui.overview.consumerNotices.changes": "See the changes",
+                      "ui.overview.consumerNotices.empty": "No proposed version breaks an operation a service of the team calls.",
+                      "ui.overview.consumerNotices.intro": "The versions proposed, before their merge, that break an operation a service of the team calls. Names and dates only.",
+                      "ui.overview.consumerNotices.many": "{0} {1} → {2} proposed: {3} are affected · {4} {5}",
+                      "ui.overview.consumerNotices.one": "{0} {1} → {2} proposed: {3} is affected · {4} {5}",
+                      "ui.overview.consumerNotices.operation": "{0}, called by {1},",
+                      "ui.overview.consumerNotices.unavailable": "The notices to consumers could not be read this time: open the Overview again later.",
                       "ui.overview.contracts": "Contracts",
                       "ui.overview.contracts.microcks": "{0} from Microcks",
                       "ui.overview.contractVsTraffic": "Contract vs traffic",
@@ -2000,6 +2011,46 @@ paths:
                         address: https://github.com/acme-payments/payments-api-contracts/pull/38
                         reviewer: payments-team
                         openedAt: '2026-11-12T08:30:00Z'
+  /api/consumer-notices:
+    get:
+      operationId: consumerNotices
+      summary: 'The notices to the consumers kept in the team space, the most recent first (EP-003-S06, FR-303, NFR-02): each version a pull request still open proposes that breaks an operation a service of the team calls, dated by its comparison, with each such operation and the services of the team that call it. Names and a date only. One example: acme-payments v2.4.1 → v3.0.0 touching refunds.create, called by checkout-service.'
+      responses:
+        '200':
+          description: The notices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [notices]
+                properties:
+                  notices:
+                    type: array
+                    items:
+                      type: object
+                      required: [api, currentVersion, proposedVersion, noticedAt, operations]
+                      properties:
+                        api: {type: string}
+                        currentVersion: {type: string}
+                        proposedVersion: {type: string}
+                        noticedAt: {type: string, format: date-time}
+                        operations:
+                          type: array
+                          items:
+                            type: object
+                            required: [operation, services]
+                            properties:
+                              operation: {type: string}
+                              services: {type: array, items: {type: string}}
+              examples:
+                checkout:
+                  value:
+                    {
+                      "notices": [
+                        {"api": "acme-payments", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "noticedAt": "2026-12-09T11:05:00Z",
+                         "operations": [{"operation": "refunds.create", "services": ["checkout-service"]}]}
+                      ]
+                    }
   /api/delivered-examples:
     get:
       operationId: deliveredExamples
@@ -5304,6 +5355,43 @@ paths:
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
                       "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": []
+                    }
+  /api/portal/apis/{name}/changes:
+    get:
+      operationId: apiChanges
+      summary: 'The « Changements » page of an API (EP-003-S02, FR-301, NFR-03): each version a pull request proposes, compared with the version in force, its changes by operation with the verdict of diff.classifier v1, and the services seen calling each changed operation in the traffic (EP-003-S06, FR-303). One example: acme-payments v2.4.1 → v3.0.0, refunds.create called by checkout-service and billing-service, methods.list by no service.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: acme-payments}
+      responses:
+        '200':
+          description: The page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [comparisons, firstVersion, importedAt, verifiedAt, stale]
+              examples:
+                payments:
+                  value:
+                    {
+                      "comparisons": [
+                        {"currentVersion": "2.4.1", "proposedVersion": "3.0.0", "state": "proposed", "mergedAt": null,
+                         "pullRequest": {"repository": "acme/payments-contracts", "number": 42, "url": "https://github.com/acme/payments-contracts/pull/42", "head": "a1b2c3d"},
+                         "comparedAt": "2026-12-09T11:05:00Z", "unavailable": false, "replay": null,
+                         "operations": [
+                           {"operation": "refunds.create", "key": "POST /refunds", "consumers": ["checkout-service", "billing-service"], "changes": [
+                             {"part": "request", "location": ["body", "reason"], "kind": "property", "value": "", "sign": "added", "verdict": "breaking"},
+                             {"part": "201", "location": ["body", "note"], "kind": "property", "value": "", "sign": "removed", "verdict": "breaking"}]},
+                           {"operation": "methods.list", "key": "GET /methods", "consumers": [], "changes": [
+                             {"part": "200", "location": ["body", "status"], "kind": "enum-value", "value": "SUSPENDED", "sign": "removed", "verdict": "breaking"}]}
+                         ]}
+                      ],
+                      "firstVersion": false, "importedAt": "2026-12-01T08:00:00Z", "verifiedAt": "2026-12-09T11:10:00Z", "stale": false
                     }
   /api/portal/apis/{name}/proposed-contract:
     get:

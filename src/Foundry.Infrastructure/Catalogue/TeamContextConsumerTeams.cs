@@ -10,9 +10,6 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 internal sealed class TeamContextConsumerTeams(ITeamSpaceServices services) : IConsumerTeamsGateway
 {
-    public Task<ServiceTeams> DeclaredAsync(CancellationToken cancellationToken)
-    {
-        _ = services;
-        return Task.FromResult(ServiceTeams.None);
-    }
+    public async Task<ServiceTeams> DeclaredAsync(CancellationToken cancellationToken) =>
+        ServiceTeams.Of((await services.DeclaredAsync(cancellationToken)).Select(declared => new ServiceDeclaration(new ServiceName(declared.Service), declared.TeamSpace)));
 }

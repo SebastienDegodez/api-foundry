@@ -1,0 +1,76 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Stores;
+
+namespace Foundry.Infrastructure.Catalogue;
+
+/// <summary>
+/// A notice to the consumers as one JSON line (FR-303, NFR-02), the same in the file and in the database of the state: the
+/// API, the forge, repository and number of the proposing pull request, both versions, the date, and each operation with
+/// its key, its <c>operationId</c> and the services of the team that call it. Names and a date only. A line that cannot be
+/// read is skipped and reported.
+/// </summary>
+internal static class ConsumerNoticeLines
+{
+    /// <summary>The line of this notice.</summary>
+    internal static string LineOf(ConsumerNotice notice)
+    {
+        var ((proposal, versions), noticedAt) = notice.Heading;
+        var repository = proposal.PullRequest.Repository;
+        return JsonSerializer.Serialize(new ConsumerNoticeLine(
+            proposal.Api.Value, repository.Forge.Identifier, repository.Value, proposal.PullRequest.Number.Value,
+            versions.Current.Value, versions.Proposed.Value, StoreFiles.InstantText(noticedAt),
+            [.. notice.Operations.Select(operation => new NoticedOperationLine(
+                operation.Operation.Key.Value, operation.Operation.Identifier?.Text, [.. operation.Services.Select(service => service.Text)]))]),
+            ConsumerNoticeLineJson.Default.ConsumerNoticeLine);
+    }
+
+    /// <summary>The notices of these lines, in their order, a line that cannot be read skipped and reported to <paramref name="skipped"/>.</summary>
+    internal static TeamNotices NoticesOf(IEnumerable<string> lines, Action<string> skipped) =>
+        TeamNotices.Of(lines.Select(line => Read(line, skipped)).OfType<ConsumerNotice>());
+
+    private static ConsumerNotice? Read(string line, Action<string> skipped)
+    {
+        try
+        {
+            var read = JsonSerializer.Deserialize(line, ConsumerNoticeLineJson.Default.ConsumerNoticeLine);
+            return read is { Api: not null, Forge: not null, Repository: not null, Current: not null, Proposed: not null, At: not null, Operations: not null }
+                ? NoticeOf(read, Forge.Named(read.Forge))
+                : Skipped(skipped);
+        }
+        catch (Exception error) when (error is JsonException or FormatException or ArgumentException or RepositoryLocationInvalidException)
+        {
+            return Skipped(skipped);
+        }
+    }
+
+    private static ConsumerNotice NoticeOf(ConsumerNoticeLine line, Forge forge) => new(
+        new NoticeHeading(
+            new NoticedVersion(
+                new VersionProposal(new ApiName(line.Api!), new PullRequestKey(new RepositoryName(forge, line.Repository!), new PullRequestNumber(line.Number))),
+                new ComparedVersions(new ApiVersion(line.Current!), new ApiVersion(line.Proposed!))),
+            StoreFiles.Instant(line.At!)),
+        NoticedOperations.Of(line.Operations!.Where(operation => operation.Key is not null).Select(operation => new NoticedOperation(
+            new OperationName(new OperationKey(operation.Key!), operation.Id is null ? null : new OperationId(operation.Id)),
+            CallingServices.Of((operation.Services ?? []).Where(service => service is not null).Select(service => new ServiceName(service!)))))));
+
+    private static ConsumerNotice? Skipped(Action<string> skipped)
+    {
+        skipped("a notice to the consumers that cannot be read");
+        return null;
+    }
+}
+
+/// <summary>One notice as a line. Additions only.</summary>
+internal sealed record ConsumerNoticeLine(
+    string? Api, string? Forge, string? Repository, int Number, string? Current, string? Proposed, string? At, IReadOnlyList<NoticedOperationLine>? Operations);
+
+/// <summary>An operation a notice names, and the services of the team that call it.</summary>
+internal sealed record NoticedOperationLine(string? Key, string? Id, IReadOnlyList<string?>? Services);
+
+/// <summary>The JSON of a line, generated at build time (Native AOT, no reflection): camel-case names.</summary>
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(ConsumerNoticeLine))]
+internal sealed partial class ConsumerNoticeLineJson : JsonSerializerContext;
