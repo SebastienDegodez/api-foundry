@@ -146,6 +146,10 @@ internal static class Refusals
         ExampleNotTryableException refusal => (404, ExampleNotTryableException.Reason, [refusal.Api.Value, refusal.Operation, refusal.Example]),
         MigrationGuideNotFoundException refusal => (404, MigrationGuideNotFoundException.Reason, [refusal.Api.Value, refusal.Guide]),
         MigrationGuideAlreadyReviewedException refusal => (409, MigrationGuideAlreadyReviewedException.Reason, [refusal.Api.Value, refusal.Guide]),
+        ServiceEndVersionUnknownException refusal => (404, ServiceEndVersionUnknownException.Reason, [refusal.Api.Value, refusal.Version.Value]),
+        ServiceEndReservedToOwnerTeamException refusal => (403, ServiceEndReservedToOwnerTeamException.Reason, [refusal.Api.Value]),
+        ServiceEndPassedException refusal => (409, ServiceEndPassedException.Reason, [refusal.Version.Value, Day(refusal.Until)]),
+        ServiceEndInThePastException refusal => (422, ServiceEndInThePastException.Reason, [Day(refusal.Until), Day(refusal.Today)]),
         MockAddressUnknownException => (404, MockAddressUnknownException.Reason, []),
 
         // Contracts.
@@ -278,4 +282,7 @@ internal static class Refusals
     };
 
     private static string Teams(ApiOwner owner) => string.Join(", ", owner.Teams.Select(team => team.Value));
+
+    /// <summary>A day as the HTTP API writes it, <c>yyyy-MM-dd</c>.</summary>
+    private static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 }

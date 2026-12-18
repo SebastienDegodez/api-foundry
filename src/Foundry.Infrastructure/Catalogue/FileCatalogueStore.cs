@@ -146,13 +146,20 @@ internal sealed record KeptDocument(DocumentFingerprint Fingerprint, InternalCat
 
 /// <summary>
 /// The internal view of the catalogue as a file. Additions only: a document without comparisons has none, a document without
-/// replays (written before them, EP-003-S03) has none.
+/// replays (written before them, EP-003-S03) has none, a document without availabilities (written before them, EP-003-S10)
+/// has none.
 /// </summary>
-internal sealed record StoredCatalogue(string ProjectedAt, List<StoredCatalogueApi> Apis, List<StoredComparison>? Comparisons = null, List<StoredReplay>? Replays = null)
+internal sealed record StoredCatalogue(
+    string ProjectedAt,
+    List<StoredCatalogueApi> Apis,
+    List<StoredComparison>? Comparisons = null,
+    List<StoredReplay>? Replays = null,
+    List<StoredAvailability>? Availabilities = null)
 {
     internal static StoredCatalogue Of(InternalCatalogue catalogue) =>
         new(StoreFiles.InstantText(catalogue.ProjectedAt), [.. catalogue.Entries.Select(entry => StoredCatalogueApi.Of(entry, catalogue.Entries))],
-            [.. catalogue.Comparisons.Select(StoredComparison.Of)], catalogue.Replays.Any() ? [.. catalogue.Replays.Select(StoredReplay.Of)] : null);
+            [.. catalogue.Comparisons.Select(StoredComparison.Of)], catalogue.Replays.Any() ? [.. catalogue.Replays.Select(StoredReplay.Of)] : null,
+            catalogue.Availabilities.Any() ? [.. catalogue.Availabilities.Select(StoredAvailability.Of)] : null);
 
     /// <summary>The document of the catalogue, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
     internal static string TextOf(InternalCatalogue catalogue) => JsonSerializer.Serialize(Of(catalogue), StoredCatalogueJson.Default.StoredCatalogue);
@@ -164,7 +171,9 @@ internal sealed record StoredCatalogue(string ProjectedAt, List<StoredCatalogueA
         CatalogueEntries.Of(Apis.Select(api => api.Entry()), Apis.Where(api => api.FirstVersion).Select(api => new ApiName(api.Name))),
         new CataloguePass(StoreFiles.Instant(ProjectedAt), new ProposedVersions(
             VersionComparisons.Of((Comparisons ?? []).Select(comparison => comparison.Comparison())),
-            VersionReplays.Of((Replays ?? []).Select(replay => replay.Replay())))));
+            new ProposedFollowUps(
+                VersionReplays.Of((Replays ?? []).Select(replay => replay.Replay())),
+                MockAvailabilities.Of((Availabilities ?? []).Select(availability => availability.Availability()))))));
 }
 
 /// <summary>
@@ -446,6 +455,15 @@ internal sealed record StoredReplay(
 
 /// <summary>An example a replay writes: its operation (<c>POST /refunds</c>) and its name.</summary>
 internal sealed record StoredReplayedExample(string Operation, string Example);
+
+/// <summary>A version proposed available on the mock (EP-003-S10): its API, its version and since when, in ISO-8601, UTC.</summary>
+internal sealed record StoredAvailability(string Api, string Version, string Since)
+{
+    internal static StoredAvailability Of(MockAvailability availability) =>
+        new(availability.Version.Name.Value, availability.Version.Version.Value, StoreFiles.InstantText(availability.Since));
+
+    internal MockAvailability Availability() => new(ApiIdentity.Of(Api, Version), StoreFiles.Instant(Since));
+}
 
 /// <summary>The JSON of the catalogue document, generated at build time (Native AOT, no reflection): camel-case names, every field but the import date, the audit, the proposed contract, the divergences and the examples required.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,

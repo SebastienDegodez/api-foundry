@@ -2,12 +2,31 @@ using Foundry.Domain.Catalogue;
 
 namespace Foundry.Application.Catalogue;
 
-/// <summary>Handles <see cref="ReadApiCalendarQuery"/> (FR-305, NFR-03).</summary>
+/// <summary>
+/// Handles <see cref="ReadApiCalendarQuery"/> (FR-305, NFR-03): from the most recent comparison the last pass kept of the
+/// API, the new version and since when the passes saw it on the mock, none while Microcks does not hold it; the old version
+/// and the date until which it is served, as the last announcement of its owner team set it, with the team and the instant;
+/// the owner team of the caller, who may change the date; the date of the last pass, « ancienne » beyond the staleness
+/// threshold. No version without comparison. Reading never reads Microcks.
+/// </summary>
 public sealed class ReadApiCalendarUseCase(IKeptCatalogueGateway catalogue, IKeptServiceEndsGateway journal, StalenessThreshold threshold, TimeProvider clock)
 {
-    public Task<ApiCalendarViewModel> HandleAsync(ReadApiCalendarQuery query, CancellationToken cancellationToken)
+    public async Task<ApiCalendarViewModel> HandleAsync(ReadApiCalendarQuery query, CancellationToken cancellationToken)
     {
-        _ = (catalogue, journal, threshold, clock, query, cancellationToken);
-        return Task.FromResult(new ApiCalendarViewModel(null, null, null));
+        var (kept, comparison, team) = await CalendarSources.ReadAsync(catalogue, query.Api, query.Teams, cancellationToken);
+        var verification = kept?.VerificationAt(clock.GetUtcNow()) ?? CatalogueVerification.None;
+        var panel = new ApiCalendarViewModel(team?.Value, null, null) { VerifiedAt = verification.At, Stale = verification.IsStaleUnder(threshold) };
+        if (comparison is null)
+        {
+            return panel;
+        }
+
+        var versions = comparison.Versions();
+        var announced = (await journal.ReadAsync(query.Api, cancellationToken)).Current(versions.Current);
+        return panel with
+        {
+            NewVersion = new NewVersionViewModel(versions.Proposed.Value, kept!.Availabilities.Since(comparison.Replayed())),
+            OldVersion = new OldVersionViewModel(versions.Current.Value, announced?.End.Until, announced?.Trace.Team.Value, announced?.Trace.At),
+        };
     }
 }

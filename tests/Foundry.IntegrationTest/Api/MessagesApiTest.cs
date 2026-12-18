@@ -32,7 +32,7 @@ public sealed class MessagesApiTest(FoundryHost host) : IClassFixture<FoundryHos
         var messages = labels.GetProperty("messages");
         Assert.Equal("{0} {1}: {2} operation", messages.GetProperty("ui.generate.contract.one").GetString());
         Assert.All(messages.EnumerateObject(), label => Assert.StartsWith("ui.", label.Name, StringComparison.Ordinal));
-        Assert.Equal(1907, messages.EnumerateObject().Count());
+        Assert.Equal(1924, messages.EnumerateObject().Count());
     }
 
     [Fact]

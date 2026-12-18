@@ -24,6 +24,9 @@ public sealed class InternalCatalogue
     /// <summary>The replays of the versions proposed this pass kept (FR-302).</summary>
     public VersionReplays Replays => pass.Replays;
 
+    /// <summary>The versions proposed available on the mock, as the passes saw them in Microcks (FR-305).</summary>
+    public MockAvailabilities Availabilities => pass.Availabilities;
+
     /// <summary>
     /// The versions proposed whose replay is to open (FR-302): each version a pull request still open proposes, whose replay
     /// is not opened yet, of an API this catalogue holds, whose version in force has a verified example of an operation the
@@ -53,7 +56,7 @@ public sealed class InternalCatalogue
             .Where(source => !source.Selection().IsEmpty());
 
     /// <summary>The same catalogue, of the same pass, with these replays.</summary>
-    public InternalCatalogue WithReplays(VersionReplays replays) => new(Entries, pass with { Proposed = pass.Proposed with { Replays = replays } });
+    public InternalCatalogue WithReplays(VersionReplays replays) => new(Entries, pass with { Proposed = pass.Proposed.WithReplays(replays) });
 
     /// <summary>The verification of this catalogue, its pass, as seen at <paramref name="now"/>.</summary>
     public CatalogueVerification VerificationAt(DateTimeOffset now) => CatalogueVerification.Of(ProjectedAt, now);

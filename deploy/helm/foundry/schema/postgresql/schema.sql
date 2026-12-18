@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 5
+  version bigint NOT NULL DEFAULT 7
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -205,3 +205,15 @@ CREATE TABLE migration_guide_reviews (
   line text NOT NULL,
   PRIMARY KEY (api, guide)
 );
+
+-- The dates until which the versions of an API stay served, as its owner team announced them (FR-305): one announcement
+-- per row, the JSON line the file mode appends (the version, the date and the one it replaces, the owner team, the instant),
+-- never rewritten; the identifier of the announcement refuses it twice.
+CREATE TABLE service_end_announcements (
+  position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id text NOT NULL UNIQUE,
+  api text NOT NULL,
+  line text NOT NULL
+);
+
+CREATE INDEX service_end_announcements_journal ON service_end_announcements (api, position);

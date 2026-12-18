@@ -1411,6 +1411,114 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/calendar:
+    get:
+      operationId: "CatalogueResource_calendar"
+      description: "EP-003-S10 (FR-305, NFR-03): the « Calendrier » panel of the « Changements » page of an API, the teams of the caller's identity read: the new version (the one the most recent comparison the last pass kept proposes) and since when the passes saw it on the mock (null while Microcks does not hold it), the old version (the version in force it compares) and the day until which it is served, with the team that changed it and when (null while none was announced), the team of the caller that may change it (null for anyone but the owner team), the date of the last pass and whether it is stale. No version without comparison."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                description: "EP-003-S10: the « Calendrier » panel of an API: the owner team of the caller (null for anyone else), the new version and since when it is available on the mock, the old version and the day until which it is served, null without comparison; the date of the last pass and whether it is stale."
+                required: ["team", "newVersion", "oldVersion", "verifiedAt", "stale"]
+                properties:
+                  team:
+                    type: "string"
+                    nullable: true
+                  newVersion:
+                    description: "Null without comparison. Declared without a type: Microcks refuses a null where a type is declared at this level, nullable or not."
+                    nullable: true
+                    required: ["version", "availableSince"]
+                    properties:
+                      version:
+                        type: "string"
+                      availableSince:
+                        type: "string"
+                        format: "date-time"
+                        nullable: true
+                  oldVersion:
+                    description: "Null without comparison. Declared without a type: Microcks refuses a null where a type is declared at this level, nullable or not."
+                    nullable: true
+                    required: ["version", "servedUntil", "changedBy", "changedAt"]
+                    properties:
+                      version:
+                        type: "string"
+                      servedUntil:
+                        type: "string"
+                        format: "date"
+                        nullable: true
+                      changedBy:
+                        type: "string"
+                        nullable: true
+                      changedAt:
+                        type: "string"
+                        format: "date-time"
+                        nullable: true
+                  verifiedAt:
+                    type: "string"
+                    format: "date-time"
+                    nullable: true
+                  stale:
+                    type: "boolean"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/calendar/service-end:
+    post:
+      operationId: "CatalogueResource_announceServiceEnd"
+      description: "EP-003-S10 (FR-305): the owner team fixes or moves the day until which the old version of the calendar is served, the day it is announced or later (Q2); each date fixed or moved is an entry of the journal of the calendar (Q4); answers the panel as it now is. 400 MalformedRequest, 403 ServiceEndReservedToOwnerTeam (« réservé à l'équipe propriétaire »), 404 ServiceEndVersionUnknown (the version is not the old version of the most recent comparison), 409 ServiceEndPassed (the day in force is passed), 422 ServiceEndInThePast."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["version", "servedUntil"]
+              properties:
+                version:
+                  type: "string"
+                  minLength: 1
+                servedUntil:
+                  type: "string"
+                  format: "date"
+      responses:
+        "200":
+          description: "OK: the panel as it now is"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiCalendar"
+        "404":
+          description: "ServiceEndVersionUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ServiceEndVersionUnknown"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/apis/{name}/operations:
     get:
       operationId: "CatalogueResource_operations"
@@ -3746,6 +3854,49 @@ paths:
         - "design"
 components:
   schemas:
+    ApiCalendar:
+      type: "object"
+      description: "EP-003-S10: the « Calendrier » panel of an API: the owner team of the caller (null for anyone else), the new version and since when it is available on the mock, the old version and the day until which it is served, null without comparison; the date of the last pass and whether it is stale."
+      required: ["team", "newVersion", "oldVersion", "verifiedAt", "stale"]
+      properties:
+        team:
+          type: "string"
+          nullable: true
+        newVersion:
+          type: "object"
+          nullable: true
+          required: ["version", "availableSince"]
+          properties:
+            version:
+              type: "string"
+            availableSince:
+              type: "string"
+              format: "date-time"
+              nullable: true
+        oldVersion:
+          type: "object"
+          nullable: true
+          required: ["version", "servedUntil", "changedBy", "changedAt"]
+          properties:
+            version:
+              type: "string"
+            servedUntil:
+              type: "string"
+              format: "date"
+              nullable: true
+            changedBy:
+              type: "string"
+              nullable: true
+            changedAt:
+              type: "string"
+              format: "date-time"
+              nullable: true
+        verifiedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        stale:
+          type: "boolean"
     MigrationGuidesReview:
       type: "object"
       description: "EP-003-S08: the review of the migration guides of an API: the owner team the caller reviews for (null for a caller of no owner team) and its guides."
