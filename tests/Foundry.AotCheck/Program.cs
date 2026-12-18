@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using Foundry.AotCheck;
+using Foundry.AotCheck.AgentTokens;
 
 // Usage: foundry-aot-check [repository-root]. Prints "OK <name>" or "FAIL <name>: reason" and exits non-zero on any FAIL.
 var root = args.Length > 0 ? args[0] : Repository.FindRoot();
@@ -13,6 +14,7 @@ var checks = new (string Name, Func<Task> Run)[]
     ("Foundry AI adapters", AiAdapterChecks.Run),
     ("Grpc.AspNetCore + Google.Protobuf OTLP", () => ServerChecks.Run(ServerChecks.Otlp)),
     ("JwtBearer", () => ServerChecks.Run(ServerChecks.Jwt)),
+    ("OpenIddict agent tokens", AgentTokenChecks.Run),
     ("Microsoft.Data.Sqlite WAL + FTS5", SqliteChecks.WalAndFullText),
     ("Dapper.AOT on SQLite", SqliteChecks.DapperAot),
     ("Foundry state in SQLite", () => StateStorageChecks.Run(root)),

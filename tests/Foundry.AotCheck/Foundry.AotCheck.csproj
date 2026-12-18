@@ -22,6 +22,11 @@
     <PackageReference Include="Dapper" />
     <PackageReference Include="Dapper.AOT" />
     <PackageReference Include="Npgsql" />
+    <!-- Agent tokens (#694): the authorization server and the validation of OpenIddict, without EF Core. -->
+    <PackageReference Include="OpenIddict.Core" />
+    <PackageReference Include="OpenIddict.Server.AspNetCore" />
+    <PackageReference Include="OpenIddict.Validation.AspNetCore" />
+    <PackageReference Include="OpenIddict.Validation.SystemNetHttp" />
   </ItemGroup>
   <ItemGroup>
     <!-- The design adapters (OpenAPI reader, APIExamples writer, draws) run natively too. -->
