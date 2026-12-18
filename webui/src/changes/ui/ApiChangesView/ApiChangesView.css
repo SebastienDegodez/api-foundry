@@ -17,6 +17,36 @@
     margin: 0 0 1em;
     font-size: 1.3em;
   }
+  /* « vérifiée le » under the name, in the muted colour; « ancienne » in the warning colour of the theme, as on the page
+     of an operation. */
+  h2:has(+ .verified) {
+    margin-bottom: 0.3em;
+  }
+  .verified {
+    margin: 0 0 1em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .verified .stale {
+    color: var(--warning);
+    font-weight: 600;
+  }
+  /* The replay pull request of the version: a line between the header and the changes, on the soft ground; its examples
+     available on the mock in the ink colour, those of removed operations muted. */
+  .replay {
+    margin: 0;
+    padding: 0.7em 1.2em;
+    background: var(--soft);
+    border-bottom: 1px solid var(--line);
+  }
+  .replay .waiting,
+  .replay .withdrawn {
+    color: var(--muted);
+  }
+  .replay .imported {
+    color: var(--ink);
+    font-weight: 600;
+  }
   .empty,
   .compared,
   .note {

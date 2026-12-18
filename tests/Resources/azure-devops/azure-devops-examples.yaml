@@ -38,7 +38,10 @@
 # one: its active pull requests are #42 (head a1b2c3d, iterations 1 and 2; at iteration 2 it edits acme-payments.yaml,
 # the acme-payments 3.0.0 reference contract at that head, and README.md, and deletes legacy-payments.yaml) and #43, a
 # draft at head b2c3d4e; #40 was completed on 2026-12-10 at 14:05 UTC, #41 abandoned, #44 has the status notSet and #45
-# is completed without a closedDate. Anything else is refused.
+# is completed without a closedDate. The replay pull request #31 of order-api 1.4 is active from foundry/replay/order-api-1.4,
+# at 1b3d5f7, which holds examples/order-api-1.4.examples.yaml: it is rewritten (FR-302) only by one push from that head,
+# titled "Replay order-api 1.4", that edits that file alone, then by its new title and description; no pull request is
+# active from foundry/replay/order-api-2.0. Anything else is refused.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:
@@ -46,6 +49,21 @@ metadata:
   version: '7.1'
 operations:
   GET /{organization}/{project}/_apis/git/repositories/{repositoryId}/items:
+    replay-examples-at-head:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          path: /examples/order-api-1.4.examples.yaml
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          objectId: 2c4e6a8b0d1f3a5c7e9b1d3f5a7c9e1b3d5f7a10
+          gitObjectType: blob
+          commitId: 1b3d5f7a9c0e2a4c6e8a0b2d4f6a8c0e2b4d6f09
+          path: /examples/order-api-1.4.examples.yaml
     order-api-contract:
       request:
         parameters:
@@ -517,6 +535,20 @@ operations:
         mediaType: text/html
         body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>
   GET /{organization}/{project}/_apis/git/repositories/{repositoryId}/refs:
+    replay-branch:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          filter: heads/foundry/replay/order-api-1.4
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - name: refs/heads/foundry/replay/order-api-1.4
+            objectId: 1b3d5f7a9c0e2a4c6e8a0b2d4f6a8c0e2b4d6f09
     main:
       request:
         parameters:
@@ -727,6 +759,26 @@ operations:
         mediaType: text/html
         body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>
   POST /{organization}/{project}/_apis/git/repositories/{repositoryId}/pushes:
+    replay-push:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          pushId: 86
+          commits:
+          - commitId: 3d5f7a9c1e2b4d6f8a0c2e4a6b8d0f2a4c6e8b11
+            comment: Replay order-api 1.4
+            parents:
+            - 1b3d5f7a9c0e2a4c6e8a0b2d4f6a8c0e2b4d6f09
+          refUpdates:
+          - repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+            name: refs/heads/foundry/replay/order-api-1.4
+            oldObjectId: 1b3d5f7a9c0e2a4c6e8a0b2d4f6a8c0e2b4d6f09
+            newObjectId: 3d5f7a9c1e2b4d6f8a0c2e4a6b8d0f2a4c6e8b11
     order-api-push:
       request:
         parameters:
@@ -812,6 +864,37 @@ operations:
         mediaType: text/html
         body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>
   GET /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests:
+    order-api-replay-active:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - pullRequestId: 31
+            status: active
+            isDraft: false
+            sourceRefName: refs/heads/foundry/replay/order-api-1.4
+            targetRefName: refs/heads/main
+            lastMergeSourceCommit:
+              commitId: 1b3d5f7a9c0e2a4c6e8a0b2d4f6a8c0e2b4d6f09
+    order-api-replay-none:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 0
+          value: []
     payments-contracts-active:
       request:
         parameters:
@@ -1413,6 +1496,22 @@ operations:
         body:
           message: 'TF400813: this simulation does not know this artifact'
   PATCH /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests/{pullRequestId}:
+    replay-rewritten-31:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          pullRequestId: 31
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          pullRequestId: 31
+          status: active
+          title: Replay order-api 1.4
+          sourceRefName: refs/heads/foundry/replay/order-api-1.4
+          targetRefName: refs/heads/main
     completed-42:
       request:
         parameters:

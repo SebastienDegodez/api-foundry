@@ -546,8 +546,19 @@ export type VersionComparison = {
   comparedAt: string;
   unavailable: boolean;
   operations: OperationChanges[];
+  // The replay of the version proposed (FR-302): its pull request, when it was opened, how many verified examples it writes,
+  // how many it leaves out because their operation is removed, and since when they are on the mock; null while none.
+  replay: VersionReplay | null;
 };
-export type ApiChanges = { comparisons: VersionComparison[]; firstVersion: boolean; importedAt: string | null };
+export type VersionReplay = { url: string; openedAt: string; examples: number; withdrawn: number; importedAt: string | null };
+// The date of the last pass that verified the page and whether it is older than the staleness threshold (NFR-03).
+export type ApiChanges = {
+  comparisons: VersionComparison[];
+  firstVersion: boolean;
+  importedAt: string | null;
+  verifiedAt: string | null;
+  stale: boolean;
+};
 // GET /api/portal/apis/{name}/migration-guides[/review] (FR-304, FR-410, NFR-02): the guide of each breaking change of a
 // comparison kept, deterministic: the change as diff.classifier v1 gave it, the calls before and after in C# drawn from a
 // verified example (none when no verified example illustrates it; none after for an operation removed), its state, and once

@@ -1,0 +1,748 @@
+# The 64 examples of refunds.create and refunds.get that payments-team delivered for acme-payments 2.4.1 (EP-003-S03):
+# the APIExamples file a merged pull request wrote in acme/payments-contracts and that Microcks imported. 61 of them were
+# replayed with success in Microcks; remboursement-31, remboursement-32 and consultation-32 were reviewed and delivered
+# but not replayed yet (the scenarios of version-replay.feature say which).
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: acme-payments
+  version: 2.4.1
+operations:
+  POST /refunds:
+    remboursement-01:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-01
+          amount: 100
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-01
+          status: PENDING
+    remboursement-02:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-02
+          amount: 200
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-02
+          status: PENDING
+    remboursement-03:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-03
+          amount: 300
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-03
+          status: PENDING
+    remboursement-04:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-04
+          amount: 400
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-04
+          status: PENDING
+    remboursement-05:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-05
+          amount: 500
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-05
+          status: PENDING
+    remboursement-06:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-06
+          amount: 600
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-06
+          status: PENDING
+    remboursement-07:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-07
+          amount: 700
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-07
+          status: PENDING
+    remboursement-08:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-08
+          amount: 800
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-08
+          status: PENDING
+    remboursement-09:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-09
+          amount: 900
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-09
+          status: PENDING
+    remboursement-10:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-10
+          amount: 1000
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-10
+          status: PENDING
+    remboursement-11:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-11
+          amount: 1100
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-11
+          status: PENDING
+    remboursement-12:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-12
+          amount: 1200
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-12
+          status: PENDING
+    remboursement-13:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-13
+          amount: 1300
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-13
+          status: PENDING
+    remboursement-14:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-14
+          amount: 1400
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-14
+          status: PENDING
+    remboursement-15:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-15
+          amount: 1500
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-15
+          status: PENDING
+    remboursement-16:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-16
+          amount: 1600
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-16
+          status: PENDING
+    remboursement-17:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-17
+          amount: 1700
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-17
+          status: PENDING
+    remboursement-18:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-18
+          amount: 1800
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-18
+          status: PENDING
+    remboursement-19:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-19
+          amount: 1900
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-19
+          status: PENDING
+    remboursement-20:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-20
+          amount: 2000
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-20
+          status: PENDING
+    remboursement-21:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-21
+          amount: 2100
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-21
+          status: PENDING
+    remboursement-22:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-22
+          amount: 2200
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-22
+          status: PENDING
+    remboursement-23:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-23
+          amount: 2300
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-23
+          status: PENDING
+    remboursement-24:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-24
+          amount: 2400
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-24
+          status: PENDING
+    remboursement-25:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-25
+          amount: 2500
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-25
+          status: PENDING
+    remboursement-26:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-26
+          amount: 2600
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-26
+          status: PENDING
+    remboursement-27:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-27
+          amount: 2700
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-27
+          status: PENDING
+    remboursement-28:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-28
+          amount: 2800
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-28
+          status: PENDING
+    remboursement-29:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-29
+          amount: 2900
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-29
+          status: PENDING
+    remboursement-30:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-30
+          amount: 3000
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-30
+          status: PENDING
+    remboursement-31:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-31
+          amount: 3100
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-31
+          status: PENDING
+    remboursement-32:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          paymentId: pay-32
+          amount: 3200
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          id: ref-32
+          status: PENDING
+  GET /refunds/{refundId}:
+    consultation-01:
+      request:
+        parameters:
+          refundId: ref-01
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-01
+          status: REFUNDED
+    consultation-02:
+      request:
+        parameters:
+          refundId: ref-02
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-02
+          status: REFUNDED
+    consultation-03:
+      request:
+        parameters:
+          refundId: ref-03
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-03
+          status: REFUNDED
+    consultation-04:
+      request:
+        parameters:
+          refundId: ref-04
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-04
+          status: REFUNDED
+    consultation-05:
+      request:
+        parameters:
+          refundId: ref-05
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-05
+          status: REFUNDED
+    consultation-06:
+      request:
+        parameters:
+          refundId: ref-06
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-06
+          status: REFUNDED
+    consultation-07:
+      request:
+        parameters:
+          refundId: ref-07
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-07
+          status: REFUNDED
+    consultation-08:
+      request:
+        parameters:
+          refundId: ref-08
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-08
+          status: REFUNDED
+    consultation-09:
+      request:
+        parameters:
+          refundId: ref-09
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-09
+          status: REFUNDED
+    consultation-10:
+      request:
+        parameters:
+          refundId: ref-10
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-10
+          status: REFUNDED
+    consultation-11:
+      request:
+        parameters:
+          refundId: ref-11
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-11
+          status: REFUNDED
+    consultation-12:
+      request:
+        parameters:
+          refundId: ref-12
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-12
+          status: REFUNDED
+    consultation-13:
+      request:
+        parameters:
+          refundId: ref-13
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-13
+          status: REFUNDED
+    consultation-14:
+      request:
+        parameters:
+          refundId: ref-14
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-14
+          status: REFUNDED
+    consultation-15:
+      request:
+        parameters:
+          refundId: ref-15
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-15
+          status: REFUNDED
+    consultation-16:
+      request:
+        parameters:
+          refundId: ref-16
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-16
+          status: REFUNDED
+    consultation-17:
+      request:
+        parameters:
+          refundId: ref-17
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-17
+          status: REFUNDED
+    consultation-18:
+      request:
+        parameters:
+          refundId: ref-18
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-18
+          status: REFUNDED
+    consultation-19:
+      request:
+        parameters:
+          refundId: ref-19
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-19
+          status: REFUNDED
+    consultation-20:
+      request:
+        parameters:
+          refundId: ref-20
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-20
+          status: REFUNDED
+    consultation-21:
+      request:
+        parameters:
+          refundId: ref-21
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-21
+          status: REFUNDED
+    consultation-22:
+      request:
+        parameters:
+          refundId: ref-22
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-22
+          status: REFUNDED
+    consultation-23:
+      request:
+        parameters:
+          refundId: ref-23
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-23
+          status: REFUNDED
+    consultation-24:
+      request:
+        parameters:
+          refundId: ref-24
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-24
+          status: REFUNDED
+    consultation-25:
+      request:
+        parameters:
+          refundId: ref-25
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-25
+          status: REFUNDED
+    consultation-26:
+      request:
+        parameters:
+          refundId: ref-26
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-26
+          status: REFUNDED
+    consultation-27:
+      request:
+        parameters:
+          refundId: ref-27
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-27
+          status: REFUNDED
+    consultation-28:
+      request:
+        parameters:
+          refundId: ref-28
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-28
+          status: REFUNDED
+    consultation-29:
+      request:
+        parameters:
+          refundId: ref-29
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-29
+          status: REFUNDED
+    consultation-30:
+      request:
+        parameters:
+          refundId: ref-30
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-30
+          status: REFUNDED
+    consultation-31:
+      request:
+        parameters:
+          refundId: ref-31
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-31
+          status: REFUNDED
+    consultation-32:
+      request:
+        parameters:
+          refundId: ref-32
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: ref-32
+          status: REFUNDED

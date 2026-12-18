@@ -5,6 +5,7 @@ using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Forges;
 
 namespace Foundry.Infrastructure.GitHub;
 
@@ -12,7 +13,7 @@ namespace Foundry.Infrastructure.GitHub;
 /// No GitHub App configured (<c>foundry.github-app.id</c> unset): no repository can be read nor written; the other
 /// contract sources and the ZIP do not depend on it.
 /// </summary>
-internal sealed class NoGitHub : IRepositoryContractsGateway, IRepositoryContractFilesGateway, IPullRequestForgeGateway, IPullRequestMergesGateway, IRepositoryPullRequestsGateway
+internal sealed class NoGitHub : IRepositoryContractsGateway, IRepositoryContractFilesGateway, IForgePullRequests, IPullRequestMergesGateway, IRepositoryPullRequestsGateway
 {
     public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
         ValueTask.FromException<ContractDocument?>(new RepositoryUnavailableException(Forge.GitHub));
@@ -31,6 +32,9 @@ internal sealed class NoGitHub : IRepositoryContractsGateway, IRepositoryContrac
 
     public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
         ValueTask.FromException<OpenedPullRequest>(new ForgeUnavailableException(Forge.GitHub));
+
+    public ValueTask<Uri?> UpdateAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+        ValueTask.FromException<Uri?>(new ForgeUnavailableException(Forge.GitHub));
 
     public ValueTask<Uri?> AddressOfAsync(RepositoryName repository, BranchName head, CancellationToken cancellationToken) =>
         ValueTask.FromException<Uri?>(new ForgeUnavailableException(Forge.GitHub));

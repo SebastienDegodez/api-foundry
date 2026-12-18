@@ -30,6 +30,11 @@ public static class ForgesModule
         services.TryAddSingleton<IRepositoryContractFilesGateway>(provider => provider.GetRequiredService<ForgeRoutes>());
         services.TryAddSingleton<IPullRequestForgeGateway>(provider => provider.GetRequiredService<ForgeRoutes>());
         services.TryAddSingleton<IRepositoryPullRequestsGateway>(provider => provider.GetRequiredService<ForgeRoutes>());
+        services.TryAddSingleton<IForgePullRequestUpdates>(provider => new ForgeUpdateRoutes(new Dictionary<Forge, IForgePullRequestUpdates>
+        {
+            [Forge.GitHub] = provider.GetRequiredService<GitHubAccess>().Updates,
+            [Forge.AzureDevOps] = provider.GetRequiredService<AzureDevOpsAccess>().Updates,
+        }));
         return services;
     }
 

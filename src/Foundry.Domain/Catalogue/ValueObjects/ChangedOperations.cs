@@ -48,6 +48,9 @@ public sealed class ChangedOperations : IEnumerable<ChangedOperation>
             ? id
             : null;
 
+    /// <summary>The operations the version proposed removes, by their key; none when the algorithm could not compare.</summary>
+    public IReadOnlySet<OperationKey> Removed() => operations.Where(operation => operation.IsRemoved()).Select(operation => operation.Name.Key).ToHashSet();
+
     /// <summary>How many changes break a consumer.</summary>
     public int Breaking() => operations.Sum(operation => operation.Breaking());
 

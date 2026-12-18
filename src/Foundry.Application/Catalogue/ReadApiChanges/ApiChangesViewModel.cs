@@ -18,4 +18,10 @@ public sealed record ApiChangesViewModel
 
     /// <summary>When Microcks imported the version shown; none when Microcks gives no date.</summary>
     public DateTimeOffset? ImportedAt { get; init; }
+
+    /// <summary>When the last pass of the projection verified the page; none before the first one (NFR-03).</summary>
+    public DateTimeOffset? VerifiedAt { get; init; }
+
+    /// <summary>Whether that verification is older than the staleness threshold of the instance, strictly (NFR-03).</summary>
+    public bool Stale { get; init; }
 }

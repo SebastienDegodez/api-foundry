@@ -233,6 +233,28 @@ public sealed class GitHubConnectorTests(SharedInfrastructure infrastructure) : 
     }
 
     [Fact]
+    public async Task Rewrites_the_replay_pull_request_open_from_its_branch_with_one_more_commit_and_its_new_text()
+    {
+        var before = await Simulation.SettledCallsAsync(infrastructure);
+
+        var address = await Access().Updates.UpdateAsync(Replay("3.0.0"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(new Uri("https://github.com/paiements/acme-payments/pull/483"), address);
+        // installation, token, open pull request, branch head, head commit, tree, commit, branch moved, pull request rewritten
+        Assert.Equal(before + 9, await Simulation.SettledCallsAsync(infrastructure));
+    }
+
+    [Fact]
+    public async Task Rewrites_nothing_when_no_pull_request_is_open_from_the_branch()
+    {
+        var before = await Simulation.SettledCallsAsync(infrastructure);
+
+        Assert.Null(await Access().Updates.UpdateAsync(Replay("4.0.0"), TestContext.Current.CancellationToken));
+        // installation, token, open pull requests: none
+        Assert.Equal(before + 3, await Simulation.SettledCallsAsync(infrastructure));
+    }
+
+    [Fact]
     public async Task Reads_asynchronously_a_ready_pull_request_by_its_number_then_merges_it_with_the_commit_Foundry_pushed()
     {
         var token = TestContext.Current.CancellationToken;
@@ -302,6 +324,16 @@ public sealed class GitHubConnectorTests(SharedInfrastructure infrastructure) : 
     private GitHubAccess Access() => GitHubAccess.Of(Simulation.Url(infrastructure), Timeout, Key());
 
     private static GitHubAppKey Key() => GitHubAppKey.FromFile(AppId, GitHubAppKeys.Pkcs1File());
+
+    /// <summary>The replay of acme-payments at this version, from its branch onto main of paiements/acme-payments: one example written, one left out (FR-302).</summary>
+    private static global::Foundry.Domain.Proposal.PullRequestDelivery Replay(string version) => new(
+        new PullRequestBranches(RepositoryBranch.Of(Forge.GitHub, "paiements/acme-payments", "main"), new BranchName("foundry/replay/acme-payments-" + version)),
+        new PullRequestChange(
+            CommitFiles.Of(new ProposedFiles([new ProposedFile($"examples/acme-payments-{version}.examples.yaml",
+                $"apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata:\n  name: acme-payments\n  version: {version}\n")])),
+            new PullRequestText(
+                $"Rejeu acme-payments {version}",
+                $"1 exemple vérifié de acme-payments 2.4.1 rejoué pour la {version}.\n\n1 exemple d'opérations retirées, non rejoué.")));
 
     private static global::Foundry.Domain.Proposal.PullRequestDelivery Delivery(RepositoryBranch @base, string proposal, PullRequestText text)
     {

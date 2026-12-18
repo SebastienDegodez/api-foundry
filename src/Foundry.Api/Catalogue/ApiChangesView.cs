@@ -7,12 +7,13 @@ namespace Foundry.Api.Catalogue;
 /// version in force and the version proposed, its state (<c>proposed</c> or <c>merged</c>, with the date of the merge),
 /// the pull request that proposes it, the date of the comparison, whether the classification was unavailable, and its
 /// changes by operation with the verdict of <c>diff.classifier v1</c>, unchanged; whether it is the first version of its
-/// name, with nothing to compare, and its import date.
+/// name, with nothing to compare, and its import date; the date of the last pass and whether it is stale (NFR-03). Each
+/// comparison carries the replay of its version (FR-302), <c>null</c> while none was opened.
 /// </summary>
-internal sealed record ApiChangesView(IReadOnlyList<VersionComparisonView> Comparisons, bool FirstVersion, DateTimeOffset? ImportedAt)
+internal sealed record ApiChangesView(IReadOnlyList<VersionComparisonView> Comparisons, bool FirstVersion, DateTimeOffset? ImportedAt, DateTimeOffset? VerifiedAt, bool Stale)
 {
     public static ApiChangesView Of(ApiChangesViewModel changes) =>
-        new([.. changes.Comparisons.Select(VersionComparisonView.Of)], changes.FirstVersion, changes.ImportedAt);
+        new([.. changes.Comparisons.Select(VersionComparisonView.Of)], changes.FirstVersion, changes.ImportedAt, changes.VerifiedAt, changes.Stale);
 }
 
 /// <summary>One comparison of the « Changements » page as JSON.</summary>
@@ -24,15 +25,22 @@ internal sealed record VersionComparisonView(
     PullRequestView PullRequest,
     DateTimeOffset ComparedAt,
     bool Unavailable,
-    IReadOnlyList<OperationChangesView> Operations)
+    IReadOnlyList<OperationChangesView> Operations,
+    VersionReplayView? Replay)
 {
     public static VersionComparisonView Of(VersionComparisonViewModel comparison) =>
         new(comparison.CurrentVersion, comparison.ProposedVersion, comparison.State, comparison.MergedAt,
             new PullRequestView(comparison.PullRequest.Repository, comparison.PullRequest.Number, comparison.PullRequest.Address.ToString(), comparison.PullRequest.Head),
             comparison.ComparedAt, comparison.Unavailable,
             [.. comparison.Operations.Select(operation => new OperationChangesView(operation.Operation, operation.Key,
-                [.. operation.Changes.Select(change => new ApiChangeView(change.Part, change.Location, change.Kind, change.Value, change.Sign, change.Verdict))]))]);
+                [.. operation.Changes.Select(change => new ApiChangeView(change.Part, change.Location, change.Kind, change.Value, change.Sign, change.Verdict))]))],
+            comparison.Replay is { } replay
+                ? new VersionReplayView(replay.Address.ToString(), replay.OpenedAt, replay.Examples, replay.Withdrawn, replay.ImportedAt)
+                : null);
 }
+
+/// <summary>The replay of a version proposed (FR-302), as JSON: its pull request, its examples, and since when they are on the mock.</summary>
+internal sealed record VersionReplayView(string Url, DateTimeOffset OpenedAt, int Examples, int Withdrawn, DateTimeOffset? ImportedAt);
 
 /// <summary>The pull request that proposes a version, as JSON.</summary>
 internal sealed record PullRequestView(string Repository, int Number, string Url, string Head);

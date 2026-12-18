@@ -1,0 +1,75 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.4.1"
+  description: >-
+    acme-payments 2.4.1 as Microcks imports it with two of the examples payments-team delivered and Inès reviewed
+    (EP-003-S03): « remboursement-01 » on refunds.create and « consultation-01 » on refunds.get, which a test of Microcks
+    replays with success, so that the replay of v3.0.0 writes them again. Its shape is the one of
+    reference/api-changes/acme-payments-2.4.1.yaml, which the pull request n°42 of the GitHub simulation compares.
+paths:
+  /refunds:
+    post:
+      operationId: refunds.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paymentId, amount]
+              properties:
+                paymentId:
+                  type: string
+                amount:
+                  type: integer
+            examples:
+              remboursement-01:
+                value: {paymentId: pay-01, amount: 100}
+      responses:
+        '201':
+          description: The refund created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+                  reason:
+                    type: string
+              examples:
+                remboursement-01:
+                  value: {id: ref-01, status: PENDING}
+  /refunds/{refundId}:
+    get:
+      operationId: refunds.get
+      parameters:
+        - name: refundId
+          in: path
+          required: true
+          schema:
+            type: string
+          examples:
+            consultation-01:
+              value: ref-01
+      responses:
+        '200':
+          description: The refund.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+                    enum: [PENDING, REFUNDED, FAILED]
+              examples:
+                consultation-01:
+                  value: {id: ref-01, status: REFUNDED}

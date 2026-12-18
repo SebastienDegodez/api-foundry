@@ -112,6 +112,17 @@ public sealed class AzureDevOpsConnectorTests(SharedInfrastructure infrastructur
         Assert.Equal(new BranchName("foundry/order-api-1.3-" + proposal), opened.Branch);
     }
 
+    // FR-302 (Q2) — the replay pull request active from its branch, rewritten: one push from the head of the branch that edits
+    // its examples file, then its new title and description
+    [Fact]
+    public async Task Rewrites_the_replay_pull_request_active_from_its_branch_with_one_push_and_its_new_text()
+    {
+        var address = await Access(AzureDevOpsSimulation.WriteToken, "pat").Updates.UpdateAsync(Replay("1.4"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(new Uri("https://dev.azure.com/contoso/Payments/_git/order-api/pullrequest/31"), address);
+        Assert.Null(await Access(AzureDevOpsSimulation.WriteToken, "pat").Updates.UpdateAsync(Replay("2.0"), TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task Edits_a_file_the_base_holds_and_adds_the_others()
     {
@@ -640,6 +651,16 @@ public sealed class AzureDevOpsConnectorTests(SharedInfrastructure infrastructur
     private AzureDevOpsAccess Access(string token, string kind) => AzureDevOpsAccess.Of(Simulation.Url(infrastructure), Timeout, Token(token, kind));
 
     private static AzureDevOpsToken Token(string token, string kind) => AzureDevOpsToken.FromFile(AzureDevOpsSimulation.TokenFile(token), kind);
+
+    /// <summary>The replay of order-api at this version, from its branch onto main: one example written, one left out (FR-302).</summary>
+    private static global::Foundry.Domain.Proposal.PullRequestDelivery Replay(string version) => new(
+        new PullRequestBranches(Main, new BranchName("foundry/replay/order-api-" + version)),
+        new PullRequestChange(
+            CommitFiles.Of(new ProposedFiles([new ProposedFile($"examples/order-api-{version}.examples.yaml",
+                $"apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata:\n  name: order-api\n  version: '{version}'\n")])),
+            new PullRequestText(
+                $"Replay order-api {version}",
+                $"1 verified example of order-api 1.3 replayed for {version}.\n\n1 example of removed operations, not replayed.")));
 
     private static global::Foundry.Domain.Proposal.PullRequestDelivery Delivery(RepositoryBranch @base, string proposal, PullRequestText text) =>
         Delivery(@base, proposal, text, [ExamplesFile]);

@@ -9,4 +9,7 @@ public sealed record ChangedOperation(OperationName Name, OperationChanges Chang
     /// <summary>Its changes that break a consumer, each with the operation it changes, in their order.</summary>
     internal IEnumerable<NamedChange> BreakingChanges() =>
         Changes.Where(change => change.IsBreaking()).Select(change => new NamedChange(Name, change));
+
+    /// <summary>Whether the version proposed removes it.</summary>
+    public bool IsRemoved() => Changes.Any(change => change.RemovesItsOperation());
 }

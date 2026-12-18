@@ -18,6 +18,9 @@ public sealed record VersionComparisonViewModel(
     bool Unavailable,
     IReadOnlyList<OperationChangesViewModel> Operations)
 {
+    /// <summary>The replay of the version proposed (FR-302); none while no replay pull request was opened for it.</summary>
+    public VersionReplayViewModel? Replay { get; init; }
+
     /// <summary>The state of a comparison whose pull request is still open.</summary>
     public const string Proposed = "proposed";
 
@@ -68,4 +71,17 @@ public sealed record ApiChangeViewModel(string Part, IReadOnlyList<string> Locat
         var ((place, facet), (sign, verdict)) = change;
         return new(place.Part.Text, place.Location, facet.Kind.Text, facet.Value.Text, sign.Text, verdict.Text);
     }
+}
+
+/// <summary>
+/// The replay of a version proposed (FR-302): the address of its pull request and when it was opened, how many verified
+/// examples it writes, how many were left out because their operation is removed (Q1), and since when they are available
+/// on the mock of the version replayed, none while they are not.
+/// </summary>
+public sealed record VersionReplayViewModel(Uri Address, DateTimeOffset OpenedAt, int Examples, int Withdrawn, DateTimeOffset? ImportedAt)
+{
+    /// <summary>The replay as the page shows it; none when none was opened.</summary>
+    public static VersionReplayViewModel? Of(VersionReplay? replay) => replay is null
+        ? null
+        : new(replay.Opening.Address, replay.Opening.OpenedAt, replay.Selection.Examples.Count, replay.Selection.Withdrawn, replay.ImportedAt);
 }
