@@ -64,6 +64,8 @@ internal sealed class AgentTokenServer : IAsyncDisposable
         {
             o.LoginPath = "/bff/login";
             o.Cookie.Name = "foundry-session";
+            o.Cookie.HttpOnly = true;
+            o.Cookie.SameSite = SameSiteMode.Lax;
         });
         builder.Services.AddAuthorization();
 
@@ -216,10 +218,10 @@ internal sealed class AgentTokenServer : IAsyncDisposable
         // The authorization is the connected agent (A6.10): revoking it revokes its tokens.
         var applications = http.RequestServices.GetRequiredService<IOpenIddictApplicationManager>();
         var authorizations = http.RequestServices.GetRequiredService<IOpenIddictAuthorizationManager>();
-        var application = await applications.FindByClientIdAsync(request.ClientId!) ?? throw new InvalidOperationException("unknown client");
-        var authorization = await authorizations.CreateAsync(identity, subject, (await applications.GetIdAsync(application))!,
-            AuthorizationTypes.Permanent, identity.GetScopes());
-        identity.SetAuthorizationId(await authorizations.GetIdAsync(authorization));
+        var application = await applications.FindByClientIdAsync(request.ClientId!, http.RequestAborted) ?? throw new InvalidOperationException("unknown client");
+        var authorization = await authorizations.CreateAsync(identity, subject, (await applications.GetIdAsync(application, http.RequestAborted))!,
+            AuthorizationTypes.Permanent, identity.GetScopes(), http.RequestAborted);
+        identity.SetAuthorizationId(await authorizations.GetIdAsync(authorization, http.RequestAborted));
         return Results.SignIn(new ClaimsPrincipal(identity), properties: null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 

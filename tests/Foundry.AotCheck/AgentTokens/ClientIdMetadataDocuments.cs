@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -116,9 +117,8 @@ internal sealed record AgentTokenSettings(string McpResource, string AgentScope,
 /// </summary>
 internal sealed class AgentApplicationManager(
     IOpenIddictApplicationCache<AgentApplication> cache,
-    ILogger<OpenIddictApplicationManager<AgentApplication>> logger,
     IOptionsMonitor<OpenIddictCoreOptions> options,
-    IOpenIddictApplicationStore<AgentApplication> store) : OpenIddictApplicationManager<AgentApplication>(cache, logger, options, store)
+    IOpenIddictApplicationStore<AgentApplication> store) : OpenIddictApplicationManager<AgentApplication>(cache, NullLogger<OpenIddictApplicationManager<AgentApplication>>.Instance, options, store)
 {
     public override async ValueTask<bool> ValidateRedirectUriAsync(AgentApplication application, string uri, CancellationToken cancellationToken = default)
     {

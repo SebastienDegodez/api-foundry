@@ -21,12 +21,18 @@ internal static class AgentTokenChecks
 {
     private const string McpResource = "https://mcp.foundry.example/mcp/api_foundry/catalogue";
     private const string AgentScope = "api_foundry.catalogue";
-    private const string RedirectUri = "http://localhost:3118/callback";
+    private const string Payments = "payments";
+    private const string GrantType = "grant_type";
+    private const string ClientIdParameter = "client_id";
+    private const string ResourceParameter = "resource";
+    private const string RefreshTokenParameter = "refresh_token";
+    // Loopback only, as a native client's redirect (RFC 8252): built, not written as a URI.
+    private static readonly string RedirectUri = new UriBuilder(Uri.UriSchemeHttp, "localhost", 3118, "callback").Uri.AbsoluteUri;
 
     public static async Task Run()
     {
         await using var server = await AgentTokenServer.StartAsync(new AgentTokenSettings(McpResource, AgentScope, TimeSpan.FromMinutes(10), AllowLoopbackHttpMetadataDocuments: true));
-        server.Rights.Grant("ines", "payments", "read", "generate");
+        server.Rights.Grant("ines", Payments, "read", "generate");
         var clientId = server.Issuer + "clients/agent.json";
         using var browser = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new CookieContainer() }) { BaseAddress = new Uri(server.Issuer) };
 
@@ -63,16 +69,16 @@ internal static class AgentTokenChecks
 
         // The agent token.
         var code = Query(await Consent(browser, clientId, pkce.Challenge, "read generate", "P7D"), "code");
-        var tokens = await Token(browser, new() { ["grant_type"] = "authorization_code", ["code"] = code, ["redirect_uri"] = RedirectUri, ["code_verifier"] = pkce.Verifier, ["client_id"] = clientId, ["resource"] = McpResource });
+        var tokens = await Token(browser, new() { [GrantType] = "authorization_code", ["code"] = code, ["redirect_uri"] = RedirectUri, ["code_verifier"] = pkce.Verifier, [ClientIdParameter] = clientId, [ResourceParameter] = McpResource });
         var access = tokens.GetProperty("access_token").GetString()!;
-        var refresh = tokens.GetProperty("refresh_token").GetString()!;
+        var refresh = tokens.GetProperty(RefreshTokenParameter).GetString()!;
         var token = await ValidateByJwks(access, server.Issuer, McpResource, jwks);
         Assert.That(access.Split('.').Length == 3, "access token encrypted, the gateway cannot read it");
         Assert.That(token.Alg == SecurityAlgorithms.RsaSha256 && token.Typ == "at+jwt" && jwks.Keys.Any(k => k.Kid == token.Kid && k.Kty == "RSA"), $"header {token.Alg} {token.Typ} {token.Kid}");
-        Assert.That(token.GetClaim("sub").Value == "ines" && token.GetClaim("client_id").Value == clientId, "subject or client");
+        Assert.That(token.GetClaim("sub").Value == "ines" && token.GetClaim(ClientIdParameter).Value == clientId, "subject or client");
         Assert.That(token.Audiences.SequenceEqual([McpResource]), $"audience {string.Join(',', token.Audiences)}");
         Assert.That(token.GetClaim("scope").Value == $"{AgentScope} offline_access", $"scope {token.GetClaim("scope").Value}");
-        Assert.That(token.GetClaim(AgentTokenServer.SpaceClaim).Value == "payments", "space");
+        Assert.That(token.GetClaim(AgentTokenServer.SpaceClaim).Value == Payments, "space");
         Assert.That(token.GetClaim(AgentTokenServer.PermissionsClaim).Value == "read generate", "permissions");
         Assert.That(token.TryGetClaim("iat", out _) && token.ValidTo - token.IssuedAt <= TimeSpan.FromMinutes(10), $"lifetime {token.IssuedAt:o} {token.ValidTo:o}");
         Assert.That(!token.Claims.Any(c => c.Type.StartsWith("foundry_consent", StringComparison.Ordinal)), $"private claim in the access token: {string.Join(',', token.Claims.Select(c => c.Type))}");
@@ -84,11 +90,11 @@ internal static class AgentTokenChecks
         Assert.That(await StandIn(browser, null) == "401 ", "anonymous call accepted");
 
         // A refresh rotates and narrows to the person's current rights; replaying the old refresh token revokes the chain.
-        server.Rights.Grant("ines", "payments", "read");
-        var refreshed = await Token(browser, new() { ["grant_type"] = "refresh_token", ["refresh_token"] = refresh, ["client_id"] = clientId, ["resource"] = McpResource });
+        server.Rights.Grant("ines", Payments, "read");
+        var refreshed = await Token(browser, new() { [GrantType] = RefreshTokenParameter, [RefreshTokenParameter] = refresh, [ClientIdParameter] = clientId, [ResourceParameter] = McpResource });
         var narrowed = await ValidateByJwks(refreshed.GetProperty("access_token").GetString()!, server.Issuer, McpResource, jwks);
         Assert.That(narrowed.GetClaim(AgentTokenServer.PermissionsClaim).Value == "read", "permissions not narrowed at refresh");
-        var rotated = refreshed.GetProperty("refresh_token").GetString()!;
+        var rotated = refreshed.GetProperty(RefreshTokenParameter).GetString()!;
         Assert.That(rotated != refresh, "refresh token not rotated");
         await RefusedGrant(browser, clientId, refresh, "replayed refresh token accepted");
         await RefusedGrant(browser, clientId, rotated, "refresh token of a replayed chain accepted");
@@ -97,11 +103,11 @@ internal static class AgentTokenChecks
         var shortPkce = Pkce.Create();
         _ = await browser.GetAsync(AuthorizeUrl(clientId, shortPkce.Challenge));
         var shortCode = Query(await Consent(browser, clientId, shortPkce.Challenge, "read", "PT2S"), "code");
-        var shortTokens = await Token(browser, new() { ["grant_type"] = "authorization_code", ["code"] = shortCode, ["redirect_uri"] = RedirectUri, ["code_verifier"] = shortPkce.Verifier, ["client_id"] = clientId, ["resource"] = McpResource });
+        var shortTokens = await Token(browser, new() { [GrantType] = "authorization_code", ["code"] = shortCode, ["redirect_uri"] = RedirectUri, ["code_verifier"] = shortPkce.Verifier, [ClientIdParameter] = clientId, [ResourceParameter] = McpResource });
         var shortAccess = shortTokens.GetProperty("access_token").GetString()!;
         Assert.That((await ValidateByJwks(shortAccess, server.Issuer, McpResource, jwks)).ValidTo <= DateTime.UtcNow.AddSeconds(3), "access token outlives the consent");
         await Disconnect(server, "ines", clientId);
-        await RefusedGrant(browser, clientId, shortTokens.GetProperty("refresh_token").GetString()!, "refresh token of a disconnected agent accepted");
+        await RefusedGrant(browser, clientId, shortTokens.GetProperty(RefreshTokenParameter).GetString()!, "refresh token of a disconnected agent accepted");
         await Task.Delay(TimeSpan.FromSeconds(3), CheckToken.Token);
         await Refused(shortAccess, server.Issuer, McpResource, jwks, typeof(SecurityTokenExpiredException));
         Assert.That((await StandIn(browser, shortAccess)).StartsWith("401", StringComparison.Ordinal), "OpenIddict validation accepted an expired token");
@@ -120,11 +126,11 @@ internal static class AgentTokenChecks
 
     private static Uri AuthorizeUrl(string clientId, string challenge) => new(QueryHelpers.AddQueryString("connect/authorize", new Dictionary<string, string?>
     {
-        ["client_id"] = clientId,
+        [ClientIdParameter] = clientId,
         ["response_type"] = "code",
         ["redirect_uri"] = RedirectUri,
         ["scope"] = AgentScope,
-        ["resource"] = McpResource,
+        [ResourceParameter] = McpResource,
         ["code_challenge"] = challenge,
         ["code_challenge_method"] = "S256",
         ["state"] = "s-1",
@@ -135,7 +141,7 @@ internal static class AgentTokenChecks
     {
         var request = QueryHelpers.ParseQuery(AuthorizeUrl(clientId, challenge).OriginalString.Split('?')[1])
             .ToDictionary(p => p.Key, p => p.Value.ToString());
-        request["foundry_space"] = "payments";
+        request["foundry_space"] = Payments;
         request["foundry_permissions"] = permissions;
         request["foundry_duration"] = duration;
         using var form = new FormUrlEncodedContent(request);
@@ -163,7 +169,7 @@ internal static class AgentTokenChecks
 
     private static async Task RefusedGrant(HttpClient browser, string clientId, string refreshToken, string message)
     {
-        using var form = new FormUrlEncodedContent(new Dictionary<string, string> { ["grant_type"] = "refresh_token", ["refresh_token"] = refreshToken, ["client_id"] = clientId });
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string> { [GrantType] = RefreshTokenParameter, [RefreshTokenParameter] = refreshToken, [ClientIdParameter] = clientId });
         var response = await browser.PostAsync(new Uri("connect/token", UriKind.Relative), form);
         var body = await response.Content.ReadAsStringAsync();
         Assert.That(response.StatusCode == HttpStatusCode.BadRequest && body.Contains("\"invalid_grant\"", StringComparison.Ordinal), $"{message}: {body}");

@@ -335,9 +335,9 @@ internal sealed class AgentTokenStore : IOpenIddictTokenStore<AgentToken>
     public ValueTask<long> RevokeAsync(string? subject, string? client, string? status, string? type, CancellationToken cancellationToken) =>
         Revoke(t => Matches(t, subject, client, status, type));
 
-    public ValueTask<long> RevokeByApplicationIdAsync(string identifier, CancellationToken cancellationToken) => Revoke(t => t.ApplicationId == identifier);
-    public ValueTask<long> RevokeByAuthorizationIdAsync(string identifier, CancellationToken cancellationToken) => Revoke(t => t.AuthorizationId == identifier);
-    public ValueTask<long> RevokeBySubjectAsync(string subject, CancellationToken cancellationToken) => Revoke(t => t.Subject == subject);
+    public ValueTask<long> RevokeByApplicationIdAsync(string identifier, CancellationToken cancellationToken = default) => Revoke(t => t.ApplicationId == identifier);
+    public ValueTask<long> RevokeByAuthorizationIdAsync(string identifier, CancellationToken cancellationToken = default) => Revoke(t => t.AuthorizationId == identifier);
+    public ValueTask<long> RevokeBySubjectAsync(string subject, CancellationToken cancellationToken = default) => Revoke(t => t.Subject == subject);
 
     public ValueTask SetApplicationIdAsync(AgentToken token, string? identifier, CancellationToken cancellationToken) => Set(() => token.ApplicationId = identifier);
     public ValueTask SetAuthorizationIdAsync(AgentToken token, string? identifier, CancellationToken cancellationToken) => Set(() => token.AuthorizationId = identifier);
