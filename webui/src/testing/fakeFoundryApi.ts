@@ -48,7 +48,7 @@ export function aVersionComparison(overrides: Partial<VersionComparison> = {}): 
       { operation: 'refunds.create', key: 'POST /refunds', changes: [
         { part: '201', location: ['body', 'reason'], kind: 'property', value: '', sign: 'removed', verdict: 'breaking' },
         { part: 'request', location: ['body', 'metadata'], kind: 'property', value: '', sign: 'added', verdict: 'compatible' }],
-        consumers: ['checkout-service', 'billing-service'] },
+        consumers: ['billing-service', 'checkout-service'] },
       { operation: 'refunds.get', key: 'GET /refunds/{id}', changes: [
         { part: '200', location: ['body', 'status'], kind: 'enum-value', value: 'PARTIALLY_REFUNDED', sign: 'added', verdict: 'risky' }],
         consumers: [] }

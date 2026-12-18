@@ -103,7 +103,7 @@ Context: Catalogue. Trigger: `GET /api/portal/apis/{name}/changes` (`ReadApiChan
 | Trigger | Query | `ReadApiChanges` | `Api: ApiName` |
 | Reads | Gateway | `IKeptCatalogueGateway.Read` | the internal view of the last pass |
 | Reads | Gateway | `IKeptApiOperationsGateway.TrafficOf` | the traffic kept for the version in force of the API |
-| Outcome | Read Model | `ApiChangesViewModel` | as before; each `OperationChangesViewModel` with `Consumers: list of text` (new), the services seen calling the operation, the most calls first, then by name; empty when none |
+| Outcome | Read Model | `ApiChangesViewModel` | as before; each `OperationChangesViewModel` with `Consumers: list of text` (new), the services seen calling the operation, by name, so that their order tells nothing of their calls (NFR-02); empty when none |
 
 Rules:
 
@@ -113,7 +113,7 @@ Rules:
 - Reading never reads Microcks, the forge nor the traffic: it shows what the last pass kept.
 
 Observed: `consumers` on each operation of each comparison (`GET /api/portal/apis/{name}/changes`); the table of the page
-gains the column « Consommateurs vus dans le trafic »: « checkout-service, billing-service » on the row of refunds.create,
+gains the column « Consommateurs vus dans le trafic »: « billing-service, checkout-service » on the row of refunds.create,
 « aucun consommateur vu dans le trafic » on the row of methods.list.
 
 ## Read the notices of a team space

@@ -17,8 +17,10 @@ namespace Foundry.IntegrationTest.Api;
 /// request 42 proposes (customerId required in refunds.create, currency required in methods.list, both breaking), and the
 /// traffic kept for v2.4.1: refunds.create called by checkout-service (412 calls) and billing-service (37 calls),
 /// methods.list by nobody. checkout-team declares checkout-service in its .foundry folder; payments-team keeps a
-/// dictionary, a memory, rules, a skill and the detail of its last audit, each holding a marker. Microcks is at an
-/// address where nothing answers, so the pass of the catalogue fails and keeps the document as it is.
+/// dictionary, a memory, rules, a skill and the detail of its last audit, each holding a marker, declares a marked service
+/// in its .foundry/services.yaml, and the request of an example kept beside the operations of v2.4.1 carries a marked
+/// value and body: these two the adapters behind both routes read, so that a leak of either fails the test. Microcks is
+/// at an address where nothing answers, so the pass of the catalogue fails and keeps the document as it is.
 /// </summary>
 public sealed partial class ConsumerNoticesApiTest
 {
@@ -28,7 +30,10 @@ public sealed partial class ConsumerNoticesApiTest
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     private static readonly string[] Markers =
-        ["MARQUEUR-DICTIONNAIRE", "MARQUEUR-MEMOIRE", "MARQUEUR-REGLE", "MARQUEUR-SKILL", "MARQUEUR-AUDIT", "MARQUEUR-VALEUR-CHAMP", "MARQUEUR-CORPS-REQUETE"];
+    [
+        "MARQUEUR-DICTIONNAIRE", "MARQUEUR-MEMOIRE", "MARQUEUR-REGLE", "MARQUEUR-SKILL", "MARQUEUR-AUDIT", "MARQUEUR-SERVICE", "MARQUEUR-VALEUR-CHAMP",
+        "MARQUEUR-CORPS-REQUETE",
+    ];
 
     // Walking skeleton of S1_Karim voit nommés checkout-service et billing-service dans la colonne « Consommateurs vus dans le trafic » de la ligne refunds.create
     [Fact]
@@ -42,7 +47,7 @@ public sealed partial class ConsumerNoticesApiTest
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var operations = Assert.Single((await ContractApiTest.Body(response)).GetProperty("comparisons").EnumerateArray()).GetProperty("operations");
-        Assert.Equal(["checkout-service", "billing-service"], Consumers(operations, "refunds.create"));
+        Assert.Equal(["billing-service", "checkout-service"], Consumers(operations, "refunds.create"));
     }
 
     // S2_Karim trouve dans l'espace de checkout-team l'avis daté de la v3.0.0 avant la fusion de la PR qui la propose
@@ -157,9 +162,14 @@ public sealed partial class ConsumerNoticesApiTest
                 [
                     new OperationTraffic("POST /refunds", 449, []) { Consumers = [new ConsumerTraffic("checkout-service", 412), new ConsumerTraffic("billing-service", 37)] },
                     new OperationTraffic("GET /methods", 0, []),
-                ]), [], cancellationToken);
+                ]),
+                [
+                    new ImportedExampleRequest("POST /refunds", "remboursement-nominal", "POST", "/refunds", string.Empty,
+                        new Dictionary<string, string> { ["Content-Type"] = "application/json" }, "{\"customerId\":\"MARQUEUR-VALEUR-CHAMP\",\"note\":\"MARQUEUR-CORPS-REQUETE\"}"),
+                ], cancellationToken);
             Write(Path.Combine(teamSpaces.FullName, "checkout-team", ".foundry", "services.yaml"), "services:\n  - checkout-service\n");
             var foundry = Path.Combine(teamSpaces.FullName, "payments-team", ".foundry");
+            Write(Path.Combine(foundry, "services.yaml"), "services:\n  - MARQUEUR-SERVICE\n");
             Write(Path.Combine(foundry, "dictionaries", "remboursements.csv"), "value\nMARQUEUR-DICTIONNAIRE\nMARQUEUR-VALEUR-CHAMP\n");
             Write(Path.Combine(foundry, "rules", "audit.yaml"), "rules:\n  - id: MARQUEUR-REGLE\n");
             Write(Path.Combine(foundry, "skills", "remboursements", "SKILL.md"), "# MARQUEUR-SKILL\n");

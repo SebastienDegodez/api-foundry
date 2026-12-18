@@ -6,7 +6,7 @@ import { labelOf, type Labels } from '../../shared/kernel/labels';
 import { dayAndTime, versionText } from '../../shared/kernel/written';
 
 export type ChangeRow = { key: string; text: string; verdict: string; label: string };
-// consumers: « checkout-service, billing-service », the services seen calling the operation in the traffic (FR-303), or
+// consumers: « billing-service, checkout-service », the services seen calling the operation in the traffic (FR-303), or
 // « aucun consommateur vu dans le trafic »; seen is false then.
 export type OperationBlock = { key: string; operation: string; path: string | null; rows: ChangeRow[]; consumers: string; seen: boolean };
 // The replay pull request of the version proposed (FR-302): « PR de rejeu ouverte le 2026-12-10 », its address, then its

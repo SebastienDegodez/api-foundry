@@ -83,7 +83,7 @@ describe('changes', () => {
   it('names the services seen calling each changed operation, or that none was seen (AC-01, AC-04)', () => {
     const [block] = comparisonBlocks(french, [aComparison()]);
     expect(block?.operations.map(operation => [operation.operation, operation.consumers, operation.seen])).toEqual([
-      ['refunds.create', 'checkout-service, billing-service', true],
+      ['refunds.create', 'billing-service, checkout-service', true],
       ['refunds.get', 'aucun consommateur vu dans le trafic', false]]);
   });
 

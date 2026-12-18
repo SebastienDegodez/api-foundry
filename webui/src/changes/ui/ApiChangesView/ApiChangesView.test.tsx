@@ -15,7 +15,7 @@ const comparison = {
     { key: 'POST /refunds', operation: 'refunds.create', path: 'POST /refunds', rows: [
       { key: '0', text: 'champ reason retiré de la réponse', verdict: 'breaking', label: 'cassant' },
       { key: '1', text: 'champ facultatif metadata ajouté à la requête', verdict: 'compatible', label: 'compatible' }],
-      consumers: 'checkout-service, billing-service', seen: true },
+      consumers: 'billing-service, checkout-service', seen: true },
     { key: 'GET /refunds/{id}', operation: 'refunds.get', path: 'GET /refunds/{id}', rows: [
       { key: '0', text: 'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', verdict: 'risky', label: 'risqué pour les clients' }],
       consumers: 'aucun consommateur vu dans le trafic', seen: false }
@@ -50,7 +50,7 @@ describe('ApiChangesView', () => {
     expect(article?.querySelector('.compared')?.textContent).toBe('comparée le 2026-12-09 à 09:50');
     expect([...container.querySelectorAll('tbody')].map(group => [...group.querySelectorAll('tr')].map(row => [...row.children].map(cell => cell.textContent))))
       .toEqual([
-        [['refunds.createPOST /refunds', 'champ reason retiré de la réponse', 'cassant', 'checkout-service, billing-service'],
+        [['refunds.createPOST /refunds', 'champ reason retiré de la réponse', 'cassant', 'billing-service, checkout-service'],
           ['champ facultatif metadata ajouté à la requête', 'compatible']],
         [['refunds.getGET /refunds/{id}', 'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', 'risqué pour les clients',
           'aucun consommateur vu dans le trafic']]]);

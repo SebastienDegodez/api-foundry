@@ -5384,7 +5384,7 @@ paths:
                          "pullRequest": {"repository": "acme/payments-contracts", "number": 42, "url": "https://github.com/acme/payments-contracts/pull/42", "head": "a1b2c3d"},
                          "comparedAt": "2026-12-09T11:05:00Z", "unavailable": false, "replay": null,
                          "operations": [
-                           {"operation": "refunds.create", "key": "POST /refunds", "consumers": ["checkout-service", "billing-service"], "changes": [
+                           {"operation": "refunds.create", "key": "POST /refunds", "consumers": ["billing-service", "checkout-service"], "changes": [
                              {"part": "request", "location": ["body", "reason"], "kind": "property", "value": "", "sign": "added", "verdict": "breaking"},
                              {"part": "201", "location": ["body", "note"], "kind": "property", "value": "", "sign": "removed", "verdict": "breaking"}]},
                            {"operation": "methods.list", "key": "GET /methods", "consumers": [], "changes": [

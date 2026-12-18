@@ -4,8 +4,8 @@
 // v2.4.1 names the services seen calling each operation. Each team space is a folder of a temporary directory, its
 // .foundry/services.yaml read by the real adapters of Team context; the notices are kept by the real file store in a
 // temporary decisions directory. The pass then runs NotifyConsumerTeamsUseCase; Karim reads the « Changements » page
-// (ReadApiChangesUseCase) and the notices of his team space (ReadConsumerNoticesUseCase), written here as the page writes
-// them. The dates are read in UTC.
+// (ReadApiChangesUseCase) and the notices of his team space (ReadConsumerNoticesUseCase), asserted on their read models.
+// The dates are read in UTC.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
@@ -26,12 +26,20 @@ namespace Foundry.UnitTest.ConsumerNotices;
 public sealed partial class ConsumerNoticesSteps : IDisposable
 {
     private const string Api = "acme-payments";
-    private const string NoConsumer = "aucun consommateur vu dans le trafic";
     private const string Owner = "payments-team";
 
-    // What payments-team keeps for itself (AC-03): none of it may leave it.
+    // « acme-payments v2.4.1 → v3.0.0 proposée : refunds.create, appelée par checkout-service, est touchée · 2026-12-09 11:05 »:
+    // the API, the version in force, the version proposed, the operation, the service of the team that calls it, the date.
+    private const string Notice = @"(\S+) v(\S+) → v(\S+) proposée : (\S+), appelée par (\S+), est touchée · (\d{4}-\d{2}-\d{2} \d{2}:\d{2})";
+
+    // What payments-team keeps for itself (AC-03): none of it may leave it. MARQUEUR-SERVICE sits in its .foundry/services.yaml
+    // and MARQUEUR-VALEUR-CHAMP, MARQUEUR-CORPS-REQUETE in the requests of the examples kept beside the operations: both are
+    // read by the adapters the notices and the page go through, so that a leak of either fails the scenario.
     private static readonly string[] Markers =
-        ["MARQUEUR-DICTIONNAIRE", "MARQUEUR-MEMOIRE", "MARQUEUR-REGLE", "MARQUEUR-SKILL", "MARQUEUR-AUDIT", "MARQUEUR-VALEUR-CHAMP", "MARQUEUR-CORPS-REQUETE"];
+    [
+        "MARQUEUR-DICTIONNAIRE", "MARQUEUR-MEMOIRE", "MARQUEUR-REGLE", "MARQUEUR-SKILL", "MARQUEUR-AUDIT", "MARQUEUR-SERVICE", "MARQUEUR-VALEUR-CHAMP",
+        "MARQUEUR-CORPS-REQUETE",
+    ];
 
     private static readonly Dictionary<string, string> Keys = new(StringComparer.Ordinal)
     {
@@ -80,7 +88,7 @@ public sealed partial class ConsumerNoticesSteps : IDisposable
 
     [Then(@"^la colonne « Consommateurs vus dans le trafic » de la ligne (\S+) nomme (\S+) et (\S+)$")]
     public void TheColumnNamesTheServices(string operation, string first, string second) =>
-        Assert.Equal([first, second], Row(page!, operation).Consumers);
+        Assert.Equal(new[] { first, second }.Order(StringComparer.Ordinal), Row(page!, operation).Consumers);
 
     [Given(@"^acme-payments (\S+) en vigueur$")]
     public void TheVersionIsInForce(string version) => Assert.Equal(inForce, version);
@@ -99,11 +107,11 @@ public sealed partial class ConsumerNoticesSteps : IDisposable
     public async Task PaymentsTeamOpensThePullRequest(string day, string hours, string minutes) =>
         await ProposedAsync(DateTimeOffset.ParseExact($"{day} {hours}:{minutes}", "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal));
 
-    [Then(@"^l'espace de (\S+) montre l'avis « (.+) » avant la fusion de cette PR$")]
-    public async Task TheTeamSpaceShowsTheNoticeBeforeTheMerge(string team, string notice)
+    [Then(@"^l'espace de (\S+) montre l'avis « " + Notice + " » avant la fusion de cette PR$")]
+    public async Task TheTeamSpaceShowsTheNoticeBeforeTheMerge(string team, string api, string current, string proposed, string operation, string service, string at)
     {
         opened = Assert.Single((await NoticesAsync(team)).Notices);
-        Assert.Equal(notice, Line(opened));
+        AssertNotice(opened, api, (current, proposed), (operation, service), at);
         Assert.Equal(VersionComparisonViewModel.Proposed, Assert.Single((await PageAsync(Api)).Comparisons).State);
     }
 
@@ -119,6 +127,9 @@ public sealed partial class ConsumerNoticesSteps : IDisposable
     public void TheOwnerKeepsItsPrivateContext()
     {
         var foundry = Path.Combine(teamSpaces.FullName, Owner, ".foundry");
+        Write(Path.Combine(foundry, "services.yaml"), "services:\n  - MARQUEUR-SERVICE\n");
+        operations.KeepRequest(new ImportedExampleRequest(Keys["refunds.create"], "remboursement-nominal", "POST", "/refunds", string.Empty,
+            new Dictionary<string, string> { ["Content-Type"] = "application/json" }, "{\"customerId\":\"MARQUEUR-VALEUR-CHAMP\",\"note\":\"MARQUEUR-CORPS-REQUETE\"}"));
         Write(Path.Combine(foundry, "dictionaries", "remboursements.csv"), "value\nMARQUEUR-DICTIONNAIRE\nMARQUEUR-VALEUR-CHAMP\n");
         Write(Path.Combine(foundry, "rules", "audit.yaml"), "rules:\n  - id: MARQUEUR-REGLE\n");
         Write(Path.Combine(foundry, "skills", "remboursements", "SKILL.md"), "# MARQUEUR-SKILL\n");
@@ -130,13 +141,13 @@ public sealed partial class ConsumerNoticesSteps : IDisposable
     public void AnOperationCalledByTwoServices(string operation, string first, int firstCalls, string second, int secondCalls) =>
         traffic.Add(Called(operation, (first, firstCalls), (second, secondCalls)));
 
-    [Given(@"^l'espace de (\S+) montre l'avis « (.+) »$")]
-    public async Task TheTeamSpaceShowsTheNotice(string team, string notice)
+    [Given(@"^l'espace de (\S+) montre l'avis « " + Notice + " »$")]
+    public async Task TheTeamSpaceShowsTheNotice(string team, string api, string current, string proposed, string operation, string service, string at)
     {
         changes.Add(Breaking("refunds.create", ["body", "customerId"], "required"));
         await ProposedAsync(Opened);
         opened = Assert.Single((await NoticesAsync(team)).Notices);
-        Assert.Equal(notice, Line(opened));
+        AssertNotice(opened, api, (current, proposed), (operation, service), at);
     }
 
     [When(@"^Karim, de checkout-team, ouvre depuis cet avis la page « Changements » d'acme-payments$")]
@@ -147,9 +158,13 @@ public sealed partial class ConsumerNoticesSteps : IDisposable
     {
         var column = Row(page!, "refunds.create").Consumers;
         var noticed = Assert.Single(opened!.Operations).Services;
-        Assert.Equal([first, second], column);
+        Assert.Equal(new HashSet<string>([first, second]), column.ToHashSet());
         Assert.Equal([first], noticed);
     }
+
+    [Then(@"^la colonne range (\S+) avant (\S+), par nom, sans trahir lequel appelle le plus$")]
+    public void TheColumnRanksTheServicesByName(string first, string second) =>
+        Assert.Equal([first, second], Row(page!, "refunds.create").Consumers);
 
     [Then(@"^aucun nombre d'appels, aucune valeur de champ ni corps de requête, aucun dictionnaire, mémoire, règle, skill ni détail d'audit de payments-team n'apparaît$")]
     public void NothingElseShows()
@@ -176,12 +191,8 @@ public sealed partial class ConsumerNoticesSteps : IDisposable
         await ProposedAsync(Opened);
     }
 
-    [Then(@"^la ligne (\S+) de la page « Changements » d'acme-payments indique « (.+) »$")]
-    public async Task TheRowReads(string operation, string shown)
-    {
-        var consumers = Row(await PageAsync(Api), operation).Consumers;
-        Assert.Equal(shown, consumers.Count == 0 ? NoConsumer : string.Join(", ", consumers));
-    }
+    [Then(@"^la ligne (\S+) de la page « Changements » d'acme-payments indique « aucun consommateur vu dans le trafic »$")]
+    public async Task TheRowNamesNoConsumer(string operation) => Assert.Empty(Row(await PageAsync(Api), operation).Consumers);
 
     [Then(@"^aucun espace d'équipe ne montre d'avis qui cite (\S+)$")]
     public async Task NoTeamSpaceShowsANoticeCiting(string operation)
@@ -259,11 +270,18 @@ public sealed partial class ConsumerNoticesSteps : IDisposable
     private static OperationChangesViewModel Row(ApiChangesViewModel changes, string operation) =>
         Assert.Single(Assert.Single(changes.Comparisons).Operations, row => row.Operation == operation);
 
-    /// <summary>« acme-payments v2.4.1 → v3.0.0 proposée : refunds.create, appelée par checkout-service, est touchée · 2026-12-09 11:05 », as the Overview writes a notice.</summary>
-    private static string Line(ConsumerNoticeViewModel notice) =>
-        $"{notice.Api} v{notice.CurrentVersion} → v{notice.ProposedVersion} proposée : "
-        + string.Join(" ; ", notice.Operations.Select(operation => $"{operation.Operation}, appelée par {string.Join(", ", operation.Services)}, est touchée"))
-        + $" · {notice.NoticedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}";
+    /// <summary>
+    /// The notice holds this API, these versions, this one operation called by this one service of the team, and this date
+    /// (UTC, to the minute), as the read model gives them.
+    /// </summary>
+    private static void AssertNotice(ConsumerNoticeViewModel notice, string api, (string Current, string Proposed) versions, (string Operation, string Service) touched, string at)
+    {
+        Assert.Equal((api, versions.Current, versions.Proposed), (notice.Api, notice.CurrentVersion, notice.ProposedVersion));
+        Assert.Equal(DateTimeOffset.ParseExact(at, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal), notice.NoticedAt);
+        var operation = Assert.Single(notice.Operations);
+        Assert.Equal(touched.Operation, operation.Operation);
+        Assert.Equal([touched.Service], operation.Services);
+    }
 
     // A number of calls the steps give: 412 or 37, alone.
     [GeneratedRegex(@"(?<![\d-])(412|37)(?![\d-])")]
@@ -283,12 +301,15 @@ public sealed partial class ConsumerNoticesSteps : IDisposable
         public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(kept);
     }
 
-    /// <summary>The traffic the last pass kept beside the operations of each API, in memory; no description nor request kept.</summary>
+    /// <summary>The traffic and the requests of the examples the last pass kept beside the operations of each API, in memory; no description kept.</summary>
     private sealed class KeptOperations : IKeptApiOperationsGateway
     {
         private readonly Dictionary<ApiIdentity, OperationsTraffic> kept = [];
+        private readonly List<ImportedExampleRequest> requests = [];
 
         public void Keep(ApiIdentity api, OperationsTraffic traffic) => kept[api] = traffic;
+
+        public void KeepRequest(ImportedExampleRequest request) => requests.Add(request);
 
         public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
             Task.FromResult<CatalogueOperationDescription?>(null);
@@ -296,6 +317,6 @@ public sealed partial class ConsumerNoticesSteps : IDisposable
         public Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult(kept.GetValueOrDefault(api));
 
         public Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<ImportedExampleRequest>>([]);
+            Task.FromResult<IReadOnlyList<ImportedExampleRequest>>([.. requests]);
     }
 }

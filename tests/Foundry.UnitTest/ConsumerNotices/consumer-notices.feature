@@ -36,6 +36,7 @@ Feature: Karim est prévenu avant la fusion qu'une nouvelle version touche une o
     And l'espace de checkout-team montre l'avis « acme-payments v2.4.1 → v3.0.0 proposée : refunds.create, appelée par checkout-service, est touchée · 2026-12-09 11:05 »
     When Karim, de checkout-team, ouvre depuis cet avis la page « Changements » d'acme-payments
     Then l'avis et la colonne « Consommateurs vus dans le trafic » montrent seulement checkout-service et billing-service
+    And la colonne range billing-service avant checkout-service, par nom, sans trahir lequel appelle le plus
     And aucun nombre d'appels, aucune valeur de champ ni corps de requête, aucun dictionnaire, mémoire, règle, skill ni détail d'audit de payments-team n'apparaît
 
   @AC-04 @edge-case
