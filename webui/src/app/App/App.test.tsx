@@ -31,7 +31,7 @@ const labels = {
   'ui.tutorial.step.generate.about.title': 'Generate step', 'ui.tutorial.page.overview': 'Tour of the Overview', 'ui.tutorial.journey.discover.title': 'Discover Foundry',
   'ui.tutorial.journey.deliver.title': 'Deliver examples', 'ui.tutorial.needsProposal': 'Generate first',
   'ui.search.result.operation': '{0} · {1}', 'ui.search.kind.operation': 'Operation',
-  'ui.nav.portal': 'Portal', 'ui.tab.catalogue': 'Catalogue', 'ui.tab.changes': 'Changes', 'ui.catalogue.title': 'API catalogue',
+  'ui.nav.portal': 'Portal', 'ui.tab.catalogue': 'Catalogue', 'ui.tab.changes': 'Changes', 'ui.tab.agents': 'For agents', 'ui.agents.title': 'Connect an AI agent', 'ui.catalogue.title': 'API catalogue',
   'ui.catalogue.recent.title': 'Recent changes', 'ui.catalogue.recent.line': '{0} {1} → {2} · {3} breaking · {4}'
 };
 const order = { name: 'Order API', version: '1.3', owners: ['payments-team'], common: false, mine: true, changeable: true, labels: [] };
@@ -56,6 +56,9 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.includes('/api/portal/search?q=refund')) {
     return { status: 200, body: { results: [{ kind: 'operation', api: 'acme-payments', version: '2.1.0', owner: { kind: 'team', teams: ['payments-team'] },
       operation: 'refunds.get', field: null }], total: 1 } };
+  }
+  if (url.endsWith('/api/portal/agents')) {
+    return { status: 200, body: { address: 'https://foundry.acme.test/mcp/api-foundry/catalogue', teamSpaces: ['acme-payments'], permissions: ['catalogue.read'], tools: [{ name: 'search_apis', use: 'read' }], alsoAvailable: ['llms.txt'] } };
   }
   if (url.includes('/api/portal/search')) return { status: 200, body: { results: [], total: 0 } };
   if (url.includes('/api/portal/catalogue')) {
@@ -237,8 +240,8 @@ describe('App', () => {
       const bar = container.querySelector('header.top-bar') as HTMLElement;
       expect(bar.querySelector('h1.brand.logo svg[aria-label="API Foundry"]')).not.toBeNull();
       expect(bar.querySelector('.portal-name')?.textContent).toBe('Portal');
-      expect(portal().map(entry => entry.textContent)).toEqual(['Catalogue', 'Changes']);
-      expect(currentEntries()).toEqual(['page', null]);
+      expect(portal().map(entry => entry.textContent)).toEqual(['Catalogue', 'Changes', 'For agents']);
+      expect(currentEntries()).toEqual(['page', null, null]);
       expect(within(bar).getByRole('search')).not.toBeNull();
       expect(bar.querySelector('.search kbd')?.textContent).toBe('/');
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
@@ -252,12 +255,12 @@ describe('App', () => {
       window.history.replaceState(null, '', '/#catalogue');
       const { container } = await mount();
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'Changes' }));
-      expect(currentEntries()).toEqual([null, 'page']);
+      expect(currentEntries()).toEqual([null, 'page', null]);
       expect(container.querySelector('#catalogue')).toBeNull();
       await waitFor(() => expect(container.querySelector('#recent-changes-page #recent-changes li button')?.textContent)
         .toBe('acme-payments v2.4.1 → v3.0.0 · 1 breaking · 2026-12-09'));
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'Catalogue' }));
-      expect(currentEntries()).toEqual(['page', null]);
+      expect(currentEntries()).toEqual(['page', null, null]);
       await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
     });
 
@@ -268,7 +271,7 @@ describe('App', () => {
       fireEvent.change(field, { target: { value: 'refund' } });
       fireEvent.click(await screen.findByRole('option', { name: /refunds\.get/ }));
       await waitFor(() => expect(container.querySelector('#operations')).not.toBeNull());
-      expect(currentEntries()).toEqual(['page', null]);
+      expect(currentEntries()).toEqual(['page', null, null]);
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'Catalogue' }));
       await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
@@ -279,17 +282,27 @@ describe('App', () => {
       const { container } = await mount();
       fireEvent.click(tab('Catalogue'));
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
-      expect(currentEntries()).toEqual(['page', null]);
+      expect(currentEntries()).toEqual(['page', null, null]);
       fireEvent.click(container.querySelector('.brand .home') as HTMLElement);
       expect(tab('Overview').getAttribute('aria-current')).toBe('page');
       expect(container.querySelector('#space')?.textContent).toBe('acme-payments');
       expect(container.querySelector('.foundry')?.classList.contains('portal')).toBe(false);
     });
 
+    it('open « For agents » from the bar (EP-002-S03): the page of the address of API Foundry MCP, under the top bar of the portal', async () => {
+      window.history.replaceState(null, '', '/#catalogue');
+      const { container } = await mount();
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'For agents' }));
+      expect(currentEntries()).toEqual([null, null, 'page']);
+      expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
+      expect(container.querySelector('#agents h2')?.textContent).toBe('Connect an AI agent');
+      await waitFor(() => expect(container.querySelector('#agents code.address')?.textContent).toBe('https://foundry.acme.test/mcp/api-foundry/catalogue'));
+    });
+
     it('open « Changes » from its link', async () => {
       window.history.replaceState(null, '', '/#changes');
       const { container } = await mount();
-      expect(currentEntries()).toEqual([null, 'page']);
+      expect(currentEntries()).toEqual([null, 'page', null]);
       await waitFor(() => expect(container.querySelector('#recent-changes-page')).not.toBeNull());
     });
   });

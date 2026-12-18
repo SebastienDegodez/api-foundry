@@ -5916,6 +5916,20 @@ paths:
                     Type: integer in centimes
                     Rule: required · from 1 to 99,999,999
                     ```
+  /api/portal/agents:
+    get:
+      operationId: agentConnection
+      summary: 'The page « Pour les agents » (EP-002-S03, FR-206, NFR-04): the address of API Foundry MCP the instance publishes, the accesses an agent the person connects receives, the tools the server exposes and what else an agent reads of the portal; never a token. One example: Karim of checkout-team.'
+      responses:
+        '200':
+          description: The page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentConnection'
+              examples:
+                karim:
+                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamSpaces": ["checkout-team"], "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}], "alsoAvailable": ["llms.txt", "context.md"]}
   /api/portal/search:
     get:
       operationId: searchCatalogue
@@ -7078,6 +7092,22 @@ paths:
                       automaticAcceptance: false
 components:
   schemas:
+    AgentConnection:
+      type: object
+      required: [address, teamSpaces, permissions, tools, alsoAvailable]
+      properties:
+        address: {type: string, nullable: true}
+        teamSpaces: {type: array, items: {type: string}}
+        permissions: {type: array, items: {type: string}}
+        tools:
+          type: array
+          items:
+            type: object
+            required: [name, use]
+            properties:
+              name: {type: string}
+              use: {type: string, enum: [read, review]}
+        alsoAvailable: {type: array, items: {type: string}}
     ApiCalendar:
       type: object
       required: [team, newVersion, oldVersion, verifiedAt, stale]
