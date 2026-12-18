@@ -1,7 +1,23 @@
 namespace Foundry.Domain.Catalogue;
 
-/// <summary>A name of a <see cref="CatalogueIndex"/> and its words, cut once when the index is built (FR-106, Q1).</summary>
-internal sealed record IndexedName(SearchHit Hit, SearchWords Words)
+/// <summary>
+/// A name of a <see cref="CatalogueIndex"/> and its words, cut once when the index is built (FR-106, Q1): the words of the
+/// name, and those it is also found by (the teams of an API, the group of an operation, EP-002-S03).
+/// </summary>
+internal sealed record IndexedName(SearchHit Hit, NameWords Words)
 {
-    internal static IndexedName Of(SearchHit hit) => new(hit, SearchWords.Of(hit.Name()));
+    internal static IndexedName Of(SearchHit hit, IEnumerable<string> alsoFoundBy) =>
+        new(hit, new NameWords(SearchWords.Of(hit.Name()), SearchWords.Of(string.Join(' ', alsoFoundBy))));
+}
+
+/// <summary>
+/// The words of a name, and the words it is also found by: a word typed finds the name when it starts one of either; the
+/// name is found exactly when the words typed are its own (Q2).
+/// </summary>
+internal sealed record NameWords(SearchWords Own, SearchWords Also)
+{
+    /// <summary>Every word the name is found by.</summary>
+    internal IEnumerable<string> All() => Own.Words.Concat(Also.Words);
+
+    internal bool IsExactly(SearchWords typed) => Own.IsExactly(typed);
 }

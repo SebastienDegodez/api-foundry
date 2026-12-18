@@ -5,9 +5,11 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
-/// Handles <see cref="SearchCatalogueQuery"/> (FR-106, NFR-02): the APIs, operations and fields of the catalogue the last
-/// pass of the projection kept (<see cref="IKeptCatalogueGateway"/>, <see cref="IKeptApiOperationsGateway"/>), never
-/// Microcks nor a team space, found in the inverted index of the internal view (<see cref="CatalogueIndex"/>). The index is
+/// Handles <see cref="SearchCatalogueQuery"/> (FR-106, NFR-02), for the top bar of the portal and for the tool search_apis
+/// of API Foundry MCP, which calls it on behalf of the person who connected the agent (FR-203, EP-002-S03): the APIs,
+/// operations and fields of the catalogue the last pass of the projection kept (<see cref="IKeptCatalogueGateway"/>,
+/// <see cref="IKeptApiOperationsGateway"/>), never Microcks nor a team space, found in the inverted index of the internal
+/// view (<see cref="CatalogueIndex"/>), each with the contract / traffic divergences of its API as the pass dated them. The index is
 /// kept in memory with the pass it was built from, and built again, without a restart, at the first search after a new
 /// pass of the projector, which reads every import into Microcks (Q3); or once an API whose operations the pass had not
 /// described yet when the index was built has them (a search between the write of the catalogue and that of its
@@ -67,10 +69,15 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKep
     }
 
     private static SearchableOperation SearchableOf(CatalogueOperation operation) =>
-        new(operation.Name, [.. operation.Fields.Select(field => field.Name)]);
+        new(new OperationLabel(operation.Name, operation.Group), [.. operation.Fields.Select(field => field.Name)]);
 
     private static CatalogueSearchResultViewModel ResultOf(SearchHit hit) =>
-        new(KindOf(hit.Spot), hit.Api.Api.Identity, hit.Api.Import.Owner, hit.Spot.Operation, hit.Spot.Field);
+        new(KindOf(hit.Spot), hit.Api.Api.Identity, hit.Api.Import.Owner, hit.Spot.Operation, hit.Spot.Field)
+        {
+            Divergences = hit.Api.Divergences.Check is { } check
+                ? new CatalogueSearchDivergencesViewModel(check.Counts.Breaking, check.Counts.NonBreaking, check.Counts.Accepted, check.CheckedAt)
+                : null,
+        };
 
     private static CatalogueSearchResultKind KindOf(HitSpot spot) =>
         spot.Field is not null ? CatalogueSearchResultKind.Field

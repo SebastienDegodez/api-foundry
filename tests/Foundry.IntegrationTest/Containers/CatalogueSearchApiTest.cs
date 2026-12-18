@@ -42,7 +42,7 @@ public sealed class CatalogueSearchApiTest(SharedInfrastructure infrastructure) 
         var api = Assert.Single(answer.Body.GetProperty("results").EnumerateArray(),
             result => result.GetProperty("kind").GetString() == "api" && result.GetProperty("api").GetString() == "acme-payments");
         Assert.Equal(
-            ["api", "field", "kind", "operation", "owner", "version"],
+            ["api", "divergences", "field", "kind", "operation", "owner", "version"],
             api.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
     }
 
