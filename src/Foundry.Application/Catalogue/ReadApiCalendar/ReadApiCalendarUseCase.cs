@@ -25,8 +25,8 @@ public sealed class ReadApiCalendarUseCase(IKeptCatalogueGateway catalogue, IKep
         var announced = (await journal.ReadAsync(query.Api, cancellationToken)).Current(versions.Current);
         return panel with
         {
-            NewVersion = new NewVersionViewModel(versions.Proposed.Value, kept!.Availabilities.Since(comparison.Replayed())),
-            OldVersion = new OldVersionViewModel(versions.Current.Value, announced?.End.Until, announced?.Trace.Team.Value, announced?.Trace.At),
+            NewVersion = new NewVersionViewModel(versions.Proposed.Value, kept!.AvailableSince(comparison)),
+            OldVersion = new OldVersionViewModel(versions.Current.Value, announced?.Until, announced?.Team.Value, announced?.At),
         };
     }
 }

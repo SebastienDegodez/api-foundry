@@ -82,7 +82,7 @@ public sealed class ReleaseCalendarUseCasesTest : IDisposable
 
     private Task Announce(string version, string until, InternalCatalogue? catalogue = null) =>
         new AnnounceServiceEndUseCase(new Kept(catalogue ?? Catalogue(ApiOwner.Of([PaymentsTeam]))), Journal(), clock).HandleAsync(
-            new AnnounceServiceEndCommand(AnnouncementId.New(), AcmePayments,
+            new AnnounceServiceEndCommand(new AnnouncementId(Guid.NewGuid()), AcmePayments,
                 new ServiceEnd(new ApiVersion(version), DateOnly.Parse(until, System.Globalization.CultureInfo.InvariantCulture)), [PaymentsTeam]),
             TestContext.Current.CancellationToken);
 

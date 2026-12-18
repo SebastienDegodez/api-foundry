@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// already recorded is never kept twice (the unique identifier refuses it), never rewritten. A row it cannot read is skipped
 /// and reported.
 /// </summary>
-internal sealed class DatabaseServiceEndJournal(IStateDatabase database, Action<string>? skipped = null) : IServiceEndJournalGateway
+internal sealed class DatabaseServiceEndJournal(IStateDatabase database, Action<string>? skipped = null) : IServiceEndJournalGateway, IKeptServiceEndsGateway
 {
     private const string Insert = "INSERT INTO service_end_announcements (id, api, line) VALUES (@id, @api, @line) ON CONFLICT (id) DO NOTHING";
     private const string Select = "SELECT line FROM service_end_announcements WHERE api = @api ORDER BY position";

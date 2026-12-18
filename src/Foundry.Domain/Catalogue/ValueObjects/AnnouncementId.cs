@@ -6,8 +6,5 @@ namespace Foundry.Domain.Catalogue;
 /// </summary>
 public sealed record AnnouncementId(Guid Value)
 {
-    /// <summary>A new identifier, for an announcement the entry point receives.</summary>
-    public static AnnouncementId New() => new(Guid.NewGuid());
-
     public string Text => Value.ToString("N");
 }

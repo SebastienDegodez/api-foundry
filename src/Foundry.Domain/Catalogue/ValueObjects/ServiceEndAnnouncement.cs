@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
@@ -6,5 +8,15 @@ namespace Foundry.Domain.Catalogue;
 /// </summary>
 public sealed record ServiceEndAnnouncement(ServiceEndChange Change, AnnouncementTrace Trace)
 {
-    public ServiceEnd End => Change.End;
+    /// <summary>The date until which the version stays served, as this entry announces it.</summary>
+    public DateOnly Until => Change.Until;
+
+    /// <summary>The owner team that announced it.</summary>
+    public TeamSpaceId Team => Trace.Team;
+
+    /// <summary>When it was announced.</summary>
+    public DateTimeOffset At => Trace.At;
+
+    /// <summary>Whether this entry announces the date of this version.</summary>
+    public bool Concerns(ApiVersion version) => Change.Concerns(version);
 }

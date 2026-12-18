@@ -184,7 +184,7 @@ public sealed class ReleaseCalendarSteps : IDisposable
 
     private async Task Announce(string team, string version, string until) =>
         await announce.HandleAsync(new AnnounceServiceEndCommand(
-            AnnouncementId.New(), new ApiName(PaymentsApi), new ServiceEnd(new ApiVersion(version), Date(until)), [new TeamSpaceId(team)]), TestContext.Current.CancellationToken);
+            new AnnouncementId(Guid.NewGuid()), new ApiName(PaymentsApi), new ServiceEnd(new ApiVersion(version), Date(until)), [new TeamSpaceId(team)]), TestContext.Current.CancellationToken);
 
     private Task<ApiCalendarViewModel> PanelOf(string name, string team) =>
         new ReadApiCalendarUseCase(sources, Journal(), threshold, clock).HandleAsync(new ReadApiCalendarQuery(new ApiName(name), [new TeamSpaceId(team)]), TestContext.Current.CancellationToken);

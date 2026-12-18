@@ -14,8 +14,7 @@ internal static class CalendarSources
     internal static async Task<CalendarSource> ReadAsync(IKeptCatalogueGateway catalogue, ApiName api, IReadOnlyList<TeamSpaceId> teams, CancellationToken cancellationToken)
     {
         var kept = await catalogue.ReadAsync(cancellationToken);
-        var team = kept?.Entries.Named(api)?.Import.Owner.Teams.FirstOrDefault(teams.Contains);
-        return new CalendarSource(kept, kept?.Comparisons.Of(api).FirstOrDefault(), team);
+        return new CalendarSource(kept, kept?.LatestComparisonOf(api), kept?.OwnerTeamOf(api, teams));
     }
 }
 

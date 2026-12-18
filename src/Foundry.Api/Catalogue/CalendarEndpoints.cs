@@ -27,7 +27,7 @@ internal static class CalendarEndpoints
             AnnounceServiceEndUseCase announce, ReadApiCalendarUseCase read, IHostApplicationLifetime lifetime) =>
         {
             var teams = caller.TeamsOf(context.User);
-            await announce.HandleAsync(new AnnounceServiceEndCommand(AnnouncementId.New(), new ApiName(name), EndOf(body), teams), lifetime.ApplicationStopping);
+            await announce.HandleAsync(new AnnounceServiceEndCommand(new AnnouncementId(Guid.NewGuid()), new ApiName(name), EndOf(body), teams), lifetime.ApplicationStopping);
             return await read.HandleAsync(new ReadApiCalendarQuery(new ApiName(name), teams), context.RequestAborted);
         });
         return api;

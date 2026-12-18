@@ -41,7 +41,7 @@ public sealed class AnnounceServiceEndUseCase(IKeptCatalogueGateway catalogue, I
     {
         if (verdict == ServiceEndVerdict.Passed)
         {
-            throw new ServiceEndPassedException(end.Version, announcements.Current(end.Version)!.End.Until);
+            throw new ServiceEndPassedException(end.Version, announcements.Until(end.Version)!.Value);
         }
 
         if (verdict == ServiceEndVerdict.InThePast)

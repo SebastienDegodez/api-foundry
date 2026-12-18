@@ -30,10 +30,10 @@ public sealed class ServiceEndJournalsTest : IDisposable
         var token = TestContext.Current.CancellationToken;
         var first = Announcement("2027-06-30", null, new DateTimeOffset(2027, 1, 13, 9, 0, 0, TimeSpan.Zero));
         var moved = Announcement("2027-07-31", new DateOnly(2027, 6, 30), new DateTimeOffset(2027, 3, 2, 9, 0, 0, TimeSpan.Zero));
-        var id = AnnouncementId.New();
+        var id = new AnnouncementId(Guid.NewGuid());
 
         await journal.RecordAsync(AcmePayments, id, first, token);
-        await journal.RecordAsync(AcmePayments, AnnouncementId.New(), moved, token);
+        await journal.RecordAsync(AcmePayments, new AnnouncementId(Guid.NewGuid()), moved, token);
         await journal.RecordAsync(AcmePayments, id, moved, token);
 
         Assert.Equal([first, moved], await journal.ReadAsync(AcmePayments, token));
@@ -50,7 +50,7 @@ public sealed class ServiceEndJournalsTest : IDisposable
             TestContext.Current.CancellationToken);
         var recorded = Announcement("2027-06-30", null, new DateTimeOffset(2027, 1, 13, 9, 0, 0, TimeSpan.Zero));
 
-        await journal.RecordAsync(AcmePayments, AnnouncementId.New(), recorded, TestContext.Current.CancellationToken);
+        await journal.RecordAsync(AcmePayments, new AnnouncementId(Guid.NewGuid()), recorded, TestContext.Current.CancellationToken);
 
         Assert.Equal([recorded], await journal.ReadAsync(AcmePayments, TestContext.Current.CancellationToken));
         Assert.NotEmpty(skipped);

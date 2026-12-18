@@ -23,7 +23,10 @@ public sealed class ServiceEndAnnouncements : IEnumerable<ServiceEndAnnouncement
     public static ServiceEndAnnouncements Of(IEnumerable<ServiceEndAnnouncement> announcements) => new(announcements);
 
     /// <summary>The announcement in force for this version, the last one recorded; none before the first.</summary>
-    public ServiceEndAnnouncement? Current(ApiVersion version) => announcements.LastOrDefault(announcement => announcement.End.Version == version);
+    public ServiceEndAnnouncement? Current(ApiVersion version) => announcements.LastOrDefault(announcement => announcement.Concerns(version));
+
+    /// <summary>The date in force until which this version stays served, the last one recorded; none before the first.</summary>
+    public DateOnly? Until(ApiVersion version) => Current(version)?.Until;
 
     /// <summary>
     /// What this journal decides about <paramref name="end"/>, announced on <paramref name="today"/> (Q2): a date in force
@@ -32,8 +35,8 @@ public sealed class ServiceEndAnnouncements : IEnumerable<ServiceEndAnnouncement
     /// </summary>
     public ServiceEndVerdict Judge(ServiceEnd end, DateOnly today)
     {
-        var current = Current(end.Version)?.End;
-        if (current is not null && current.Until < today)
+        var current = Until(end.Version);
+        if (current < today)
         {
             return ServiceEndVerdict.Passed;
         }
@@ -43,12 +46,12 @@ public sealed class ServiceEndAnnouncements : IEnumerable<ServiceEndAnnouncement
             return ServiceEndVerdict.InThePast;
         }
 
-        return end == current ? ServiceEndVerdict.Unchanged : ServiceEndVerdict.Announced;
+        return end.Until == current ? ServiceEndVerdict.Unchanged : ServiceEndVerdict.Announced;
     }
 
     /// <summary>The entry that announces <paramref name="end"/>, the date it replaces read from this journal (Q4).</summary>
     public ServiceEndAnnouncement Announce(ServiceEnd end, AnnouncementTrace trace) =>
-        new(new ServiceEndChange(end, Current(end.Version)?.End.Until), trace);
+        new(new ServiceEndChange(end, Until(end.Version)), trace);
 
     public IEnumerator<ServiceEndAnnouncement> GetEnumerator() => announcements.GetEnumerator();
 

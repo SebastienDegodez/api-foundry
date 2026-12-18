@@ -8,4 +8,7 @@ public sealed record ProposedFollowUps(VersionReplays Replays, MockAvailabilitie
 {
     /// <summary>No replay, no version available on the mock.</summary>
     public static ProposedFollowUps None { get; } = new(VersionReplays.None, MockAvailabilities.None);
+
+    /// <summary>The same follow-ups, with these replays.</summary>
+    public ProposedFollowUps WithReplays(VersionReplays replays) => this with { Replays = replays };
 }

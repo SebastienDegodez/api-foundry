@@ -58,6 +58,9 @@ public sealed record ApiOwner
     /// <summary>Whether this team may change the API and see its audit: its own, or common; never when the owner is unknown.</summary>
     public bool Admits(TeamSpaceId teamSpaceId) => IsCommon() || (IsKnown() && Teams.Contains(teamSpaceId));
 
+    /// <summary>The first of its teams that is among <paramref name="teams"/>; none for a common API, an unknown owner, or no team of it among them.</summary>
+    public TeamSpaceId? FirstTeamAmong(IReadOnlyCollection<TeamSpaceId> teams) => Teams.FirstOrDefault(teams.Contains);
+
     /// <summary>
     /// Refuses a change of this API by a team it does not admit: with <see cref="ApiOwnerUnknownException"/> when the owner is
     /// unknown, with <see cref="ApiOwnedByAnotherTeamException"/> otherwise.

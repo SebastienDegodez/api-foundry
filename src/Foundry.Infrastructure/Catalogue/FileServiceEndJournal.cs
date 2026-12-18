@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// (<see cref="ServiceEndLines"/>), appended under the exclusive lock of the file after reading it under the same lock, so
 /// that an announcement is never kept twice under one identifier; never rewritten, never through a link.
 /// </summary>
-internal sealed class FileServiceEndJournal(string directory, Action<string>? skipped = null) : IServiceEndJournalGateway
+internal sealed class FileServiceEndJournal(string directory, Action<string>? skipped = null) : IServiceEndJournalGateway, IKeptServiceEndsGateway
 {
     private readonly string file = Path.Combine(Path.GetFullPath(directory), ".catalogue", "service-ends.jsonl");
     private readonly Action<string> skipped = skipped ?? StoreFiles.Warn;

@@ -101,7 +101,7 @@ public static class CatalogueModule
         }
 
         services.TryAddSingleton<IServiceEndJournalGateway>(_ => new FileServiceEndJournal(StoresModule.DecisionsDirectoryOf(configuration)));
-        services.TryAddSingleton<IKeptServiceEndsGateway>(provider => provider.GetRequiredService<IServiceEndJournalGateway>());
+        services.TryAddSingleton(provider => (IKeptServiceEndsGateway)provider.GetRequiredService<IServiceEndJournalGateway>());
         services.TryAddSingleton<AnnounceServiceEndUseCase>();
         services.TryAddSingleton<ReadApiCalendarUseCase>();
         // EP-001-S04: the page of an operation, its fields, types and rules, and the address of the mock of its API.
