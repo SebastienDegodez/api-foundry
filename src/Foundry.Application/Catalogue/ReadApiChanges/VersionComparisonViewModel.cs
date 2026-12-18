@@ -82,6 +82,12 @@ public sealed record OperationChangesViewModel(string Operation, string Key, IRe
 /// </summary>
 public sealed record ApiChangeViewModel(string Part, IReadOnlyList<string> Location, string Kind, string Value, string Sign, string Verdict)
 {
+    /// <summary>
+    /// The migration guide of a breaking change on the « Changements » page, published or not (FR-304); none for a
+    /// compatible or risky change, and none where the change is the subject of a guide itself.
+    /// </summary>
+    public ChangeGuideViewModel? Guide { get; init; }
+
     /// <summary>The change as <c>diff.classifier v1</c> gave it.</summary>
     public static ApiChangeViewModel Of(OperationChange change)
     {

@@ -9,8 +9,10 @@ namespace Foundry.Application.Catalogue;
 /// version (FR-302), and beside each operation the services seen calling it (FR-303); the date of the last verification of the page, « ancienne » beyond the staleness threshold (NFR-03).
 /// Reading never reads Microcks nor the forge.
 /// </summary>
-public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, IKeptApiOperationsGateway operations, StalenessThreshold threshold, TimeProvider clock)
+public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, IKeptApiOperationsGateway operations, IKeptMigrationGuideReviewsGateway reviews, StalenessThreshold threshold, TimeProvider clock)
 {
+    private readonly IKeptMigrationGuideReviewsGateway reviews = reviews;
+
     public async Task<ApiChangesViewModel> HandleAsync(ReadApiChangesQuery query, CancellationToken cancellationToken)
     {
         var catalogue = await store.ReadAsync(cancellationToken);

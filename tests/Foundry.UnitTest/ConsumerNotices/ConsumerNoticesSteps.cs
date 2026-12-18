@@ -232,7 +232,7 @@ public sealed partial class ConsumerNoticesSteps : IDisposable
     }
 
     private Task<ApiChangesViewModel> PageAsync(string api) =>
-        new ReadApiChangesUseCase(catalogue, operations, new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System)
+        new ReadApiChangesUseCase(catalogue, operations, new Foundry.UnitTest.MigrationGuides.KeptReviews(), new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System)
             .HandleAsync(new ReadApiChangesQuery(new ApiName(api)), TestContext.Current.CancellationToken);
 
     private Task<ConsumerNoticesViewModel> NoticesAsync(string team) =>

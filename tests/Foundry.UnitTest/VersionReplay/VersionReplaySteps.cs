@@ -214,7 +214,7 @@ public sealed class VersionReplaySteps
     }
 
     private Task<ApiChangesViewModel> PageAsync() =>
-        new ReadApiChangesUseCase(store, new Foundry.UnitTest.Catalogue.NoKeptOperations(), threshold, clock).HandleAsync(new ReadApiChangesQuery(new ApiName(Api)), TestContext.Current.CancellationToken);
+        new ReadApiChangesUseCase(store, new Foundry.UnitTest.Catalogue.NoKeptOperations(), new Foundry.UnitTest.MigrationGuides.KeptReviews(), threshold, clock).HandleAsync(new ReadApiChangesQuery(new ApiName(Api)), TestContext.Current.CancellationToken);
 
     /// <summary>An example of the dataset as the internal view keeps it: reviewed by Inès, merged, replayed with success unless it is one of the 3 not replayed.</summary>
     private DeliveredApiExample Delivery(ReplayableExample example) => new(

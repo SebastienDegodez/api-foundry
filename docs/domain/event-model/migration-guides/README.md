@@ -13,9 +13,13 @@ timeline
   section Query
     ReviewMigrationGuides : the guides proposed for each breaking change of an API, in the review of its owner team
     ReadMigrationGuides : the guides published of an API, for every signed-in person
+    ReadApiChanges : the « Changements » page, each breaking change with its guide published or not (changed)
+    WriteChangesContext : that page written in Markdown for an agent, in a language
   section Read Model
     MigrationGuidesReviewViewModel : the team reviewing, each guide proposed, accepted or rejected
     PublishedMigrationGuidesViewModel : each guide published, its explanation, its calls and its review
+    ChangeGuideViewModel : the guide under one breaking change, published and dated, or not published
+    Markdown : text/markdown, the « Changements » page for an agent
 ```
 
 ## Propose the guides of the breaking changes
@@ -73,7 +77,7 @@ Rules:
 
 ## Read the published guides of an API
 
-Context: Catalogue. Trigger: a signed-in person reads the guides of an API (`GET /api/portal/apis/{name}/migration-guides`), whatever their team; the page « Changements » shows them with EP-003-S09.
+Context: Catalogue. Trigger: a signed-in person reads the guides of an API (`GET /api/portal/apis/{name}/migration-guides`), whatever their team; the page « Changements » shows them under their change (below).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -83,9 +87,51 @@ Context: Catalogue. Trigger: a signed-in person reads the guides of an API (`GET
 
 Observed: per guide, `id`, `currentVersion`, `proposedVersion`, `operation`, `key`, `change` (`part`, `location`, `kind`, `value`, `sign`, `verdict`), `calls` (`example`, `before`, `after`) or `null`, `state`, `explanation`, `reviewedBy`, `reviewedAt`; the review adds `team`. The « Changements » page of acme-payments, opened by Inès of payments-team, shows under the comparisons « Guides de migration à relire », per guide « refunds.create · champ obligatoire reason ajouté à la requête », « Avant (v2.4.1) » `await client.Payments["pay-7731"].Refunds.PostAsync(new() { Amount = 1250, MerchantReference = "CHK-20931" });`, « Après (v3.0.0) » the same with `Reason = "duplicate"`, « tiré de l'exemple vérifié « remboursement partiel » », the explanation to correct, « Accepter et publier » and « Rejeter »; then « relu par payments-team le 2026-12-10 » or « guide de migration non publié ». Karim of checkout-team sees no guide to review.
 
+## Read the guide under each breaking change of the « Changements » page
+
+Context: Catalogue. Trigger: a signed-in person opens the « Changements » page of an API (`GET /api/portal/apis/{name}/changes`), whatever their team; no team space is asked.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ReadApiChanges` (changed) | `Api: ApiName` |
+| Reads | Gateway | `IKeptCatalogueGateway.Read`, `IKeptApiOperationsGateway` (unchanged) | the comparisons kept, the services calling each operation |
+| Reads | Gateway | `IKeptMigrationGuideReviewsGateway.Read` (unchanged) | the reviews of the guides of the API |
+| Reads | Clock, setting | `TimeProvider`, `StalenessThreshold` (`foundry.catalogue.stale-after`, 7 days by default) | the moment the page is read, the threshold of the instance |
+| Outcome | Read Model | `ApiChangeViewModel.Guide: ChangeGuideViewModel?` (new) | per breaking change: `Published: bool`, and once published `Explanation`, `Calls: MigrationCallsViewModel` (`Example`, `Before`, `After?`), `ReviewedBy`, `ReviewedAt`, `Stale`; none for a compatible or risky change |
+
+Rules:
+
+- **Only a published guide is shown.** The guide of a breaking change is the one Foundry names for that change of that comparison (`MigrationGuideId`); once its owner team accepted it, the page shows it as accepted: its explanation, its calls before and after and the example they are drawn from, « relu par orders-team le 2026-12-08 ». A guide still in review or rejected shows « guide de migration non publié » and nothing else: never a call, never « relu » (principle « rien de non vérifié »).
+- **A compatible change calls for no guide.** A change `diff.classifier v1` classes compatible or risky carries neither a guide nor « guide de migration non publié ».
+- **Dated and « ancien » (NFR-03).** The guide is dated by its review and is « ancien » once that review is older, strictly, than the staleness threshold of the instance, the one of every page of the portal (Q1): no threshold of its own.
+- The section of the published guides apart, under the page, is the owner team's review only: a person of no owner team reads each guide under its change.
+
+Observed: the « Changements » page of acme-orders v2.4.1 → v3.0.0, read by Karim of checkout-team on 2026-12-09, shows under « PENDING retirée de l'énumération status de la réponse » (cassant) « Guide de migration : status sans PENDING », « Avant (v2.4.1) » `if (order.Status == OrderStatus.PENDING) ShowSpinner();`, « Après (v3.0.0) » `if (order.Status is OrderStatus.CREATED or OrderStatus.AWAITING_PAYMENT) ShowSpinner();` and « relu par orders-team le 2026-12-08 »; under « body.customerId devient requis » (cassant) « guide de migration non publié »; under « opération ajoutée » of `GET /orders/{id}/tracking` (compatible) nothing. Reviewed on 2026-10-01 with a threshold of 30 days, the guide reads « relu par orders-team le 2026-10-01 · ancien ».
+
+## Write the « Changements » page for an agent
+
+Context: Catalogue. Trigger: a signed-in person or their agent reads `GET /api/portal/apis/{name}/changes.md`, linked from the page « Changements »; no team space is asked. The entry point reads the page (`ReadApiChanges`), then hands it to `WriteChangesContext`: no use case calls another, and the Markdown never reads anything the page did not.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Reads | Query | `ReadApiChanges` (as above) | `Api: ApiName` |
+| Trigger | Query | `WriteChangesContext` (new) | `Api: ApiName`, `Page: ApiChangesViewModel`, `Language: Language` (from `Accept-Language`) |
+| Reads | Port | `IOperationContextWording` (unchanged) | the labels of the page (`ui.changes.*`, `ui.compatibility.change.*`, `ui.migrationGuides.*`) and those of the Markdown alone (`changes.context.*`) |
+| Outcome | Read Model | Markdown (`text/markdown; charset=utf-8`) | the title and preamble; « API »: the name in a block, « vérifiée le 2026-12-09 à 08:00 UTC » (« · ancienne » once stale); per comparison « v2.4.1 → v3.0.0 », its pull request or its merge, « comparée le … UTC »; per operation its name and key in a block and its consumers; per change « Changement : … » in a block, then « Classement : cassant »; under a breaking change its guide (« Guide de migration : » and the explanation in a block, « Avant (v2.4.1) : » and « Après (v3.0.0) : » each in a `csharp` block, the example, « relu par orders-team le 2026-12-08 », « · ancien » once stale) or « guide de migration non publié » |
+
+Rules:
+
+- **One source.** The Markdown writes the document the page reads, at the same instant: the same changes, the same classification and the same guides; a test of coherence compares the page and the Markdown of one document of reference and fails as soon as a change, a classification or a guide differs.
+- **The words of the page.** The same labels and the same choices (a change written as the page writes it from its verdict); only the hours differ: the page writes the person's time, the Markdown UTC, said so.
+- **A text of a contract or of a team stays in its block.** Names, keys, change sentences, explanations and calls are in fenced blocks whose fence outlasts any run of backticks they hold.
+
+Observed: `GET /api/portal/apis/acme-orders/changes.md` in French gives the three changes of acme-orders v2.4.1 → v3.0.0, two « Classement : cassant » and one « Classement : compatible », the guide « status sans PENDING » with its two calls and « relu par orders-team le 2026-12-08 », and « guide de migration non publié » under « body.customerId devient requis ».
+
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Propose the guides of the breaking changes, Review the guides of an API | #556 AC-01 (a guide before / after in C#, the values of the verified example), AC-02 (no guide for a compatible change), AC-05 (no value of the traffic); decisions Q1 (deterministic), Q2 (the template of the Kiota names), Q3 (a guide without call when no verified example) |
 | Accept or reject a guide, Read the published guides of an API | #556 AC-03 (published as corrected, « relu par payments-team le 2026-12-10 »), AC-04 (rejected: nothing published, « guide de migration non publié », nothing for checkout-team), AC-05 (the published guide holds no value of the traffic) |
+| Read the guide under each breaking change of the « Changements » page | #557 AC-01 (the guide published, before / after, « relu par orders-team le 2026-12-08 »), AC-02 (« guide de migration non publié », no call, no « relu »), AC-03 (nothing under a compatible change), AC-04 (« ancien » beyond the threshold of the instance); decisions Q1 (the threshold of the portal), Q3 (the calls as accepted) |
+| Write the « Changements » page for an agent | #557 AC-05 (the same changes, classification and guides as the page, test of coherence); decision Q2 |
