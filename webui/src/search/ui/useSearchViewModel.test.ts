@@ -1,6 +1,6 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { KeyboardEvent } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogueSearch } from '../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { useSearchViewModel } from './useSearchViewModel';
@@ -69,6 +69,81 @@ describe('useSearchViewModel', () => {
     act(() => hook.result.current.choose(hook.result.current.results[0]!));
     expect(onApi).toHaveBeenCalledWith(order);
     field.remove();
+  });
+
+  // AC-02 of EP-001-S17: on a page of the portal, « / » typed outside a field puts the cursor in the search.
+  describe('on a page of the portal, « / »', () => {
+    afterEach(() => {
+      cleanup();
+      (document.activeElement as HTMLElement | null)?.blur();
+    });
+    const withField = (overrides = {}) => {
+      const { hook } = search(overrides);
+      const field = document.createElement('input');
+      document.body.append(field);
+      hook.result.current.field.current = field;
+      return { hook, field };
+    };
+    const slash = (target: EventTarget, init: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, composed: true, cancelable: true, ...init });
+      target.dispatchEvent(event);
+      return event;
+    };
+
+    it('typed outside a field puts the cursor in the search, without typing it there, and the field shows it', () => {
+      const { hook, field } = withField({ slash: true });
+      expect(hook.result.current.keys).toBe('/');
+      const event = slash(document.body);
+      expect(document.activeElement).toBe(field);
+      expect(event.defaultPrevented).toBe(true);
+      field.remove();
+    });
+
+    it('typed in a field, a text area, a list or an editable text, stays there', () => {
+      const { field } = withField({ slash: true });
+      for (const tag of ['input', 'textarea', 'select', 'div']) {
+        const other = document.createElement(tag);
+        if (tag === 'div') {
+          other.setAttribute('contenteditable', 'true');
+        }
+        document.body.append(other);
+        const event = slash(other);
+        expect(document.activeElement).not.toBe(field);
+        expect(event.defaultPrevented).toBe(false);
+        other.remove();
+      }
+      field.remove();
+    });
+
+    it('typed in a field inside the shadow root of the element, stays there', () => {
+      const { field } = withField({ slash: true });
+      const host = document.createElement('div');
+      document.body.append(host);
+      const inside = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('input'));
+      const event = slash(inside);
+      expect(document.activeElement).not.toBe(field);
+      expect(event.defaultPrevented).toBe(false);
+      host.remove();
+      field.remove();
+    });
+
+    it('with a modifier key, does nothing', () => {
+      const { field } = withField({ slash: true });
+      slash(document.body, { ctrlKey: true });
+      slash(document.body, { metaKey: true });
+      slash(document.body, { altKey: true });
+      expect(document.activeElement).not.toBe(field);
+      field.remove();
+    });
+
+    it('on a tooling screen, does nothing, and the field shows Ctrl K', () => {
+      const { hook, field } = withField();
+      expect(hook.result.current.keys).not.toBe('/');
+      const event = slash(document.body);
+      expect(document.activeElement).not.toBe(field);
+      expect(event.defaultPrevented).toBe(false);
+      field.remove();
+    });
   });
 
   it('shows what the catalogue found after the screens and before the APIs of Microcks, with what each is', async () => {

@@ -85,6 +85,15 @@ describe('the OIDC login of the shell', () => {
     expect(await login.session()).toBe('ok');
     expect(posts).toHaveLength(0);
   });
+  it('gives the access token kept, without sending the person to the provider, for the avatar of the shell', () => {
+    window.localStorage.clear();
+    const { login, redirects } = setup(0);
+    expect(login.token()).toBeNull();
+    window.localStorage.setItem('foundry.oidc.tokens', JSON.stringify({ accessToken: 'kept', expiresAt: 100_000 }));
+    expect(login.token()).toBe('kept');
+    expect(redirects).toHaveLength(0);
+  });
+
   it('sends parallel calls without a token to the provider once, with one state', async () => {
     window.localStorage.clear();
     const { login, redirects } = setup(1000);

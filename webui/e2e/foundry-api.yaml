@@ -1509,6 +1509,7 @@ paths:
                       "ui.tab.admin": "AI providers",
                       "ui.tab.audit": "Audit",
                       "ui.tab.catalogue": "Catalogue",
+                      "ui.tab.changes": "Changes",
                       "ui.tab.context": "Context",
                       "ui.tab.divergences": "Contract vs traffic",
                       "ui.tab.generate": "Generate",

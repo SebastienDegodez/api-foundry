@@ -4,6 +4,7 @@ import { anApiPage, aVersionComparison, fakeFoundryApi } from '../../testing/fak
 import { CatalogueWithChanges } from './CatalogueWithChanges';
 
 const labels = {
+  'ui.tab.changes': 'Changements',
   'ui.changes.versions': '{0} → {1}',
   'ui.catalogue.recent.line': '{0} {1} → {2} · {3} cassant · {4}'
 };
@@ -92,5 +93,24 @@ describe('CatalogueWithChanges', () => {
     await waitFor(() => expect(apiChanges).toHaveBeenCalledWith('acme-payments'));
     expect(container.querySelector('#changes')).not.toBeNull();
     expect(container.querySelector('#proposed-contract')).toBeNull();
+  });
+
+  it('opens on « Changements », the recent changes alone, and comes back to them from the « Changements » page of an API', async () => {
+    const apiChanges = vi.fn(async () => ({ comparisons: [aVersionComparison()], firstVersion: false, importedAt: null }));
+    const api = fakeFoundryApi({
+      catalogue: async () => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'],
+        recentChanges: [{ api: 'acme-payments', currentVersion: '2.4.1', proposedVersion: '3.0.0', breaking: 1, comparedAt: '2026-12-09T09:50:00Z' }] }),
+      apiChanges
+    });
+    const { container } = render(<CatalogueWithChanges api={api} labels={labels} onRefusal={() => {}} home="changes" />);
+    expect(container.querySelector('#catalogue')).toBeNull();
+    expect(container.querySelector('#recent-changes-page h2')?.textContent).toBe('Changements');
+    await waitFor(() => expect(container.querySelector('#recent-changes li button')).not.toBeNull());
+    fireEvent.click(container.querySelector('#recent-changes li button')!);
+    await waitFor(() => expect(container.querySelector('#changes article h3')?.textContent).toBe('v2.4.1 → v3.0.0'));
+    expect(apiChanges).toHaveBeenCalledWith('acme-payments');
+    fireEvent.click(container.querySelector('#changes nav.crumbs button')!);
+    await waitFor(() => expect(container.querySelector('#recent-changes-page #recent-changes li')).not.toBeNull());
+    expect(container.querySelector('#catalogue')).toBeNull();
   });
 });

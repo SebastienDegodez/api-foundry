@@ -150,5 +150,8 @@ export function createLogin(config: OidcConfig, deps: LoginDeps) {
     return tokens.accessToken;
   };
 
-  return { signIn, signOut, complete, session, returnedSearch: () => returnedSearch, returnedHash: () => returnedHash, signedIn: () => stored() !== null };
+  // The access token kept, as it is: the shell reads the name of the person signed in from it, never renewing it.
+  const token = () => stored()?.accessToken ?? null;
+
+  return { signIn, signOut, complete, session, token, returnedSearch: () => returnedSearch, returnedHash: () => returnedHash, signedIn: () => stored() !== null };
 }

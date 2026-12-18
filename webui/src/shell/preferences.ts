@@ -6,9 +6,10 @@ export const DEEP_INK = 'deep-ink';
 export const LANGUAGES = ['en', 'fr'];
 export const THEMES = [PAPER, DEEP_INK];
 
-export const SHELL_LABELS: Record<string, { preferences: string; language: string; deepInk: string; signOut: string }> = {
-  en: { preferences: 'Preferences', language: 'Language', deepInk: 'Dark colours', signOut: 'Sign out' },
-  fr: { preferences: 'Préférences', language: 'Langue', deepInk: 'Couleurs sombres', signOut: 'Se déconnecter' }
+// The avatar's name is read aloud: « Signed in as Karim Alaoui » ({0}: the name).
+export const SHELL_LABELS: Record<string, { preferences: string; language: string; deepInk: string; signOut: string; signedInAs: string }> = {
+  en: { preferences: 'Preferences', language: 'Language', deepInk: 'Dark colours', signOut: 'Sign out', signedInAs: 'Signed in as {0}' },
+  fr: { preferences: 'Préférences', language: 'Langue', deepInk: 'Couleurs sombres', signOut: 'Se déconnecter', signedInAs: 'Session de {0}' }
 };
 
 // The language chosen, else the browser's, else English, among those offered.

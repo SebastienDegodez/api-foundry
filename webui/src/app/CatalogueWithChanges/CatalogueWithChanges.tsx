@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ApiChangesScreen } from '../../changes/ui/ApiChangesScreen/ApiChangesScreen';
 import type { ApiChangesViewModelInput } from '../../changes/ui/useApiChangesViewModel/useApiChangesViewModel';
 import { CatalogueScreen } from '../../catalogue/ui/CatalogueScreen/CatalogueScreen';
+import { RecentChangesPageScreen } from '../../catalogue/ui/RecentChangesPageScreen/RecentChangesPageScreen';
 import type { CatalogueViewModelInput } from '../../catalogue/ui/useCatalogueViewModel/useCatalogueViewModel';
 import { OperationPageScreen } from '../../operations/ui/OperationPageScreen/OperationPageScreen';
 import type { OperationPageViewModelInput } from '../../operations/ui/useOperationPageViewModel/useOperationPageViewModel';
@@ -12,16 +13,23 @@ export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges
   api: CatalogueViewModelInput['api'] & ApiChangesViewModelInput['api'] & OperationPageViewModelInput['api'] & ProposedContractViewModelInput['api'];
   // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it.
   opening?: { name: string; operation: string | null } | null;
+  // The page of the portal the screen opens on, and comes back to from the page of an API (EP-001-S17): the catalogue, or
+  // « Changements », the recent changes alone.
+  home?: 'catalogue' | 'changes';
 };
 
 // The page of one API opened from the catalogue: its « Changements » (FR-301), its operations (FR-103), on one of them when
 // the search found it, or the proposed contract of an API without contract (EP-001-S15, FR-107).
 type Opened = { page: 'changes' | 'operations' | 'proposed'; name: string; operation?: string | null };
 
-// The catalogue of the portal, and the page of an API that replaces it while it is open, a new screen for each API.
-export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null }: CatalogueWithChangesProps) => {
+// The catalogue of the portal, or its recent changes, and the page of an API that replaces it while it is open, a new
+// screen for each API.
+export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, home = 'catalogue' }: CatalogueWithChangesProps) => {
   const [opened, setOpened] = useState<Opened | null>(() => opening && { page: 'operations', ...opening });
   const back = () => setOpened(null);
+  if (opened === null && home === 'changes') {
+    return <RecentChangesPageScreen api={api} labels={labels} onRefusal={onRefusal} onChanges={name => setOpened({ page: 'changes', name })} />;
+  }
   if (opened === null) {
     return (
       <CatalogueScreen api={api} labels={labels} onRefusal={onRefusal}
