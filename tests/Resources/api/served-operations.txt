@@ -5,6 +5,8 @@
 # pull-request, items/cancel-acceptance and items/correct). A refusal the contract declares (Problem, application/problem+json)
 # is tested through an example of its own.
 GET /api/messages
+# EP-002-S02 (FR-202): the index of the catalogue for an agent, at the root of the portal.
+GET /llms.txt
 GET /api/traffic
 GET /api/traffic/exchanges
 POST /api/contracts
@@ -27,6 +29,8 @@ GET /api/portal/apis/{name}/changes
 # one of its operations.
 GET /api/portal/apis/{name}/operations
 GET /api/portal/apis/{name}/operations/{operation}
+# EP-002-S02 (FR-201): the context of an API the parity host's catalogue holds, in Markdown.
+GET /api/portal/apis/{name}/context.md
 # EP-002-S01 (FR-201): the context of that operation for an agent, in Markdown.
 GET /api/portal/apis/{name}/operations/{operation}/context.md
 # EP-001-S08 (FR-104, FR-105): the trial of an example on the mock of that operation; refused 404 ExampleNotTryable on the

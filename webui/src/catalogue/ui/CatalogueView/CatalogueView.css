@@ -23,6 +23,14 @@
     color: var(--warning);
     font-weight: 600;
   }
+  /* The index of the catalogue for an agent (EP-002-S02): a quiet link under the date, in the primary colour, AA in both themes. */
+  .zone-header p.agents {
+    margin-top: 0.2em;
+    font-size: 0.9em;
+  }
+  .zone-header p.agents a {
+    color: var(--primary);
+  }
   .columns {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(16em, 22em);

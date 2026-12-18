@@ -89,6 +89,9 @@
     <!-- EP-002-S01: the page of refunds.create and its context for an agent, the reference the web UI's parity test reads too. -->
     <None Include="../Resources/reference/operation-context/refunds-create.*"
           Link="Simulations/reference/operation-context/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- EP-002-S02: the card and the page of acme-payments and its context for an agent, the reference the web UI's parity test reads too. -->
+    <None Include="../Resources/reference/api-context/acme-payments.*"
+          Link="Simulations/reference/api-context/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-001-S07: the delivered examples journal of payments-team the card of acme-payments counts. -->
     <None Include="../Resources/reference/reviewed-examples/**/*.jsonl"
           Link="Simulations/reference/reviewed-examples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

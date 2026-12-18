@@ -1,5 +1,4 @@
 using Foundry.Application.ContractAudits;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
@@ -18,7 +17,7 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
     public string Handle(WriteOperationContextQuery query)
     {
         var page = query.Page;
-        string Say(Phrase phrase) => Said(phrase, query.Language);
+        string Say(Phrase phrase) => wording.Said(phrase, query.Language);
         var context = new OperationContextMarkdown(Say(Phrase.Label("operation.context.contract")));
         context.Heading(1, Say(Phrase.Label("operation.context.title")));
         context.Paragraph(Say(Phrase.Label("operation.context.preamble")));
@@ -83,13 +82,4 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
     }
 
     private static IReadOnlyList<string> SaidLines(Func<Phrase, string> say, IReadOnlyList<Phrase> lines) => [.. lines.Select(say)];
-
-    /// <summary>A phrase said in <paramref name="language"/> with the words of the page.</summary>
-    private string Said(Phrase phrase, Language language) => phrase switch
-    {
-        Written written => written.Value,
-        Labelled labelled => wording.Label(language, labelled.Key, [.. labelled.Parameters.Select(parameter => Said(parameter, language))]),
-        LabelledOr labelled => wording.LabelOr(language, labelled.Key, labelled.Fallback),
-        _ => string.Concat(((Sequence)phrase).Parts.Select(part => Said(part, language))),
-    };
 }

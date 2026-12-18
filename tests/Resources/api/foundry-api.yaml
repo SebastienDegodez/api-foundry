@@ -691,6 +691,17 @@ paths:
           description: "Error answered by the host"
       tags:
         - "teamcontext"
+  /llms.txt:
+    get:
+      operationId: "CatalogueResource_index"
+      description: "EP-002-S02 (FR-202, NFR-02, NFR-03): the index of the catalogue for an agent at the root of the portal, in the format of llmstxt.org, in the language of the request: its title, a summary, the date of the last pass (UTC, « ancienne » once stale), then one entry per API of the internal view, the same for every internal team: « - [name](/api/portal/apis/{name}/context.md): owner · version · protocol ». Signed in, no team space asked."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            text/plain:
+              schema:
+                type: "string"
   /api/messages:
     get:
       operationId: "MessagesResource_messages"
@@ -1674,6 +1685,23 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/context.md:
+    get:
+      operationId: "CatalogueResource_apiContext"
+      description: "EP-002-S02 (FR-201, NFR-02, NFR-03, NFR-05): the context of an API for an agent, its card in the catalogue and its page written in Markdown in the language of the request, from the same documents: the name and the card line, its protocol, the date of its last verification (UTC, « ancienne » once stale), the operations observed in the traffic counted, its dated facts as the card writes them (contract / traffic divergences, examples, audit summary, import), the address of its mock, and each operation of the version in force with the address of its own Markdown. Each text of the contract is in a fenced code block announced « Texte du contrat ». 404 ApiNotInCatalogue, as the page."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            text/markdown:
+              schema:
+                type: "string"
   /api/portal/apis/{name}/operations/{operation}/context.md:
     get:
       operationId: "CatalogueResource_operationContext"

@@ -170,6 +170,7 @@ paths:
                       "ui.catalogue.age.days": "{0} d",
                       "ui.catalogue.age.hours": "{0} h",
                       "ui.catalogue.age.minutes": "{0} min",
+                      "ui.catalogue.agentsIndex": "Index for AI agents (llms.txt)",
                       "ui.catalogue.api": "API",
                       "ui.catalogue.audit.errors.many": "{0} errors",
                       "ui.catalogue.audit.errors.one": "{0} error",
