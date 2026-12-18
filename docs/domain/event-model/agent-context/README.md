@@ -4,7 +4,7 @@ From the page of an operation, a person copies its context for an agent in one c
 
 An agent that knows no API starts from one text file at the root of the portal, linked from the catalogue page: the index of the catalogue, one entry per API of the internal view with the address of its Markdown. The Markdown of an API is its fiche written the same way: its card in the catalogue and its page, every fact dated, and the address of the Markdown of each of its operations.
 
-Contexts: Catalogue (read only), entry point. PRD: FR-201 (each API and each operation in Markdown, same content as its page), FR-202 (the index at the root of the portal, readable by an agent), FR-206 (the button that copies the context of an operation), NFR-02, NFR-03, NFR-05 (one source; a test checks the page and the Markdown agree).
+Contexts: Catalogue (read only), entry point. PRD: FR-201 (each API and each operation in Markdown, same content as its page), FR-202 (the index at the root of the portal, readable by an agent), FR-206 (the button that copies the context of an operation, and the page « Pour les agents »), FR-205 (the accesses of an agent, bounded by the person's), NFR-04 (no token shown), NFR-02, NFR-03, NFR-05 (one source; a test checks the page and the Markdown agree).
 
 ```mermaid
 timeline
@@ -82,6 +82,24 @@ Rules:
 
 Observed: `GET /llms.txt` read by a member of checkout-team gives 42 entries for a catalogue of 42 APIs, acme-payments leading to `/api/portal/apis/acme-payments/context.md`.
 
+## Show how to connect an agent
+
+Context: Catalogue, entry point only. Trigger: a signed-in person opens « Pour les agents » from the top bar of the portal, which reads `GET /api/portal/agents`; no team space is asked. The entry point answers from the settings of the instance and the identity of the caller alone: no use case, no store, no call to API Foundry MCP.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Reads | Setting | `foundry.mcp.address` | the public address of API Foundry MCP, an absolute http or https address; anything else, or none, publishes none |
+| Reads | Identity | the team spaces of the caller | every group of the identity that is a team space, never the administrators' group |
+| Outcome | Read Model | `AgentConnectionView` | `address` (null while none is published), `teamSpaces`, `permissions` (`catalogue.read`), `tools` (each tool API Foundry MCP exposes with its use, `read` or `review`: `search_apis`, `read`), `alsoAvailable` (`llms.txt`, `context.md`) |
+
+Rules:
+
+- **Never a token.** The page gives an address, a command and accesses; the agent receives its own short-lived token by the authorization flow of API Foundry MCP (sign-in, choice of the team space, consent), never from the portal.
+- **Only what exists.** The tools are those the plan of API Foundry MCP exposes; « Aussi disponible » lists only what the portal serves (the index of the catalogue, the Markdown of each API); the permission « propositions en revue » and the tools of the next stories join with their stories.
+- **The rights of the person.** The accesses are the team spaces of the person and the reading of the catalogue: an agent never sees more than the person in the portal.
+
+Observed: Karim of checkout-team opens « Pour les agents »: « https://foundry.acme.local/mcp/api-foundry/catalogue » with « Copier », the command `claude mcp add --transport http api-foundry https://foundry.acme.local/mcp/api-foundry/catalogue`, the three steps of the connection, the pills « checkout-team » and « lecture du catalogue », and the row `search_apis` « lecture » under « 1 outil · lecture seule sauf mention »; no token anywhere on the page.
+
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
@@ -89,3 +107,4 @@ Observed: `GET /llms.txt` read by a member of checkout-team gives 42 entries for
 | Write the context of an operation | #546 AC-01 (the button copies the Markdown read at its address), AC-02 (same content as the page), AC-03 (date and « ancienne », seven days strictly), AC-04 (nothing private, no value of the traffic), AC-05 (a change of the contract on the page and in the Markdown alike, test of coherence), AC-06 (a text of the contract never leaves its block), AC-maquette (the dark card « Pour votre agent IA » of the right column, under the card of the API and the mock, holds the button); #541 (the calls of recette traffic, written as the page says them, Q2 of #546) |
 | Write the context of an API | #547 AC-02 (the dated facts of the fiche and a link per operation, test of coherence), AC-03 (date and « ancienne » as the fiche), AC-04 (nothing private, the summary of the audit only) |
 | Write the index of the catalogue | #547 AC-01 (one entry per API of the internal view, each leading to its Markdown, linked from the catalogue page), AC-04 (nothing private), Q1 (`/llms.txt`, llmstxt.org), Q2 (one index for every internal team) |
+| Show how to connect an agent | #548 AC-01 (the address of API Foundry MCP, the connection by authorization flow, the accesses checkout-team and the reading of the catalogue, no token), AC-maquette-1 (title and sentence, « Serveur MCP » with « Copier », « Accès » as pills, « Aussi disponible » only for what exists), AC-maquette-2 (« Outils exposés à l'agent », only the tools exposed, « N outils · lecture seule sauf mention ») |

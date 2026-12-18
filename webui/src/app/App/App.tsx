@@ -4,6 +4,7 @@ import { httpFoundryApi } from '../../shared/infrastructure/httpFoundryApi';
 import { bearerToken, type Session } from '../../shared/infrastructure/session';
 import type { ImportedApi } from '../../shared/kernel/foundry';
 import { AdminScreen } from '../../admin/ui/AdminScreen';
+import { AgentsScreen } from '../../agents/ui/AgentsScreen/AgentsScreen';
 import { ContextScreen } from '../../context/ui/ContextScreen';
 import { GenerateScreen } from '../../generate/ui/GenerateScreen';
 import { NavigationScreen } from '../../navigation/ui/NavigationScreen';
@@ -49,7 +50,7 @@ export type AppProps = {
 };
 
 // The composition root of the React tree: builds the HTTP adapter, loads the labels and the team space, holds the
-// screen shown (the catalogue, the Overview, Generate, the Review or its Preview, the Workflows, the Contract vs traffic, the Audit, the Sources, the Context, the Settings, the Administration) and the proposal under review, which Generate creates.
+// screen shown (the catalogue, the page for agents, the Overview, Generate, the Review or its Preview, the Workflows, the Contract vs traffic, the Audit, the Sources, the Context, the Settings, the Administration) and the proposal under review, which Generate creates.
 export const App = ({ base, host, language, session }: AppProps) => {
   // Written during the commit, before any request reads it (handlers send requests too: no useEffectEvent).
   const languageNow = useRef(language);
@@ -318,6 +319,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
           <CatalogueWithChanges key={`${screen} ${visit} ${found?.round ?? 0}`} api={api} labels={speech.labels} onRefusal={setRefusal}
             opening={found} home={screen} />
         ) : null}
+        {screen === 'agents' ? <AgentsScreen api={api} labels={speech.labels} onRefusal={setRefusal} /> : null}
         {screen === 'settings' ? (
           <SettingsScreen api={api} labels={speech.labels} teamSpace={settings?.teamSpace} onRefusal={setRefusal} />
         ) : null}

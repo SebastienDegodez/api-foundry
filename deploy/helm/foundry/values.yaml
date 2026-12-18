@@ -265,6 +265,11 @@ catalogue:
   # verification is older than staleAfter, strictly. An ISO-8601 duration (P7D) or
   # a number and a unit (7d, 12h); zero or negative stops the start.
   staleAfter: P7D
+  # The public address of API Foundry MCP (EP-002-S03), shown on the page « Pour les
+  # agents » with the command that connects an agent, for instance
+  # https://foundry.example.com/mcp/api-foundry/catalogue. Empty: the page says the
+  # instance publishes no address.
+  mcpAddress: ""
 
 traffic:
   # The queue between the reception of exports and their keeping, in spans

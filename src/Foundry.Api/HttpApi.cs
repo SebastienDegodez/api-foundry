@@ -101,7 +101,8 @@ internal static class HttpApi
             .MapCatalogue()
             .MapMigrationGuides()
             .MapCalendar()
-            .MapApiContext();
+            .MapApiContext()
+            .MapAgentConnection(app.Configuration);
         // EP-002-S02 (FR-202): the index of the catalogue for an agent, at the root of the portal.
         app.MapCatalogueIndex();
         api.MapGroup("/proposals")

@@ -201,6 +201,11 @@ spec:
             # The staleness threshold of the catalogue of the portal (NFR-03).
             - name: FOUNDRY_CATALOGUE_STALE_AFTER
               value: {{ .Values.catalogue.staleAfter | quote }}
+            {{- with .Values.catalogue.mcpAddress }}
+            # The public address of API Foundry MCP, on the page « Pour les agents » (EP-002-S03).
+            - name: FOUNDRY_MCP_ADDRESS
+              value: {{ . | quote }}
+            {{- end }}
             {{- with .Values.otlp.endpoint }}
             # The OTLP endpoint the Sources screen shows the teams.
             - name: FOUNDRY_OTLP_ENDPOINT
