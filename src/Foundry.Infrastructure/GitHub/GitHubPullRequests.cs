@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.JsonTrees;
 
 namespace Foundry.Infrastructure.GitHub;
@@ -17,9 +18,12 @@ namespace Foundry.Infrastructure.GitHub;
 /// the pull request title, the branch, and the pull request with the frozen title and body. A pull request GitHub does not
 /// open has its branch deleted, so nothing is left behind. The pull request opened from a branch is read back with a token
 /// that may only read (<c>GET /repos/{owner}/{repo}/pulls?head={owner}:{branch}&amp;state=all</c>, the most recent first):
-/// none on another forge, on a repository the App is not installed on, or when GitHub lists none.
+/// none on another forge, on a repository the App is not installed on, or when GitHub lists none. A pull request open from
+/// the branch of a delivery is rewritten (FR-302, Q2) with the same token: found open from that branch
+/// (<c>state=open</c>), none otherwise; one tree holding every file on the tree of the head of the branch, one commit on that
+/// head, the branch moved to it (never forced), and the pull request given the title and body of the delivery.
 /// </summary>
-internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGateway
+internal sealed class GitHubPullRequests(GitHubApp app) : IForgePullRequests
 {
     private const string ContentsWrite = "contents:write";
     private const string PullRequestsWrite = "pull_requests:write";
@@ -48,6 +52,21 @@ internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGatew
         }
     }
 
+    public async ValueTask<Uri?> UpdateAsync(PullRequestDelivery delivery, CancellationToken cancellationToken)
+    {
+        try
+        {
+            ForgeKnown(delivery);
+            var installation = Installed(delivery, await app.InstallationOnAsync(delivery.Base().Repository, cancellationToken).ConfigureAwait(false));
+            var token = await app.TokenForAsync(installation, delivery.Base().Repository, GitHubApp.WritePullRequest, cancellationToken).ConfigureAwait(false);
+            return await new Writing(app.Api, token, delivery).UpdateAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (GitHubUnreachableException unreachable)
+        {
+            throw new ForgeUnavailableException(Forge.GitHub, unreachable);
+        }
+    }
+
     public async ValueTask<Uri?> AddressOfAsync(RepositoryName repository, BranchName head, CancellationToken cancellationToken)
     {
         try
@@ -58,7 +77,7 @@ internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGatew
                 return null;
             }
             var token = await app.TokenForAsync(installation, repository, GitHubApp.ReadPullRequests, cancellationToken).ConfigureAwait(false);
-            var listed = await app.Api.GetAsync(HeadPath(repository, head), token.Value, cancellationToken).ConfigureAwait(false);
+            var listed = await app.Api.GetAsync(HeadPath(repository, head, "all"), token.Value, cancellationToken).ConfigureAwait(false);
             return GitHubApp.Succeeded(listed).Elements()
                 .Select(pullRequest => pullRequest.Path("html_url").AsText(string.Empty))
                 .Where(address => address.Length > 0)
@@ -71,10 +90,10 @@ internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGatew
         }
     }
 
-    /// <summary><c>/repos/{owner}/{repo}/pulls?head={owner}:{branch}&amp;state=all</c>.</summary>
-    private static string HeadPath(RepositoryName repository, BranchName head) =>
+    /// <summary><c>/repos/{owner}/{repo}/pulls?head={owner}:{branch}&amp;state={state}</c>.</summary>
+    private static string HeadPath(RepositoryName repository, BranchName head, string state) =>
         "/repos/" + repository.Value + "/pulls?head=" + Uri.EscapeDataString(repository.Value[..repository.Value.IndexOf('/', StringComparison.Ordinal)] + ":" + head.Value)
-        + "&state=all";
+        + "&state=" + state;
 
     /// <summary>Refuses a repository of another forge, before anything is asked.</summary>
     private static void ForgeKnown(PullRequestDelivery delivery)
@@ -116,6 +135,30 @@ internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGatew
                 await DeleteBranchAsync(cancellation).ConfigureAwait(false);
                 throw;
             }
+        }
+
+        /// <summary>
+        /// The pull request open from the branch of the delivery, rewritten: its files as one more commit on the head of the
+        /// branch, the branch moved to it, its title and body those of the delivery; none when none is open from that branch.
+        /// </summary>
+        public async Task<Uri?> UpdateAsync(CancellationToken cancellation)
+        {
+            var listed = GitHubApp.Succeeded(await Api.GetAsync(HeadPath(Delivery.Base().Repository, Delivery.Branch(), "open"), Token.Value, cancellation).ConfigureAwait(false));
+            if (listed.Elements().Select(pullRequest => pullRequest.Path("number").AsText(string.Empty)).FirstOrDefault(number => number.Length > 0) is not { } number)
+            {
+                return null;
+            }
+
+            var head = GitHubApp.Succeeded(await Api.GetAsync(Repository() + "/git/ref/heads/" + Delivery.Branch().Value, Token.Value, cancellation).ConfigureAwait(false))
+                .Path("object").Path(Sha).AsText();
+            var headTree = await BaseTreeAsync(head, cancellation).ConfigureAwait(false);
+            var tree = await WriteAsync("/git/trees", TreeBody(headTree), ContentsWrite, cancellation).ConfigureAwait(false);
+            var commit = (await WriteAsync("/git/commits", CommitBody(tree.Path(Sha).AsText(), head), ContentsWrite, cancellation).ConfigureAwait(false))
+                .Path(Sha).AsText();
+            RefusedWrite(await Api.PatchAsync(BranchPath(), Token.Value, new JsonObject { [Sha] = commit, ["force"] = false }, cancellation).ConfigureAwait(false), ContentsWrite);
+            var rewritten = RefusedWrite(
+                await Api.PatchAsync(Repository() + "/pulls/" + number, Token.Value, PullRequestText(), cancellation).ConfigureAwait(false), PullRequestsWrite);
+            return new Uri(rewritten.Path("html_url").AsText(), UriKind.RelativeOrAbsolute);
         }
 
         private OpenedPullRequest Opened(JsonTree pullRequest, string commit) =>
@@ -224,6 +267,12 @@ internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGatew
         }
 
         private string BranchPath() => Repository() + "/git/refs/heads/" + Delivery.Branch().Value;
+
+        private JsonObject PullRequestText() => new()
+        {
+            ["title"] = Delivery.Description().Title.Value,
+            ["body"] = Delivery.Description().Body.Value,
+        };
 
         private JsonObject PullRequest() => new()
         {

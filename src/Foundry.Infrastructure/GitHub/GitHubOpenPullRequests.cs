@@ -93,7 +93,7 @@ internal sealed class GitHubOpenPullRequests(GitHubApp app) : IRepositoryPullReq
         var number = pullRequest.Path("number").AsLong(0);
         var head = pullRequest.Path("head").Path("sha").AsText(string.Empty);
         return number is > 0 and <= int.MaxValue && head.Length > 0 && Uri.TryCreate(pullRequest.Path("html_url").AsText(string.Empty), UriKind.Absolute, out var address)
-            ? new OpenPullRequest((int)number, address, head)
+            ? new OpenPullRequest((int)number, address, head, pullRequest.Path("base").Path("ref").AsText(string.Empty))
             : null;
     }
 

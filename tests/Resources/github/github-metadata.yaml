@@ -75,6 +75,10 @@ operations:
           && file.type === "blob" && typeof file.content === "string"
           && file.content.indexOf("kind: APIExamples") >= 0 && file.content.indexOf("name: acme-payments") >= 0;
       if (request.base_tree === "b2d4f6a8193c5e7a9b1d3f5a7c9e1b3d5f7a9b02" && files.length === 1 && files.every(refunds)) { return "acme-payments-tree"; }
+      const replay = (file) => file.path === "examples/acme-payments-3.0.0.examples.yaml" && file.mode === "100644"
+          && file.type === "blob" && typeof file.content === "string"
+          && file.content.indexOf("kind: APIExamples") >= 0 && file.content.indexOf("version: 3.0.0") >= 0;
+      if (request.base_tree === "f6b8d0e25d7a9c1e3f5b7d9f1c3e5a7b9d1f3b06" && files.length === 1 && files.every(replay)) { return "acme-payments-replay-tree"; }
       const teamFolder = (file) => file.path === ".foundry/config.yaml" && file.mode === "100644" && file.type === "blob"    && file.content === "seed: 4211\nprLanguage: fr\nconfidenceThreshold: 0.90\nrepositories:\n  github:\n    - payments/order-api\n";
       if (request.base_tree === "6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f" && files.length === 1 && files.every(teamFolder)) { return "team-folder-tree"; }
       const settings = (file) => file.path === ".foundry/config.yaml" && file.mode === "100644" && file.type === "blob" && file.content === "seed: 4211\nprLanguage: fr\nconfidenceThreshold: 0.80\nrepositories:\n  github:\n    - payments/order-api\ntraffic:\n  retentionDays: 14\n";
@@ -93,6 +97,9 @@ operations:
       const parents = request.parents || [];
       if (mockRequest.getURIParameter("repo") === "acme-payments" && request.tree === "c3e5a7b92a4d6f8b0c2e4a6b8d0f2c4e6a8b0c03" && parents.length === 1
           && parents[0] === "a1c3e5f7092b4d6f8a0c2e4f6b8d0f2a4c6e8a01") { return "acme-payments-commit"; }
+      if (mockRequest.getURIParameter("repo") === "acme-payments" && request.message === "Rejeu acme-payments 3.0.0"
+          && request.tree === "a7c9e1f36e8b0d2f4a6c8e0a2d4f6b8c0e2a4c07" && parents.length === 1
+          && parents[0] === "e5a7c9d14c6f8b0d2e4a6c8e0b2d4f6a8c0e2a05") { return "acme-payments-replay-commit"; }
       if (request.message === "foundry: examples for Order API 1.3" && request.tree === "7c1e2a5b3d4f6e8a0b2c3d4e5f6a7b8c9d0e1f2a" && parents.length === 1
           && parents[0] === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e") { return "order-api-commit"; }
       if (request.message === "Modifier .foundry/config.yaml" && request.tree === "9e3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a" && parents.length === 1 && parents[0] === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e") { return "team-folder-commit"; }
@@ -161,9 +168,22 @@ operations:
       const query = mockRequest.getRequest().parameters || {};
       const onPaymentsContracts = mockRequest.getURIParameter("owner") === "acme" && mockRequest.getURIParameter("repo") === "payments-contracts";
       const state = (query.state || ["open"])[0];
+      const onAcmePayments = mockRequest.getURIParameter("owner") === "paiements" && mockRequest.getURIParameter("repo") === "acme-payments";
+      const head = (query.head || [""])[0];
+      if (onAcmePayments && state === "open" && head === "paiements:foundry/replay/acme-payments-3.0.0") { return "acme-payments-replay-open"; }
+      if (onAcmePayments && state === "open" && head === "paiements:foundry/replay/acme-payments-4.0.0") { return "acme-payments-replay-none"; }
       return onPaymentsContracts && state === "open" ? "payments-contracts-open" : "unexpected-pull-request-list";
   GET /repos/{owner}/{repo}/pulls/{pull_number}/files:
     dispatcher: JS
     dispatcherRules: |-
       const onPaymentsContracts = mockRequest.getURIParameter("owner") === "acme" && mockRequest.getURIParameter("repo") === "payments-contracts";
       return onPaymentsContracts && mockRequest.getURIParameter("pull_number") === "42" ? "payments-contracts-pull-42-files" : "unexpected-pull-request-files";
+  PATCH /repos/{owner}/{repo}/pulls/{pull_number}:
+    dispatcher: JS
+    dispatcherRules: |-
+      const request = JSON.parse(mockRequest.getRequestContent() || "{}");
+      const onAcmePayments = mockRequest.getURIParameter("owner") === "paiements" && mockRequest.getURIParameter("repo") === "acme-payments";
+      if (onAcmePayments && mockRequest.getURIParameter("pull_number") === "483" && request.title === "Rejeu acme-payments 3.0.0"
+          && request.body === "1 exemple vérifié de acme-payments 2.4.1 rejoué pour la 3.0.0.\n\n1 exemple d'opérations retirées, non rejoué."
+          && Object.keys(request).sort().join(",") === "body,title") { return "acme-payments-replay-pull-request-483"; }
+      return "unexpected-pull-request-update";

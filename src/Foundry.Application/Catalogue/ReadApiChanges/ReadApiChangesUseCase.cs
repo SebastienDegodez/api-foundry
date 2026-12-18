@@ -5,19 +5,25 @@ namespace Foundry.Application.Catalogue;
 /// <summary>
 /// Handles <see cref="ReadApiChangesQuery"/>: the comparisons of the API the last pass of the projection kept in the
 /// internal view of the catalogue, the most recent first; « première version, rien à comparer », dated by its import, for
-/// an API Microcks holds in one version and that no comparison names. Reading never reads Microcks nor the forge.
+/// an API Microcks holds in one version and that no comparison names; for each comparison, the replay pull request of its
+/// version (FR-302); the date of the last verification of the page, « ancienne » beyond the staleness threshold (NFR-03).
+/// Reading never reads Microcks nor the forge.
 /// </summary>
-public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store)
+public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, StalenessThreshold threshold, TimeProvider clock)
 {
     public async Task<ApiChangesViewModel> HandleAsync(ReadApiChangesQuery query, CancellationToken cancellationToken)
     {
         var catalogue = await store.ReadAsync(cancellationToken);
         var comparisons = (catalogue?.Comparisons ?? VersionComparisons.None).Of(query.Api);
         var entries = catalogue?.Entries ?? CatalogueEntries.None;
-        return new(comparisons.Select(VersionComparisonViewModel.Of))
+        var replays = catalogue?.Replays ?? VersionReplays.None;
+        var verification = catalogue?.VerificationAt(clock.GetUtcNow()) ?? CatalogueVerification.None;
+        return new(comparisons.Select(comparison => VersionComparisonViewModel.Of(comparison) with { Replay = VersionReplayViewModel.Of(replays.Of(comparison)) }))
         {
             FirstVersion = !comparisons.Any() && entries.IsFirstVersion(query.Api),
             ImportedAt = entries.Named(query.Api)?.Import.Date.At,
+            VerifiedAt = catalogue?.ProjectedAt,
+            Stale = verification.IsStaleUnder(threshold),
         };
     }
 }

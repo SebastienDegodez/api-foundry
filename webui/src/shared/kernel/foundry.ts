@@ -546,8 +546,19 @@ export type VersionComparison = {
   comparedAt: string;
   unavailable: boolean;
   operations: OperationChanges[];
+  // The replay of the version proposed (FR-302): its pull request, when it was opened, how many verified examples it writes,
+  // how many it leaves out because their operation is removed, and since when they are on the mock; null while none.
+  replay: VersionReplay | null;
 };
-export type ApiChanges = { comparisons: VersionComparison[]; firstVersion: boolean; importedAt: string | null };
+export type VersionReplay = { url: string; openedAt: string; examples: number; withdrawn: number; importedAt: string | null };
+// The date of the last pass that verified the page and whether it is older than the staleness threshold (NFR-03).
+export type ApiChanges = {
+  comparisons: VersionComparison[];
+  firstVersion: boolean;
+  importedAt: string | null;
+  verifiedAt: string | null;
+  stale: boolean;
+};
 // GET /api/portal/apis/{name}/operations[/{operation}] (FR-103, FR-105, NFR-03): the page of an API and of one of its
 // operations, as the last pass kept them: the card of the API (its owner and its version), the address of its mock in
 // Microcks (null when Foundry knows none), the date of the last pass and whether it is stale, the operations of the version

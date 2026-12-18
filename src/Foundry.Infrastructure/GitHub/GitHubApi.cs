@@ -35,6 +35,9 @@ internal sealed class GitHubApi
     public Task<GitHubAnswer> PutAsync(string path, string bearer, JsonNode body, CancellationToken cancellation) =>
         SendAsync(HttpMethod.Put, path, bearer, body, cancellation);
 
+    public Task<GitHubAnswer> PatchAsync(string path, string bearer, JsonNode body, CancellationToken cancellation) =>
+        SendAsync(HttpMethod.Patch, path, bearer, body, cancellation);
+
     public Task<GitHubAnswer> DeleteAsync(string path, string bearer, CancellationToken cancellation) =>
         SendAsync(HttpMethod.Delete, path, bearer, null, cancellation);
 

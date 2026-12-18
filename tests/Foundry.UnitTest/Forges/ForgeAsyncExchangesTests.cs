@@ -38,6 +38,7 @@ public sealed class ForgeAsyncExchangesTests : IDisposable
     [Theory]
     [InlineData("POST", "/repos/o/r/pulls", "{\"title\":\"t\"}")]
     [InlineData("PUT", "/repos/o/r/pulls/1", "{\"title\":\"t\"}")]
+    [InlineData("PATCH", "/repos/o/r/pulls/1", "{\"title\":\"t\"}")]
     [InlineData("DELETE", "/repos/o/r/pulls/1", "")]
     public async Task The_async_GitHub_write_sends_its_method_the_bearer_and_its_JSON_body(string method, string path, string body)
     {
@@ -50,6 +51,7 @@ public sealed class ForgeAsyncExchangesTests : IDisposable
         {
             "POST" => await api.PostAsync(path, "tok", json, cancellation),
             "PUT" => await api.PutAsync(path, "tok", json, cancellation),
+            "PATCH" => await api.PatchAsync(path, "tok", json, cancellation),
             _ => await api.DeleteAsync(path, "tok", cancellation),
         };
 

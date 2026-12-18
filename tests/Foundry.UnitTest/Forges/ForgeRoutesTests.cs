@@ -81,6 +81,16 @@ public sealed class ForgeRoutesTests
             async () => await routes.OpenAsync(Delivery(RepositoryBranch.Of(Forge.AzureDevOps, "contoso/Payments/order-api", "main")), TestContext.Current.CancellationToken))).Forge);
     }
 
+    [Fact]
+    public async Task Rewrites_a_pull_request_with_the_gateway_of_its_base_repositorys_forge_and_tells_a_forge_without_one()
+    {
+        var routes = new ForgeUpdateRoutes(new Dictionary<Forge, IForgePullRequestUpdates> { [Forge.GitHub] = new Rewriting("https://github.example/1") });
+
+        Assert.Equal(new Uri("https://github.example/1"), await routes.UpdateAsync(Delivery(OnGitHub.Branch), TestContext.Current.CancellationToken));
+        var refusal = await Assert.ThrowsAsync<ForgeUnavailableException>(async () => await routes.UpdateAsync(Delivery(OnAzureDevOps.Branch), TestContext.Current.CancellationToken));
+        Assert.Equal(Forge.AzureDevOps, refusal.Forge);
+    }
+
     private static global::Foundry.Domain.Proposal.PullRequestDelivery Delivery(RepositoryBranch @base)
     {
         var content = new ProposedContent(
@@ -105,5 +115,11 @@ public sealed class ForgeRoutesTests
             ValueTask.FromResult(Open(delivery));
 
         public OpenedPullRequest Open(global::Foundry.Domain.Proposal.PullRequestDelivery delivery) => new(new Uri(address), delivery.Branch());
+    }
+
+    private sealed class Rewriting(string address) : IForgePullRequestUpdates
+    {
+        public ValueTask<Uri?> UpdateAsync(global::Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<Uri?>(new Uri(address));
     }
 }

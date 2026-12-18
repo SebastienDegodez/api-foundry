@@ -50,6 +50,8 @@ public sealed class GitHubPullRequestReadsTests(SharedInfrastructure infrastruct
         var open = await Reads().OpenOnAsync(PaymentsContracts, token);
 
         Assert.Equal(await Reads().OpenOnAsync(PaymentsContracts, TestContext.Current.CancellationToken), open);
+        // EP-003-S03: the branch each one targets, from which the replay of its version starts.
+        Assert.Equal(["main"], open.Select(pullRequest => pullRequest.Base));
         foreach (var pullRequest in open)
         {
             Assert.Equal(await Reads().ContractsOfAsync(PaymentsContracts, pullRequest, TestContext.Current.CancellationToken), await Reads().ContractsOfAsync(PaymentsContracts, pullRequest, token));

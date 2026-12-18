@@ -15,10 +15,11 @@ internal sealed class AzureDevOpsAccess
 {
     private readonly AzureDevOpsReads reads;
 
-    private AzureDevOpsAccess(AzureDevOpsReads reads, IPullRequestForgeGateway pullRequests, IPullRequestMergesGateway merges, IRepositoryPullRequestsGateway pullRequestReads)
+    private AzureDevOpsAccess(AzureDevOpsReads reads, IForgePullRequests pullRequests, IPullRequestMergesGateway merges, IRepositoryPullRequestsGateway pullRequestReads)
     {
         this.reads = reads;
         PullRequests = pullRequests;
+        Updates = pullRequests;
         Merges = merges;
         PullRequestReads = pullRequestReads;
     }
@@ -29,6 +30,9 @@ internal sealed class AzureDevOpsAccess
     public IRepositoryContractFilesGateway Files => reads.Files;
 
     public IPullRequestForgeGateway PullRequests { get; }
+
+    /// <summary>The gateway that rewrites a pull request active from a branch (FR-302, Q2).</summary>
+    public IForgePullRequestUpdates Updates { get; }
 
     /// <summary>The gateway that reads and completes a pull request Foundry opened (E4.3).</summary>
     public IPullRequestMergesGateway Merges { get; }

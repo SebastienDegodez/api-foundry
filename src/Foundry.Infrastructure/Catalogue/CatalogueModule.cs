@@ -5,6 +5,7 @@ using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractAudits;
@@ -119,6 +120,21 @@ public static class CatalogueModule
         // EP-001-S12: the examples of every team space read in Microcks, which the pass of the projection runs first, and the
         // reading kept, which the examples above read (TryAdd: the proposals compose them too).
         ProposalModule.AddMicrocksReading(services, configuration);
+        // EP-003-S03: the replay of each version proposed, its examples read in Microcks, its pull request opened by the forges
+        // that deliver the proposals, in the language of the owner team.
+        services.TryAddSingleton<IReplayExamplesGateway>(_ => new MicrocksReplayExamples(MicrocksReadsOf(configuration)));
+        services.TryAddSingleton<IReplayPullRequestsGateway>(provider =>
+        {
+            var forge = provider.GetRequiredService<IPullRequestForgeGateway>();
+            var updates = provider.GetRequiredService<IForgePullRequestUpdates>();
+            return new ForgeReplayPullRequests(
+                async (delivery, token) => await ReplayOpenedAsync(forge, delivery, token).ConfigureAwait(false),
+                forge.AddressOfAsync,
+                async (delivery, token) => await ReplayRewrittenAsync(updates, delivery, token).ConfigureAwait(false),
+                provider.GetRequiredService<IRepositoryPullRequestsGateway>(),
+                provider.GetRequiredService<ITeamSpaceSettings>());
+        });
+        services.TryAddSingleton<PrepareVersionReplaysUseCase>();
         // EP-001-S05: the search of the catalogue, on the index of the internal view kept in memory.
         services.TryAddSingleton<SearchCatalogueUseCase>();
         return services;
@@ -141,6 +157,7 @@ public static class CatalogueModule
         var slots = provider.GetService<ICatalogueProjectionSlots>() ?? ICatalogueProjectionSlots.EveryPassRuns;
         var project = provider.GetRequiredService<ProjectCatalogueUseCase>();
         var delivered = provider.GetRequiredService<ProjectApiExamplesUseCase>();
+        var replays = provider.GetRequiredService<PrepareVersionReplaysUseCase>();
         var operations = provider.GetRequiredService<ProjectApiOperationsUseCase>();
         var sum = provider.GetRequiredService<SumTrafficCountsUseCase>();
         var examples = provider.GetRequiredService<ReadMicrocksExamplesUseCase>();
@@ -150,6 +167,7 @@ public static class CatalogueModule
             {
                 await project.HandleAsync(new ProjectCatalogueCommand(pass), stopping);
                 await delivered.HandleAsync(new ProjectApiExamplesCommand(pass), stopping);
+                await replays.HandleAsync(new PrepareVersionReplaysCommand(pass), stopping);
                 await operations.HandleAsync(new ProjectApiOperationsCommand(pass), stopping);
             },
             async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping));
@@ -212,17 +230,62 @@ public static class CatalogueModule
     /// The requests of the examples Microcks imported, read at <c>foundry.microcks.url</c> with Foundry's read-only service
     /// account within <c>foundry.microcks.timeout</c> (EP-001-S08); none without an address.
     /// </summary>
-    private static IMicrocksExampleRequestsGateway MicrocksExampleRequestsOf(IConfiguration configuration)
+    private static IMicrocksExampleRequestsGateway MicrocksExampleRequestsOf(IConfiguration configuration) =>
+        MicrocksReadsOf(configuration) is { } reads ? new MicrocksRestExampleRequests(reads) : new NoMicrocks();
+
+    /// <summary>
+    /// The address of the replay pull request the forge opened; a forge that does not answer or refuses it is the catalogue's
+    /// <see cref="CatalogueRepositoryUnavailableException"/>, so that the next pass tries again (EP-003-S03).
+    /// </summary>
+    private static async Task<Uri> ReplayOpenedAsync(IPullRequestForgeGateway forge, Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await forge.OpenAsync(delivery, cancellationToken).ConfigureAwait(false)).Address;
+        }
+        catch (Exception refused) when (Refused(refused))
+        {
+            throw new CatalogueRepositoryUnavailableException(refused);
+        }
+    }
+
+    /// <summary>
+    /// The address of the replay pull request the forge rewrote, none when none is open from its branch (Q2); a forge that does
+    /// not answer or refuses it is the catalogue's <see cref="CatalogueRepositoryUnavailableException"/>, so that the next
+    /// pass tries again (EP-003-S03).
+    /// </summary>
+    private static async Task<Uri?> ReplayRewrittenAsync(IForgePullRequestUpdates updates, Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await updates.UpdateAsync(delivery, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception refused) when (Refused(refused))
+        {
+            throw new CatalogueRepositoryUnavailableException(refused);
+        }
+    }
+
+    /// <summary>A forge that does not answer, or refuses the replay pull request whatever the reason: the next pass tries again.</summary>
+    private static bool Refused(Exception refused) =>
+        refused is ForgeUnavailableException or PullRequestRefusedException or PullRequestBranchExistsException or ForgePermissionMissingException
+            or ForgeRulesRefusedException or ForgeRepositoryNotFoundException;
+
+    /// <summary>
+    /// The reads of the Microcks at <c>foundry.microcks.url</c>, with Foundry's read-only service account, within
+    /// <c>foundry.microcks.timeout</c>; none without an address.
+    /// </summary>
+    private static MicrocksReads? MicrocksReadsOf(IConfiguration configuration)
     {
         if (DesignModule.MicrocksUrlOf(configuration) is not { } url)
         {
-            return new NoMicrocks();
+            return null;
         }
 
         var tokenUrl = FoundrySettings.Text(configuration, "foundry.microcks.token-url") is { Length: > 0 } token ? new Uri(token) : null;
         var account = MicrocksServiceAccount.WithSecretFile(tokenUrl, DesignModule.MicrocksClientIdOf(configuration),
             FoundrySettings.Text(configuration, "foundry.microcks.client-secret-path") is { Length: > 0 } secret ? secret : null);
-        return new MicrocksRestExampleRequests(new Uri(url), DesignModule.MicrocksTimeoutOf(configuration), account);
+        return new MicrocksReads(new Uri(url), DesignModule.MicrocksTimeoutOf(configuration), account);
     }
 
     private static StalenessThreshold StalenessThresholdOf(IConfiguration configuration)

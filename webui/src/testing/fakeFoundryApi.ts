@@ -43,7 +43,7 @@ export function aVersionComparison(overrides: Partial<VersionComparison> = {}): 
   return {
     currentVersion: '2.4.1', proposedVersion: '3.0.0', state: 'proposed', mergedAt: null,
     pullRequest: { repository: 'acme/payments-contracts', number: 42, url: 'https://github.com/acme/payments-contracts/pull/42', head: 'a1b2c3d' },
-    comparedAt: '2026-12-09T09:50:00Z', unavailable: false,
+    comparedAt: '2026-12-09T09:50:00Z', unavailable: false, replay: null,
     operations: [
       { operation: 'refunds.create', key: 'POST /refunds', changes: [
         { part: '201', location: ['body', 'reason'], kind: 'property', value: '', sign: 'removed', verdict: 'breaking' },
@@ -263,7 +263,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     openContractCorrection: async () => ({ address: 'https://github.com/acme/payments/pull/21', branch: 'foundry/fix-order-api' }),
     aiEngines: async () => ({ engines: [], chosen: null }),
     catalogue: async () => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], recentChanges: [] }),
-    apiChanges: async () => ({ comparisons: [], firstVersion: false, importedAt: null }),
+    apiChanges: async () => ({ comparisons: [], firstVersion: false, importedAt: null, verifiedAt: null, stale: false }),
     apiPage: async name => anApiPage({ name }),
     operationPage: async name => anApiPage({ name }),
     operationContext: async (name, operation) => `# ${name} ${operation}\n`,

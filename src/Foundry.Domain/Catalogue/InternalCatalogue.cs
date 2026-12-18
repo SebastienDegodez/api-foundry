@@ -21,6 +21,40 @@ public sealed class InternalCatalogue
     /// <summary>The comparisons of the versions proposed before their merge, the most recent first.</summary>
     public VersionComparisons Comparisons => pass.Comparisons;
 
+    /// <summary>The replays of the versions proposed this pass kept (FR-302).</summary>
+    public VersionReplays Replays => pass.Replays;
+
+    /// <summary>
+    /// The versions proposed whose replay is to open (FR-302): each version a pull request still open proposes, whose replay
+    /// is not opened yet, of an API this catalogue holds, whose version in force has a verified example of an operation the
+    /// new version keeps.
+    /// </summary>
+    public IEnumerable<ReplaySource> ReplaysToOpen() => Sources().Where(source => Replays.Of(source.Comparison) is null);
+
+    /// <summary>
+    /// The replays whose version was proposed again before its merge (Q2): each replay not imported yet whose version the
+    /// most recent comparison, its pull request still open, compared with other shapes; their pull request is rewritten.
+    /// </summary>
+    public IEnumerable<ReplayToRewrite> ReplaysToRewrite() =>
+        Sources()
+            .Select(source => Replays.Of(source.Comparison) is { } replay && replay.IsBehind(source.Comparison) ? new ReplayToRewrite(replay, source) : null)
+            .OfType<ReplayToRewrite>();
+
+    /// <summary>
+    /// What the replays write from: the most recent comparison of each version proposed, its pull request still open, of an
+    /// API this catalogue holds, whose version in force has a verified example of an operation the new version keeps.
+    /// </summary>
+    private IEnumerable<ReplaySource> Sources() =>
+        Comparisons
+            .Where(comparison => !comparison.IsMerged())
+            .DistinctBy(comparison => comparison.Replayed())
+            .Select(comparison => Entries.Named(comparison.Api()) is { } entry ? new ReplaySource(comparison, entry) : null)
+            .OfType<ReplaySource>()
+            .Where(source => !source.Selection().IsEmpty());
+
+    /// <summary>The same catalogue, of the same pass, with these replays.</summary>
+    public InternalCatalogue WithReplays(VersionReplays replays) => new(Entries, pass with { Proposed = pass.Proposed with { Replays = replays } });
+
     /// <summary>The verification of this catalogue, its pass, as seen at <paramref name="now"/>.</summary>
     public CatalogueVerification VerificationAt(DateTimeOffset now) => CatalogueVerification.Of(ProjectedAt, now);
 

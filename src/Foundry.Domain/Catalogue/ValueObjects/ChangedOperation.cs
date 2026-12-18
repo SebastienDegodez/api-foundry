@@ -5,4 +5,7 @@ public sealed record ChangedOperation(OperationName Name, OperationChanges Chang
 {
     /// <summary>How many of its changes break a consumer.</summary>
     public int Breaking() => Changes.Breaking();
+
+    /// <summary>Whether the version proposed removes it.</summary>
+    public bool IsRemoved() => Changes.Any(change => change.RemovesItsOperation());
 }
