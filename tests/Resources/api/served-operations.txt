@@ -25,6 +25,12 @@ GET /api/proposed-contracts
 GET /api/portal/catalogue
 # EP-003-S02 (FR-301): the « Changements » page of an API the parity host's catalogue holds.
 GET /api/portal/apis/{name}/changes
+# EP-003-S08 (FR-304): the migration guides of that API, none published and none to review on the parity host (its
+# owner is unknown); accepting or rejecting a guide is refused 404 MigrationGuideNotFound there.
+GET /api/portal/apis/{name}/migration-guides
+GET /api/portal/apis/{name}/migration-guides/review
+POST /api/portal/apis/{name}/migration-guides/{guide}/accept
+POST /api/portal/apis/{name}/migration-guides/{guide}/reject
 # EP-001-S04 (FR-103, FR-105): the page of an API the parity host's catalogue holds (the HTTP API contract itself), and of
 # one of its operations.
 GET /api/portal/apis/{name}/operations

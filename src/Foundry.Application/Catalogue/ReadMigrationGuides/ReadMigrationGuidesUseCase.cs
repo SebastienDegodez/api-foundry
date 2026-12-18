@@ -7,9 +7,13 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public sealed class ReadMigrationGuidesUseCase(IKeptCatalogueGateway catalogue, IKeptMigrationGuideReviewsGateway reviews)
 {
-    public Task<PublishedMigrationGuidesViewModel> HandleAsync(ReadMigrationGuidesQuery query, CancellationToken cancellationToken)
+    public async Task<PublishedMigrationGuidesViewModel> HandleAsync(ReadMigrationGuidesQuery query, CancellationToken cancellationToken)
     {
-        _ = (catalogue, reviews);
-        return Task.FromResult(new PublishedMigrationGuidesViewModel([]));
+        var guides = await MigrationGuideSources.NamedAsync(catalogue, query.Api, cancellationToken);
+        var reviewed = await reviews.ReadAsync(query.Api, cancellationToken);
+        return new PublishedMigrationGuidesViewModel([.. guides
+            .Select(guide => (Guide: guide, Review: reviewed.Of(guide.Id)))
+            .Where(guide => guide.Review?.IsAccepted() == true)
+            .Select(guide => MigrationGuideViewModel.Of(guide.Guide, guide.Review))]);
     }
 }

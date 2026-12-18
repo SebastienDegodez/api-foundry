@@ -1251,6 +1251,140 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/migration-guides:
+    get:
+      operationId: "CatalogueResource_migrationGuides"
+      description: "EP-003-S08 (FR-304, FR-410, NFR-02): the migration guides published of an API, for every signed-in person: each guide its owner team accepted, of a comparison the last pass kept, with the explanation accepted, its calls before and after in C# as accepted and who reviewed it and when; never a guide proposed or rejected."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["guides"]
+                properties:
+                  guides:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/MigrationGuide"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/migration-guides/review:
+    get:
+      operationId: "CatalogueResource_migrationGuidesReview"
+      description: "EP-003-S08 (FR-304, FR-410, NFR-02): the review of the migration guides of an API by its owner team, the teams of the caller's identity read: the team the caller reviews for, and for each breaking change of a comparison the last pass kept a guide proposed, accepted or rejected, its calls before and after in C# drawn from the request of a verified example (none when no verified example illustrates the change), never a value of the recette traffic. No team and no guide for a caller of no owner team."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationGuidesReview"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/migration-guides/{guide}/accept:
+    post:
+      operationId: "CatalogueResource_acceptMigrationGuide"
+      description: "EP-003-S08 (FR-304): the owner team accepts a guide proposed, with its explanation as corrected (1 to 4000 characters): the guide is published as accepted, reviewed by the team on that day; answers the review as it now is. 400 MalformedRequest without explanation, 404 MigrationGuideNotFound (no such guide proposed, or a caller of no owner team), 409 MigrationGuideAlreadyReviewed: a review is final."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "guide"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["explanation"]
+              properties:
+                explanation:
+                  type: "string"
+                  minLength: 1
+                  maxLength: 4000
+      responses:
+        "200":
+          description: "OK: the review as it now is"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationGuidesReview"
+        "404":
+          description: "MigrationGuideNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MigrationGuideNotFound"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/migration-guides/{guide}/reject:
+    post:
+      operationId: "CatalogueResource_rejectMigrationGuide"
+      description: "EP-003-S08 (FR-304): the owner team rejects a guide proposed: nothing is published, the guide is kept rejected, reviewed by the team on that day; answers the review as it now is. 404 MigrationGuideNotFound, 409 MigrationGuideAlreadyReviewed."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "guide"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK: the review as it now is"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationGuidesReview"
+        "404":
+          description: "MigrationGuideNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MigrationGuideNotFound"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/apis/{name}/operations:
     get:
       operationId: "CatalogueResource_operations"
@@ -3586,6 +3720,78 @@ paths:
         - "design"
 components:
   schemas:
+    MigrationGuidesReview:
+      type: "object"
+      description: "EP-003-S08: the review of the migration guides of an API: the owner team the caller reviews for (null for a caller of no owner team) and its guides."
+      required: ["team", "guides"]
+      properties:
+        team:
+          type: "string"
+          nullable: true
+        guides:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/MigrationGuide"
+    MigrationGuide:
+      type: "object"
+      description: "EP-003-S08: the migration guide of a breaking change: the versions compared, the operation, the change as diff.classifier v1 gave it, the calls before and after in C# and the verified example they are drawn from (null when no verified example illustrates the change; after null for an operation removed), its state, and once reviewed who reviewed it and when (the explanation only once accepted)."
+      required: ["id", "currentVersion", "proposedVersion", "operation", "key", "change", "calls", "state", "explanation", "reviewedBy", "reviewedAt"]
+      properties:
+        id:
+          type: "string"
+        currentVersion:
+          type: "string"
+        proposedVersion:
+          type: "string"
+        operation:
+          type: "string"
+        key:
+          type: "string"
+        change:
+          type: "object"
+          required: ["part", "location", "kind", "value", "sign", "verdict"]
+          properties:
+            part:
+              type: "string"
+            location:
+              type: "array"
+              items:
+                type: "string"
+            kind:
+              type: "string"
+            value:
+              type: "string"
+            sign:
+              type: "string"
+              enum: ["removed", "added"]
+            verdict:
+              type: "string"
+              enum: ["breaking", "compatible", "risky"]
+        calls:
+          type: "object"
+          nullable: true
+          required: ["example", "before", "after"]
+          properties:
+            example:
+              type: "string"
+            before:
+              type: "string"
+            after:
+              type: "string"
+              nullable: true
+        state:
+          type: "string"
+          enum: ["proposed", "accepted", "rejected"]
+        explanation:
+          type: "string"
+          nullable: true
+        reviewedBy:
+          type: "string"
+          nullable: true
+        reviewedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
     Problem:
       type: "object"
       description: "A refusal, RFC 9457 (application/problem+json): the status' phrase as title, the status, the message in the request's language, the reason and its parameters, each item a parameter of its own, so that a client writes the message again in its own language."

@@ -1,3 +1,6 @@
+using Foundry.Application.Shared;
+using Foundry.Domain.Catalogue;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -12,9 +15,11 @@ public sealed class RejectMigrationGuideUseCase(
     IMigrationGuideJournalGateway journal,
     TimeProvider time)
 {
-    public Task HandleAsync(RejectMigrationGuideCommand command, CancellationToken cancellationToken)
+    public async Task HandleAsync(RejectMigrationGuideCommand command, CancellationToken cancellationToken)
     {
-        _ = (catalogue, operations, journal, time);
-        return Task.CompletedTask;
+        var proposed = await MigrationGuideSources.ProposedAsync(catalogue, operations, command.Api, command.Teams, cancellationToken);
+        var guide = await MigrationGuideReviewing.UnreviewedAsync(proposed, journal, command.Api, command.Guide, cancellationToken);
+        using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
+        await journal.RecordAsync(command.Api, new MigrationGuideReview(guide.Id, new GuideVerdict(new GuideReviewer(proposed.Team!, time.GetUtcNow()), null)), budget.Token);
     }
 }

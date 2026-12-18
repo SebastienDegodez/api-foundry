@@ -44,6 +44,92 @@ public sealed class MigrationGuidesApiTest
         Assert.Contains("Reason = \"duplicate\"", guide.GetProperty("calls").GetProperty("after").GetString(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task S3_payments_team_accepts_the_guide_with_its_explanation_corrected_and_checkout_team_reads_it_published_once_reviewed()
+    {
+        using var host = new MigrationGuidesHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        var id = await GuideIdAsync(client);
+
+        using var accepted = await AcceptAsync(client, id, """{"explanation":"  « reason » est désormais obligatoire.  "}""", "payments-team");
+
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+        var reviewed = Assert.Single((await ContractApiTest.Body(accepted)).GetProperty("guides").EnumerateArray());
+        Assert.Equal(("accepted", "payments-team"), (reviewed.GetProperty("state").GetString(), reviewed.GetProperty("reviewedBy").GetString()));
+        using var read = ContractApiTest.Request(HttpMethod.Get, "/api/portal/apis/acme-payments/migration-guides", "checkout-team");
+        using var published = await client.SendAsync(read, TestContext.Current.CancellationToken);
+        var guide = Assert.Single((await ContractApiTest.Body(published)).GetProperty("guides").EnumerateArray());
+        Assert.Equal("« reason » est désormais obligatoire.", guide.GetProperty("explanation").GetString());
+        Assert.Contains("Reason = \"duplicate\"", guide.GetProperty("calls").GetProperty("after").GetString(), StringComparison.Ordinal);
+        using var again = await AcceptAsync(client, id, """{"explanation":"encore"}""", "payments-team");
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Equal("MigrationGuideAlreadyReviewed", (await ContractApiTest.Body(again)).GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    public async Task S4_payments_team_rejects_the_guide_and_nothing_is_published()
+    {
+        using var host = new MigrationGuidesHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        var id = await GuideIdAsync(client);
+
+        using var request = ContractApiTest.Request(HttpMethod.Post, $"/api/portal/apis/acme-payments/migration-guides/{id}/reject", "payments-team");
+        using var rejected = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
+        Assert.Equal("rejected", Assert.Single((await ContractApiTest.Body(rejected)).GetProperty("guides").EnumerateArray()).GetProperty("state").GetString());
+        using var read = ContractApiTest.Request(HttpMethod.Get, "/api/portal/apis/acme-payments/migration-guides", "checkout-team");
+        using var published = await client.SendAsync(read, TestContext.Current.CancellationToken);
+        Assert.Empty((await ContractApiTest.Body(published)).GetProperty("guides").EnumerateArray());
+    }
+
+    [Theory]
+    [InlineData("""{"explanation":"   "}""", "payments-team", HttpStatusCode.BadRequest, "MalformedRequest")]
+    [InlineData("""{"explanation":"ok"}""", "checkout-team", HttpStatusCode.NotFound, "MigrationGuideNotFound")]
+    public async Task An_acceptance_without_explanation_or_by_a_team_that_does_not_own_the_api_is_refused(string body, string team, HttpStatusCode status, string reason)
+    {
+        using var host = new MigrationGuidesHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        var id = await GuideIdAsync(client);
+
+        using var refused = await AcceptAsync(client, id, body, team);
+
+        Assert.Equal(status, refused.StatusCode);
+        Assert.Equal(reason, (await ContractApiTest.Body(refused)).GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    public async Task Checkout_team_owns_no_team_of_acme_payments_and_finds_nothing_to_review()
+    {
+        using var host = new MigrationGuidesHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+
+        using var request = ContractApiTest.Request(HttpMethod.Get, Review, "checkout-team");
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        var review = await ContractApiTest.Body(response);
+        Assert.Equal(JsonValueKind.Null, review.GetProperty("team").ValueKind);
+        Assert.Empty(review.GetProperty("guides").EnumerateArray());
+    }
+
+    private static async Task<string> GuideIdAsync(HttpClient client)
+    {
+        using var request = ContractApiTest.Request(HttpMethod.Get, Review, "payments-team");
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        return Assert.Single((await ContractApiTest.Body(response)).GetProperty("guides").EnumerateArray()).GetProperty("id").GetString()!;
+    }
+
+    private static async Task<HttpResponseMessage> AcceptAsync(HttpClient client, string id, string body, string team)
+    {
+        using var request = ContractApiTest.Request(HttpMethod.Post, $"/api/portal/apis/acme-payments/migration-guides/{id}/accept", team);
+        request.Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
     /// <summary>The host whose shared directory holds the document of the last pass, Microcks at an address where nothing answers.</summary>
     private sealed class MigrationGuidesHost : FoundryHost
     {

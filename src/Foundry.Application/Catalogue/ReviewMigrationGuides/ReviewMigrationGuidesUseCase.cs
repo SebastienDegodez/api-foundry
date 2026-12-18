@@ -12,9 +12,15 @@ public sealed class ReviewMigrationGuidesUseCase(
     IKeptApiOperationsGateway operations,
     IKeptMigrationGuideReviewsGateway reviews)
 {
-    public Task<MigrationGuidesReviewViewModel> HandleAsync(ReviewMigrationGuidesQuery query, CancellationToken cancellationToken)
+    public async Task<MigrationGuidesReviewViewModel> HandleAsync(ReviewMigrationGuidesQuery query, CancellationToken cancellationToken)
     {
-        _ = (catalogue, operations, reviews);
-        return Task.FromResult(new MigrationGuidesReviewViewModel(null, []));
+        var proposed = await MigrationGuideSources.ProposedAsync(catalogue, operations, query.Api, query.Teams, cancellationToken);
+        if (proposed.Team is null)
+        {
+            return new MigrationGuidesReviewViewModel(null, []);
+        }
+
+        var reviewed = await reviews.ReadAsync(query.Api, cancellationToken);
+        return new MigrationGuidesReviewViewModel(proposed.Team.Value, [.. proposed.Guides.Select(guide => MigrationGuideViewModel.Of(guide, reviewed.Of(guide.Id)))]);
     }
 }
