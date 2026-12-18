@@ -21,6 +21,24 @@ public sealed class InternalCatalogue
     /// <summary>The comparisons of the versions proposed before their merge, the most recent first.</summary>
     public VersionComparisons Comparisons => pass.Comparisons;
 
+    /// <summary>The replays of the versions proposed this pass kept (FR-302).</summary>
+    public VersionReplays Replays => pass.Replays;
+
+    /// <summary>
+    /// The versions proposed whose replay is to open (FR-302, Q2): each comparison whose pull request is still open, whose
+    /// version has no replay yet, whose API this catalogue holds, and whose version in force has a verified example of an
+    /// operation the new version keeps.
+    /// </summary>
+    public IEnumerable<ReplayToOpen> ReplaysToOpen() =>
+        Comparisons
+            .Where(comparison => !comparison.IsMerged() && Replays.Of(comparison) is null)
+            .Select(comparison => Entries.Named(comparison.Api()) is { } entry ? new ReplayToOpen(comparison, entry) : null)
+            .OfType<ReplayToOpen>()
+            .Where(replay => !replay.Selection().IsEmpty());
+
+    /// <summary>The same catalogue, of the same pass, with these replays.</summary>
+    public InternalCatalogue WithReplays(VersionReplays replays) => new(Entries, pass with { Proposed = pass.Proposed with { Replays = replays } });
+
     /// <summary>The verification of this catalogue, its pass, as seen at <paramref name="now"/>.</summary>
     public CatalogueVerification VerificationAt(DateTimeOffset now) => CatalogueVerification.Of(ProjectedAt, now);
 

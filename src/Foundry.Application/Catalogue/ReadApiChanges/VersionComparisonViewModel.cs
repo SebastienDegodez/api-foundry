@@ -72,4 +72,10 @@ public sealed record ApiChangeViewModel(string Part, IReadOnlyList<string> Locat
 /// examples it writes, how many were left out because their operation is removed (Q1), and since when they are available
 /// on the mock of the version replayed, none while they are not.
 /// </summary>
-public sealed record VersionReplayViewModel(Uri Address, DateTimeOffset OpenedAt, int Examples, int Withdrawn, DateTimeOffset? ImportedAt);
+public sealed record VersionReplayViewModel(Uri Address, DateTimeOffset OpenedAt, int Examples, int Withdrawn, DateTimeOffset? ImportedAt)
+{
+    /// <summary>The replay as the page shows it; none when none was opened.</summary>
+    public static VersionReplayViewModel? Of(VersionReplay? replay) => replay is null
+        ? null
+        : new(replay.Opening.Address, replay.Opening.OpenedAt, replay.Selection.Examples.Count, replay.Selection.Withdrawn, replay.ImportedAt);
+}

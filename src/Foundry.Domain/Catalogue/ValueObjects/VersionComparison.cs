@@ -17,6 +17,12 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
 
     public bool IsMerged() => State().IsMerged();
 
+    /// <summary>The version it proposes, of its API: the version a replay replays (FR-302).</summary>
+    public ApiIdentity Replayed() => new(Api(), Outcome.Basis.Versions.Proposed);
+
+    /// <summary>The operations the version it proposes removes (Q1).</summary>
+    public IReadOnlySet<OperationKey> RemovedOperations() => Outcome.Findings.Operations.Removed();
+
     /// <summary>Whether its pull request is one of this repository.</summary>
     public bool IsOn(RepositoryName repository) => Subject.IsOn(repository);
 

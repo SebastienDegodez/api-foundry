@@ -24,19 +24,6 @@ internal sealed class YamlApiExamplesWriter : IApiExamplesWriterGateway
         .WithBestWidth(int.MaxValue)
         .WithIndentedSequences();
 
-    private static YamlMappingNode Operation(YamlMappingNode operations, string key)
-    {
-        var name = Key(key);
-        if (operations.Children.TryGetValue(name, out var existing))
-        {
-            return (YamlMappingNode)existing;
-        }
-
-        var created = new YamlMappingNode();
-        operations.Add(name, created);
-        return created;
-    }
-
     private static YamlMappingNode Exchange(Example example) =>
         new() { { Key("request"), Request(example.Request()) }, { Key("response"), Response(example.Response()) } };
 
@@ -81,11 +68,7 @@ internal sealed class YamlApiExamplesWriter : IApiExamplesWriterGateway
     }
 
     /// <summary>The value as the YAML of its JSON; a body observed in traffic that its media type calls JSON but is not, as the text it was (E2.3).</summary>
-    private static YamlNode Value(ExampleValue value) => JsonAsYaml.Parsed(value.Json) ?? Text(value.Json);
-
-    private static YamlScalarNode Key(string text) => Text(text);
-
-    private static YamlScalarNode Text(string text) => JsonAsYaml.Text(text);
+    private static YamlNode Value(ExampleValue value) => ValueOf(value.Json);
 
     /// <summary>The APIExamples text of these examples, serialised in memory.</summary>
     public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken)
@@ -96,6 +79,12 @@ internal sealed class YamlApiExamplesWriter : IApiExamplesWriterGateway
             Operation(operations, example.Operation().Value).Add(Key(example.Name()), Exchange(example));
         }
 
+        return ValueTask.FromResult(FileText(api, operations));
+    }
+
+    /// <summary>The APIExamples text of this version with these operations, their examples already as YAML nodes.</summary>
+    internal static string FileText(ApiIdentity api, YamlMappingNode operations)
+    {
         var file = new YamlMappingNode
         {
             { Key("apiVersion"), Text(Version) },
@@ -105,6 +94,27 @@ internal sealed class YamlApiExamplesWriter : IApiExamplesWriterGateway
         };
         using var writer = new StringWriter();
         new YamlStream(new YamlDocument(file)).Save(new Emitter(writer, Settings), false);
-        return ValueTask.FromResult(writer.ToString());
+        return writer.ToString();
     }
+
+    /// <summary>The operation of this key among <paramref name="operations"/>, added when it is not there yet.</summary>
+    internal static YamlMappingNode Operation(YamlMappingNode operations, string key)
+    {
+        var name = Key(key);
+        if (operations.Children.TryGetValue(name, out var existing))
+        {
+            return (YamlMappingNode)existing;
+        }
+
+        var created = new YamlMappingNode();
+        operations.Add(name, created);
+        return created;
+    }
+
+    /// <summary>A JSON text as its YAML; a text that is not JSON as the text it is.</summary>
+    internal static YamlNode ValueOf(string json) => JsonAsYaml.Parsed(json) ?? Text(json);
+
+    internal static YamlScalarNode Key(string text) => Text(text);
+
+    internal static YamlScalarNode Text(string text) => JsonAsYaml.Text(text);
 }

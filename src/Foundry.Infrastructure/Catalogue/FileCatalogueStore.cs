@@ -144,12 +144,15 @@ internal sealed record DocumentFingerprint(DateTime LastWriteUtc, long Length)
 /// <summary>The catalogue read, with the fingerprint of the file it was read from and when it was read (a timestamp of the clock).</summary>
 internal sealed record KeptDocument(DocumentFingerprint Fingerprint, InternalCatalogue Catalogue, long ReadAt);
 
-/// <summary>The internal view of the catalogue as a file. Additions only: a document without comparisons has none.</summary>
-internal sealed record StoredCatalogue(string ProjectedAt, List<StoredCatalogueApi> Apis, List<StoredComparison>? Comparisons = null)
+/// <summary>
+/// The internal view of the catalogue as a file. Additions only: a document without comparisons has none, a document without
+/// replays (written before them, EP-003-S03) has none.
+/// </summary>
+internal sealed record StoredCatalogue(string ProjectedAt, List<StoredCatalogueApi> Apis, List<StoredComparison>? Comparisons = null, List<StoredReplay>? Replays = null)
 {
     internal static StoredCatalogue Of(InternalCatalogue catalogue) =>
         new(StoreFiles.InstantText(catalogue.ProjectedAt), [.. catalogue.Entries.Select(entry => StoredCatalogueApi.Of(entry, catalogue.Entries))],
-            [.. catalogue.Comparisons.Select(StoredComparison.Of)]);
+            [.. catalogue.Comparisons.Select(StoredComparison.Of)], catalogue.Replays.Any() ? [.. catalogue.Replays.Select(StoredReplay.Of)] : null);
 
     /// <summary>The document of the catalogue, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
     internal static string TextOf(InternalCatalogue catalogue) => JsonSerializer.Serialize(Of(catalogue), StoredCatalogueJson.Default.StoredCatalogue);
@@ -159,7 +162,9 @@ internal sealed record StoredCatalogue(string ProjectedAt, List<StoredCatalogueA
 
     internal InternalCatalogue Catalogue() => InternalCatalogue.Of(
         CatalogueEntries.Of(Apis.Select(api => api.Entry()), Apis.Where(api => api.FirstVersion).Select(api => new ApiName(api.Name))),
-        new CataloguePass(StoreFiles.Instant(ProjectedAt), VersionComparisons.Of((Comparisons ?? []).Select(comparison => comparison.Comparison()))));
+        new CataloguePass(StoreFiles.Instant(ProjectedAt), new ProposedVersions(
+            VersionComparisons.Of((Comparisons ?? []).Select(comparison => comparison.Comparison())),
+            VersionReplays.Of((Replays ?? []).Select(replay => replay.Replay())))));
 }
 
 /// <summary>
@@ -406,6 +411,30 @@ internal sealed record StoredChange(string Part, List<string> Location, string K
         new(new ChangeSite(new ChangePlace(new MessagePart(Part), [.. Location]), new ChangeFacet(new ChangeKind(Kind), new ChangeValue(Value))),
             new ChangeJudgement(new ChangeSign(Sign), new ChangeVerdict(Verdict)));
 }
+
+/// <summary>
+/// The replay of a version proposed (FR-302): the API and the version it replays, the address of its pull request and when it
+/// was opened, the examples it writes by operation and name, how many verified examples it left out because the version
+/// removes their operation (Q1), and since when they are available on the mock, absent while they are not. Names only (NFR-02).
+/// </summary>
+internal sealed record StoredReplay(string Api, string Version, string Address, string OpenedAt, List<StoredReplayedExample> Examples, int Withdrawn, string? ImportedAt = null)
+{
+    internal static StoredReplay Of(VersionReplay replay) => new(
+        replay.Replayed.Name.Value, replay.Replayed.Version.Value, replay.Opening.Address.AbsoluteUri, StoreFiles.InstantText(replay.Opening.OpenedAt),
+        [.. replay.Selection.Examples.Select(example => new StoredReplayedExample(example.Operation.Value, example.Name))], replay.Selection.Withdrawn,
+        replay.ImportedAt is { } importedAt ? StoreFiles.InstantText(importedAt) : null);
+
+    internal VersionReplay Replay() => new(
+        ApiIdentity.Of(Api, Version),
+        new ReplayProgress(
+            new ReplayOpening(new Uri(Address), StoreFiles.Instant(OpenedAt)),
+            new ReplayImport(
+                new ReplaySelection([.. Examples.Select(example => new ExampleOfOperation(new OperationKey(example.Operation), example.Example))], Withdrawn),
+                ImportedAt is { } importedAt ? StoreFiles.Instant(importedAt) : null)));
+}
+
+/// <summary>An example a replay writes: its operation (<c>POST /refunds</c>) and its name.</summary>
+internal sealed record StoredReplayedExample(string Operation, string Example);
 
 /// <summary>The JSON of the catalogue document, generated at build time (Native AOT, no reflection): camel-case names, every field but the import date, the audit, the proposed contract, the divergences and the examples required.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,

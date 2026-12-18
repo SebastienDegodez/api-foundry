@@ -87,8 +87,15 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
         var head = pullRequest.Path("lastMergeSourceCommit").Path("commitId").AsText(string.Empty);
         return number is > 0 and <= int.MaxValue && head.Length > 0
             && Uri.TryCreate(web + "/pullrequest/" + Number((int)number), UriKind.Absolute, out var address)
-            ? new OpenPullRequest((int)number, address, head)
+            ? new OpenPullRequest((int)number, address, head, TargetBranch(pullRequest.Path("targetRefName").AsText(string.Empty)))
             : null;
+    }
+
+    /// <summary>The branch a pull request targets, by its name: <c>refs/heads/main</c> is <c>main</c>.</summary>
+    private static string TargetBranch(string reference)
+    {
+        const string Heads = "refs/heads/";
+        return reference.StartsWith(Heads, StringComparison.Ordinal) ? reference[Heads.Length..] : reference;
     }
 
     private async Task<IReadOnlyList<PullRequestContract>> ContractsAsync(

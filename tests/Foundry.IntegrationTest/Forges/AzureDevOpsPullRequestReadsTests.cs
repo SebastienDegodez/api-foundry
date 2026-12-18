@@ -25,7 +25,7 @@ public sealed class AzureDevOpsPullRequestReadsTests(SharedInfrastructure infras
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
     private static readonly RepositoryName PaymentsContracts = new(Forge.AzureDevOps, "contoso/Payments/payments-contracts");
-    private static readonly OpenPullRequest Proposal = new(42, new Uri(PullRequests + "42"), Head);
+    private static readonly OpenPullRequest Proposal = new(42, new Uri(PullRequests + "42"), Head, "main");
 
     private static ForgeSimulation Simulation => AzureDevOpsSimulation.Simulation;
 
@@ -34,7 +34,7 @@ public sealed class AzureDevOpsPullRequestReadsTests(SharedInfrastructure infras
     {
         var open = await Composed().OpenOnAsync(PaymentsContracts, TestContext.Current.CancellationToken);
 
-        Assert.Equal([Proposal, new OpenPullRequest(43, new Uri(PullRequests + "43"), "b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1")], open);
+        Assert.Equal([Proposal, new OpenPullRequest(43, new Uri(PullRequests + "43"), "b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1", "release/3.x")], open);
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public sealed class AzureDevOpsPullRequestReadsTests(SharedInfrastructure infras
     {
         var open = await Composed().OpenOnAsync(PaymentsContracts, TestContext.Current.CancellationToken);
 
-        Assert.Equal([Proposal, new OpenPullRequest(43, new Uri(PullRequests + "43"), "b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1")], open);
+        Assert.Equal([Proposal, new OpenPullRequest(43, new Uri(PullRequests + "43"), "b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1", "release/3.x")], open);
     }
 
     [Fact]

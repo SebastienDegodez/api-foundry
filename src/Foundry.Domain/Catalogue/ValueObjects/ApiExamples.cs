@@ -67,6 +67,9 @@ public sealed record ApiExamples
         return [.. ReviewedOf(operation).Where(example => kept.Contains(example.Example))];
     }
 
+    /// <summary>The verified examples, by operation and name, in their order: those a replay writes again (FR-302).</summary>
+    public IReadOnlyList<ExampleOfOperation> VerifiedExamples() => [.. Verified().Select(example => example.Example)];
+
     private IEnumerable<DeliveredApiExample> Reviewed() => examples.Where(example => example.ByAPerson());
 
     private IEnumerable<DeliveredApiExample> Verified() => examples.Where(example => example.Verified());

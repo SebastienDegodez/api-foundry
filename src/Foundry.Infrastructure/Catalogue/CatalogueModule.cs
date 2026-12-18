@@ -124,7 +124,7 @@ public static class CatalogueModule
         {
             var forge = provider.GetRequiredService<IPullRequestForgeGateway>();
             return new ForgeReplayPullRequests(
-                async (delivery, token) => (await forge.OpenAsync(delivery, token).ConfigureAwait(false)).Address,
+                async (delivery, token) => await ReplayOpenedAsync(forge, delivery, token).ConfigureAwait(false),
                 forge.AddressOfAsync,
                 provider.GetRequiredService<IRepositoryPullRequestsGateway>(),
                 provider.GetRequiredService<ITeamSpaceSettings>());
@@ -232,6 +232,22 @@ public static class CatalogueModule
     /// The reads of the Microcks at <c>foundry.microcks.url</c>, with Foundry's read-only service account, within
     /// <c>foundry.microcks.timeout</c>; none without an address.
     /// </summary>
+    /// <summary>
+    /// The address of the replay pull request the forge opened; a forge that does not answer or refuses it is the catalogue's
+    /// <see cref="CatalogueRepositoryUnavailableException"/>, so that the next pass tries again (EP-003-S03).
+    /// </summary>
+    private static async Task<Uri> ReplayOpenedAsync(IPullRequestForgeGateway forge, Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await forge.OpenAsync(delivery, cancellationToken).ConfigureAwait(false)).Address;
+        }
+        catch (Exception refused) when (refused is ForgeUnavailableException or PullRequestRefusedException or PullRequestBranchExistsException)
+        {
+            throw new CatalogueRepositoryUnavailableException(refused);
+        }
+    }
+
     private static MicrocksReads? MicrocksReadsOf(IConfiguration configuration)
     {
         if (DesignModule.MicrocksUrlOf(configuration) is not { } url)

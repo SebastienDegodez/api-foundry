@@ -1,13 +1,23 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.Design.Published;
 using Foundry.Application.TeamSpace.Published;
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ApiExamples;
+using Foundry.Infrastructure.Messages;
+using YamlDotNet.RepresentationModel;
 
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
 /// Adapter of <see cref="IReplayPullRequestsGateway"/> (FR-302): the replay pull request handed to the forges that deliver the
-/// proposals (GitHub, Azure DevOps), as the delivery of one APIExamples file.
+/// proposals (GitHub, Azure DevOps), as the delivery of one APIExamples file of the version replayed,
+/// <c>examples/&lt;api&gt;-&lt;version&gt;.examples.yaml</c>, in the format of the delivered examples of phase 1. Its branch,
+/// <c>foundry/replay/&lt;api&gt;-&lt;version&gt;</c>, starts from the branch the proposing pull request targets; its title and
+/// body are in the pull request language of the owner team (« Rejeu acme-payments 3.0.0 »). A replay already opened from that
+/// branch is not opened again: its address is given back (Q2). A forge that does not answer, or a proposing pull request no
+/// longer open, is the catalogue's <see cref="CatalogueRepositoryUnavailableException"/>: the next pass tries again.
 /// </summary>
 internal sealed class ForgeReplayPullRequests(
     Func<PullRequestDelivery, CancellationToken, ValueTask<Uri>> open,
@@ -15,9 +25,109 @@ internal sealed class ForgeReplayPullRequests(
     IRepositoryPullRequestsGateway pullRequests,
     ITeamSpaceSettings settings) : IReplayPullRequestsGateway
 {
-    public ValueTask<Uri> OpenAsync(ReplayDelivery delivery, CancellationToken cancellationToken)
+    private const string BranchPrefix = "foundry/replay/";
+
+    public async ValueTask<Uri> OpenAsync(ReplayDelivery delivery, CancellationToken cancellationToken)
     {
-        _ = (open, addressOf, pullRequests, settings);
-        return ValueTask.FromResult(new Uri("about:blank"));
+        var repository = delivery.ProposedBy.Repository;
+        var slug = Domain.Design.ApiSlug.Of(delivery.Replayed);
+        var branch = new BranchName(BranchPrefix + slug.Value);
+        try
+        {
+            if (await addressOf(repository, branch, cancellationToken).ConfigureAwait(false) is { } opened)
+            {
+                return opened;
+            }
+
+            var proposing = await ProposingAsync(delivery.ProposedBy, cancellationToken).ConfigureAwait(false);
+            var bundle = MessageBundle.For(await LanguageOfAsync(delivery.Owner, cancellationToken).ConfigureAwait(false));
+            return await open(
+                new PullRequestDelivery(
+                    new PullRequestBranches(new RepositoryBranch(repository, new BranchName(proposing.Base)), branch),
+                    new PullRequestChange(
+                        CommitFiles.Of(new ProposedFiles([new ProposedFile(new Domain.Design.ExamplesFileName(slug).Path(), FileText(delivery))])),
+                        Text(bundle, delivery, proposing.Address))),
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (RepositoryUnavailableException unavailable)
+        {
+            throw new CatalogueRepositoryUnavailableException(unavailable);
+        }
+    }
+
+    /// <summary>The proposing pull request, still open, with the branch it targets; refused when it is no longer open or names no target.</summary>
+    private async Task<OpenPullRequest> ProposingAsync(PullRequestKey proposedBy, CancellationToken cancellationToken) =>
+        (await pullRequests.OpenOnAsync(proposedBy.Repository, cancellationToken).ConfigureAwait(false))
+            .FirstOrDefault(pullRequest => pullRequest.Number == proposedBy.Number.Value && pullRequest.Base.Length > 0)
+        ?? throw new CatalogueRepositoryUnavailableException();
+
+    /// <summary>The pull request language of the owner team; English for an API of no team.</summary>
+    private async Task<Language> LanguageOfAsync(ApiOwner owner, CancellationToken cancellationToken) =>
+        owner.Teams.Count == 0
+            ? Language.English
+            : Language.PreferredAmong([await settings.PullRequestLanguageOfAsync(owner.Teams[0], cancellationToken).ConfigureAwait(false)]);
+
+    private static PullRequestText Text(MessageBundle bundle, ReplayDelivery delivery, Uri proposing)
+    {
+        var (name, version) = (delivery.Replayed.Name.Value, delivery.Replayed.Version.Value);
+        var body = bundle.Text("pr.replay.body", delivery.Examples.Count, name, delivery.InForce.Value, version, proposing.AbsoluteUri);
+        return new PullRequestText(
+            new PullRequestTitle(bundle.Text("pr.replay.title", name, version)),
+            new PullRequestBody(delivery.Withdrawn == 0 ? body : body + "\n\n" + bundle.Text("pr.replay.withdrawn", delivery.Withdrawn)));
+    }
+
+    /// <summary>The APIExamples text of the version replayed: each example with its request and its response, in their order.</summary>
+    private static string FileText(ReplayDelivery delivery)
+    {
+        var operations = new YamlMappingNode();
+        foreach (var example in delivery.Examples)
+        {
+            YamlApiExamplesWriter.Operation(operations, example.Operation).Add(
+                YamlApiExamplesWriter.Key(example.Example),
+                new YamlMappingNode { { YamlApiExamplesWriter.Key("request"), Request(example.Request) }, { YamlApiExamplesWriter.Key("response"), Response(example.Response) } });
+        }
+
+        return YamlApiExamplesWriter.FileText(delivery.Replayed, operations);
+    }
+
+    private static YamlMappingNode Request(ReplayedRequest request)
+    {
+        var node = new YamlMappingNode();
+        Add(node, "parameters", request.Parameters);
+        Add(node, "headers", request.Headers);
+        Add(node, "body", request.Body);
+        return node;
+    }
+
+    private static YamlMappingNode Response(ReplayedResponse response)
+    {
+        var node = new YamlMappingNode { { YamlApiExamplesWriter.Key("status"), YamlApiExamplesWriter.Text(response.Status) } };
+        if (response.MediaType.Length > 0)
+        {
+            node.Add(YamlApiExamplesWriter.Key("mediaType"), YamlApiExamplesWriter.Text(response.MediaType));
+        }
+
+        Add(node, "headers", response.Headers);
+        Add(node, "body", response.Body);
+        return node;
+    }
+
+    /// <summary>These values by name under this key; nothing when there is none.</summary>
+    private static void Add(YamlMappingNode node, string key, IReadOnlyList<KeyValuePair<string, string>> values)
+    {
+        if (values.Count > 0)
+        {
+            node.Add(YamlApiExamplesWriter.Key(key), new YamlMappingNode(values.Select(value =>
+                KeyValuePair.Create<YamlNode, YamlNode>(YamlApiExamplesWriter.Key(value.Key), YamlApiExamplesWriter.Text(value.Value)))));
+        }
+    }
+
+    /// <summary>A body as the YAML of its JSON, or as the text it is; nothing when there is none.</summary>
+    private static void Add(YamlMappingNode node, string key, string body)
+    {
+        if (body.Length > 0)
+        {
+            node.Add(YamlApiExamplesWriter.Key(key), YamlApiExamplesWriter.ValueOf(body));
+        }
     }
 }

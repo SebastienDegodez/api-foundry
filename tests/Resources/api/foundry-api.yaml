@@ -1147,7 +1147,7 @@ paths:
   /api/portal/apis/{name}/changes:
     get:
       operationId: "CatalogueResource_changes"
-      description: "EP-003-S02 (FR-301, NFR-03): the « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged."
+      description: "EP-003-S02 (FR-301, NFR-03): the « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged. EP-003-S03 (FR-302): the replay pull request of each version (null while none was opened), the date of the last pass and whether it is stale."
       parameters:
         - name: "name"
           in: "path"
@@ -1161,7 +1161,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["comparisons", "firstVersion", "importedAt"]
+                required: ["comparisons", "firstVersion", "importedAt", "verifiedAt", "stale"]
                 properties:
                   firstVersion:
                     type: "boolean"
@@ -1169,12 +1169,38 @@ paths:
                     type: "string"
                     format: "date-time"
                     nullable: true
+                  verifiedAt:
+                    type: "string"
+                    format: "date-time"
+                    nullable: true
+                  stale:
+                    type: "boolean"
                   comparisons:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["currentVersion", "proposedVersion", "state", "mergedAt", "pullRequest", "comparedAt", "unavailable", "operations"]
+                      required: ["currentVersion", "proposedVersion", "state", "mergedAt", "pullRequest", "comparedAt", "unavailable", "operations", "replay"]
                       properties:
+                        replay:
+                          type: "object"
+                          nullable: true
+                          required: ["url", "openedAt", "examples", "withdrawn", "importedAt"]
+                          properties:
+                            url:
+                              type: "string"
+                            openedAt:
+                              type: "string"
+                              format: "date-time"
+                            examples:
+                              type: "integer"
+                              format: "int32"
+                            withdrawn:
+                              type: "integer"
+                              format: "int32"
+                            importedAt:
+                              type: "string"
+                              format: "date-time"
+                              nullable: true
                         currentVersion:
                           type: "string"
                         proposedVersion:

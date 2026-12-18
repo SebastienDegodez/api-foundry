@@ -1,0 +1,251 @@
+using Foundry.Application.Catalogue;
+using Foundry.Application.Design.Published;
+using Foundry.Application.TeamSpace.Published;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
+using YamlDotNet.RepresentationModel;
+
+namespace Foundry.UnitTest.VersionReplay;
+
+/// <summary>
+/// The rules of the replay of a proposed version (EP-003-S03, FR-302) the scenarios do not walk through: the verified
+/// examples of an operation the new version removes left out and counted (Q1), a replay opened once per version (Q2), its
+/// examples imported only once all held, a replay kept as long as its comparison, the replays kept in the document of the
+/// catalogue, and the replay pull request as the forge receives it.
+/// </summary>
+public sealed class VersionReplayTests
+{
+    private static readonly DateTimeOffset At = new(2026, 12, 10, 9, 15, 0, TimeSpan.Zero);
+    private static readonly RepositoryName Repository = new(Forge.GitHub, "acme/payments-contracts");
+    private static readonly ExampleOfOperation Refund = new(new OperationKey("POST /refunds"), "remboursement-01");
+    private static readonly ExampleOfOperation Lookup = new(new OperationKey("GET /refunds/{refundId}"), "consultation-01");
+
+    [Fact]
+    public void The_verified_examples_of_an_operation_the_new_version_removes_are_left_out_and_counted()
+    {
+        var selection = ReplaySelection.Of(Examples(verified: [Refund, Lookup]), new HashSet<OperationKey> { Lookup.Operation });
+
+        Assert.Equal([Refund], selection.Examples);
+        Assert.Equal(1, selection.Withdrawn);
+    }
+
+    [Fact]
+    public void Only_the_verified_examples_are_selected()
+    {
+        var selection = ReplaySelection.Of(Examples(verified: [Refund], notReplayed: [Lookup]), new HashSet<OperationKey>());
+
+        Assert.Equal([Refund], selection.Examples);
+        Assert.Equal(0, selection.Withdrawn);
+    }
+
+    [Fact]
+    public void A_comparison_counts_as_removed_the_operations_its_version_removes()
+    {
+        var comparison = Comparison(ChangedOperations.Of([
+            Changed("GET /refunds/{refundId}", Change("operation", "removed")),
+            Changed("POST /refunds", Change("property", "removed")),
+        ]));
+
+        Assert.Equal(new HashSet<OperationKey> { Lookup.Operation }, comparison.RemovedOperations());
+    }
+
+    [Fact]
+    public void A_replay_is_imported_once_Microcks_holds_all_its_examples_and_is_never_dated_again()
+    {
+        var opened = Domain.Catalogue.VersionReplay.Opened(ApiIdentity.Of("acme-payments", "3.0.0"), new ReplayOpening(new Uri("https://github.com/pr/101"), At),
+            new ReplaySelection([Refund, Lookup], 0));
+
+        var partly = opened.SeenIn([Refund], At.AddHours(1));
+        var whole = partly.SeenIn([Refund, Lookup], At.AddHours(2));
+
+        Assert.False(partly.IsImported());
+        Assert.Equal(At.AddHours(2), whole.ImportedAt);
+        Assert.Equal(At.AddHours(2), whole.SeenIn([Refund, Lookup], At.AddHours(3)).ImportedAt);
+    }
+
+    [Fact]
+    public void A_version_with_a_replay_is_not_replayed_again_and_a_merged_one_is_not_replayed()
+    {
+        var comparison = Comparison(ChangedOperations.Of([]));
+        var catalogue = Catalogue(comparison);
+        var replayed = catalogue.WithReplays(VersionReplays.None.With(Opened(comparison)));
+        var merged = Catalogue(comparison with { Outcome = comparison.Outcome with { Findings = comparison.Outcome.Findings with { State = new ComparisonState(At, At) } } });
+
+        Assert.Single(catalogue.ReplaysToOpen());
+        Assert.Empty(replayed.ReplaysToOpen());
+        Assert.Empty(merged.ReplaysToOpen());
+    }
+
+    [Fact]
+    public void A_replay_is_kept_as_long_as_a_comparison_of_its_version_is_kept()
+    {
+        var comparison = Comparison(ChangedOperations.Of([]));
+        var replays = VersionReplays.None.With(Opened(comparison));
+
+        Assert.Single(replays.KeptFor(VersionComparisons.Of([comparison])));
+        Assert.Empty(replays.KeptFor(VersionComparisons.None));
+    }
+
+    [Fact]
+    public async Task The_replays_are_read_back_whole_from_the_document_of_the_catalogue()
+    {
+        var directory = Directory.CreateTempSubdirectory("foundry-replays-").FullName;
+        try
+        {
+            var comparison = Comparison(ChangedOperations.Of([]));
+            var replay = Domain.Catalogue.VersionReplay.Opened(comparison.Replayed(), new ReplayOpening(new Uri("https://github.com/pr/101"), At), new ReplaySelection([Refund], 1)).SeenIn([Refund], At.AddHours(2));
+            var catalogue = Catalogue(comparison).WithReplays(VersionReplays.Of([replay]));
+            var store = new FileCatalogueStore(directory, _ => { });
+
+            await store.WriteAsync(catalogue, TestContext.Current.CancellationToken);
+            var read = await new FileCatalogueStore(directory, _ => { }).ReadAsync(TestContext.Current.CancellationToken);
+
+            var kept = Assert.Single(read!.Replays);
+            Assert.Equal(replay.Replayed, kept.Replayed);
+            Assert.Equal(replay.Opening, kept.Opening);
+            Assert.Equal(replay.Selection, kept.Selection);
+            Assert.Equal(At.AddHours(2), kept.ImportedAt);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task The_replay_pull_request_writes_the_examples_file_of_the_new_version_from_the_target_branch_of_the_proposing_one()
+    {
+        var forge = new RecordingForge();
+        var address = await Replays(forge).OpenAsync(Delivery(withdrawn: 2), TestContext.Current.CancellationToken);
+
+        var (delivery, file) = (Assert.Single(forge.Opened), Assert.Single(forge.Opened[0].Files()));
+        Assert.Equal(new Uri("https://github.com/acme/payments-contracts/pull/101"), address);
+        Assert.Equal("release/3", delivery.Base().Branch.Value);
+        Assert.Equal("foundry/replay/acme-payments-3.0.0", delivery.Branch().Value);
+        Assert.Equal("examples/acme-payments-3.0.0.examples.yaml", file.Path);
+        Assert.Equal("Replay acme-payments 3.0.0", delivery.Description().Title.Value);
+        Assert.EndsWith("2 examples of removed operations, not replayed.", delivery.Description().Body.Value, StringComparison.Ordinal);
+        var yaml = new YamlStream();
+        yaml.Load(new StringReader(file.Content));
+        var example = (YamlMappingNode)((YamlMappingNode)((YamlMappingNode)yaml.Documents[0].RootNode)["operations"])["POST /refunds"]["remboursement-01"];
+        Assert.Equal("201", ((YamlScalarNode)example["response"]["status"]).Value);
+        Assert.Equal("pay-01", ((YamlScalarNode)example["request"]["body"]["paymentId"]).Value);
+        Assert.Equal("application/json", ((YamlScalarNode)example["request"]["headers"]["Content-Type"]).Value);
+    }
+
+    [Fact]
+    public async Task A_replay_already_opened_from_its_branch_is_not_opened_again()
+    {
+        var forge = new RecordingForge { Existing = new Uri("https://github.com/acme/payments-contracts/pull/77") };
+
+        var address = await Replays(forge).OpenAsync(Delivery(withdrawn: 0), TestContext.Current.CancellationToken);
+
+        Assert.Equal(forge.Existing, address);
+        Assert.Empty(forge.Opened);
+    }
+
+    [Fact]
+    public async Task A_proposing_pull_request_no_longer_open_or_a_forge_that_does_not_answer_leaves_the_replay_to_the_next_pass()
+    {
+        await Assert.ThrowsAsync<CatalogueRepositoryUnavailableException>(async () =>
+            await Replays(new RecordingForge { Proposing = null }).OpenAsync(Delivery(withdrawn: 0), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<CatalogueRepositoryUnavailableException>(async () =>
+            await Replays(new RecordingForge { Unanswered = true }).OpenAsync(Delivery(withdrawn: 0), TestContext.Current.CancellationToken));
+    }
+
+    private static ForgeReplayPullRequests Replays(RecordingForge forge) => new(forge.OpenAsync, forge.AddressOfAsync, forge, forge);
+
+    private static ReplayDelivery Delivery(int withdrawn) => new(
+        new PullRequestKey(Repository, new PullRequestNumber(42)), ApiIdentity.Of("acme-payments", "3.0.0"), new ApiVersion("2.4.1"),
+        ApiOwner.Of([new TeamSpaceId("payments-team")]),
+        [new ReplayableExample("POST /refunds", "remboursement-01",
+            new ReplayedRequest([], [KeyValuePair.Create("Content-Type", "application/json")], """{"paymentId":"pay-01","amount":100}"""),
+            new ReplayedResponse("201", "application/json", [], """{"id":"ref-01"}"""))],
+        withdrawn);
+
+    private static ApiExamples Examples(IEnumerable<ExampleOfOperation> verified, IEnumerable<ExampleOfOperation>? notReplayed = null) =>
+        ApiExamples.Of([.. verified.Select(example => Delivered(example, replayed: true)), .. (notReplayed ?? []).Select(example => Delivered(example, replayed: false))]);
+
+    private static DeliveredApiExample Delivered(ExampleOfOperation example, bool replayed) => new(
+        example,
+        new ExampleTrace(
+            new ExampleMaking(new ExampleAnswer("nominal", "201"), new ValueList<string>(["dictionary"])),
+            new ExampleProof(
+                new ExampleEndorsement(new ExampleReviewer("Inès", At), At),
+                replayed ? new ExampleReplay(ReplayOutcome.Passed, At) : null)));
+
+    private static VersionComparison Comparison(ChangedOperations operations) => new(
+        new ComparisonSubject(new ApiName("acme-payments"), new ProposingPullRequest(
+            new PullRequestKey(Repository, new PullRequestNumber(42)),
+            new PullRequestHead(new Uri("https://github.com/acme/payments-contracts/pull/42"), new CommitId("a1b2c3d")))),
+        new ComparisonOutcome(
+            new ComparisonBasis(new ComparedVersions(new ApiVersion("2.4.1"), new ApiVersion("3.0.0")),
+                new ComparisonPrint(new OperationsPrint("print-2.4.1"), new OperationsPrint("print-3.0.0"))),
+            new ComparisonFindings(ComparisonState.ProposedAt(At), operations)));
+
+    private static ChangedOperation Changed(string key, OperationChange change) =>
+        new(new OperationName(new OperationKey(key), null), new OperationChanges([change]));
+
+    private static OperationChange Change(string kind, string sign) =>
+        new(new ChangeSite(new ChangePlace(new MessagePart("request"), []), new ChangeFacet(new ChangeKind(kind), new ChangeValue(""))),
+            new ChangeJudgement(new ChangeSign(sign), new ChangeVerdict("breaking")));
+
+    private static InternalCatalogue Catalogue(VersionComparison comparison) => InternalCatalogue.Of(
+        CatalogueEntries.Of([
+            new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", "2.4.1"), ApiProtocol.Rest),
+                    new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(At)))
+                .ExaminedAs(Examples(verified: [Refund, Lookup])),
+        ], []),
+        new CataloguePass(At, VersionComparisons.Of([comparison])));
+
+    private static Domain.Catalogue.VersionReplay Opened(VersionComparison comparison) =>
+        Domain.Catalogue.VersionReplay.Opened(comparison.Replayed(), new ReplayOpening(new Uri("https://github.com/acme/payments-contracts/pull/101"), At), new ReplaySelection([Refund, Lookup], 0));
+
+    /// <summary>The forge of acme/payments-contracts: the proposing pull request open on it, every delivery recorded instead of opened.</summary>
+    private sealed class RecordingForge : IRepositoryPullRequestsGateway, ITeamSpaceSettings
+    {
+        public List<Domain.Proposal.PullRequestDelivery> Opened { get; } = [];
+
+        public Uri? Existing { get; init; }
+
+        public OpenPullRequest? Proposing { get; init; } = new(42, new Uri("https://github.com/acme/payments-contracts/pull/42"), "a1b2c3d", "release/3");
+
+        public bool Unanswered { get; init; }
+
+        public ValueTask<Uri> OpenAsync(Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken)
+        {
+            Opened.Add(delivery);
+            return ValueTask.FromResult(new Uri("https://github.com/acme/payments-contracts/pull/101"));
+        }
+
+        public ValueTask<Uri?> AddressOfAsync(RepositoryName repository, BranchName head, CancellationToken cancellationToken) => ValueTask.FromResult(Existing);
+
+        public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken)
+        {
+            if (Unanswered)
+            {
+                throw new RepositoryUnavailableException(repository.Forge);
+            }
+
+            return ValueTask.FromResult<IReadOnlyList<OpenPullRequest>>(Proposing is { } open ? [open] : []);
+        }
+
+        public ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask<string> PullRequestLanguageOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult("en");
+
+        public ValueTask<GenerationSettings> GenerationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask<GenerationSettings?> GenerationIfSeededAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask<IReadOnlyList<DictionaryValues>> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask<AiChoice> AiChoiceOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask<DisabledAlgorithms> DisabledAlgorithmsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+}
