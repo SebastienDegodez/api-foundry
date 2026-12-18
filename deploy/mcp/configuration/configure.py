@@ -1,13 +1,19 @@
 """Applies the configuration of API Foundry MCP to its control plane, through the control plane's own API.
 
-Desired state: the JSON file named by MCP_PLAN (organization, service and its contract, the secret of the elicitation
-toward the Foundry API, the configuration plan, the exposition). Every step finds the object by name first, so the
-script can run again at every start of the control plane: it creates what is missing and updates what changed.
+Desired state: the JSON file named by MCP_PLAN (organization, service and its contract, the tools it renames, the
+secret of the elicitation toward the Foundry API, the configuration plan, the exposition). Every step finds the object
+by name first, so the script can run again at every start of the control plane: it creates what is missing and updates
+what changed.
+
+The desired state names what depends on the installation as {{NAME}}: each is read from the environment variable
+MCP_NAME (MCP_FOUNDRY_API_URL, MCP_PUBLIC_ADDRESS...), and a missing one stops the script. ${env:...} is left as is:
+the gateway reads it from its own environment, so that a secret never reaches the control plane.
 
 Environment:
   CTRL_URL       the control plane, e.g. http://mcp-ctrl:5555
   CTRL_API_KEY   the control plane's admin key (a secret)
   MCP_PLAN       the desired state, e.g. /mcp/api-foundry-mcp.json
+  MCP_<NAME>     the value of each {{NAME}} of the desired state
 
 Runs with the Python of the control plane's image (standard library only).
 """
@@ -15,6 +21,7 @@ Runs with the Python of the control plane's image (standard library only).
 import base64
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -24,7 +31,27 @@ import uuid
 
 CTRL_URL = os.environ["CTRL_URL"].rstrip("/")
 ADMIN_KEY = os.environ["CTRL_API_KEY"]
-PLAN = json.load(open(os.environ["MCP_PLAN"], encoding="utf-8"))
+
+
+def expanded(value):
+    """The value with each {{NAME}} replaced by the environment variable MCP_NAME; a missing one stops the script."""
+    if isinstance(value, dict):
+        return {key: expanded(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [expanded(item) for item in value]
+    if not isinstance(value, str):
+        return value
+
+    def setting(match):
+        name = "MCP_" + match.group(1)
+        if not os.environ.get(name):
+            sys.exit("%s is not set: the desired state names {{%s}}" % (name, match.group(1)))
+        return os.environ[name]
+
+    return re.sub(r"\{\{([A-Z_]+)\}\}", setting, value)
+
+
+PLAN = expanded(json.load(open(os.environ["MCP_PLAN"], encoding="utf-8")))
 
 
 def call(method, path, body=None, token=None, admin=False, content_type="application/json", accept=(200, 201)):
@@ -114,6 +141,21 @@ def apply_service(token):
     return imported["id"]
 
 
+def apply_tools(token, service_id):
+    """The CustomTools artifacts of the service: each tool they declare replaces the tool of its target operation.
+    An artifact already attached under the same name is detached first, so that the one of the desired state is kept."""
+    attached, _ = call("GET", "/api/v1/artifacts/service/" + urllib.parse.quote(service_id), token=token)
+    for path in PLAN.get("tools", []):
+        name = os.path.basename(path)
+        existing = by_name(attached, name)
+        if existing is not None:
+            call("DELETE", "/api/v1/artifacts/" + existing["id"], token=token, accept=(200, 204))
+        with open(path, "rb") as tools:
+            body, content_type = multipart([], "file", name, tools.read())
+        call("POST", "/api/v1/artifacts/attach", body=body, token=token, content_type=content_type)
+        print("tools %s attached" % name)
+
+
 def apply_secret(token):
     secret = dict(PLAN["elicitationSecret"])
     existing = by_name(call("GET", "/api/v1/secrets?size=200", token=token)[0], secret["name"])
@@ -158,6 +200,7 @@ def main():
     wait_for_control_plane()
     token = organization_and_token()
     service_id = apply_service(token)
+    apply_tools(token, service_id)
     secret_id = apply_secret(token)
     plan_id = apply_plan(token, service_id, secret_id)
     apply_exposition(token, service_id, plan_id)

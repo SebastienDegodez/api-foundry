@@ -7,7 +7,7 @@
 # MCP_URL, KEYCLOAK_URL and MCP_USER/MCP_PASSWORD change the defaults. Exits 1 on any KO.
 set -euo pipefail
 
-mcp="${MCP_URL:-http://localhost:7777/mcp/api_foundry/catalogue}"
+mcp="${MCP_URL:-http://localhost:7777/mcp/api-foundry/catalogue}"
 keycloak="${KEYCLOAK_URL:-http://localhost:8180/realms/foundry}"
 user="${MCP_USER:-karim}"
 password="${MCP_PASSWORD:-karim-password}"
@@ -65,8 +65,8 @@ name="$(json "d['result']['serverInfo']['name']" < "$work/b" 2>/dev/null || true
 session="$(grep -i '^mcp-session-id:' "$work/h" | cut -d' ' -f2 | tr -d '\r')"
 status="$(rpc 2 tools/list '{}' "$session")"
 tools="$(json "' '.join(t['name'] for t in d['result']['tools'])" < "$work/b" 2>/dev/null || true)"
-[[ "$status" == 200 && -n "$tools" ]] && ok "tools/list: $tools" || ko "tools/list: $status"
-search_tool="$(tr ' ' '\n' <<< "$tools" | grep search | head -1)"
+[[ "$status" == 200 && "$tools" == search_apis ]] && ok "tools/list: $tools" || ko "tools/list: $status $tools"
+search_tool=search_apis
 
 # First call: the server asks the person to connect to the Foundry API, by a page outside the client.
 call="{\"name\":\"$search_tool\",\"arguments\":{\"q\":\"refund\"}}"

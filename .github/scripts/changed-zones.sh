@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Tells the CI which zones of the repository a push or a pull request changed, so that each job runs only when what it
 # checks changed. Writes one `<zone>=true|false` line per zone to $GITHUB_OUTPUT (or stdout without it):
-#   dotnet  - the .NET solution, its tests and the files they read, the chart's SQLite schema among them (build, tests,
-#             Native AOT)
+#   dotnet  - the .NET solution, its tests and the files they read, the chart's SQLite schema and API Foundry MCP (its
+#             image, its configuration and the front of the sample, which the tests of Mcp/ run) among them (build,
+#             tests, Native AOT)
 #   webui   - the React web UI and its scripts, the back-end dictionaries i18n-sync.test.mjs compares, and the page and
 #             context of reference the parity test of an operation reads (type-check, unit tests, build,
 #             Playwright)
@@ -15,7 +16,7 @@
 set -euo pipefail
 
 declare -A patterns=(
-  [dotnet]='^(src/|tests/|schemas/|deploy/helm/foundry/schema/|Foundry[^/]*\.slnx$|Directory\.(Build|Packages)\.props$|global\.json$|\.editorconfig$|\.config/|stryker-config(\.[a-z]+)?\.json$|scripts/[^/]*\.sh$|scripts/mutation/)'
+  [dotnet]='^(src/|tests/|schemas/|deploy/helm/foundry/schema/|Foundry[^/]*\.slnx$|Directory\.(Build|Packages)\.props$|global\.json$|\.editorconfig$|\.config/|stryker-config(\.[a-z]+)?\.json$|scripts/[^/]*\.sh$|scripts/mutation/|deploy/mcp/|docs/brand/lockup-light\.svg$|LICENSE$|samples/docker-compose/mcp/nginx\.conf$)'
   [webui]='^(webui/|scripts/[^/]*\.mjs$|src/.*/(Resources/[^/]*\.resx|i18n/[^/]+\.(properties|json))$|tests/Resources/reference/operation-context/)'
   [deploy]='^(src/|deploy/(Dockerfile|helm/)|schemas/|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/))'
   [mcp]='^(deploy/mcp/|docs/brand/lockup-light\.svg$|LICENSE$)'
