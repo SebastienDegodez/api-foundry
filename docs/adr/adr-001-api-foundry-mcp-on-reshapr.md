@@ -121,8 +121,9 @@ The whole flow runs in `check.sh`: the first `tools/call` answers the JSON-RPC e
 elicitation `http://localhost:7777/elicitation/connect?elicitationId=…`; that page redirects the browser to Keycloak
 (client `foundry-mcp`, confidential, its secret read from the gateway's environment by `${env:FOUNDRY_MCP_CLIENT_SECRET}`,
 never stored by the control plane); the person signs in; the callback exchanges the code, keeps the token and shows
-« Your agent is connected to API Foundry »; the same `tools/call` then returns the Foundry API's answer. A recording
-backend showed the call carried the person's token (`azp` `foundry-mcp`, audience the Foundry API, their groups),
+« Your agent is connected to API Foundry »; the same `tools/call` then returns the backend's answer. The backend was
+a recording stand-in for the Foundry API, which cannot be built in this environment: it showed the call carried the
+person's token (`azp` `foundry-mcp`, audience the Foundry API, their groups),
 never the agent's: the gateway strips `Authorization` and `Cookie` from the agent's request, and does not pass the
 backend's `Set-Cookie` back. No answer of the session carries a token.
 
@@ -134,6 +135,7 @@ Limits seen:
 - The authorization request carries neither PKCE nor `scope` (the scopes of the configuration are ignored); the state
   is the elicitation id.
 - No refresh token: when the Foundry API answers 401, the gateway forgets the token and elicits again.
+- **To verify:** the same flow against the Foundry API itself (`check.sh` on the sample with its own image).
 - The consent screen is the identity provider's (Keycloak here, Foundry once #694 is done); the gateway's pages only
   start and close the connection. **To verify:** how Claude Code renders a URL elicitation.
 
