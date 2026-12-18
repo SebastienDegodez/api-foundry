@@ -13,7 +13,7 @@ afterEach(cleanup);
 
 describe('CatalogueWithChanges', () => {
   it('opens the « Changements » page of an API from the recent changes panel and comes back to the catalogue', async () => {
-    const apiChanges = vi.fn(async () => ({ comparisons: [aVersionComparison()], firstVersion: false, importedAt: null }));
+    const apiChanges = vi.fn(async () => ({ comparisons: [aVersionComparison()], firstVersion: false, importedAt: null, verifiedAt: null, stale: false }));
     const api = fakeFoundryApi({
       catalogue: async () => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'],
         recentChanges: [{ api: 'acme-payments', currentVersion: '2.4.1', proposedVersion: '3.0.0', breaking: 1, comparedAt: '2026-12-09T09:50:00Z' }] }),
@@ -81,7 +81,7 @@ describe('CatalogueWithChanges', () => {
   });
 
   it('opens the « Changements » page of an API from its name', async () => {
-    const apiChanges = vi.fn(async () => ({ comparisons: [], firstVersion: true, importedAt: null }));
+    const apiChanges = vi.fn(async () => ({ comparisons: [], firstVersion: true, importedAt: null, verifiedAt: null, stale: false }));
     const api = fakeFoundryApi({
       catalogue: async () => ({ apis: [{ name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] } }],
         verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], recentChanges: [] }),
@@ -96,7 +96,7 @@ describe('CatalogueWithChanges', () => {
   });
 
   it('opens on « Changements », the recent changes alone, and comes back to them from the « Changements » page of an API', async () => {
-    const apiChanges = vi.fn(async () => ({ comparisons: [aVersionComparison()], firstVersion: false, importedAt: null }));
+    const apiChanges = vi.fn(async () => ({ comparisons: [aVersionComparison()], firstVersion: false, importedAt: null, verifiedAt: null, stale: false }));
     const api = fakeFoundryApi({
       catalogue: async () => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'],
         recentChanges: [{ api: 'acme-payments', currentVersion: '2.4.1', proposedVersion: '3.0.0', breaking: 1, comparedAt: '2026-12-09T09:50:00Z' }] }),

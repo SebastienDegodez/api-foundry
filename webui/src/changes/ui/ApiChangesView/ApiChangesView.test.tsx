@@ -17,7 +17,13 @@ const comparison = {
       { key: '1', text: 'champ facultatif metadata ajouté à la requête', verdict: 'compatible', label: 'compatible' }] },
     { key: 'GET /refunds/{id}', operation: 'refunds.get', path: 'GET /refunds/{id}', rows: [
       { key: '0', text: 'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', verdict: 'risky', label: 'risqué pour les clients' }] }
-  ]
+  ],
+  replay: null
+};
+
+const replay = {
+  opened: 'PR de rejeu ouverte le 2026-12-10', address: 'https://github.com/acme/payments-contracts/pull/101',
+  examples: '61 exemples, pas encore importés', imported: false, withdrawn: null
 };
 
 const viewModel = (overrides: Partial<ApiChangesViewModel> = {}): ApiChangesViewModel => ({
@@ -25,6 +31,7 @@ const viewModel = (overrides: Partial<ApiChangesViewModel> = {}): ApiChangesView
   name: 'acme-payments',
   comparisons: [comparison],
   empty: null,
+  verification: null,
   back: vi.fn(),
   ...overrides
 });
@@ -67,6 +74,23 @@ describe('ApiChangesView', () => {
     const reading = render(<ApiChangesView viewModel={viewModel({ comparisons: null })} />);
     expect(reading.container.querySelector('h2')).not.toBeNull();
     expect(reading.container.querySelector('article, .empty')).toBeNull();
+  });
+
+  it('shows the replay pull request of the version, its link and its examples, and those of removed operations apart', () => {
+    const { container } = render(<ApiChangesView viewModel={viewModel({ comparisons: [{ ...comparison, replay }] })} />);
+    expect(container.querySelector('.replay a')?.getAttribute('href')).toBe('https://github.com/acme/payments-contracts/pull/101');
+    expect(container.querySelector('.replay')?.textContent).toBe('PR de rejeu ouverte le 2026-12-10 · 61 exemples, pas encore importés');
+    cleanup();
+    const imported = { ...replay, examples: '61 exemples disponibles sur le mock de la v3.0.0 depuis le 2026-12-10 à 11:20', imported: true, withdrawn: '3 exemples d\'opérations retirées, non rejoués' };
+    const later = render(<ApiChangesView viewModel={viewModel({ comparisons: [{ ...comparison, replay: imported }] })} />);
+    expect(later.container.querySelector('.replay .imported')?.textContent).toBe('61 exemples disponibles sur le mock de la v3.0.0 depuis le 2026-12-10 à 11:20');
+    expect(later.container.querySelector('.replay .withdrawn')?.textContent).toBe('3 exemples d\'opérations retirées, non rejoués');
+  });
+
+  it('dates the last verification of the page and marks it « ancienne »', () => {
+    const { container } = render(<ApiChangesView viewModel={viewModel({ verification: { text: 'vérifiée le 2026-12-20 à 06:00', stale: 'ancienne' } })} />);
+    expect(container.querySelector('.verified')?.textContent).toBe('vérifiée le 2026-12-20 à 06:00 · ancienne');
+    expect(container.querySelector('.verified .stale')?.textContent).toBe('ancienne');
   });
 
   it('goes back to the catalogue from its crumbs', () => {

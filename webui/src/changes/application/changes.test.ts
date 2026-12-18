@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ApiChange, VersionComparison } from '../../shared/kernel/foundry';
 import { aVersionComparison } from '../../testing/fakeFoundryApi';
-import { changeText, comparisonBlocks, withoutComparison } from './changes';
+import { changeText, comparisonBlocks, verificationText, withoutComparison } from './changes';
 
 // The French labels of the page, word for word as the message file writes them.
 const french = {
@@ -11,6 +11,15 @@ const french = {
   'ui.changes.proposedBy': 'proposée par la pull request n°{0} de {1}',
   'ui.changes.merged': 'fusionnée le {0} à {1}',
   'ui.changes.compared': 'comparée le {0} à {1}',
+  'ui.changes.verified': 'vérifiée le {0} à {1}',
+  'ui.changes.stale': 'ancienne',
+  'ui.changes.replay.opened': 'PR de rejeu ouverte le {0}',
+  'ui.changes.replay.waiting.one': '{0} exemple, pas encore importé',
+  'ui.changes.replay.waiting.many': '{0} exemples, pas encore importés',
+  'ui.changes.replay.imported.one': '{0} exemple disponible sur le mock de la {1} depuis le {2} à {3}',
+  'ui.changes.replay.imported.many': '{0} exemples disponibles sur le mock de la {1} depuis le {2} à {3}',
+  'ui.changes.replay.withdrawn.one': '{0} exemple d\'opération retirée, non rejoué',
+  'ui.changes.replay.withdrawn.many': '{0} exemples d\'opérations retirées, non rejoués',
   'ui.changes.firstVersion': 'première version, rien à comparer · {0}',
   'ui.changes.none': 'Aucune version proposée de cette API n\'est en cours de comparaison.',
   'ui.changes.unavailable': 'Foundry n\'a pas pu classer les changements de cette version',
@@ -85,6 +94,33 @@ describe('changes', () => {
     [{ operations: [] }, 'Rien ne change pour les consommateurs, hors la version.']
   ])('says why a comparison %j lists no change', (overrides, note) => {
     expect(comparisonBlocks(french, [aComparison(overrides)])[0]?.note).toBe(note);
+  });
+
+  it('shows no replay while no replay pull request was opened for the version', () => {
+    expect(comparisonBlocks(french, [aComparison()])[0]?.replay).toBeNull();
+  });
+
+  it('shows the replay pull request, dated, with its number of examples not imported yet and its address (AC-04)', () => {
+    const replay = { url: 'https://github.com/acme/payments-contracts/pull/101', openedAt: local(2026, 12, 10, 9, 15), examples: 61, withdrawn: 0, importedAt: null };
+    expect(comparisonBlocks(french, [aComparison({ replay })])[0]?.replay).toEqual({
+      opened: 'PR de rejeu ouverte le 2026-12-10', address: 'https://github.com/acme/payments-contracts/pull/101',
+      examples: '61 exemples, pas encore importés', imported: false, withdrawn: null
+    });
+  });
+
+  it('shows the examples available on the mock of the new version once imported, and those of removed operations apart (AC-03, Q1, Q4)', () => {
+    const replay = { url: 'https://github.com/acme/payments-contracts/pull/101', openedAt: local(2026, 12, 10, 9, 15), examples: 61, withdrawn: 3, importedAt: local(2026, 12, 10, 11, 20) };
+    const shown = comparisonBlocks(french, [aComparison({ replay })])[0]?.replay;
+    expect([shown?.examples, shown?.imported, shown?.withdrawn]).toEqual([
+      '61 exemples disponibles sur le mock de la v3.0.0 depuis le 2026-12-10 à 11:20', true, '3 exemples d\'opérations retirées, non rejoués']);
+  });
+
+  it.each([
+    [{ verifiedAt: local(2026, 12, 20, 6, 0), stale: true }, { text: 'vérifiée le 2026-12-20 à 06:00', stale: 'ancienne' }],
+    [{ verifiedAt: local(2026, 12, 20, 6, 0), stale: false }, { text: 'vérifiée le 2026-12-20 à 06:00', stale: null }],
+    [{ verifiedAt: null, stale: false }, null]
+  ])('dates the last verification of the page %j, « ancienne » beyond the threshold (AC-05)', (changes, shown) => {
+    expect(verificationText(french, changes)).toEqual(shown);
   });
 
   it.each([

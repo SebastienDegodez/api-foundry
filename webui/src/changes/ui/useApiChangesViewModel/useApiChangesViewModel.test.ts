@@ -11,6 +11,10 @@ const labels = {
   'ui.changes.versions': '{0} → {1}',
   'ui.changes.proposedBy': 'proposée par la pull request n°{0} de {1}',
   'ui.changes.compared': 'comparée le {0} à {1}',
+  'ui.changes.verified': 'vérifiée le {0} à {1}',
+  'ui.changes.stale': 'ancienne',
+  'ui.changes.replay.opened': 'PR de rejeu ouverte le {0}',
+  'ui.changes.replay.waiting.many': '{0} exemples, pas encore importés',
   'ui.changes.firstVersion': 'première version, rien à comparer · {0}',
   'ui.changes.none': 'Aucune version proposée de cette API n\'est en cours de comparaison.',
   'ui.changes.verdict.breaking': 'cassant',
@@ -24,7 +28,9 @@ const labels = {
 const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
   new Date(year, month - 1, day, hours, minutes).toISOString();
 
-const page: ApiChanges = { comparisons: [aVersionComparison({ comparedAt: local(2026, 12, 9, 9, 50) })], firstVersion: false, importedAt: null };
+const page: ApiChanges = {
+  comparisons: [aVersionComparison({ comparedAt: local(2026, 12, 9, 9, 50) })], firstVersion: false, importedAt: null, verifiedAt: null, stale: false
+};
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -67,9 +73,20 @@ describe('useApiChangesViewModel', () => {
   });
 
   it('says « première version, rien à comparer », dated by its import', async () => {
-    const hook = setup({ apiChanges: async () => ({ comparisons: [], firstVersion: true, importedAt: local(2026, 12, 1, 8, 0) }) });
+    const hook = setup({ apiChanges: async () => ({ comparisons: [], firstVersion: true, importedAt: local(2026, 12, 1, 8, 0), verifiedAt: null, stale: false }) });
     await waitFor(() => expect(hook.result.current.empty).toBe('première version, rien à comparer · importée le 2026-12-01 à 08:00'));
     expect(hook.result.current.comparisons).toEqual([]);
+    hook.unmount();
+  });
+
+  it('shows the replay pull request of the version and the date of the last verification, « ancienne » beyond the threshold', async () => {
+    const replay = { url: 'https://github.com/acme/payments-contracts/pull/101', openedAt: local(2026, 12, 10, 9, 15), examples: 61, withdrawn: 0, importedAt: null };
+    const hook = setup({ apiChanges: async () => ({ ...page, comparisons: [aVersionComparison({ replay })], verifiedAt: local(2026, 12, 20, 6, 0), stale: true }) });
+    await waitFor(() => expect(hook.result.current.comparisons).not.toBeNull());
+    const shown = hook.result.current.comparisons?.[0]?.replay;
+    expect([shown?.opened, shown?.examples, shown?.address]).toEqual(
+      ['PR de rejeu ouverte le 2026-12-10', '61 exemples, pas encore importés', 'https://github.com/acme/payments-contracts/pull/101']);
+    expect(hook.result.current.verification).toEqual({ text: 'vérifiée le 2026-12-20 à 06:00', stale: 'ancienne' });
     hook.unmount();
   });
 
@@ -104,7 +121,7 @@ describe('useApiChangesViewModel', () => {
 
   it('starts again for another API and drops the answer of the first', async () => {
     const first = deferred<ApiChanges>();
-    const apiChanges = vi.fn((name: string) => (name === 'acme-payments' ? first.promise : Promise.resolve({ comparisons: [], firstVersion: false, importedAt: null })));
+    const apiChanges = vi.fn((name: string) => (name === 'acme-payments' ? first.promise : Promise.resolve({ comparisons: [], firstVersion: false, importedAt: null, verifiedAt: null, stale: false })));
     const hook = setup({ apiChanges });
     hook.rerender({ name: 'acme-orders' });
     await waitFor(() => expect(hook.result.current.comparisons).toEqual([]));
