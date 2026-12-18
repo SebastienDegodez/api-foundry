@@ -9,7 +9,7 @@ namespace Foundry.Application.Catalogue;
 /// version (FR-302); the date of the last verification of the page, « ancienne » beyond the staleness threshold (NFR-03).
 /// Reading never reads Microcks nor the forge.
 /// </summary>
-public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, StalenessThreshold threshold, TimeProvider clock)
+public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, IKeptApiOperationsGateway operations, StalenessThreshold threshold, TimeProvider clock)
 {
     public async Task<ApiChangesViewModel> HandleAsync(ReadApiChangesQuery query, CancellationToken cancellationToken)
     {
@@ -18,6 +18,7 @@ public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, Staleness
         var entries = catalogue?.Entries ?? CatalogueEntries.None;
         var replays = catalogue?.Replays ?? VersionReplays.None;
         var verification = catalogue?.VerificationAt(clock.GetUtcNow()) ?? CatalogueVerification.None;
+        _ = operations;
         return new(comparisons.Select(comparison => VersionComparisonViewModel.Of(comparison) with { Replay = VersionReplayViewModel.Of(replays.Of(comparison)) }))
         {
             FirstVersion = !comparisons.Any() && entries.IsFirstVersion(query.Api),

@@ -5,6 +5,7 @@ using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
+using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -17,6 +18,7 @@ using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
+using Foundry.Infrastructure.TeamContext;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -135,6 +137,15 @@ public static class CatalogueModule
                 provider.GetRequiredService<ITeamSpaceSettings>());
         });
         services.TryAddSingleton<PrepareVersionReplaysUseCase>();
+        // EP-003-S06: the notices to the teams whose declared services call an operation a proposed version breaks, kept in
+        // their team space (FR-303).
+        services.TryAddSingleton<ITeamServiceFilesGateway>(_ => new FileSystemTeamServices(TeamSpaceModule.TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamSpaceServices, TeamSpaceServices>();
+        services.TryAddSingleton<IConsumerTeamsGateway, TeamContextConsumerTeams>();
+        services.TryAddSingleton<IConsumerNoticesGateway>(_ => new FileConsumerNotices(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IKeptConsumerNoticesGateway>(provider => provider.GetRequiredService<IConsumerNoticesGateway>());
+        services.TryAddSingleton<NotifyConsumerTeamsUseCase>();
+        services.TryAddSingleton<ReadConsumerNoticesUseCase>();
         // EP-001-S05: the search of the catalogue, on the index of the internal view kept in memory.
         services.TryAddSingleton<SearchCatalogueUseCase>();
         return services;
@@ -159,6 +170,7 @@ public static class CatalogueModule
         var delivered = provider.GetRequiredService<ProjectApiExamplesUseCase>();
         var replays = provider.GetRequiredService<PrepareVersionReplaysUseCase>();
         var operations = provider.GetRequiredService<ProjectApiOperationsUseCase>();
+        var notify = provider.GetRequiredService<NotifyConsumerTeamsUseCase>();
         var sum = provider.GetRequiredService<SumTrafficCountsUseCase>();
         var examples = provider.GetRequiredService<ReadMicrocksExamplesUseCase>();
         var steps = StepsOf(
@@ -170,6 +182,7 @@ public static class CatalogueModule
                 await replays.HandleAsync(new PrepareVersionReplaysCommand(pass), stopping);
                 await operations.HandleAsync(new ProjectApiOperationsCommand(pass), stopping);
             },
+            async (pass, stopping) => await notify.HandleAsync(new NotifyConsumerTeamsCommand(pass), stopping),
             async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping));
         return (pass, stopping) => projection.AloneAsync(async token =>
         {

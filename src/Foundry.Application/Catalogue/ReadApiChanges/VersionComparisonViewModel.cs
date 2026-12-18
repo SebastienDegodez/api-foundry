@@ -54,6 +54,12 @@ public sealed record ProposingPullRequestViewModel(string Repository, int Number
 /// </summary>
 public sealed record OperationChangesViewModel(string Operation, string Key, IReadOnlyList<ApiChangeViewModel> Changes)
 {
+    /// <summary>
+    /// The services seen calling the operation in the traffic the last pass kept for the version in force, the most calls
+    /// first, then by name, names only (FR-303, NFR-02); none for an operation nobody called: « aucun consommateur vu dans le trafic ».
+    /// </summary>
+    public IReadOnlyList<string> Consumers { get; init; } = [];
+
     public static OperationChangesViewModel Of(ChangedOperation operation) =>
         new(operation.Name.Shown(), operation.Name.Key.Value, [.. operation.Changes.Select(change => new ApiChangeViewModel(
             change.Site.Place.Part.Text, change.Site.Place.Location, change.Site.Facet.Kind.Text, change.Site.Facet.Value.Text,

@@ -26,6 +26,7 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(Refusal))]
 [JsonSerializable(typeof(CatalogueView))]
 [JsonSerializable(typeof(ApiChangesView))]
+[JsonSerializable(typeof(ConsumerNoticesView))]
 [JsonSerializable(typeof(ApiOperationView))]
 [JsonSerializable(typeof(MockAnswerViewModel))]
 [JsonSerializable(typeof(CatalogueSearchView))]

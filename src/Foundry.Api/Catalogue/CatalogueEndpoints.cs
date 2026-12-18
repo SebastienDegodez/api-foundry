@@ -67,6 +67,9 @@ internal static class CatalogueEndpoints
         // EP-001-S15: the proposed contract of an API without contract, as the last pass kept it (FR-107, NFR-02).
         api.MapGet("/portal/apis/{name}/proposed-contract", async (string name, ReadProposedContractUseCase read, CancellationToken cancellationToken) =>
             ProposedContractPageView.Of(await read.HandleAsync(new ReadProposedContractQuery(new ApiName(name)), cancellationToken)));
+        // EP-003-S06: the notices to the consumers kept for the team space of the caller (FR-303, Q3).
+        api.MapGet("/consumer-notices", async (HttpContext context, CallerTeamSpace caller, ReadConsumerNoticesUseCase read, CancellationToken cancellationToken) =>
+            ConsumerNoticesView.Of(await read.HandleAsync(new ReadConsumerNoticesQuery(caller.Of(context)), cancellationToken)));
         return api;
     }
 

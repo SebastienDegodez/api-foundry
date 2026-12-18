@@ -55,7 +55,7 @@ public sealed class ProposedVersionPassTests
             sources,
             clock,
             NoProposedApis.Instance);
-        readChanges = new ReadApiChangesUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System);
+        readChanges = new ReadApiChangesUseCase(sources, new Foundry.UnitTest.Catalogue.NoKeptOperations(), new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System);
         sources.Bind(new TeamBinding(new TeamSpaceId("payments-team"), new RepositoryScope(Forge.GitHub, PaymentsContracts.Value)));
     }
 
