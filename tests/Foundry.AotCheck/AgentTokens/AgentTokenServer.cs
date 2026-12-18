@@ -251,14 +251,17 @@ internal sealed class AgentTokenServer : IAsyncDisposable
         return Results.SignIn(new ClaimsPrincipal(identity), properties: null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 
-    /// <summary>The documents MCP clients publish at their client_id (served here for the check): a genuine one and an impostor.</summary>
+    /// <summary>
+    /// The documents MCP clients publish at their client_id (served here for the check): one shaped as Claude Code's own
+    /// (https://claude.ai/oauth/claude-code-client-metadata: redirect URIs without a port), and an impostor naming another client.
+    /// </summary>
     private static void MapMetadataDocuments(WebApplication app, string issuer)
     {
         app.MapGet("/clients/agent.json", () => Results.Text(
-            $$"""{"client_id":"{{issuer}}clients/agent.json","client_name":"Agent of the check","redirect_uris":["http://127.0.0.1:33418/callback"],"token_endpoint_auth_method":"none"}""",
+            $$"""{"client_id":"{{issuer}}clients/agent.json","client_name":"Agent of the check","redirect_uris":["http://localhost/callback","http://127.0.0.1/callback"],"grant_types":["authorization_code","refresh_token"],"response_types":["code"],"application_type":"native","token_endpoint_auth_method":"none"}""",
             "application/json"));
         app.MapGet("/clients/impostor.json", () => Results.Text(
-            $$"""{"client_id":"{{issuer}}clients/agent.json","client_name":"Impostor","redirect_uris":["http://127.0.0.1:33418/callback"],"token_endpoint_auth_method":"none"}""",
+            $$"""{"client_id":"{{issuer}}clients/agent.json","client_name":"Impostor","redirect_uris":["http://localhost/callback"],"token_endpoint_auth_method":"none"}""",
             "application/json"));
     }
 

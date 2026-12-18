@@ -21,7 +21,7 @@ internal static class AgentTokenChecks
 {
     private const string McpResource = "https://mcp.foundry.example/mcp/api_foundry/catalogue";
     private const string AgentScope = "api_foundry.catalogue";
-    private const string RedirectUri = "http://127.0.0.1:33418/callback";
+    private const string RedirectUri = "http://localhost:3118/callback";
 
     public static async Task Run()
     {
@@ -51,11 +51,14 @@ internal static class AgentTokenChecks
         var tooMuch = await Consent(browser, clientId, pkce.Challenge, "read propose", "P7D");
         Assert.That(tooMuch.Contains("error=access_denied", StringComparison.Ordinal), $"permissions beyond the person's rights granted: {tooMuch}");
 
-        // A native client listens on a loopback port of its choosing (RFC 8252): another port than its document's is accepted,
-        // another path is not.
-        var otherPort = await browser.GetAsync(new Uri(AuthorizeUrl(clientId, pkce.Challenge).OriginalString.Replace("33418", "40001", StringComparison.Ordinal), UriKind.Relative));
+        // A native client listens on a loopback port of its choosing (RFC 8252), its document names none: any port is accepted on
+        // the hosts it names, another path is not.
+        var authorize = AuthorizeUrl(clientId, pkce.Challenge).OriginalString;
+        var otherPortUrl = authorize.Replace("localhost%3A3118", "127.0.0.1%3A40001", StringComparison.Ordinal);
+        Assert.That(otherPortUrl != authorize, "the redirect URI was not changed");
+        var otherPort = await browser.GetAsync(new Uri(otherPortUrl, UriKind.Relative));
         Assert.That(otherPort.Headers.Location?.ToString().StartsWith("/consent?", StringComparison.Ordinal) == true, $"loopback port refused: {otherPort.StatusCode}");
-        var otherPath = await browser.GetAsync(new Uri(AuthorizeUrl(clientId, pkce.Challenge).OriginalString.Replace("callback", "elsewhere", StringComparison.Ordinal), UriKind.Relative));
+        var otherPath = await browser.GetAsync(new Uri(authorize.Replace("callback", "elsewhere", StringComparison.Ordinal), UriKind.Relative));
         Assert.That(otherPath.StatusCode == HttpStatusCode.BadRequest, $"unregistered redirect path accepted: {otherPath.StatusCode}");
 
         // The agent token.

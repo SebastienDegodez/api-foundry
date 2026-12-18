@@ -111,7 +111,8 @@ internal sealed record AgentTokenSettings(string McpResource, string AgentScope,
 
 /// <summary>
 /// Native clients listen on a loopback port chosen at run time: RFC 8252 (7.3) has the server accept any port there, which
-/// OpenIddict's exact comparison refuses. Only the port may differ, and only for a loopback IP literal over http.
+/// OpenIddict's exact comparison refuses. Claude Code's own metadata document lists http://localhost/callback and
+/// http://127.0.0.1/callback without a port, then listens on one. Only the port may differ, only over http on loopback.
 /// </summary>
 internal sealed class AgentApplicationManager(
     IOpenIddictApplicationCache<AgentApplication> cache,
@@ -126,11 +127,11 @@ internal sealed class AgentApplicationManager(
             return true;
         }
 
-        return Uri.TryCreate(uri, UriKind.Absolute, out var requested) && IsLoopbackLiteral(requested)
-            && application.RedirectUris.Any(registered => Uri.TryCreate(registered, UriKind.Absolute, out var known) && IsLoopbackLiteral(known)
-                && known.Host == requested.Host && known.PathAndQuery == requested.PathAndQuery && requested.Fragment.Length == 0);
+        return Uri.TryCreate(uri, UriKind.Absolute, out var requested) && IsLoopback(requested) && requested.Fragment.Length == 0
+            && application.RedirectUris.Any(registered => Uri.TryCreate(registered, UriKind.Absolute, out var known) && IsLoopback(known)
+                && string.Equals(known.Host, requested.Host, StringComparison.OrdinalIgnoreCase) && known.PathAndQuery == requested.PathAndQuery);
     }
 
-    private static bool IsLoopbackLiteral(Uri uri) =>
-        uri.Scheme == Uri.UriSchemeHttp && uri.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6 && uri.IsLoopback;
+    private static bool IsLoopback(Uri uri) => uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback
+        && (uri.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6 || string.Equals(uri.Host, "localhost", StringComparison.OrdinalIgnoreCase));
 }
