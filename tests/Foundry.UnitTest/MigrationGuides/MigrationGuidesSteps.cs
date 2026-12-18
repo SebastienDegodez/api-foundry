@@ -191,6 +191,29 @@ public sealed partial class MigrationGuidesSteps
         Assert.Equal(reviewed, French.Text("ui.migrationGuides.reviewed", published.ReviewedBy!, published.ReviewedAt!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
     }
 
+    [Then(@"^une seconde relecture de ce guide est refusée : sa relecture est définitive$")]
+    public async Task ASecondReviewIsRefused()
+    {
+        var guide = GuideOf(await PublishedAsync(), "refunds.create", "reason");
+        await Assert.ThrowsAsync<MigrationGuideAlreadyReviewedException>(() =>
+            new RejectMigrationGuideUseCase(Catalogue(), requests, reviews, clock)
+                .HandleAsync(new RejectMigrationGuideCommand(AcmePayments, new MigrationGuideId(guide.Id), [PaymentsTeam]), CancellationToken.None));
+        Assert.Equal(MigrationGuideViewModel.Accepted, GuideOf(await PublishedAsync(), "refunds.create", "reason").State);
+    }
+
+    [Then(@"^Karim, de checkout-team, ne peut relire aucun guide d'acme-payments$")]
+    public async Task KarimCanReviewNoGuide()
+    {
+        foreach (var guide in (await ReviewOf(PaymentsTeam)).Guides)
+        {
+            var id = new MigrationGuideId(guide.Id);
+            await Assert.ThrowsAsync<MigrationGuideNotFoundException>(() => new AcceptMigrationGuideUseCase(Catalogue(), requests, reviews, clock)
+                .HandleAsync(new AcceptMigrationGuideCommand(AcmePayments, id, [CheckoutTeam], new GuideExplanation("Karim l'accepte.")), CancellationToken.None));
+            await Assert.ThrowsAsync<MigrationGuideNotFoundException>(() => new RejectMigrationGuideUseCase(Catalogue(), requests, reviews, clock)
+                .HandleAsync(new RejectMigrationGuideCommand(AcmePayments, id, [CheckoutTeam]), CancellationToken.None));
+        }
+    }
+
     [Then(@"^aucun guide n'est publié pour la suppression de (\S+)$")]
     public async Task NoGuideIsPublishedForTheRemovalOf(string operation) =>
         Assert.DoesNotContain((await PublishedAsync()).Guides, guide => guide.Operation == operation);
@@ -301,43 +324,4 @@ public sealed partial class MigrationGuidesSteps
 
     [GeneratedRegex(@"""(?<text>[^""]*)""|(?<![\w.])(?<number>-?\d+(?:\.\d+)?)(?![\w.])")]
     private static partial Regex Literal();
-
-    /// <summary>The requests of the reviewed examples the last pass kept beside the operations of acme-payments, in their order.</summary>
-    private sealed class KeptRequests : IKeptApiOperationsGateway
-    {
-        private readonly List<ImportedExampleRequest> kept = [];
-
-        public void Keep(ImportedExampleRequest request) => kept.Add(request);
-
-        public void KeepFirst(ImportedExampleRequest request) => kept.Insert(0, request);
-
-        public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-            Task.FromResult<CatalogueOperationDescription?>(null);
-
-        public Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-            Task.FromResult<OperationsTraffic?>(null);
-
-        public Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<ImportedExampleRequest>>([.. kept]);
-    }
-
-    /// <summary>The journal of the reviews of the guides, in memory: appended, a second review of a guide never kept.</summary>
-    private sealed class KeptReviews : IMigrationGuideJournalGateway
-    {
-        private readonly Dictionary<ApiName, List<MigrationGuideReview>> kept = [];
-
-        public Task<MigrationGuideReviews> ReadAsync(ApiName api, CancellationToken cancellationToken) =>
-            Task.FromResult(MigrationGuideReviews.Of(kept.GetValueOrDefault(api) ?? []));
-
-        public Task RecordAsync(ApiName api, MigrationGuideReview review, CancellationToken cancellationToken)
-        {
-            var reviews = kept.TryGetValue(api, out var found) ? found : kept[api] = [];
-            if (reviews.TrueForAll(other => other.Guide != review.Guide))
-            {
-                reviews.Add(review);
-            }
-
-            return Task.CompletedTask;
-        }
-    }
 }

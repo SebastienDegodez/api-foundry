@@ -38,6 +38,7 @@ Feature: Inès relit, corrige puis accepte ou rejette le guide de migration prop
     When Inès corrige l'explication du guide de « reason » de refunds.create en « Envoyez désormais reason : duplicate, fraud ou customer_request. » puis l'accepte le 2026-12-10
     Then le guide publié de « reason » de refunds.create porte l'explication « Envoyez désormais reason : duplicate, fraud ou customer_request. »
     And il porte « relu par payments-team le 2026-12-10 »
+    And une seconde relecture de ce guide est refusée : sa relecture est définitive
 
   @AC-04 @error-case
   Scenario: S4_Inès rejette le guide de la suppression de refunds.cancel, rien n'est publié et Karim n'en voit aucun
@@ -46,6 +47,7 @@ Feature: Inès relit, corrige puis accepte ou rejette le guide de migration prop
     Then aucun guide n'est publié pour la suppression de refunds.cancel
     And le changement reste « guide de migration non publié » dans la revue de payments-team
     And Karim, de checkout-team, ne voit aucun guide sur la suppression de refunds.cancel
+    And Karim, de checkout-team, ne peut relire aucun guide d'acme-payments
 
   @AC-05 @edge-case
   Scenario: S5_le guide de refunds.create ne reprend jamais l'IBAN réel du trafic de recette, ni proposé ni publié

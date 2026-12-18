@@ -1,77 +1,193 @@
+using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Catalogue;
 
 namespace Foundry.UnitTest.MigrationGuides;
 
 /// <summary>
-/// The guides <see cref="Foundry.Domain.Catalogue.MigrationGuides"/> proposes beyond the scenarios of the story (FR-304, Q2, Q3): a breaking change no
-/// verified example illustrates gets a guide without calls; an operation removed, a call before and none after; a query
-/// parameter now required, the call after setting it in the configuration of the request, Kiota's way; an example that is
-/// not verified never gives a call; a compatible change gets no guide.
+/// The guides the review of the owner team proposes beyond the scenarios of the story (FR-304, FR-410, Q2, Q3), entered
+/// through <see cref="ReviewMigrationGuidesUseCase"/> on the document of the last pass and the requests kept beside the
+/// operations: a breaking change no verified example illustrates gets a guide without calls; an operation removed, a call
+/// before and none after; a member of the body or a query parameter, the call with and without it, nested members and the
+/// query string of the example included; a change the call cannot show leaves it as it is; the body written as Kiota takes
+/// it; a compatible change gets no guide; an API the last pass does not hold, no guide and no team.
 /// </summary>
 public sealed class MigrationGuidesTest
 {
+    private const string CreateRefund = "POST /payments/{paymentId}/refunds";
     private const string ListRefunds = "GET /payments/{paymentId}/refunds";
+    private const string Example = "refunds de pay-7731";
+    private const string Path = "/payments/pay-7731/refunds";
+    private const string Refund = """{"amount":1250,"reason":"duplicate"}""";
+    private static readonly ApiName AcmePayments = new("acme-payments");
+    private static readonly TeamSpaceId PaymentsTeam = new("payments-team");
     private static readonly DateTimeOffset At = new(2026, 12, 9, 9, 50, 0, TimeSpan.Zero);
 
+    private readonly KeptRequests requests = new();
+    private readonly KeptReviews reviews = new();
+
     [Fact]
-    public void A_breaking_change_no_verified_example_illustrates_gets_a_guide_without_calls()
+    public async Task A_breaking_change_no_verified_example_illustrates_gets_a_guide_without_calls()
     {
-        var guide = Assert.Single(Foundry.Domain.Catalogue.MigrationGuides.ProposedFor(Comparisons(Change("request", ["query", "since"], "required", "added", "breaking")),
-            ApiExamples.Of([Example(ReplayOutcome.Failed)]), [Call("since=2026-12-01")]));
+        var guide = Assert.Single(await GuidesAsync(ListRefunds, Change("request", "query.since", "required", "added"), ReplayOutcome.Failed, query: "since=2026-12-01"));
+
+        Assert.Equal(("refunds.list", MigrationGuideViewModel.Proposed), (guide.Operation, guide.State));
+        Assert.Null(guide.Calls);
+    }
+
+    [Fact]
+    public async Task A_query_parameter_now_required_is_set_in_the_configuration_of_the_call_after_as_the_example_sets_it()
+    {
+        var guide = Assert.Single(await GuidesAsync(ListRefunds, Change("request", "query.since", "required", "added"), ReplayOutcome.Passed,
+            query: "since=2026-12-01+09%3A00&expand"));
+
+        Assert.Equal("await client.Payments[\"pay-7731\"].Refunds.GetAsync(config =>\n{\n    config.QueryParameters.Expand = \"\";\n});", guide.Calls?.Before);
+        Assert.Equal(
+            "await client.Payments[\"pay-7731\"].Refunds.GetAsync(config =>\n{\n    config.QueryParameters.Since = \"2026-12-01 09:00\";\n    config.QueryParameters.Expand = \"\";\n});",
+            guide.Calls?.After);
+    }
+
+    [Fact]
+    public async Task A_query_parameter_now_required_that_the_verified_example_does_not_set_gets_a_guide_without_calls()
+    {
+        var guide = Assert.Single(await GuidesAsync(ListRefunds, Change("request", "query.since", "required", "added"), ReplayOutcome.Passed));
 
         Assert.Null(guide.Calls);
     }
 
     [Fact]
-    public void A_query_parameter_now_required_is_set_in_the_configuration_of_the_call_after()
+    public async Task An_operation_removed_gets_a_call_before_and_none_after()
     {
-        var guide = Assert.Single(Foundry.Domain.Catalogue.MigrationGuides.ProposedFor(Comparisons(Change("request", ["query", "since"], "required", "added", "breaking")),
-            ApiExamples.Of([Example(ReplayOutcome.Passed)]), [Call("since=2026-12-01")]));
+        var guide = Assert.Single(await GuidesAsync(ListRefunds, Change("operation", string.Empty, "operation", "removed"), ReplayOutcome.Passed));
 
-        Assert.Equal("await client.Payments[\"pay-7731\"].Refunds.GetAsync();", guide.Calls?.Code.Before);
-        Assert.Equal("await client.Payments[\"pay-7731\"].Refunds.GetAsync(config =>\n{\n    config.QueryParameters.Since = \"2026-12-01\";\n});", guide.Calls?.Code.After);
+        Assert.Equal((Example, "await client.Payments[\"pay-7731\"].Refunds.GetAsync();", null), (guide.Calls?.Example, guide.Calls?.Before, guide.Calls?.After));
     }
 
     [Fact]
-    public void An_operation_removed_gets_a_call_before_and_none_after()
+    public async Task A_member_of_the_body_removed_is_in_the_call_before_and_not_in_the_call_after()
     {
-        var guide = Assert.Single(Foundry.Domain.Catalogue.MigrationGuides.ProposedFor(Comparisons(Change("operation", [], "operation", "removed", "breaking")),
-            ApiExamples.Of([Example(ReplayOutcome.Passed)]), [Call(string.Empty)]));
+        var guide = Assert.Single(await GuidesAsync(CreateRefund, Change("request", "body.reason", "property", "removed"), ReplayOutcome.Passed, body: Refund));
 
-        Assert.Equal(("refunds de pay-7731", "await client.Payments[\"pay-7731\"].Refunds.GetAsync();", null),
-            (guide.Calls?.Example, guide.Calls?.Code.Before, guide.Calls?.Code.After));
+        Assert.Equal(Call("Amount = 1250,", "Reason = \"duplicate\","), guide.Calls?.Before);
+        Assert.Equal(Call("Amount = 1250,"), guide.Calls?.After);
     }
 
     [Fact]
-    public void A_compatible_change_gets_no_guide()
+    public async Task A_member_nested_in_the_body_now_required_is_only_in_the_call_after_the_other_members_of_its_object_in_both()
     {
-        Assert.Empty(Foundry.Domain.Catalogue.MigrationGuides.ProposedFor(Comparisons(Change("request", ["query", "since"], "parameter", "added", "compatible")),
-            ApiExamples.Of([Example(ReplayOutcome.Passed)]), [Call(string.Empty)]));
+        var guide = Assert.Single(await GuidesAsync(CreateRefund, Change("request", "body.customer.name", "required", "added"), ReplayOutcome.Passed,
+            body: """{"amount":1250,"customer":{"id":"c-1","name":"Ada"}}"""));
+
+        Assert.Equal(Call("Amount = 1250,", "Customer = new()", "{", "    Id = \"c-1\",", "},"), guide.Calls?.Before);
+        Assert.Equal(Call("Amount = 1250,", "Customer = new()", "{", "    Id = \"c-1\",", "    Name = \"Ada\",", "},"), guide.Calls?.After);
+    }
+
+    [Theory]
+    [InlineData("201", "body.reason", "property", "removed")]
+    [InlineData("request", "header.Idempotency-Key", "required", "added")]
+    [InlineData("request", "body.amount", "type", "changed")]
+    [InlineData("request", "body", "required", "added")]
+    public async Task A_breaking_change_the_call_does_not_write_leaves_it_as_it_is_before_and_after(string part, string location, string kind, string sign)
+    {
+        var guide = Assert.Single(await GuidesAsync(CreateRefund, Change(part, location, kind, sign), ReplayOutcome.Passed, body: Refund));
+
+        Assert.Equal((Call("Amount = 1250,", "Reason = \"duplicate\","), Call("Amount = 1250,", "Reason = \"duplicate\",")), (guide.Calls?.Before, guide.Calls?.After));
     }
 
     [Fact]
-    public void The_identifier_of_a_guide_is_the_same_for_the_same_change_of_the_same_comparison()
+    public async Task The_body_is_written_as_Kiota_takes_it_texts_as_CSharp_literals_and_objects_and_lists_as_initializers()
     {
-        var change = Change("operation", [], "operation", "removed", "breaking");
+        var guide = Assert.Single(await GuidesAsync(CreateRefund, Change("201", "body.reason", "property", "removed"), ReplayOutcome.Passed,
+            body: """{"amount":12.5,"paid":true,"note":null,"reason":"say \"hi\" \\ \n\r\t\u0001","tags":[],"lines":[{"sku":"A-1"}],"meta":{}}"""));
 
-        Assert.Equal(Foundry.Domain.Catalogue.MigrationGuides.ProposedFor(Comparisons(change), ApiExamples.None, [])[0].Id,
-            Foundry.Domain.Catalogue.MigrationGuides.ProposedFor(Comparisons(change), ApiExamples.None, [])[0].Id);
+        Assert.Equal(Call(
+            "Amount = 12.5,",
+            "Paid = true,",
+            "Note = null,",
+            "Reason = \"say \\\"hi\\\" \\\\ \\n\\r\\t\\u0001\",",
+            "Tags = new(),",
+            "Lines = new()",
+            "{",
+            "    new()",
+            "    {",
+            "        Sku = \"A-1\",",
+            "    },",
+            "},",
+            "Meta = new(),"), guide.Calls?.Before);
     }
 
-    private static OperationChange Change(string part, string[] location, string kind, string sign, string verdict) => new(
-        new ChangeSite(new ChangePlace(new MessagePart(part), [.. location]), new ChangeFacet(new ChangeKind(kind), new ChangeValue(string.Empty))),
+    [Fact]
+    public async Task A_compatible_change_gets_no_guide()
+    {
+        Assert.Empty(await GuidesAsync(ListRefunds, Change("request", "query.since", "parameter", "added", "compatible"), ReplayOutcome.Passed));
+    }
+
+    [Fact]
+    public async Task The_identifier_of_a_guide_is_the_same_at_each_review()
+    {
+        var change = Change("operation", string.Empty, "operation", "removed");
+
+        Assert.Equal(Assert.Single(await GuidesAsync(ListRefunds, change, ReplayOutcome.Passed)).Id, Assert.Single(await GuidesAsync(ListRefunds, change, ReplayOutcome.Passed)).Id);
+    }
+
+    [Fact]
+    public async Task An_API_the_last_pass_does_not_hold_and_an_instance_before_its_first_pass_propose_no_guide_and_no_team()
+    {
+        var change = Change("operation", string.Empty, "operation", "removed");
+        var held = Catalogue(ListRefunds, change, ReplayOutcome.Passed);
+
+        var unknown = await new ReviewMigrationGuidesUseCase(held, requests, reviews)
+            .HandleAsync(new ReviewMigrationGuidesQuery(new ApiName("acme-orders"), [PaymentsTeam]), CancellationToken.None);
+        var beforeTheFirstPass = await new ReviewMigrationGuidesUseCase(new KeptCatalogue(), requests, reviews)
+            .HandleAsync(new ReviewMigrationGuidesQuery(AcmePayments, [PaymentsTeam]), CancellationToken.None);
+
+        Assert.All(new[] { unknown, beforeTheFirstPass }, review => Assert.Equal((null, 0), (review.Team, review.Guides.Count)));
+    }
+
+    [Fact]
+    public async Task The_review_of_a_guide_no_comparison_proposes_is_refused()
+    {
+        var catalogue = Catalogue(ListRefunds, Change("operation", string.Empty, "operation", "removed"), ReplayOutcome.Passed);
+
+        var refused = await Assert.ThrowsAsync<MigrationGuideNotFoundException>(() => new RejectMigrationGuideUseCase(catalogue, requests, reviews, TimeProvider.System)
+            .HandleAsync(new RejectMigrationGuideCommand(AcmePayments, new MigrationGuideId("0000000000000000"), [PaymentsTeam]), CancellationToken.None));
+
+        Assert.Equal("0000000000000000", refused.Guide);
+    }
+
+    /// <summary>The guides of payments-team's review, the example of this operation kept with this request.</summary>
+    private async Task<IReadOnlyList<MigrationGuideViewModel>> GuidesAsync(
+        string operation, OperationChange change, ReplayOutcome replay, string query = "", string body = "")
+    {
+        requests.Keep(new ImportedExampleRequest(operation, Example, operation.Split(' ')[0], Path, query, new Dictionary<string, string>(), body));
+        var review = await new ReviewMigrationGuidesUseCase(Catalogue(operation, change, replay), requests, reviews)
+            .HandleAsync(new ReviewMigrationGuidesQuery(AcmePayments, [PaymentsTeam]), CancellationToken.None);
+        return review.Guides;
+    }
+
+    /// <summary>The call of refunds.create with a body of these lines, one member per line.</summary>
+    private static string Call(params string[] members) =>
+        "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n" + string.Concat(members.Select(member => "    " + member + "\n")) + "});";
+
+    private static OperationChange Change(string part, string location, string kind, string sign, string verdict = "breaking") => new(
+        new ChangeSite(new ChangePlace(new MessagePart(part), [.. location.Split('.', StringSplitOptions.RemoveEmptyEntries)]),
+            new ChangeFacet(new ChangeKind(kind), new ChangeValue(string.Empty))),
         new ChangeJudgement(new ChangeSign(sign), new ChangeVerdict(verdict)));
 
-    private static DeliveredApiExample Example(ReplayOutcome replay) => new(new ExampleOfOperation(new OperationKey(ListRefunds), "refunds de pay-7731"), new ExampleTrace(
+    /// <summary>The document of the last pass: acme-payments of payments-team, its example of this operation, and the comparison of the pull request n°42.</summary>
+    private static KeptCatalogue Catalogue(string operation, OperationChange change, ReplayOutcome replay) => new(InternalCatalogue.Of(
+        CatalogueEntries.Of([new CatalogueEntry(new ServedApi(ApiIdentity.Of(AcmePayments.Value, "2.4.1"), ApiProtocol.Rest),
+                new ApiImport(ApiOwner.Of([PaymentsTeam]), new ImportDate(At.AddDays(-8))))
+            .ExaminedAs(ApiExamples.Of([Delivered(operation, replay)]))], []),
+        new CataloguePass(At, Comparisons(operation, change))));
+
+    private static DeliveredApiExample Delivered(string operation, ReplayOutcome replay) => new(new ExampleOfOperation(new OperationKey(operation), Example), new ExampleTrace(
         new ExampleMaking(new ExampleAnswer("nominal", "200"), ["dictionary"]),
         new ExampleProof(new ExampleEndorsement(new ExampleReviewer("Inès", At.AddDays(-2)), At.AddDays(-2)), new ExampleReplay(replay, At.AddDays(-1)))));
 
-    private static ExampleCall Call(string since) => new(new ExampleOfOperation(new OperationKey(ListRefunds), "refunds de pay-7731"), new CallRequest(
-        new CallAddress("/payments/pay-7731/refunds", since.Length == 0 ? [] : [new CallMember("since", new CallText(since.Split('=')[1]))]), null));
-
-    private static VersionComparisons Comparisons(OperationChange change) => VersionComparisons.Of([new VersionComparison(
-        new ComparisonSubject(new ApiName("acme-payments"), new ProposingPullRequest(
+    private static VersionComparisons Comparisons(string operation, OperationChange change) => VersionComparisons.Of([new VersionComparison(
+        new ComparisonSubject(AcmePayments, new ProposingPullRequest(
             new PullRequestKey(new RepositoryName(Forge.GitHub, "acme/payments-contracts"), new PullRequestNumber(42)),
             new PullRequestHead(new Uri("https://github.com/acme/payments-contracts/pull/42"), new CommitId("a1b2c3d")))),
         new ComparisonOutcome(
@@ -79,6 +195,7 @@ public sealed class MigrationGuidesTest
                 new ComparisonPrint(new OperationsPrint("sha256:2.4.1"), new OperationsPrint("sha256:3.0.0"))),
             new ComparisonFindings(ComparisonState.ProposedAt(At), ChangedOperations.Of(
             [
-                new ChangedOperation(new OperationName(new OperationKey(ListRefunds), new OperationId("refunds.list")), new OperationChanges([change])),
+                new ChangedOperation(new OperationName(new OperationKey(operation), new OperationId(operation == ListRefunds ? "refunds.list" : "refunds.create")),
+                    new OperationChanges([change])),
             ]))))]);
 }
