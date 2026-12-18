@@ -336,6 +336,15 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(sent).toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/changes', method: undefined, body: undefined });
   });
 
+  it('reads the review and the published migration guides of an API, accepts a guide with its explanation and rejects one with a POST without body', async () => {
+    const base = 'http://foundry/api/portal/apis/acme%20payments%2Fv2/migration-guides';
+    expect(await asked(api => api.migrationGuideReview('acme payments/v2'))).toMatchObject({ url: `${base}/review`, method: undefined, body: undefined });
+    expect(await asked(api => api.publishedMigrationGuides('acme payments/v2'))).toMatchObject({ url: base, method: undefined, body: undefined });
+    expect(await asked(api => api.acceptMigrationGuide('acme payments/v2', 'a/b', '« reason » est obligatoire.')))
+      .toMatchObject({ url: `${base}/a%2Fb/accept`, method: 'POST', json: { explanation: '« reason » est obligatoire.' } });
+    expect(await asked(api => api.rejectMigrationGuide('acme payments/v2', '3f9c'))).toMatchObject({ url: `${base}/3f9c/reject`, method: 'POST', json: undefined });
+  });
+
   it('reads the page of an API and of one of its operations, each name escaped in the path, with a GET sending nothing but the session', async () => {
     const api = await asked(foundry => foundry.apiPage('acme payments/v2'));
     expect(api).toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/operations', method: undefined, body: undefined });
