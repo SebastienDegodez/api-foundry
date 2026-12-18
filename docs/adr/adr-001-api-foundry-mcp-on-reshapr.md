@@ -27,7 +27,7 @@ before the search of APIs for agents is built. What follows was observed on the 
 and digests are in `deploy/mcp/Dockerfile` and `samples/docker-compose/compose.yaml`), by reading their decompiled
 classes and resources and by running them: `deploy/mcp/image.test.sh` and the profile `mcp` of the compose sample
 with `samples/docker-compose/mcp/check.sh`. Agent tokens came from test JWTs signed with our own RSA key and, in the
-sample, from a Keycloak client; ADR-002 makes Keycloak the issuer.
+sample, from a Keycloak client; Keycloak is the issuer.
 
 ## Decision
 
@@ -110,10 +110,10 @@ Foundry API is refused (403), a forged one too (401).
 The reference TypeScript MCP SDK, given the sample's agent token, connects with its latest protocol revision, lists
 the two tools and receives the first call's elicitation as its own `UrlElicitationRequiredError`.
 
-To validate with Keycloak (ADR-002): access tokens as JWT, not encrypted, signed
+To validate with Keycloak: access tokens as JWT, not encrypted, signed
 RSA (no ECDSA), `aud` set from the `resource` parameter to the server's address, `iat` present, the JWKS reachable by
 the gateway. **To verify:** the connection of a real Claude Code; it needs an authorization server it can register
-with (dynamic registration or Client ID Metadata Documents), which Keycloak's sample realm does not offer yet (ADR-002, open points).
+with (dynamic registration or Client ID Metadata Documents), which Keycloak's sample realm does not offer yet (Client ID Metadata Documents are an experimental Keycloak feature).
 
 ### 4. Elicitation toward the Foundry API
 
@@ -137,7 +137,7 @@ Limits seen:
   is the elicitation id.
 - No refresh token: when the Foundry API answers 401, the gateway forgets the token and elicits again.
 - **To verify:** the same flow against the Foundry API itself (`check.sh` on the sample with its own image).
-- The consent screen is the identity provider's (Keycloak, see ADR-002); the gateway's pages only
+- The consent screen is the identity provider's (Keycloak); the gateway's pages only
   start and close the connection. **To verify:** how Claude Code renders a URL elicitation.
 
 ### 5. Configuration by a job

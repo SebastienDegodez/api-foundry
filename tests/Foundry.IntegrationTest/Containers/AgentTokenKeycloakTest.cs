@@ -9,7 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 namespace Foundry.IntegrationTest.Containers;
 
 /// <summary>
-/// Spike #694 (ADR-002): Keycloak issues the agent tokens and a confidential client authenticates with
+/// Keycloak issues the agent tokens and a confidential client authenticates with
 /// <c>private_key_jwt</c> (RFC 7523). The client <c>foundry-agent-proof</c> of realm <c>agents</c> holds no secret: the
 /// test makes a key pair, gives Keycloak only its certificate, and signs a client assertion with the private key. The
 /// token Keycloak answers is checked as API Foundry MCP checks it: signature from the realm's JWKS, issuer, the MCP
