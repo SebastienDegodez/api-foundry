@@ -292,11 +292,13 @@ services:
         condition: service_healthy
         restart: true
 
-  mcp:
+  mcp-gateway:
     profiles: ["mcp"]
     build:
       context: ../..
       dockerfile: deploy/mcp/Dockerfile
+    # The gateway stops when the control plane is unreachable at start; once started, it serves without it.
+    restart: on-failure
     environment:
       RESHAPR_CTRL_HOST: mcp-ctrl
       RESHAPR_CTRL_PORT: "5555"
@@ -304,21 +306,18 @@ services:
       RESHAPR_GATEWAY_ID: api-foundry-mcp-0
       # The labels of the default gateway group, where the configuration job places the exposition.
       RESHAPR_GATEWAY_LABELS: env=dev;team=reshapr
-      # The public address: the audience of agent tokens, the resource of RFC 9728 and the elicitation's callback.
+      # The public address (the service mcp below): the audience of agent tokens, the resource of RFC 9728 and the
+      # elicitation's callback are built from it.
       RESHAPR_GATEWAY_FQDNS: localhost:7777
       RESHAPR_GATEWAY_API_KEY: mcp-sample-gateway-admin-key
       # Read by the plan's elicitation secret (${env:FOUNDRY_MCP_CLIENT_SECRET}): never stored in PostgreSQL.
       FOUNDRY_MCP_CLIENT_SECRET: foundry-mcp-sample-secret
       QUARKUS_OTEL_SDK_DISABLED: "true"
       JAVA_MAX_MEM_RATIO: "25"
-    ports:
-      - "127.0.0.1:7777:7777"
     depends_on:
       mcp-configure:
         condition: service_completed_successfully
       keycloak:
-        condition: service_healthy
-      webui:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:7777/q/health/ready"]
@@ -326,6 +325,18 @@ services:
       timeout: 3s
       retries: 40
       start_period: 10s
+
+  # The public face of API Foundry MCP: the MCP endpoint, its RFC 9728 metadata and the elicitation pages only.
+  mcp:
+    profiles: ["mcp"]
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    volumes:
+      - ./mcp/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:7777:8080"
+    depends_on:
+      mcp-gateway:
+        condition: service_healthy
 
 volumes:
   foundry-decisions:

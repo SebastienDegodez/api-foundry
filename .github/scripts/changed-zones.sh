@@ -7,6 +7,7 @@
 #             context of reference the parity test of an operation reads (type-check, unit tests, build,
 #             Playwright)
 #   deploy  - what the "Install on kind" job deploys: the .NET host, its image and chart, the kind and compose samples
+#   mcp     - the API Foundry MCP image (deploy/mcp) and what it copies: the logo and the license
 #   actions - the workflows and their scripts
 # A change of the CI itself (workflows, scripts) turns every zone on. Any doubt (no base, unknown event) => every zone on.
 # Usage: changed-zones.sh            (EVENT_NAME, BASE_SHA, BEFORE_SHA from the workflow)
@@ -16,10 +17,11 @@ set -euo pipefail
 declare -A patterns=(
   [dotnet]='^(src/|tests/|schemas/|deploy/helm/foundry/schema/|Foundry[^/]*\.slnx$|Directory\.(Build|Packages)\.props$|global\.json$|\.editorconfig$|\.config/|stryker-config(\.[a-z]+)?\.json$|scripts/[^/]*\.sh$|scripts/mutation/)'
   [webui]='^(webui/|scripts/[^/]*\.mjs$|src/.*/(Resources/[^/]*\.resx|i18n/[^/]+\.(properties|json))$|tests/Resources/reference/operation-context/)'
-  [deploy]='^(src/|deploy/|schemas/|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/))'
+  [deploy]='^(src/|deploy/(Dockerfile|helm/)|schemas/|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/))'
+  [mcp]='^(deploy/mcp/|docs/brand/lockup-light\.svg$|LICENSE$)'
   [actions]='^\.github/'
 )
-zones=(dotnet webui deploy actions)
+zones=(dotnet webui deploy mcp actions)
 ci_itself='^\.github/(workflows/|scripts/)'
 
 output="${GITHUB_OUTPUT:-/dev/stdout}"
