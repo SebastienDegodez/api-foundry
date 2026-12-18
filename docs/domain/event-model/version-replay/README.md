@@ -31,7 +31,10 @@ timeline
 ## Prepare the replay of a proposed version
 
 Context: Catalogue. Trigger: each pass of the projection of the catalogue, under its lock, after `ProjectCatalogue` and
-`ProjectApiExamples`, so that it reads the comparisons and the verified examples of the same pass.
+`ProjectApiExamples`, so that it reads the comparisons and the verified examples of the same pass. The versions to open
+(`InternalCatalogue.ReplaysToOpen`) and the replays to rewrite (`InternalCatalogue.ReplaysToRewrite`, `ReplayToRewrite`)
+come from one `ReplaySource` per version proposed: its most recent comparison, its pull request still open, and the entry
+in force.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -39,8 +42,9 @@ Context: Catalogue. Trigger: each pass of the projection of the catalogue, under
 | Reads | Gateway | `ICatalogueStoreGateway.Read` | the `InternalCatalogue` the pass just wrote: its comparisons, the examples of each entry with their last test, and the replays kept (`VersionReplays`); none before the first pass |
 | Reads | Gateway | `IReplayExamplesGateway.ExamplesOf` (new) | for a version of an API (`ApiIdentity`), the examples Microcks imported for it, each `ReplayableExample` (operation, name, request — parameters, headers, body —, response — status, media type, headers, body); none when Microcks holds no such version; read only, with Foundry's read-only service account (`GET /api/services/{name}:{version}?messages=true`) |
 | Reads | Clock | `TimeProvider` | the date of the opening, and of the import seen |
-| Writes | Gateway | `IReplayPullRequestsGateway.Open` (new) | `ReplayDelivery` (new): the pull request that proposes the version (`PullRequestKey`), the version replayed (`ApiIdentity`, the version proposed), the owner of the API, the examples to write (`ReplayableExample`, the verified ones only, read in the version in force) and how many were left out because their operation is removed; answers the address of the replay pull request |
-| State change | Read Model | `InternalCatalogue` | `VersionReplays` (new, first-class collection, beside the comparisons of the pass) of `VersionReplay` (new): the version replayed (`ApiIdentity`), its `ReplayOpening` (address, opened at) and its `ReplayImport`: the `ReplaySelection` (the examples written, by operation and name, and the number left out) and when they were seen available on the mock of the version replayed (`ImportedAt?`) |
+| Writes | Gateway | `IReplayPullRequestsGateway.Open` (new) | `ReplayDelivery` (new): the pull request that proposes the version (`PullRequestKey`), the version replayed (`ApiIdentity`, the version proposed), the version in force, the owner of the API, and `ReplayedExamples` (new): the examples to write (`ReplayableExample`, the verified ones only, read in the version in force) and how many were left out because their operation is removed; answers the address of the replay pull request |
+| Writes | Gateway | `IReplayPullRequestsGateway.Update` (new) | the same `ReplayDelivery`, for a version proposed again before its merge (Q2): the replay pull request open from its branch rewritten; answers its address, none when none is open from that branch |
+| State change | Read Model | `InternalCatalogue` | `VersionReplays` (new, first-class collection, beside the comparisons of the pass) of `VersionReplay` (new): its `ReplayedProposal` (the version replayed, `ApiIdentity`, and the `ComparisonPrint` of the comparison it last wrote its examples for, Q2), its `ReplayOpening` (address, opened at) and its `ReplayImport`: the `ReplaySelection` (the examples written, by operation and name, and the number left out) and when they were seen available on the mock of the version replayed (`ImportedAt?`) |
 | Writes | Gateway | `ICatalogueStoreGateway.Write` | `.catalogue/internal.json`, or the row of `catalogue` in SQLite or PostgreSQL: the same document, `replays` beside `comparisons`, absent when none |
 
 Rules:
@@ -55,9 +59,15 @@ Rules:
   version (a change `operation`, `removed`) is not written; the replay counts it apart, « N exemples d'opérations
   retirées, non rejoués », in its pull request and on the page.
 - **Nothing to replay.** A version in force without a verified example of a kept operation opens no replay pull request.
-- **One replay per version proposed (Q2, reversible).** The replay is keyed by the API and the version proposed: a new
-  commit of the proposing pull request, the same version proposed, opens no other pull request; the replay found on its
-  branch (`foundry/replay/<api>-<version>`) is kept. A pull request that proposes another version gets another replay.
+- **One replay per version proposed, rewritten when proposed again (Q2, reversible).** The replay is keyed by the API and
+  the version proposed: the same version proposed again opens no other pull request; the replay found on its branch
+  (`foundry/replay/<api>-<version>`) is kept. When the most recent comparison of that version, its pull request still
+  open, compared other shapes than the one the replay last wrote for (a new proposal of the same version before its
+  merge), and the examples are not imported yet, the replay pull request open from that branch is rewritten: one more
+  commit writes the examples file again on the branch, and its description counts the examples written and those left
+  out (Q1) anew; the page shows the new numbers, the pull request keeps its address and its opening date. The same
+  examples rewrite nothing on the forge; no pull request open from that branch any more (merged or closed), the replay
+  keeps the examples it wrote. A pull request that proposes another version gets another replay.
 - **In git, the format of phase 1.** One APIExamples `mocks.microcks.io/v1alpha1` file, `metadata.version` the version
   replayed, at `examples/<api>-<version>.examples.yaml`, as the delivered examples of phase 1; the examples keep their
   operation, their name, their request and their response as Microcks imported them for the version in force.
@@ -79,7 +89,8 @@ Rules:
 
 Observed: the replay pull request on the forge, « Rejeu acme-payments 3.0.0 », from the branch
 `foundry/replay/acme-payments-3.0.0`, writing `examples/acme-payments-3.0.0.examples.yaml` with the 61 verified examples
-of v2.4.1, its description counting them and, when there are, the examples of removed operations left out; no request of
+of v2.4.1, its description counting them and, when there are, the examples of removed operations left out; the version
+proposed again with other operations, one more commit on that branch and its description counted anew; no request of
 Foundry to Microcks but `GET`.
 
 ## Read the replay on the « Changements » page
