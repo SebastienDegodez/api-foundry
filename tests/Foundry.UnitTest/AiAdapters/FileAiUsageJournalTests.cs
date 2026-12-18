@@ -124,7 +124,7 @@ public sealed class FileAiUsageJournalTests : IDisposable
 
         var kept = (await Calls(journal, Payments))[0].Call;
         Assert.Equal(new string('m', 63), kept.Model);
-        Assert.Equal("� lone", kept.Input);
+        Assert.Equal("\uFFFD lone", kept.Input);
     }
 
     [Fact]

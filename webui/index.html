@@ -82,6 +82,32 @@
     :root .shell-bar button[aria-pressed='true'] {
       background: var(--foundry-selected, #233756);
     }
+    /* The avatar of the person signed in (EP-001-S17): their initials in a disc of the ink colour, as the mock-up draws it;
+       signed in, the bar holds the sign-out button and the avatar too, and the element's top bar leaves it that room. */
+    .shell-bar .avatar {
+      display: inline-grid;
+      place-items: center;
+      box-sizing: border-box;
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 50%;
+      font-size: 0.8em;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--foundry-surface, #ffffff);
+      background: var(--foundry-ink, #0a192f);
+      cursor: default;
+      user-select: none;
+    }
+    .shell-bar .avatar[hidden] { display: none; }
+    :root[data-theme='deep-ink'] .shell-bar .avatar {
+      color: var(--foundry-surface, #112138);
+      background: var(--foundry-ink, #e8edf4);
+    }
+    :root[data-signed-in] microcks-foundry { --shell-room: 12.75em; }
+    @media (max-width: 760px) {
+      :root[data-signed-in] microcks-foundry { --shell-room: 0em; }
+    }
     .shell-bar select:focus-visible,
     .shell-bar button:focus-visible {
       outline: 2px solid var(--foundry-accent, #ff5722);
@@ -106,6 +132,7 @@
         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>
       </svg>
     </button>
+    <span id="avatar" class="avatar" role="img" hidden></span>
   </nav>
   <microcks-foundry></microcks-foundry>
   <script type="module" src="/src/shell/main.ts"></script>

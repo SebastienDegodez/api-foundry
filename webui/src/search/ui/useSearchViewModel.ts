@@ -12,6 +12,8 @@ export type SearchViewModelInput = {
   page: Document;
   // A screen that cannot open yet (the Review without a proposal) is not offered.
   disabled?: Record<string, boolean>;
+  // On a page of the portal (EP-001-S17), « / » typed outside a field reaches the search too, and the field shows it.
+  slash?: boolean;
   onScreen: (screen: string) => void;
   onApi: (api: ImportedApi) => void;
   // An API, an operation or a field of the catalogue chosen: its page opens (EP-001-S05).
@@ -44,6 +46,16 @@ const NOTHING_FOUND: CatalogueSearch = { results: [], total: 0 };
 
 const NONE_DISABLED: Record<string, boolean> = {};
 
+// Where a typed « / » is text: a field, a text area, a list or an editable text, inside the shadow root of the element too.
+const typedInAField = (event: globalThis.KeyboardEvent) => {
+  const target = event.composedPath()[0];
+  return target instanceof Element && target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !== null;
+};
+
+// « / » alone, typed outside a field.
+const slashOutsideAField = (event: globalThis.KeyboardEvent) =>
+  event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !typedInAField(event);
+
 // The shortcut the field shows, read once: ⌘K on a Mac, Ctrl K elsewhere.
 const shortcutKeys = () => {
   const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.userAgent ?? '';
@@ -54,7 +66,7 @@ const shortcutKeys = () => {
 // the catalogue (EP-001-S05, FR-106) or an API of Microcks by its name and opens it. It decides nothing: the APIs of
 // Microcks are those GET /api/microcks/apis answers, read once it is first used; the catalogue finds, ranks and counts its
 // names for each text typed, and an answer that comes after the text changed is dropped.
-export const useSearchViewModel = ({ api, labels, page, disabled = NONE_DISABLED, onScreen, onApi, onFound }: SearchViewModelInput): SearchViewModel => {
+export const useSearchViewModel = ({ api, labels, page, disabled = NONE_DISABLED, slash = false, onScreen, onApi, onFound }: SearchViewModelInput): SearchViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const [query, setQuery] = useState('');
   const [apis, setApis] = useState<ImportedApi[]>([]);
@@ -114,17 +126,17 @@ export const useSearchViewModel = ({ api, labels, page, disabled = NONE_DISABLED
 
   useEffect(() => {
     const shortcut = (event: globalThis.KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if (((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') || (slash && slashOutsideAField(event))) {
         event.preventDefault();
         field.current?.focus();
       }
     };
     page.addEventListener('keydown', shortcut);
     return () => page.removeEventListener('keydown', shortcut);
-  }, [page]);
+  }, [page, slash]);
 
   return {
-    label, query, results, chosen, keys, field,
+    label, query, results, chosen, keys: slash ? '/' : keys, field,
     none: label('ui.search.noneFor', typed),
     more: moreText(label, catalogue.results.length, catalogue.total),
     open: focused && typed !== '',

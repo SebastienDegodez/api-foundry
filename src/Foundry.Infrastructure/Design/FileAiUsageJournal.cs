@@ -398,7 +398,7 @@ internal sealed record AiCallLine(string At, string Provider, string? Model = nu
             }
             else
             {
-                kept.Append(char.IsSurrogate(character) ? '�' : character);
+                kept.Append(char.IsSurrogate(character) ? '\uFFFD' : character);
             }
         }
 

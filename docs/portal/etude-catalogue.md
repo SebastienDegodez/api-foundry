@@ -137,7 +137,7 @@ flowchart LR
 3. Une **lecture des exemples et tests Microcks**, en `GET` seulement, par le même compte de service.
 4. Une **proposition de contrat** persistée pour un flux sans contrat, au lieu de l'aperçu de 15 minutes.
 
-**Recherche, compatible Native AOT.** Toute dépendance nouvelle passe d'abord par `spikes/AotDependencies` ([aot-dependencies.md](../architecture/aot-dependencies.md)).
+**Recherche, compatible Native AOT.** Toute dépendance nouvelle passe d'abord par `tests/Foundry.AotCheck` ([aot-dependencies.md](../architecture/aot-dependencies.md)).
 
 | Option | Pour | Contre |
 |---|---|---|

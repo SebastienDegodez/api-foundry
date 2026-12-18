@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 
 [module: DapperAot]
 
-namespace AotDependencies;
+namespace Foundry.AotCheck;
 
 /// <summary>
 /// A local SQLite file per replica, read and written through Microsoft.Data.Sqlite, with or without Dapper.AOT:
@@ -11,11 +11,13 @@ namespace AotDependencies;
 /// </summary>
 internal static class SqliteChecks
 {
+    private const string TeamName = "payments";
+
     public static async Task WalAndFullText()
     {
         await using var connection = await Open();
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync();
-        foreach (var (name, team, calls) in new[] { ("order-api", "payments", 42L), ("payment-api", "payments", 7L) })
+        foreach (var (name, team, calls) in new[] { ("order-api", TeamName, 42L), ("payment-api", TeamName, 7L) })
         {
             var insert = connection.CreateCommand();
             insert.Transaction = transaction;
@@ -37,14 +39,14 @@ internal static class SqliteChecks
     {
         await using var connection = await Open();
         // Dapper.AOT does not expand a list of parameter objects into several executions: one call per row.
-        foreach (var row in new[] { new ApiRow { Name = "order-api", Team = "payments", Calls = 42 }, new ApiRow { Name = "payment-api", Team = "payments", Calls = 7 } })
+        foreach (var row in new[] { new ApiRow { Name = "order-api", Team = TeamName, Calls = 42 }, new ApiRow { Name = "payment-api", Team = TeamName, Calls = 7 } })
         {
             await connection.ExecuteAsync("INSERT INTO apis(name, team, calls) VALUES (@Name, @Team, @Calls)", row);
         }
 
         var rows = (await connection.QueryAsync<ApiRow>(
             "SELECT name AS Name, team AS Team, calls AS Calls FROM apis WHERE team = @team AND calls > @min ORDER BY name",
-            new { team = "payments", min = 10L })).ToList();
+            new { team = TeamName, min = 10L })).ToList();
         Assert.That(rows.Count == 1 && rows[0].Name == "order-api", "filtered query");
         await connection.ExecuteAsync("UPDATE apis SET calls = calls + 1 WHERE name = @name", new { name = "payment-api" });
         Assert.That(await connection.ExecuteScalarAsync<long>("SELECT sum(calls) FROM apis") == 50, "sum after update");

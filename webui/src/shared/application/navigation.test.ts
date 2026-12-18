@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AVAILABLE_SCREENS, GROUPS, HOME, MOST_RESULTS, SCREENS, connections, current, linkedScreen, moved, navigationEntries, openingScreen, searchResults }
+import { AVAILABLE_SCREENS, GROUPS, HOME, MOST_RESULTS, PORTAL_PAGES, SCREENS, connections, current, linkedScreen, moved, navigationEntries, openingScreen,
+  portalEntries, portalPage, searchResults }
   from './navigation';
 
 const LABELS = {
@@ -15,7 +16,7 @@ describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () =>
     expect(HOME).toBe('overview');
     expect(GROUPS.map((group: any) => group.key)).toEqual(['portal', 'build', 'check', 'configure', 'administration']);
     expect(SCREENS).toEqual(['overview', 'catalogue', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources',
-      'context', 'settings', 'admin']);
+      'context', 'settings', 'admin', 'changes']);
   });
 
   it('opens the screen a link names, else the Overview', () => {
@@ -90,7 +91,7 @@ describe('the navigation of the React front', () => {
   const named = (key: string) => (key.startsWith('ui.tab.') ? `tab ${key.slice(7)}` : `nav ${key.slice(7)}`);
 
   it('offers only the screens ported so far', () => {
-    expect(AVAILABLE_SCREENS).toEqual(['overview', 'catalogue', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin']);
+    expect(AVAILABLE_SCREENS).toEqual(['overview', 'catalogue', 'changes', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin']);
   });
 
   it('opens a ported screen a link names standalone, else the Overview', () => {
@@ -169,5 +170,36 @@ describe('the navigation of the React front', () => {
     expect(navigationEntries(named, 'overview', true, all).groups.map(group => group.key)).toEqual(['portal', 'build', 'check', 'configure', 'administration']);
     expect(navigationEntries(named, 'catalogue', true, all).groups[0]?.entries.map(entry => [entry.screen, entry.current])).toEqual([['catalogue', true]]);
     expect(navigationEntries(named, 'admin', true, all).groups[4]?.entries.map(entry => [entry.screen, entry.current])).toEqual([['admin', true]]);
+  });
+});
+
+// The top bar of the portal (EP-001-S17, #668): its pages show its own entries, never the sidebar of the tooling screens.
+describe('the pages of the portal and the entries of its top bar', () => {
+  const portalLabel = (key: string) => ({ 'ui.tab.catalogue': 'Catalogue', 'ui.tab.changes': 'Changements' } as Record<string, string>)[key] ?? key;
+
+  it('holds the catalogue and the recent changes, and no tooling screen', () => {
+    expect(PORTAL_PAGES).toEqual(['catalogue', 'changes']);
+    expect(portalPage('catalogue')).toBe(true);
+    expect(portalPage('changes')).toBe(true);
+    expect(portalPage('overview')).toBe(false);
+    expect(portalPage('generate')).toBe(false);
+  });
+
+  it('offers « Catalogue », then « Changements », the catalogue current on the catalogue', () => {
+    expect(portalEntries(portalLabel, 'catalogue')).toEqual([
+      { screen: 'catalogue', text: 'Catalogue', current: true },
+      { screen: 'changes', text: 'Changements', current: false }
+    ]);
+  });
+
+  it('marks « Changements » current on the recent changes', () => {
+    expect(portalEntries(portalLabel, 'changes').map(entry => entry.current)).toEqual([false, true]);
+  });
+
+  it('opens the recent changes from a link, standalone only, and is no entry of the tooling navigation', () => {
+    expect(openingScreen('#changes', true)).toBe('changes');
+    expect(openingScreen('#changes', false)).toBe('overview');
+    const shown = navigationEntries(portalLabel, 'overview', true).groups.flatMap(group => group.entries.map(entry => entry.screen));
+    expect(shown).not.toContain('changes');
   });
 });

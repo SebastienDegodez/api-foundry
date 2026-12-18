@@ -7,11 +7,14 @@ export type TopBarProps = {
   label: Label;
   teamSpace: string | undefined;
   onHome?: (() => void) | undefined;
+  // On a page of the portal (EP-001-S17): its name and its entries, in place of the team space.
+  portal?: ReactNode;
   children?: ReactNode;
 };
 
-// The top bar of the page: the brand, the team space and, standalone, the search.
-export const TopBar = ({ standalone, label, teamSpace, onHome, children }: TopBarProps) => (
+// The top bar of the page: the brand, the team space (or, on a page of the portal, its entries) and, standalone, the
+// search.
+export const TopBar = ({ standalone, label, teamSpace, onHome, portal, children }: TopBarProps) => (
   <header className="top-bar">
     {standalone ? (
       // The API Foundry lockup (DESIGN.md): the marine parts follow the ink colour, the orange stays.
@@ -23,8 +26,12 @@ export const TopBar = ({ standalone, label, teamSpace, onHome, children }: TopBa
     ) : (
       <h1 className="brand">API Foundry</h1>
     )}
-    <span className="space-label">{label('ui.overview.space')}</span>
-    <span id="space" className="space">{teamSpace ?? '—'}</span>
+    {portal ?? (
+      <>
+        <span className="space-label">{label('ui.overview.space')}</span>
+        <span id="space" className="space">{teamSpace ?? '—'}</span>
+      </>
+    )}
     {children}
   </header>
 );

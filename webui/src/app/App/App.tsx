@@ -20,12 +20,13 @@ import { WorkflowsScreen } from '../../workflows/ui/WorkflowsScreen';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import type { Regeneration } from '../../shared/application/aiRegeneration';
 import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
-import { HOME, openingScreen } from '../../shared/application/navigation';
+import { HOME, openingScreen, portalEntries, portalPage } from '../../shared/application/navigation';
 import { clamped, reachable, tourOf } from '../../tutorial/application/tutorial';
 import { showsWithoutMicrocks } from '../../onboarding/application/setup';
 import { AuditWithCorrection } from '../AuditWithCorrection/AuditWithCorrection';
 import { CatalogueWithChanges } from '../CatalogueWithChanges/CatalogueWithChanges';
 import { DivergencesWithCorrection } from '../DivergencesWithCorrection/DivergencesWithCorrection';
+import { PortalNavigation } from '../PortalNavigation/PortalNavigation';
 import { TeamSpaceLine } from '../TeamSpaceLine/TeamSpaceLine';
 import { TopBar } from '../TopBar/TopBar';
 import { useAuditCount } from '../useAuditCount';
@@ -106,6 +107,13 @@ export const App = ({ base, host, language, session }: AppProps) => {
       setFound(null);
     }
   });
+  // An entry of the top bar of the portal opens its page anew, even from the page of an API under it (EP-001-S17).
+  const [visit, setVisit] = useState(0);
+  const openPortalPage = (page: string) => {
+    setFound(null);
+    setVisit(last => last + 1);
+    setScreen(page);
+  };
   // The figures beside the Audit and, standalone, the Contract vs traffic entries, then what waits for a decision in the
   // team space, beside the Review.
   const audits = useAuditCount(api, administration);
@@ -143,15 +151,20 @@ export const App = ({ base, host, language, session }: AppProps) => {
 
   // The Administration and the first launch show no navigation: their screen spans the page.
   const navigation = !administration && screen !== 'onboarding';
+  // Standalone, a page of the portal shows the top bar of the portal and no sidebar (EP-001-S17); inside Microcks the
+  // portal is no entry, and the element keeps the host's frame.
+  const portal = standalone && navigation && portalPage(screen);
+  const sidebar = navigation && !portal;
 
   return (
-    <div ref={frame} className={`foundry${standalone ? ' standalone' : ''}${navigation ? '' : ' without-navigation'}`} lang={speech.language}>
-      <TopBar standalone={standalone} label={label} teamSpace={settings?.teamSpace} onHome={() => setScreen(HOME)}>
+    <div ref={frame} className={`foundry${standalone ? ' standalone' : ''}${sidebar ? '' : ' without-navigation'}${portal ? ' portal' : ''}`} lang={speech.language}>
+      <TopBar standalone={standalone} label={label} teamSpace={settings?.teamSpace} onHome={() => setScreen(HOME)}
+        portal={portal ? <PortalNavigation label={label} entries={portalEntries(label, screen)} onEntry={openPortalPage} /> : null}>
         {navigation ? (
           <TutorialLauncherScreen labels={speech.labels} screen={screen} standalone={standalone} onStart={id => goToStep(id, 0)} />
         ) : null}
         {standalone && screen !== 'onboarding' && !administration ? (
-          <SearchScreen api={api} labels={speech.labels} page={document} disabled={{ review: !proposalId }} onScreen={setScreen}
+          <SearchScreen api={api} labels={speech.labels} page={document} disabled={{ review: !proposalId }} slash={portal} onScreen={setScreen}
             onApi={chosen => {
               setPicked({ ...chosen });
               setScreen('generate');
@@ -162,8 +175,8 @@ export const App = ({ base, host, language, session }: AppProps) => {
             }} />
         ) : null}
       </TopBar>
-      <TeamSpaceLine settings={settings} label={label} />
-      {navigation ? (
+      {portal ? null : <TeamSpaceLine settings={settings} label={label} />}
+      {sidebar ? (
         <div className="sidebar">
           <NavigationScreen
             labels={speech.labels}
@@ -300,8 +313,9 @@ export const App = ({ base, host, language, session }: AppProps) => {
             onRefusal={setRefusal}
           />
         ) : null}
-        {screen === 'catalogue' ? (
-          <CatalogueWithChanges key={found?.round ?? 0} api={api} labels={speech.labels} onRefusal={setRefusal} opening={found} />
+        {screen === 'catalogue' || screen === 'changes' ? (
+          <CatalogueWithChanges key={`${screen} ${visit} ${found?.round ?? 0}`} api={api} labels={speech.labels} onRefusal={setRefusal}
+            opening={found} home={screen} />
         ) : null}
         {screen === 'settings' ? (
           <SettingsScreen api={api} labels={speech.labels} teamSpace={settings?.teamSpace} onRefusal={setRefusal} />

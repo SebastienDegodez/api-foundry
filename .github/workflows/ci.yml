@@ -89,7 +89,7 @@ jobs:
           bash scripts/mutation/memory.sh save coverage/memory "$GITHUB_SHA" coverage-dotnet
       - name: Test the mutation scripts
         run: python3 -m unittest discover -s scripts/mutation
-      - name: Publish with Native AOT (no trimming or AOT warning) and run the dependency spike
+      - name: Publish with Native AOT (no trimming or AOT warning) and run the dependency check
         run: bash scripts/aot-check.sh
 
   webui:
@@ -207,7 +207,8 @@ jobs:
             /d:sonar.token="$SONAR_TOKEN" /d:sonar.qualitygate.wait=true /d:sonar.scanner.scanAll=true \
             /d:sonar.cs.vscoveragexml.reportsPaths="sonar/coverage-dotnet/coverage.xml" \
             /d:sonar.javascript.lcov.reportPaths="sonar/coverage-webui/lcov.info" \
-            /d:sonar.exclusions="**/node_modules/**,**/dist/**,**/bin/**,**/obj/**,sonar/**,captures/**,samples/**" \
+            /d:sonar.exclusions="**/node_modules/**,**/dist/**,**/bin/**,**/obj/**,sonar/**,captures/**,samples/**,**/*.dockerignore,**/*.sql" \
+            /d:sonar.python.version="3.12" \
             /d:sonar.coverage.exclusions="tests/**,webui/e2e/**,webui/scripts/**,scripts/**,**/*.test.ts,**/*.test.tsx,**/*.config.ts,**/*.config.js"
           dotnet build Foundry.slnx --configuration Release
           dotnet tool run dotnet-sonarscanner end /d:sonar.token="$SONAR_TOKEN"
