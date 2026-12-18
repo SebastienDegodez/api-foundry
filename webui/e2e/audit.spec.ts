@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './a11ylint';
 
 // The Audit screen, against the Microcks mock of e2e/foundry-api.yaml. What the mock can answer: every endpoint has one
 // example, served whatever the request. So the audits read are always the three Acme Payments contracts (the first one

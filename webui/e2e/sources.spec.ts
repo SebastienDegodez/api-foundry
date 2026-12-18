@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './a11ylint';
 
 // The Sources screen, against the Microcks mock of e2e/foundry-api.yaml. Every endpoint has one example, served whatever
 // the request: the contracts, the path patterns (a confirmation and a correction answer the list as it then reads), the

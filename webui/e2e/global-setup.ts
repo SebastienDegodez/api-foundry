@@ -1,7 +1,9 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
+import { rm } from 'node:fs/promises';
 
 import { MicrocksContainer } from '@microcks/microcks-testcontainers';
+import { REPORT } from './a11ylint';
 
 const PORT = 4173;
 const FRONT = `http://localhost:${PORT}`;
@@ -9,6 +11,8 @@ const FRONT = `http://localhost:${PORT}`;
 // One Microcks uber container per run, serving the contract of the Foundry endpoints, then the built page behind
 // `vite preview`, its /api proxied to the mock endpoint (see vite.config.ts).
 export default async function globalSetup() {
+  // A fresh RGAA audit for each run (a11ylint.ts appends to it).
+  await rm(path.dirname(REPORT), { recursive: true, force: true });
   const microcks = await new MicrocksContainer('quay.io/microcks/microcks-uber:1.16.0-native')
     // The Docker VM's disk may be full: Tomcat's temp dir then lives in memory.
     .withTmpFs({ '/tmp': 'rw' })

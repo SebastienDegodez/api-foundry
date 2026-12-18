@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './a11ylint';
 
 test.describe('standalone Overview', () => {
   test.beforeEach(async ({ page }) => {

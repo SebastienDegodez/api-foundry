@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './a11ylint';
 
 // The Contract vs traffic screen, against the Microcks mock of e2e/foundry-api.yaml. Every endpoint has one example, served
 // whatever the request: four divergences (three of POST /payments, one of GET /payments/{paymentId}), the follow-up of the
