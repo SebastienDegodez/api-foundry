@@ -11,28 +11,26 @@ public sealed record VersionReplay(ApiIdentity Replayed, ReplayProgress Progress
 {
     /// <summary>The replay of this version, its pull request opened so, writing these examples, none imported yet.</summary>
     public static VersionReplay Opened(ApiIdentity replayed, ReplayOpening opening, ReplaySelection selection) =>
-        new(replayed, new ReplayProgress(opening, new ReplayImport(selection, null)));
+        new(replayed, ReplayProgress.Opened(opening, selection));
 
     public ReplayOpening Opening => Progress.Opening;
 
-    public ReplaySelection Selection => Progress.Import.Selection;
+    public ReplaySelection Selection => Progress.Selection;
 
     /// <summary>Since when its examples are available on the mock of the version replayed; none while they are not.</summary>
-    public DateTimeOffset? ImportedAt => Progress.Import.ImportedAt;
+    public DateTimeOffset? ImportedAt => Progress.ImportedAt;
 
     /// <summary>Whether its examples are available on the mock of the version replayed.</summary>
-    public bool IsImported() => ImportedAt is not null;
+    public bool IsImported() => Progress.IsImported();
 
     /// <summary>Whether it is the replay of the version this comparison proposes.</summary>
     public bool IsOf(VersionComparison comparison) => comparison.Replayed() == Replayed;
 
     /// <summary>
-    /// The same replay once the examples Microcks holds for the version replayed are <paramref name="held"/>, as a pass at
-    /// <paramref name="at"/> read them: imported since then when it holds every one of them; as it is otherwise, and once
-    /// imported, never again dated (AC-03).
+    /// The same replay once its import is checked against the examples Microcks holds for the version replayed,
+    /// <paramref name="held"/>, as a pass at <paramref name="at"/> read them: imported since then when it holds every one of
+    /// them; as it is otherwise, and once imported, never again dated (AC-03).
     /// </summary>
-    public VersionReplay SeenIn(IEnumerable<ExampleOfOperation> held, DateTimeOffset at) =>
-        IsImported() || !Selection.AllAmong(held)
-            ? this
-            : this with { Progress = Progress with { Import = Progress.Import with { ImportedAt = at } } };
+    public VersionReplay ImportCheckedAgainst(IEnumerable<ExampleOfOperation> held, DateTimeOffset at) =>
+        this with { Progress = Progress.ImportCheckedAgainst(held, at) };
 }

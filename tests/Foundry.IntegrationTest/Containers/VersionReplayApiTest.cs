@@ -64,7 +64,7 @@ public sealed class VersionReplayApiTest(SharedInfrastructure infrastructure) : 
             Assert.Equal(JsonValueKind.Null, replay.GetProperty("importedAt").ValueKind);
             var delivery = Assert.Single(forge.Deliveries);
             Assert.Equal("3.0.0", delivery.Replayed.Version.Value);
-            Assert.Equal(["consultation-01", "remboursement-01"], delivery.Examples.Select(example => example.Example).Order(StringComparer.Ordinal));
+            Assert.Equal(["consultation-01", "remboursement-01"], delivery.Examples.Written.Select(example => example.Example).Order(StringComparer.Ordinal));
             Assert.Equal(HttpStatusCode.NotFound, await StatusOfAsync(microcks, "api/services/acme-payments:3.0.0", token));
             Assert.Equal(launchedBefore, await tests.CountAsync(service, token));
         }

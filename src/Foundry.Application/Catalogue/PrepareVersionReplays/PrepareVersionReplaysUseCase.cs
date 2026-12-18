@@ -31,7 +31,7 @@ public sealed class PrepareVersionReplaysUseCase(ICatalogueStoreGateway catalogu
 
         foreach (var waiting in replays.Waiting())
         {
-            replays = replays.With(await SeenAsync(waiting, now, cancellationToken));
+            replays = replays.With(await ImportCheckedAsync(waiting, now, cancellationToken));
         }
 
         // The write of the internal view is the one write of the step: it takes the stop token, refuses a stop of the host before it writes.
@@ -46,16 +46,16 @@ public sealed class PrepareVersionReplaysUseCase(ICatalogueStoreGateway catalogu
             var (comparison, inForce) = toOpen;
             var selection = toOpen.Selection();
             var held = (await microcks.ExamplesOfAsync(inForce.Api.Identity, cancellationToken)).Where(example => selection.Holds(example.ExampleOf())).ToList();
-            var written = selection.Within(held.Select(example => example.ExampleOf()));
-            if (written.IsEmpty())
+            var examples = new ReplayedExamples(held, selection.Withdrawn);
+            if (examples.IsEmpty())
             {
                 return null;
             }
 
             var address = await forge.OpenAsync(
-                new ReplayDelivery(comparison.PullRequest(), comparison.Replayed(), inForce.Api.Identity.Version, inForce.Import.Owner, held, written.Withdrawn),
+                new ReplayDelivery(comparison.PullRequest(), comparison.Replayed(), inForce.Api.Identity.Version, inForce.Import.Owner, examples),
                 cancellationToken);
-            return VersionReplay.Opened(comparison.Replayed(), new ReplayOpening(address, now), written);
+            return VersionReplay.Opened(comparison.Replayed(), new ReplayOpening(address, now), examples.Selection());
         }
         catch (Exception unanswered) when (unanswered is CatalogueMicrocksUnavailableException or CatalogueRepositoryUnavailableException)
         {
@@ -64,11 +64,11 @@ public sealed class PrepareVersionReplaysUseCase(ICatalogueStoreGateway catalogu
     }
 
     /// <summary>The replay as the examples Microcks holds for its version tell it at this pass; as it was when Microcks does not answer.</summary>
-    private async Task<VersionReplay> SeenAsync(VersionReplay replay, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<VersionReplay> ImportCheckedAsync(VersionReplay replay, DateTimeOffset now, CancellationToken cancellationToken)
     {
         try
         {
-            return replay.SeenIn((await microcks.ExamplesOfAsync(replay.Replayed, cancellationToken)).Select(example => example.ExampleOf()), now);
+            return replay.ImportCheckedAgainst((await microcks.ExamplesOfAsync(replay.Replayed, cancellationToken)).Select(example => example.ExampleOf()), now);
         }
         catch (CatalogueMicrocksUnavailableException)
         {

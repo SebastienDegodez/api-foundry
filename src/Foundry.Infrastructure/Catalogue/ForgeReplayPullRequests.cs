@@ -70,17 +70,18 @@ internal sealed class ForgeReplayPullRequests(
     private static PullRequestText Text(MessageBundle bundle, ReplayDelivery delivery, Uri proposing)
     {
         var (name, version) = (delivery.Replayed.Name.Value, delivery.Replayed.Version.Value);
-        var body = bundle.Text("pr.replay.body", delivery.Examples.Count, name, delivery.InForce.Value, version, proposing.AbsoluteUri);
+        var (written, withdrawn) = (delivery.Examples.Written.Count, delivery.Examples.Withdrawn);
+        var body = bundle.Text("pr.replay.body", written, name, delivery.InForce.Value, version, proposing.AbsoluteUri);
         return new PullRequestText(
             new PullRequestTitle(bundle.Text("pr.replay.title", name, version)),
-            new PullRequestBody(delivery.Withdrawn == 0 ? body : body + "\n\n" + bundle.Text("pr.replay.withdrawn", delivery.Withdrawn)));
+            new PullRequestBody(withdrawn == 0 ? body : body + "\n\n" + bundle.Text("pr.replay.withdrawn", withdrawn)));
     }
 
     /// <summary>The APIExamples text of the version replayed: each example with its request and its response, in their order.</summary>
     private static string FileText(ReplayDelivery delivery)
     {
         var operations = new YamlMappingNode();
-        foreach (var example in delivery.Examples)
+        foreach (var example in delivery.Examples.Written)
         {
             YamlApiExamplesWriter.Operation(operations, example.Operation).Add(
                 YamlApiExamplesWriter.Key(example.Example),

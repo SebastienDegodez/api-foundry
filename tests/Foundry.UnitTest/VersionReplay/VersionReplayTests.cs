@@ -56,12 +56,12 @@ public sealed class VersionReplayTests
         var opened = Domain.Catalogue.VersionReplay.Opened(ApiIdentity.Of("acme-payments", "3.0.0"), new ReplayOpening(new Uri("https://github.com/pr/101"), At),
             new ReplaySelection([Refund, Lookup], 0));
 
-        var partly = opened.SeenIn([Refund], At.AddHours(1));
-        var whole = partly.SeenIn([Refund, Lookup], At.AddHours(2));
+        var partly = opened.ImportCheckedAgainst([Refund], At.AddHours(1));
+        var whole = partly.ImportCheckedAgainst([Refund, Lookup], At.AddHours(2));
 
         Assert.False(partly.IsImported());
         Assert.Equal(At.AddHours(2), whole.ImportedAt);
-        Assert.Equal(At.AddHours(2), whole.SeenIn([Refund, Lookup], At.AddHours(3)).ImportedAt);
+        Assert.Equal(At.AddHours(2), whole.ImportCheckedAgainst([Refund, Lookup], At.AddHours(3)).ImportedAt);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class VersionReplayTests
         try
         {
             var comparison = Comparison(ChangedOperations.Of([]));
-            var replay = Domain.Catalogue.VersionReplay.Opened(comparison.Replayed(), new ReplayOpening(new Uri("https://github.com/pr/101"), At), new ReplaySelection([Refund], 1)).SeenIn([Refund], At.AddHours(2));
+            var replay = Domain.Catalogue.VersionReplay.Opened(comparison.Replayed(), new ReplayOpening(new Uri("https://github.com/pr/101"), At), new ReplaySelection([Refund], 1)).ImportCheckedAgainst([Refund], At.AddHours(2));
             var catalogue = Catalogue(comparison).WithReplays(VersionReplays.Of([replay]));
             var store = new FileCatalogueStore(directory, _ => { });
 
@@ -159,10 +159,10 @@ public sealed class VersionReplayTests
     private static ReplayDelivery Delivery(int withdrawn) => new(
         new PullRequestKey(Repository, new PullRequestNumber(42)), ApiIdentity.Of("acme-payments", "3.0.0"), new ApiVersion("2.4.1"),
         ApiOwner.Of([new TeamSpaceId("payments-team")]),
-        [new ReplayableExample("POST /refunds", "remboursement-01",
+        new ReplayedExamples([new ReplayableExample("POST /refunds", "remboursement-01",
             new ReplayedRequest([], [KeyValuePair.Create("Content-Type", "application/json")], """{"paymentId":"pay-01","amount":100}"""),
             new ReplayedResponse("201", "application/json", [], """{"id":"ref-01"}"""))],
-        withdrawn);
+            withdrawn));
 
     private static ApiExamples Examples(IEnumerable<ExampleOfOperation> verified, IEnumerable<ExampleOfOperation>? notReplayed = null) =>
         ApiExamples.Of([.. verified.Select(example => Delivered(example, replayed: true)), .. (notReplayed ?? []).Select(example => Delivered(example, replayed: false))]);
