@@ -20,6 +20,7 @@ jobs:
       dotnet: ${{ steps.zones.outputs.dotnet }}
       webui: ${{ steps.zones.outputs.webui }}
       deploy: ${{ steps.zones.outputs.deploy }}
+      mcp: ${{ steps.zones.outputs.mcp }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -252,11 +253,24 @@ jobs:
           kubectl -n oidc logs deployment/keycloak --tail=100
           kubectl -n microcks logs deployment/microcks --tail=100
 
+  mcp-image:
+    name: API Foundry MCP image
+    needs: changes
+    if: needs.changes.outputs.mcp == 'true'
+    # The image of deploy/mcp, built on the reShapr gateway: its pages say API Foundry, never reShapr (#695, A6.12).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build and test the image
+        run: bash deploy/mcp/image.test.sh
+
   ci-ok:
     name: CI ok
     # The one check to require on main: it always runs, and passes when every job passed or was skipped because its
     # zone did not change. A failed or cancelled job fails it.
-    needs: [changes, dotnet, webui, sonar, kind]
+    needs: [changes, dotnet, webui, sonar, kind, mcp-image]
     if: always()
     runs-on: ubuntu-latest
     steps:

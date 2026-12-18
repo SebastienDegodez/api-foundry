@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Tests of the API Foundry MCP image (deploy/mcp/Dockerfile): its name, its notice, and the pages a person sees, which
+# say "API Foundry" and never "reShapr". The gateway runs alone (no control plane): the elicitation pages still answer.
+# Usage: bash deploy/mcp/image.test.sh              builds the image first
+#        IMAGE=api-foundry-mcp:dev bash deploy/mcp/image.test.sh   tests an image already built
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+image="${IMAGE:-}"
+if [[ -z "$image" ]]; then
+  image=api-foundry-mcp:test
+  docker build --quiet --file deploy/mcp/Dockerfile --tag "$image" . > /dev/null
+fi
+failures=0
+fail() { echo "FAIL: $*"; failures=$((failures + 1)); }
+pass() { echo "ok: $*"; }
+
+# The text a person or an agent receives holds the name of the product, never the name of the third-party component.
+branded() {
+  local name="$1" text="$2"
+  if grep -qi 'reshapr' <<< "$text"; then fail "$name names reShapr: $(grep -io '.\{0,40\}reshapr.\{0,40\}' <<< "$text" | head -1)"
+  elif ! grep -q 'API Foundry' <<< "$text"; then fail "$name does not say API Foundry"
+  else pass "$name says API Foundry, never reShapr"; fi
+}
+
+title="$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.title"}}')"
+[[ "$title" == "API Foundry MCP" ]] && pass "image title" || fail "image title is '$title'"
+licenses="$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.licenses"}}')"
+[[ "$licenses" == "Apache-2.0" ]] && pass "image license" || fail "image license is '$licenses'"
+notice="$(docker run --rm --entrypoint cat "$image" /licenses/NOTICE /licenses/LICENSE 2>/dev/null || true)"
+grep -q 'reShapr' <<< "$notice" && grep -q 'Apache License' <<< "$notice" \
+  && pass "the notice keeps reShapr's Apache 2.0 license" || fail "no notice or license in /licenses"
+
+# Every elicitation template of the application jar, the pages the gateway can render.
+templates="$(docker run --rm --entrypoint python3 "$image" -I -c '
+import glob, zipfile
+jar = zipfile.ZipFile(glob.glob("/deployments/app/*.jar")[0])
+for name in sorted(n for n in jar.namelist() if n.startswith("templates/") and n.endswith(".html")):
+    print("=== " + name)
+    print(jar.read(name).decode("utf-8"))
+')"
+for template in base.html ElicitationController/complete.html ElicitationController/configError.html \
+  ElicitationController/error.html ElicitationController/form.html ElicitationController/tokenError.html; do
+  content="$(awk -v t="=== templates/$template" '$0 == t {on = 1; next} /^=== / {on = 0} on' <<< "$templates")"
+  [[ -n "$content" ]] || { fail "templates/$template is missing"; continue; }
+  if [[ "$template" == base.html ]]; then branded "templates/$template" "$content"
+  elif grep -qi 'reshapr' <<< "$content"; then fail "templates/$template names reShapr"
+  else pass "templates/$template does not name reShapr"; fi
+done
+grep -q '<input' <<< "$templates" && fail "a page asks for a value (A6.9)" || pass "no page asks for a token or a secret"
+
+container="api-foundry-mcp-test-$$"
+trap 'docker rm -f "$container" > /dev/null 2>&1 || true' EXIT
+docker run --detach --name "$container" --publish 127.0.0.1::7777 \
+  --env RESHAPR_GATEWAY_STARTUP_FAIL_FAST=false --env RESHAPR_CTRL_HOST=127.0.0.1 --env QUARKUS_OTEL_SDK_DISABLED=true \
+  "$image" > /dev/null
+port="$(docker port "$container" 7777/tcp | head -1 | sed 's/.*://')"
+base="http://127.0.0.1:$port"
+for _ in $(seq 60); do curl -fs "$base/api/version" > /dev/null 2>&1 && break; sleep 1; done
+
+# Rendered by the running gateway: the templates are read from the jar at start-up, so this is what a person sees.
+for page in "/elicitation/form?elicitationId=unknown" "/elicitation/connect?elicitationId=unknown" \
+  "/elicitation/callback?code=x&state=unknown"; do
+  branded "GET $page" "$(curl -s -i "$base$page")"
+done
+logs="$(docker logs "$container" 2>&1)"
+grep -q 'Rendering error' <<< "$logs" && fail "a template failed to render: $(grep -m1 'Rendering error' <<< "$logs")" || true
+
+size="$(curl -s -o /dev/null -w '%{size_download}' "$base/static/assets/reshapr-icon.png")"
+[[ "$size" -lt 200 ]] && pass "the reShapr icon is gone (${size} bytes)" || fail "the reShapr icon is still served (${size} bytes)"
+
+if (( failures > 0 )); then echo "$failures failure(s)"; exit 1; fi
+echo "all passed"

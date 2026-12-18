@@ -31,10 +31,13 @@ expect "deploy dotnet" schemas/generate-report.v1.json
 expect "deploy dotnet" deploy/helm/foundry/schema/sqlite/schema.sql
 expect "deploy" deploy/helm/chart.test.sh
 expect "deploy" samples/kind/install.sh
+expect "deploy" deploy/Dockerfile
+expect "mcp" deploy/mcp/Dockerfile deploy/mcp/templates/base.html
+expect "mcp" docs/brand/lockup-light.svg LICENSE
 expect "deploy dotnet" Directory.Packages.props
 expect "" README.md docs/architecture/solution.md docs/architecture/pitfalls.md
-expect "actions deploy dotnet webui" .github/workflows/ci.yml
-expect "actions deploy dotnet webui" .github/scripts/changed-zones.sh
+expect "actions deploy dotnet mcp webui" .github/workflows/ci.yml
+expect "actions deploy dotnet mcp webui" .github/scripts/changed-zones.sh
 expect "actions" .github/dependabot.yml
 expect "deploy dotnet webui" webui/package.json src/Foundry.Domain/X.cs
 
