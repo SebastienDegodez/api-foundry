@@ -43,6 +43,8 @@ COPY --from=patch /work/app/ /deployments/app/
 COPY --from=patch /work/quarkus/generated-bytecode.jar /deployments/quarkus/generated-bytecode.jar
 COPY LICENSE /licenses/LICENSE
 COPY deploy/mcp/NOTICE /licenses/NOTICE
+# The user of the reShapr image (185, not root), stated so that no layer above can change it.
+USER 185
 # The banner names reShapr in the logs.
 ENV QUARKUS_BANNER_ENABLED=false
 LABEL org.opencontainers.image.title="API Foundry MCP" \
