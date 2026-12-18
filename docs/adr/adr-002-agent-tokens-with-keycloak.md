@@ -21,14 +21,14 @@ ratified_by: null
 
 ## Context
 
-The spike #694 first tried an authorization server inside Foundry's process (OpenIddict), as the decision « Jetons
-d'agent » of `docs/PRD-access.md` (A6.5 to A6.11) describes. It worked, but at a cost: four stores of our own on the
+A first essay tried an authorization server inside Foundry's process (OpenIddict), as the decision « Jetons
+d'agent » of `docs/PRD-access.md` describes. It worked, but at a cost: four stores of our own on the
 state storage (about 400 lines against an interface of 145 members), Client ID Metadata Documents, the loopback port
 rule and the SSRF safeguards written on its extension points, and a token server written by hand in the tests.
 
 On 2026-12-18 the product owner chose a proven identity server instead, Keycloak, which the tests and the compose sample
 already run, and asked for three things: no token issuing written by hand (tests included), `private_key_jwt` for client
-authentication, and Microsoft's packages for the BFF instead of the library planned in #464.
+authentication, and Microsoft's packages for the BFF instead of a BFF library of our own.
 
 This departs from the PRD's « inside Foundry's process »: the PRD is not changed here, the gap is recorded below.
 
@@ -43,9 +43,9 @@ This departs from the PRD's « inside Foundry's process »: the PRD is not chang
   `api_foundry.catalogue`. Keycloak also offers RFC 8707 resource indicators, but only behind the experimental feature
   `resource-indicators`. We use the mapper and keep the feature as an option.
 - `foundry_space` and `foundry_permissions` (space-separated, like `scope`) are claims added by protocol mappers. Where
-  they come from (user attributes, groups, or a mapper that asks Foundry) is decided in A6.5. Foundry stays the judge of
-  a person's current rights: the agent token never reaches the Foundry API (A6.7), which checks its own token at every
-  call (PRD-access rule 5).
+  they come from (user attributes, groups, or a mapper that asks Foundry) is decided with the consent per space (below). Foundry stays the judge of
+  a person's current rights: the agent token never reaches the Foundry API, which checks its own token at every
+  call.
 
 ### private_key_jwt for every confidential client
 
@@ -66,14 +66,13 @@ Microsoft publishes no package named BFF. The pattern Microsoft documents for AS
 - `Microsoft.AspNetCore.Authentication.Cookies`: the session cookie of the standalone web UI.
 - `Microsoft.IdentityModel.*` (already used): JWT signing and validation.
 
-The library of our own planned by #464 (Foundry.Bff) is dropped; #464 keeps its stories (cookie, CSRF, bearer refused
-from a browser), built on these handlers. Native AOT compatibility of the OpenID Connect handler is **to verify** with
-`scripts/aot-check.sh` when #464 starts.
+The BFF library of our own (Foundry.Bff) is dropped; the BFF (cookie, CSRF, bearer refused from a browser) is built on
+these handlers. Native AOT compatibility of the OpenID Connect handler is **to verify** with
+`scripts/aot-check.sh` when the BFF is built.
 
 ### Tests use a real Keycloak
 
-The integration tests start Keycloak with Testcontainers (`SharedInfrastructure`) and import the test realms. The proof of
-this spike, `AgentTokenKeycloakTest`, has a client of the `foundry` realm authenticate with `private_key_jwt` and receive
+The integration tests start Keycloak with Testcontainers (`SharedInfrastructure`) and import the test realms. The proof, `AgentTokenKeycloakTest`, has a client of the `foundry` realm authenticate with `private_key_jwt` and receive
 a token with the MCP audience, the scope and the two claims, validated with `Microsoft.IdentityModel` against the realm's
 JWKS.
 
@@ -86,10 +85,10 @@ JWKS.
   connected to Keycloak, with `cimd` on, then with dynamic registration if CIMD fails. Open dynamic registration also
   needs a client registration policy (trusted hosts, allowed redirect URIs).
 - **Consent per space.** Keycloak's consent screen grants scopes, not « one space and its permissions ». Choosing the
-  space and the permissions per agent (A6.6) needs either a Keycloak extension (required action or authenticator) or a
-  Foundry page in the sign-in flow. To decide in A6.5.
-- **« Agents connectés » (A6.10).** The list and the revocation come from Keycloak's sessions and consents (admin REST
-  API) instead of Foundry's tables. To verify in A6.10.
+  space and the permissions per agent needs either a Keycloak extension (required action or authenticator) or a
+  Foundry page in the sign-in flow. To decide.
+- **« Agents connectés ».** The list and the revocation come from Keycloak's sessions and consents (admin REST
+  API) instead of Foundry's tables. To verify.
 - **Refresh within the person's current rights.** A role removed in Foundry reaches the agent token at the next refresh
   only if the mapper reads Foundry's rights then. Short access tokens (ten minutes) bound the gap.
 
@@ -112,8 +111,8 @@ JWKS.
 
 | Alternative | Reason rejected |
 | --- | --- |
-| OpenIddict inside Foundry.Api (first version of this spike) | Four stores of our own, CIMD and its safeguards written on extension points, a token server written by hand in the tests |
+| OpenIddict inside Foundry.Api (first essay) | Four stores of our own, CIMD and its safeguards written on extension points, a token server written by hand in the tests |
 | Duende IdentityServer | A server to host ourselves, under a commercial licence beyond a revenue threshold |
 | The Keycloak shipped with Microcks | The same product with less control: its realm belongs to Microcks |
 | A client secret for confidential clients | A shared secret to store and rotate; `private_key_jwt` keeps the private key on the client's side only |
-| A BFF library of our own (#464 as planned) | Microsoft's OpenID Connect and cookie handlers do the protocol work |
+| A BFF library of our own | Microsoft's OpenID Connect and cookie handlers do the protocol work |
