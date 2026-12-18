@@ -1,3 +1,6 @@
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -19,6 +22,14 @@ public sealed record OperationsTraffic(DateTimeOffset CountedAt, IReadOnlyList<O
 
     /// <summary>How many of the operations were observed.</summary>
     public int ObservedOperations() => Operations.Count(operation => operation.IsObserved());
+
+    /// <summary>
+    /// The services seen calling each operation, by its key, names only and by name, so that their order never tells which
+    /// calls the most (FR-303, NFR-02).
+    /// </summary>
+    public OperationConsumers Consumers() => OperationConsumers.Of(Operations.Select(operation => KeyValuePair.Create(
+        new OperationKey(operation.Key), CallingServices.Of(operation.Consumers
+            .Select(consumer => consumer.Service).Order(StringComparer.Ordinal).Select(service => new ServiceName(service))))));
 
     /// <summary>The traffic of the operation of that key; none when the pass did not describe it.</summary>
     public OperationTraffic? Of(string key) => Operations.FirstOrDefault(operation => operation.Key == key);

@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 5
+  version INTEGER NOT NULL DEFAULT 6
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -186,6 +186,15 @@ CREATE TABLE ai_outputs (
   PRIMARY KEY (team_space, provider, api, version)
 );
 
+-- The notices to the consumers of each team space (FR-303): one notice of a proposed version per row, the JSON line the
+-- file mode appends (names and a date only), never rewritten.
+CREATE TABLE consumer_notices (
+  position INTEGER NOT NULL PRIMARY KEY,
+  team_space TEXT NOT NULL,
+  line TEXT NOT NULL
+);
+
+CREATE INDEX consumer_notices_journal ON consumer_notices (team_space, position);
 -- The reviews of the migration guides of the breaking changes (FR-304): one review per guide of an API, the JSON line the
 -- file mode appends (the owner team, the date and, once accepted, the guide published), never rewritten; the key refuses
 -- a second review of one guide.

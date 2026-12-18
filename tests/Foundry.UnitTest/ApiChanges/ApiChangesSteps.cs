@@ -82,7 +82,7 @@ public sealed class ApiChangesSteps
             sources,
             clock,
             NoProposedApis.Instance);
-        readChanges = new ReadApiChangesUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System);
+        readChanges = new ReadApiChangesUseCase(sources, new Foundry.UnitTest.Catalogue.NoKeptOperations(), new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System);
         readCatalogue = new ReadCatalogueUseCase(sources, new Foundry.UnitTest.Catalogue.NoKeptOperations(), new StalenessThreshold(TimeSpan.FromDays(7)), clock);
     }
 

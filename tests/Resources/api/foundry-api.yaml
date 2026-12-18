@@ -1158,7 +1158,7 @@ paths:
   /api/portal/apis/{name}/changes:
     get:
       operationId: "CatalogueResource_changes"
-      description: "EP-003-S02 (FR-301, NFR-03): the « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged. EP-003-S03 (FR-302): the replay pull request of each version (null while none was opened), the date of the last pass and whether it is stale."
+      description: "EP-003-S02 (FR-301, NFR-03): the « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged. EP-003-S03 (FR-302): the replay pull request of each version (null while none was opened), the date of the last pass and whether it is stale. EP-003-S06 (FR-303): the services seen calling each changed operation."
       parameters:
         - name: "name"
           in: "path"
@@ -1245,12 +1245,17 @@ paths:
                           type: "array"
                           items:
                             type: "object"
-                            required: ["operation", "key", "changes"]
+                            required: ["operation", "key", "changes", "consumers"]
                             properties:
                               operation:
                                 type: "string"
                               key:
                                 type: "string"
+                              consumers:
+                                type: "array"
+                                description: "EP-003-S06 (FR-303): the services seen calling the operation in the traffic of the version in force, names only."
+                                items:
+                                  type: "string"
                               changes:
                                 type: "array"
                                 items:
@@ -1273,6 +1278,50 @@ paths:
                                     verdict:
                                       type: "string"
                                       enum: ["breaking", "compatible", "risky"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/consumer-notices:
+    get:
+      operationId: "CatalogueResource_consumerNotices"
+      description: "EP-003-S06 (FR-303, NFR-02): the notices kept in the team space of the caller, the most recent first: each version a pull request still open proposes that breaks an operation a service of the team calls, dated by the comparison, with each such operation and the services of the team that call it. Names and a date only: no number of calls, no value, nothing of the owner team."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["notices"]
+                properties:
+                  notices:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["api", "currentVersion", "proposedVersion", "noticedAt", "operations"]
+                      properties:
+                        api:
+                          type: "string"
+                        currentVersion:
+                          type: "string"
+                        proposedVersion:
+                          type: "string"
+                        noticedAt:
+                          type: "string"
+                          format: "date-time"
+                        operations:
+                          type: "array"
+                          items:
+                            type: "object"
+                            required: ["operation", "services"]
+                            properties:
+                              operation:
+                                type: "string"
+                              services:
+                                type: "array"
+                                items:
+                                  type: "string"
         default:
           description: "Error answered by the host"
       tags:

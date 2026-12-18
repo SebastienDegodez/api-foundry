@@ -1,4 +1,5 @@
 import type {
+  ConsumerNotices,
   ContractChange,
   Decisions,
   DeliveredExamples,
@@ -16,6 +17,8 @@ export interface OverviewGateway {
   // The journal of the team space, or of one proposal.
   decisions(proposalId?: string): Promise<Decisions>;
   contractChanges(): Promise<{ changes: ContractChange[] }>;
+  // The notices to the consumers kept in the team space (FR-303): the proposed versions that break what its services call.
+  consumerNotices(): Promise<ConsumerNotices>;
   // The delivered examples journal of the team space (FR-104).
   deliveredExamples(): Promise<DeliveredExamples>;
   // The proposed contracts of the team space (FR-107): listed, read whole, then accepted or rejected once.

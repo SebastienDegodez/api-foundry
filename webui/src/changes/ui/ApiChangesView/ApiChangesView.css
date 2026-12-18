@@ -112,6 +112,15 @@
     font-size: 0.85em;
     color: var(--muted);
   }
+  /* The services seen calling the operation (FR-303): their names in the mono font; « aucun consommateur » muted. */
+  td.consumers {
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
+  td.consumers.none {
+    font-family: inherit;
+    color: var(--muted);
+  }
   /* The verdict of diff.classifier v1, in the colours the compatibility of a correction gives it. */
   .verdict {
     font-weight: 600;

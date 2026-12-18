@@ -1,6 +1,7 @@
 // What the overview shows (PRD §19, Vue d'ensemble, E5.6), read from the HTTP resources: no figure is computed here
 // that a resource does not give.
 import type {
+  ConsumerNotice,
   ContractChange,
   DecisionEntry,
   DeliveredExample,
@@ -204,12 +205,14 @@ export type OverviewData = {
   open: OpenProposals | null;
   traffic: TrafficCoverage | null;
   followUps: DivergenceFollowUps | null;
+  // The notices to the consumers of the team space (FR-303); null when the resource did not answer.
+  notices: ConsumerNotice[] | null;
 };
 
 // The resources the overview reads, asked together. A resource that does not answer leaves its zone in its empty
 // state, never an invented figure.
 export async function loadOverview(api: OverviewGateway): Promise<OverviewData> {
-  const [decisions, changes, delivered, proposed, apis, open, traffic, followUps] = await Promise.all([
+  const [decisions, changes, delivered, proposed, apis, open, traffic, followUps, notices] = await Promise.all([
     api.decisions().catch(() => null),
     api.contractChanges().catch(() => null),
     api.deliveredExamples().catch(() => null),
@@ -217,7 +220,8 @@ export async function loadOverview(api: OverviewGateway): Promise<OverviewData> 
     api.microcksApis().catch(() => null),
     api.openProposals().catch(() => null),
     api.trafficCoverage().catch(() => null),
-    api.divergenceFollowUps().catch(() => null)
+    api.divergenceFollowUps().catch(() => null),
+    api.consumerNotices().catch(() => null)
   ]);
   return {
     entries: decisions?.entries ?? [],
@@ -230,6 +234,7 @@ export async function loadOverview(api: OverviewGateway): Promise<OverviewData> 
     contracts: Array.isArray(apis) ? apis.length : null,
     open,
     traffic,
-    followUps
+    followUps,
+    notices: notices?.notices ?? null
   };
 }
