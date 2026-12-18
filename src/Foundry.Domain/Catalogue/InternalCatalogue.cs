@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
@@ -23,6 +25,18 @@ public sealed class InternalCatalogue
 
     /// <summary>The replays of the versions proposed this pass kept (FR-302).</summary>
     public VersionReplays Replays => pass.Replays;
+
+    /// <summary>The versions proposed available on the mock, as the passes saw them in Microcks (FR-305).</summary>
+    public MockAvailabilities Availabilities => pass.Availabilities;
+
+    /// <summary>The most recent comparison of this API; none while no pull request proposes a version of it (FR-301).</summary>
+    public VersionComparison? LatestComparisonOf(ApiName api) => Comparisons.Of(api).FirstOrDefault();
+
+    /// <summary>Since when the version this comparison proposes is available on the mock; none while Microcks does not hold it (FR-305).</summary>
+    public DateTimeOffset? AvailableSince(VersionComparison comparison) => Availabilities.Since(comparison.Replayed());
+
+    /// <summary>The first team owning the API of this name that is among <paramref name="teams"/>; none for an API it does not hold, a common API, an unknown owner, or none among them.</summary>
+    public TeamSpaceId? OwnerTeamOf(ApiName api, IReadOnlyCollection<TeamSpaceId> teams) => Entries.Named(api)?.OwnerTeamAmong(teams);
 
     /// <summary>
     /// The versions proposed whose replay is to open (FR-302): each version a pull request still open proposes, whose replay
@@ -53,7 +67,7 @@ public sealed class InternalCatalogue
             .Where(source => !source.Selection().IsEmpty());
 
     /// <summary>The same catalogue, of the same pass, with these replays.</summary>
-    public InternalCatalogue WithReplays(VersionReplays replays) => new(Entries, pass with { Proposed = pass.Proposed with { Replays = replays } });
+    public InternalCatalogue WithReplays(VersionReplays replays) => new(Entries, pass with { Proposed = pass.Proposed.WithReplays(replays) });
 
     /// <summary>The verification of this catalogue, its pass, as seen at <paramref name="now"/>.</summary>
     public CatalogueVerification VerificationAt(DateTimeOffset now) => CatalogueVerification.Of(ProjectedAt, now);

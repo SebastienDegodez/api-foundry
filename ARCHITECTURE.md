@@ -84,8 +84,8 @@ Every external system enters through an anti-corruption layer: a port in the app
 | Read traffic | OTLP trace exports, HAR recordings |
 | Deliver | Pull requests on GitHub or Azure DevOps; a ZIP download |
 | Fill gaps with AI | GitHub Copilot CLI, OpenAI-compatible endpoints |
-| Keep state in files | Journals, proposals and contracts proposed from traffic, contract audits, readings of Microcks, AI outputs, traffic counts, reviews of the migration guides and notices to the consumers of a proposed version, on a directory every replica shares |
-| Keep state in a database | The same state, reviews of the migration guides and notices to the consumers included, in a SQLite database one replica writes or a PostgreSQL database every replica shares, as the instance chooses; its schema applied by the chart, never by Foundry |
+| Keep state in files | Journals, proposals and contracts proposed from traffic, contract audits, readings of Microcks, AI outputs, traffic counts, reviews of the migration guides, notices to the consumers of a proposed version and the dates of the release calendars, on a directory every replica shares |
+| Keep state in a database | The same state, reviews of the migration guides, notices to the consumers and dates of the release calendars included, in a SQLite database one replica writes or a PostgreSQL database every replica shares, as the instance chooses; its schema applied by the chart, never by Foundry |
 | Keep traffic | In memory |
 
 ## Wiring

@@ -587,6 +587,20 @@ export type MigrationGuide = {
 };
 export type MigrationGuidesReview = { team: string | null; guides: MigrationGuide[] };
 export type PublishedMigrationGuides = { guides: MigrationGuide[] };
+// GET /api/portal/apis/{name}/calendar (EP-003-S10, NFR-03): the « Calendrier » panel of the « Changements » page of an
+// API: the owner team of the person (null for anyone else, who only reads), the new version the most recent comparison
+// proposes and since when the portal saw it on the mock (null while Microcks does not hold it), the old version and the
+// day until which it stays served, with the team that fixed it and when (null while none was announced); no version while
+// the API has no comparison. The date of the last pass that verified it, and whether it is stale.
+export type CalendarNewVersion = { version: string; availableSince: string | null };
+export type CalendarOldVersion = { version: string; servedUntil: string | null; changedBy: string | null; changedAt: string | null };
+export type ApiCalendar = {
+  team: string | null;
+  newVersion: CalendarNewVersion | null;
+  oldVersion: CalendarOldVersion | null;
+  verifiedAt: string | null;
+  stale: boolean;
+};
 // GET /api/portal/apis/{name}/operations[/{operation}] (FR-103, FR-105, NFR-03): the page of an API and of one of its
 // operations, as the last pass kept them: the card of the API (its owner and its version), the address of its mock in
 // Microcks (null when Foundry knows none), the date of the last pass and whether it is stale, the operations of the version

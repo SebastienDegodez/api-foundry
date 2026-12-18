@@ -1,0 +1,47 @@
+using System.Globalization;
+using Foundry.Api.Security;
+using Foundry.Api.Shared;
+using Foundry.Application.Catalogue;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Api.Catalogue;
+
+/// <summary>
+/// The « Calendrier » panel of the « Changements » page of an API (FR-305, NFR-03), signed in, no team space asked: the
+/// teams of the caller's identity are read. <c>GET /api/portal/apis/{name}/calendar</c>: the new version and since when it
+/// is available on the mock, the date until which the old version stays served, the date of the last verification and
+/// whether it is stale, and the team of the caller that may change the date. <c>POST …/calendar/service-end</c>, body
+/// <c>{ "version": "2.4.1", "servedUntil": "2027-06-30" }</c>, fixes or moves that date for the owner team and answers the
+/// panel as it now is; refused with <c>MalformedRequest</c> (400), <c>ServiceEndReservedToOwnerTeam</c> (403),
+/// <c>ServiceEndVersionUnknown</c> (404), <c>ServiceEndPassed</c> (409) and <c>ServiceEndInThePast</c> (422).
+/// </summary>
+internal static class CalendarEndpoints
+{
+    public static RouteGroupBuilder MapCalendar(this RouteGroupBuilder api)
+    {
+        var calendar = api.MapGroup("/portal/apis/{name}/calendar");
+        calendar.MapGet("", async (string name, HttpContext context, CallerTeamSpace caller, ReadApiCalendarUseCase read, CancellationToken cancellationToken) =>
+            await read.HandleAsync(new ReadApiCalendarQuery(new ApiName(name), caller.TeamsOf(context.User)), cancellationToken));
+        calendar.MapPost("/service-end", async (string name, ServiceEndAnnouncementBody? body, HttpContext context, CallerTeamSpace caller,
+            AnnounceServiceEndUseCase announce, ReadApiCalendarUseCase read, IHostApplicationLifetime lifetime) =>
+        {
+            var teams = caller.TeamsOf(context.User);
+            await announce.HandleAsync(new AnnounceServiceEndCommand(new AnnouncementId(Guid.NewGuid()), new ApiName(name), EndOf(body), teams), lifetime.ApplicationStopping);
+            return await read.HandleAsync(new ReadApiCalendarQuery(new ApiName(name), teams), context.RequestAborted);
+        });
+        return api;
+    }
+
+    /// <summary>The date announced: refused when the version is missing or blank, or the date is missing or no day written <c>yyyy-MM-dd</c>.</summary>
+    private static ServiceEnd EndOf(ServiceEndAnnouncementBody? body)
+    {
+        var version = body?.Version?.Trim() is { Length: > 0 } written ? written : throw new MalformedRequestException("version");
+        return DateOnly.TryParseExact(body?.ServedUntil, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var until)
+            ? new ServiceEnd(new ApiVersion(version), until)
+            : throw new MalformedRequestException("servedUntil");
+    }
+}
+
+/// <summary>The body of an announcement of the date until which a version stays served: the version and the day, <c>yyyy-MM-dd</c>.</summary>
+internal sealed record ServiceEndAnnouncementBody(string? Version, string? ServedUntil);

@@ -1,0 +1,95 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { FoundryRefusal, type ApiCalendar } from '../../../shared/kernel/foundry';
+import { anApiCalendar, fakeFoundryApi } from '../../../testing/fakeFoundryApi';
+import { useApiCalendarViewModel, type ApiCalendarViewModelInput } from './useApiCalendarViewModel';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const labels = {
+  'ui.calendar.available': '{0} disponible sur le mock depuis le {1}',
+  'ui.calendar.notAvailable': '{0} pas encore disponible sur le mock',
+  'ui.calendar.servedUntil': '{0} servie jusqu\'au {1}',
+  'ui.calendar.noServiceEnd': '{0} : aucune date de fin de service annoncée',
+  'ui.calendar.owner': 'Seule {0} fixe cette date ; les équipes consommatrices la lisent ici.'
+};
+
+const notAnnounced = anApiCalendar({ oldVersion: { version: '2.4.1', servedUntil: null, changedBy: null, changedAt: null } });
+
+function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}, today = '2027-01-13') {
+  const onRefusal = vi.fn();
+  const api = fakeFoundryApi({ apiCalendar: async () => notAnnounced, ...overrides });
+  const hook = renderHook((props: Partial<ApiCalendarViewModelInput>) =>
+    useApiCalendarViewModel({ api, name: 'acme-payments', labels, onRefusal, today: () => today, ...props }), { initialProps: {} });
+  return { ...hook, api, onRefusal };
+}
+
+describe('useApiCalendarViewModel', () => {
+  it('shows nothing until Foundry answers, nor for an API without comparison', async () => {
+    const waiting = setup({ apiCalendar: () => new Promise(() => {}) });
+    expect(waiting.result.current.shown).toBe(false);
+    waiting.unmount();
+    const apiCalendar = vi.fn(async () => anApiCalendar({ newVersion: null, oldVersion: null }));
+    const none = setup({ apiCalendar });
+    await waitFor(() => expect(apiCalendar).toHaveBeenCalledWith('acme-payments'));
+    await act(async () => {});
+    expect([none.result.current.shown, none.result.current.form]).toEqual([false, null]);
+    none.unmount();
+  });
+
+  it('gives the owner team the day to fix, from today, and announces it for the old version (AC-03)', async () => {
+    const announceServiceEnd = vi.fn(async () => anApiCalendar({ oldVersion: { version: '2.4.1', servedUntil: '2027-06-30', changedBy: 'payments-team', changedAt: '2027-01-13T09:00:00Z' } }));
+    const hook = setup({ announceServiceEnd });
+    await waitFor(() => expect(hook.result.current.shown).toBe(true));
+    expect(hook.result.current.form).toEqual({
+      owner: 'Seule payments-team fixe cette date ; les équipes consommatrices la lisent ici.', day: '', min: '2027-01-13', canSave: false, busy: false
+    });
+    act(() => hook.result.current.edit('2027-06-30'));
+    expect(hook.result.current.form?.canSave).toBe(true);
+    act(() => hook.result.current.save());
+    await waitFor(() => expect(hook.result.current.lines?.serviceEnd).toBe('v2.4.1 servie jusqu\'au 2027-06-30'));
+    expect(announceServiceEnd).toHaveBeenCalledWith('acme-payments', '2.4.1', '2027-06-30');
+    expect([hook.result.current.form?.day, hook.result.current.form?.canSave]).toEqual(['2027-06-30', false]);
+    hook.unmount();
+  });
+
+  it('cannot save a day already passed (Q2)', async () => {
+    const hook = setup();
+    await waitFor(() => expect(hook.result.current.shown).toBe(true));
+    act(() => hook.result.current.edit('2027-01-12'));
+    expect(hook.result.current.form?.canSave).toBe(false);
+    hook.unmount();
+  });
+
+  it('lets anyone else only read the panel (AC-04), and the owner team no longer move a day passed', async () => {
+    const reader = setup({ apiCalendar: async () => anApiCalendar({ team: null }) });
+    await waitFor(() => expect(reader.result.current.shown).toBe(true));
+    expect(reader.result.current.form).toBeNull();
+    reader.unmount();
+    const passed = setup({ apiCalendar: async () => anApiCalendar() }, '2027-08-01');
+    await waitFor(() => expect(passed.result.current.shown).toBe(true));
+    expect(passed.result.current.form).toBeNull();
+    passed.unmount();
+  });
+
+  it('tells a refusal to the shell and keeps the day typed', async () => {
+    const refusal = new FoundryRefusal('Forbidden', 'ServiceEndReservedToOwnerTeam', ['acme-payments']);
+    const hook = setup({ announceServiceEnd: async () => { throw refusal; } });
+    await waitFor(() => expect(hook.result.current.shown).toBe(true));
+    act(() => hook.result.current.edit('2027-09-30'));
+    act(() => hook.result.current.save());
+    await waitFor(() => expect(hook.onRefusal).toHaveBeenLastCalledWith(expect.objectContaining({ reason: 'ServiceEndReservedToOwnerTeam' })));
+    expect([hook.result.current.form?.day, hook.result.current.form?.busy]).toEqual(['2027-09-30', false]);
+    hook.unmount();
+  });
+
+  it('drops an answer that arrives after another API is opened', async () => {
+    let answer!: (calendar: ApiCalendar) => void;
+    const first = new Promise<ApiCalendar>(resolve => { answer = resolve; });
+    const hook = setup({ apiCalendar: name => (name === 'acme-payments' ? first : Promise.resolve(anApiCalendar({ newVersion: null, oldVersion: null }))) });
+    hook.rerender({ name: 'acme-orders' });
+    await act(async () => answer(anApiCalendar()));
+    expect(hook.result.current.shown).toBe(false);
+    hook.unmount();
+  });
+});

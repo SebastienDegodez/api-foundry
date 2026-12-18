@@ -96,6 +96,16 @@ public static class CatalogueModule
         services.TryAddSingleton<AcceptMigrationGuideUseCase>();
         services.TryAddSingleton<RejectMigrationGuideUseCase>();
         services.TryAddSingleton<ReadMigrationGuidesUseCase>();
+        // EP-003-S10: the calendar of a new version, the dates of its old version announced by the owner team (FR-305).
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IServiceEndJournalGateway>(provider => new DatabaseServiceEndJournal(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        services.TryAddSingleton<IServiceEndJournalGateway>(_ => new FileServiceEndJournal(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton(provider => (IKeptServiceEndsGateway)provider.GetRequiredService<IServiceEndJournalGateway>());
+        services.TryAddSingleton<AnnounceServiceEndUseCase>();
+        services.TryAddSingleton<ReadApiCalendarUseCase>();
         // EP-001-S04: the page of an operation, its fields, types and rules, and the address of the mock of its API.
         services.TryAddSingleton<IContractDescriptions, YamlContractDescriptions>();
         services.TryAddSingleton<IContractOperations, ContractOperationsDescriptions>();

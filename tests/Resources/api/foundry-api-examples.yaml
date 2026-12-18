@@ -886,6 +886,50 @@ operations:
           detail: no migration guide 9d41e07a6c2b53f8 to review for Foundry HTTP API
           reason: MigrationGuideNotFound
           parameters: [Foundry HTTP API, 9d41e07a6c2b53f8]
+  # EP-003-S10: the « Calendrier » panel of an API the parity host's catalogue holds (the HTTP API contract itself), which
+  # the parity host answers without version (no comparison), and the end of service of a version it does not compare refused.
+  GET /api/portal/apis/{name}/calendar:
+    panel:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          team: payments-team
+          newVersion:
+            version: 3.0.0
+            availableSince: "2027-01-12T10:50:00Z"
+          oldVersion:
+            version: 2.4.1
+            servedUntil: "2027-07-31"
+            changedBy: payments-team
+            changedAt: "2027-03-02T09:00:00Z"
+          verifiedAt: "2027-01-12T10:50:00Z"
+          stale: false
+  POST /api/portal/apis/{name}/calendar/service-end:
+    notCompared:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+        body:
+          version: 2.4.1
+          servedUntil: "2027-07-31"
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: Foundry HTTP API has no version 2.4.1 that a proposed version replaces
+          reason: ServiceEndVersionUnknown
+          parameters: [Foundry HTTP API, 2.4.1]
   GET /api/algorithms:
     catalogue:
       request:

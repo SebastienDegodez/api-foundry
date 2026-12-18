@@ -30,7 +30,7 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
         ValueTask.FromResult<IReadOnlyList<PullRequestContract>>(ContractsOf(repository, pullRequest));
 
     public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+        stopped ? throw new MicrocksUnavailableException() : ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
     public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         ValueTask.FromResult<IReadOnlyList<OpenPullRequest>>(OpenOn(repository));
@@ -39,7 +39,7 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
         ValueTask.FromResult<PullRequestOutcome?>(OutcomeOf(repository, number));
 
     public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+        stopped ? throw new MicrocksUnavailableException() : ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
 
     private readonly List<ImportedApi> imported = [];
     private readonly Dictionary<ApiIdentity, string> contracts = [];
@@ -49,6 +49,7 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
     private readonly HashSet<RepositoryName> unreadableContracts = [];
     private readonly HashSet<RepositoryName> unreadableOutcomes = [];
     private InternalCatalogue? kept;
+    private bool stopped;
 
     /// <summary>How many times the contract files of a pull request were read at its head.</summary>
     public int ContractReads { get; private set; }
@@ -105,6 +106,9 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
             Files = [.. pullRequest.Files.Select(file => file with { Content = contract })],
         };
     }
+
+    /// <summary>Microcks is stopped: it no longer lists the APIs it holds (EP-003-S10, AC-05).</summary>
+    public void Stop() => stopped = true;
 
     /// <summary>The forge of this repository no longer answers.</summary>
     public void Unreachable(RepositoryName repository) => unreachable.Add(repository);

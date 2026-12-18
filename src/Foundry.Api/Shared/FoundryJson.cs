@@ -32,6 +32,8 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(MigrationGuidesReviewViewModel))]
 [JsonSerializable(typeof(PublishedMigrationGuidesViewModel))]
 [JsonSerializable(typeof(MigrationGuideAcceptance))]
+[JsonSerializable(typeof(ApiCalendarViewModel))]
+[JsonSerializable(typeof(ServiceEndAnnouncementBody))]
 [JsonSerializable(typeof(CatalogueSearchView))]
 [JsonSerializable(typeof(ProposedContractPageView))]
 [JsonSerializable(typeof(UiMessages))]

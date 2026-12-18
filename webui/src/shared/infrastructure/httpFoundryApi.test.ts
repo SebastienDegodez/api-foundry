@@ -346,6 +346,13 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.rejectMigrationGuide('acme payments/v2', '3f9c'))).toMatchObject({ url: `${base}/3f9c/reject`, method: 'POST', json: undefined });
   });
 
+  it('reads the « Calendrier » panel of an API with a GET, and announces the day its old version stays served until with a POST of the version and the day', async () => {
+    const base = 'http://foundry/api/portal/apis/acme%20payments%2Fv2/calendar';
+    expect(await asked(api => api.apiCalendar('acme payments/v2'))).toMatchObject({ url: base, method: undefined, body: undefined });
+    expect(await asked(api => api.announceServiceEnd('acme payments/v2', '2.4.1', '2027-07-31')))
+      .toMatchObject({ url: `${base}/service-end`, method: 'POST', json: { version: '2.4.1', servedUntil: '2027-07-31' } });
+  });
+
   it('reads the page of an API and of one of its operations, each name escaped in the path, with a GET sending nothing but the session', async () => {
     const api = await asked(foundry => foundry.apiPage('acme payments/v2'));
     expect(api).toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/operations', method: undefined, body: undefined });

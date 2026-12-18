@@ -42,6 +42,9 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
     /// <summary>The same API with these delivered examples.</summary>
     public CatalogueEntry ExaminedAs(ApiExamples examples) => this with { Facts = Facts.ExaminedAs(examples) };
 
+    /// <summary>The first team owning this API that is among <paramref name="teams"/>; none for a common API, an unknown owner, or none among them.</summary>
+    public TeamSpaceId? OwnerTeamAmong(IReadOnlyCollection<TeamSpaceId> teams) => Owner().FirstTeamAmong(teams);
+
     internal ApiName Name() => Api.Name();
 
     /// <summary>When the contract of this API without contract was proposed; none for an API with a contract.</summary>

@@ -33,6 +33,10 @@ GET /api/portal/apis/{name}/migration-guides
 GET /api/portal/apis/{name}/migration-guides/review
 POST /api/portal/apis/{name}/migration-guides/{guide}/accept
 POST /api/portal/apis/{name}/migration-guides/{guide}/reject
+# EP-003-S10 (FR-305): the « Calendrier » panel of that API, without version on the parity host (no comparison); the end
+# of service of a version is refused 404 ServiceEndVersionUnknown there.
+GET /api/portal/apis/{name}/calendar
+POST /api/portal/apis/{name}/calendar/service-end
 # EP-001-S04 (FR-103, FR-105): the page of an API the parity host's catalogue holds (the HTTP API contract itself), and of
 # one of its operations.
 GET /api/portal/apis/{name}/operations

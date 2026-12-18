@@ -68,5 +68,6 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Migration guides](migration-guides/README.md) | Catalogue, entry point |
 | [Replay of a proposed version](version-replay/README.md) | Catalogue, reads Team context, entry point |
 | [Notices to the consumers of a proposed version](consumer-notices/README.md) | Catalogue, Team context, entry point |
+| [Release calendar](release-calendar/README.md) | Catalogue, entry point |
 
 A story that extends a feature edits that feature's folder; a story that brings a new feature adds a folder and a row here and in the index of each context it touches. Slices are named by what they do, never numbered.

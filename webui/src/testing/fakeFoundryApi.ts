@@ -1,4 +1,4 @@
-import type { ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide } from '../shared/kernel/foundry';
+import type { ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 
 // The page of an API as Foundry shows it, before any operation is asked, each part replaceable by a test.
@@ -49,6 +49,19 @@ export function aMigrationGuide(overrides: Partial<MigrationGuide> = {}): Migrat
       after: 'await client.Payments["pay-7731"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    MerchantReference = "CHK-20931",\n    Reason = "duplicate",\n});'
     },
     state: 'proposed', explanation: null, reviewedBy: null, reviewedAt: null,
+    ...overrides
+  };
+}
+
+// The « Calendrier » panel of acme-payments for payments-team: v3.0.0 available on the mock since 2027-01-12 at 10:50
+// UTC, v2.4.1 served until 2027-07-31 as payments-team moved it on 2027-03-02 at 09:00 UTC, verified 2027-03-02 at 09:00.
+export function anApiCalendar(overrides: Partial<ApiCalendar> = {}): ApiCalendar {
+  return {
+    team: 'payments-team',
+    newVersion: { version: '3.0.0', availableSince: '2027-01-12T10:50:00Z' },
+    oldVersion: { version: '2.4.1', servedUntil: '2027-07-31', changedBy: 'payments-team', changedAt: '2027-03-02T09:00:00Z' },
+    verifiedAt: '2027-03-02T09:00:00Z',
+    stale: false,
     ...overrides
   };
 }
@@ -285,6 +298,8 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     acceptMigrationGuide: async () => ({ team: null, guides: [] }),
     rejectMigrationGuide: async () => ({ team: null, guides: [] }),
     publishedMigrationGuides: async () => ({ guides: [] }),
+    apiCalendar: async () => ({ team: null, newVersion: null, oldVersion: null, verifiedAt: null, stale: false }),
+    announceServiceEnd: async () => ({ team: null, newVersion: null, oldVersion: null, verifiedAt: null, stale: false }),
     apiPage: async name => anApiPage({ name }),
     operationPage: async name => anApiPage({ name }),
     operationContext: async (name, operation) => `# ${name} ${operation}\n`,

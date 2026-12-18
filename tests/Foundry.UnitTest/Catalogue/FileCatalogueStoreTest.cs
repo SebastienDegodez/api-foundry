@@ -205,6 +205,20 @@ public sealed class FileCatalogueStoreTest : IDisposable
         Assert.Equal([TrafficDivergences.NotObserved], (await Store().ReadAsync(TestContext.Current.CancellationToken))?.Entries.Select(entry => entry.Divergences));
     }
 
+    /// <summary>EP-003-S10: the versions proposed available on the mock are read back with their date; a document written before them has none.</summary>
+    [Fact]
+    public async Task The_versions_available_on_the_mock_are_read_back_with_their_date()
+    {
+        var comparisons = VersionComparisons.Of([Foundry.UnitTest.ReleaseCalendar.ReleaseCalendarComparisons.Proposing("2.4.1", "3.0.0")]);
+        var proposed = ApiIdentity.Of("acme-payments", "3.0.0");
+        var availabilities = MockAvailabilities.None.SeenAt(comparisons, new HashSet<ApiIdentity> { proposed }, PassedAt);
+        await Store().WriteAsync(InternalCatalogue.Of(
+            CatalogueEntries.Of([Entry("acme-payments", "3.0.0", ApiOwner.Common(), null)], []),
+            new CataloguePass(PassedAt, new ProposedVersions(comparisons, ProposedFollowUps.None with { Availabilities = availabilities }))), TestContext.Current.CancellationToken);
+
+        Assert.Equal(PassedAt, (await Store().ReadAsync(TestContext.Current.CancellationToken))?.Availabilities.Since(proposed));
+    }
+
     [Fact]
     public async Task Before_the_first_pass_there_is_no_catalogue()
     {
