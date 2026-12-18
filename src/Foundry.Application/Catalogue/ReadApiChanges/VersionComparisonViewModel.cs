@@ -55,9 +55,7 @@ public sealed record ProposingPullRequestViewModel(string Repository, int Number
 public sealed record OperationChangesViewModel(string Operation, string Key, IReadOnlyList<ApiChangeViewModel> Changes)
 {
     public static OperationChangesViewModel Of(ChangedOperation operation) =>
-        new(operation.Name.Shown(), operation.Name.Key.Value, [.. operation.Changes.Select(change => new ApiChangeViewModel(
-            change.Site.Place.Part.Text, change.Site.Place.Location, change.Site.Facet.Kind.Text, change.Site.Facet.Value.Text,
-            change.Judgement.Sign.Text, change.Judgement.Verdict.Text))]);
+        new(operation.Name.Shown(), operation.Name.Key.Value, [.. operation.Changes.Select(ApiChangeViewModel.Of)]);
 }
 
 /// <summary>
@@ -65,7 +63,15 @@ public sealed record OperationChangesViewModel(string Operation, string Key, IRe
 /// location, its kind, its value, its sign (<c>removed</c>, <c>added</c>) and its verdict (<c>breaking</c>,
 /// <c>compatible</c>, <c>risky</c>).
 /// </summary>
-public sealed record ApiChangeViewModel(string Part, IReadOnlyList<string> Location, string Kind, string Value, string Sign, string Verdict);
+public sealed record ApiChangeViewModel(string Part, IReadOnlyList<string> Location, string Kind, string Value, string Sign, string Verdict)
+{
+    /// <summary>The change as <c>diff.classifier v1</c> gave it.</summary>
+    public static ApiChangeViewModel Of(OperationChange change)
+    {
+        var ((place, facet), (sign, verdict)) = change;
+        return new(place.Part.Text, place.Location, facet.Kind.Text, facet.Value.Text, sign.Text, verdict.Text);
+    }
+}
 
 /// <summary>
 /// The replay of a version proposed (FR-302): the address of its pull request and when it was opened, how many verified

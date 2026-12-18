@@ -1,0 +1,25 @@
+using Foundry.Application.Shared;
+using Foundry.Domain.Catalogue;
+
+namespace Foundry.Application.Catalogue;
+
+/// <summary>
+/// Handles <see cref="RejectMigrationGuideCommand"/> (FR-304): the guide proposed found again from what the last pass kept,
+/// then its rejection recorded in <see cref="IMigrationGuideJournalGateway"/> by the first owner team of the caller, dated
+/// by the clock: nothing is published. Refused with <see cref="MigrationGuideNotFoundException"/> and
+/// <see cref="MigrationGuideAlreadyReviewedException"/>.
+/// </summary>
+public sealed class RejectMigrationGuideUseCase(
+    IKeptCatalogueGateway catalogue,
+    IKeptApiOperationsGateway operations,
+    IMigrationGuideJournalGateway journal,
+    TimeProvider time)
+{
+    public async Task HandleAsync(RejectMigrationGuideCommand command, CancellationToken cancellationToken)
+    {
+        var proposed = await MigrationGuideSources.ProposedAsync(catalogue, operations, command.Api, command.Teams, cancellationToken);
+        var guide = await MigrationGuideReviewing.UnreviewedAsync(proposed, journal, command.Api, command.Guide, cancellationToken);
+        using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
+        await journal.RecordAsync(command.Api, new MigrationGuideReview(guide.Id, new GuideVerdict(new GuideReviewer(proposed.Team!, time.GetUtcNow()), null)), budget.Token);
+    }
+}

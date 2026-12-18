@@ -144,6 +144,8 @@ internal static class Refusals
         ApiNotInCatalogueException refusal => (404, ApiNotInCatalogueException.Reason, [refusal.Api.Value]),
         OperationNotFoundException refusal => (404, OperationNotFoundException.Reason, [refusal.Api.Value, refusal.Operation]),
         ExampleNotTryableException refusal => (404, ExampleNotTryableException.Reason, [refusal.Api.Value, refusal.Operation, refusal.Example]),
+        MigrationGuideNotFoundException refusal => (404, MigrationGuideNotFoundException.Reason, [refusal.Api.Value, refusal.Guide]),
+        MigrationGuideAlreadyReviewedException refusal => (409, MigrationGuideAlreadyReviewedException.Reason, [refusal.Api.Value, refusal.Guide]),
         MockAddressUnknownException => (404, MockAddressUnknownException.Reason, []),
 
         // Contracts.

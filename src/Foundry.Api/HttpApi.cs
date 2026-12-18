@@ -99,6 +99,7 @@ internal static class HttpApi
             .MapContractCorrection()
             .MapContractChanges()
             .MapCatalogue()
+            .MapMigrationGuides()
             .MapApiContext();
         // EP-002-S02 (FR-202): the index of the catalogue for an agent, at the root of the portal.
         app.MapCatalogueIndex();

@@ -915,6 +915,23 @@ paths:
                       "ui.microcks.api": "API imported in Microcks",
                       "ui.microcks.choose": "Choose an API",
                       "ui.microcks.unavailable": "Microcks unavailable",
+                      "ui.migrationGuides.accept": "Accept and publish",
+                      "ui.migrationGuides.after": "After ({0})",
+                      "ui.migrationGuides.before": "Before ({0})",
+                      "ui.migrationGuides.deterministic": "proposed by Foundry, written by no AI",
+                      "ui.migrationGuides.example": "drawn from the verified example \"{0}\"",
+                      "ui.migrationGuides.explanation": "Explanation",
+                      "ui.migrationGuides.intro": "A guide is proposed for each breaking change, drawn from the diff and the verified examples only, never from traffic. Nothing is published without the agreement of {0}.",
+                      "ui.migrationGuides.noExample": "no verified example to illustrate this change",
+                      "ui.migrationGuides.proposedExplanation": "{0}: adapt each call of {1} as below.",
+                      "ui.migrationGuides.published": "published",
+                      "ui.migrationGuides.publishedTitle": "Migration guides",
+                      "ui.migrationGuides.reject": "Reject",
+                      "ui.migrationGuides.rejected": "rejected by {0} on {1}",
+                      "ui.migrationGuides.removed": "this operation no longer exists in {0}",
+                      "ui.migrationGuides.reviewed": "reviewed by {0} on {1}",
+                      "ui.migrationGuides.title": "Migration guides to review",
+                      "ui.migrationGuides.unpublished": "migration guide not published",
                       "ui.nav.administration": "Administration",
                       "ui.nav.build": "Build",
                       "ui.nav.check": "Check",
@@ -1212,6 +1229,8 @@ paths:
                       "ui.proposedContract.version": "Version",
                       "ui.refusal.ApiNotInCatalogue": "No API {0} in the catalogue",
                       "ui.refusal.ExampleNotTryable": "The operation {1} of {0} offers no trial of the example {2}",
+                      "ui.refusal.MigrationGuideAlreadyReviewed": "The migration guide {1} of {0} was already reviewed",
+                      "ui.refusal.MigrationGuideNotFound": "No migration guide {1} to review for {0}",
                       "ui.refusal.MockAddressUnknown": "Foundry knows no address of Microcks: no mock to try",
                       "ui.refusal.OperationNotFound": "Operation not found in the version in force",
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
@@ -5336,6 +5355,110 @@ paths:
                           {"place": "response 201", "path": "balance", "required": true, "types": ["integer"]}]}
                       ]
                     }
+  /api/portal/apis/{name}/changes:
+    get:
+      operationId: apiChanges
+      summary: 'The « Changements » page of an API (FR-301, NFR-03). One example: acme-payments, v3.0.0 proposed by the pull request n°42, two breaking changes and one compatible.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: acme-payments}
+      responses:
+        '200':
+          description: The comparisons of the API
+          content:
+            application/json:
+              schema: {type: object}
+              examples:
+                payments:
+                  value: {"comparisons": [{"currentVersion": "2.4.1", "proposedVersion": "3.0.0", "state": "proposed", "mergedAt": null, "pullRequest": {"repository": "acme/payments-contracts", "number": 42, "url": "https://github.com/acme/payments-contracts/pull/42", "head": "a1b2c3d"}, "comparedAt": "2026-12-09T09:50:00Z", "unavailable": false, "operations": [{"operation": "refunds.create", "key": "POST /payments/{paymentId}/refunds", "changes": [{"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}]}, {"operation": "refunds.cancel", "key": "POST /payments/{paymentId}/refunds/{refundId}/cancel", "changes": [{"part": "operation", "location": [], "kind": "operation", "value": "", "sign": "removed", "verdict": "breaking"}]}, {"operation": "refunds.list", "key": "GET /payments/{paymentId}/refunds", "changes": [{"part": "request", "location": ["query", "since"], "kind": "parameter", "value": "", "sign": "added", "verdict": "compatible"}]}]}], "firstVersion": false, "importedAt": "2026-12-01T08:00:00Z"}
+  /api/portal/apis/{name}/migration-guides/review:
+    get:
+      operationId: migrationGuideReview
+      summary: 'The review of the migration guides of an API by its owner team (EP-003-S08, FR-304, FR-410, NFR-02): one example, acme-payments for payments-team, the guide of « reason » now required in refunds.create, its calls drawn from the verified example « remboursement partiel », and the guide of refunds.cancel removed, illustrated by no verified example; both proposed.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: acme-payments}
+      responses:
+        '200':
+          description: The review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MigrationGuidesReview'
+              examples:
+                payments:
+                  value: {"team": "payments-team", "guides": [{"id": "3f9c2a71b04e8d15", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "operation": "refunds.create", "key": "POST /payments/{paymentId}/refunds", "change": {"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}, "calls": {"example": "remboursement partiel", "before": "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n});", "after": "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n    Reason = \"duplicate\",\n});"}, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}, {"id": "9d41e07a6c2b53f8", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "operation": "refunds.cancel", "key": "POST /payments/{paymentId}/refunds/{refundId}/cancel", "change": {"part": "operation", "location": [], "kind": "operation", "value": "", "sign": "removed", "verdict": "breaking"}, "calls": null, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}]}
+  /api/portal/apis/{name}/migration-guides/{guide}/accept:
+    post:
+      operationId: acceptMigrationGuide
+      summary: 'Accepts a guide with its explanation corrected (FR-304), answering the review as it now is. One example: the guide of refunds.create, accepted by payments-team on 2026-12-10.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            accepted: {value: acme-payments}
+        - name: guide
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            accepted: {value: 3f9c2a71b04e8d15}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [explanation]
+              properties:
+                explanation: {type: string}
+      responses:
+        '200':
+          description: The review, the guide accepted and published
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MigrationGuidesReview'
+              examples:
+                accepted:
+                  value: {"team": "payments-team", "guides": [{"id": "3f9c2a71b04e8d15", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "operation": "refunds.create", "key": "POST /payments/{paymentId}/refunds", "change": {"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}, "calls": {"example": "remboursement partiel", "before": "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n});", "after": "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n    Reason = \"duplicate\",\n});"}, "state": "accepted", "explanation": "The reason of a refund is now required: send \"duplicate\", \"fraudulent\" or \"requested_by_customer\".", "reviewedBy": "payments-team", "reviewedAt": "2026-12-10T09:00:00Z"}, {"id": "9d41e07a6c2b53f8", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "operation": "refunds.cancel", "key": "POST /payments/{paymentId}/refunds/{refundId}/cancel", "change": {"part": "operation", "location": [], "kind": "operation", "value": "", "sign": "removed", "verdict": "breaking"}, "calls": null, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}]}
+  /api/portal/apis/{name}/migration-guides/{guide}/reject:
+    post:
+      operationId: rejectMigrationGuide
+      summary: 'Rejects a guide (FR-304): nothing is published; answers the review as it now is. One example: the guide of refunds.cancel, rejected by payments-team on 2026-12-10.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            rejected: {value: acme-payments}
+        - name: guide
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            rejected: {value: 9d41e07a6c2b53f8}
+      responses:
+        '200':
+          description: The review, the guide rejected and not published
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MigrationGuidesReview'
+              examples:
+                rejected:
+                  value: {"team": "payments-team", "guides": [{"id": "3f9c2a71b04e8d15", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "operation": "refunds.create", "key": "POST /payments/{paymentId}/refunds", "change": {"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}, "calls": {"example": "remboursement partiel", "before": "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n});", "after": "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n    Reason = \"duplicate\",\n});"}, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}, {"id": "9d41e07a6c2b53f8", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "operation": "refunds.cancel", "key": "POST /payments/{paymentId}/refunds/{refundId}/cancel", "change": {"part": "operation", "location": [], "kind": "operation", "value": "", "sign": "removed", "verdict": "breaking"}, "calls": null, "state": "rejected", "explanation": null, "reviewedBy": "payments-team", "reviewedAt": "2026-12-10T09:05:00Z"}]}
   /api/portal/apis/{name}/operations:
     get:
       operationId: apiPage
@@ -6814,6 +6937,28 @@ paths:
                       automaticAcceptance: false
 components:
   schemas:
+    MigrationGuidesReview:
+      type: object
+      required: [team, guides]
+      properties:
+        team: {type: [string, 'null']}
+        guides:
+          type: array
+          items:
+            type: object
+            required: [id, currentVersion, proposedVersion, operation, key, change, calls, state, explanation, reviewedBy, reviewedAt]
+            properties:
+              id: {type: string}
+              currentVersion: {type: string}
+              proposedVersion: {type: string}
+              operation: {type: string}
+              key: {type: string}
+              change: {type: object}
+              calls: {type: [object, 'null']}
+              state: {type: string, enum: [proposed, accepted, rejected]}
+              explanation: {type: [string, 'null']}
+              reviewedBy: {type: [string, 'null']}
+              reviewedAt: {type: [string, 'null']}
     AutomaticMergeView:
       type: object
       required: [allowed, state]

@@ -4,13 +4,16 @@ import type { ApiChangesViewModelInput } from '../../changes/ui/useApiChangesVie
 import { CatalogueScreen } from '../../catalogue/ui/CatalogueScreen/CatalogueScreen';
 import { RecentChangesPageScreen } from '../../catalogue/ui/RecentChangesPageScreen/RecentChangesPageScreen';
 import type { CatalogueViewModelInput } from '../../catalogue/ui/useCatalogueViewModel/useCatalogueViewModel';
+import { MigrationGuidesScreen } from '../../migrationGuides/ui/MigrationGuidesScreen/MigrationGuidesScreen';
+import type { MigrationGuidesViewModelInput } from '../../migrationGuides/ui/useMigrationGuidesViewModel/useMigrationGuidesViewModel';
 import { OperationPageScreen } from '../../operations/ui/OperationPageScreen/OperationPageScreen';
 import type { OperationPageViewModelInput } from '../../operations/ui/useOperationPageViewModel/useOperationPageViewModel';
 import { ProposedContractScreen } from '../../proposedContract/ui/ProposedContractScreen/ProposedContractScreen';
 import type { ProposedContractViewModelInput } from '../../proposedContract/ui/useProposedContractViewModel/useProposedContractViewModel';
 
 export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges' | 'onOperations' | 'onProposed' | 'api'> & {
-  api: CatalogueViewModelInput['api'] & ApiChangesViewModelInput['api'] & OperationPageViewModelInput['api'] & ProposedContractViewModelInput['api'];
+  api: CatalogueViewModelInput['api'] & ApiChangesViewModelInput['api'] & MigrationGuidesViewModelInput['api'] & OperationPageViewModelInput['api']
+    & ProposedContractViewModelInput['api'];
   // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it.
   opening?: { name: string; operation: string | null } | null;
   // The page of the portal the screen opens on, and comes back to from the page of an API (EP-001-S17): the catalogue, or
@@ -18,7 +21,8 @@ export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges
   home?: 'catalogue' | 'changes';
 };
 
-// The page of one API opened from the catalogue: its « Changements » (FR-301), its operations (FR-103), on one of them when
+// The page of one API opened from the catalogue: its « Changements » (FR-301) with the migration guides of its breaking
+// changes (FR-304), its operations (FR-103), on one of them when
 // the search found it, or the proposed contract of an API without contract (EP-001-S15, FR-107).
 type Opened = { page: 'changes' | 'operations' | 'proposed'; name: string; operation?: string | null };
 
@@ -39,7 +43,12 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
   }
   switch (opened.page) {
     case 'changes':
-      return <ApiChangesScreen api={api} name={opened.name} labels={labels} onRefusal={onRefusal} onBack={back} />;
+      return (
+        <>
+          <ApiChangesScreen api={api} name={opened.name} labels={labels} onRefusal={onRefusal} onBack={back} />
+          <MigrationGuidesScreen key={opened.name} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />
+        </>
+      );
     case 'operations':
       return <OperationPageScreen key={opened.name} api={api} name={opened.name} operation={opened.operation ?? null} labels={labels} onRefusal={onRefusal} onBack={back} />;
     case 'proposed':

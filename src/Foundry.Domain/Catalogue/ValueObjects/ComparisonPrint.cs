@@ -11,4 +11,7 @@ public sealed record ComparisonPrint(OperationsPrint Current, OperationsPrint Pr
 
     /// <summary>Whether the shape in force it compared has this print.</summary>
     public bool HasCurrent(OperationsPrint print) => Current == print;
+
+    /// <summary>The digest of the shape proposed.</summary>
+    internal string ProposedDigest() => Proposed.Digest;
 }
