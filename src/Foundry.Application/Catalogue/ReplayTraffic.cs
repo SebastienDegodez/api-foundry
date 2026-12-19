@@ -34,8 +34,8 @@ public sealed record TrafficSample(ReplayableExample Example, long Calls, string
         var parts = new[]
         {
             Example.Operation,
-            string.Join('\u001d', request.Parameters.Select(parameter => parameter.Key + "=" + parameter.Value)),
-            string.Join('\u001d', request.Headers.Select(header => header.Key + "=" + header.Value)),
+            string.Join('\u001d', request.Parameters.Select(parameter => parameter.Key + '\u001e' + parameter.Value)),
+            string.Join('\u001d', request.Headers.Select(header => header.Key + '\u001e' + header.Value)),
             request.Body,
             response.Status,
             response.MediaType,

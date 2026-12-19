@@ -18,13 +18,12 @@ public static class TrafficSampleCap
     /// <summary>
     /// The positions, among <paramref name="classes"/> (the calls of each class), of the classes kept, in the order
     /// they are written: the most calls first, then by <paramref name="keys"/> (the content of each class's sample),
-    /// ordinal.
+    /// ordinal; classes alike in both stay in their order (a stable sort).
     /// </summary>
     public static IReadOnlyList<int> Chosen(IReadOnlyList<long> classes, IReadOnlyList<string> keys) =>
         [.. Enumerable.Range(0, classes.Count)
             .OrderByDescending(position => classes[position])
             .ThenBy(position => keys[position], StringComparer.Ordinal)
-            .ThenBy(position => position)
             .Take(Most)];
 
     /// <summary>The name of the sample written at that rank, from 1.</summary>

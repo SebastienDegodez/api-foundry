@@ -15,7 +15,7 @@ internal static class ClearValues
     {
         var request = call.Request();
         var bodies = new[] { request.Body?.Json, call.Response().Payload?.Body?.Json }
-            .OfType<string>().Where(body => body.Length > 0).ToList();
+            .OfType<string>().ToList();
         if (bodies.Any(body => body.Length > BodyReader.Longest))
         {
             return true;

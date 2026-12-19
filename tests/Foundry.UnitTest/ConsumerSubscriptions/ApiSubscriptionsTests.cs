@@ -1,3 +1,4 @@
+using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -63,12 +64,40 @@ public sealed class ApiSubscriptionsTests
     public void A_team_seen_in_the_traffic_and_subscribed_is_named_once_by_its_service()
     {
         var subscriptions = ApiSubscriptions.Of([Subscription("checkout-team", "refunds.create", Declared), Subscription("facturation", null, Declared)]);
-        var seen = CallingServices.Of([new ServiceName("loyalty-service"), new ServiceName("checkout-service")]);
+        var seen = CallingServices.Of([new ServiceName("loyalty-service"), new ServiceName("checkout-service"), new ServiceName("undeclared-service")]);
 
         var beside = subscriptions.Beside(Payments, Refunds, seen, Teams);
 
         Assert.Equal(["facturation"], beside.Declared.Select(subscription => subscription.Team.Value));
         Assert.Equal(["checkout-service"], beside.Subscribed.Select(service => service.Text));
+    }
+
+    [Fact]
+    public async Task The_row_of_an_operation_names_the_services_of_the_subscribed_teams_seen_in_the_traffic_in_order()
+    {
+        var catalogue = new KeptCatalogue(InternalCatalogue.Of(
+            CatalogueEntries.Of([new CatalogueEntry(new ServedApi(ApiIdentity.Of(Payments.Value, "2.4.1"), ApiProtocol.Rest),
+                new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(Declared)))], []),
+            new CataloguePass(Declared, VersionComparisons.Of([Comparison(Changed(Refunds))]))));
+        var traffic = new OperationTraffic(Refunds.Key.Value, 2, [])
+        {
+            Consumers = ConsumerTraffic.Of([new ObservedCallerTraffic("loyalty-service", 1), new ObservedCallerTraffic("checkout-service", 1)]),
+        };
+        var subscribed = ApiSubscriptions.Of([Subscription("fidelite", null, Declared), Subscription("checkout-team", "refunds.create", Declared)]);
+
+        var subscriptions = await new ReadApiSubscriptionsUseCase(catalogue, new KeptTraffic(new OperationsTraffic(Declared, [traffic])), new ConsumerTeams(Teams, subscribed))
+            .HandleAsync(new ReadApiSubscriptionsQuery(Payments, new TeamSpaceId("checkout-team")), TestContext.Current.CancellationToken);
+
+        var row = Assert.Single(subscriptions.Operations);
+        Assert.Equal(["checkout-service", "loyalty-service"], row.Subscribed);
+        Assert.Empty(row.Declared);
+    }
+
+    [Fact]
+    public void Consumers_no_service_calls_and_no_team_subscribes_to_are_not_subscribed_only()
+    {
+        Assert.False(new NoticedConsumers(CallingServices.None, []).IsSubscribedOnly());
+        Assert.True(new NoticedConsumers(CallingServices.None, [new TeamSpaceId("facturation")]).IsSubscribedOnly());
     }
 
     [Fact]
@@ -134,4 +163,28 @@ public sealed class ApiSubscriptionsTests
             new ComparisonBasis(new ComparedVersions(new ApiVersion("2.4.1"), new ApiVersion("3.0.0")),
                 new ComparisonPrint(new OperationsPrint("print-2.4.1"), new OperationsPrint("print-3.0.0"))),
             new ComparisonFindings(ComparisonState.ProposedAt(Declared), ChangedOperations.Of(changes))));
+
+    private sealed class KeptCatalogue(InternalCatalogue kept) : IKeptCatalogueGateway
+    {
+        public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult<InternalCatalogue?>(kept);
+    }
+
+    /// <summary>The traffic the last pass kept for every version, no description nor request kept.</summary>
+    private sealed class KeptTraffic(OperationsTraffic traffic) : IKeptApiOperationsGateway
+    {
+        public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            Task.FromResult<CatalogueOperationDescription?>(null);
+
+        public Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult<OperationsTraffic?>(traffic);
+
+        public Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ImportedExampleRequest>>([]);
+    }
+
+    private sealed class ConsumerTeams(ServiceTeams declared, ApiSubscriptions subscribed) : IConsumerTeamsGateway
+    {
+        public Task<ServiceTeams> DeclaredAsync(CancellationToken cancellationToken) => Task.FromResult(declared);
+
+        public Task<ApiSubscriptions> SubscribedAsync(CancellationToken cancellationToken) => Task.FromResult(subscribed);
+    }
 }

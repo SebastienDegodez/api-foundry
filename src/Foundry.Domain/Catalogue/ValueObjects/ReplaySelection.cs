@@ -48,13 +48,6 @@ public sealed record ReplaySelection(VerifiedSelection Verified, SampledTraffic 
     /// <summary>Whether it writes this example.</summary>
     public bool Holds(ExampleOfOperation example) => Examples.Contains(example);
 
-    /// <summary>The same selection, restricted to the examples among <paramref name="held"/>: those that can be written.</summary>
-    public ReplaySelection Within(IEnumerable<ExampleOfOperation> held)
-    {
-        var found = held.ToHashSet();
-        return this with { Verified = Verified with { Examples = Examples.Where(found.Contains).ToValueList() } };
-    }
-
     /// <summary>Whether every example it writes is among <paramref name="held"/>: then they are available on the mock.</summary>
     internal bool AllAmong(IEnumerable<ExampleOfOperation> held)
     {

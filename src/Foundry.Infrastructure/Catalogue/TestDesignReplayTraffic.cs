@@ -50,7 +50,7 @@ internal sealed class TestDesignReplayTraffic(IDesignTrafficSamples samples, IDe
         new ReplayableExample(
             sample.Operation,
             sample.Name,
-            new ReplayedRequest(sample.Request.Parameters, sample.Request.Headers, sample.Request.Body),
+            new ReplayedRequest(sample.Request.Parameters, [], sample.Request.Body),
             new ReplayedResponse(sample.Response.Status, sample.Response.MediaType, [], sample.Response.Body)),
         sample.Calls,
         sample.Algorithm);

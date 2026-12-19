@@ -66,6 +66,7 @@ public sealed class PrepareVersionReplaysUseCase(ICatalogueStoreGateway catalogu
             return VersionReplay.Opened(source.Comparison, new ReplayOpening(address, now), examples.Selection());
         }
         catch (Exception unanswered) when (unanswered is CatalogueMicrocksUnavailableException or CatalogueRepositoryUnavailableException)
+        // Stryker disable once Block : equivalent, the block removed returns default, the null it returns
         {
             return null;
         }

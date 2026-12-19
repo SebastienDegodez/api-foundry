@@ -15,17 +15,14 @@ namespace Foundry.Application.Design;
 /// <item>A sample whose call showed in clear a value shaped as personal data or a secret, or given to a credential
 /// field (<see cref="ObservedCase.ShowsValueInClear"/>), is left out: the sender did not mask it, Foundry does not write
 /// it.</item>
-/// <item>No request header is given but <see cref="WrittenHeaders"/>: never <c>Authorization</c> nor
-/// <c>Cookie</c>.</item>
+/// <item>No request header is given: a candidate of the traffic keeps none of the headers of its call, never
+/// <c>Authorization</c> nor <c>Cookie</c>.</item>
 /// </list>
 /// No entry point: the catalogue's adapter calls it through the interface.
 /// </summary>
 public sealed class TrafficSamplesOfDesign(ITrafficDesignSources sources, IObservedExchanges exchanges, IGenerationSettings settings, IDrawSource draws)
     : IDesignTrafficSamples
 {
-    /// <summary>The only request headers a sample may give, in any case.</summary>
-    private static readonly string[] WrittenHeaders = ["Content-Type", "Accept"];
-
     public async ValueTask<IReadOnlyList<PublishedTrafficSample>> SampledSinceAsync(TeamSpaceId teamSpaceId, ApiIdentity api, DateTimeOffset since, CancellationToken cancellationToken)
     {
         var received = await exchanges.ReceivedAfterAsync(teamSpaceId, since, cancellationToken);
@@ -46,15 +43,15 @@ public sealed class TrafficSamplesOfDesign(ITrafficDesignSources sources, IObser
             .Select(found => Published(found.Candidate, found.Calls))];
     }
 
-    /// <summary>Whether a value of the sample is still the one its sender masked.</summary>
+    /// <summary>
+    /// Whether a value of the sample is still the one its sender masked, in a body or a parameter: no rank resolved it (it
+    /// is then noted <c>MaskedValueToComplete</c> too), or it is a parameter or a field the contract does not declare.
+    /// </summary>
     private static bool ShowsMaskedValue(Example sample)
     {
         var request = sample.Request();
-        var masked = sample.Values().KeepsMaskedValue()
-            || request.Body?.HoldsMaskedValue() == true
-            || sample.Response().Payload?.Body?.HoldsMaskedValue() == true;
+        var masked = request.Body?.HoldsMaskedValue() == true || sample.Response().Payload?.Body?.HoldsMaskedValue() == true;
         request.Parameters.ForEach((_, value) => masked |= value.HoldsMaskedValue());
-        request.Parameters.ForEachHeader((_, value) => masked |= new ExampleValue(Quoted(value)).HoldsMaskedValue());
         return masked;
     }
 
@@ -63,23 +60,13 @@ public sealed class TrafficSamplesOfDesign(ITrafficDesignSources sources, IObser
         var request = sample.Request();
         var parameters = new List<KeyValuePair<string, string>>();
         request.Parameters.ForEach((name, value) => parameters.Add(KeyValuePair.Create(name, value.Plain())));
-        var headers = new List<KeyValuePair<string, string>>();
-        request.Parameters.ForEachHeader((name, value) =>
-        {
-            if (WrittenHeaders.Contains(name, StringComparer.OrdinalIgnoreCase))
-            {
-                headers.Add(KeyValuePair.Create(name, value));
-            }
-        });
         var response = sample.Response();
         return new PublishedTrafficSample(
             sample.Operation().Value,
             sample.Name(),
             calls,
-            (sample.Algorithm() ?? Technique.Traffic.Algorithm()!).Text(),
-            new PublishedSampleRequest(parameters, headers, request.Body?.Json ?? string.Empty),
+            sample.Algorithm()!.Text(),
+            new PublishedSampleRequest(parameters, request.Body?.Json ?? string.Empty),
             new PublishedSampleResponse(response.Status, response.Payload?.MediaType.Value ?? string.Empty, response.Payload?.Body?.Json ?? string.Empty));
     }
-
-    private static string Quoted(string text) => "\"" + text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
 }

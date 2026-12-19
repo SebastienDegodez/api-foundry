@@ -7,7 +7,8 @@ namespace Foundry.Domain.Design;
 /// <summary>A value of an example, written as JSON text: a body, a parameter or a part of either.</summary>
 public sealed partial record ExampleValue(string Json)
 {
-    internal static readonly ExampleValue EmptyObject = new("{}");
+    /// <summary>The empty JSON object.</summary>
+    internal static ExampleValue EmptyObject => new("{}");
 
     /// <summary>A JSON string holding that text.</summary>
     internal static ExampleValue OfText(string text) => new(JsonMembers.Quoted(text));

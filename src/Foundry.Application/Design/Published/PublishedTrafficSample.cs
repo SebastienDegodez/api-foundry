@@ -8,10 +8,10 @@ namespace Foundry.Application.Design.Published;
 public sealed record PublishedTrafficSample(string Operation, string Name, long Calls, string Algorithm, PublishedSampleRequest Request, PublishedSampleResponse Response);
 
 /// <summary>
-/// The request of a sample: its path and query parameters and its headers by name, as text, and its body, empty when
-/// none.
+/// The request of a sample: its path and query parameters by name, as text, and its body, empty when none. No header: a
+/// sample gives none of the headers of the traffic, neither <c>Authorization</c> nor <c>Cookie</c> (NFR-02).
 /// </summary>
-public sealed record PublishedSampleRequest(IReadOnlyList<KeyValuePair<string, string>> Parameters, IReadOnlyList<KeyValuePair<string, string>> Headers, string Body);
+public sealed record PublishedSampleRequest(IReadOnlyList<KeyValuePair<string, string>> Parameters, string Body);
 
 /// <summary>
 /// The response of a sample: its status, its media type, empty when none, and its body, empty when none.
