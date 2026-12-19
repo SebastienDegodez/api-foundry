@@ -109,7 +109,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.TeamSpace.FindRepositoryContractsUseCase",
         "Foundry.Application.TeamSpace.ListDictionariesUseCase",
         "Foundry.Application.TeamSpace.ListTeamSkillsUseCase",
-        "Foundry.Application.TeamSpace.ReadTeamContextUseCase",
         "Foundry.Application.TeamSpace.RetrieveSpaceSettingsUseCase",
         "Foundry.Application.TeamSpace.RetrieveTeamFolderUseCase",
         "Foundry.Application.TeamSpace.RetrieveTeamMemoryUseCase",

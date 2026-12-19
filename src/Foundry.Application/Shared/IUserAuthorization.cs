@@ -14,6 +14,12 @@ public interface IUserAuthorization
     /// <summary>The team spaces the user belongs to, each once; never the administrators' group.</summary>
     IReadOnlyList<TeamSpaceId> TeamSpaces();
 
+    /// <summary>
+    /// The team space the person consented an agent for, when the identity is an agent's (FR-205): none when the identity
+    /// names none, or names no team space.
+    /// </summary>
+    TeamSpaceId? ConsentedTeamSpace();
+
     /// <summary>Refuses, with <see cref="NotATeamSpaceMemberException"/>, a user who does not belong to <paramref name="teamSpaceId"/>.</summary>
     void RequireTeamMember(TeamSpaceId teamSpaceId);
 

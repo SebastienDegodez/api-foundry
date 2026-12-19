@@ -3,6 +3,8 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.TeamContext;
 using static Foundry.Application.TeamSpace.TeamContextViewModel;
 
+using Foundry.UnitTest.Authorization;
+
 namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
@@ -15,13 +17,13 @@ public sealed class ReadTeamContextUseCaseTests
     private static readonly string TeamSpaces = Path.Combine(AppContext.BaseDirectory, "AgentTeamContext", "team-spaces");
     private static readonly TeamSpaceId Checkout = new("checkout-team");
 
-    private readonly ReadTeamContextUseCase read = new(
-        new FileSystemTeamFolder(TeamSpaces), new FileSystemTeamAuditRules(TeamSpaces), new FileSystemTeamSkills(TeamSpaces));
+    private static ReadTeamContextUseCase Read(TeamSpaceId consented) => new(
+        new FileSystemTeamFolder(TeamSpaces), new FileSystemTeamAuditRules(TeamSpaces), new FileSystemTeamSkills(TeamSpaces), SignedInUser.AgentOf(consented, [consented]));
 
     [Fact]
     public async Task It_answers_the_whole_context_of_the_consented_team_space()
     {
-        var answer = await read.HandleAsync(new ReadTeamContextQuery(Checkout, [Checkout], null), TestContext.Current.CancellationToken);
+        var answer = await Read(Checkout).HandleAsync(new ReadTeamContextQuery(null), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             new TeamContextViewModel(
@@ -38,7 +40,7 @@ public sealed class ReadTeamContextUseCaseTests
     [Fact]
     public async Task It_never_answers_a_value_of_a_credential_dictionary()
     {
-        var answer = await read.HandleAsync(new ReadTeamContextQuery(Checkout, [Checkout], null), TestContext.Current.CancellationToken);
+        var answer = await Read(Checkout).HandleAsync(new ReadTeamContextQuery(null), TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain(answer.Asked!.Dictionaries.SelectMany(dictionary => dictionary.Items), value => value == "essai-checkout-1");
     }
@@ -48,7 +50,7 @@ public sealed class ReadTeamContextUseCaseTests
     {
         var loyalty = new TeamSpaceId("loyalty");
 
-        var answer = await read.HandleAsync(new ReadTeamContextQuery(loyalty, [loyalty], "loyalty"), TestContext.Current.CancellationToken);
+        var answer = await Read(loyalty).HandleAsync(new ReadTeamContextQuery("loyalty"), TestContext.Current.CancellationToken);
 
         Assert.Empty(answer.Asked!.Skills);
         Assert.Empty(answer.Asked.Memory);
@@ -60,7 +62,7 @@ public sealed class ReadTeamContextUseCaseTests
     {
         var empty = new TeamSpaceId("no-folder-team");
 
-        var answer = await read.HandleAsync(new ReadTeamContextQuery(empty, [empty], null), TestContext.Current.CancellationToken);
+        var answer = await Read(empty).HandleAsync(new ReadTeamContextQuery(null), TestContext.Current.CancellationToken);
 
         Assert.Equal(new Context("no-folder-team", [], [], null, []), answer.Asked);
     }

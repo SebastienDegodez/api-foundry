@@ -15,9 +15,15 @@ internal sealed class ClaimsUserAuthorization(Func<ClaimsPrincipal> currentUser,
     /// <summary>The claim of the user's groups: their team spaces, and the administrators' group.</summary>
     public const string GroupsClaim = "groups";
 
+    /// <summary>The claim of an agent's token naming the team space the person consented the agent for.</summary>
+    public const string ConsentClaim = "foundry_space";
+
     public IReadOnlyList<TeamSpaceId> TeamSpaces() =>
         [.. Groups().Where(TeamSpaceId.IsTeamSpace).Where(group => group != administratorsGroup).Distinct(StringComparer.Ordinal)
             .Select(group => new TeamSpaceId(group))];
+
+    public TeamSpaceId? ConsentedTeamSpace() =>
+        currentUser().FindFirst(ConsentClaim)?.Value is { } space && TeamSpaceId.IsTeamSpace(space) ? new TeamSpaceId(space) : null;
 
     public void RequireTeamMember(TeamSpaceId teamSpaceId)
     {

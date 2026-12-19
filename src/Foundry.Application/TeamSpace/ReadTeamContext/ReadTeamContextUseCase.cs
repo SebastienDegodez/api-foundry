@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using static Foundry.Application.TeamSpace.TeamContextViewModel;
@@ -11,13 +12,14 @@ namespace Foundry.Application.TeamSpace;
 /// masked, NFR-04), its rules (<c>.foundry/rules/audit.yaml</c>) and the skills and agents it applies (the company's and its
 /// own, as a generation reads them). A skill or agent refused is left out, without its refusal; a dictionary or a memory
 /// file that cannot be read is not left out: its refusal answers the whole call. Only
-/// that team space's folder is read (§11 Isolation); nothing is written.
+/// that team space's folder is read (§11 Isolation); nothing is written. The consented team space and the person's team
+/// spaces are their rights (<see cref="IUserAuthorization"/>), never what the caller says.
 /// </summary>
-public sealed class ReadTeamContextUseCase(ITeamFolderGateway folder, ITeamAuditRulesGateway rules, ITeamSkillFilesGateway skills)
+public sealed class ReadTeamContextUseCase(ITeamFolderGateway folder, ITeamAuditRulesGateway rules, ITeamSkillFilesGateway skills, IUserAuthorization authorization)
 {
     public async Task<TeamContextViewModel> HandleAsync(ReadTeamContextQuery query, CancellationToken cancellationToken)
     {
-        var consent = new AgentConsent(query.Consented, query.MemberOf);
+        var consent = new AgentConsent(authorization.ConsentedTeamSpace(), authorization.TeamSpaces());
         var readable = consent.Readable().Select(team => team.Value).ToValueList();
         return consent.Opens(query.Asked) is { } team
             ? new TeamContextViewModel(readable, await ContextAsync(team, cancellationToken))
