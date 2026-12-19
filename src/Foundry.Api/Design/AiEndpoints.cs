@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Foundry.Api.Proposals;
 using Foundry.Api.Security;
 using Foundry.Application.Design;
@@ -17,6 +18,8 @@ internal static class AiEndpoints
     /// <summary>The period of the AI usage.</summary>
     internal static readonly TimeSpan UsagePeriod = TimeSpan.FromDays(30);
 
+    [RequiresUnreferencedCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
+    [RequiresDynamicCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
     public static RouteGroupBuilder MapAiEngines(this RouteGroupBuilder api)
     {
         api.MapGet("/ai-engines", async (HttpContext context, CallerTeamSpace caller, ListAiEnginesUseCase list, CancellationToken cancellation) =>
@@ -24,14 +27,11 @@ internal static class AiEndpoints
             var engines = await list.ListAsync(caller.Of(context), cancellation);
             return new AiEnginesView([.. engines.Engines.Select(engine => new EngineView(engine.Provider.Identifier, engine.Model))], engines.Chosen?.Identifier);
         });
-        api.MapGet("/admin/ai-providers", (HttpContext context, FoundryAdministrators administrators, ListAiProvidersUseCase list) =>
+        var administration = api.MapAdministration();
+        administration.MapGet("/ai-providers", (ListAiProvidersUseCase list) =>
+            new AiProvidersView([.. list.List().Engines.Select(AiProviderView.Of)]));
+        administration.MapGet("/ai-usage", async (HttpContext context, ListAiUsageUseCase list, TimeProvider clock) =>
         {
-            administrators.Check(context.User);
-            return new AiProvidersView([.. list.List().Engines.Select(AiProviderView.Of)]);
-        });
-        api.MapGet("/admin/ai-usage", async (HttpContext context, FoundryAdministrators administrators, ListAiUsageUseCase list, TimeProvider clock) =>
-        {
-            administrators.Check(context.User);
             var usage = await list.ListAsync(new ListAiUsageQuery(clock.GetUtcNow() - UsagePeriod), context.RequestAborted);
             return new AiUsageView(
                 (long)UsagePeriod.TotalDays,

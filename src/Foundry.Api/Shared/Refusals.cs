@@ -6,6 +6,7 @@ using Foundry.Api.Security;
 using Foundry.Api.Traffic;
 using Foundry.Api.Workflows;
 using Foundry.Application.Catalogue;
+using Foundry.Application.Shared;
 using Foundry.Application.Design;
 using Foundry.Application.ImportedApis;
 using Foundry.Application.Proposal;

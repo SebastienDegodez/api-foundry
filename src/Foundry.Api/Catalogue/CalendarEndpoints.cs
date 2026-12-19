@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
@@ -18,15 +19,17 @@ namespace Foundry.Api.Catalogue;
 /// </summary>
 internal static class CalendarEndpoints
 {
+    [RequiresUnreferencedCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
+    [RequiresDynamicCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
     public static RouteGroupBuilder MapCalendar(this RouteGroupBuilder api)
     {
         var calendar = api.MapGroup("/portal/apis/{name}/calendar");
         calendar.MapGet("", async (string name, HttpContext context, CallerTeamSpace caller, ReadApiCalendarUseCase read, CancellationToken cancellationToken) =>
-            await read.HandleAsync(new ReadApiCalendarQuery(new ApiName(name), caller.TeamsOf(context.User)), cancellationToken));
+            await read.HandleAsync(new ReadApiCalendarQuery(new ApiName(name), caller.Teams()), cancellationToken));
         calendar.MapPost("/service-end", async (string name, ServiceEndAnnouncementBody? body, HttpContext context, CallerTeamSpace caller,
             AnnounceServiceEndUseCase announce, ReadApiCalendarUseCase read, IHostApplicationLifetime lifetime) =>
         {
-            var teams = caller.TeamsOf(context.User);
+            var teams = caller.Teams();
             await announce.HandleAsync(new AnnounceServiceEndCommand(new AnnouncementId(Guid.NewGuid()), new ApiName(name), EndOf(body), teams), lifetime.ApplicationStopping);
             return await read.HandleAsync(new ReadApiCalendarQuery(new ApiName(name), teams), context.RequestAborted);
         });

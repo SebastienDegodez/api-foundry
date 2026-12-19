@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.Settings;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -40,7 +42,10 @@ internal static class FoundrySecurity
         });
         // Closed by default, everything but the probes: a route mapped outside /api is never anonymous by mistake.
         services.AddAuthorization(options => options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
-        services.AddSingleton(new FoundryAdministrators(FoundrySettings.Text(configuration, "foundry.admin.group") is { Length: > 0 } group ? group : "foundry-admins"));
+        // The user's rights: one reading of the identity, shared by the route filters and the use cases.
+        services.AddHttpContextAccessor();
+        services.AddUserAuthorizationModule(configuration,
+            provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User ?? new ClaimsPrincipal());
         services.AddSingleton<CallerTeamSpace>();
         var origins = Setting(configuration, "FOUNDRY_HOST_ORIGINS")?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];
         services.AddCors(cors => cors.AddPolicy(HostOrigins, policy => policy

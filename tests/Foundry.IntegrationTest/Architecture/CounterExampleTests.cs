@@ -325,6 +325,11 @@ public sealed class CounterExampleTests
                 [Fixtures + ".Application.ChainingUseCase", Fixtures + ".Application.ChainedUseCase"]));
 
     [Fact]
+    public void User_rights_rule_fails_on_use_cases_that_trust_the_team_space_they_are_given() =>
+        Assert.Equal([Fixtures + ".Application.TrustingListUseCase", Fixtures + ".Application.TrustingUseCase"],
+            Rules.UseCasesOfATeamSpaceNotCheckingTheUser(Application, Fixtures + ".Application.SpaceId", Fixtures + ".Application.IUserRights"));
+
+    [Fact]
     public void Parameter_bound_rule_fails_on_a_use_case_with_six_parameters() =>
         Assert.Equal([Fixtures + ".Application.CrowdedUseCase"], Rules.UseCasesOverTheParameterBound(Application, 5));
 

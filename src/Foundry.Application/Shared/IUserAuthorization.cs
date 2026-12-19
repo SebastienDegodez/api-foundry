@@ -1,0 +1,22 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Application.Shared;
+
+/// <summary>
+/// The rights of the user the use case runs for, as their identity states them (the groups of their token): the team spaces
+/// they belong to and whether they administer the instance. A use case checks them itself; the entry points (an API route
+/// filter) may refuse earlier with the same port, never instead of it (src/AGENTS.md section 11). A right that depends on
+/// data Foundry keeps (the team that owns an API, the repositories bound to a team) is a decision of the domain, not of this
+/// port. The implementation reads the identity in Infrastructure: a use case never sees a token nor a claim.
+/// </summary>
+public interface IUserAuthorization
+{
+    /// <summary>The team spaces the user belongs to, each once; never the administrators' group.</summary>
+    IReadOnlyList<TeamSpaceId> TeamSpaces();
+
+    /// <summary>Refuses, with <see cref="NotATeamSpaceMemberException"/>, a user who does not belong to <paramref name="teamSpaceId"/>.</summary>
+    void RequireTeamMember(TeamSpaceId teamSpaceId);
+
+    /// <summary>Refuses, with <see cref="NotAnAdministratorException"/>, a user who does not administer the instance.</summary>
+    void RequireAdministrator();
+}

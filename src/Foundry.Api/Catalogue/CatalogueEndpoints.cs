@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Catalogue;
@@ -28,11 +29,13 @@ namespace Foundry.Api.Catalogue;
 /// </summary>
 internal static class CatalogueEndpoints
 {
+    [RequiresUnreferencedCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
+    [RequiresDynamicCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
     public static RouteGroupBuilder MapCatalogue(this RouteGroupBuilder api)
     {
         api.MapGet("/portal/catalogue", async (string? scope, string? protocol, string? state, HttpContext context, CallerTeamSpace caller, ReadCatalogueUseCase read, CancellationToken cancellationToken) =>
             CatalogueView.Of(await read.HandleAsync(new ReadCatalogueQuery(
-                new CatalogueFilter(ScopeOf(scope, () => caller.TeamsOf(context.User)), ProtocolOf(protocol)), StateOf(state)), cancellationToken)));
+                new CatalogueFilter(ScopeOf(scope, () => caller.Teams()), ProtocolOf(protocol)), StateOf(state)), cancellationToken)));
         // EP-003-S02: the « Changements » page of an API, as the last pass kept it (FR-301, NFR-03).
         api.MapGet("/portal/apis/{name}/changes", async (string name, ReadApiChangesUseCase read, CancellationToken cancellationToken) =>
             ApiChangesView.Of(await read.HandleAsync(new ReadApiChangesQuery(new ApiName(name)), cancellationToken)));

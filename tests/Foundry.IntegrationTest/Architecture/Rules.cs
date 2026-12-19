@@ -777,6 +777,31 @@ internal static class Rules
             || element.IsClass && ours && !IsRecord(element);
     }
 
+    /// <summary>
+    /// The use cases that act for a team space (a public method takes a <paramref name="teamSpace"/>, or a command or query
+    /// that carries one or several) and take no <paramref name="authorization"/> in their constructor: they would trust the
+    /// team space the entry point gives them, and the user's right to it would be checked by the entry point alone
+    /// (src/AGENTS.md section 11). Types are compared by full name, so that the fixtures can play them.
+    /// </summary>
+    public static string[] UseCasesOfATeamSpaceNotCheckingTheUser(Layer layer, string teamSpace, string authorization, params string[] knownGaps) =>
+    [
+        .. UseCases(layer)
+            .Where(useCase => useCase.GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly)
+                .SelectMany(method => method.GetParameters())
+                .Any(parameter => IsOrCarries(parameter.ParameterType, teamSpace)))
+            .Where(useCase => !Constructors(useCase).Any(parameters => parameters.Any(parameter => parameter.ParameterType.FullName == authorization)))
+            .Select(useCase => useCase.FullName!)
+            .Where(name => !knownGaps.Contains(name))
+            .Order(StringComparer.Ordinal),
+    ];
+
+    /// <summary>Whether the type is <paramref name="name"/>, a collection of it, or has a property that is one of them.</summary>
+    private static bool IsOrCarries(Type type, string name) =>
+        IsOrHolds(type, name) || type.GetProperties().Any(property => IsOrHolds(property.PropertyType, name));
+
+    private static bool IsOrHolds(Type type, string name) =>
+        type.FullName == name || (type.IsGenericType && type.GetGenericArguments().Any(argument => argument.FullName == name));
+
     private const string UseCase = "UseCase";
 
     private static IEnumerable<Type> UseCases(Layer layer) =>

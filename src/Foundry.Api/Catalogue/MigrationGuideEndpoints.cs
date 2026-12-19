@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Catalogue;
@@ -21,24 +22,26 @@ internal static class MigrationGuideEndpoints
     /// <summary>The longest explanation a guide keeps.</summary>
     private const int LongestExplanation = 4000;
 
+    [RequiresUnreferencedCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
+    [RequiresDynamicCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
     public static RouteGroupBuilder MapMigrationGuides(this RouteGroupBuilder api)
     {
         var guides = api.MapGroup("/portal/apis/{name}/migration-guides");
         guides.MapGet("", async (string name, ReadMigrationGuidesUseCase read, CancellationToken cancellationToken) =>
             await read.HandleAsync(new ReadMigrationGuidesQuery(new ApiName(name)), cancellationToken));
         guides.MapGet("/review", async (string name, HttpContext context, CallerTeamSpace caller, ReviewMigrationGuidesUseCase review, CancellationToken cancellationToken) =>
-            await review.HandleAsync(new ReviewMigrationGuidesQuery(new ApiName(name), caller.TeamsOf(context.User)), cancellationToken));
+            await review.HandleAsync(new ReviewMigrationGuidesQuery(new ApiName(name), caller.Teams()), cancellationToken));
         guides.MapPost("/{guide}/accept", async (string name, string guide, MigrationGuideAcceptance? acceptance, HttpContext context, CallerTeamSpace caller,
             AcceptMigrationGuideUseCase accept, ReviewMigrationGuidesUseCase review, IHostApplicationLifetime lifetime) =>
         {
-            var teams = caller.TeamsOf(context.User);
+            var teams = caller.Teams();
             await accept.HandleAsync(new AcceptMigrationGuideCommand(new ApiName(name), new MigrationGuideId(guide), teams, ExplanationOf(acceptance)), lifetime.ApplicationStopping);
             return await review.HandleAsync(new ReviewMigrationGuidesQuery(new ApiName(name), teams), context.RequestAborted);
         });
         guides.MapPost("/{guide}/reject", async (string name, string guide, HttpContext context, CallerTeamSpace caller,
             RejectMigrationGuideUseCase reject, ReviewMigrationGuidesUseCase review, IHostApplicationLifetime lifetime) =>
         {
-            var teams = caller.TeamsOf(context.User);
+            var teams = caller.Teams();
             await reject.HandleAsync(new RejectMigrationGuideCommand(new ApiName(name), new MigrationGuideId(guide), teams), lifetime.ApplicationStopping);
             return await review.HandleAsync(new ReviewMigrationGuidesQuery(new ApiName(name), teams), context.RequestAborted);
         });

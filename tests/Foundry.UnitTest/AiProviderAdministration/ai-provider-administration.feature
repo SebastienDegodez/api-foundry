@@ -58,3 +58,15 @@ Feature: Nadia active les fournisseurs IA par espace, chaque équipe choisit par
     And le journal de claims-team ne peut rien garder
     When un membre de claims-team génère les exemples de son espace
     Then la génération reste complète : « price » = 42.50, d'origine « generators.format v1 »
+
+  @AC-01 @error-path
+  Scenario: S7_Un membre qui n'administre pas l'instance ne lit ni les fournisseurs ni l'usage de l'IA
+    When un membre de payments-team consulte les fournisseurs IA
+    Then il est refusé car il n'administre pas l'instance
+    When un membre de payments-team consulte l'usage des 30 derniers jours
+    Then il est refusé car il n'administre pas l'instance
+
+  @AC-02 @error-path
+  Scenario: S8_Un membre de claims-team ne lit pas les moteurs de payments-team
+    When un membre de claims-team ouvre les moteurs de payments-team
+    Then il est refusé car il n'est pas membre de payments-team
