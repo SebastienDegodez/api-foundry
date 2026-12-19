@@ -78,7 +78,7 @@ internal static class BrowserSession
             // An API answers 401 and 403, never a redirection: the page decides when to sign in.
             options.Events.OnRedirectToLogin = Answer(StatusCodes.Status401Unauthorized);
             options.Events.OnRedirectToAccessDenied = Answer(StatusCodes.Status403Forbidden);
-            options.Events.OnValidatePrincipal = RequireCsrfHeader;
+            options.Events.OnValidatePrincipal = context => ValidateAsync(context, settings);
         });
         authentication.AddOpenIdConnect(SignInScheme, options =>
         {
@@ -117,7 +117,7 @@ internal static class BrowserSession
     }
 
     /// <summary>The client's assertion for the provider, whose issuer is its audience (RFC 7523).</summary>
-    private static void SignAs(BrowserSessionSettings settings, OpenIdConnectMessage request, string issuer)
+    public static void SignAs(BrowserSessionSettings settings, OpenIdConnectMessage request, string issuer)
     {
         request.ClientAssertionType = ClientAssertionType;
         request.ClientAssertion = settings.Key.Assertion(settings.ClientId, issuer);
@@ -125,16 +125,18 @@ internal static class BrowserSession
 
     /// <summary>
     /// A session cookie alone signs nothing in: a page of another origin sends it but cannot add <c>X-CSRF</c>. The
-    /// sign-out, a form post, names the session instead (<see cref="BrowserSessionEndpoints"/>).
+    /// sign-out, a form post, names the session instead (<see cref="BrowserSessionEndpoints"/>). A session the cookie
+    /// signs in is renewed when its access token is about to expire (<see cref="SessionRenewal"/>).
     /// </summary>
-    private static Task RequireCsrfHeader(CookieValidatePrincipalContext context)
+    private static Task ValidateAsync(CookieValidatePrincipalContext context, BrowserSessionSettings settings)
     {
         if (!BrowserSessionEndpoints.IsSignOut(context.Request) && context.Request.Headers[CsrfHeader] != "1")
         {
             context.RejectPrincipal();
+            return Task.CompletedTask;
         }
 
-        return Task.CompletedTask;
+        return SessionRenewal.RenewWhenDueAsync(context, settings);
     }
 
     private static Func<RedirectContext<CookieAuthenticationOptions>, Task> Answer(int status) => context =>
