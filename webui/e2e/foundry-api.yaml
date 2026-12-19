@@ -2444,7 +2444,7 @@ paths:
                     teamSpace: payments-team
                     seed: acme-seed-2026
                     prLanguage: en
-                    examples: files
+                    examples: complete
   /api/team-space/setup:
     get:
       operationId: teamSetup
