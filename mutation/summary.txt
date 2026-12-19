@@ -1,0 +1,2 @@
+Complete (main + this run): 96.3 % (8606/8938 mutants detected, 161 of them by the API tests), threshold 0 %
+Killed by a Gherkin scenario: 64.9 % of detected mutants (5584/8606)
