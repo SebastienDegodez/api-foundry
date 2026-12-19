@@ -1,0 +1,117 @@
+# Forge identities
+
+What an administrator creates so that Foundry reads contracts and opens pull requests in a team's repositories. Foundry acts with its own identity, never with the person's. It creates no repository: an administrator creates each repository and gives it to Foundry. The Helm values and their variables are listed in [deployment](deployment.md#key-settings).
+
+```
+GitHub / GitHub Enterprise Server ── one GitHub App ── installed on the chosen repositories
+Azure DevOps (Services or Server) ── one identity  ── service principal (Microsoft Entra) or PAT
+```
+
+Both are optional: without them, Foundry runs and the team space shows « GitHub indisponible » or « Azure DevOps indisponible ».
+
+## GitHub App
+
+Foundry signs in as one GitHub App. For each request, it takes a short-lived installation token limited to one repository and to the permissions that request needs. It keeps no token.
+
+### Create the App
+
+Create it on the organization that owns the repositories (*Organization settings › Developer settings › GitHub Apps › New GitHub App*). On GitHub Enterprise Server, create it on that server.
+
+| Field | Value |
+|---|---|
+| GitHub App name | Free, for instance `api-foundry-acme` |
+| Homepage URL | Foundry's address |
+| Callback URL, Setup URL | Empty |
+| Webhook | Untick *Active*: Foundry receives no webhook |
+| Where can this GitHub App be installed? | *Only on this account*; *Any account* when several organizations use the same instance |
+
+Repository permissions:
+
+| Permission | Access | Used for |
+|---|---|---|
+| Metadata | Read-only | Mandatory, set by GitHub |
+| Contents | Read and write | Read the contracts, push the branch of a pull request, merge it |
+| Pull requests | Read and write | Open, update, read and merge Foundry's pull requests |
+| Workflows | Read and write | Only when Foundry initializes an SDK repository: its first pull request holds a CI workflow under `.github/workflows/` |
+
+No organization permission and no account permission. Foundry asks for only the permissions an exchange needs: an App granted more never receives a token with more.
+
+### Keep the key
+
+1. On the App's page, note the **App ID**.
+2. Under *Private keys*, generate a key. GitHub downloads a `.pem` file.
+3. Store it in a Secret of Foundry's namespace and delete the downloaded file:
+
+   ```sh
+   kubectl create secret generic foundry-github-app --from-file=private-key.pem=./api-foundry-acme.private-key.pem
+   ```
+
+4. Set the chart values:
+
+   ```yaml
+   githubApp:
+     appId: "123456"
+     apiUrl: https://api.github.com            # GitHub Enterprise Server: https://github.example.com/api/v3
+     existingSecret: foundry-github-app
+     installUrl: https://github.com/apps/api-foundry-acme/installations/new
+   ```
+
+To rotate the key, generate a new one, replace the Secret, restart Foundry, then delete the former key on GitHub.
+
+### Install the App
+
+Install it on the organization with *Only select repositories*, and choose the repositories of the teams: contracts, examples, team settings, SDK repositories. A team can follow `installUrl` from its team space's first launch.
+
+Installing is not enough: a team space reaches a repository only when an administrator binds it (`teamSpaces.githubBindings`) and the team names it in its `.foundry/config.yaml`.
+
+Never add the App to a ruleset or branch protection bypass list: the forge's protections stay the last guard of an automatic merge.
+
+## Azure DevOps
+
+Foundry uses one identity on Azure DevOps Services (`https://dev.azure.com`) or Azure DevOps Server. Its token is a file mounted from a Secret, read again at each exchange: a token replaced in the Secret is taken without a restart.
+
+### Service principal (recommended)
+
+`azureDevOps.tokenKind: bearer`. The identity belongs to no person.
+
+1. In Microsoft Entra ID, create an app registration (or a managed identity) for Foundry.
+2. In the Azure DevOps organization, *Organization settings › Users › Add users*: add the service principal with the *Basic* access level, in the projects of the teams.
+3. On each repository given to Foundry (*Project settings › Repositories › Security*), allow:
+
+   | Permission | Used for |
+   |---|---|
+   | Read | Read the contracts and the pull requests |
+   | Contribute | Push the branch of a pull request, merge it |
+   | Create branch | Create that branch |
+   | Contribute to pull requests | Open and update the pull request |
+
+4. Foundry does not ask Entra for tokens: a job of the operator writes into the Secret a fresh access token for Azure DevOps (resource `499b84ac-1321-427f-aa17-267ca6975798`) before the former expires.
+
+### Personal access token
+
+`azureDevOps.tokenKind: pat`. Create it with a dedicated service account, never a person's account: the pull requests carry its name.
+
+- Organization: the one of the teams' repositories, or *All accessible organizations*.
+- Scope: *Code › Read & write*. *Code › Read* is enough for an instance that only reads contracts.
+- Expiration: the longest the organization allows; replace the Secret before it expires.
+
+The account needs the same repository permissions as the service principal.
+
+### Set the chart
+
+```sh
+kubectl create secret generic foundry-azure-devops --from-file=token=./token
+```
+
+```yaml
+azureDevOps:
+  apiUrl: https://dev.azure.com                 # Azure DevOps Server: https://tfs.example.com/tfs
+  tokenKind: bearer                             # or pat
+  existingSecret: foundry-azure-devops
+```
+
+Then bind the repositories to the team spaces (`teamSpaces.azureDevOpsBindings`). Never put the identity on a branch policy bypass list.
+
+## SDK repositories
+
+To initialize an SDK repository, an administrator creates it empty on the forge, gives it to Foundry (GitHub: add it to the App's installation; Azure DevOps: the permissions above), and binds it to the team space. Foundry then opens the first pull request in it. On GitHub this needs the *Workflows* permission above; on Azure DevOps the administrator creates the pipeline from the YAML file once the pull request is merged.

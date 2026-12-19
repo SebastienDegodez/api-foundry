@@ -9,7 +9,7 @@ Kubernetes first (PRD §11 Déploiement, NFR-005, story #8). Deployment involves
 
 ## Key settings
 
-The settings an operator sets first, by system. Each Helm value becomes the environment variable beside it; a secret is always a file mounted from an existing `Secret`, never a value.
+The settings an operator sets first, by system. What to create on GitHub and Azure DevOps, and with which rights: [forge identities](forge-identities.md). Each Helm value becomes the environment variable beside it; a secret is always a file mounted from an existing `Secret`, never a value.
 
 | System | Helm value | Variable | Role |
 |---|---|---|---|
