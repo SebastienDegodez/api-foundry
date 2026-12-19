@@ -80,7 +80,7 @@ paths:
                       "ui.agents.teamContext": "Team context: {0}",
                       "ui.agents.title": "Connect an AI agent",
                       "ui.agents.tool.does": "What it does",
-                      "ui.agents.tool.get_team_context": "Reads the dictionaries, the memory, the rules and the skills of the team space you connected the agent for, never another teams.",
+                      "ui.agents.tool.get_team_context": "Reads the dictionaries, the memory, the rules and the skills of the team space you connected the agent for, never another team's.",
                       "ui.agents.tool.name": "Tool",
                       "ui.agents.tool.search_apis": "Finds an API of the catalogue by need, field or team, with its team, its version and its dated contract / traffic divergences.",
                       "ui.agents.tool.use": "Use",
