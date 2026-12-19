@@ -1504,7 +1504,7 @@ paths:
                           type: "array"
                           items:
                             type: "object"
-                            required: ["operation", "services"]
+                            required: ["operation", "services", "subscribedTeam"]
                             properties:
                               operation:
                                 type: "string"
@@ -1512,6 +1512,204 @@ paths:
                                 type: "array"
                                 items:
                                   type: "string"
+                              subscribedTeam:
+                                type: "string"
+                                nullable: true
+                                description: "EP-003-S07: the team space when it is told of the operation by its subscription only, no service of it seen calling it; null otherwise."
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/subscriptions:
+    get:
+      operationId: "CatalogueResource_subscriptions"
+      description: "EP-003-S07 (FR-303, NFR-03): the teams subscribed by declaration to an API, in the team space of the caller: beside each changed operation the teams the traffic does not show, dated, and the services seen whose team is subscribed; then the subscriptions of the caller's team."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["operations", "mine"]
+                properties:
+                  operations:
+                    type: "array"
+                    description: "Beside each operation the comparisons of the API change, by its verb and path: the teams subscribed that the traffic does not show, by name, with the date of their declaration, and the services seen calling it whose team is subscribed (« vu dans le trafic · abonnée »)."
+                    items:
+                      type: "object"
+                      required: ["key", "declared", "subscribed"]
+                      properties:
+                        key:
+                          type: "string"
+                        declared:
+                          type: "array"
+                          items:
+                            type: "object"
+                            required: ["team", "declaredAt"]
+                            properties:
+                              team:
+                                type: "string"
+                              declaredAt:
+                                type: "string"
+                                format: "date-time"
+                        subscribed:
+                          type: "array"
+                          items:
+                            type: "string"
+                  mine:
+                    type: "array"
+                    description: "The subscriptions of the caller's team to the API: the operation it covers alone, null for the whole API, and when it was declared."
+                    items:
+                      type: "object"
+                      required: ["operation", "declaredAt"]
+                      properties:
+                        operation:
+                          type: "string"
+                          nullable: true
+                        declaredAt:
+                          type: "string"
+                          format: "date-time"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+    post:
+      operationId: "CatalogueResource_declareSubscription"
+      description: "EP-003-S07 (FR-303, NFR-03): any member declares the subscription of their team to the API, or to one of its operations, kept as a dated entry of .foundry/subscriptions.yaml of the team space; declared again, it keeps its first date. Answers the subscriptions as GET does; a name blank, longer than 200 characters or holding a control character is a 400 naming operation."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                operation:
+                  type: "string"
+                  nullable: true
+                  description: "The operation subscribed to, by its identifier or its verb and path; none for the whole API."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["operations", "mine"]
+                properties:
+                  operations:
+                    type: "array"
+                    description: "Beside each operation the comparisons of the API change, by its verb and path: the teams subscribed that the traffic does not show, by name, with the date of their declaration, and the services seen calling it whose team is subscribed (« vu dans le trafic · abonnée »)."
+                    items:
+                      type: "object"
+                      required: ["key", "declared", "subscribed"]
+                      properties:
+                        key:
+                          type: "string"
+                        declared:
+                          type: "array"
+                          items:
+                            type: "object"
+                            required: ["team", "declaredAt"]
+                            properties:
+                              team:
+                                type: "string"
+                              declaredAt:
+                                type: "string"
+                                format: "date-time"
+                        subscribed:
+                          type: "array"
+                          items:
+                            type: "string"
+                  mine:
+                    type: "array"
+                    description: "The subscriptions of the caller's team to the API: the operation it covers alone, null for the whole API, and when it was declared."
+                    items:
+                      type: "object"
+                      required: ["operation", "declaredAt"]
+                      properties:
+                        operation:
+                          type: "string"
+                          nullable: true
+                        declaredAt:
+                          type: "string"
+                          format: "date-time"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+    delete:
+      operationId: "CatalogueResource_withdrawSubscription"
+      description: "EP-003-S07 (FR-303): a member withdraws a subscription of their team, at any time: the operation named, or the whole API without one. Answers the subscriptions as GET does."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "operation"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["operations", "mine"]
+                properties:
+                  operations:
+                    type: "array"
+                    description: "Beside each operation the comparisons of the API change, by its verb and path: the teams subscribed that the traffic does not show, by name, with the date of their declaration, and the services seen calling it whose team is subscribed (« vu dans le trafic · abonnée »)."
+                    items:
+                      type: "object"
+                      required: ["key", "declared", "subscribed"]
+                      properties:
+                        key:
+                          type: "string"
+                        declared:
+                          type: "array"
+                          items:
+                            type: "object"
+                            required: ["team", "declaredAt"]
+                            properties:
+                              team:
+                                type: "string"
+                              declaredAt:
+                                type: "string"
+                                format: "date-time"
+                        subscribed:
+                          type: "array"
+                          items:
+                            type: "string"
+                  mine:
+                    type: "array"
+                    description: "The subscriptions of the caller's team to the API: the operation it covers alone, null for the whole API, and when it was declared."
+                    items:
+                      type: "object"
+                      required: ["operation", "declaredAt"]
+                      properties:
+                        operation:
+                          type: "string"
+                          nullable: true
+                        declaredAt:
+                          type: "string"
+                          format: "date-time"
         default:
           description: "Error answered by the host"
       tags:

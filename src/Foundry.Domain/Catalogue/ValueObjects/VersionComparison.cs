@@ -30,6 +30,9 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
     public NoticedOperations BreakingOperationsCalledBy(OperationConsumers consumers) =>
         NoticedOperations.Of(Outcome.BreakingOperations().Select(operation => operation.CalledBy(consumers)));
 
+    /// <summary>The operations it changes, by name, in the order of its changes (FR-303).</summary>
+    public IEnumerable<OperationName> ChangedOperations() => Outcome.Findings.Operations.Select(operation => operation.Name);
+
     /// <summary>The proposal it compares and its versions, as a notice to the consumers names them (FR-303).</summary>
     public NoticedVersion VersionToNotice() => new(new VersionProposal(Api(), PullRequest()), Outcome.Versions());
 

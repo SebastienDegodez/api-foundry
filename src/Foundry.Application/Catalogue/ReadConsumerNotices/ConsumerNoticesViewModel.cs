@@ -21,4 +21,8 @@ public sealed record ConsumerNoticeViewModel(string Api, string CurrentVersion, 
 }
 
 /// <summary>An operation a notice names, its <c>operationId</c> or its verb and path, and the services of the team that call it.</summary>
-public sealed record NoticedOperationViewModel(string Operation, IReadOnlyList<string> Services);
+public sealed record NoticedOperationViewModel(string Operation, IReadOnlyList<string> Services)
+{
+    /// <summary>The team space, when it is told of the operation by its subscription only: no service of it is seen calling it (FR-303).</summary>
+    public string? SubscribedTeam { get; init; }
+}

@@ -10,7 +10,7 @@ namespace Foundry.Domain.Catalogue;
 public static class ConsumerNoticing
 {
     /// <summary>The notice of each team space this comparison concerns; none once merged, or when no declared service calls an operation it breaks.</summary>
-    public static IReadOnlyList<TeamNotice> NoticesOf(VersionComparison comparison, OperationConsumers consumers, ServiceTeams teams)
+    public static IReadOnlyList<TeamNotice> NoticesOf(VersionComparison comparison, OperationConsumers consumers, ServiceTeams teams, ApiSubscriptions subscriptions)
     {
         ArgumentNullException.ThrowIfNull(comparison);
         var touched = comparison.IsMerged() ? NoticedOperations.Of([]) : comparison.BreakingOperationsCalledBy(consumers);
