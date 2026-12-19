@@ -17,6 +17,7 @@ using Reqnroll;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -252,7 +253,7 @@ public sealed partial class ApiContextSteps
     }
 
     private Task<CatalogueViewModel> ReadCatalogue() =>
-        new ReadCatalogueUseCase(Kept(), operations, threshold, readClock).HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken);
+        new ReadCatalogueUseCase(Kept(), operations, threshold, readClock, SignedInUser.MemberOf()).HandleAsync(new ReadCatalogueQuery(CatalogueScopeChoice.All, null), TestContext.Current.CancellationToken);
 
     private KeptCatalogue Kept() => new(InternalCatalogue.Of(CatalogueEntries.Of(entries, []), new CataloguePass(passAt, VersionComparisons.None)));
 

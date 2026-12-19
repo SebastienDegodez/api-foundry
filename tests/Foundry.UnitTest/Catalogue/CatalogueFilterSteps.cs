@@ -12,6 +12,7 @@ using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Reqnroll;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -63,27 +64,27 @@ public sealed partial class CatalogueFilterSteps
     public async Task APersonChoosesTheFilter(string person, string filter)
     {
 
-        opened = (await Read(new CatalogueFilter(Scope(filter, teamsOf[person]), null)));
+        opened = (await Read(teamsOf[person], Scope(filter), null));
     }
 
     [When(@"^Karim choisit le filtre « ([^»]+) » et (aucun protocole|le protocole REST)$")]
     public async Task KarimChoosesTheFilters(string filter, string protocol)
     {
 
-        opened = (await Read(new CatalogueFilter(Scope(filter, teamsOf["Karim"]), protocol == "aucun protocole" ? null : ApiProtocol.Rest)));
+        opened = (await Read(teamsOf["Karim"], Scope(filter), protocol == "aucun protocole" ? null : ApiProtocol.Rest));
     }
 
     [When(@"^Karim ouvre le catalogue$")]
     public async Task KarimOpensTheCatalogue()
     {
-        opened = (await Read(new CatalogueFilter(CatalogueScope.All, null)));
+        opened = (await Read(teamsOf["Karim"], CatalogueScopeChoice.All, null));
     }
 
     [When(@"^Karim ouvre le catalogue (7 jours exactement|7 jours et 1 heure) après la dernière vérification$")]
     public async Task KarimOpensTheCatalogueLater(string delay)
     {
         clock.Now = PassClock.Now + (delay == "7 jours exactement" ? TimeSpan.FromDays(7) : TimeSpan.FromDays(7) + TimeSpan.FromHours(1));
-        opened = (await Read(new CatalogueFilter(CatalogueScope.All, null)));
+        opened = (await Read(teamsOf["Karim"], CatalogueScopeChoice.All, null));
     }
 
     [Then(@"^le catalogue liste (les 4 API|une liste vide|\S+ seule)$")]
@@ -102,7 +103,9 @@ public sealed partial class CatalogueFilterSteps
     [Then(@"^la page (n'est pas|est) marquée « ancienne »$")]
     public void ThePageIsMarkedStale(string marked) => Assert.Equal(marked == "est", Opened().Stale);
 
-    private async Task<CatalogueViewModel> Read(CatalogueFilter filter) => (await new ReadCatalogueUseCase(store, new NoKeptOperations(), threshold, clock).HandleAsync(new ReadCatalogueQuery(filter), TestContext.Current.CancellationToken));
+    private async Task<CatalogueViewModel> Read(IReadOnlyList<TeamSpaceId> teams, CatalogueScopeChoice scope, ApiProtocol? protocol) =>
+        await new ReadCatalogueUseCase(store, new NoKeptOperations(), threshold, clock, SignedInUser.MemberOf([.. teams.Select(team => team.Value)]))
+            .HandleAsync(new ReadCatalogueQuery(scope, protocol), TestContext.Current.CancellationToken);
 
     private CatalogueViewModel Opened() => opened ?? throw new InvalidOperationException("the catalogue has not been opened");
 
@@ -128,11 +131,11 @@ public sealed partial class CatalogueFilterSteps
         _ => [listed[..listed.IndexOf(' ', StringComparison.Ordinal)]],
     };
 
-    private static CatalogueScope Scope(string filter, IReadOnlyList<TeamSpaceId> teams) => filter switch
+    private static CatalogueScopeChoice Scope(string filter) => filter switch
     {
-        "Toutes" => CatalogueScope.All,
-        "Mes API" => CatalogueScope.Mine(teams),
-        "Communes" => CatalogueScope.Common,
+        "Toutes" => CatalogueScopeChoice.All,
+        "Mes API" => CatalogueScopeChoice.Mine,
+        "Communes" => CatalogueScopeChoice.Common,
         _ => throw new ArgumentException("no such filter of the catalogue: " + filter, nameof(filter)),
     };
 
