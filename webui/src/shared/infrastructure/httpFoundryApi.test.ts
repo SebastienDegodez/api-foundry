@@ -43,10 +43,10 @@ describe('the HTTP adapter of Foundry', () => {
     expect(calls[0]?.headers).toEqual({ Accept: 'application/json, application/problem+json', 'Accept-Language': 'fr', Authorization: 'Bearer abc' });
   });
 
-  it('sends no authorization without a session', async () => {
+  it("sends no bearer without a token, but X-CSRF, so that Foundry's session cookie signs the call in", async () => {
     const calls: Call[] = [];
     await httpFoundryApi({ base: '', language: () => 'en', fetch: fakeFetch(200, {}, calls) }).messages();
-    expect(calls[0]?.headers).toEqual({ Accept: 'application/json, application/problem+json', 'Accept-Language': 'en' });
+    expect(calls[0]?.headers).toEqual({ Accept: 'application/json, application/problem+json', 'Accept-Language': 'en', 'X-CSRF': '1' });
   });
 
   it('throws the refusal with the detail, reason and parameters of its problem', async () => {
