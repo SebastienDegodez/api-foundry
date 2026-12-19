@@ -96,7 +96,7 @@ describe('ApiChangesView', () => {
           'aucun consommateur vu dans le trafic']]]);
     expect(container.querySelector('tbody th')?.getAttribute('rowspan')).toBe('2');
     expect([...container.querySelectorAll('thead th')].map(header => header.textContent))
-      .toEqual(['[ui.changes.operation]', '[ui.changes.change]', '[ui.changes.verdict]', '[ui.changes.consumers]']);
+      .toEqual(['[ui.changes.operation]', '[ui.changes.change]', '[ui.changes.verdict]', '[ui.changes.consumers.column]']);
     expect([...container.querySelectorAll('td.consumers')].map(cell => [cell.getAttribute('rowspan'), cell.className]))
       .toEqual([['2', 'consumers'], ['1', 'consumers none']]);
     expect([...container.querySelectorAll('.verdict')].map(verdict => verdict.className)).toEqual(['verdict breaking', 'verdict compatible', 'verdict risky']);

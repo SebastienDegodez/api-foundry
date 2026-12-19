@@ -77,7 +77,7 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
                   <th scope="col">{label('ui.changes.operation')}</th>
                   <th scope="col">{label('ui.changes.change')}</th>
                   <th scope="col">{label('ui.changes.verdict')}</th>
-                  <th scope="col">{label('ui.changes.consumers')}</th>
+                  <th scope="col">{label('ui.changes.consumers.column')}</th>
                 </tr>
               </thead>
               {comparison.operations.map(operation => (
