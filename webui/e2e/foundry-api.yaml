@@ -63,6 +63,31 @@ paths:
                       "ui.admin.usage.premium": "Copilot CLI calls consume premium requests.",
                       "ui.admin.usage.unlisted": "The journals of the team spaces could not be listed: no usage is shown",
                       "ui.admin.usage.unreadable": "Journal that could not be read, left out of the usage: {0}",
+                      "ui.agents.access": "Access",
+                      "ui.agents.also": "Also available",
+                      "ui.agents.also.context.md": "Markdown context of each API, on its page",
+                      "ui.agents.also.llms.txt": "Catalogue index for agents (llms.txt)",
+                      "ui.agents.connect": "Connection",
+                      "ui.agents.connect.add": "Add the address as an MCP server of your agent, for example in Claude Code:",
+                      "ui.agents.connect.noToken": "No token to copy: the agent receives a short-lived token meant for API Foundry MCP alone.",
+                      "ui.agents.connect.signIn": "At its first call, your agent opens the sign-in to API Foundry in your browser: you sign in, choose the team space and consent.",
+                      "ui.agents.copied": "Copied",
+                      "ui.agents.copy": "Copy",
+                      "ui.agents.lead": "Your agent reads the portal with your rights through API Foundry MCP, the MCP server of the portal: you connect it once, in your browser, and copy no token.",
+                      "ui.agents.permission.catalogue.read": "catalogue reading",
+                      "ui.agents.permission.proposals.review": "proposals under review",
+                      "ui.agents.server": "MCP server",
+                      "ui.agents.title": "Connect an AI agent",
+                      "ui.agents.tool.does": "What it does",
+                      "ui.agents.tool.name": "Tool",
+                      "ui.agents.tool.search_apis": "Finds an API of the catalogue by need, field or team, with its team, its version and its dated contract / traffic divergences.",
+                      "ui.agents.tool.use": "Use",
+                      "ui.agents.tools": "Tools exposed to the agent",
+                      "ui.agents.tools.count.many": "{0} tools · read only unless stated",
+                      "ui.agents.tools.count.one": "{0} tool · read only unless stated",
+                      "ui.agents.unpublished": "This instance publishes no address of API Foundry MCP yet.",
+                      "ui.agents.use.read": "read",
+                      "ui.agents.use.review": "human review",
                       "ui.ai.provider.copilot-cli": "GitHub Copilot CLI",
                       "ui.ai.provider.openai": "OpenAI-compatible endpoint",
                       "ui.approve": "Approve",
@@ -1564,6 +1589,7 @@ paths:
                       "ui.sources.token": "Team token",
                       "ui.sources.waiting": "Waiting for traffic",
                       "ui.tab.admin": "AI providers",
+                      "ui.tab.agents": "For agents",
                       "ui.tab.audit": "Audit",
                       "ui.tab.catalogue": "Catalogue",
                       "ui.tab.changes": "Changes",
@@ -5916,6 +5942,20 @@ paths:
                     Type: integer in centimes
                     Rule: required · from 1 to 99,999,999
                     ```
+  /api/portal/agents:
+    get:
+      operationId: agentConnection
+      summary: 'The page « Pour les agents » (EP-002-S03, FR-206, NFR-04): the address of API Foundry MCP the instance publishes, the accesses an agent the person connects receives, the tools the server exposes and what else an agent reads of the portal; never a token. One example: Karim of checkout-team.'
+      responses:
+        '200':
+          description: The page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentConnection'
+              examples:
+                karim:
+                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamSpaces": ["checkout-team"], "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}], "alsoAvailable": ["llms.txt", "context.md"]}
   /api/portal/search:
     get:
       operationId: searchCatalogue
@@ -7078,6 +7118,22 @@ paths:
                       automaticAcceptance: false
 components:
   schemas:
+    AgentConnection:
+      type: object
+      required: [address, teamSpaces, permissions, tools, alsoAvailable]
+      properties:
+        address: {type: string, nullable: true}
+        teamSpaces: {type: array, items: {type: string}}
+        permissions: {type: array, items: {type: string}}
+        tools:
+          type: array
+          items:
+            type: object
+            required: [name, use]
+            properties:
+              name: {type: string}
+              use: {type: string, enum: [read, review]}
+        alsoAvailable: {type: array, items: {type: string}}
     ApiCalendar:
       type: object
       required: [team, newVersion, oldVersion, verifiedAt, stale]

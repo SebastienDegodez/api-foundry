@@ -1,4 +1,5 @@
 import type {
+  AgentConnection,
   AiEngines,
   AiProviders,
   AiUsage,
@@ -164,6 +165,10 @@ export interface FoundryApi {
   catalogue(filter: CatalogueFilter): Promise<Catalogue>;
   // The « Changements » page of an API, by its name, as the last pass of the projection kept it (FR-301, NFR-03).
   apiChanges(name: string): Promise<ApiChanges>;
+  // The page « Pour les agents » (EP-002-S03): the address of API Foundry MCP, the accesses of an agent the person connects,
+  // the tools it exposes; and where the index of the catalogue for agents is read (llms.txt).
+  agentConnection(): Promise<AgentConnection>;
+  catalogueIndexUrl(): string;
   // The migration guides of its breaking changes (FR-304): the review of the owner team the person belongs to, its
   // acceptance with the explanation corrected and its rejection, each answering the review as it now is, and the guides
   // published for everyone.

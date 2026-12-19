@@ -22,6 +22,7 @@ The settings an operator sets first, by system. Each Helm value becomes the envi
 | | `microcks.clientId` | `FOUNDRY_MICROCKS_CLIENT_ID` | Read-only client (`foundry-reader`) |
 | | `microcks.existingSecret` | `FOUNDRY_MICROCKS_CLIENT_SECRET_PATH` | Its client secret |
 | | `microcks.consoleUrl` | `FOUNDRY_MICROCKS_CONSOLE_URL` | Microcks as the browser reaches it: the links to its test launcher and the address of the mock of an API on the page of an operation; empty: `microcks.url` gives the address of the mock |
+| API Foundry MCP | `catalogue.mcpAddress` | `FOUNDRY_MCP_ADDRESS` | Public address of API Foundry MCP shown on the page « Pour les agents » with the command that connects an agent; empty: none published |
 | GitHub App | `githubApp.appId` | `FOUNDRY_GITHUB_APP_ID` | App ID; empty: no GitHub repository |
 | | `githubApp.existingSecret` | `FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH` | The App's PEM private key |
 | | `githubApp.apiUrl` | `FOUNDRY_GITHUB_URL` | github.com or a GitHub Enterprise Server API |

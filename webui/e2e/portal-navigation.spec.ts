@@ -24,10 +24,9 @@ import { signIn, startSignedInPage, type SignedInPage } from './signedInPage';
 //     When Karim regarde la barre du haut
 //     Then « Catalogue » est surligné
 //
-// « Pour les agents » leads to the page of EP-002 (#548), which does not exist yet: the story lets the entry stay out until
-// then, so the bar shows « Catalogue » and « Changements » alone. The mock serves English labels only: « Portal »,
-// « Catalogue », « Changes ». Karim signs in on a real Keycloak (signedInPage.ts) as the fictitious user karim, Karim
-// Alaoui: his avatar shows his initials, « KA ». The captures go to e2e-captures/, in Paper and Deep Ink.
+// « Pour les agents » leads to the page of EP-002-S03 (#548, agents.spec.ts). The mock serves English labels only:
+// « Portal », « Catalogue », « Changes », « For agents ». Karim signs in on a real Keycloak (signedInPage.ts) as the
+// fictitious user karim, Karim Alaoui: his avatar shows his initials, « KA ». The captures go to e2e-captures/, in Paper and Deep Ink.
 
 const PORT = 4175;
 const THEMES = [
@@ -72,7 +71,7 @@ test.describe('the top bar of the portal, signed in', () => {
       await expect(catalogue(page)).toBeVisible();
       await expect(topBar(page).getByRole('img', { name: 'API Foundry' })).toBeVisible();
       await expect(topBar(page).locator('.portal-name')).toHaveText('Portal');
-      await expect(portalEntries(page)).toHaveText(['Catalogue', 'Changes']);
+      await expect(portalEntries(page)).toHaveText(['Catalogue', 'Changes', 'For agents']);
       await expect(portalEntries(page).filter({ hasText: 'Catalogue' })).toHaveAttribute('aria-current', 'page');
       await expect(portalEntries(page).filter({ hasText: 'Changes' })).not.toHaveAttribute('aria-current', /.*/);
       await expect(topBar(page).getByRole('combobox', { name: 'Search' })).toBeVisible();

@@ -74,6 +74,8 @@ services:
       # Microcks reads (Microcks runs without authentication here, so no service account).
       FOUNDRY_MICROCKS_URL: http://microcks:8080
       FOUNDRY_MICROCKS_CONSOLE_URL: http://localhost:8585
+      # The address of API Foundry MCP (profile mcp) on the page « Pour les agents ».
+      FOUNDRY_MCP_ADDRESS: http://localhost:7777/mcp/api-foundry/catalogue
       # AI engine: an OpenAI-compatible endpoint simulated by Microcks, for payments-team only. No key: HTTP is accepted.
       FOUNDRY_AI_OPENAI_URL: http://microcks:8080/rest/OpenAI-compatible+AI+engine/1.0.0
       FOUNDRY_AI_OPENAI_MODEL: gpt-4o-mini

@@ -1,0 +1,57 @@
+using Foundry.Api.Security;
+using Foundry.Infrastructure.Settings;
+
+namespace Foundry.Api.Catalogue;
+
+/// <summary>
+/// The page « Pour les agents » (EP-002-S03, FR-206, FR-205, NFR-04), <c>GET /api/portal/agents</c>: the address of API
+/// Foundry MCP the instance publishes (<c>foundry.mcp.address</c>, an absolute http or https address; null otherwise), the
+/// accesses an agent the caller connects receives (each team space of the caller's identity and the reading of the
+/// catalogue, the scope <c>api_foundry.catalogue</c> of its token), the tools the server exposes, as the plan of API Foundry
+/// MCP declares them, and what else an agent reads of the portal. Nothing of it is a token nor a secret: the agent receives
+/// its own token by an authorization flow, never from this page.
+/// </summary>
+internal static class AgentConnectionEndpoints
+{
+    /// <summary>The setting that publishes the public address of API Foundry MCP.</summary>
+    public const string AddressSetting = "foundry.mcp.address";
+
+    /// <summary>The permissions Foundry grants an agent: the reading of the catalogue alone, until the proposals (EP-002-S06).</summary>
+    private static readonly string[] Permissions = ["catalogue.read"];
+
+    /// <summary>
+    /// The tools API Foundry MCP exposes, as the plan of deploy/mcp/configuration declares them: <c>search_apis</c> alone
+    /// (EP-002-S03); the others join this list with their stories.
+    /// </summary>
+    private static readonly AgentToolView[] Tools = [new("search_apis", AgentToolView.Read)];
+
+    /// <summary>What else an agent reads of the portal: the index of the catalogue (EP-002-S02) and the context of each API (EP-002-S01).</summary>
+    private static readonly string[] AlsoAvailable = [AgentContextEndpoints.IndexPath.TrimStart('/'), "context.md"];
+
+    public static RouteGroupBuilder MapAgentConnection(this RouteGroupBuilder api, IConfiguration configuration)
+    {
+        var address = Published(FoundrySettings.Text(configuration, AddressSetting));
+        api.MapGet("/portal/agents", (HttpContext context, CallerTeamSpace caller) =>
+            new AgentConnectionView(address, [.. caller.TeamsOf(context.User).Select(team => team.Value)], Permissions, Tools, AlsoAvailable));
+        return api;
+    }
+
+    private static string? Published(string? setting) =>
+        Uri.TryCreate(setting, UriKind.Absolute, out var address) && (address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp)
+            ? setting
+            : null;
+}
+
+/// <summary>The page « Pour les agents »: the address of API Foundry MCP, the accesses of an agent, its tools and what else it reads.</summary>
+internal sealed record AgentConnectionView(
+    string? Address,
+    IReadOnlyList<string> TeamSpaces,
+    IReadOnlyList<string> Permissions,
+    IReadOnlyList<AgentToolView> Tools,
+    IReadOnlyList<string> AlsoAvailable);
+
+/// <summary>A tool of API Foundry MCP and its use: <c>read</c>, or <c>review</c> when a person reviews what it proposes.</summary>
+internal sealed record AgentToolView(string Name, string Use)
+{
+    public const string Read = "read";
+}
