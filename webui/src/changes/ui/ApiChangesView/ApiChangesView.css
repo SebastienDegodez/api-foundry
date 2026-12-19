@@ -112,6 +112,42 @@
     font-size: 0.85em;
     color: var(--muted);
   }
+  /* The subscription of the caller's team (FR-303): a band on the soft ground under the link, each subscription on its
+     line with its button, then the choice of a subject and « Déclarer un abonnement » in a row. */
+  .subscription {
+    margin: 0 0 1.5em;
+    padding: 0.8em 1.2em;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .subscription h3 {
+    margin: 0 0 0.6em;
+    font-size: 1em;
+  }
+  .subscription ul {
+    margin: 0 0 0.8em;
+    padding: 0;
+    list-style: none;
+  }
+  .subscription li,
+  .subscription form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .subscription li + li {
+    margin-top: 0.4em;
+  }
+  .subscription select {
+    font: inherit;
+    padding: 0.3em 0.5em;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
   /* The services seen calling the operation (FR-303): their names in the mono font; « aucun consommateur » muted. */
   td.consumers {
     font-family: var(--mono);

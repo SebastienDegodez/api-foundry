@@ -15,10 +15,14 @@ public sealed class NoticedOperations : IEnumerable<NoticedOperation>
 
     public static NoticedOperations Of(IEnumerable<NoticedOperation> operations) => new(operations);
 
+    /// <summary>These operations, each with the team spaces of these subscriptions to this API that cover it (FR-303).</summary>
+    public NoticedOperations SubscribedBy(ApiSubscriptions subscriptions, ApiName api) =>
+        new(operations.Select(operation => operation.SubscribedBy(subscriptions, api)));
+
     /// <summary>Whether it names no operation.</summary>
     public bool IsEmpty() => operations.Count == 0;
 
-    /// <summary>The team spaces that declare a service calling one of these operations, each once (Q1).</summary>
+    /// <summary>The team spaces that declare a service calling one of these operations, or that are subscribed to one, each once.</summary>
     public IEnumerable<TeamSpaceId> TeamsToNotify(ServiceTeams teams) => operations.SelectMany(operation => operation.TeamsToNotify(teams)).Distinct();
 
     /// <summary>

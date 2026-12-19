@@ -23,15 +23,21 @@ internal static class ConsumerNoticeLines
             new NoticedProposalLine(proposal.Api.Value, repository.Forge.Identifier, repository.Value, proposal.PullRequest.Number.Value),
             new NoticedVersionsLine(versions.Current.Value, versions.Proposed.Value), StoreFiles.InstantText(noticedAt),
             [.. notice.Operations.Select(operation => new NoticedOperationLine(
-                operation.Operation.Key.Value, operation.Operation.Identifier?.Text, [.. operation.Services.Select(service => service.Text)]))]),
+                operation.Operation.Key.Value, operation.Operation.Identifier?.Text, [.. operation.Services.Select(service => service.Text)])
+            {
+                Subscribed = operation.Subscribers.Count > 0 ? true : null,
+            })]),
             ConsumerNoticeLineJson.Default.ConsumerNoticeLine);
     }
 
-    /// <summary>The notices of these lines, in their order, a line that cannot be read skipped and reported to <paramref name="skipped"/>.</summary>
-    internal static TeamNotices NoticesOf(IEnumerable<string> lines, Action<string> skipped) =>
-        TeamNotices.Of(lines.Select(line => Read(line, skipped)).OfType<ConsumerNotice>());
+    /// <summary>
+    /// The notices of these lines of this team space, in their order, a line that cannot be read skipped and reported to
+    /// <paramref name="skipped"/>; an operation marked subscribed is one this team space is subscribed to.
+    /// </summary>
+    internal static TeamNotices NoticesOf(TeamSpaceId team, IEnumerable<string> lines, Action<string> skipped) =>
+        TeamNotices.Of(lines.Select(line => Read(team, line, skipped)).OfType<ConsumerNotice>());
 
-    private static ConsumerNotice? Read(string line, Action<string> skipped)
+    private static ConsumerNotice? Read(TeamSpaceId team, string line, Action<string> skipped)
     {
         try
         {
@@ -41,7 +47,7 @@ internal static class ConsumerNoticeLines
                 Proposal: { Api: not null, Forge: not null, Repository: not null } proposal, Versions: { Current: not null, Proposed: not null },
                 At: not null, Operations: not null,
             }
-                ? NoticeOf(read, Forge.Named(proposal.Forge))
+                ? NoticeOf(team, read, Forge.Named(proposal.Forge))
                 : Skipped(skipped);
         }
         catch (Exception error) when (error is JsonException or FormatException or ArgumentException or RepositoryLocationInvalidException)
@@ -50,11 +56,12 @@ internal static class ConsumerNoticeLines
         }
     }
 
-    private static ConsumerNotice NoticeOf(ConsumerNoticeLine line, Forge forge) => new(
+    private static ConsumerNotice NoticeOf(TeamSpaceId team, ConsumerNoticeLine line, Forge forge) => new(
         new NoticeHeading(new NoticedVersion(ProposalOf(line.Proposal!, forge), VersionsOf(line.Versions!)), StoreFiles.Instant(line.At!)),
         NoticedOperations.Of(line.Operations!.Where(operation => operation.Key is not null).Select(operation => new NoticedOperation(
             new OperationName(new OperationKey(operation.Key!), operation.Id is null ? null : new OperationId(operation.Id)),
-            CallingServices.Of((operation.Services ?? []).Where(service => service is not null).Select(service => new ServiceName(service!)))))));
+            new NoticedConsumers(CallingServices.Of((operation.Services ?? []).Where(service => service is not null).Select(service => new ServiceName(service!))),
+                operation.Subscribed is true ? [team] : [])))));
 
     private static VersionProposal ProposalOf(NoticedProposalLine proposal, Forge forge) =>
         new(new ApiName(proposal.Api!), new PullRequestKey(new RepositoryName(forge, proposal.Repository!), new PullRequestNumber(proposal.Number)));
@@ -77,8 +84,12 @@ internal sealed record NoticedProposalLine(string? Api, string? Forge, string? R
 /// <summary>The version in force and the version proposed a notice names.</summary>
 internal sealed record NoticedVersionsLine(string? Current, string? Proposed);
 
-/// <summary>An operation a notice names, and the services of the team that call it.</summary>
-internal sealed record NoticedOperationLine(string? Key, string? Id, IReadOnlyList<string?>? Services);
+/// <summary>An operation a notice names, the services of the team that call it, and whether the team is subscribed to it (absent: not).</summary>
+internal sealed record NoticedOperationLine(string? Key, string? Id, IReadOnlyList<string?>? Services)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Subscribed { get; init; }
+}
 
 /// <summary>The JSON of a line, generated at build time (Native AOT, no reflection): camel-case names.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]

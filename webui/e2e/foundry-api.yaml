@@ -302,7 +302,11 @@ paths:
                       "ui.changes.change.property.response.removed": "field {0} removed from the response",
                       "ui.changes.compared": "compared on {0} at {1}",
                       "ui.changes.consumers": "Consumers seen in the traffic",
+                      "ui.changes.consumers.column": "Consumers",
+                      "ui.changes.consumers.declared": "{0} · declared on {1}",
                       "ui.changes.consumers.none": "no consumer seen in the traffic",
+                      "ui.changes.consumers.seen": "{0} · seen in the traffic",
+                      "ui.changes.consumers.seenSubscribed": "{0} · seen in the traffic · subscribed",
                       "ui.changes.context": "Read this page in Markdown for an agent",
                       "ui.changes.firstVersion": "first version, nothing to compare · {0}",
                       "ui.changes.guide.stale": "old",
@@ -320,6 +324,12 @@ paths:
                       "ui.changes.replay.withdrawn.many": "{0} examples of removed operations, not replayed",
                       "ui.changes.replay.withdrawn.one": "{0} example of a removed operation, not replayed",
                       "ui.changes.stale": "stale",
+                      "ui.changes.subscription": "Your team's subscription",
+                      "ui.changes.subscription.declare": "Declare a subscription",
+                      "ui.changes.subscription.mine": "{0} · declared on {1}",
+                      "ui.changes.subscription.subject": "Subscription to",
+                      "ui.changes.subscription.wholeApi": "the whole API",
+                      "ui.changes.subscription.withdraw": "Withdraw the subscription",
                       "ui.changes.title": "Changes",
                       "ui.changes.unavailable": "Foundry could not classify the changes of this version (contract unreadable or too large): check its consumers yourself before merging.",
                       "ui.changes.verdict": "Classification",
@@ -1136,6 +1146,7 @@ paths:
                       "ui.overview.consumerNotices.many": "{0} {1} → {2} proposed: {3} are affected · {4} {5}",
                       "ui.overview.consumerNotices.one": "{0} {1} → {2} proposed: {3} is affected · {4} {5}",
                       "ui.overview.consumerNotices.operation": "{0}, called by {1},",
+                      "ui.overview.consumerNotices.subscribed": "{0}, which {1} is subscribed to,",
                       "ui.overview.consumerNotices.unavailable": "The notices to consumers could not be read this time: open the Overview again later.",
                       "ui.overview.contracts": "Contracts",
                       "ui.overview.contracts.microcks": "{0} from Microcks",
@@ -2108,6 +2119,7 @@ paths:
                             properties:
                               operation: {type: string}
                               services: {type: array, items: {type: string}}
+                              subscribedTeam: {type: string, nullable: true}
               examples:
                 checkout:
                   value:
@@ -5462,6 +5474,166 @@ paths:
                       ],
                       "firstVersion": false, "importedAt": "2026-12-01T08:00:00Z", "verifiedAt": "2026-12-09T11:10:00Z", "stale": false
                     }
+  /api/portal/apis/{name}/subscriptions:
+    get:
+      operationId: apiSubscriptions
+      summary: 'The subscriptions of the teams to an API (EP-003-S07, FR-303, NFR-03): beside each changed operation the teams subscribed the traffic does not show, dated, and the services seen whose team is subscribed; then those of the caller''s team. One example: acme-payments, facturation subscribed to the whole API on 2026-12-11 beside refunds.create, checkout-service seen and its team subscribed; checkout-team subscribed to nothing yet.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: acme-payments}
+      responses:
+        '200':
+          description: The subscriptions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [operations, mine]
+                properties:
+                  operations:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, declared, subscribed]
+                      properties:
+                        key: {type: string}
+                        declared:
+                          type: array
+                          items:
+                            type: object
+                            required: [team, declaredAt]
+                            properties:
+                              team: {type: string}
+                              declaredAt: {type: string, format: date-time}
+                        subscribed: {type: array, items: {type: string}}
+                  mine:
+                    type: array
+                    items:
+                      type: object
+                      required: [operation, declaredAt]
+                      properties:
+                        operation: {type: string, nullable: true}
+                        declaredAt: {type: string, format: date-time}
+              examples:
+                payments:
+                  value:
+                    {"operations": [{"key": "POST /payments/{paymentId}/refunds", "declared": [{"team": "facturation", "declaredAt": "2026-12-11T08:00:00Z"}], "subscribed": ["checkout-service"]}], "mine": []}
+    post:
+      operationId: declareSubscription
+      summary: 'Declare the subscription of the caller''s team to the API or one operation (EP-003-S07, FR-303): one example, checkout-team subscribing to refunds.cancel on 2026-12-12, then named beside it.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: acme-payments}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                operation: {type: string, nullable: true}
+            examples:
+              payments:
+                value: {"operation": "refunds.cancel"}
+      responses:
+        '200':
+          description: The subscriptions, the new one among them
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [operations, mine]
+                properties:
+                  operations:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, declared, subscribed]
+                      properties:
+                        key: {type: string}
+                        declared:
+                          type: array
+                          items:
+                            type: object
+                            required: [team, declaredAt]
+                            properties:
+                              team: {type: string}
+                              declaredAt: {type: string, format: date-time}
+                        subscribed: {type: array, items: {type: string}}
+                  mine:
+                    type: array
+                    items:
+                      type: object
+                      required: [operation, declaredAt]
+                      properties:
+                        operation: {type: string, nullable: true}
+                        declaredAt: {type: string, format: date-time}
+              examples:
+                payments:
+                  value:
+                    {"operations": [{"key": "POST /payments/{paymentId}/refunds", "declared": [{"team": "facturation", "declaredAt": "2026-12-11T08:00:00Z"}], "subscribed": ["checkout-service"]},
+                      {"key": "POST /payments/{paymentId}/refunds/{refundId}/cancel", "declared": [{"team": "checkout-team", "declaredAt": "2026-12-12T08:00:00Z"}], "subscribed": []}],
+                     "mine": [{"operation": "refunds.cancel", "declaredAt": "2026-12-12T08:00:00Z"}]}
+    delete:
+      operationId: withdrawSubscription
+      summary: 'Withdraw a subscription of the caller''s team (EP-003-S07, FR-303): one example, refunds.cancel withdrawn.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: acme-payments}
+        - name: operation
+          in: query
+          required: false
+          schema: {type: string}
+          examples:
+            payments: {value: refunds.cancel}
+      responses:
+        '200':
+          description: The subscriptions, without it
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [operations, mine]
+                properties:
+                  operations:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, declared, subscribed]
+                      properties:
+                        key: {type: string}
+                        declared:
+                          type: array
+                          items:
+                            type: object
+                            required: [team, declaredAt]
+                            properties:
+                              team: {type: string}
+                              declaredAt: {type: string, format: date-time}
+                        subscribed: {type: array, items: {type: string}}
+                  mine:
+                    type: array
+                    items:
+                      type: object
+                      required: [operation, declaredAt]
+                      properties:
+                        operation: {type: string, nullable: true}
+                        declaredAt: {type: string, format: date-time}
+              examples:
+                payments:
+                  value:
+                    {"operations": [{"key": "POST /payments/{paymentId}/refunds", "declared": [{"team": "facturation", "declaredAt": "2026-12-11T08:00:00Z"}], "subscribed": ["checkout-service"]}], "mine": []}
   /api/portal/apis/{name}/proposed-contract:
     get:
       operationId: proposedContract

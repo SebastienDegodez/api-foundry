@@ -26,7 +26,7 @@ internal sealed class DatabaseConsumerNotices(IStateDatabase database, Action<st
         ArgumentNullException.ThrowIfNull(teamSpace);
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         var lines = await StateCommands.TextsAsync(connection, null, Select, cancellationToken, ("@team", teamSpace.Value), ("@most", Most)).ConfigureAwait(false);
-        return ConsumerNoticeLines.NoticesOf(lines, skipped);
+        return ConsumerNoticeLines.NoticesOf(teamSpace, lines, skipped);
     }
 
     public async Task AddAsync(TeamSpaceId teamSpace, ConsumerNotice notice, CancellationToken cancellationToken)

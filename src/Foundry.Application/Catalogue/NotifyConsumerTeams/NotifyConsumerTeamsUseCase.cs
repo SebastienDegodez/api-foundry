@@ -21,10 +21,11 @@ public sealed class NotifyConsumerTeamsUseCase(
         }
 
         var declared = await teams.DeclaredAsync(cancellationToken);
+        var subscribed = await teams.SubscribedAsync(cancellationToken);
         foreach (var comparison in kept.Comparisons)
         {
             var consumers = await InForceConsumers.OfAsync(operations, kept.Entries.Named(comparison.Api()), cancellationToken);
-            foreach (var (team, notice) in ConsumerNoticing.NoticesOf(comparison, consumers, declared))
+            foreach (var (team, notice) in ConsumerNoticing.NoticesOf(comparison, consumers, declared, subscribed))
             {
                 await NotifyAsync(team, notice, cancellationToken);
             }

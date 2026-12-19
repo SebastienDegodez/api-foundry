@@ -5,6 +5,7 @@ import type {
   AiUsage,
   Algorithms,
   ApiChanges,
+  ApiSubscriptions,
   ApiPage,
   ProposedApiContract,
   ArazzoCompletion,
@@ -165,6 +166,11 @@ export interface FoundryApi {
   catalogue(filter: CatalogueFilter): Promise<Catalogue>;
   // The « Changements » page of an API, by its name, as the last pass of the projection kept it (FR-301, NFR-03).
   apiChanges(name: string): Promise<ApiChanges>;
+  // The subscriptions of the teams to an API, and those of the caller's team (FR-303); declare one for the whole API (no
+  // operation) or one operation, or withdraw it: both answer the subscriptions again.
+  apiSubscriptions(name: string): Promise<ApiSubscriptions>;
+  declareSubscription(name: string, operation: string | null): Promise<ApiSubscriptions>;
+  withdrawSubscription(name: string, operation: string | null): Promise<ApiSubscriptions>;
   // The page « Pour les agents » (EP-002-S03): the address of API Foundry MCP, the accesses of an agent the person connects,
   // the tools it exposes; and where the index of the catalogue for agents is read (llms.txt).
   agentConnection(): Promise<AgentConnection>;

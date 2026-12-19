@@ -7,5 +7,5 @@ namespace Foundry.Application.Catalogue;
 public sealed class ReadConsumerNoticesUseCase(IKeptConsumerNoticesGateway notices)
 {
     public async Task<ConsumerNoticesViewModel> HandleAsync(ReadConsumerNoticesQuery query, CancellationToken cancellationToken) =>
-        new([.. (await notices.NoticesOfAsync(query.TeamSpace, cancellationToken)).MostRecentFirst().Select(ConsumerNoticeViewModel.Of)]);
+        new([.. (await notices.NoticesOfAsync(query.TeamSpace, cancellationToken)).MostRecentFirst().Select(notice => ConsumerNoticeViewModel.Of(notice, query.TeamSpace))]);
 }

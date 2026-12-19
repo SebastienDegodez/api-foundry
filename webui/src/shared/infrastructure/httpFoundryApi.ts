@@ -7,6 +7,7 @@ import {
   type Algorithms,
   type AgentConnection,
   type ApiChanges,
+  type ApiSubscriptions,
   type ApiPage,
   type ProposedApiContract,
   type AuditOverview,
@@ -95,13 +96,13 @@ export type HttpFoundryApiOptions = {
 export function httpFoundryApi({ base, language, token = async () => null, fetch: fetcher }: HttpFoundryApiOptions): FoundryApi {
   // A GET, a POST of a form (uploads: the browser writes the multipart boundary itself), a POST of JSON, a PUT of JSON or
   // a POST of a file as it is.
-  async function ask<T>(path: string, body?: FormData | { json: unknown; method?: 'PUT' } | { file: Blob } | 'post'): Promise<T> {
+  async function ask<T>(path: string, body?: FormData | { json: unknown; method?: 'PUT' } | { file: Blob } | 'post' | 'delete'): Promise<T> {
     const headers: Record<string, string> = { Accept: ACCEPT, 'Accept-Language': language(), ...authorization(await token()) };
     let init: RequestInit = { headers };
     if (body instanceof FormData) {
       init = { method: 'POST', headers, body };
-    } else if (body === 'post') {
-      init = { method: 'POST', headers };
+    } else if (body === 'post' || body === 'delete') {
+      init = { method: body.toUpperCase(), headers };
     } else if (body && 'file' in body) {
       init = { method: 'POST', headers: { ...headers, 'Content-Type': 'application/octet-stream' }, body: body.file };
     } else if (body) {
@@ -255,6 +256,10 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
       + (filter.protocol ? `&protocol=${encodeURIComponent(filter.protocol)}` : '')
       + (filter.state ? `&state=${filter.state}` : '')),
     apiChanges: name => ask<ApiChanges>(`/api/portal/apis/${encodeURIComponent(name)}/changes`),
+    apiSubscriptions: name => ask<ApiSubscriptions>(subscriptionsPath(name)),
+    declareSubscription: (name, operation) => ask<ApiSubscriptions>(subscriptionsPath(name), { json: { operation } }),
+    withdrawSubscription: (name, operation) =>
+      ask<ApiSubscriptions>(subscriptionsPath(name) + (operation === null ? '' : `?operation=${encodeURIComponent(operation)}`), 'delete'),
     agentConnection: () => ask<AgentConnection>('/api/portal/agents'),
     catalogueIndexUrl: () => `${base}/llms.txt`,
     migrationGuideReview: name => ask<MigrationGuidesReview>(`${migrationGuidesPath(name)}/review`),
@@ -414,6 +419,7 @@ const proposalPath = (proposalId: string) => `/api/proposals/${encodeURIComponen
 
 const proposedContractPath = (id: string) => `/api/proposed-contracts/${encodeURIComponent(id)}`;
 const migrationGuidesPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/migration-guides`;
+const subscriptionsPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/subscriptions`;
 const calendarPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/calendar`;
 
 // The chosen contract in a form: the API Microcks imported (name, version), else the file.
