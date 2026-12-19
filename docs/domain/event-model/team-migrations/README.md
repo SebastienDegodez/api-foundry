@@ -47,7 +47,7 @@ Rules:
 - **Only the two versions.** The calls of the old and the new version of the most recent comparison of each API; a call
   that names no caller is not counted for any team.
 - **Dated and kept.** The calls carry the date of the pass that counted them; a pass of the catalogue keeps them until the
-  next count.
+  next count. A pass while the catalogue keeps no comparison counts and writes nothing.
 
 ## Read the teams migrated
 

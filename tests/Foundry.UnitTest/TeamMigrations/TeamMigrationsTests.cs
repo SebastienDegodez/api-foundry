@@ -123,6 +123,18 @@ public sealed class TeamMigrationsTests
     }
 
     [Fact]
+    public async Task The_projection_writes_nothing_while_the_catalogue_keeps_no_comparison()
+    {
+        var store = new KeptCatalogue(Catalogue(VersionComparisons.None));
+        var counted = new Counted([Observed("acme-payments", "2.4.1", "POST /refunds", ("billing-service", 870))]);
+
+        await new ProjectVersionCallsUseCase(store, counted).HandleAsync(new ProjectVersionCallsCommand(PassId.New()), TestContext.Current.CancellationToken);
+
+        Assert.Null(store.Written);
+        Assert.Null(counted.AskedUntil);
+    }
+
+    [Fact]
     public async Task The_projection_keeps_the_calls_of_the_two_versions_of_the_latest_comparison_dated_by_the_pass()
     {
         var store = new KeptCatalogue(Catalogue(VersionComparisons.Of([Comparison("acme-payments")])));

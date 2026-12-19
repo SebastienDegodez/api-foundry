@@ -9,13 +9,14 @@ namespace Foundry.Application.Catalogue;
 /// calling service, as Test design counted them in the window of the staleness threshold that ends at the pass, read
 /// through <see cref="IOperationTrafficGateway"/>; a call is of the version the prefix of its path names, else of the version
 /// it was counted under (Q4). Kept, dated by the pass, in the internal view of the catalogue. Names and numbers only. Before
-/// the first pass of the catalogue, it writes nothing.
+/// the first pass of the catalogue, or while it keeps no comparison, it writes nothing.
 /// </summary>
 public sealed class ProjectVersionCallsUseCase(ICatalogueStoreGateway catalogue, IOperationTrafficGateway traffic)
 {
     public async Task HandleAsync(ProjectVersionCallsCommand command, CancellationToken cancellationToken)
     {
-        if (await catalogue.ReadAsync(cancellationToken) is not { } kept)
+        // Before the first pass, or without any comparison, there is nothing to count: the step writes nothing.
+        if (await catalogue.ReadAsync(cancellationToken) is not { } kept || !kept.Comparisons.Any())
         {
             return;
         }
