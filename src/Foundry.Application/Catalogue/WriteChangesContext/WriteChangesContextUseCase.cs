@@ -28,7 +28,7 @@ public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
 
         if (page.Comparisons.Count == 0)
         {
-            context.Paragraph(Say(Phrase.Label(page.FirstVersion ? "changes.context.firstVersion" : "ui.changes.none")));
+            context.Paragraph(Say(page.FirstVersion ? ChangesContextWords.FirstVersion(page.ImportedAt) : Phrase.Label("ui.changes.none")));
         }
 
         foreach (var comparison in page.Comparisons)
