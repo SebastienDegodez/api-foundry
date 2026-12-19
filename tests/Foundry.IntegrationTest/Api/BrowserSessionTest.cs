@@ -113,6 +113,40 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
     }
 
     [Fact]
+    public async Task A_group_taken_away_at_the_provider_applies_to_the_page_at_the_next_renewal_of_its_session()
+    {
+        using var host = await HostAsync();
+        using var browser = Browser(host);
+        var rita = await NewPersonAsync("payments-team");
+        await SignInAsync(browser, rita.Name, "/");
+        var before = await GroupsAsync(browser);
+
+        using var admin = await AdminAsync();
+        var group = (await admin.GetFromJsonAsync<JsonArray>(new Uri("admin/realms/foundry/groups?search=payments-team", UriKind.Relative), TestContext.Current.CancellationToken))![0]!["id"];
+        (await admin.DeleteAsync(new Uri($"admin/realms/foundry/users/{rita.Id}/groups/{group}", UriKind.Relative), TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
+        var after = await GroupsAsync(browser);
+
+        Assert.Equal(["payments-team"], before);
+        Assert.Empty(after);
+    }
+
+    [Fact]
+    public async Task A_session_ended_at_the_provider_ends_the_page_s_session_at_its_next_renewal()
+    {
+        using var host = await HostAsync();
+        using var browser = Browser(host);
+        var rita = await NewPersonAsync("payments-team");
+        await SignInAsync(browser, rita.Name, "/");
+
+        using var admin = await AdminAsync();
+        (await admin.PostAsync(new Uri($"admin/realms/foundry/users/{rita.Id}/logout", UriKind.Relative), null, TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
+        using var traffic = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/api/traffic"), TestContext.Current.CancellationToken);
+        using var user = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+
+        Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized), (traffic.StatusCode, user.StatusCode));
+    }
+
+    [Fact]
     public void The_client_of_the_web_page_without_its_key_or_without_an_issuer_stops_the_start_naming_the_setting()
     {
         var withoutKey = Assert.Throws<ArgumentException>(() => BrowserSession.SettingsOf(
@@ -210,19 +244,7 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
             }
 
             var cancellation = TestContext.Current.CancellationToken;
-            var keycloak = new Uri(infrastructure.Keycloak.GetBaseAddress());
-            using var admin = new HttpClient { BaseAddress = keycloak };
-            using var login = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["grant_type"] = "password",
-                ["client_id"] = "admin-cli",
-                ["username"] = "admin",
-                ["password"] = "admin",
-            });
-            using var token = await admin.PostAsync(new Uri("realms/master/protocol/openid-connect/token", UriKind.Relative), login, cancellation);
-            token.EnsureSuccessStatusCode();
-            var bearer = (await token.Content.ReadFromJsonAsync<JsonElement>(cancellation)).GetProperty("access_token").GetString();
-            admin.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
+            using var admin = await AdminAsync();
             var clients = await admin.GetFromJsonAsync<JsonArray>(new Uri($"admin/realms/foundry/clients?clientId={Client}", UriKind.Relative), cancellation);
             var client = clients![0]!.AsObject();
             client["attributes"]!["jwks.string"] = Jwks();
@@ -234,6 +256,52 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
         {
             Registration.Release();
         }
+    }
+
+    private static async Task<string[]> GroupsAsync(HttpClient browser)
+    {
+        using var user = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+        user.EnsureSuccessStatusCode();
+        var person = await user.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        return [.. person.GetProperty("groups").EnumerateArray().Select(group => group.GetString()!)];
+    }
+
+    /// <summary>A person of their own in the realm, member of <paramref name="group"/>: a test changes them without touching the others'.</summary>
+    private async Task<(string Name, string Id)> NewPersonAsync(string group)
+    {
+        var name = "rita-" + Guid.NewGuid().ToString("N")[..8];
+        using var admin = await AdminAsync();
+        using var created = await admin.PostAsJsonAsync(new Uri("admin/realms/foundry/users", UriKind.Relative), new JsonObject
+        {
+            ["username"] = name,
+            ["enabled"] = true,
+            ["firstName"] = "Rita",
+            ["lastName"] = "Renewal",
+            ["email"] = name + "@example.org",
+            ["emailVerified"] = true,
+            ["groups"] = new JsonArray(JsonValue.Create("/" + group)),
+            ["credentials"] = new JsonArray(new JsonObject { ["type"] = "password", ["value"] = name + "-password", ["temporary"] = false }),
+        }, TestContext.Current.CancellationToken);
+        created.EnsureSuccessStatusCode();
+        return (name, created.Headers.Location!.Segments[^1]);
+    }
+
+    /// <summary>The admin API of the shared Keycloak, signed in as its administrator.</summary>
+    private async Task<HttpClient> AdminAsync()
+    {
+        var admin = new HttpClient { BaseAddress = new Uri(infrastructure.Keycloak.GetBaseAddress()) };
+        using var login = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "password",
+            ["client_id"] = "admin-cli",
+            ["username"] = "admin",
+            ["password"] = "admin",
+        });
+        using var token = await admin.PostAsync(new Uri("realms/master/protocol/openid-connect/token", UriKind.Relative), login, TestContext.Current.CancellationToken);
+        token.EnsureSuccessStatusCode();
+        var bearer = (await token.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("access_token").GetString();
+        admin.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
+        return admin;
     }
 
     /// <summary>The public key as a JWK set, under the identifier Foundry signs its assertions with.</summary>

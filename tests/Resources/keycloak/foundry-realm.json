@@ -141,6 +141,7 @@
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
+        "access.token.lifespan": "20",
         "post.logout.redirect.uris": "https://localhost/bff/signed-out",
         "token.endpoint.auth.signing.alg": "RS256",
         "use.jwks.url": "false",

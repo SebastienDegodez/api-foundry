@@ -1,0 +1,89 @@
+using System.Globalization;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
+
+namespace Foundry.Api.Security;
+
+/// <summary>
+/// Keeps the web page's session in step with the provider's (PRD-access A1.6): when the access token is about to expire,
+/// the server renews it with the refresh token, the client signed in with its key, and reads the identity again from the
+/// new ID token, so a group taken away applies at the next renewal at the latest. A renewal the provider refuses (its
+/// session ended, the person disabled) ends the session in Foundry too: the request answers 401.
+/// </summary>
+internal static class SessionRenewal
+{
+    /// <summary>How long before the access token expires the session renews it.</summary>
+    private static readonly TimeSpan Ahead = TimeSpan.FromSeconds(30);
+
+    private static readonly JsonWebTokenHandler IdTokens = new();
+
+    public static async Task RenewWhenDueAsync(CookieValidatePrincipalContext context, BrowserSessionSettings settings)
+    {
+        var now = (context.HttpContext.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+        var refreshToken = context.Properties.GetTokenValue("refresh_token");
+        if (refreshToken is null || !IsDue(context.Properties.GetTokenValue("expires_at"), now))
+        {
+            return;
+        }
+
+        var cancellationToken = context.HttpContext.RequestAborted;
+        var oidc = context.HttpContext.RequestServices.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(BrowserSession.SignInScheme);
+        var provider = await oidc.ConfigurationManager!.GetConfigurationAsync(cancellationToken);
+        var request = new OpenIdConnectMessage
+        {
+            GrantType = OpenIdConnectGrantTypes.RefreshToken,
+            RefreshToken = refreshToken,
+            ClientId = settings.ClientId,
+        };
+        BrowserSession.SignAs(settings, request, provider.Issuer);
+        using var form = new FormUrlEncodedContent(request.Parameters);
+        using var response = await oidc.Backchannel.PostAsync(new Uri(provider.TokenEndpoint), form, cancellationToken);
+        var renewed = response.IsSuccessStatusCode ? new OpenIdConnectMessage(await response.Content.ReadAsStringAsync(cancellationToken)) : null;
+        var identity = renewed?.IdToken is { } idToken ? await IdentityOfAsync(idToken, provider, settings) : null;
+        if (identity is null)
+        {
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync(BrowserSession.CookieScheme);
+            return;
+        }
+
+        context.ReplacePrincipal(new ClaimsPrincipal(identity));
+        context.Properties.StoreTokens(
+        [
+            new AuthenticationToken { Name = "access_token", Value = renewed!.AccessToken },
+            new AuthenticationToken { Name = "refresh_token", Value = renewed.RefreshToken ?? refreshToken },
+            new AuthenticationToken { Name = "id_token", Value = renewed.IdToken },
+            new AuthenticationToken { Name = "token_type", Value = renewed.TokenType },
+            new AuthenticationToken
+            {
+                Name = "expires_at",
+                Value = (now + TimeSpan.FromSeconds(int.Parse(renewed.ExpiresIn, CultureInfo.InvariantCulture))).ToString("o", CultureInfo.InvariantCulture),
+            },
+        ]);
+        context.ShouldRenew = true;
+    }
+
+    private static bool IsDue(string? expiresAt, DateTimeOffset now) =>
+        expiresAt is null || DateTimeOffset.Parse(expiresAt, CultureInfo.InvariantCulture) - now <= Ahead;
+
+    /// <summary>The identity of the renewed ID token, checked as the sign-in checks it; none when it does not hold.</summary>
+    private static async Task<ClaimsIdentity?> IdentityOfAsync(string idToken, OpenIdConnectConfiguration provider, BrowserSessionSettings settings)
+    {
+        var checkedToken = await IdTokens.ValidateTokenAsync(idToken, new TokenValidationParameters
+        {
+            ValidIssuer = provider.Issuer,
+            ValidAudience = settings.ClientId,
+            IssuerSigningKeys = provider.SigningKeys,
+            NameClaimType = CallerName.Claim,
+            RoleClaimType = FoundrySecurity.RoleClaim,
+            AuthenticationType = BrowserSession.SignInScheme,
+        });
+        return checkedToken.IsValid ? checkedToken.ClaimsIdentity : null;
+    }
+}
