@@ -28,6 +28,16 @@ const french = {
   'ui.changes.samples.calls.many': '{0} appels représentés',
   'ui.changes.samples.at': 'le {0}',
   'ui.changes.samples.none': 'pas de trafic observé',
+  'ui.changes.impact.examples.one': '{0} exemple sur {1} échoue',
+  'ui.changes.impact.examples.many': '{0} exemples sur {1} échouent',
+  'ui.changes.impact.samples.one': '{0} échantillon de trafic sur {1} refusé (400), représentant {2}',
+  'ui.changes.impact.samples.many': '{0} échantillons de trafic sur {1} refusés (400), représentant {2}',
+  'ui.changes.impact.calls.one': '{0} appel',
+  'ui.changes.impact.calls.many': '{0} appels',
+  'ui.changes.impact.compatible': 'compatible',
+  'ui.changes.impact.notYet': 'pas encore rejoué',
+  'ui.changes.impact.notYetSince': 'pas encore rejoué · PR de rejeu du {0}',
+  'ui.changes.impact.at': '{0} {1}',
   'ui.changes.firstVersion': 'première version, rien à comparer · {0}',
   'ui.changes.none': 'Aucune version proposée de cette API n\'est en cours de comparaison.',
   'ui.changes.unavailable': 'Foundry n\'a pas pu classer les changements de cette version',
@@ -152,6 +162,44 @@ describe('changes', () => {
       { operation: 'refunds.create', key: 'POST /refunds', changes: [], consumers: [], samples: { ...counts, sampledAt: local(2026, 12, 9, 10, 0) } }
     ] })]);
     expect(block?.operations[0]?.samples).toBe(text);
+  });
+
+  // EP-003-S05 (FR-302, NFR-03): the column « Impact rejoué », from the replay test the team's CI launched in Microcks.
+  const replayTested = { url: 'https://github.com/acme/payments-contracts/pull/43', openedAt: local(2026, 12, 10, 9, 15), examples: 61, withdrawn: 0, importedAt: null, testedAt: local(2026, 12, 11, 10, 42) };
+
+  it('writes, beside each operation, the examples that fail and the samples refused out of those replayed, or « compatible », dated by the test (AC-01, AC-02, AC-03)', () => {
+    const [block] = comparisonBlocks(french, [aComparison({ replay: replayTested, operations: [
+      { operation: 'refunds.create', key: 'POST /refunds', changes: [], consumers: [],
+        replayed: { examples: 61, failedExamples: 17, samples: 12, refusedSamples: 4, refusedCalls: 1530 } },
+      { operation: 'refunds.get', key: 'GET /refunds/{refundId}', changes: [], consumers: [],
+        replayed: { examples: 23, failedExamples: 0, samples: 6, refusedSamples: 0, refusedCalls: 0 } },
+      { operation: 'payments.capture', key: 'POST /payments/{paymentId}/capture', changes: [], consumers: [], replayed: null }
+    ] })]);
+    expect(block?.operations.map(operation => operation.impact)).toEqual([
+      '17 exemples sur 61 échouent · 4 échantillons de trafic sur 12 refusés (400), représentant 1\u202F530 appels · 2026-12-11 10:42',
+      'compatible · 2026-12-11 10:42',
+      'pas encore rejoué · PR de rejeu du 2026-12-10'
+    ]);
+  });
+
+  it.each([
+    [{ examples: 1, failedExamples: 1, samples: 0, refusedSamples: 0, refusedCalls: 0 }, '1 exemple sur 1 échoue · 2026-12-11 10:42'],
+    [{ examples: 0, failedExamples: 0, samples: 3, refusedSamples: 1, refusedCalls: 1 }, '1 échantillon de trafic sur 3 refusé (400), représentant 1 appel · 2026-12-11 10:42'],
+    [{ examples: 0, failedExamples: 0, samples: 3, refusedSamples: 2, refusedCalls: 0 }, '2 échantillons de trafic sur 3 refusés (400), représentant 0 appels · 2026-12-11 10:42']
+  ])('counts %j in the words of the page', (replayed, text) => {
+    const [block] = comparisonBlocks(french, [aComparison({ replay: replayTested, operations: [
+      { operation: 'refunds.create', key: 'POST /refunds', changes: [], consumers: [], replayed }
+    ] })]);
+    expect(block?.operations[0]?.impact).toBe(text);
+  });
+
+  it('never says « compatible » before a replay test: « pas encore rejoué », with the date of the replay pull request when there is one (Q2)', () => {
+    const counts = { examples: 23, failedExamples: 0, samples: 0, refusedSamples: 0, refusedCalls: 0 };
+    const operation = { operation: 'refunds.get', key: 'GET /refunds/{refundId}', changes: [], consumers: [], replayed: counts };
+    const [untested] = comparisonBlocks(french, [aComparison({ replay: { ...replayTested, testedAt: null }, operations: [operation] })]);
+    const [unreplayed] = comparisonBlocks(french, [aComparison({ replay: null, operations: [operation] })]);
+    expect(untested?.operations[0]?.impact).toBe('pas encore rejoué · PR de rejeu du 2026-12-10');
+    expect(unreplayed?.operations[0]?.impact).toBe('pas encore rejoué');
   });
 
   // EP-003-S07 (FR-303, NFR-03): the teams subscribed beside the services seen, each team once, the traffic first (Q3).

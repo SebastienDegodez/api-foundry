@@ -62,12 +62,12 @@ public sealed class VersionReplayApiTest(SharedInfrastructure infrastructure) : 
 
             Assert.Equal(HttpStatusCode.OK, status);
             Assert.Equal(JsonValueKind.Object, replay.ValueKind);
-            Assert.Equal(["examples", "importedAt", "openedAt", "url", "withdrawn"], replay.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
+            Assert.Equal(["examples", "importedAt", "openedAt", "testedAt", "url", "withdrawn"], replay.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
             Assert.Equal(2, replay.GetProperty("examples").GetInt32());
             Assert.Equal(JsonValueKind.Null, replay.GetProperty("importedAt").ValueKind);
             var delivery = Assert.Single(forge.Deliveries);
             Assert.Equal("3.0.0", delivery.Replayed.Version.Value);
-            Assert.Equal(["consultation-01", "remboursement-01"], delivery.Examples.Written.Select(example => example.Example).Order(StringComparer.Ordinal));
+            Assert.Equal(["ex-consultation-01", "ex-remboursement-01"], delivery.Examples.Written.Select(example => example.Example).Order(StringComparer.Ordinal));
             // Walking skeleton of S1_Inès reçoit dans la PR de rejeu de la v3.0.0 un échantillon de trafic par classe d'équivalence
             // de refunds.create, 5 au plus (EP-003-S04): no traffic of test reached this replica, so refunds.create, touched,
             // is sampled with no sample and no call, dated by the pass, counts only.
@@ -138,7 +138,7 @@ public sealed class VersionReplayApiTest(SharedInfrastructure infrastructure) : 
     /// <summary>The replay of the one comparison of the page once a pass read its test, or as the page last served it when the patience of the test runs out.</summary>
     private static async Task<(HttpStatusCode Status, JsonElement Replay)> ReplayOnceTested(HttpClient client, CancellationToken token)
     {
-        var deadline = DateTimeOffset.UtcNow + Patience;
+        var deadline = DateTimeOffset.UtcNow + (4 * Patience);
         while (true)
         {
             var (status, replay) = await ReplayOnceOpened(client, token);

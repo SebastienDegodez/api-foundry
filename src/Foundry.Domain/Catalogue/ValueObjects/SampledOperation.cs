@@ -10,14 +10,15 @@ namespace Foundry.Domain.Catalogue;
 public sealed record SampledOperation(OperationKey Operation, SampledCalls Sampled)
 {
     /// <summary>
-    /// The samples of this operation, named <c>traffic-sample-1</c>… in the order <paramref name="chosen"/> gives them,
+    /// The samples of this operation, named after their rank and the calls of their class, <c>trafic-1-400-appels</c>…, in
+    /// the order <paramref name="chosen"/> gives them,
     /// representing the calls every replica counted; when the counts are behind (counted every 10 minutes), at least
     /// the calls of the classes sampled. Calls beyond what a count holds are refused (<see cref="OverflowException"/>),
     /// never wrapped.
     /// </summary>
     public static SampledOperation Of(OperationKey operation, IReadOnlyList<long> chosen, int counted) =>
         new(operation, new SampledCalls(
-            Enumerable.Range(1, chosen.Count).Select(TrafficSampleCap.NameOf).ToValueList(),
+            chosen.Select((calls, rank) => ReplayNames.OfSample(rank + 1, calls)).ToValueList(),
             checked((int)Math.Max(counted, chosen.Sum()))));
 
     /// <summary>The examples it writes, by operation and name.</summary>

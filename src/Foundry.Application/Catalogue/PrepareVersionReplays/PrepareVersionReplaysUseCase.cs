@@ -106,7 +106,9 @@ public sealed class PrepareVersionReplaysUseCase(ICatalogueStoreGateway catalogu
     {
         var selection = source.Selection();
         var inForce = source.InForce.Api.Identity;
-        var held = (await microcks.ExamplesOfAsync(inForce, cancellationToken)).Where(example => selection.Holds(example.ExampleOf())).ToList();
+        // Each written behind the prefix « ex- », that the replay test tells it from the traffic samples (Q5 of the replayed impact).
+        var held = (await microcks.ExamplesOfAsync(inForce, cancellationToken)).Where(example => selection.Holds(example.ExampleOf()))
+            .Select(example => example with { Example = ReplayNames.OfExample(example.Example) }).ToList();
         var observed = await traffic.ObservedAsync(inForce, source.InForce.Import.Owner, now, cancellationToken);
         return new ReplayedExamples(held, selection.Withdrawn).Sampling(source.Comparison.TouchedOperations(), observed, now);
     }

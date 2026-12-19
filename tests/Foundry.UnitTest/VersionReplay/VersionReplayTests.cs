@@ -60,7 +60,7 @@ public sealed class VersionReplayTests
         var kept = VersionReplays.Of([opened]);
 
         Assert.True(kept.With(opened with { }).HoldTheSame(kept));
-        Assert.False(kept.With(opened.ImportCheckedAgainst([Refund, Lookup], At.AddHours(1))).HoldTheSame(kept));
+        Assert.False(kept.With(opened.ImportCheckedAgainst([Written(Refund), Written(Lookup)], At.AddHours(1))).HoldTheSame(kept));
         Assert.False(VersionReplays.None.HoldTheSame(kept));
     }
 
@@ -69,12 +69,12 @@ public sealed class VersionReplayTests
     {
         var opened = Opened(Comparison(ChangedOperations.Of([])));
 
-        var partly = opened.ImportCheckedAgainst([Refund], At.AddHours(1));
-        var whole = partly.ImportCheckedAgainst([Refund, Lookup], At.AddHours(2));
+        var partly = opened.ImportCheckedAgainst([Written(Refund)], At.AddHours(1));
+        var whole = partly.ImportCheckedAgainst([Written(Refund), Written(Lookup)], At.AddHours(2));
 
         Assert.False(partly.IsImported());
         Assert.Equal(At.AddHours(2), whole.ImportedAt);
-        Assert.Equal(At.AddHours(2), whole.ImportCheckedAgainst([Refund, Lookup], At.AddHours(3)).ImportedAt);
+        Assert.Equal(At.AddHours(2), whole.ImportCheckedAgainst([Written(Refund), Written(Lookup)], At.AddHours(3)).ImportedAt);
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class VersionReplayTests
         Assert.Equal(new ReplaySelection([Refund], 1), behind.Source.Selection());
         Assert.Empty(Catalogue(again).WithReplays(replays).ReplaysToOpen());
         Assert.Empty(Catalogue(Merged(again)).WithReplays(replays).ReplaysToRewrite());
-        Assert.Empty(Catalogue(again).WithReplays(VersionReplays.Of([Opened(first).ImportCheckedAgainst([Refund, Lookup], At)])).ReplaysToRewrite());
+        Assert.Empty(Catalogue(again).WithReplays(VersionReplays.Of([Opened(first).ImportCheckedAgainst([Written(Refund), Written(Lookup)], At)])).ReplaysToRewrite());
     }
 
     [Fact]
@@ -130,10 +130,10 @@ public sealed class VersionReplayTests
 
         var rewrite = Assert.Single(forge.Updated);
         Assert.Empty(forge.Opened);
-        Assert.Equal(["remboursement-01"], rewrite.Examples.Written.Select(example => example.Example));
+        Assert.Equal(["ex-remboursement-01"], rewrite.Examples.Written.Select(example => example.Example));
         Assert.Equal(1, rewrite.Examples.Withdrawn);
         var replay = Assert.Single(kept.Replays);
-        Assert.Equal(new ReplaySelection([Refund], 1), replay.Selection);
+        Assert.Equal(new ReplaySelection([Written(Refund)], 1), replay.Selection);
         Assert.Equal(Opened(first).Opening, replay.Opening);
         Assert.Empty(kept.ReplaysToRewrite());
     }
@@ -390,7 +390,10 @@ public sealed class VersionReplayTests
         new CataloguePass(At, VersionComparisons.Of([comparison])));
 
     private static Domain.Catalogue.VersionReplay Opened(VersionComparison comparison) =>
-        Domain.Catalogue.VersionReplay.Opened(comparison, new ReplayOpening(new Uri("https://github.com/acme/payments-contracts/pull/101"), At), new ReplaySelection([Refund, Lookup], 0));
+        Domain.Catalogue.VersionReplay.Opened(comparison, new ReplayOpening(new Uri("https://github.com/acme/payments-contracts/pull/101"), At), new ReplaySelection([Written(Refund), Written(Lookup)], 0));
+
+    /// <summary>The example as a replay writes it, behind the prefix « ex- » (Q5 of the replayed impact).</summary>
+    private static ExampleOfOperation Written(ExampleOfOperation example) => example with { Name = ReplayNames.OfExample(example.Name) };
 
     /// <summary>The forge of acme/payments-contracts: the proposing pull request open on it, every delivery recorded instead of opened.</summary>
     private sealed class RecordingForge : IRepositoryPullRequestsGateway, ITeamSpaceSettings

@@ -50,6 +50,19 @@ public sealed record VersionComparisonViewModel(
         }
         : this;
 
+    /// <summary>
+    /// The same comparison, each operation the last replay test of its version replayed with what it found, counts only
+    /// (FR-302, NFR-02); as it is while no test was read (Q2: « pas encore rejoué »).
+    /// </summary>
+    public VersionComparisonViewModel ReplayedBy(VersionReplay? replay) => replay?.Test is { } test
+        ? this with
+        {
+            Operations = [.. Operations.Select(operation => test.Of(new OperationKey(operation.Key)) is { } found
+                ? operation with { Replayed = ReplayedImpactViewModel.Of(found) }
+                : operation)],
+        }
+        : this;
+
     /// <summary>The comparison as the page shows it, its changes as <c>diff.classifier v1</c> gave them.</summary>
     public static VersionComparisonViewModel Of(VersionComparison comparison) => Of(comparison, _ => null);
 
@@ -144,7 +157,10 @@ public sealed record VersionReplayViewModel(Uri Address, DateTimeOffset OpenedAt
     /// <summary>The replay as the page shows it; none when none was opened.</summary>
     public static VersionReplayViewModel? Of(VersionReplay? replay) => replay is null
         ? null
-        : new(replay.Opening.Address, replay.Opening.OpenedAt, replay.Selection.Examples.Count, replay.Selection.Withdrawn, replay.ImportedAt);
+        : new(replay.Opening.Address, replay.Opening.OpenedAt, replay.Selection.Examples.Count, replay.Selection.Withdrawn, replay.ImportedAt)
+        {
+            TestedAt = replay.Test?.TestedAt,
+        };
 }
 
 /// <summary>
@@ -158,4 +174,12 @@ public sealed record TrafficSamplesViewModel(int Samples, int Calls, DateTimeOff
 /// What the last replay test found for an operation (FR-302, NFR-02): the examples replayed and those that fail, the traffic
 /// samples replayed, those refused and the calls the refused ones represent. Counts only, never a value.
 /// </summary>
-public sealed record ReplayedImpactViewModel(int Examples, int FailedExamples, int Samples, int RefusedSamples, int RefusedCalls);
+public sealed record ReplayedImpactViewModel(int Examples, int FailedExamples, int Samples, int RefusedSamples, int RefusedCalls)
+{
+    /// <summary>What a replay test found for an operation, as the page shows it.</summary>
+    public static ReplayedImpactViewModel Of(OperationReplay replay)
+    {
+        var ((examples, failed), ((samples, refused), calls)) = replay;
+        return new(examples, failed, samples, refused, calls);
+    }
+}
