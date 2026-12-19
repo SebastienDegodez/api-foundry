@@ -11,20 +11,22 @@ namespace Foundry.IntegrationTest.Api;
 public sealed class WebPageTest
 {
     [Fact]
-    public async Task The_page_and_its_files_are_served_without_sign_in_while_the_api_still_asks_for_one()
+    public async Task The_page_its_files_and_its_labels_are_served_without_sign_in_while_the_api_still_asks_for_one()
     {
         using var host = new WebPageHost(BuiltPage());
         using var browser = host.CreateClient();
 
         using var page = await browser.GetAsync("/", TestContext.Current.CancellationToken);
         using var script = await browser.GetAsync("/assets/shell.js", TestContext.Current.CancellationToken);
-        using var api = await browser.GetAsync("/api/messages", TestContext.Current.CancellationToken);
+        using var labels = await browser.GetAsync("/api/messages", TestContext.Current.CancellationToken);
+        using var api = await browser.GetAsync("/api/portal/catalogue", TestContext.Current.CancellationToken);
         using var unknown = await browser.GetAsync("/catalogue", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
         Assert.Equal("text/html", page.Content.Headers.ContentType?.MediaType);
         Assert.Contains("<microcks-foundry>", await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
         Assert.Equal((HttpStatusCode.OK, "text/javascript"), (script.StatusCode, script.Content.Headers.ContentType?.MediaType));
+        Assert.Equal(HttpStatusCode.OK, labels.StatusCode);
         Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized), (api.StatusCode, unknown.StatusCode));
     }
 
