@@ -45,7 +45,7 @@ public sealed class PureCatalogueGatewaysAsyncTest
     [Fact]
     public async Task Contract_texts_and_operations_answer_what_the_published_queries_answer()
     {
-        var gateway = new PublishedContractTexts(new NoImportedContractTexts(), new NoContractOperations());
+        var gateway = new PublishedContractTexts(new NoImportedContractTexts(), new NoContractOperations(), NoEventOperations.Instance);
         var token = TestContext.Current.CancellationToken;
 
         Assert.Null(await gateway.TextOfAsync(Api, token));

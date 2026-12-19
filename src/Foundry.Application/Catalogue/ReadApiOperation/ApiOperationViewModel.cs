@@ -23,6 +23,18 @@ public sealed record ApiOperationViewModel(
     /// the last pass kept no count of them.
     /// </summary>
     public ApiTrafficViewModel? Traffic { get; init; }
+
+    /// <summary>How Microcks serves the API: <c>REST</c>, <c>EVENT</c> or <c>GRAPHQL</c> (EP-001-S24, FR-101).</summary>
+    public string Protocol { get; init; } = string.Empty;
+
+    /// <summary>The dated summary of its last audit, never its detail (EP-001-S24, FR-102, rule of EP-001-S03).</summary>
+    public CatalogueAuditViewModel? Audit { get; init; }
+
+    /// <summary>Its contract / traffic divergences, dated, and those of each operation (EP-001-S24, FR-102).</summary>
+    public ApiDivergencesViewModel Divergences { get; init; } = ApiDivergencesViewModel.NotObserved;
+
+    /// <summary>The examples delivered of each of its operations that has one, in the order of the operations (EP-001-S24, FR-104).</summary>
+    public IReadOnlyList<ApiOperationExamplesViewModel> Examples { get; init; } = [];
 }
 
 /// <summary>An operation of the version in force: how the page names it (its <c>operationId</c>, else its key), its key and its group.</summary>

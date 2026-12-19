@@ -187,7 +187,7 @@ public sealed partial class OperationConsumersSteps
         await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
         await new ProjectApiOperationsUseCase(
             sources,
-            new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())),
+            new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance),
             sources,
             new TestDesignOperationTraffic(new OperationTrafficOfDesign(foundry.Volume), threshold), NoExampleRequests.Instance).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
     }

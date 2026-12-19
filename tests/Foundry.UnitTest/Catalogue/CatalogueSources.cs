@@ -26,7 +26,7 @@ namespace Foundry.UnitTest.Catalogue;
 /// reach.
 /// </summary>
 internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway, IRepositoryPullRequestsGateway, ITrafficDivergencesGateway, IApiOperationsStoreGateway,
-    IOperationTrafficGateway
+    IOperationTrafficGateway, IMicrocksEventOperationsGateway
 {
     public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         ValueTask.FromResult<ContractDocument?>(ContractOf(api));
@@ -55,6 +55,7 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     private readonly Dictionary<ApiIdentity, OperationsTraffic> traffic = [];
     private readonly Dictionary<ApiIdentity, IReadOnlyList<ImportedExampleRequest>> requests = [];
     private readonly List<CountedApiDivergences> counted = [];
+    private readonly Dictionary<ApiIdentity, IReadOnlyList<string>> events = [];
     private InternalCatalogue? kept;
     private bool microcksStopped;
 
@@ -120,6 +121,12 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     /// <summary>No call counted of any operation: the pages of these scenarios show every operation not observed.</summary>
     ValueTask<IReadOnlyList<ObservedApiTraffic>> IOperationTrafficGateway.CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
         ValueTask.FromResult<IReadOnlyList<ObservedApiTraffic>>([]);
+
+    /// <summary>The operations Microcks serves for this Events API (EP-001-S24).</summary>
+    public void Serve(ApiIdentity api, IReadOnlyList<string> operations) => events[api] = operations;
+
+    public ValueTask<IReadOnlyList<string>> EventOperationsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        microcksStopped ? throw new MicrocksUnavailableException() : ValueTask.FromResult(events.GetValueOrDefault(api) ?? []);
 
     /// <summary>The divergences counted in the traffic of this API, as Test design would count them; none until a scenario gives them.</summary>
     public void Count(CountedApiDivergences divergences) => counted.Add(divergences);

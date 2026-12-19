@@ -17,4 +17,11 @@ public interface IApiContractTextsGateway
 
     /// <summary>The operations the text describes; none when it is no OpenAPI 3.x document or is beyond the bounds of its description.</summary>
     ValueTask<CatalogueOperationDescription?> OperationsAsync(string content, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The operations Microcks serves for the Events API, each named by its direction then its channel, without field
+    /// (EP-001-S24); none when Microcks holds no such API. Refused with <see cref="CatalogueContractUnavailableException"/>
+    /// when Microcks does not answer.
+    /// </summary>
+    ValueTask<CatalogueOperationDescription?> EventOperationsAsync(ApiIdentity api, CancellationToken cancellationToken);
 }

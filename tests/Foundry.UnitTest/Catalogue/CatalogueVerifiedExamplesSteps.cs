@@ -118,7 +118,7 @@ public sealed class CatalogueVerifiedExamplesSteps
             NoProposedApis.Instance);
         projectExamples = new ProjectApiExamplesUseCase(sources, new ProposalMergedExamples(new MergedExampleList(journal, readings)));
         projectOperations = new ProjectApiOperationsUseCase(
-            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())), sources, sources, NoExampleRequests.Instance);
+            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance), sources, sources, NoExampleRequests.Instance);
         readCatalogue = new ReadCatalogueUseCase(sources, sources, threshold, clock, SignedInUser.MemberOf());
         readOperation = new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), clock);
     }

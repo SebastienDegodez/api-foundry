@@ -98,7 +98,7 @@ public sealed class ApiOperationPageSteps
             passClock,
             NoProposedApis.Instance);
         projectOperations = new ProjectApiOperationsUseCase(
-            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())), sources, sources, NoExampleRequests.Instance);
+            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance), sources, sources, NoExampleRequests.Instance);
     }
 
     [Given(@"^le contrat d'(\S+) (\S+), de (\S+), dont \S+ porte .+$")]

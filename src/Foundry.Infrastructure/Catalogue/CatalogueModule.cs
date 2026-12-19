@@ -113,6 +113,9 @@ public static class CatalogueModule
         services.TryAddSingleton<IContractDescriptions, YamlContractDescriptions>();
         services.TryAddSingleton<IContractOperations, ContractOperationsDescriptions>();
         services.TryAddSingleton<IDesignImportedContractTexts, ImportedContractTextsOfDesign>();
+        // EP-001-S24: the operations Microcks serves for an Events API, read by Test design, listed on the page of the API.
+        services.TryAddSingleton(_ => MicrocksEventOperationsOf(configuration));
+        services.TryAddSingleton<IDesignEventOperations, EventOperationsOfDesign>();
         services.TryAddSingleton<IApiContractTextsGateway, PublishedContractTexts>();
         // EP-001-S11: the calls of each operation and of each field of its request, counted by Test design from the counts
         // of every replica, as AddDesignModule keeps them.
@@ -291,6 +294,13 @@ public static class CatalogueModule
     /// </summary>
     private static IMicrocksExampleRequestsGateway MicrocksExampleRequestsOf(IConfiguration configuration) =>
         MicrocksReadsOf(configuration) is { } reads ? new MicrocksRestExampleRequests(reads) : new NoMicrocks();
+
+    /// <summary>
+    /// The operations Microcks serves for an Events API, read at <c>foundry.microcks.url</c> with Foundry's read-only service
+    /// account within <c>foundry.microcks.timeout</c> (EP-001-S24); none without an address.
+    /// </summary>
+    private static IMicrocksEventOperationsGateway MicrocksEventOperationsOf(IConfiguration configuration) =>
+        MicrocksReadsOf(configuration) is { } reads ? new MicrocksRestEventOperations(reads) : new NoMicrocks();
 
     /// <summary>
     /// The address of the replay pull request the forge opened; a forge that does not answer or refuses it is the catalogue's
