@@ -128,13 +128,13 @@ describe('ApiChangesView', () => {
   });
 
   it('shows no subscription zone until the subscriptions are read, and disables its buttons while a change is under way', () => {
-    const { container } = render(<ApiChangesView viewModel={viewModel()} />);
+    render(<ApiChangesView viewModel={viewModel()} />);
     expect(screen.queryByRole('button', { name: '[ui.changes.subscription.declare]' })).toBeNull();
     cleanup();
     render(<ApiChangesView viewModel={viewModel({ subscription: { mine: subscription.mine, choices: [] }, busy: true })} />);
     expect((screen.getByRole('button', { name: subscription.mine[0]!.withdraw }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole('button', { name: '[ui.changes.subscription.declare]' })).toBeNull();
-    expect(container.querySelector('form')).toBeNull();
+    expect(screen.queryByRole('combobox', { name: '[ui.changes.subscription.subject]' })).toBeNull();
   });
 
   it('marks a merged comparison', () => {

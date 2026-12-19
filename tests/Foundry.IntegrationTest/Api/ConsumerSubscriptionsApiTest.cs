@@ -103,6 +103,94 @@ public sealed class ConsumerSubscriptionsApiTest
         Assert.False(File.Exists(host.SubscriptionsFile("checkout-team")));
     }
 
+    // Any member declares, for their own team space only: a team space named that the caller does not belong to is refused, nothing written
+    [Fact]
+    public async Task A_declaration_for_a_team_space_the_caller_does_not_belong_to_is_refused_and_writes_nothing()
+    {
+        using var host = new SubscriptionsHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+
+        using var request = ContractApiTest.Request(HttpMethod.Post, Subscriptions, "checkout-team");
+        request.Headers.Add("Foundry-Team-Space", "fidelite");
+        request.Content = JsonContent.Create(new { operation = "refunds.create" });
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        await response.AssertRefusedAsync(HttpStatusCode.Forbidden, "NotATeamSpaceMember");
+        Assert.False(File.Exists(host.SubscriptionsFile("fidelite")));
+        Assert.False(File.Exists(host.SubscriptionsFile("checkout-team")));
+    }
+
+    [Fact]
+    public async Task A_withdrawal_for_a_team_space_the_caller_does_not_belong_to_is_refused_and_leaves_its_subscriptions_as_they_are()
+    {
+        using var host = new SubscriptionsHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        host.Subscribe("fidelite", "  - api: 'acme-payments'\n    operation: 'refunds.create'\n    declaredAt: '2026-12-09T08:00:00Z'\n");
+        var before = await File.ReadAllTextAsync(host.SubscriptionsFile("fidelite"), TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+
+        using var request = ContractApiTest.Request(HttpMethod.Delete, Subscriptions + "?operation=refunds.create", "checkout-team");
+        request.Headers.Add("Foundry-Team-Space", "fidelite");
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        await response.AssertRefusedAsync(HttpStatusCode.Forbidden, "NotATeamSpaceMember");
+        Assert.Equal(before, await File.ReadAllTextAsync(host.SubscriptionsFile("fidelite"), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_declaration_without_team_space_by_a_member_of_several_is_refused_and_writes_nothing()
+    {
+        using var host = new SubscriptionsHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+
+        using var request = ContractApiTest.Request(HttpMethod.Post, Subscriptions, "checkout-team,fidelite");
+        request.Content = JsonContent.Create(new { operation = "refunds.create" });
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        await response.AssertRefusedAsync(HttpStatusCode.BadRequest, "TeamSpaceNotChosen");
+        Assert.False(File.Exists(host.SubscriptionsFile("fidelite")));
+        Assert.False(File.Exists(host.SubscriptionsFile("checkout-team")));
+    }
+
+    [Fact]
+    public async Task A_team_declaring_its_subscription_leaves_the_subscriptions_of_another_team_untouched()
+    {
+        using var host = new SubscriptionsHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        host.Subscribe("fidelite", "  - api: 'acme-payments'\n    declaredAt: '2026-12-09T08:00:00Z'\n");
+        var before = await File.ReadAllTextAsync(host.SubscriptionsFile("fidelite"), TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+
+        using var request = ContractApiTest.Request(HttpMethod.Post, Subscriptions, "checkout-team");
+        request.Content = JsonContent.Create(new { operation = "refunds.create" });
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(before, await File.ReadAllTextAsync(host.SubscriptionsFile("fidelite"), TestContext.Current.CancellationToken));
+    }
+
+    // A subscriptions file present that does not read is never overwritten: the change is refused with its reason
+    [Theory]
+    [InlineData("POST")]
+    [InlineData("DELETE")]
+    public async Task A_change_to_a_subscriptions_file_that_does_not_read_is_refused_and_leaves_it_as_it_is(string method)
+    {
+        using var host = new SubscriptionsHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        host.Subscribe("checkout-team", "  - [\n");
+        var before = await File.ReadAllTextAsync(host.SubscriptionsFile("checkout-team"), TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+
+        using var request = ContractApiTest.Request(new HttpMethod(method), Subscriptions + "?operation=refunds.create", "checkout-team");
+        request.Content = method == "POST" ? JsonContent.Create(new { operation = "refunds.create" }) : null;
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        await response.AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "TeamFolderUnreadable");
+        Assert.Equal(before, await File.ReadAllTextAsync(host.SubscriptionsFile("checkout-team"), TestContext.Current.CancellationToken));
+    }
+
     private static JsonElement Row(JsonElement subscriptions, string key) =>
         subscriptions.GetProperty("operations").EnumerateArray().Single(row => row.GetProperty("key").GetString() == key);
 

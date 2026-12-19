@@ -1582,7 +1582,7 @@ paths:
         - "catalogue"
     post:
       operationId: "CatalogueResource_declareSubscription"
-      description: "EP-003-S07 (FR-303, NFR-03): any member declares the subscription of their team to the API, or to one of its operations, kept as a dated entry of .foundry/subscriptions.yaml of the team space; declared again, it keeps its first date. Answers the subscriptions as GET does; a name blank, longer than 200 characters or holding a control character is a 400 naming operation."
+      description: "EP-003-S07 (FR-303, NFR-03): any member declares the subscription of their team to the API, or to one of its operations, kept as a dated entry of .foundry/subscriptions.yaml of the team space; declared again, it keeps its first date. Answers the subscriptions as GET does; a name blank, longer than 200 characters or holding a control character is a 400 naming operation; 422 TeamFolderUnreadable when the file of the team space does not read."
       parameters:
         - name: "name"
           in: "path"
@@ -1646,13 +1646,24 @@ paths:
                         declaredAt:
                           type: "string"
                           format: "date-time"
+        "422":
+          description: "TeamFolderUnreadable: the .foundry/subscriptions.yaml of the caller's team space is present but does not read; it is never overwritten."
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TeamFolderUnreadable"]
         default:
           description: "Error answered by the host"
       tags:
         - "catalogue"
     delete:
       operationId: "CatalogueResource_withdrawSubscription"
-      description: "EP-003-S07 (FR-303): a member withdraws a subscription of their team, at any time: the operation named, or the whole API without one. Answers the subscriptions as GET does."
+      description: "EP-003-S07 (FR-303): a member withdraws a subscription of their team, at any time: the operation named, or the whole API without one. Answers the subscriptions as GET does; 422 TeamFolderUnreadable when the file of the team space does not read."
       parameters:
         - name: "name"
           in: "path"
@@ -1710,6 +1721,17 @@ paths:
                         declaredAt:
                           type: "string"
                           format: "date-time"
+        "422":
+          description: "TeamFolderUnreadable: the .foundry/subscriptions.yaml of the caller's team space is present but does not read; it is never overwritten."
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TeamFolderUnreadable"]
         default:
           description: "Error answered by the host"
       tags:

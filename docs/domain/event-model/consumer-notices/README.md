@@ -85,7 +85,18 @@ Rules:
 - **Where.** `<team spaces directory>/<team space>/.foundry/subscriptions.yaml`, a list `subscriptions` of `api`,
   `operation` (absent for the whole API) and `declaredAt`, beside `services.yaml`; written to a temporary file then
   replaced, one write at a time per team space, never through a link nor out of the team space's folder. A file present
-  but unreadable is never overwritten.
+  but unreadable is never overwritten: `TeamFolderUnreadable` (HTTP 422) and nothing is written.
+- **Team space of the caller.** A `Foundry-Team-Space` header naming a team space the caller does not belong to is
+  `NotATeamSpaceMember` (HTTP 403); no header while the caller belongs to several is `TeamSpaceNotChosen` (HTTP 400).
+  Neither writes, and a declaration never touches the file of another team space.
+- **Written directly, not by pull request.** Unlike the other files of `.foundry`, which change through a pull request to
+  the team's repository, Foundry writes `subscriptions.yaml` itself on the shared team spaces directory: a subscription is a
+  light, reversible statement of interest that must reach the next notice at once, with no review. Accepted risks: a
+  synchronisation of the team folder from the forge replaces the folder and may overwrite or drop the file, losing the
+  subscriptions written since; the one-write-at-a-time lock holds within one process only, so two replicas of Foundry
+  writing the same team space at the same moment may lose one change (the last replace wins).
+- **API not checked.** The API named is not checked against the catalogue: the team context does not read it. An entry
+  for an API the catalogue does not hold notices nothing and shows nowhere until an API of that name is imported.
 - **Shape.** The API and the operation are names of at most 200 characters, without control character; else
   `SubscriptionInvalid` (HTTP 400) and nothing is written.
 
