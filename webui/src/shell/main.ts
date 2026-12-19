@@ -1,8 +1,9 @@
 // Entry of the standalone shell (index.html): owns the language picker and the colours button, the OIDC login when the page
-// configures one with the avatar of the person signed in, and passes lang, theme and a `session` function to
-// <microcks-foundry>.
+// configures one, else the session Foundry holds itself (a cookie), with the avatar of the person signed in, and passes
+// lang, theme and a `session` function to <microcks-foundry>.
 import { defineFoundryElement, type MicrocksFoundryElement } from '../element/MicrocksFoundryElement';
 import './brand.css';
+import { startCookieSession } from './cookieSession';
 import { createLogin, oidcConfigOf } from './login';
 import { initialsOf, nameOf } from './person';
 import { DEEP_INK, LANGUAGE_KEY, SHELL_LABELS, THEME_KEY, keep, otherTheme, recall, shellLanguage, shellTheme } from './preferences';
@@ -76,7 +77,15 @@ async function startLogin(element: MicrocksFoundryElement): Promise<void> {
   const redirectUri = `${window.location.origin}${window.location.pathname}`;
   const config = oidcConfigOf(document, redirectUri);
   if (!config) {
-    return; // no login configured: the cookie session of Foundry applies
+    // no login configured in the page: Foundry signs the person in on the server
+    await startCookieSession({
+      fetch: window.fetch.bind(window),
+      redirect: url => window.location.assign(url),
+      location: window.location,
+      document,
+      show: name => showPerson(document, name)
+    });
+    return;
   }
   const login = createLogin(config, {
     storage: window.sessionStorage,
@@ -108,22 +117,15 @@ async function startLogin(element: MicrocksFoundryElement): Promise<void> {
 }
 
 const element = document.querySelector('microcks-foundry') as MicrocksFoundryElement;
-// With a login, the element joins the page once its session is set and its address restored, so that its first calls
-// carry the token and it reads the review link (?proposal=) the person came with. It leaves the page before it is
-// upgraded, so that nothing renders without the session.
+// The element joins the page once the session is known (the token set and the address restored, or Foundry's cookie
+// session read), so that its first calls are signed in and it reads the review link (?proposal=) the person came with.
+// It leaves the page before it is upgraded, so that nothing renders without the session.
 const parent = element.parentNode;
 const next = element.nextSibling;
-const withLogin = oidcConfigOf(document, '') !== null;
-if (withLogin) {
-  element.remove();
-}
+element.remove();
 defineFoundryElement();
-if (withLogin) {
-  customElements.upgrade(element); // a detached element is not upgraded by `define`
-}
+customElements.upgrade(element); // a detached element is not upgraded by `define`
 startPreferences(document, window, element);
 void startLogin(element).finally(() => {
-  if (withLogin) {
-    parent?.insertBefore(element, next);
-  }
+  parent?.insertBefore(element, next);
 });
