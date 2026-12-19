@@ -33,6 +33,7 @@ import {
   type MicrocksTestProposal,
   type MigrationGuidesReview,
   type ApiCalendar,
+  type TeamMigrations,
   type PublishedMigrationGuides,
   type DictionaryProposals,
   type Decisions,
@@ -269,6 +270,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     publishedMigrationGuides: name => ask<PublishedMigrationGuides>(migrationGuidesPath(name)),
     apiCalendar: name => ask<ApiCalendar>(calendarPath(name)),
     announceServiceEnd: (name, version, servedUntil) => ask<ApiCalendar>(`${calendarPath(name)}/service-end`, { json: { version, servedUntil } }),
+    teamMigrations: name => ask<TeamMigrations>(`${calendarPath(name)}/migrations`),
     apiPage: name => ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations`),
     operationPage: (name, operation) =>
       ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`),

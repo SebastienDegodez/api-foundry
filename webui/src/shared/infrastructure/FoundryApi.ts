@@ -47,6 +47,7 @@ import type {
   MicrocksTestProposal,
   MigrationGuidesReview,
   ApiCalendar,
+  TeamMigrations,
   PublishedMigrationGuides,
   OpenProposals,
   OpenedPullRequest,
@@ -186,6 +187,8 @@ export interface FoundryApi {
   // the mock, the day until which the old one stays served, and its announcement by the owner team, answering the panel.
   apiCalendar(name: string): Promise<ApiCalendar>;
   announceServiceEnd(name: string, version: string, servedUntil: string): Promise<ApiCalendar>;
+  // The teams migrated to the new version (EP-003-S11): the count for everyone, the teams remaining for the owner team only.
+  teamMigrations(name: string): Promise<TeamMigrations>;
   // The page of an API, and of one of its operations, as the last pass of the projection kept them (FR-103, FR-105, NFR-03).
   apiPage(name: string): Promise<ApiPage>;
   operationPage(name: string, operation: string): Promise<ApiPage>;

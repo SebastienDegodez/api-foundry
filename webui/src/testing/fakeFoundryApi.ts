@@ -1,4 +1,4 @@
-import type { ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar } from '../shared/kernel/foundry';
+import type { ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 
 // The page of an API as Foundry shows it, before any operation is asked, each part replaceable by a test.
@@ -62,6 +62,25 @@ export function anApiCalendar(overrides: Partial<ApiCalendar> = {}): ApiCalendar
     oldVersion: { version: '2.4.1', servedUntil: '2027-07-31', changedBy: 'payments-team', changedAt: '2027-03-02T09:00:00Z' },
     verifiedAt: '2027-03-02T09:00:00Z',
     stale: false,
+    ...overrides
+  };
+}
+
+// The teams migrated of acme-payments as payments-team, its owner, reads them: 2 of 5 counted on 2026-12-09 at 10:20 UTC,
+// billing-team still on v2.4.1, fraud-team on both versions, qa-team subscribed without traffic.
+export function someTeamMigrations(overrides: Partial<TeamMigrations> = {}): TeamMigrations {
+  return {
+    oldVersion: '2.4.1',
+    newVersion: '3.0.0',
+    migrated: 2,
+    total: 5,
+    verifiedAt: '2026-12-09T10:20:00Z',
+    silent: 1,
+    remaining: [
+      { team: 'billing-team', services: [{ service: 'billing-service', oldCalls: 870, newCalls: 0 }] },
+      { team: 'fraud-team', services: [{ service: 'fraud-service', oldCalls: 12, newCalls: 30 }] }
+    ],
+    silentTeams: ['qa-team'],
     ...overrides
   };
 }
@@ -305,6 +324,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     publishedMigrationGuides: async () => ({ guides: [] }),
     apiCalendar: async () => ({ team: null, newVersion: null, oldVersion: null, verifiedAt: null, stale: false }),
     announceServiceEnd: async () => ({ team: null, newVersion: null, oldVersion: null, verifiedAt: null, stale: false }),
+    teamMigrations: async () => ({ oldVersion: null, newVersion: null, migrated: 0, total: 0, verifiedAt: null, silent: 0, remaining: null, silentTeams: null }),
     apiPage: async name => anApiPage({ name }),
     operationPage: async name => anApiPage({ name }),
     operationContext: async (name, operation) => `# ${name} ${operation}\n`,

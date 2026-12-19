@@ -196,6 +196,12 @@ paths:
                       "ui.calendar.available": "{0} available on the mock since {1}",
                       "ui.calendar.changed": "changed on {0} by {1}",
                       "ui.calendar.date": "Served until",
+                      "ui.calendar.migrations.calls": "{0} calls on {1}",
+                      "ui.calendar.migrations.count": "{0} / {1} teams migrated",
+                      "ui.calendar.migrations.remaining": "Teams remaining on the old version",
+                      "ui.calendar.migrations.silent": "subscribed, no traffic seen",
+                      "ui.calendar.migrations.silentCount": "{0} team(s) subscribed, no traffic seen",
+                      "ui.calendar.migrations.title": "Teams migrated",
                       "ui.calendar.newVersion": "New version",
                       "ui.calendar.noServiceEnd": "{0}: no end of service announced",
                       "ui.calendar.notAvailable": "{0} not yet available on the mock",
@@ -323,6 +329,15 @@ paths:
                       "ui.changes.replay.waiting.one": "{0} example, not imported yet",
                       "ui.changes.replay.withdrawn.many": "{0} examples of removed operations, not replayed",
                       "ui.changes.replay.withdrawn.one": "{0} example of a removed operation, not replayed",
+                      "ui.changes.samples": "Test traffic replayed",
+                      "ui.changes.samples.at": "on {0}",
+                      "ui.changes.samples.calls.many": "{0} calls represented",
+                      "ui.changes.samples.calls.one": "{0} call represented",
+                      "ui.changes.samples.calls.zero": "{0} calls represented",
+                      "ui.changes.samples.many": "{0} test traffic samples",
+                      "ui.changes.samples.none": "no traffic observed",
+                      "ui.changes.samples.one": "{0} test traffic sample",
+                      "ui.changes.samples.zero": "no test traffic sample",
                       "ui.changes.stale": "stale",
                       "ui.changes.subscription": "Your team's subscription",
                       "ui.changes.subscription.declare": "Declare a subscription",
@@ -5804,6 +5819,53 @@ paths:
               examples:
                 moved:
                   value: {"team": "payments-team", "newVersion": {"version": "3.0.0", "availableSince": null}, "oldVersion": {"version": "2.4.1", "servedUntil": "2027-08-31", "changedBy": "payments-team", "changedAt": "2027-03-02T10:00:00Z"}, "verifiedAt": "2027-03-02T09:00:00Z", "stale": false}
+  /api/portal/apis/{name}/calendar/migrations:
+    get:
+      operationId: teamMigrations
+      summary: 'The teams migrated to the new version of an API, in its « Calendrier » panel (EP-003-S11). One example: acme-payments as payments-team, its owner, reads it, 2 of 5 teams migrated to v3.0.0, counted on 2026-12-09 at 10:20, billing-team still on v2.4.1, fraud-team on both versions, qa-team subscribed without traffic.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: acme-payments}
+      responses:
+        '200':
+          description: The teams migrated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [oldVersion, newVersion, migrated, total, verifiedAt, silent, remaining, silentTeams]
+                properties:
+                  oldVersion: {type: string, nullable: true}
+                  newVersion: {type: string, nullable: true}
+                  migrated: {type: integer}
+                  total: {type: integer}
+                  verifiedAt: {type: string, format: date-time, nullable: true}
+                  silent: {type: integer}
+                  remaining:
+                    type: array
+                    nullable: true
+                    items:
+                      type: object
+                      required: [team, services]
+                      properties:
+                        team: {type: string}
+                        services:
+                          type: array
+                          items:
+                            type: object
+                            required: [service, oldCalls, newCalls]
+                            properties:
+                              service: {type: string}
+                              oldCalls: {type: integer}
+                              newCalls: {type: integer}
+                  silentTeams: {type: array, nullable: true, items: {type: string}}
+              examples:
+                payments:
+                  value: {"oldVersion": "2.4.1", "newVersion": "3.0.0", "migrated": 2, "total": 5, "verifiedAt": "2026-12-09T10:20:00Z", "silent": 1, "remaining": [{"team": "billing-team", "services": [{"service": "billing-service", "oldCalls": 870, "newCalls": 0}]}, {"team": "loyalty-team", "services": [{"service": "loyalty-batch", "oldCalls": 95, "newCalls": 0}]}, {"team": "fraud-team", "services": [{"service": "fraud-service", "oldCalls": 12, "newCalls": 30}]}], "silentTeams": ["qa-team"]}
   /api/portal/apis/{name}/operations:
     get:
       operationId: apiPage

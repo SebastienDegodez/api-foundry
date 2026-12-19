@@ -1,3 +1,5 @@
+using Foundry.Domain.Catalogue;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -21,6 +23,24 @@ public sealed record TeamMigrationsViewModel(string? OldVersion, string? NewVers
 
     /// <summary>The teams subscribed without traffic, by name; for the owner team only, none for anyone else (Q3).</summary>
     public IReadOnlyList<string>? SilentTeams { get; init; }
+
+    /// <summary>The teams migrated between these versions, counted at that date, named for the owner team only (Q3).</summary>
+    public static TeamMigrationsViewModel Of(ComparedVersions versions, TeamMigrations migrations, DateTimeOffset? countedAt, bool owner)
+    {
+        var counted = new TeamMigrationsViewModel(versions.Current.Value, versions.Proposed.Value, migrations.Migrated(), migrations.Total())
+        {
+            VerifiedAt = countedAt,
+            Silent = migrations.Silent.Count,
+        };
+        return owner
+            ? counted with
+            {
+                Remaining = [.. migrations.Remaining().Select(team => new RemainingTeamViewModel(team.Team,
+                    [.. team.Services.Select(service => new ServiceCallsViewModel(service.Service.Text, service.Calls.Old, service.Calls.New))]))],
+                SilentTeams = [.. migrations.Silent.Select(team => team.Value)],
+            }
+            : counted;
+    }
 }
 
 /// <summary>A team that still calls the old version, and the calls of each of its services by version.</summary>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { anApiCalendar, fakeFoundryApi } from '../../testing/fakeFoundryApi';
-import { announceable, announceServiceEnd, calendarLines, dayOf, movable, readApiCalendar } from './calendar';
+import { anApiCalendar, fakeFoundryApi, someTeamMigrations } from '../../testing/fakeFoundryApi';
+import { announceable, announceServiceEnd, calendarLines, dayOf, migrationLines, movable, readApiCalendar, readTeamMigrations } from './calendar';
 
 // The French labels of the panel, word for word as the message file writes them.
 const french = {
@@ -10,7 +10,11 @@ const french = {
   'ui.calendar.stale': 'ancienne',
   'ui.calendar.servedUntil': '{0} servie jusqu\'au {1}',
   'ui.calendar.noServiceEnd': '{0} : aucune date de fin de service annoncée',
-  'ui.calendar.changed': 'modifiée le {0} par {1}'
+  'ui.calendar.changed': 'modifiée le {0} par {1}',
+  'ui.calendar.migrations.count': '{0} / {1} équipes migrées',
+  'ui.calendar.migrations.calls': '{0} appels sur {1}',
+  'ui.calendar.migrations.silent': 'abonnée, pas de trafic vu',
+  'ui.calendar.migrations.silentCount': '{0} équipe(s) abonnée(s), pas de trafic vu'
 };
 
 const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
@@ -82,5 +86,35 @@ describe('calendar', () => {
     await readApiCalendar(api, 'acme-payments');
     await announceServiceEnd(api, 'acme-payments', '2.4.1', '2027-07-31');
     expect(asked).toEqual([['read', 'acme-payments'], ['announce', 'acme-payments', '2.4.1', '2027-07-31']]);
+  });
+
+  it('counts the teams migrated, dated by their count, and names the teams remaining with their calls by version (AC-01, AC-02, AC-05)', () => {
+    const lines = migrationLines(french, someTeamMigrations({ verifiedAt: local(2026, 12, 9, 10, 20) }));
+    expect(lines).toEqual({
+      count: '2 / 5 équipes migrées · vérifié le 2026-12-09 à 10:20',
+      remaining: [
+        { team: 'billing-team', services: ['billing-service : 870 appels sur v2.4.1'] },
+        { team: 'fraud-team', services: ['fraud-service : 12 appels sur v2.4.1 · 30 appels sur v3.0.0'] }
+      ],
+      silent: ['qa-team · abonnée, pas de trafic vu']
+    });
+  });
+
+  it('gives another team the counts only (Q3), and nothing apart without a team subscribed without traffic', () => {
+    const other = migrationLines(french, someTeamMigrations({ remaining: null, silentTeams: null }));
+    expect([other?.remaining, other?.silent]).toEqual([null, ['1 équipe(s) abonnée(s), pas de trafic vu']]);
+    expect(migrationLines(french, someTeamMigrations({ remaining: null, silentTeams: null, silent: 0 }))?.silent).toEqual([]);
+  });
+
+  it('writes no line of the teams migrated without comparison or before their first count', () => {
+    expect(migrationLines(french, someTeamMigrations({ oldVersion: null }))).toBeNull();
+    expect(migrationLines(french, someTeamMigrations({ newVersion: null }))).toBeNull();
+    expect(migrationLines(french, someTeamMigrations({ verifiedAt: null }))).toBeNull();
+  });
+
+  it('reads the teams migrated through the gateway', async () => {
+    const migrations = someTeamMigrations();
+    const api = fakeFoundryApi({ teamMigrations: async name => (name === 'acme-payments' ? migrations : someTeamMigrations({ total: 0 })) });
+    expect(await readTeamMigrations(api, 'acme-payments')).toBe(migrations);
   });
 });

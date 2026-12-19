@@ -36,6 +36,10 @@ public sealed class ApiSubscriptions : IEnumerable<ApiSubscription>
             CallingServices.Of(seen.Where(service => teams.TeamsDeclaring(service).Any(subscribed.Contains))));
     }
 
+    /// <summary>The team spaces subscribed to this API, by the API or one of its operations, each once, by name (FR-305, Q1).</summary>
+    public IEnumerable<TeamSpaceId> TeamsSubscribedTo(ApiName api) =>
+        subscriptions.Where(subscription => subscription.Declaration.IsTo(api)).Select(subscription => subscription.Team).Distinct().OrderBy(team => team.Value, StringComparer.Ordinal);
+
     /// <summary>The subscriptions of this team space to this API, in the order they were declared.</summary>
     public IReadOnlyList<ApiSubscription> OfTeam(TeamSpaceId team, ApiName api) => [.. subscriptions.Where(subscription => subscription.IsOf(team, api))];
 

@@ -29,6 +29,9 @@ public sealed class InternalCatalogue
     /// <summary>The versions proposed available on the mock, as the passes saw them in Microcks (FR-305).</summary>
     public MockAvailabilities Availabilities => pass.Availabilities;
 
+    /// <summary>The calls of the old and the new version of each API by calling service, as the last count kept them (FR-305).</summary>
+    public VersionCalls VersionCalls => pass.Proposed.Calls;
+
     /// <summary>The most recent comparison of this API; none while no pull request proposes a version of it (FR-301).</summary>
     public VersionComparison? LatestComparisonOf(ApiName api) => Comparisons.Of(api).FirstOrDefault();
 
@@ -68,6 +71,9 @@ public sealed class InternalCatalogue
 
     /// <summary>The same catalogue, of the same pass, with these replays.</summary>
     public InternalCatalogue WithReplays(VersionReplays replays) => new(Entries, pass with { Proposed = pass.Proposed.WithReplays(replays) });
+
+    /// <summary>The same catalogue, with these calls of each version by calling service (FR-305).</summary>
+    public InternalCatalogue WithVersionCalls(VersionCalls calls) => new(Entries, pass with { Proposed = pass.Proposed.WithCalls(calls) });
 
     /// <summary>The verification of this catalogue, its pass, as seen at <paramref name="now"/>.</summary>
     public CatalogueVerification VerificationAt(DateTimeOffset now) => CatalogueVerification.Of(ProjectedAt, now);

@@ -1,6 +1,7 @@
 // The « Calendrier » panel of an API (EP-003-S10, NFR-03), under its « Changements » page: « v3.0.0 disponible sur le mock
 // depuis le … » or « pas encore disponible sur le mock », « v2.4.1 servie jusqu'au … » with « modifiée le … par … », and
-// « vérifié le … à … », « ancienne » once stale; for the owner team only, the day to fix or move and « Enregistrer la date ».
+// « vérifié le … à … », « ancienne » once stale; « 2 / 5 équipes migrées », and for the owner team the teams remaining and
+// those subscribed without traffic; for the owner team only, the day to fix or move and « Enregistrer la date ».
 // Every expression is a field of the ViewModel.
 import type { ApiCalendarViewModel } from '../useApiCalendarViewModel/useApiCalendarViewModel';
 
@@ -33,6 +34,26 @@ export const ApiCalendarView = ({ viewModel: vm }: ApiCalendarViewProps) => {
           </dd>
         </div>
       </dl>
+      {vm.migrations ? (
+        <div className="migrations">
+          <h3>{label('ui.calendar.migrations.title')}</h3>
+          <p className="migrated">{vm.migrations.count}</p>
+          {vm.migrations.remaining && vm.migrations.remaining.length > 0 ? (
+            <>
+              <h4 id="api-calendar-remaining">{label('ui.calendar.migrations.remaining')}</h4>
+              <ul aria-labelledby="api-calendar-remaining">
+                {vm.migrations.remaining.map(team => (
+                  <li key={team.team}>
+                    <span className="team">{team.team}</span>
+                    {team.services.map(service => <span key={service} className="service">{service}</span>)}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {vm.migrations.silent.map(silent => <p key={silent} className="silent">{silent}</p>)}
+        </div>
+      ) : null}
       {form ? (
         <form className="announce" onSubmit={event => { event.preventDefault(); vm.save(); }}>
           <label htmlFor="api-calendar-day">{label('ui.calendar.date')}</label>

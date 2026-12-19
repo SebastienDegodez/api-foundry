@@ -30,6 +30,9 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
         return new(all.Where(comparison => !comparison.IsMerged() || !all.Any(comparison.IsFollowedBy)));
     }
 
+    /// <summary>The most recent comparison of each API, the one the « Changements » page and the calendar read first (FR-305).</summary>
+    public VersionComparisons Latest() => new(comparisons.DistinctBy(comparison => comparison.Api()));
+
     /// <summary>The comparisons of this API, the most recent first.</summary>
     public VersionComparisons Of(ApiName api) => new(comparisons.Where(comparison => comparison.Api() == api));
 

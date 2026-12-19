@@ -1,13 +1,14 @@
 // The ViewModel of the « Calendrier » panel of an API (EP-003-S10, NFR-03), under its « Changements » page: since when the
 // new version is available on the mock, until when the old one stays served, who changed that day and when, when the
-// portal verified it and whether that is stale; for its owner team only, the day to fix or move. Foundry refuses anyone
+// portal verified it and whether that is stale, the teams migrated to the new version (EP-003-S11), named for the owner
+// team only; for its owner team only, the day to fix or move. Foundry refuses anyone
 // else « réservé à l'équipe propriétaire », a refusal the shell shows; an answer is dropped when it is no longer the one
 // asked for (another API, a new gateway, or the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { ApiCalendar } from '../../../shared/kernel/foundry';
+import type { ApiCalendar, TeamMigrations } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { CalendarGateway } from '../../application/CalendarGateway';
-import { announceable, announceServiceEnd, calendarLines, dayOf, movable, readApiCalendar, type CalendarLines } from '../../application/calendar';
+import { announceable, announceServiceEnd, calendarLines, dayOf, migrationLines, movable, readApiCalendar, readTeamMigrations, type CalendarLines, type MigrationLines } from '../../application/calendar';
 
 export type ApiCalendarViewModelInput = {
   api: CalendarGateway;
@@ -35,6 +36,8 @@ export type ApiCalendarViewModel = {
   // Shown once read, while the API has a comparison.
   shown: boolean;
   lines: CalendarLines | null;
+  // The teams migrated, once counted; read on their own, so that a failure leaves the rest of the panel shown.
+  migrations: MigrationLines | null;
   // For the owner team only, while the day is not passed.
   form: ServiceEndForm | null;
   edit: (day: string) => void;
@@ -47,6 +50,7 @@ export function useApiCalendarViewModel({ api, name, labels, onRefusal, today = 
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
   const [calendar, setCalendar] = useState<ApiCalendar | null>(null);
+  const [migrations, setMigrations] = useState<TeamMigrations | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // The reading of one API through one gateway: another API, a new gateway, or the end of the screen, closes it.
@@ -62,6 +66,12 @@ export function useApiCalendarViewModel({ api, name, labels, onRefusal, today = 
         setCalendar(read);
       }
     }, error => thisReading === reading.current && reportRefusal(refusalOf(error)));
+    setMigrations(null);
+    readTeamMigrations(api, name).then(read => {
+      if (thisReading === reading.current) {
+        setMigrations(read);
+      }
+    }, () => undefined);
     return () => {
       reading.current++;
     };
@@ -78,6 +88,7 @@ export function useApiCalendarViewModel({ api, name, labels, onRefusal, today = 
     label,
     shown: lines !== null,
     lines,
+    migrations: migrations && migrationLines(labels, migrations),
     form,
     edit: setDraft,
     save: () => {

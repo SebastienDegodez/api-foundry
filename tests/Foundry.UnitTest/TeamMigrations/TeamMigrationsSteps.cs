@@ -53,8 +53,14 @@ public sealed class TeamMigrationsSteps : IDisposable
 
     public TeamMigrationsSteps()
     {
+        project = ProjectionOf(sources, clock);
+    }
+
+    /// <summary>A pass of the catalogue on these sources, comparing the versions their pull requests propose, at that clock.</summary>
+    internal static ProjectCatalogueUseCase ProjectionOf(ProposedVersionSources sources, PassTime clock)
+    {
         var shapes = new YamlContractShapes();
-        project = new ProjectCatalogueUseCase(
+        return new ProjectCatalogueUseCase(
             new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
             new ProposedVersionSourcesReader(
                 sources,
@@ -221,7 +227,7 @@ public sealed class TeamMigrationsSteps : IDisposable
 
     private static RepositoryName Repository(string named) => new(Forge.GitHub, named);
 
-    private static string Reference(string name, string version) =>
+    internal static string Reference(string name, string version) =>
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ApiChanges", "reference", $"{name}-{version}.yaml"));
 
     private static DateTimeOffset At(string day, string time) =>

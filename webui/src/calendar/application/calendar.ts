@@ -1,7 +1,7 @@
 // The « Calendrier » panel of an API (EP-003-S10, NFR-03) as use cases and pure functions: since when the new version is
 // available on the mock, until when the old one stays served, who fixed that day and when, and when the portal verified
 // it. Foundry dates the availability and keeps each announcement; the page only writes what it answers.
-import type { ApiCalendar } from '../../shared/kernel/foundry';
+import type { ApiCalendar, ServiceCalls, TeamMigrations } from '../../shared/kernel/foundry';
 import { labelOf, type Labels } from '../../shared/kernel/labels';
 import { dayAndTime, versionText } from '../../shared/kernel/written';
 import type { CalendarGateway } from './CalendarGateway';
@@ -20,9 +20,24 @@ export type CalendarLines = {
   stale: string | null;
 };
 
+export type MigrationLines = {
+  // « 2 / 5 équipes migrées · vérifié le 2026-12-09 à 10:20 ».
+  count: string;
+  // For the owner team only: each team remaining and its services, « billing-service : 870 appels sur v2.4.1 ».
+  remaining: { team: string; services: string[] }[] | null;
+  // For the owner team, « qa-team · abonnée, pas de trafic vu »; for anyone else, « 1 équipe(s) abonnée(s), pas de trafic
+  // vu »; none without such a team.
+  silent: string[];
+};
+
 // The panel of an API: none of its lines while it has no comparison.
 export function readApiCalendar(gateway: CalendarGateway, name: string): Promise<ApiCalendar> {
   return gateway.apiCalendar(name);
+}
+
+// The teams migrated to the new version of an API: the teams remaining named for its owner team only.
+export function readTeamMigrations(gateway: CalendarGateway, name: string): Promise<TeamMigrations> {
+  return gateway.teamMigrations(name);
 }
 
 // Fixes or moves the day until which the old version stays served: only its owner team may, Foundry refuses anyone else.
@@ -67,5 +82,27 @@ export function calendarLines(labels: Labels, calendar: ApiCalendar): CalendarLi
     changed: changedOn && oldVersion.changedBy ? labelOf(labels, 'ui.calendar.changed', changedOn, oldVersion.changedBy) : null,
     verified: verified && labelOf(labels, 'ui.calendar.verified', verified[0], verified[1]),
     stale: calendar.stale ? labelOf(labels, 'ui.calendar.stale') : null
+  };
+}
+
+// The lines of the teams migrated, none without comparison or before the first count. Calls of a version none of them made
+// are not written: « 870 appels sur v2.4.1 », « 12 appels sur v2.4.1 · 30 appels sur v3.0.0 ».
+export function migrationLines(labels: Labels, migrations: TeamMigrations): MigrationLines | null {
+  const { oldVersion, newVersion } = migrations;
+  const verified = dayAndTime(migrations.verifiedAt);
+  if (oldVersion === null || newVersion === null || verified === null) {
+    return null;
+  }
+  const calls = (service: ServiceCalls) => [[service.oldCalls, oldVersion], [service.newCalls, newVersion]] as const;
+  const written = (service: ServiceCalls) => calls(service)
+    .filter(([count]) => count > 0)
+    .map(([count, version]) => labelOf(labels, 'ui.calendar.migrations.calls', count, versionText(version)))
+    .join(' · ');
+  const silentTeams = migrations.silentTeams?.map(team => `${team} · ${labelOf(labels, 'ui.calendar.migrations.silent')}`);
+  const silentCount = migrations.silent > 0 ? [labelOf(labels, 'ui.calendar.migrations.silentCount', migrations.silent)] : [];
+  return {
+    count: `${labelOf(labels, 'ui.calendar.migrations.count', migrations.migrated, migrations.total)} · ${labelOf(labels, 'ui.calendar.verified', verified[0], verified[1])}`,
+    remaining: migrations.remaining?.map(team => ({ team: team.team, services: team.services.map(service => `${service.service} : ${written(service)}`) })) ?? null,
+    silent: silentTeams ?? silentCount
   };
 }
