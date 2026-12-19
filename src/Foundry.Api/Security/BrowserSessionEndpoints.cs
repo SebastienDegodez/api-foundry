@@ -1,0 +1,82 @@
+using Foundry.Api.Shared;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+
+namespace Foundry.Api.Security;
+
+/// <summary>
+/// The routes of the web page's session (PRD-access A1.5, A3.5), mapped only when the browser session is on
+/// (<see cref="BrowserSession"/>). <c>GET /bff/login?returnUrl=</c> starts the sign-in at the identity provider and comes
+/// back to <c>returnUrl</c>, a local path only (400 otherwise). <c>GET /bff/user</c> answers who is signed in, the same
+/// shape whatever the provider, 401 without a session (never a redirection). <c>POST /bff/logout?sid=</c>, a form post
+/// that names the session <c>/bff/user</c> gave, ends it in Foundry and at the provider; without a session it goes home.
+/// </summary>
+internal static class BrowserSessionEndpoints
+{
+    private const string SignOutPath = "/bff/logout";
+
+    /// <summary>Only the cookie signs in <c>/bff/user</c>: a bearer token has no session.</summary>
+    private static readonly AuthorizationPolicy SignedInByCookie =
+        new AuthorizationPolicyBuilder(BrowserSession.CookieScheme).RequireAuthenticatedUser().Build();
+
+    public static WebApplication MapBrowserSession(this WebApplication app)
+    {
+        var bff = app.MapGroup("/bff");
+        bff.MapGet("/login", (string? returnUrl) => Results.Challenge(
+            new AuthenticationProperties { RedirectUri = LocalPathOf(returnUrl) }, [BrowserSession.SignInScheme])).AllowAnonymous();
+        bff.MapGet("/user", async (HttpContext context) =>
+        {
+            var session = await context.AuthenticateAsync(BrowserSession.CookieScheme);
+            return SignedInPerson.Of(session.Principal!, session.Properties!);
+        }).RequireAuthorization(SignedInByCookie);
+        bff.MapPost("/logout", async (string? sid, HttpContext context) =>
+        {
+            var session = await context.AuthenticateAsync(BrowserSession.CookieScheme);
+            if (!session.Succeeded)
+            {
+                return Results.Redirect("/");
+            }
+
+            if (sid is null || sid != session.Properties!.Items[BrowserSession.SessionItem])
+            {
+                throw new MalformedRequestException("sid");
+            }
+
+            return Results.SignOut(new AuthenticationProperties { RedirectUri = "/" }, [BrowserSession.CookieScheme, BrowserSession.SignInScheme]);
+        }).AllowAnonymous();
+        return app;
+    }
+
+    /// <summary>The sign-out, which names its session rather than carrying <c>X-CSRF</c>: a form post cannot add a header.</summary>
+    public static bool IsSignOut(HttpRequest request) =>
+        HttpMethods.IsPost(request.Method) && request.Path.Equals(SignOutPath, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The page to come back to: a path of this host, <c>/</c> when none is given; an address of another host, or one a
+    /// browser reads as such (<c>//host</c>, <c>/\host</c>), is refused.
+    /// </summary>
+    private static string LocalPathOf(string? returnUrl) => returnUrl switch
+    {
+        null or "" => "/",
+        ['/', '/' or '\\', ..] => throw new MalformedRequestException("returnUrl"),
+        ['/', ..] => returnUrl,
+        _ => throw new MalformedRequestException("returnUrl"),
+    };
+}
+
+/// <summary>
+/// Who is signed in on the web page: the stable identifier the provider gives, the name, the e-mail, the groups, the
+/// provider kind, when the session ends without a request, and the address that ends it. Never a token.
+/// </summary>
+internal sealed record SignedInPerson(
+    string Id, string? Name, string? Email, IReadOnlyList<string> Groups, string Provider, DateTimeOffset? SessionExpiresAt, string LogoutUrl)
+{
+    public static SignedInPerson Of(System.Security.Claims.ClaimsPrincipal person, AuthenticationProperties session) => new(
+        person.FindFirst("sub")?.Value ?? string.Empty,
+        person.FindFirst("name")?.Value ?? person.FindFirst(CallerName.Claim)?.Value,
+        person.FindFirst("email")?.Value,
+        [.. person.FindAll(FoundrySecurity.RoleClaim).Select(group => group.Value)],
+        "oidc",
+        session.ExpiresUtc,
+        $"/bff/logout?sid={session.Items[BrowserSession.SessionItem]}");
+}

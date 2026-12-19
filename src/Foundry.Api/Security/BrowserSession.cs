@@ -1,0 +1,209 @@
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
+
+namespace Foundry.Api.Security;
+
+/// <summary>
+/// The sign-in of the stand-alone web page on the server (PRD-access A1.5): the code flow with PKCE runs in Foundry, the
+/// client authenticated by <c>private_key_jwt</c> (RFC 7523), and the browser keeps only an <c>HttpOnly</c> session cookie;
+/// the tokens stay on the server. On when <c>FOUNDRY_BFF_CLIENT_ID</c> is set, beside the bearer tokens of the CLI, the
+/// agents and the element Microcks embeds: a request that carries <c>Authorization: Bearer</c> is read by the bearer
+/// scheme, any other by the cookie. A request the cookie signs in must carry <c>X-CSRF: 1</c>, which a page of another
+/// origin cannot send; the sign-out is a form post that names the session instead.
+/// </summary>
+internal static class BrowserSession
+{
+    /// <summary>The scheme that picks, request by request, the bearer token or the session cookie.</summary>
+    public const string Scheme = "Foundry";
+
+    /// <summary>The session cookie of the web page.</summary>
+    public const string CookieScheme = "FoundrySession";
+
+    /// <summary>The sign-in at the identity provider, code flow with PKCE.</summary>
+    public const string SignInScheme = "FoundrySignIn";
+
+    /// <summary>The header a request signed in by the cookie carries, <c>1</c>.</summary>
+    public const string CsrfHeader = "X-CSRF";
+
+    /// <summary>The key of the session's identifier in the cookie's properties, which the sign-out names.</summary>
+    public const string SessionItem = ".foundry.session";
+
+    private const string CookieName = "__Host-foundry";
+    private const string ClientAssertionType = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
+
+    /// <summary>The longest a session lives without a request.</summary>
+    private static readonly TimeSpan IdleSession = TimeSpan.FromHours(8);
+
+    /// <summary>The settings of the browser session, none when <c>FOUNDRY_BFF_CLIENT_ID</c> is not set.</summary>
+    public static BrowserSessionSettings? SettingsOf(Func<string, string?> setting, string? issuer)
+    {
+        var client = setting("FOUNDRY_BFF_CLIENT_ID");
+        if (client is null)
+        {
+            return null;
+        }
+
+        if (issuer is null)
+        {
+            throw new ArgumentException("FOUNDRY_BFF_CLIENT_ID: the sign-in of the web page needs FOUNDRY_OIDC_AUTH_SERVER_URL", nameof(setting));
+        }
+
+        var file = setting("FOUNDRY_BFF_CLIENT_KEY_FILE")
+            ?? throw new ArgumentException("FOUNDRY_BFF_CLIENT_KEY_FILE: the private key the web page's client signs in with is missing", nameof(setting));
+        return new BrowserSessionSettings(client, ClientKey.Read(file));
+    }
+
+    /// <summary>Adds the choice of the scheme, the session cookie and the sign-in at <paramref name="issuer"/>.</summary>
+    public static AuthenticationBuilder AddBrowserSession(this AuthenticationBuilder authentication, string issuer, BrowserSessionSettings settings)
+    {
+        authentication.AddPolicyScheme(Scheme, Scheme, options => options.ForwardDefaultSelector = context =>
+            context.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                ? JwtBearerDefaults.AuthenticationScheme
+                : CookieScheme);
+        authentication.AddCookie(CookieScheme, options =>
+        {
+            options.Cookie.Name = CookieName;
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Lax;
+            options.Cookie.Path = "/";
+            options.ExpireTimeSpan = IdleSession;
+            options.SlidingExpiration = true;
+            // An API answers 401 and 403, never a redirection: the page decides when to sign in.
+            options.Events.OnRedirectToLogin = Answer(StatusCodes.Status401Unauthorized);
+            options.Events.OnRedirectToAccessDenied = Answer(StatusCodes.Status403Forbidden);
+            options.Events.OnValidatePrincipal = RequireCsrfHeader;
+        });
+        authentication.AddOpenIdConnect(SignInScheme, options =>
+        {
+            options.SignInScheme = CookieScheme;
+            options.Authority = issuer;
+            options.RequireHttpsMetadata = issuer.StartsWith("https:", StringComparison.OrdinalIgnoreCase);
+            options.ClientId = settings.ClientId;
+            options.ResponseType = OpenIdConnectResponseType.Code;
+            options.UsePkce = true;
+            options.SaveTokens = true;
+            options.MapInboundClaims = false;
+            options.Scope.Add("email");
+            options.CallbackPath = "/bff/callback";
+            options.SignedOutCallbackPath = "/bff/signed-out";
+            options.TokenValidationParameters.NameClaimType = CallerName.Claim;
+            options.TokenValidationParameters.RoleClaimType = FoundrySecurity.RoleClaim;
+            // The client signs in with its key at both calls the flow makes to the provider: the pushed authorization
+            // request (RFC 9126, used when the provider offers it) and the exchange of the code.
+            options.Events.OnPushAuthorization = context =>
+            {
+                SignAs(settings, context.ProtocolMessage, issuer);
+                return Task.CompletedTask;
+            };
+            options.Events.OnAuthorizationCodeReceived = context =>
+            {
+                SignAs(settings, context.TokenEndpointRequest!, issuer);
+                return Task.CompletedTask;
+            };
+            options.Events.OnTicketReceived = context =>
+            {
+                context.Properties!.Items[SessionItem] = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+                return Task.CompletedTask;
+            };
+        });
+        return authentication;
+    }
+
+    /// <summary>The client's assertion for the provider, whose issuer is its audience (RFC 7523).</summary>
+    private static void SignAs(BrowserSessionSettings settings, OpenIdConnectMessage request, string issuer)
+    {
+        request.ClientAssertionType = ClientAssertionType;
+        request.ClientAssertion = settings.Key.Assertion(settings.ClientId, issuer);
+    }
+
+    /// <summary>
+    /// A session cookie alone signs nothing in: a page of another origin sends it but cannot add <c>X-CSRF</c>. The
+    /// sign-out, a form post, names the session instead (<see cref="BrowserSessionEndpoints"/>).
+    /// </summary>
+    private static Task RequireCsrfHeader(CookieValidatePrincipalContext context)
+    {
+        if (!BrowserSessionEndpoints.IsSignOut(context.Request) && context.Request.Headers[CsrfHeader] != "1")
+        {
+            context.RejectPrincipal();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private static Func<RedirectContext<CookieAuthenticationOptions>, Task> Answer(int status) => context =>
+    {
+        context.Response.StatusCode = status;
+        return Task.CompletedTask;
+    };
+}
+
+/// <summary>The client of the web page at the identity provider: its identifier and the key it signs in with.</summary>
+internal sealed record BrowserSessionSettings(string ClientId, ClientKey Key);
+
+/// <summary>
+/// The private key of the web page's client (<c>private_key_jwt</c>, RFC 7523): it signs a short assertion at each call
+/// to the token endpoint. Its identifier is its JWK thumbprint (RFC 7638), the <c>kid</c> the identity provider matches.
+/// </summary>
+internal sealed class ClientKey
+{
+    private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(1);
+    private static readonly JsonWebTokenHandler Tokens = new();
+
+    private readonly SigningCredentials credentials;
+
+    private ClientKey(RsaSecurityKey key)
+    {
+        key.KeyId = Base64UrlEncoder.Encode(JsonWebKeyConverter.ConvertFromRSASecurityKey(key).ComputeJwkThumbprint());
+        credentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256);
+    }
+
+    /// <summary>The key of a PEM file, RSA; refused, naming the setting, when the file cannot be read or holds no RSA key.</summary>
+    public static ClientKey Read(string file)
+    {
+        var rsa = RSA.Create();
+        try
+        {
+            rsa.ImportFromPem(File.ReadAllText(file));
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException or ArgumentException or CryptographicException)
+        {
+            rsa.Dispose();
+            throw new ArgumentException($"FOUNDRY_BFF_CLIENT_KEY_FILE: {file} holds no RSA private key", nameof(file), refused);
+        }
+
+        return new ClientKey(new RsaSecurityKey(rsa));
+    }
+
+    /// <summary>The key, already loaded: a test gives the one it registered at the identity provider.</summary>
+    public static ClientKey Of(RSA rsa) => new(new RsaSecurityKey(rsa));
+
+    /// <summary>The identifier of the key, its JWK thumbprint.</summary>
+    public string Id => credentials.Key.KeyId;
+
+    /// <summary>The assertion of <paramref name="client"/> for <paramref name="audience"/>, valid one minute, used once.</summary>
+    public string Assertion(string client, string audience)
+    {
+        var now = DateTime.UtcNow;
+        return Tokens.CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = client,
+            Audience = audience,
+            IssuedAt = now,
+            NotBefore = now,
+            Expires = now + Lifetime,
+            Claims = new Dictionary<string, object>
+            {
+                [JwtRegisteredClaimNames.Sub] = client,
+                [JwtRegisteredClaimNames.Jti] = Guid.NewGuid().ToString("N"),
+            },
+            SigningCredentials = credentials,
+        });
+    }
+}

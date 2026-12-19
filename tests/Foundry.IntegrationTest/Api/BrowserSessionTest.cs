@@ -1,0 +1,282 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Foundry.Api.Security;
+using Foundry.IntegrationTest.Containers;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// The server-side sign-in of the web page (PRD-access A1.5), against the <c>foundry</c> realm of the shared Keycloak: the
+/// code flow runs in Foundry, client <c>foundry-bff</c> authenticated by <c>private_key_jwt</c> with the key this test
+/// registers; the browser keeps only the session cookie, which signs a request in with <c>X-CSRF: 1</c> only. Bearer
+/// tokens stay accepted beside it. Nadia belongs to payments-team.
+/// </summary>
+public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
+{
+    private const string Client = "foundry-bff";
+
+    private static readonly RSA Key = RSA.Create(2048);
+    private static readonly SemaphoreSlim Registration = new(1, 1);
+    private static bool registered;
+
+    [Fact]
+    public async Task Nadia_signs_in_on_the_server_comes_back_to_her_page_and_her_cookie_opens_the_api_of_her_team_space()
+    {
+        using var host = await HostAsync();
+        using var browser = Browser(host);
+
+        var back = await SignInAsync(browser, "nadia", "/catalogue?scope=mine");
+        using var user = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+        using var traffic = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/api/traffic"), TestContext.Current.CancellationToken);
+
+        Assert.Equal("/catalogue?scope=mine", back);
+        Assert.Equal(HttpStatusCode.OK, user.StatusCode);
+        var person = await user.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        Assert.Equal(
+            ("Nadia Platform", "payments-team", "oidc", true),
+            (person.GetProperty("name").GetString(), person.GetProperty("groups")[0].GetString(), person.GetProperty("provider").GetString(),
+                person.GetProperty("logoutUrl").GetString()!.StartsWith("/bff/logout?sid=", StringComparison.Ordinal)));
+        Assert.DoesNotContain("token", await user.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(HttpStatusCode.OK, traffic.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_cookie_alone_without_x_csrf_signs_nothing_in_and_no_session_answers_401_never_a_redirection()
+    {
+        using var host = await HostAsync();
+        using var browser = Browser(host);
+        using var anonymous = await browser.GetAsync("/api/traffic", TestContext.Current.CancellationToken);
+        using var nobody = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+        await SignInAsync(browser, "nadia", "/");
+
+        using var forgedFromAnotherSite = await browser.GetAsync("/api/traffic", TestContext.Current.CancellationToken);
+        using var userWithoutHeader = await browser.GetAsync("/bff/user", TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            (HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized),
+            (anonymous.StatusCode, nobody.StatusCode, forgedFromAnotherSite.StatusCode, userWithoutHeader.StatusCode));
+    }
+
+    [Fact]
+    public async Task A_bearer_token_still_opens_the_api_beside_the_session_but_has_no_session_of_its_own()
+    {
+        using var host = await HostAsync();
+        using var cli = host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+        cli.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await BearerOfAsync("nadia"));
+
+        using var traffic = await cli.GetAsync("/api/traffic", TestContext.Current.CancellationToken);
+        using var user = await cli.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Unauthorized), (traffic.StatusCode, user.StatusCode));
+    }
+
+    [Theory]
+    [InlineData("https://elsewhere.example/")]
+    [InlineData("//elsewhere.example/")]
+    [InlineData("/\\elsewhere.example/")]
+    [InlineData("catalogue")]
+    public async Task The_sign_in_comes_back_only_to_a_page_of_foundry(string returnUrl)
+    {
+        using var host = await HostAsync();
+        using var browser = Browser(host);
+
+        using var login = await browser.GetAsync("/bff/login?returnUrl=" + Uri.EscapeDataString(returnUrl), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, login.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_sign_out_names_its_session_ends_it_in_foundry_and_sends_nadia_to_keycloak_to_end_hers()
+    {
+        using var host = await HostAsync();
+        using var browser = Browser(host);
+        await SignInAsync(browser, "nadia", "/");
+        using var user = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+        var logout = (await user.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("logoutUrl").GetString()!;
+
+        using var forged = await browser.PostAsync("/bff/logout?sid=0000", null, TestContext.Current.CancellationToken);
+        using var signedOut = await browser.PostAsync(logout, null, TestContext.Current.CancellationToken);
+        using var after = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, forged.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, signedOut.StatusCode);
+        Assert.StartsWith(Realm() + "/protocol/openid-connect/logout?", signedOut.Headers.Location!.ToString(), StringComparison.Ordinal);
+        Assert.Contains("id_token_hint=", signedOut.Headers.Location!.Query, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Unauthorized, after.StatusCode);
+    }
+
+    [Fact]
+    public void The_client_of_the_web_page_without_its_key_or_without_an_issuer_stops_the_start_naming_the_setting()
+    {
+        var withoutKey = Assert.Throws<ArgumentException>(() => BrowserSession.SettingsOf(
+            name => name == "FOUNDRY_BFF_CLIENT_ID" ? Client : null, Realm()));
+        var withoutIssuer = Assert.Throws<ArgumentException>(() => BrowserSession.SettingsOf(
+            name => name == "FOUNDRY_BFF_CLIENT_ID" ? Client : null, null));
+        var unreadable = Assert.Throws<ArgumentException>(() => ClientKey.Read(Path.Combine(AppContext.BaseDirectory, "no-such-key.pem")));
+
+        Assert.StartsWith("FOUNDRY_BFF_CLIENT_KEY_FILE", withoutKey.Message, StringComparison.Ordinal);
+        Assert.Contains("FOUNDRY_OIDC_AUTH_SERVER_URL", withoutIssuer.Message, StringComparison.Ordinal);
+        Assert.StartsWith("FOUNDRY_BFF_CLIENT_KEY_FILE", unreadable.Message, StringComparison.Ordinal);
+        Assert.Null(BrowserSession.SettingsOf(_ => null, Realm()));
+    }
+
+    private string Realm() => new Uri(new Uri(infrastructure.Keycloak.GetBaseAddress()), "realms/foundry").ToString();
+
+    private static HttpClient Browser(BrowserSessionHost host) =>
+        host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = true });
+
+    private static HttpRequestMessage WithCsrf(HttpMethod method, string path)
+    {
+        var request = new HttpRequestMessage(method, path);
+        request.Headers.Add(BrowserSession.CsrfHeader, "1");
+        return request;
+    }
+
+    /// <summary>
+    /// Signs <paramref name="user"/> in as a browser does: Foundry sends it to Keycloak, the login form is filled, Keycloak
+    /// sends it back to Foundry, which answers with the page to come back to.
+    /// </summary>
+    private static async Task<string> SignInAsync(HttpClient browser, string user, string returnUrl)
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        using var login = await browser.GetAsync("/bff/login?returnUrl=" + Uri.EscapeDataString(returnUrl), cancellation);
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        // Keycloak marks its cookies Secure, and the test reaches it over http: they are sent back by hand, as is.
+        using var keycloak = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
+        using var page = await keycloak.GetAsync(login.Headers.Location, cancellation);
+        var form = await page.Content.ReadAsStringAsync(cancellation);
+        var action = WebUtility.HtmlDecode(FormAction().Match(form).Groups[1].Value);
+        keycloak.DefaultRequestHeaders.Add("Cookie", string.Join("; ", page.Headers.GetValues("Set-Cookie").Select(cookie => cookie.Split(';')[0])));
+        using var credentials = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["username"] = user,
+            ["password"] = user + "-password",
+            ["credentialId"] = string.Empty,
+        });
+        using var signedIn = await keycloak.PostAsync(new Uri(action), credentials, cancellation);
+        // Keycloak answers with a page that posts the code back to Foundry (form_post): the code never shows in an address.
+        var answer = await signedIn.Content.ReadAsStringAsync(cancellation);
+        var callback = new Uri(WebUtility.HtmlDecode(PostedForm().Match(answer).Groups[1].Value));
+        Assert.Equal("/bff/callback", callback.AbsolutePath);
+        using var fields = new FormUrlEncodedContent(HiddenField().Matches(answer)
+            .ToDictionary(field => field.Groups[1].Value, field => WebUtility.HtmlDecode(field.Groups[2].Value)));
+        using var back = await browser.PostAsync(callback.PathAndQuery, fields, cancellation);
+        Assert.Equal(HttpStatusCode.Redirect, back.StatusCode);
+        return back.Headers.Location!.OriginalString;
+    }
+
+    private async Task<string> BearerOfAsync(string user)
+    {
+        using var keycloak = new HttpClient();
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "password",
+            ["client_id"] = "microcks-foundry",
+            ["client_secret"] = "foundry-test-secret",
+            ["username"] = user,
+            ["password"] = user + "-password",
+        });
+        using var response = await keycloak.PostAsync(new Uri(Realm() + "/protocol/openid-connect/token"), form, TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        return body.RootElement.GetProperty("access_token").GetString()!;
+    }
+
+    /// <summary>The host as the Helm chart starts it with the web page's client, its key written where the setting points.</summary>
+    private async Task<BrowserSessionHost> HostAsync()
+    {
+        await RegisterTheKeyAsync();
+        var file = Path.Combine(Directory.CreateTempSubdirectory("foundry-bff-").FullName, "client.pem");
+        await File.WriteAllTextAsync(file, Key.ExportPkcs8PrivateKeyPem(), TestContext.Current.CancellationToken);
+        return new BrowserSessionHost(Realm(), file);
+    }
+
+    /// <summary>Gives the public half of <see cref="Key"/> to client <c>foundry-bff</c>, once per run, through the admin API.</summary>
+    private async Task RegisterTheKeyAsync()
+    {
+        await Registration.WaitAsync(TestContext.Current.CancellationToken);
+        try
+        {
+            if (registered)
+            {
+                return;
+            }
+
+            var cancellation = TestContext.Current.CancellationToken;
+            var keycloak = new Uri(infrastructure.Keycloak.GetBaseAddress());
+            using var admin = new HttpClient { BaseAddress = keycloak };
+            using var login = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["grant_type"] = "password",
+                ["client_id"] = "admin-cli",
+                ["username"] = "admin",
+                ["password"] = "admin",
+            });
+            using var token = await admin.PostAsync(new Uri("realms/master/protocol/openid-connect/token", UriKind.Relative), login, cancellation);
+            token.EnsureSuccessStatusCode();
+            var bearer = (await token.Content.ReadFromJsonAsync<JsonElement>(cancellation)).GetProperty("access_token").GetString();
+            admin.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
+            var clients = await admin.GetFromJsonAsync<JsonArray>(new Uri($"admin/realms/foundry/clients?clientId={Client}", UriKind.Relative), cancellation);
+            var client = clients![0]!.AsObject();
+            client["attributes"]!["jwks.string"] = Jwks();
+            using var update = await admin.PutAsJsonAsync(new Uri($"admin/realms/foundry/clients/{client["id"]}", UriKind.Relative), client, cancellation);
+            update.EnsureSuccessStatusCode();
+            registered = true;
+        }
+        finally
+        {
+            Registration.Release();
+        }
+    }
+
+    /// <summary>The public key as a JWK set, under the identifier Foundry signs its assertions with.</summary>
+    private static string Jwks()
+    {
+        var parameters = Key.ExportParameters(includePrivateParameters: false);
+        return new JsonObject
+        {
+            ["keys"] = new JsonArray(new JsonObject
+            {
+                ["kty"] = "RSA",
+                ["use"] = "sig",
+                ["alg"] = "RS256",
+                ["kid"] = ClientKey.Of(Key).Id,
+                ["n"] = Base64Url(parameters.Modulus!),
+                ["e"] = Base64Url(parameters.Exponent!),
+            }),
+        }.ToJsonString();
+    }
+
+    private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    [GeneratedRegex("<form[^>]*action=\"([^\"]+)\"", RegexOptions.IgnoreCase)]
+    private static partial Regex PostedForm();
+
+    [GeneratedRegex("<input type=\"hidden\" name=\"([^\"]+)\" value=\"([^\"]*)\"", RegexOptions.IgnoreCase)]
+    private static partial Regex HiddenField();
+
+    [GeneratedRegex("<form[^>]*id=\"kc-form-login\"[^>]*action=\"([^\"]+)\"", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex FormAction();
+
+    /// <summary>The host with the web page's client on: the realm, the client and the file of its key.</summary>
+    private sealed class BrowserSessionHost(string realm, string keyFile) : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseSetting("foundry:otlp:http:port", "0");
+            builder.UseSetting("foundry:otlp:grpc:port", "0");
+            builder.UseSetting("foundry:traffic:tokens-path", Path.Combine(AppContext.BaseDirectory, "Simulations", "traffic", "tokens.properties"));
+            builder.UseSetting("foundry:team-spaces:directory", Path.Combine(AppContext.BaseDirectory, "Simulations", "team-spaces"));
+            builder.UseSetting("FOUNDRY_OIDC_AUTH_SERVER_URL", realm);
+            builder.UseSetting("FOUNDRY_BFF_CLIENT_ID", Client);
+            builder.UseSetting("FOUNDRY_BFF_CLIENT_KEY_FILE", keyFile);
+        }
+    }
+}
