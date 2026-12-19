@@ -436,22 +436,49 @@ internal sealed record StoredReplay(
     string OpenedAt,
     List<StoredReplayedExample> Examples,
     int Withdrawn,
-    string? ImportedAt = null)
+    string? ImportedAt = null,
+    StoredSampledTraffic? Traffic = null)
 {
     internal static StoredReplay Of(VersionReplay replay) => new(
         replay.Replayed.Name.Value, replay.Replayed.Version.Value, replay.Proposal.Print.Current.Digest, replay.Proposal.Print.Proposed.Digest,
         replay.Opening.Address.AbsoluteUri, StoreFiles.InstantText(replay.Opening.OpenedAt),
         [.. replay.Selection.Examples.Select(example => new StoredReplayedExample(example.Operation.Value, example.Name))], replay.Selection.Withdrawn,
-        replay.ImportedAt is { } importedAt ? StoreFiles.InstantText(importedAt) : null);
+        replay.ImportedAt is { } importedAt ? StoreFiles.InstantText(importedAt) : null,
+        StoredSampledTraffic.Of(replay.Selection.Traffic));
 
     internal VersionReplay Replay() => new(
         new ReplayedProposal(ApiIdentity.Of(Api, Version), new ComparisonPrint(new OperationsPrint(CurrentPrint), new OperationsPrint(ProposedPrint))),
         new ReplayProgress(
             new ReplayOpening(new Uri(Address), StoreFiles.Instant(OpenedAt)),
             new ReplayImport(
-                new ReplaySelection([.. Examples.Select(example => new ExampleOfOperation(new OperationKey(example.Operation), example.Example))], Withdrawn),
+                new ReplaySelection([.. Examples.Select(example => new ExampleOfOperation(new OperationKey(example.Operation), example.Example))], Withdrawn)
+                {
+                    Traffic = Traffic?.Sampled() ?? SampledTraffic.None,
+                },
                 ImportedAt is { } importedAt ? StoreFiles.Instant(importedAt) : null)));
 }
+
+/// <summary>
+/// The traffic samples a replay writes (EP-003-S04): when they were taken, in ISO-8601, UTC, and for each operation
+/// touched the names of its samples and the calls they represent; absent from a replay that took none, or
+/// written before them. Names and numbers only (NFR-02).
+/// </summary>
+internal sealed record StoredSampledTraffic(string SampledAt, List<StoredSampledOperation> Operations)
+{
+    internal static StoredSampledTraffic? Of(SampledTraffic traffic) => traffic.SampledAt is { } at
+        ? new(StoreFiles.InstantText(at), [.. traffic.Operations.Select(operation =>
+            new StoredSampledOperation(operation.Operation.Value, [.. operation.Sampled.Names], operation.Sampled.Calls))])
+        : null;
+
+    internal SampledTraffic Sampled() => new(StoreFiles.Instant(SampledAt), (Operations ?? []).Select(operation =>
+        new SampledOperation(new OperationKey(operation.Operation), new SampledCalls([.. operation.Samples ?? []], operation.Calls))).ToValueList());
+}
+
+/// <summary>
+/// The samples of an operation a replay writes: the operation (<c>POST /refunds</c>), their names and the calls they
+/// represent.
+/// </summary>
+internal sealed record StoredSampledOperation(string Operation, List<string> Samples, int Calls);
 
 /// <summary>An example a replay writes: its operation (<c>POST /refunds</c>) and its name.</summary>
 internal sealed record StoredReplayedExample(string Operation, string Example);

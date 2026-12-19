@@ -7,7 +7,8 @@ namespace Foundry.Domain.Design;
 /// <summary>A value of an example, written as JSON text: a body, a parameter or a part of either.</summary>
 public sealed partial record ExampleValue(string Json)
 {
-    internal static readonly ExampleValue EmptyObject = new("{}");
+    /// <summary>The empty JSON object.</summary>
+    internal static ExampleValue EmptyObject => new("{}");
 
     /// <summary>A JSON string holding that text.</summary>
     internal static ExampleValue OfText(string text) => new(JsonMembers.Quoted(text));
@@ -17,6 +18,12 @@ public sealed partial record ExampleValue(string Json)
     /// <summary>The JSON number as a <see cref="decimal"/>; none for another value or a number it cannot hold exactly (<c>1e40</c>, <c>1e-50</c>).</summary>
     internal decimal? Number() =>
         IsNumber() ? ExactDecimal.Parse(Json, NumberStyles.Float) : null;
+
+    /// <summary>The value as a parameter writes it: the text of a JSON string, else the JSON.</summary>
+    public string Plain() => Text();
+
+    /// <summary>Whether it holds, anywhere, a value its sender masked (E2.15).</summary>
+    public bool HoldsMaskedValue() => MaskedText.AnyIn(Json);
 
     internal bool IsText() => Json.Length >= 2 && Json[0] == '"' && Json[^1] == '"';
 

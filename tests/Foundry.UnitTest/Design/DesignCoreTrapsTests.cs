@@ -153,6 +153,13 @@ public sealed class DesignCoreTrapsTests
     [InlineData("0.50000000000000000000000000001")]
     public void ANumberADecimalWouldRoundIsNotCompared(string json) => Assert.Null(new ExampleValue(json).Number());
 
+    /// <summary>A text a decimal reads but JSON does not write as a number (a sign +, a point without digits) is no number.</summary>
+    [Theory]
+    [InlineData("+1")]
+    [InlineData("1.")]
+    [InlineData("\"12\"")]
+    public void AValueJsonDoesNotWriteAsANumberIsNoNumber(string json) => Assert.Null(new ExampleValue(json).Number());
+
     [Theory]
     [InlineData("0.50000000000000000000000000000", "0.5")]
     public void ANumberADecimalHoldsIsRead(string json, string expected) =>

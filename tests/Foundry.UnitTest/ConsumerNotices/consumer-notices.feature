@@ -28,6 +28,7 @@ Feature: Karim est prévenu avant la fusion qu'une nouvelle version touche une o
     When payments-team ouvre, le 2026-12-09 à 11 h 05, la PR qui propose acme-payments 3.0.0
     Then l'espace de checkout-team montre l'avis « acme-payments v2.4.1 → v3.0.0 proposée : refunds.create, appelée par checkout-service, est touchée · 2026-12-09 11:05 » avant la fusion de cette PR
     And l'avis renvoie à la page « Changements » d'acme-payments
+    And la passe suivante, qui ne trouve rien de neuf, n'ajoute aucun second avis dans l'espace de checkout-team
 
   @AC-03 @edge-case
   Scenario: S3_Karim ne voit dans l'avis et la colonne que les services appelants, rien du contexte de payments-team ni du trafic

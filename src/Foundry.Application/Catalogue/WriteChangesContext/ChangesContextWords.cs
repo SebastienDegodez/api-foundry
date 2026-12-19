@@ -10,13 +10,10 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 internal static class ChangesContextWords
 {
-    /// <summary>A property added to a request is worded from its verdict when it is compatible or breaking.</summary>
-    private static readonly string[] WordedByVerdict = ["compatible", "breaking"];
-
     private static Phrase Label(string key, params Phrase[] parameters) => Phrase.Label(key, parameters);
 
     /// <summary>« v2.4.1 » for a version that starts with a digit, else the version as it is.</summary>
-    public static string Version(string version) => version.Length > 0 && char.IsAsciiDigit(version[0]) ? "v" + version : version;
+    public static string Version(string version) => version is [var first, ..] && char.IsAsciiDigit(first) ? "v" + version : version;
 
     /// <summary>« v2.4.1 → v3.0.0 ».</summary>
     public static Phrase Versions(VersionComparisonViewModel comparison) =>
@@ -43,19 +40,18 @@ internal static class ChangesContextWords
 
     /// <summary>
     /// One change as a person reads it: « PENDING retirée de l'énumération status de la réponse », « champ obligatoire reason
-    /// ajouté à la requête »; a change of another kind as the compatibility of a correction writes it.
+    /// ajouté à la requête »; worded from its verdict when the words have a wording of that verdict (a property added to a
+    /// request, compatible or breaking); a change of another kind as the compatibility of a correction writes it.
     /// </summary>
     public static Phrase Change(ApiChangeViewModel change)
     {
         var location = change.Location;
-        Phrase field = location.Count == 0 ? string.Empty : location[^1];
+        Phrase field = string.Concat(location.TakeLast(1));
         var side = change.Part == "request" ? "request" : "response";
         var worded = $"ui.changes.change.{change.Kind}.{side}.{change.Sign}";
         var otherwise = Label($"ui.compatibility.change.{change.Kind}.{change.Sign}", change.Value, string.Join('.', location), change.Part);
         var byWord = Phrase.LabelIfAny(worded, [field, change.Value], otherwise);
-        return change.Sign == "added" && WordedByVerdict.Contains(change.Verdict)
-            ? Phrase.LabelIfAny($"{worded}.{change.Verdict}", [field, change.Value], byWord)
-            : byWord;
+        return Phrase.LabelIfAny($"{worded}.{change.Verdict}", [field, change.Value], byWord);
     }
 
     /// <summary>« cassant », « compatible », « risqué pour les clients ».</summary>
@@ -64,9 +60,29 @@ internal static class ChangesContextWords
     /// <summary>« relu par orders-team le 2026-12-08 », then « · ancien » once older than the threshold.</summary>
     public static Phrase Reviewed(ChangeGuideViewModel guide)
     {
+        // Stryker disable once String : equivalent, a published guide always carries its reviewer and day (ChangeGuideViewModel.Of)
         var reviewed = Label("ui.migrationGuides.reviewed", guide.ReviewedBy ?? string.Empty, guide.ReviewedAt is { } at ? Day(at) : string.Empty);
         return guide.Stale ? Phrase.Joined(reviewed, Label("ui.operations.separator"), Label("ui.changes.guide.stale")) : reviewed;
     }
+
+    /// <summary>
+    /// « 5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09 », or « pas de trafic observé » for an
+    /// operation of no call in the window (FR-302, NFR-02): counts only, the thousands set apart by a narrow space.
+    /// </summary>
+    public static Phrase Samples(TrafficSamplesViewModel samples) => samples.Calls == 0
+        ? Label("ui.changes.samples.none")
+        : Phrase.Separated(Label("ui.operations.separator"), [
+            Counted("ui.changes.samples", samples.Samples),
+            Counted("ui.changes.samples.calls", samples.Calls),
+            Label("ui.changes.samples.at", Day(samples.SampledAt)),
+        ]);
+
+    private static Phrase Counted(string key, int count) => Label(key + "." + count switch
+    {
+        0 => "zero",
+        1 => "one",
+        _ => "many",
+    }, count.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', '\u202F'));
 
     private static string Day(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

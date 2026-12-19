@@ -856,6 +856,10 @@ operations:
                         reviewedAt: null
                         stale: false
                   consumers: []
+                  samples:
+                    samples: 5
+                    calls: 1240
+                    sampledAt: "2026-12-10T09:15:00Z"
               replay:
                 url: https://github.com/acme/payments-contracts/pull/43
                 openedAt: "2026-12-10T09:15:00Z"

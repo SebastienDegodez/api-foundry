@@ -112,6 +112,13 @@
     font-size: 0.85em;
     color: var(--muted);
   }
+  /* The traffic samples the replay writes for the operation (FR-302): counts only, in the muted body font. */
+  th .samples {
+    margin: 0.25rem 0 0;
+    font-weight: 400;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
   /* The subscription of the caller's team (FR-303): a band on the soft ground under the link, each subscription on its
      line with its button, then the choice of a subject and « Déclarer un abonnement » in a row. */
   .subscription {

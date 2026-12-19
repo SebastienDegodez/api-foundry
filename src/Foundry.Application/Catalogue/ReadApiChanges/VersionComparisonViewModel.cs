@@ -37,6 +37,19 @@ public sealed record VersionComparisonViewModel(
         Operations = [.. Operations.Select(operation => operation with { Consumers = [.. consumers.CallersOf(new OperationKey(operation.Key)).Select(service => service.Text)] })],
     };
 
+    /// <summary>
+    /// The same comparison, each operation the replay of its version sampled with its samples, the calls they represent
+    /// and when they were taken, counts only (FR-302, NFR-02); as it is while no replay sampled it.
+    /// </summary>
+    public VersionComparisonViewModel SampledBy(VersionReplay? replay) => replay?.Selection.Traffic is { SampledAt: { } at } traffic
+        ? this with
+        {
+            Operations = [.. Operations.Select(operation => traffic.Of(new OperationKey(operation.Key)) is { } sampled
+                ? operation with { Samples = new TrafficSamplesViewModel(sampled.Sampled.Names.Count, sampled.Sampled.Calls, at) }
+                : operation)],
+        }
+        : this;
+
     /// <summary>The comparison as the page shows it, its changes as <c>diff.classifier v1</c> gave them.</summary>
     public static VersionComparisonViewModel Of(VersionComparison comparison) => Of(comparison, _ => null);
 
@@ -76,6 +89,12 @@ public sealed record OperationChangesViewModel(string Operation, string Key, IRe
     /// consommateur vu dans le trafic ».
     /// </summary>
     public IReadOnlyList<string> Consumers { get; init; } = [];
+
+    /// <summary>
+    /// The traffic samples the replay of the version proposed writes for this operation, counts only (FR-302, NFR-02);
+    /// none for an operation no replay sampled.
+    /// </summary>
+    public TrafficSamplesViewModel? Samples { get; init; }
 
     /// <summary>The operation and its changes, each breaking one with the guide <paramref name="guideOf"/> gives it.</summary>
     public static OperationChangesViewModel Of(ChangedOperation operation, Func<NamedChange, ChangeGuideViewModel?> guideOf) =>
@@ -118,3 +137,10 @@ public sealed record VersionReplayViewModel(Uri Address, DateTimeOffset OpenedAt
         ? null
         : new(replay.Opening.Address, replay.Opening.OpenedAt, replay.Selection.Examples.Count, replay.Selection.Withdrawn, replay.ImportedAt);
 }
+
+/// <summary>
+/// The traffic samples of an operation in the replay of a version proposed (FR-302, NFR-02): how many it writes, how
+/// many calls they represent, and when they were taken; no sample and no call for an operation of no traffic observed.
+/// Counts only, never a value.
+/// </summary>
+public sealed record TrafficSamplesViewModel(int Samples, int Calls, DateTimeOffset SampledAt);

@@ -11,15 +11,17 @@ using YamlDotNet.RepresentationModel;
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
-/// Adapter of <see cref="IReplayPullRequestsGateway"/> (FR-302): the replay pull request handed to the forges that deliver the
-/// proposals (GitHub, Azure DevOps), as the delivery of one APIExamples file of the version replayed,
-/// <c>examples/&lt;api&gt;-&lt;version&gt;.examples.yaml</c>, in the format of the delivered examples of phase 1. Its branch,
-/// <c>foundry/replay/&lt;api&gt;-&lt;version&gt;</c>, starts from the branch the proposing pull request targets; its title and
-/// body are in the pull request language of the owner team (« Rejeu acme-payments 3.0.0 »). A replay already opened from that
-/// branch is not opened again: its address is given back. The version proposed again before its merge (Q2), the replay pull
-/// request open from that branch is rewritten: the examples file pushed again there as one more commit, the body counting
-/// the examples written and those left out (Q1). A forge that does not answer, or a proposing pull request no longer open,
-/// is the catalogue's <see cref="CatalogueRepositoryUnavailableException"/>: the next pass tries again.
+/// Adapter of <see cref="IReplayPullRequestsGateway"/> (FR-302): the replay pull request handed to the forges that
+/// deliver the proposals (GitHub, Azure DevOps), as the delivery of one APIExamples file of the version replayed,
+/// <c>examples/&lt;api&gt;-&lt;version&gt;.examples.yaml</c>, in the format of the delivered examples of phase 1. Its
+/// branch, <c>foundry/replay/&lt;api&gt;-&lt;version&gt;</c>, starts from the branch the proposing pull request
+/// targets; its title and body are in the pull request language of the owner team (« Rejeu acme-payments 3.0.0 »). A
+/// replay already opened from that branch is not opened again: its address is given back. The version proposed again
+/// before its merge (Q2), the replay pull request open from that branch is rewritten: the examples file pushed again
+/// there as one more commit, the body counting the examples written and those left out (Q1). The traffic samples of the
+/// touched operations (EP-003-S04) are written in the same file, after the verified examples of their operation, and
+/// listed in the body with the algorithm that produced them. A forge that does not answer, or a proposing pull request
+/// no longer open, is the catalogue's <see cref="CatalogueRepositoryUnavailableException"/>: the next pass tries again.
 /// </summary>
 internal sealed class ForgeReplayPullRequests(
     Func<PullRequestDelivery, CancellationToken, ValueTask<Uri>> open,
@@ -94,16 +96,32 @@ internal sealed class ForgeReplayPullRequests(
         var (name, version) = (delivery.Replayed.Name.Value, delivery.Replayed.Version.Value);
         var (written, withdrawn) = (delivery.Examples.Written.Count, delivery.Examples.Withdrawn);
         var body = bundle.Text("pr.replay.body", written, name, delivery.InForce.Value, version, proposing.AbsoluteUri);
+        body = withdrawn == 0 ? body : body + "\n\n" + bundle.Text("pr.replay.withdrawn", withdrawn);
         return new PullRequestText(
             new PullRequestTitle(bundle.Text("pr.replay.title", name, version)),
-            new PullRequestBody(withdrawn == 0 ? body : body + "\n\n" + bundle.Text("pr.replay.withdrawn", withdrawn)));
+            new PullRequestBody(body + Samples(bundle, delivery.Examples.Samples)));
+    }
+
+    /// <summary>
+    /// The traffic samples the pull request writes, one line each: its name, its operation, the calls of its class and
+    /// the algorithm that produced it (EP-003-S04); nothing when there is none.
+    /// </summary>
+    private static string Samples(MessageBundle bundle, IReadOnlyList<TrafficSample> samples)
+    {
+        if (samples.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var lines = samples.Select(sample => bundle.Text("pr.replay.sample", sample.Example.Example, sample.Example.Operation, sample.Calls, sample.Algorithm));
+        return "\n\n" + bundle.Text("pr.replay.samples") + "\n\n" + string.Join("\n", lines);
     }
 
     /// <summary>The APIExamples text of the version replayed: each example with its request and its response, in their order.</summary>
     private static string FileText(ReplayDelivery delivery)
     {
         var operations = new YamlMappingNode();
-        foreach (var example in delivery.Examples.Written)
+        foreach (var example in delivery.Examples.Written.Concat(delivery.Examples.Samples.Select(sample => sample.Example)))
         {
             YamlApiExamplesWriter.Operation(operations, example.Operation).Add(
                 YamlApiExamplesWriter.Key(example.Example),

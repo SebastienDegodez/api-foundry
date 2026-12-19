@@ -2,7 +2,7 @@
 // with the version in force, its changes by operation. Every rule (which pull requests, which versions, which verdict) is
 // Foundry's and diff.classifier v1's: the page only writes their answers, it classifies and reclassifies nothing.
 import { changeText } from '../../shared/kernel/changes';
-import type { ApiChange, ApiChanges, ApiSubscriptions, OperationChanges, OperationSubscribers, VersionComparison, VersionReplay } from '../../shared/kernel/foundry';
+import type { ApiChange, ApiChanges, ApiSubscriptions, OperationChanges, OperationSubscribers, TrafficSamples, VersionComparison, VersionReplay } from '../../shared/kernel/foundry';
 import type { ApiChangesGateway } from './ApiChangesGateway';
 import { labelOf, type Labels } from '../../shared/kernel/labels';
 import { dayAndTime, versionText } from '../../shared/kernel/written';
@@ -26,7 +26,17 @@ export type ChangeRow = { key: string; text: string; verdict: string; label: str
 // consumers: « loyalty-service · vu dans le trafic, checkout-team · déclarée le 2026-12-10 », the services seen calling the
 // operation in the traffic, « · abonnée » when their team is subscribed too, then the teams subscribed the traffic does not
 // show (FR-303, NFR-03); or « aucun consommateur vu dans le trafic »; seen is false then.
-export type OperationBlock = { key: string; operation: string; path: string | null; rows: ChangeRow[]; consumers: string; seen: boolean };
+// samples: « 5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09 », the traffic samples the replay writes
+// for the operation (FR-302), or « pas de trafic observé »; null for an operation no replay sampled.
+export type OperationBlock = {
+  key: string;
+  operation: string;
+  path: string | null;
+  rows: ChangeRow[];
+  consumers: string;
+  seen: boolean;
+  samples: string | null;
+};
 // The replay pull request of the version proposed (FR-302): « PR de rejeu ouverte le 2026-12-10 », its address, then its
 // examples, « 61 exemples, pas encore importés » or « 61 exemples disponibles sur le mock de la v3.0.0 depuis le … », and
 // those of removed operations, not replayed, apart (Q1).
@@ -95,8 +105,35 @@ function operationBlock(labels: Labels, operation: OperationChanges, comparison:
       unpublished: change.guide && !change.guide.published ? labelOf(labels, 'ui.migrationGuides.unpublished') : null
     })),
     consumers: consumers.length > 0 ? consumers.join(', ') : labelOf(labels, 'ui.changes.consumers.none'),
-    seen: consumers.length > 0
+    seen: consumers.length > 0,
+    samples: samplesText(labels, operation.samples ?? null)
   };
+}
+
+function countedFrom(labels: Labels, key: string, count: number): string {
+  const forms = ['zero', 'one'];
+  const form = forms[count] ?? 'many';
+  return labelOf(labels, `${key}.${form}`, grouped(count));
+}
+
+// 1240 as « 1 240 »: the thousands set apart by a narrow space, as the Markdown of the page writes them.
+function grouped(count: number): string {
+  return String(count).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F');
+}
+
+// « 5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09 », or « pas de trafic observé »: counts only.
+export function samplesText(labels: Labels, samples: TrafficSamples | null): string | null {
+  if (!samples) {
+    return null;
+  }
+  if (samples.calls === 0) {
+    return labelOf(labels, 'ui.changes.samples.none');
+  }
+  return [
+    countedFrom(labels, 'ui.changes.samples', samples.samples),
+    countedFrom(labels, 'ui.changes.samples.calls', samples.calls),
+    labelOf(labels, 'ui.changes.samples.at', dayAndTime(samples.sampledAt)?.[0] ?? '')
+  ].join(' · ');
 }
 
 // « fusionnée le 2026-12-10 à 14:05 » once merged, « proposée par la pull request n°42 de acme/payments-contracts » before.

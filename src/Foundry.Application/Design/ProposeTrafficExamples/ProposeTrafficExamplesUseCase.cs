@@ -32,7 +32,7 @@ public sealed class ProposeTrafficExamplesUseCase(
         var observed = api.Cases;
         var masked = observed.HoldsMaskedValue();
         // Stryker disable once Conditional : equivalent, without a masked value the resolution is never read, only the settings are read for nothing
-        var resolution = masked ? await Resolution(query.TeamSpaceId, cancellationToken) : null;
+        var resolution = masked ? await MaskedValueResolutions.OfAsync(generationSettings, draws, query.TeamSpaceId, cancellationToken) : null;
         var cases = observed.Unmasked(resolution);
         ValueList<ProposalNoteDraft> notes = masked && resolution is null ? [new ProposalNoteDraft(MaskedValuesWithoutSeed, [])] : [];
         var slug = ApiSlug.Of(api.Api);
@@ -49,16 +49,4 @@ public sealed class ProposeTrafficExamplesUseCase(
                 notes,
                 new SubmittedFile(api.Contract.Name, api.Contract.Content));
     }
-
-    /// <summary>
-    /// The value resolution of PRD §9 for the team space, as a generation builds it: the contract, the team's dictionaries
-    /// and promoted memory, <c>generators.format v1</c> drawing from its seed; none when the team space has no seed, its
-    /// masked values then kept to complete rather than the proposal refused (E2.15).
-    /// </summary>
-    private async ValueTask<ValueResolution?> Resolution(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        await generationSettings.IfSeededAsync(teamSpaceId, cancellationToken) is { } settings
-            ? ValueResolution.Of(settings.Seed, settings.Examples, ValueLanguage.Of(settings.Language), draws)
-                .With(TeamDictionaryDrafts.Dictionaries(settings, draws))
-                .With(TeamDictionaryDrafts.Memory(settings, draws))
-            : null;
 }

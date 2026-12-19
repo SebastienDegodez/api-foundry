@@ -1,14 +1,15 @@
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
-/// Handles <see cref="WriteChangesContextQuery"/> (FR-201, FR-301, FR-304, NFR-03, NFR-05): the « Changements » page of an
-/// API written in Markdown for an agent, with the words of the page (<see cref="IOperationContextWording"/>,
+/// Handles <see cref="WriteChangesContextQuery"/> (FR-201, FR-301, FR-304, NFR-03, NFR-05): the « Changements » page of
+/// an API written in Markdown for an agent, with the words of the page (<see cref="IOperationContextWording"/>,
 /// <see cref="ChangesContextWords"/>): the name of the API, the date of its last verification (« ancienne » once stale),
 /// then each comparison, the most recent first, « v2.4.1 → v3.0.0 », its pull request or its merge and when it was
-/// compared; each operation, its consumers, and each change with its classification; under each breaking change its
-/// migration guide as the owner team published it (the explanation, the calls before and after, the example, « relu par
-/// … le … », « ancien » once stale) or « guide de migration non publié ». It writes what the page holds and nothing else.
-/// Each text of a contract or of a team is in a fenced block (<see cref="ContractTextBlock"/>); the hours are in UTC.
+/// compared; each operation, its consumers, the traffic samples its replay writes (counts only, EP-003-S04), and each
+/// change with its classification; under each breaking change its migration guide as the owner team published it (the
+/// explanation, the calls before and after, the example, « relu par … le … », « ancien » once stale) or « guide de
+/// migration non publié ». It writes what the page holds and nothing else. Each text of a contract or of a team is in a
+/// fenced block (<see cref="ContractTextBlock"/>); the hours are in UTC.
 /// </summary>
 public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
 {
@@ -60,6 +61,10 @@ public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
             context.Contract(operation.Key == operation.Operation ? [operation.Operation] : [operation.Operation, operation.Key]);
             Phrase consumers = operation.Consumers.Count > 0 ? MarkdownInline.Of(string.Join(", ", operation.Consumers)) : Phrase.Label("ui.changes.consumers.none");
             context.Paragraph(say(Phrase.Label("operation.context.line", Phrase.Label("ui.changes.consumers"), consumers)));
+            if (operation.Samples is { } samples)
+            {
+                context.Paragraph(say(Phrase.Label("operation.context.line", Phrase.Label("ui.changes.samples"), ChangesContextWords.Samples(samples))));
+            }
 
             foreach (var change in operation.Changes)
             {

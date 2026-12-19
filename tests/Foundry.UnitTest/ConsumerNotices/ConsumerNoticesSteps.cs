@@ -123,6 +123,13 @@ public sealed partial class ConsumerNoticesSteps : IDisposable
         Assert.Equal((opened.CurrentVersion, opened.ProposedVersion), (comparison.CurrentVersion, comparison.ProposedVersion));
     }
 
+    [Then(@"^la passe suivante, qui ne trouve rien de neuf, n'ajoute aucun second avis dans l'espace de (\S+)$")]
+    public async Task TheNextPassAddsNoSecondNotice(string team)
+    {
+        await NotifyAsync();
+        Assert.Equal(opened!.NoticedAt, Assert.Single((await NoticesAsync(team)).Notices).NoticedAt);
+    }
+
     [Given(@"^payments-team, propriétaire d'acme-payments, a un dictionnaire, une mémoire, des règles, des skills et le détail de son dernier audit$")]
     public void TheOwnerKeepsItsPrivateContext()
     {
@@ -227,9 +234,13 @@ public sealed partial class ConsumerNoticesSteps : IDisposable
         await catalogue.WriteAsync(InternalCatalogue.Of(CatalogueEntries.Of([entry], []), new CataloguePass(at, VersionComparisons.Of([comparison]))),
             TestContext.Current.CancellationToken);
         operations.Keep(ApiIdentity.Of(Api, inForce), new OperationsTraffic(at, [.. traffic]));
-        await new NotifyConsumerTeamsUseCase(catalogue, operations, Teams(), Notices())
-            .HandleAsync(new NotifyConsumerTeamsCommand(PassId.New()), TestContext.Current.CancellationToken);
+        await NotifyAsync();
     }
+
+    /// <summary>The step of the notices of a pass, over what the last pass of the catalogue kept.</summary>
+    private Task NotifyAsync() =>
+        new NotifyConsumerTeamsUseCase(catalogue, operations, Teams(), Notices())
+            .HandleAsync(new NotifyConsumerTeamsCommand(PassId.New()), TestContext.Current.CancellationToken);
 
     private Task<ApiChangesViewModel> PageAsync(string api) =>
         new ReadApiChangesUseCase(catalogue, operations, new Foundry.UnitTest.MigrationGuides.KeptReviews(), new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System)
