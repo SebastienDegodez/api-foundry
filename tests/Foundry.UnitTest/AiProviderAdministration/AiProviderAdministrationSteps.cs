@@ -11,7 +11,6 @@ using Foundry.Infrastructure.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
-using Foundry.Application.Shared;
 using Foundry.UnitTest.AiGapFilling;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Design;
@@ -43,10 +42,11 @@ public sealed class AiProviderAdministrationSteps
     private AiEnginesViewModel? engines;
     private ProposalReviewViewModel? review;
     private AiUsageViewModel? usage;
-    private Exception? refusal;
+    private readonly UserRefusal refusal;
 
-    public AiProviderAdministrationSteps()
+    public AiProviderAdministrationSteps(UserRefusal refusal)
     {
+        this.refusal = refusal;
         var settings = new TeamSpaceSettings(new InMemoryTeamFolder(), aiChoices);
         generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader)
             .WithAi(new TeamAiChoices(settings), engine, journal)
@@ -92,24 +92,18 @@ public sealed class AiProviderAdministrationSteps
 
     [When(@"^un membre de ([a-z-]+) consulte les fournisseurs IA$")]
     public void AMemberReadsTheProviders(string space) =>
-        refusal = Record.Exception(() => new ListAiProvidersUseCase(engine, SignedInUser.MemberOf(space)).List());
+        refusal.Refused = Record.Exception(() => new ListAiProvidersUseCase(engine, SignedInUser.MemberOf(space)).List());
 
     [When(@"^un membre de ([a-z-]+) consulte l'usage des 30 derniers jours$")]
     public async Task AMemberReadsTheUsage(string space) =>
-        refusal = await Record.ExceptionAsync(async () =>
+        refusal.Refused = await Record.ExceptionAsync(async () =>
             await new ListAiUsageUseCase(journal, SignedInUser.MemberOf(space)).ListAsync(new ListAiUsageQuery(InMemoryAiUsageJournal.Start.AddDays(-30)), TestContext.Current.CancellationToken));
 
     [When(@"^un membre de ([a-z-]+) ouvre les moteurs de ([a-z-]+)$")]
     public async Task AMemberOpensTheEnginesOf(string space, string other) =>
-        refusal = await Record.ExceptionAsync(() =>
+        refusal.Refused = await Record.ExceptionAsync(() =>
             new ListAiEnginesUseCase(engine, teamAiChoices, SignedInUser.MemberOf(space)).ListAsync(new TeamSpaceId(other), TestContext.Current.CancellationToken));
 
-    [Then(@"il est refusé car il n'administre pas l'instance")]
-    public void TheMemberIsRefusedAsNoAdministrator() => Assert.IsType<NotAnAdministratorException>(refusal);
-
-    [Then(@"^il est refusé car il n'est pas membre de ([a-z-]+)$")]
-    public void TheMemberIsRefusedAsNoMemberOf(string space) =>
-        Assert.Equal(space, Assert.IsType<NotATeamSpaceMemberException>(refusal).TeamSpace);
 
     [When(@"^un membre de ([a-z-]+) génère les exemples de son espace$")]
     public async Task AMemberGenerates(string space)

@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 
 namespace Foundry.Application.Catalogue;
@@ -8,10 +9,11 @@ namespace Foundry.Application.Catalogue;
 /// not show, dated, and the services seen whose team is subscribed (each team once, the traffic first); then the
 /// subscriptions of the caller's team to the API. Reading never reads Microcks nor the forge.
 /// </summary>
-public sealed class ReadApiSubscriptionsUseCase(IKeptCatalogueGateway catalogue, IKeptApiOperationsGateway operations, IConsumerTeamsGateway teams)
+public sealed class ReadApiSubscriptionsUseCase(IKeptCatalogueGateway catalogue, IKeptApiOperationsGateway operations, IConsumerTeamsGateway teams, IUserAuthorization authorization)
 {
     public async Task<ApiSubscriptionsViewModel> HandleAsync(ReadApiSubscriptionsQuery query, CancellationToken cancellationToken)
     {
+        authorization.RequireTeamMember(query.TeamSpace);
         var kept = await catalogue.ReadAsync(cancellationToken);
         var changed = (kept?.Comparisons ?? VersionComparisons.None).Of(query.Api).SelectMany(comparison => comparison.ChangedOperations()).DistinctBy(operation => operation.Key);
         var consumers = await InForceConsumers.OfAsync(operations, (kept?.Entries ?? CatalogueEntries.None).Named(query.Api), cancellationToken);

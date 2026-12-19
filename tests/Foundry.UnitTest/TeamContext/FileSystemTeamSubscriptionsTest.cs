@@ -94,10 +94,10 @@ public sealed class FileSystemTeamSubscriptionsTest : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     private Task DeclareAsync(TeamSpaceId team, string api, string? operation) =>
-        new DeclareSubscriptionUseCase(Files(), clock).HandleAsync(new DeclareSubscriptionCommand(team, SubscriptionSubject.Named(api, operation)!), TestContext.Current.CancellationToken);
+        new DeclareSubscriptionUseCase(Files(), clock, Authorization.SignedInUser.MemberOf(team.Value)).HandleAsync(new DeclareSubscriptionCommand(team, SubscriptionSubject.Named(api, operation)!), TestContext.Current.CancellationToken);
 
     private Task WithdrawAsync(string api, string? operation) =>
-        new WithdrawSubscriptionUseCase(Files()).HandleAsync(new WithdrawSubscriptionCommand(Checkout, SubscriptionSubject.Named(api, operation)!), TestContext.Current.CancellationToken);
+        new WithdrawSubscriptionUseCase(Files(), Authorization.SignedInUser.MemberOf(Checkout.Value)).HandleAsync(new WithdrawSubscriptionCommand(Checkout, SubscriptionSubject.Named(api, operation)!), TestContext.Current.CancellationToken);
 
     private FileSystemTeamSubscriptions Files() => new(directory);
 

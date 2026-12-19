@@ -42,3 +42,12 @@ Feature: Karim déclare l'abonnement de son équipe à une API pour être préve
     When la v3.0.0 qui touche refunds.create est proposée
     Then l'équipe facturation reçoit l'avis avant la fusion
     And la ligne de refunds.create sur la page « Changements » montre « facturation · déclarée le 2026-12-11 »
+
+  @error-path
+  Scenario: S5_Karim, qui n'est pas membre de facturation, ne peut ni déclarer, ni retirer, ni lire les abonnements de facturation
+    When Karim, membre de checkout-team, déclare pour facturation un abonnement à refunds.create
+    Then il est refusé car il n'est pas membre de facturation
+    When Karim, membre de checkout-team, retire l'abonnement de facturation à refunds.create
+    Then il est refusé car il n'est pas membre de facturation
+    When Karim, membre de checkout-team, lit les abonnements de facturation à acme-payments
+    Then il est refusé car il n'est pas membre de facturation
