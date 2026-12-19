@@ -13,11 +13,12 @@ public sealed class RejectMigrationGuideUseCase(
     IKeptCatalogueGateway catalogue,
     IKeptApiOperationsGateway operations,
     IMigrationGuideJournalGateway journal,
-    TimeProvider time)
+    TimeProvider time,
+    IUserAuthorization authorization)
 {
     public async Task HandleAsync(RejectMigrationGuideCommand command, CancellationToken cancellationToken)
     {
-        var proposed = await MigrationGuideSources.ProposedAsync(catalogue, operations, command.Api, command.Teams, cancellationToken);
+        var proposed = await MigrationGuideSources.ProposedAsync(catalogue, operations, command.Api, authorization.TeamSpaces(), cancellationToken);
         var guide = await MigrationGuideReviewing.UnreviewedAsync(proposed, journal, command.Api, command.Guide, cancellationToken);
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
         await journal.RecordAsync(command.Api, new MigrationGuideReview(guide.Id, new GuideVerdict(new GuideReviewer(proposed.Team!, time.GetUtcNow()), null)), budget.Token);

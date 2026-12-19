@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -10,11 +11,12 @@ namespace Foundry.Application.Catalogue;
 public sealed class ReviewMigrationGuidesUseCase(
     IKeptCatalogueGateway catalogue,
     IKeptApiOperationsGateway operations,
-    IKeptMigrationGuideReviewsGateway reviews)
+    IKeptMigrationGuideReviewsGateway reviews,
+    IUserAuthorization authorization)
 {
     public async Task<MigrationGuidesReviewViewModel> HandleAsync(ReviewMigrationGuidesQuery query, CancellationToken cancellationToken)
     {
-        var proposed = await MigrationGuideSources.ProposedAsync(catalogue, operations, query.Api, query.Teams, cancellationToken);
+        var proposed = await MigrationGuideSources.ProposedAsync(catalogue, operations, query.Api, authorization.TeamSpaces(), cancellationToken);
         if (proposed.Team is null)
         {
             return new MigrationGuidesReviewViewModel(null, []);

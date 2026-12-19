@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 // Bindings of migration-guides.feature: the migration guides of the breaking changes of a version proposed, at the
 // use-case level (EP-003-S08, FR-304, FR-410, NFR-02). The internal view is the document the last pass of the projection
 // kept (KeptCatalogue): acme-payments of payments-team with its delivered examples and the comparison of the pull request
@@ -122,8 +123,8 @@ public sealed partial class MigrationGuidesSteps
     {
         clock.Now = At(day, "10:00");
         var guide = RemovalOf(review!, "refunds.cancel");
-        await new RejectMigrationGuideUseCase(Catalogue(), requests, reviews, clock)
-            .HandleAsync(new RejectMigrationGuideCommand(AcmePayments, new MigrationGuideId(guide.Id), [PaymentsTeam]), CancellationToken.None);
+        await new RejectMigrationGuideUseCase(Catalogue(), requests, reviews, clock, SignedInUser.MemberOf(PaymentsTeam.Value))
+            .HandleAsync(new RejectMigrationGuideCommand(AcmePayments, new MigrationGuideId(guide.Id)), CancellationToken.None);
     }
 
     [When(@"^Foundry propose le guide du changement de « ([^»]+) » de (\S+)$")]
@@ -196,8 +197,8 @@ public sealed partial class MigrationGuidesSteps
     {
         var guide = GuideOf(await PublishedAsync(), "refunds.create", "reason");
         await Assert.ThrowsAsync<MigrationGuideAlreadyReviewedException>(() =>
-            new RejectMigrationGuideUseCase(Catalogue(), requests, reviews, clock)
-                .HandleAsync(new RejectMigrationGuideCommand(AcmePayments, new MigrationGuideId(guide.Id), [PaymentsTeam]), CancellationToken.None));
+            new RejectMigrationGuideUseCase(Catalogue(), requests, reviews, clock, SignedInUser.MemberOf(PaymentsTeam.Value))
+                .HandleAsync(new RejectMigrationGuideCommand(AcmePayments, new MigrationGuideId(guide.Id)), CancellationToken.None));
         Assert.Equal(MigrationGuideViewModel.Accepted, GuideOf(await PublishedAsync(), "refunds.create", "reason").State);
     }
 
@@ -207,10 +208,10 @@ public sealed partial class MigrationGuidesSteps
         foreach (var guide in (await ReviewOf(PaymentsTeam)).Guides)
         {
             var id = new MigrationGuideId(guide.Id);
-            await Assert.ThrowsAsync<MigrationGuideNotFoundException>(() => new AcceptMigrationGuideUseCase(Catalogue(), requests, reviews, clock)
-                .HandleAsync(new AcceptMigrationGuideCommand(AcmePayments, id, [CheckoutTeam], new GuideExplanation("Karim l'accepte.")), CancellationToken.None));
-            await Assert.ThrowsAsync<MigrationGuideNotFoundException>(() => new RejectMigrationGuideUseCase(Catalogue(), requests, reviews, clock)
-                .HandleAsync(new RejectMigrationGuideCommand(AcmePayments, id, [CheckoutTeam]), CancellationToken.None));
+            await Assert.ThrowsAsync<MigrationGuideNotFoundException>(() => new AcceptMigrationGuideUseCase(Catalogue(), requests, reviews, clock, SignedInUser.MemberOf(CheckoutTeam.Value))
+                .HandleAsync(new AcceptMigrationGuideCommand(AcmePayments, id, new GuideExplanation("Karim l'accepte.")), CancellationToken.None));
+            await Assert.ThrowsAsync<MigrationGuideNotFoundException>(() => new RejectMigrationGuideUseCase(Catalogue(), requests, reviews, clock, SignedInUser.MemberOf(CheckoutTeam.Value))
+                .HandleAsync(new RejectMigrationGuideCommand(AcmePayments, id), CancellationToken.None));
         }
     }
 
@@ -257,12 +258,12 @@ public sealed partial class MigrationGuidesSteps
     private async Task AcceptAsync(MigrationGuideViewModel guide, string explanation, string day)
     {
         clock.Now = At(day, "10:00");
-        await new AcceptMigrationGuideUseCase(Catalogue(), requests, reviews, clock).HandleAsync(
-            new AcceptMigrationGuideCommand(AcmePayments, new MigrationGuideId(guide.Id), [PaymentsTeam], new GuideExplanation(explanation)), CancellationToken.None);
+        await new AcceptMigrationGuideUseCase(Catalogue(), requests, reviews, clock, SignedInUser.MemberOf(PaymentsTeam.Value)).HandleAsync(
+            new AcceptMigrationGuideCommand(AcmePayments, new MigrationGuideId(guide.Id), new GuideExplanation(explanation)), CancellationToken.None);
     }
 
     private Task<MigrationGuidesReviewViewModel> ReviewOf(TeamSpaceId team) =>
-        new ReviewMigrationGuidesUseCase(Catalogue(), requests, reviews).HandleAsync(new ReviewMigrationGuidesQuery(AcmePayments, [team]), CancellationToken.None);
+        new ReviewMigrationGuidesUseCase(Catalogue(), requests, reviews, SignedInUser.MemberOf(team.Value)).HandleAsync(new ReviewMigrationGuidesQuery(AcmePayments), CancellationToken.None);
 
     private async Task<MigrationGuidesReviewViewModel> PublishedAsync() =>
         new(null, (await new ReadMigrationGuidesUseCase(Catalogue(), reviews).HandleAsync(new ReadMigrationGuidesQuery(AcmePayments), CancellationToken.None)).Guides);

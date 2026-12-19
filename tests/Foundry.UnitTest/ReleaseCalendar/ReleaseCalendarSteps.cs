@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Catalogue;
@@ -42,7 +43,6 @@ public sealed class ReleaseCalendarSteps : IDisposable
     private readonly PassTime clock = new();
     private readonly string directory = Path.Combine(Path.GetTempPath(), "foundry-calendar-" + Guid.NewGuid().ToString("N"));
     private readonly ProjectCatalogueUseCase project;
-    private readonly AnnounceServiceEndUseCase announce;
     private StalenessThreshold threshold = new(TimeSpan.FromDays(7));
     private ApiCalendarViewModel? opened;
     private string? refusal;
@@ -64,7 +64,6 @@ public sealed class ReleaseCalendarSteps : IDisposable
             sources,
             clock,
             NoProposedApis.Instance);
-        announce = new AnnounceServiceEndUseCase(sources, Journal(), clock);
     }
 
     public void Dispose()
@@ -183,11 +182,11 @@ public sealed class ReleaseCalendarSteps : IDisposable
     public void ThePanelIsMarked(string mention) => Assert.Equal(mention, Opened().Stale ? French.Text("ui.calendar.stale") : "fraîche");
 
     private async Task Announce(string team, string version, string until) =>
-        await announce.HandleAsync(new AnnounceServiceEndCommand(
-            new AnnouncementId(Guid.NewGuid()), new ApiName(PaymentsApi), new ServiceEnd(new ApiVersion(version), Date(until)), [new TeamSpaceId(team)]), TestContext.Current.CancellationToken);
+        await new AnnounceServiceEndUseCase(sources, Journal(), clock, SignedInUser.MemberOf(team)).HandleAsync(new AnnounceServiceEndCommand(
+            new AnnouncementId(Guid.NewGuid()), new ApiName(PaymentsApi), new ServiceEnd(new ApiVersion(version), Date(until))), TestContext.Current.CancellationToken);
 
     private Task<ApiCalendarViewModel> PanelOf(string name, string team) =>
-        new ReadApiCalendarUseCase(sources, Journal(), threshold, clock).HandleAsync(new ReadApiCalendarQuery(new ApiName(name), [new TeamSpaceId(team)]), TestContext.Current.CancellationToken);
+        new ReadApiCalendarUseCase(sources, Journal(), threshold, clock, SignedInUser.MemberOf(team)).HandleAsync(new ReadApiCalendarQuery(new ApiName(name)), TestContext.Current.CancellationToken);
 
     private FileServiceEndJournal Journal() => new(directory);
 
