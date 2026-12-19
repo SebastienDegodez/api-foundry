@@ -77,6 +77,12 @@ public sealed record OperationChangesViewModel(string Operation, string Key, IRe
     /// </summary>
     public IReadOnlyList<string> Consumers { get; init; } = [];
 
+    /// <summary>
+    /// The traffic samples the replay of the version proposed writes for this operation, counts only (FR-302, NFR-02); none
+    /// for an operation no replay sampled.
+    /// </summary>
+    public TrafficSamplesViewModel? Samples { get; init; }
+
     /// <summary>The operation and its changes, each breaking one with the guide <paramref name="guideOf"/> gives it.</summary>
     public static OperationChangesViewModel Of(ChangedOperation operation, Func<NamedChange, ChangeGuideViewModel?> guideOf) =>
         new(operation.Name.Shown(), operation.Name.Key.Value, [.. operation.Changes.Select(change => ApiChangeViewModel.Of(change) with
@@ -118,3 +124,10 @@ public sealed record VersionReplayViewModel(Uri Address, DateTimeOffset OpenedAt
         ? null
         : new(replay.Opening.Address, replay.Opening.OpenedAt, replay.Selection.Examples.Count, replay.Selection.Withdrawn, replay.ImportedAt);
 }
+
+/// <summary>
+/// The traffic samples of an operation in the replay of a version proposed (FR-302, NFR-02): how many it writes, how many
+/// calls they represent, and when they were taken; no sample and no call for an operation of no traffic observed. Counts
+/// only, never a value.
+/// </summary>
+public sealed record TrafficSamplesViewModel(int Samples, int Calls, DateTimeOffset SampledAt);

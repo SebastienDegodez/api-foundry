@@ -68,6 +68,15 @@ public sealed class VersionReplayApiTest(SharedInfrastructure infrastructure) : 
             var delivery = Assert.Single(forge.Deliveries);
             Assert.Equal("3.0.0", delivery.Replayed.Version.Value);
             Assert.Equal(["consultation-01", "remboursement-01"], delivery.Examples.Written.Select(example => example.Example).Order(StringComparer.Ordinal));
+            // Walking skeleton of S1_Inès reçoit dans la PR de rejeu de la v3.0.0 un échantillon de trafic par classe d'équivalence
+            // de refunds.create, 5 au plus (EP-003-S04): no traffic of test reached this replica, so refunds.create, touched,
+            // is sampled with no sample and no call, dated by the pass, counts only.
+            var samples = await SamplesOfRefundsAsync(client, token);
+            Assert.Equal(JsonValueKind.Object, samples.ValueKind);
+            Assert.Equal(["calls", "sampledAt", "samples"], samples.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
+            Assert.Equal(0, samples.GetProperty("samples").GetInt32());
+            Assert.Equal("2026-12-10T09:15:00+00:00", samples.GetProperty("sampledAt").GetString());
+            Assert.Empty(delivery.Examples.Samples);
             Assert.NotEmpty(relay.Requests);
             Assert.All(relay.Requests, request => Assert.StartsWith("GET ", request, StringComparison.Ordinal));
             Assert.Equal(HttpStatusCode.NotFound, await StatusOfAsync(microcks, "api/services/acme-payments:3.0.0", token));
@@ -99,6 +108,15 @@ public sealed class VersionReplayApiTest(SharedInfrastructure infrastructure) : 
             }
             await Task.Delay(TimeSpan.FromMilliseconds(500), token);
         }
+    }
+
+    /// <summary>The traffic samples the page shows for refunds.create, <c>POST /refunds</c>, in its one comparison.</summary>
+    private static async Task<JsonElement> SamplesOfRefundsAsync(HttpClient client, CancellationToken token)
+    {
+        using var request = ContractApiTest.Request(HttpMethod.Get, Changes, "payments-team");
+        using var response = await client.SendAsync(request, token);
+        return (await ContractApiTest.Body(response)).GetProperty("comparisons")[0].GetProperty("operations").EnumerateArray()
+            .Single(operation => operation.GetProperty("key").GetString() == "POST /refunds").GetProperty("samples").Clone();
     }
 
     private static async Task<HttpStatusCode> StatusOfAsync(Uri microcks, string path, CancellationToken token)

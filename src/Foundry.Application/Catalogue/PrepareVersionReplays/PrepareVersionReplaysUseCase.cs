@@ -15,10 +15,11 @@ namespace Foundry.Application.Catalogue;
 /// there: imported since this pass (AC-03). Foundry writes nothing in Microcks. A forge or a Microcks that does not answer
 /// leaves that replay as it was: the next pass tries again. Before the first pass of the catalogue, or when no replay changed, it writes nothing.
 /// </summary>
-public sealed class PrepareVersionReplaysUseCase(ICatalogueStoreGateway catalogue, IReplayExamplesGateway microcks, IReplayPullRequestsGateway forge, TimeProvider clock)
+public sealed class PrepareVersionReplaysUseCase(ICatalogueStoreGateway catalogue, IReplayExamplesGateway microcks, IReplayPullRequestsGateway forge, IReplayTraffic traffic, TimeProvider clock)
 {
     public async Task HandleAsync(PrepareVersionReplaysCommand command, CancellationToken cancellationToken)
     {
+        _ = traffic;
         if (await catalogue.ReadAsync(cancellationToken) is not { } kept)
         {
             return;

@@ -10,6 +10,9 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public sealed record ReplayedExamples(IReadOnlyList<ReplayableExample> Written, int Withdrawn)
 {
+    /// <summary>The traffic samples it writes beside the verified examples, by operation touched (FR-302); none before any.</summary>
+    public IReadOnlyList<TrafficSample> Samples { get; init; } = [];
+
     /// <summary>Whether it writes no example: then no replay pull request is written.</summary>
     public bool IsEmpty() => Written.Count == 0;
 

@@ -264,7 +264,7 @@ public sealed class VersionReplayTests
     private static async Task<InternalCatalogue> PassAsync(InternalCatalogue catalogue, RecordingReplays forge)
     {
         var store = new KeptCatalogue(catalogue);
-        await new PrepareVersionReplaysUseCase(store, new HeldExamples(), forge, new FixedClock(At.AddHours(1)))
+        await new PrepareVersionReplaysUseCase(store, new HeldExamples(), forge, new NoReplayTraffic(), new FixedClock(At.AddHours(1)))
             .HandleAsync(new PrepareVersionReplaysCommand(new PassId(Guid.NewGuid())), TestContext.Current.CancellationToken);
         return store.Kept;
     }

@@ -159,6 +159,10 @@ public static class CatalogueModule
                 provider.GetRequiredService<IRepositoryPullRequestsGateway>(),
                 provider.GetRequiredService<ITeamSpaceSettings>());
         });
+        // EP-003-S04: the traffic samples of each operation the version touches, drawn by Test design from the traffic the
+        // replica keeps, their masked values replaced, and the calls every replica counted.
+        services.TryAddSingleton<IDesignTrafficSamples, TrafficSamplesOfDesign>();
+        services.TryAddSingleton<IReplayTraffic, TestDesignReplayTraffic>();
         services.TryAddSingleton<PrepareVersionReplaysUseCase>();
         // EP-003-S06: the notices to the teams whose declared services call an operation a proposed version breaks, kept in
         // their team space (FR-303).
