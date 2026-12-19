@@ -97,7 +97,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
                 new ProposedApisOfTeamSpaces(new ProposedApiList(new FileProposedContractStore(folder.FullName), new FileProposedContractStore(folder.FullName))))
                 .HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
 
-            names = [.. (await new ReadCatalogueUseCase(store, new NoKeptOperations(), new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System).HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken)).Apis.Select(api => api.Api.Name.Value)];
+            names = [.. (await new ReadCatalogueUseCase(store, new NoKeptOperations(), new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System, Foundry.IntegrationTest.Catalogue.Users.Anonymous()).HandleAsync(new ReadCatalogueQuery(CatalogueScopeChoice.All, null), TestContext.Current.CancellationToken)).Apis.Select(api => api.Api.Name.Value)];
         }
         finally
         {

@@ -33,6 +33,7 @@ using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Proposal;
 using Reqnroll;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -104,7 +105,7 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
             sources, new ProposalMergedExamples(new MergedExampleList(new FileDeliveredExamplesJournal(shared.FullName), new InMemoryMicrocksReadings())));
         projectOperations = new ProjectApiOperationsUseCase(
             sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())), sources, sources, NoExampleRequests.Instance);
-        readCatalogue = new ReadCatalogueUseCase(sources, sources, threshold, clock);
+        readCatalogue = new ReadCatalogueUseCase(sources, sources, threshold, clock, SignedInUser.MemberOf());
         readOperation = new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), clock);
     }
 
@@ -287,7 +288,7 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
     private async Task OpenCatalogue()
     {
         await Pass();
-        catalogue = (await readCatalogue.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken));
+        catalogue = (await readCatalogue.HandleAsync(new ReadCatalogueQuery(CatalogueScopeChoice.All, null), TestContext.Current.CancellationToken));
     }
 
     private async Task OpenPage(string operation)

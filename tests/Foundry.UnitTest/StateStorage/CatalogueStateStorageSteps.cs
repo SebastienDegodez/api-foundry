@@ -35,6 +35,7 @@ using Reqnroll;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.StateStorage;
 
@@ -84,7 +85,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
     [Then(@"^Karim lit au catalogue (\S+) v(\S+) de (\S+), vérifiée le " + Date + " à " + Time + "$")]
     public async Task KarimReadsTheCatalogue(string name, string version, string team, string date, string time)
     {
-        var catalogue = await foundry!.Read.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken);
+        var catalogue = await foundry!.Read.HandleAsync(new ReadCatalogueQuery(CatalogueScopeChoice.All, null), TestContext.Current.CancellationToken);
         var card = catalogue.Apis.SingleOrDefault(listed => listed.Api == ApiIdentity.Of(name, version));
         Assert.Equal(
             (name + " v" + version, team, At(date, time)),
@@ -233,7 +234,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
                 stores.Operations,
                 new TestDesignOperationTraffic(new OperationTrafficOfDesign(stores.Counts), Threshold), NoExampleRequests.Instance);
             sum = new SumTrafficCountsUseCase(stores.Counts, retentions, stores.Sums, clock);
-            Read = new ReadCatalogueUseCase(stores.Catalogue, stores.Operations, Threshold, clock);
+            Read = new ReadCatalogueUseCase(stores.Catalogue, stores.Operations, Threshold, clock, SignedInUser.MemberOf());
             readOperation = new ReadApiOperationUseCase(stores.Catalogue, stores.Operations, Threshold, new Uri("https://microcks.acme.internal"), clock);
         }
 
@@ -254,7 +255,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
         /// <summary>The catalogue, the page of that operation, the summed counts and the divergences of the team space, as one text.</summary>
         public async Task<Reading> Reading(ApiName name, string operation, TeamSpaceId team)
         {
-            var catalogue = (await Read.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken));
+            var catalogue = (await Read.HandleAsync(new ReadCatalogueQuery(CatalogueScopeChoice.All, null), TestContext.Current.CancellationToken));
             // The page names an operation by its operationId when the contract gives one: found by its key in the list.
             // An API the catalogue does not list has no page.
             var page = catalogue.Apis.Any(api => api.Api.Name == name)

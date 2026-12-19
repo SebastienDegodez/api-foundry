@@ -10,6 +10,7 @@ using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -90,8 +91,8 @@ public sealed class CatalogueWithoutContractTests
     private async Task<CatalogueViewModel> Read(ContractState? state = null)
     {
         await Project();
-        return (await new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock())
-            .HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null), state), TestContext.Current.CancellationToken));
+        return (await new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock(), SignedInUser.MemberOf())
+            .HandleAsync(new ReadCatalogueQuery(CatalogueScopeChoice.All, null, state), TestContext.Current.CancellationToken));
     }
 
     private async Task<ProposedApiContractViewModel> ReadProposed(string name)

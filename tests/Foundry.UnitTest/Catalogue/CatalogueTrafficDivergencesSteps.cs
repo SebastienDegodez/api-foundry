@@ -28,6 +28,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.UnitTest.TrafficCounts;
 using Reqnroll;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -89,7 +90,7 @@ public sealed partial class CatalogueTrafficDivergencesSteps
             sources,
             clock,
             NoProposedApis.Instance);
-        read = new ReadCatalogueUseCase(sources, sources, threshold, clock);
+        read = new ReadCatalogueUseCase(sources, sources, threshold, clock, SignedInUser.MemberOf());
     }
 
     [Given(@"^(\S+) v(\S+), (?:de |d')(\S+), importée dans Microcks$")]
@@ -133,27 +134,27 @@ public sealed partial class CatalogueTrafficDivergencesSteps
     {
         Catalogue(apis);
         state = ContractState.WithDivergences;
-        opened = (await Read(CatalogueScope.All));
+        opened = (await Read(CatalogueScopeChoice.All));
     }
 
     [When(@"^Karim ouvre le catalogue$")]
     [When(@"^Karim, de \S+, ouvre le catalogue$")]
     public async Task KarimOpensTheCatalogue()
     {
-        opened = (await Read(CatalogueScope.All));
+        opened = (await Read(CatalogueScopeChoice.All));
     }
 
     [When(@"^Karim choisit le filtre d'état « avec écarts »(?: sous « Toutes »)?$")]
     public async Task KarimChoosesTheStateFilter()
     {
         state = ContractState.WithDivergences;
-        opened = (await Read(CatalogueScope.All));
+        opened = (await Read(CatalogueScopeChoice.All));
     }
 
     [When(@"^Karim passe sous « Communes »$")]
     public async Task KarimMovesToCommon()
     {
-        opened = (await Read(CatalogueScope.Common));
+        opened = (await Read(CatalogueScopeChoice.Common));
     }
 
     /// <summary>
@@ -270,11 +271,11 @@ public sealed partial class CatalogueTrafficDivergencesSteps
     }
 
     /// <summary>A pass of the projection at the moment the Givens set, then the reading at that same moment.</summary>
-    private async Task<CatalogueViewModel> Read(CatalogueScope scope)
+    private async Task<CatalogueViewModel> Read(CatalogueScopeChoice scope)
     {
         clock.Now = moment;
         await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
-        return (await read.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(scope, null), state), TestContext.Current.CancellationToken));
+        return (await read.HandleAsync(new ReadCatalogueQuery(scope, null, state), TestContext.Current.CancellationToken));
     }
 
     private CatalogueViewModel Opened() => opened ?? throw new InvalidOperationException("the catalogue has not been opened");
