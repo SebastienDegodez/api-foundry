@@ -1,6 +1,7 @@
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.ConsumerSubscriptions;
 
@@ -85,7 +86,7 @@ public sealed class ApiSubscriptionsTests
         };
         var subscribed = ApiSubscriptions.Of([Subscription("fidelite", null, Declared), Subscription("checkout-team", "refunds.create", Declared)]);
 
-        var subscriptions = await new ReadApiSubscriptionsUseCase(catalogue, new KeptTraffic(new OperationsTraffic(Declared, [traffic])), new ConsumerTeams(Teams, subscribed))
+        var subscriptions = await new ReadApiSubscriptionsUseCase(catalogue, new KeptTraffic(new OperationsTraffic(Declared, [traffic])), new ConsumerTeams(Teams, subscribed), SignedInUser.MemberOf("checkout-team"))
             .HandleAsync(new ReadApiSubscriptionsQuery(Payments, new TeamSpaceId("checkout-team")), TestContext.Current.CancellationToken);
 
         var row = Assert.Single(subscriptions.Operations);
