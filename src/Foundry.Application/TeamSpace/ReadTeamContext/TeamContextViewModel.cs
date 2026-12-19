@@ -24,7 +24,7 @@ public sealed record TeamContextViewModel(
 
     /// <summary>
     /// A dictionary or a memory file: its file name, the field it targets, its values, and whether that field names a
-    /// credential (test passwords are flagged, never refused).
+    /// credential (test passwords are flagged, never refused: their values are masked, NFR-04).
     /// </summary>
     public sealed record Values(string Name, string Field, ValueList<string> Items, bool Credentials);
 

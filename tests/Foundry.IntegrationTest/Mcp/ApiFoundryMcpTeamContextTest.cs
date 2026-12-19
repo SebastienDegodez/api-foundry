@@ -31,6 +31,28 @@ public sealed partial class ApiFoundryMcpTest
         Assert.Equal("checkout-team", (string?)asked["team"]);
         var devises = Assert.Single(asked["dictionaries"]!.AsArray(), dictionary => (string?)dictionary!["name"] == "devises.yaml")!;
         Assert.Equal(["EUR", "GBP", "CHF"], devises["items"]!.AsArray().Select(value => (string?)value));
+        Assert.Equal(["montants en centimes"], asked["rules"]!["levels"]!.AsArray().Select(level => (string?)level!["rule"]));
+        var memory = Assert.Single(asked["memory"]!.AsArray())!;
+        Assert.Equal(["le panier expire après 30 minutes"], memory["items"]!.AsArray().Select(value => (string?)value));
+        var skill = Assert.Single(asked["skills"]!.AsArray())!;
+        Assert.Equal(("payment-test", "écrire un test de paiement"), ((string?)skill["name"], (string?)skill["description"]));
+    }
+
+    // NFR-04: a dictionary whose field names a credential is « signalé, valeurs masquées »: its value never reaches the agent
+    [Fact]
+    public async Task The_agent_of_Karim_reads_the_credential_dictionary_of_checkout_team_flagged_without_its_values()
+    {
+        using var agent = mcp.Agent();
+        agent.Token = await mcp.AgentTokenAsync();
+        await agent.InitializeAsync();
+
+        var (text, isError) = await agent.CallAsync(GetTeamContext, new JsonObject());
+
+        Assert.False(isError, text);
+        var logins = Assert.Single(JsonNode.Parse(text)!["asked"]!["dictionaries"]!.AsArray(), dictionary => (string?)dictionary!["name"] == "test-logins.yaml")!;
+        Assert.Equal(("password", true), ((string?)logins["field"], (bool)logins["credentials"]!));
+        Assert.Empty(logins["items"]!.AsArray());
+        Assert.DoesNotContain("essai-checkout-1", agent.Seen, StringComparison.Ordinal);
     }
 
     // AC-02: S2_L'agent de Karim, membre de checkout-team et de loyalty et administrateur, ne peut lire que le contexte de checkout-team
@@ -47,6 +69,21 @@ public sealed partial class ApiFoundryMcpTest
         Assert.Equal(["checkout-team"], JsonNode.Parse(own)!["readable"]!.AsArray().Select(team => (string?)team));
         Assert.Null(JsonNode.Parse(loyalty)!["asked"]);
         Assert.DoesNotContain("paliers", loyalty, StringComparison.Ordinal);
+    }
+
+    // AC-02: the administration of the platform is no team context, even consented: Karim's own token naming foundry-admins
+    [Fact]
+    public async Task S2_a_consent_for_the_administrators_group_opens_no_team_context_to_the_agent_of_Karim()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/portal/agents/team-context?team=foundry-admins");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", mcp.PersonToken(consented: "foundry-admins"));
+
+        using var response = await mcp.FoundryApi.SendAsync(request, TestContext.Current.CancellationToken);
+        var answer = JsonNode.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))!;
+
+        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+        Assert.Empty(answer["readable"]!.AsArray());
+        Assert.Null(answer["asked"]);
     }
 
     // AC-04: S3_Le contexte de payments-team répond à l'agent de Karim comme celui de l'équipe inexistante « equipe-fantome »

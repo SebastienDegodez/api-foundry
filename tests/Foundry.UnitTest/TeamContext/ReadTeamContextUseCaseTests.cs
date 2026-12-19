@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
 /// The whole answer of <c>get_team_context</c> for checkout-team (tests/Resources/team-context): each dictionary and memory
-/// file with its field, values and credentials flag, the rules with their version, sets and levels, each skill with its
+/// file with its field, values and credentials flag (a credential dictionary's values left out, NFR-04), the rules with their version, sets and levels, each skill with its
 /// kind and origin; loyalty, without skill, and a space without rules.
 /// </summary>
 public sealed class ReadTeamContextUseCaseTests
@@ -28,11 +28,19 @@ public sealed class ReadTeamContextUseCaseTests
                 ["checkout-team"],
                 new Context(
                     "checkout-team",
-                    [new Values("devises.yaml", "currency", ["EUR", "GBP", "CHF"], false), new Values("test-logins.yaml", "password", ["essai-checkout-1"], true)],
+                    [new Values("devises.yaml", "currency", ["EUR", "GBP", "CHF"], false), new Values("test-logins.yaml", "password", [], true)],
                     [new Values("panier.yaml", "cart.expiry", ["le panier expire après 30 minutes"], false)],
                     new Rules(1, [], [new RuleLevel("montants en centimes", "error")]),
                     [new Skill("payment-test", "skill", "team", "écrire un test de paiement", "Un test de paiement envoie un montant en centimes, dans une devise du dictionnaire « devises ».")])),
             answer);
+    }
+
+    [Fact]
+    public async Task It_never_answers_a_value_of_a_credential_dictionary()
+    {
+        var answer = await read.HandleAsync(new ReadTeamContextQuery(Checkout, [Checkout], null), TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain(answer.Asked!.Dictionaries.SelectMany(dictionary => dictionary.Items), value => value == "essai-checkout-1");
     }
 
     [Fact]

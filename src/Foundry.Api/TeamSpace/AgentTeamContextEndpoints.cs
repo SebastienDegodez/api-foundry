@@ -10,7 +10,9 @@ namespace Foundry.Api.TeamSpace;
 /// <c>GET /api/portal/agents/team-context?team=</c>. The space the person consented the agent for is the claim
 /// <see cref="ConsentClaim"/> of the token the Foundry API receives; the team spaces the person belongs to now are those
 /// of its <c>groups</c> claim, never the administrators' group. A team another than the consented one, unknown or not a
-/// team space name, answers as an absent context.
+/// team space name, answers as an absent context. The agent scope <c>api_foundry.catalogue</c> is checked by API Foundry
+/// MCP on the agent's token (deploy/mcp/configuration/api-foundry-mcp.json), as for <c>GET /api/portal/search</c>: the
+/// token this route receives is the person's own, obtained by elicitation, which carries no agent scope.
 /// </summary>
 internal static class AgentTeamContextEndpoints
 {

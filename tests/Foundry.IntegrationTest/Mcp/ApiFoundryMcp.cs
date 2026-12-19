@@ -133,8 +133,30 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
             ["exp"] = (now - expiredFor).ToUnixTimeSeconds(),
             ["jti"] = Guid.NewGuid().ToString(),
         };
-        var signed = Base64Url(Encoding.UTF8.GetBytes(header.ToJsonString())) + "." + Base64Url(Encoding.UTF8.GetBytes(payload.ToJsonString()));
-        return signed + "." + Base64Url(signingKey.SignData(Encoding.ASCII.GetBytes(signed), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+        return Signed(header, payload);
+    }
+
+    /// <summary>
+    /// Karim's own token for the Foundry API, as the elicitation of API Foundry MCP obtains it, signed with the realm's key:
+    /// his groups (checkout-team, loyalty, foundry-admins) and the space <paramref name="consented"/> he consented his agent for.
+    /// </summary>
+    public string PersonToken(string consented)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var header = new JsonObject { ["alg"] = "RS256", ["typ"] = "JWT", ["kid"] = signingKeyId };
+        var payload = new JsonObject
+        {
+            ["iss"] = Issuer,
+            ["sub"] = "karim",
+            ["aud"] = "microcks-foundry",
+            ["azp"] = "foundry-mcp",
+            ["groups"] = new JsonArray("checkout-team", "loyalty", "foundry-admins"),
+            ["foundry_space"] = consented,
+            ["iat"] = now.ToUnixTimeSeconds(),
+            ["exp"] = (now + TimeSpan.FromMinutes(5)).ToUnixTimeSeconds(),
+            ["jti"] = Guid.NewGuid().ToString(),
+        };
+        return Signed(header, payload);
     }
 
     public async ValueTask DisposeAsync()
@@ -377,6 +399,12 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
 
     private static async Task<JsonNode> GetAsync(HttpClient client, string path) =>
         JsonNode.Parse(await client.GetStringAsync(new Uri(path, UriKind.Relative)))!;
+
+    private string Signed(JsonObject header, JsonObject payload)
+    {
+        var signed = Base64Url(Encoding.UTF8.GetBytes(header.ToJsonString())) + "." + Base64Url(Encoding.UTF8.GetBytes(payload.ToJsonString()));
+        return signed + "." + Base64Url(signingKey.SignData(Encoding.ASCII.GetBytes(signed), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+    }
 
     private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 

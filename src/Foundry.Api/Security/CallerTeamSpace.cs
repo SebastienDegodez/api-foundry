@@ -17,32 +17,24 @@ internal sealed class CallerTeamSpace(FoundryAdministrators administrators)
     /// The team space the request works in; refused when the caller does not belong to the one they name, or names none
     /// while belonging to none or several.
     /// </summary>
-    public TeamSpaceId Of(HttpContext context)
-    {
-        var caller = context.User;
-        if (context.Request.Headers.TryGetValue(Header, out var named))
-        {
-            return Member(caller, named.ToString());
-        }
-
-        var teamSpaces = TeamsOf(caller);
-        return teamSpaces.Count == 1 ? teamSpaces[0] : throw new TeamSpaceNotChosenException();
-    }
+    public TeamSpaceId Of(HttpContext context) =>
+        WorkingIn(context) ?? throw Refusal(context);
 
     /// <summary>
-    /// The team space the caller works in, as <see cref="Of"/> resolves it, or none where <see cref="Of"/> refuses: a page
-    /// that shows it without depending on it (the team context of « Pour les agents »).
+    /// The team space the caller works in: the one the header names, when they belong to it; without header, their only
+    /// team space; none otherwise, where <see cref="Of"/> refuses. A page shows it without depending on it (the team
+    /// context of « Pour les agents »).
     /// </summary>
     public TeamSpaceId? WorkingIn(HttpContext context)
     {
-        try
+        var caller = context.User;
+        if (Named(context) is { } named)
         {
-            return Of(context);
+            return IsMember(caller, named) ? new TeamSpaceId(named) : null;
         }
-        catch (Exception refused) when (refused is NotATeamSpaceMemberException or TeamSpaceNotChosenException)
-        {
-            return null;
-        }
+
+        var teamSpaces = TeamsOf(caller);
+        return teamSpaces.Count == 1 ? teamSpaces[0] : null;
     }
 
     /// <summary>
@@ -54,10 +46,14 @@ internal sealed class CallerTeamSpace(FoundryAdministrators administrators)
             .Where(TeamSpaceId.IsTeamSpace).Where(role => role != administrators.Group).Distinct(StringComparer.Ordinal)
             .Select(role => new TeamSpaceId(role))];
 
-    private TeamSpaceId Member(ClaimsPrincipal caller, string named) =>
-        TeamSpaceId.IsTeamSpace(named) && named != administrators.Group && caller.IsInRole(named)
-            ? new TeamSpaceId(named)
-            : throw new NotATeamSpaceMemberException(named);
+    private static string? Named(HttpContext context) =>
+        context.Request.Headers.TryGetValue(Header, out var named) ? named.ToString() : null;
+
+    private static Exception Refusal(HttpContext context) =>
+        Named(context) is { } named ? new NotATeamSpaceMemberException(named) : new TeamSpaceNotChosenException();
+
+    private bool IsMember(ClaimsPrincipal caller, string named) =>
+        TeamSpaceId.IsTeamSpace(named) && named != administrators.Group && caller.IsInRole(named);
 }
 
 /// <summary>

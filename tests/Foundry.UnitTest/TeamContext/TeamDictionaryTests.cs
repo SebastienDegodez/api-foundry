@@ -46,4 +46,13 @@ public sealed class TeamDictionaryTests
     [InlineData("currency", false)]
     public void ItTellsWhetherItsFieldNamesACredential(string field, bool credential) =>
         Assert.Equal(credential, new TeamDictionary(Cities, field, ["x"]).NamesCredential());
+
+    // A credential dictionary is flagged to the agent with its field, its values left out (NFR-04).
+    [Fact]
+    public void ItDisclosesNoValueOfAFieldThatNamesACredential() =>
+        Assert.Empty(new TeamDictionary(Cities, "password", ["essai-1"]).DisclosedValues());
+
+    [Fact]
+    public void ItDisclosesEachValueOfAnyOtherField() =>
+        Assert.Equal(["Paris", "Lyon"], new TeamDictionary(Cities, "city", ["Paris", "Lyon"]).DisclosedValues());
 }

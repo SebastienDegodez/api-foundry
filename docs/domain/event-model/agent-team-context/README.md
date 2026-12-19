@@ -30,7 +30,7 @@ Rules:
 - **One call.** Everything the agent needs of its team comes in one answer, the list of what it may read with it.
 - **The consented space alone.** A token carries one space; the person's other team spaces and the administration of the platform open nothing. The consent is bounded at each call by the person's current team spaces: a space they left opens nothing.
 - **Absent alike.** Another team, a team that does not exist and a name that is no team space all answer `{"readable": [...]}`, byte for byte.
-- **Flagged, never refused.** A dictionary or a memory file whose field names a credential (`password`, `userPwd`…) is served with `credentials: true`; a skill that gives a credential a value is refused when the team folder is read, as for a generation.
+- **Signalé, valeurs masquées (NFR-04).** A dictionary or a memory file whose field names a credential (`password`, `userPwd`…) is served with its `name`, its `field` and `credentials: true`, its `items` left empty: its values never reach the agent; a skill that gives a credential a value is refused when the team folder is read, as for a generation.
 - **Provenance.** No entry is produced by AI today: the files of `.foundry/` are written by people and changed by pull request, and the memory is learned from corrections people made. An entry an AI proposes will be served flagged « proposée par l'IA » with its date, and « relue par » once reviewed.
 - **MCP only.** The portal's own session carries no `foundry_space`: it reads no team context through this route.
 
