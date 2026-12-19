@@ -303,7 +303,10 @@ paths:
                       "ui.changes.compared": "compared on {0} at {1}",
                       "ui.changes.consumers": "Consumers seen in the traffic",
                       "ui.changes.consumers.none": "no consumer seen in the traffic",
+                      "ui.changes.context": "Read this page in Markdown for an agent",
                       "ui.changes.firstVersion": "first version, nothing to compare · {0}",
+                      "ui.changes.guide.stale": "old",
+                      "ui.changes.guide.title": "Migration guide: {0}",
                       "ui.changes.merged": "merged on {0} at {1}",
                       "ui.changes.noChange": "Nothing changes for the consumers but the version.",
                       "ui.changes.none": "No proposed version of this API is being compared.",
@@ -967,7 +970,6 @@ paths:
                       "ui.migrationGuides.noExample": "no verified example to illustrate this change",
                       "ui.migrationGuides.proposedExplanation": "{0}: adapt each call of {1} as below.",
                       "ui.migrationGuides.published": "published",
-                      "ui.migrationGuides.publishedTitle": "Migration guides",
                       "ui.migrationGuides.reject": "Reject",
                       "ui.migrationGuides.rejected": "rejected by {0} on {1}",
                       "ui.migrationGuides.removed": "this operation no longer exists in {0}",
@@ -5423,7 +5425,7 @@ paths:
   /api/portal/apis/{name}/changes:
     get:
       operationId: apiChanges
-      summary: 'The « Changements » page of an API (EP-003-S02, FR-301, NFR-03): each version a pull request proposes, compared with the version in force, its changes by operation with the verdict of diff.classifier v1, and the services seen calling each changed operation in the traffic (EP-003-S06, FR-303). One example: acme-payments v2.4.1 → v3.0.0 proposed by the pull request n°42, « reason » now required in refunds.create called by checkout-service and billing-service, refunds.cancel removed and refunds.list given a compatible parameter, both called by no service; the migration guides of #556 review the two breaking changes.'
+      summary: 'The « Changements » page of an API (EP-003-S02, FR-301, NFR-03): each version a pull request proposes, compared with the version in force, its changes by operation with the verdict of diff.classifier v1, and the services seen calling each changed operation in the traffic (EP-003-S06, FR-303). One example: acme-payments v2.4.1 → v3.0.0 proposed by the pull request n°42, « reason » now required in refunds.create called by checkout-service and billing-service, refunds.cancel removed and refunds.list given a compatible parameter, both called by no service; the migration guides of #556 review the two breaking changes, neither published yet (EP-003-S09: « guide de migration non publié » under each).'
       parameters:
         - name: name
           in: path
@@ -5449,11 +5451,13 @@ paths:
                          "comparedAt": "2026-12-09T11:05:00Z", "unavailable": false, "replay": null,
                          "operations": [
                            {"operation": "refunds.create", "key": "POST /payments/{paymentId}/refunds", "consumers": ["billing-service", "checkout-service"], "changes": [
-                             {"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}]},
+                             {"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking",
+                              "guide": {"published": false, "explanation": null, "calls": null, "reviewedBy": null, "reviewedAt": null, "stale": false}}]},
                            {"operation": "refunds.cancel", "key": "POST /payments/{paymentId}/refunds/{refundId}/cancel", "consumers": [], "changes": [
-                             {"part": "operation", "location": [], "kind": "operation", "value": "", "sign": "removed", "verdict": "breaking"}]},
+                             {"part": "operation", "location": [], "kind": "operation", "value": "", "sign": "removed", "verdict": "breaking",
+                              "guide": {"published": false, "explanation": null, "calls": null, "reviewedBy": null, "reviewedAt": null, "stale": false}}]},
                            {"operation": "refunds.list", "key": "GET /payments/{paymentId}/refunds", "consumers": [], "changes": [
-                             {"part": "request", "location": ["query", "since"], "kind": "parameter", "value": "", "sign": "added", "verdict": "compatible"}]}
+                             {"part": "request", "location": ["query", "since"], "kind": "parameter", "value": "", "sign": "added", "verdict": "compatible", "guide": null}]}
                          ]}
                       ],
                       "firstVersion": false, "importedAt": "2026-12-01T08:00:00Z", "verifiedAt": "2026-12-09T11:10:00Z", "stale": false

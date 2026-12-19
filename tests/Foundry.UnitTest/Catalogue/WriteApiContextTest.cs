@@ -245,5 +245,7 @@ public sealed class WriteApiContextTest
         };
 
         public string LabelOr(Language language, string key, string fallback) => key;
+
+        public bool Has(Language language, string key) => true;
     }
 }

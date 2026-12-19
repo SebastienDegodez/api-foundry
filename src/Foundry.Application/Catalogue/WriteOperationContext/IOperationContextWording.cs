@@ -15,4 +15,7 @@ public interface IOperationContextWording
 
     /// <summary>The label of this key, or the fallback when the language has none (a technique of no label, shown as is).</summary>
     string LabelOr(Language language, string key, string fallback);
+
+    /// <summary>Whether the language has a label of this key: the page words a change by its verdict only when it has one.</summary>
+    bool Has(Language language, string key);
 }

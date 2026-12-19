@@ -34,7 +34,7 @@ export type MigrationGuideItem = GuideCard & {
 
 export type MigrationGuidesViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
-  // Shown once read with a guide, or to the owner team.
+  // Shown to the owner team only: anyone else reads each guide published under its change (EP-003-S09).
   shown: boolean;
   title: string;
   // « Rien n'est publié sans l'accord de payments-team. », for the owner team only.
@@ -92,8 +92,8 @@ export function useMigrationGuidesViewModel({ api, name, labels, onRefusal }: Mi
 
   return {
     label,
-    shown: reviewing || cards.length > 0,
-    title: label(reviewing ? 'ui.migrationGuides.title' : 'ui.migrationGuides.publishedTitle'),
+    shown: reviewing,
+    title: label('ui.migrationGuides.title'),
     intro: reviewing ? label('ui.migrationGuides.intro', page?.team) : null,
     guides: cards.map(card => {
       const draft = reviewing && card.state === 'proposed' ? draftOf(card) : null;

@@ -60,12 +60,12 @@ describe('migrationGuides', () => {
     expect(guideCards(french, [aMigrationGuide({ operation: 'POST /refunds', key: 'POST /refunds' })])[0]?.path).toBeNull();
   });
 
-  it('reads the review of the owner team the person belongs to, and the guides published for anyone else', async () => {
+  // EP-003-S09: anyone else reads each guide published under its change, on the « Changements » page itself.
+  it('reads the review of the owner team the person belongs to, and nothing to review for anyone else', async () => {
     const review = { team: 'payments-team', guides: [aMigrationGuide()] };
-    const published = [aMigrationGuide({ state: 'accepted' })];
     expect(await readMigrationGuides(fakeFoundryApi({ migrationGuideReview: async () => review }), 'acme-payments')).toEqual(review);
-    expect(await readMigrationGuides(fakeFoundryApi({ publishedMigrationGuides: async () => ({ guides: published }) }), 'acme-payments'))
-      .toEqual({ team: null, guides: published });
+    expect(await readMigrationGuides(fakeFoundryApi({ migrationGuideReview: async () => ({ team: null, guides: [] }) }), 'acme-payments'))
+      .toEqual({ team: null, guides: [] });
   });
 
   it('accepts a guide with its explanation trimmed, and rejects one', async () => {

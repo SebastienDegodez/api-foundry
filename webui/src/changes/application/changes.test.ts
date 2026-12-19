@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ApiChange, VersionComparison } from '../../shared/kernel/foundry';
-import { aVersionComparison } from '../../testing/fakeFoundryApi';
-import { changeText, comparisonBlocks, verificationText, withoutComparison } from './changes';
+import type { ApiChange, ChangeGuide, VersionComparison } from '../../shared/kernel/foundry';
+import { aVersionComparison, fakeFoundryApi } from '../../testing/fakeFoundryApi';
+import { changesContextUrl, changeText, comparisonBlocks, verificationText, withoutComparison } from './changes';
 
 // The French labels of the page, word for word as the message file writes them.
 const french = {
@@ -38,8 +38,37 @@ const french = {
   'ui.changes.change.enum-value.response.removed': '{1} retirée de l\'énumération {0} de la réponse',
   'ui.changes.change.enum-value.response.added': '{1} ajoutée à l\'énumération {0} de la réponse',
   'ui.compatibility.change.required.added': '{1} devient requis',
-  'ui.changes.consumers.none': 'aucun consommateur vu dans le trafic'
+  'ui.compatibility.change.operation.added': 'opération ajoutée',
+  'ui.changes.consumers.none': 'aucun consommateur vu dans le trafic',
+  'ui.changes.guide.title': 'Guide de migration : {0}',
+  'ui.changes.guide.stale': 'ancien',
+  'ui.migrationGuides.before': 'Avant ({0})',
+  'ui.migrationGuides.after': 'Après ({0})',
+  'ui.migrationGuides.example': 'tiré de l\'exemple vérifié « {0} »',
+  'ui.migrationGuides.removed': 'cette opération n\'existe plus dans {0}',
+  'ui.migrationGuides.reviewed': 'relu par {0} le {1}',
+  'ui.migrationGuides.unpublished': 'guide de migration non publié'
 };
+
+const BEFORE = 'if (order.Status == OrderStatus.PENDING) ShowSpinner();';
+const AFTER = 'if (order.Status is OrderStatus.CREATED or OrderStatus.AWAITING_PAYMENT) ShowSpinner();';
+const published: ChangeGuide = {
+  published: true, explanation: 'status sans PENDING', calls: { example: 'commande en attente', before: BEFORE, after: AFTER },
+  reviewedBy: 'orders-team', reviewedAt: '2026-12-08T10:00:00Z', stale: false
+};
+const unpublished: ChangeGuide = { published: false, explanation: null, calls: null, reviewedBy: null, reviewedAt: null, stale: false };
+// acme-orders v2.4.1 → v3.0.0: status loses PENDING (guide published), customerId becomes required (guide in review), and
+// a new operation of tracking (compatible).
+const ordersComparison = (guide = published) => aComparison({
+  operations: [
+    { operation: 'getOrder', key: 'GET /orders/{id}', consumers: [], changes: [
+      { part: '200', location: ['body', 'status'], kind: 'enum-value', value: 'PENDING', sign: 'removed', verdict: 'breaking', guide }] },
+    { operation: 'createOrder', key: 'POST /orders', consumers: [], changes: [
+      { part: 'request', location: ['body', 'customerId'], kind: 'required', value: '', sign: 'added', verdict: 'breaking', guide: unpublished }] },
+    { operation: 'getOrderTracking', key: 'GET /orders/{id}/tracking', consumers: [], changes: [
+      { part: '', location: [], kind: 'operation', value: '', sign: 'added', verdict: 'compatible', guide: null }] }
+  ]
+});
 
 const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
   new Date(year, month - 1, day, hours, minutes).toISOString();
@@ -138,5 +167,48 @@ describe('changes', () => {
     [{ comparisons: [aComparison()], firstVersion: false, importedAt: null }, null]
   ])('says what the page %j holds without a comparison', (changes, text) => {
     expect(withoutComparison(french, changes)).toBe(text);
+  });
+
+  // EP-003-S09 AC-01: the guide published under its breaking change, its calls as accepted and its dated review.
+  it('writes under a breaking change its guide published, the calls before and after and « relu par … le … »', () => {
+    const [row] = comparisonBlocks(french, [ordersComparison()])[0]?.operations[0]?.rows ?? [];
+    expect(row?.guide).toEqual({
+      title: 'Guide de migration : status sans PENDING',
+      before: { title: 'Avant (v2.4.1)', code: BEFORE },
+      after: { title: 'Après (v3.0.0)', code: AFTER },
+      removed: null,
+      example: 'tiré de l\'exemple vérifié « commande en attente »',
+      reviewed: 'relu par orders-team le 2026-12-08',
+      stale: null
+    });
+    expect(row?.unpublished).toBeNull();
+  });
+
+  // AC-02, AC-03: a guide in review is « non publié », with nothing else; a compatible change has neither.
+  it('says « guide de migration non publié » under a breaking change whose guide is not published, and nothing under a compatible one', () => {
+    const rows = comparisonBlocks(french, [ordersComparison()])[0]?.operations.map(operation => operation.rows[0]);
+    expect(rows?.map(row => [row?.text, row?.guide === null, row?.unpublished])).toEqual([
+      ['PENDING retirée de l\'énumération status de la réponse', false, null],
+      ['body.customerId devient requis', true, 'guide de migration non publié'],
+      ['opération ajoutée', true, null]]);
+  });
+
+  // AC-04: the guide reviewed beyond the threshold of the instance is « ancien », its date shown.
+  it('marks « ancien » a guide Foundry finds stale, its review date shown', () => {
+    const stale = { ...published, reviewedAt: '2026-10-01T10:00:00Z', stale: true };
+    const guide = comparisonBlocks(french, [ordersComparison(stale)])[0]?.operations[0]?.rows[0]?.guide;
+    expect([guide?.reviewed, guide?.stale]).toEqual(['relu par orders-team le 2026-10-01', 'ancien']);
+  });
+
+  it('writes no call after for an operation removed, and no call without a verified example', () => {
+    const removed = { ...published, calls: { example: 'commande en attente', before: BEFORE, after: null } };
+    expect(comparisonBlocks(french, [ordersComparison(removed)])[0]?.operations[0]?.rows[0]?.guide).toMatchObject(
+      { after: null, removed: 'cette opération n\'existe plus dans v3.0.0' });
+    expect(comparisonBlocks(french, [ordersComparison({ ...published, calls: null })])[0]?.operations[0]?.rows[0]?.guide).toMatchObject(
+      { before: null, after: null, removed: null, example: null });
+  });
+
+  it('gives the address of the page in Markdown for an agent, the name escaped', () => {
+    expect(changesContextUrl(fakeFoundryApi(), 'acme orders')).toBe('http://foundry/api/portal/apis/acme%20orders/changes.md');
   });
 });

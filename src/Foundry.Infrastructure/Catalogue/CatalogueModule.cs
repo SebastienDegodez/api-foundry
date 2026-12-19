@@ -133,6 +133,7 @@ public static class CatalogueModule
         services.TryAddSingleton<WriteOperationContextUseCase>();
         // EP-002-S02: the context of an API for an agent, and the index of the catalogue that points to each one.
         services.TryAddSingleton<WriteApiContextUseCase>();
+        services.TryAddSingleton<WriteChangesContextUseCase>();
         services.TryAddSingleton<WriteCatalogueIndexUseCase>();
         services.TryAddSingleton<ReadProposedContractUseCase>();
         // EP-001-S07: the examples reviewed and delivered of each API, through the delivered examples journal of every team space;

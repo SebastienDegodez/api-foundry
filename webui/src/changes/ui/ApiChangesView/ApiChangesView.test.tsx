@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiChangesViewModel } from '../useApiChangesViewModel/useApiChangesViewModel';
 import { ApiChangesView } from './ApiChangesView';
@@ -13,11 +13,11 @@ const comparison = {
   note: null,
   operations: [
     { key: 'POST /refunds', operation: 'refunds.create', path: 'POST /refunds', rows: [
-      { key: '0', text: 'champ reason retiré de la réponse', verdict: 'breaking', label: 'cassant' },
-      { key: '1', text: 'champ facultatif metadata ajouté à la requête', verdict: 'compatible', label: 'compatible' }],
+      { key: '0', text: 'champ reason retiré de la réponse', verdict: 'breaking', label: 'cassant', guide: null, unpublished: null },
+      { key: '1', text: 'champ facultatif metadata ajouté à la requête', verdict: 'compatible', label: 'compatible', guide: null, unpublished: null }],
       consumers: 'billing-service, checkout-service', seen: true },
     { key: 'GET /refunds/{id}', operation: 'refunds.get', path: 'GET /refunds/{id}', rows: [
-      { key: '0', text: 'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', verdict: 'risky', label: 'risqué pour les clients' }],
+      { key: '0', text: 'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', verdict: 'risky', label: 'risqué pour les clients', guide: null, unpublished: null }],
       consumers: 'aucun consommateur vu dans le trafic', seen: false }
   ],
   replay: null
@@ -34,9 +34,37 @@ const viewModel = (overrides: Partial<ApiChangesViewModel> = {}): ApiChangesView
   comparisons: [comparison],
   empty: null,
   verification: null,
+  contextUrl: 'http://foundry/api/portal/apis/acme-payments/changes.md',
   back: vi.fn(),
   ...overrides
 });
+
+const BEFORE = 'if (order.Status == OrderStatus.PENDING) ShowSpinner();';
+const AFTER = 'if (order.Status is OrderStatus.CREATED or OrderStatus.AWAITING_PAYMENT) ShowSpinner();';
+// acme-orders: status loses PENDING (its guide published), customerId becomes required (its guide not published), and a
+// compatible new operation.
+const ordersComparison = (stale: string | null = null) => ({
+  ...comparison,
+  key: 'acme/orders-contracts 7',
+  operations: [
+    { key: 'GET /orders/{id}', operation: 'getOrder', path: 'GET /orders/{id}', consumers: 'aucun consommateur vu dans le trafic', seen: false, rows: [
+      { key: '0', text: 'PENDING retirée de l\'énumération status de la réponse', verdict: 'breaking', label: 'cassant', unpublished: null, guide: {
+        title: 'Guide de migration : status sans PENDING',
+        before: { title: 'Avant (v2.4.1)', code: BEFORE },
+        after: { title: 'Après (v3.0.0)', code: AFTER },
+        removed: null,
+        example: 'tiré de l\'exemple vérifié « commande en attente »',
+        reviewed: stale ? 'relu par orders-team le 2026-10-01' : 'relu par orders-team le 2026-12-08',
+        stale } }] },
+    { key: 'POST /orders', operation: 'createOrder', path: 'POST /orders', consumers: 'aucun consommateur vu dans le trafic', seen: false, rows: [
+      { key: '0', text: 'body.customerId devient requis', verdict: 'breaking', label: 'cassant', guide: null, unpublished: 'guide de migration non publié' }] },
+    { key: 'GET /orders/{id}/tracking', operation: 'getOrderTracking', path: 'GET /orders/{id}/tracking', consumers: 'aucun consommateur vu dans le trafic', seen: false, rows: [
+      { key: '0', text: 'opération ajoutée', verdict: 'compatible', label: 'compatible', guide: null, unpublished: null }] }
+  ]
+});
+
+// The cell of a change, found by its text in the table.
+const changeCell = (text: string) => screen.getAllByRole('cell').find(cell => cell.textContent?.startsWith(text)) as HTMLElement;
 
 afterEach(cleanup);
 
@@ -107,5 +135,40 @@ describe('ApiChangesView', () => {
     expect(container.querySelector('nav.crumbs')?.textContent).toBe('[ui.changes.catalogue] › [ui.changes.title] › acme-payments');
     fireEvent.click(container.querySelector('nav.crumbs button')!);
     expect(back).toHaveBeenCalled();
+  });
+
+  // EP-003-S09 AC-01: under the breaking change, the guide published, its calls before and after and its dated review.
+  it('shows under a breaking change its guide published: the call before and after and « relu par … le … »', () => {
+    render(<ApiChangesView viewModel={viewModel({ name: 'acme-orders', comparisons: [ordersComparison()] })} />);
+    const guide = within(changeCell('PENDING retirée')).getByRole('region', { name: 'Guide de migration : status sans PENDING' });
+    expect(within(guide).getByRole('figure', { name: 'Avant (v2.4.1)' }).textContent).toContain(BEFORE);
+    expect(within(guide).getByRole('figure', { name: 'Après (v3.0.0)' }).textContent).toContain(AFTER);
+    expect(within(guide).getByText('tiré de l\'exemple vérifié « commande en attente »')).toBeTruthy();
+    expect(within(guide).getByText('relu par orders-team le 2026-12-08')).toBeTruthy();
+    expect(within(guide).queryByText('ancien')).toBeNull();
+  });
+
+  // AC-02, AC-03: « guide de migration non publié » and nothing else under the first; nothing under a compatible change.
+  it('says « guide de migration non publié » under a breaking change without guide published, and nothing under a compatible one', () => {
+    render(<ApiChangesView viewModel={viewModel({ name: 'acme-orders', comparisons: [ordersComparison()] })} />);
+    const customerId = changeCell('body.customerId devient requis');
+    expect(within(customerId).getByText('guide de migration non publié')).toBeTruthy();
+    expect(within(customerId).queryByRole('region')).toBeNull();
+    expect(within(customerId).queryByText(/relu/)).toBeNull();
+    const tracking = changeCell('opération ajoutée');
+    expect(tracking.textContent).toBe('opération ajoutée');
+    expect(screen.getAllByText('guide de migration non publié')).toHaveLength(1);
+  });
+
+  // AC-04: the date of the review shown, and « ancien ».
+  it('marks « ancien » a guide reviewed beyond the threshold, its date shown', () => {
+    render(<ApiChangesView viewModel={viewModel({ name: 'acme-orders', comparisons: [ordersComparison('ancien')] })} />);
+    const guide = screen.getByRole('region', { name: 'Guide de migration : status sans PENDING' });
+    expect(within(guide).getByText(/relu par orders-team le 2026-10-01/).textContent).toBe('relu par orders-team le 2026-10-01 · ancien');
+  });
+
+  it('links the page in Markdown for an agent', () => {
+    render(<ApiChangesView viewModel={viewModel()} />);
+    expect(screen.getByRole('link', { name: '[ui.changes.context]' }).getAttribute('href')).toBe('http://foundry/api/portal/apis/acme-payments/changes.md');
   });
 });

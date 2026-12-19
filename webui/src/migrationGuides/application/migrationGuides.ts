@@ -7,7 +7,8 @@ import { labelOf, type Labels } from '../../shared/kernel/labels';
 import { dayAndTime, versionText } from '../../shared/kernel/written';
 import type { MigrationGuidesGateway } from './MigrationGuidesGateway';
 
-// The guides the page shows: the review of the owner team the person belongs to, else the guides published.
+// The guides the section shows: the review of the owner team the person belongs to; anyone else reads each guide
+// published under its change, on the « Changements » page itself (EP-003-S09).
 export type MigrationGuidesPage = { team: string | null; guides: MigrationGuide[] };
 
 export type GuideCode = { title: string; code: string };
@@ -36,10 +37,9 @@ export type GuideCard = {
   publication: string | null;
 };
 
-// The review of the person's owner team when they belong to one, else the guides published for everyone.
-export async function readMigrationGuides(gateway: MigrationGuidesGateway, name: string): Promise<MigrationGuidesPage> {
-  const review = await gateway.migrationGuideReview(name);
-  return review.team === null ? { team: null, guides: (await gateway.publishedMigrationGuides(name)).guides } : review;
+// The review of the person's owner team; none to anyone else, who reads the guides published under their change.
+export function readMigrationGuides(gateway: MigrationGuidesGateway, name: string): Promise<MigrationGuidesPage> {
+  return gateway.migrationGuideReview(name);
 }
 
 // Accepts a guide with its explanation as corrected, trimmed: Foundry publishes it, reviewed by the team on that day.

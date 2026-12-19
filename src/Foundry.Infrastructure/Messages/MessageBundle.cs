@@ -43,6 +43,9 @@ public sealed class MessageBundle
     /// <summary>Every key of the bundle.</summary>
     public IEnumerable<string> Keys => texts.Keys;
 
+    /// <summary>Whether the bundle has a text of this key.</summary>
+    public bool Has(string key) => texts.ContainsKey(key);
+
     /// <summary>The text of this key as the file writes it, without reading it as a <c>MessageFormat</c> pattern (a usage help shows the text as is); the key itself when the bundle has none.</summary>
     public string Raw(string key) => texts.TryGetValue(key, out var text) ? text : key;
 

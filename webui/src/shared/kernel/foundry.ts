@@ -534,7 +534,19 @@ export type RecentChange = { api: string; currentVersion: string; proposedVersio
 // proposed by an open pull request (or merged, kept until the next comparison) against the version in force, its changes
 // by operation with the verdict of diff.classifier v1, unchanged; whether it is the first version of its name, with
 // nothing to compare, and when Microcks imported it.
-export type ApiChange = { part: string; location: string[]; kind: string; value: string; sign: string; verdict: string };
+// guide: under a breaking change of the « Changements » page, its migration guide published or not (FR-304); none for a
+// compatible or risky change, and none in a guide itself.
+export type ApiChange = { part: string; location: string[]; kind: string; value: string; sign: string; verdict: string; guide?: ChangeGuide | null };
+// The guide of a breaking change as the owner team published it: its explanation and calls as accepted, who reviewed it and
+// when, stale beyond the threshold of the instance (NFR-03); or not published (in review or rejected), nothing else.
+export type ChangeGuide = {
+  published: boolean;
+  explanation: string | null;
+  calls: MigrationCalls | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  stale: boolean;
+};
 // consumers: the services seen calling the operation in the traffic of the version in force, names only (FR-303).
 export type OperationChanges = { operation: string; key: string; changes: ApiChange[]; consumers: string[] };
 export type ProposingPullRequest = { repository: string; number: number; url: string; head: string };

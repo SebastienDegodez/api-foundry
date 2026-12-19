@@ -95,6 +95,8 @@
     <!-- EP-002-S02: the card and the page of acme-payments and its context for an agent, the reference the web UI's parity test reads too. -->
     <None Include="../Resources/reference/api-context/acme-payments.*"
           Link="Simulations/reference/api-context/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/changes-context/acme-orders.*"
+          Link="Simulations/reference/changes-context/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-001-S07: the delivered examples journal of payments-team the card of acme-payments counts. -->
     <None Include="../Resources/reference/reviewed-examples/**/*.jsonl"
           Link="Simulations/reference/reviewed-examples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

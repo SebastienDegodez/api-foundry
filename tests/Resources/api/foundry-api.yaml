@@ -1316,7 +1316,7 @@ paths:
   /api/portal/apis/{name}/changes:
     get:
       operationId: "CatalogueResource_changes"
-      description: "EP-003-S02 (FR-301, NFR-03): the « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged. EP-003-S03 (FR-302): the replay pull request of each version (null while none was opened), the date of the last pass and whether it is stale. EP-003-S06 (FR-303): the services seen calling each changed operation."
+      description: "EP-003-S02 (FR-301, NFR-03): the « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged. EP-003-S03 (FR-302): the replay pull request of each version (null while none was opened), the date of the last pass and whether it is stale. EP-003-S06 (FR-303): the services seen calling each changed operation. EP-003-S09 (FR-304): under each breaking change its migration guide, published or not."
       parameters:
         - name: "name"
           in: "path"
@@ -1418,7 +1418,7 @@ paths:
                                 type: "array"
                                 items:
                                   type: "object"
-                                  required: ["part", "location", "kind", "value", "sign", "verdict"]
+                                  required: ["part", "location", "kind", "value", "sign", "verdict", "guide"]
                                   properties:
                                     part:
                                       type: "string"
@@ -1436,6 +1436,38 @@ paths:
                                     verdict:
                                       type: "string"
                                       enum: ["breaking", "compatible", "risky"]
+                                    guide:
+                                      type: "object"
+                                      nullable: true
+                                      description: "EP-003-S09 (FR-304, NFR-03): the migration guide of a breaking change, null for a compatible or risky one: published (its explanation and calls as the owner team accepted them, who reviewed it and when, stale beyond the staleness threshold of the instance), or not published (in review or rejected), every other field null."
+                                      required: ["published", "explanation", "calls", "reviewedBy", "reviewedAt", "stale"]
+                                      properties:
+                                        published:
+                                          type: "boolean"
+                                        explanation:
+                                          type: "string"
+                                          nullable: true
+                                        calls:
+                                          type: "object"
+                                          nullable: true
+                                          required: ["example", "before", "after"]
+                                          properties:
+                                            example:
+                                              type: "string"
+                                            before:
+                                              type: "string"
+                                            after:
+                                              type: "string"
+                                              nullable: true
+                                        reviewedBy:
+                                          type: "string"
+                                          nullable: true
+                                        reviewedAt:
+                                          type: "string"
+                                          format: "date-time"
+                                          nullable: true
+                                        stale:
+                                          type: "boolean"
         default:
           description: "Error answered by the host"
       tags:
@@ -2158,6 +2190,25 @@ paths:
                                   nullable: true
         default:
           description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/changes.md:
+    get:
+      operationId: "CatalogueResource_changesContext"
+      description: "EP-003-S09 (FR-201, FR-301, FR-304, NFR-03, NFR-05): the « Changements » page of an API for an agent, written in Markdown in the language of the request from the same document as the page: the name of the API, the date of its last verification (UTC, « ancienne » once stale), each comparison, each operation and each change with its classification, and under each breaking change its migration guide published (its explanation, its calls before and after in C#, « relu par … le … », « ancien » once stale) or « guide de migration non publié ». Each text of a contract or of a team is in a fenced code block."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            text/markdown:
+              schema:
+                type: "string"
       tags:
         - "catalogue"
   /api/portal/apis/{name}/context.md:
