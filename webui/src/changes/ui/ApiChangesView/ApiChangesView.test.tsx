@@ -35,9 +35,21 @@ const viewModel = (overrides: Partial<ApiChangesViewModel> = {}): ApiChangesView
   empty: null,
   verification: null,
   contextUrl: 'http://foundry/api/portal/apis/acme-payments/changes.md',
+  subscription: null,
+  chosen: '',
+  choose: vi.fn(),
+  declare: vi.fn(),
+  withdraw: vi.fn(),
+  busy: false,
   back: vi.fn(),
   ...overrides
 });
+
+const subscription = {
+  mine: [{ key: 'refunds.create', operation: 'refunds.create', text: 'refunds.create · déclaré le 2026-12-10',
+    withdraw: 'Retirer l\'abonnement — refunds.create · déclaré le 2026-12-10' }],
+  choices: [{ value: '', operation: null, label: 'toute l\'API' }, { value: 'refunds.get', operation: 'refunds.get', label: 'refunds.get' }]
+};
 
 const BEFORE = 'if (order.Status == OrderStatus.PENDING) ShowSpinner();';
 const AFTER = 'if (order.Status is OrderStatus.CREATED or OrderStatus.AWAITING_PAYMENT) ShowSpinner();';
@@ -89,6 +101,40 @@ describe('ApiChangesView', () => {
       .toEqual([['2', 'consumers'], ['1', 'consumers none']]);
     expect([...container.querySelectorAll('.verdict')].map(verdict => verdict.className)).toEqual(['verdict breaking', 'verdict compatible', 'verdict risky']);
     expect(container.querySelector('.empty, .note')).toBeNull();
+  });
+
+  // EP-003-S07 (FR-303): the subscription of the caller's team, each one withdrawn by its button, and « Déclarer un
+  // abonnement » to the subject chosen.
+  it('lists the subscriptions of the team, withdraws one and declares the subject chosen', () => {
+    const withdraw = vi.fn();
+    const declare = vi.fn();
+    const choose = vi.fn();
+    render(<ApiChangesView viewModel={viewModel({ subscription, withdraw, declare, choose, chosen: 'refunds.get', label: key => ({
+      'ui.changes.subscription': 'Abonnement de votre équipe', 'ui.changes.subscription.subject': 'Abonnement à',
+      'ui.changes.subscription.declare': 'Déclarer un abonnement', 'ui.changes.subscription.withdraw': 'Retirer l\'abonnement'
+    } as Record<string, string>)[key] ?? key })} />);
+    const zone = screen.getByRole('region', { name: 'Abonnement de votre équipe' });
+
+    expect(within(zone).getByText('refunds.create · déclaré le 2026-12-10')).toBeTruthy();
+    fireEvent.click(within(zone).getByRole('button', { name: 'Retirer l\'abonnement — refunds.create · déclaré le 2026-12-10' }));
+    expect(withdraw).toHaveBeenCalledWith('refunds.create');
+    const subject = within(zone).getByLabelText('Abonnement à') as HTMLSelectElement;
+    expect([...subject.options].map(option => option.text)).toEqual(['toute l\'API', 'refunds.get']);
+    expect(subject.value).toBe('refunds.get');
+    fireEvent.change(subject, { target: { value: '' } });
+    expect(choose).toHaveBeenCalledWith('');
+    fireEvent.click(within(zone).getByRole('button', { name: 'Déclarer un abonnement' }));
+    expect(declare).toHaveBeenCalled();
+  });
+
+  it('shows no subscription zone until the subscriptions are read, and disables its buttons while a change is under way', () => {
+    const { container } = render(<ApiChangesView viewModel={viewModel()} />);
+    expect(screen.queryByRole('button', { name: '[ui.changes.subscription.declare]' })).toBeNull();
+    cleanup();
+    render(<ApiChangesView viewModel={viewModel({ subscription: { mine: subscription.mine, choices: [] }, busy: true })} />);
+    expect((screen.getByRole('button', { name: subscription.mine[0]!.withdraw }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: '[ui.changes.subscription.declare]' })).toBeNull();
+    expect(container.querySelector('form')).toBeNull();
   });
 
   it('marks a merged comparison', () => {

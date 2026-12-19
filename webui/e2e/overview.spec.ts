@@ -134,8 +134,24 @@ test.describe('standalone Overview', () => {
     await notices.getByRole('button', { name: 'See the changes' }).click();
     const changes = page.locator('section#changes');
     await expect(changes.locator('h2')).toHaveText('acme-payments');
-    await expect(changes.locator('thead th').last()).toHaveText('Consumers seen in the traffic');
-    await expect(changes.locator('td.consumers')).toHaveText(['billing-service, checkout-service', 'no consumer seen in the traffic', 'no consumer seen in the traffic']);
+    await expect(changes.getByRole('columnheader', { name: 'Consumers', exact: true })).toBeVisible();
+    await expect(changes.getByRole('cell', { name: 'billing-service · seen in the traffic, checkout-service · seen in the traffic · subscribed, facturation · declared on 2026-12-11' })).toBeVisible();
+    await expect(changes.getByRole('cell', { name: 'no consumer seen in the traffic' })).toHaveCount(2);
+  });
+
+  // EP-003-S07 (FR-303, NFR-03): a team the traffic does not show declares its subscription from the « Changements » page,
+  // is named « déclarée le … » beside the operation, then withdraws it. The French wording is the Gherkin scenarios'.
+  test('declares the subscription of the team to an operation from the « Changements » page, then withdraws it', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('region', { name: 'Notices to consumers', exact: true }).getByRole('button', { name: 'See the changes' }).click();
+    const subscription = page.getByRole('region', { name: 'Your team\'s subscription' });
+    await subscription.getByLabel('Subscription to').selectOption({ label: 'refunds.cancel' });
+    await subscription.getByRole('button', { name: 'Declare a subscription' }).click();
+    await expect(subscription.getByText('refunds.cancel · declared on 2026-12-12')).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'checkout-team · declared on 2026-12-12' })).toBeVisible();
+    await subscription.getByRole('button', { name: 'Withdraw the subscription — refunds.cancel · declared on 2026-12-12' }).click();
+    await expect(subscription.getByText('refunds.cancel · declared on 2026-12-12')).toHaveCount(0);
+    await expect(page.getByRole('cell', { name: 'checkout-team · declared on 2026-12-12' })).toHaveCount(0);
   });
 
   test('captures the notices to the consumers and the « Changements » page in both themes', async ({ browser }) => {
@@ -154,6 +170,7 @@ test.describe('standalone Overview', () => {
       await expect(notices.locator('#consumer-notices li')).toHaveCount(1);
       await notices.screenshot({ path: `e2e-captures/consumer-notices-${theme}.png` });
       await notices.getByRole('button', { name: 'See the changes' }).click();
+      await expect(page.getByRole('region', { name: 'Your team\'s subscription' })).toBeVisible();
       await expect(page.locator('section#changes td.consumers')).toHaveCount(3);
       await page.screenshot({ path: `e2e-captures/changes-consumers-${theme}.png`, fullPage: true });
       await context.close();

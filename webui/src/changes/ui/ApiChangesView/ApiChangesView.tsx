@@ -2,8 +2,10 @@
 // version a pull request proposes, the most recent first: « v2.4.1 → v3.0.0 », its pull request (or « fusionnée le »),
 // « comparée le », its replay pull request and its examples (FR-302), and one table of its changes, grouped by operation,
 // each with the verdict of diff.classifier v1 and the services seen calling the operation in the traffic (FR-303); under the name, « vérifiée le », « ancienne » beyond the threshold, and the link to the page in Markdown for an agent (FR-201); under
-// each breaking change its migration guide published, with its calls and « relu par … le … », or « guide de migration non publié » (FR-304). Read
-// only; every expression is a row of the ViewModel: the view classifies and reclassifies nothing.
+// each breaking change its migration guide published, with its calls and « relu par … le … », or « guide de migration non publié » (FR-304);
+// under the link, the subscription of the caller's team (FR-303): each one with « Retirer l'abonnement », and « Déclarer un
+// abonnement » to the whole API or one operation. Every expression is a row of the ViewModel: the view classifies and
+// reclassifies nothing.
 import type { ApiChangesViewModel } from '../useApiChangesViewModel/useApiChangesViewModel';
 
 export type ApiChangesViewProps = { viewModel: ApiChangesViewModel };
@@ -23,6 +25,32 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
         </p>
       ) : null}
       <p className="agents"><a href={vm.contextUrl}>{label('ui.changes.context')}</a></p>
+      {vm.subscription ? (
+        <section className="subscription" aria-labelledby="subscription-title">
+          <h3 id="subscription-title">{label('ui.changes.subscription')}</h3>
+          {vm.subscription.mine.length > 0 ? (
+            <ul>
+              {vm.subscription.mine.map(line => (
+                <li key={line.key}>
+                  <span>{line.text}</span>
+                  <button type="button" className="secondary small" aria-label={line.withdraw} disabled={vm.busy} onClick={() => vm.withdraw(line.operation)}>
+                    {label('ui.changes.subscription.withdraw')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {vm.subscription.choices.length > 0 ? (
+            <form onSubmit={event => { event.preventDefault(); vm.declare(); }}>
+              <label htmlFor="subscription-subject">{label('ui.changes.subscription.subject')}</label>
+              <select id="subscription-subject" value={vm.chosen} onChange={event => vm.choose(event.target.value)}>
+                {vm.subscription.choices.map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
+              </select>
+              <button type="submit" className="primary small" disabled={vm.busy}>{label('ui.changes.subscription.declare')}</button>
+            </form>
+          ) : null}
+        </section>
+      ) : null}
       {vm.empty ? <p className="empty">{vm.empty}</p> : null}
       {vm.comparisons?.map(comparison => (
         <article key={comparison.key} className="comparison">

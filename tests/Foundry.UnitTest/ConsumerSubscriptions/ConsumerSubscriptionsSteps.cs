@@ -148,7 +148,8 @@ public sealed class ConsumerSubscriptionsSteps : IDisposable
         var notice = Assert.Single((await NoticesAsync(Loyalty)).Notices);
         AssertHeading(notice, api, (current, proposed), at);
         var noticed = Assert.Single(notice.Operations);
-        Assert.Equal((touched, [service], null), (noticed.Operation, noticed.Services.ToList(), noticed.SubscribedTeam));
+        Assert.Equal((touched, null), (noticed.Operation, noticed.SubscribedTeam));
+        Assert.Equal([service], noticed.Services);
     }
 
     [Given(@"^checkout-team abonnée par déclaration au seul (\S+)$")]
