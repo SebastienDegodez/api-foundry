@@ -24,14 +24,11 @@ internal static class AiEndpoints
             var engines = await list.ListAsync(caller.Of(context), cancellation);
             return new AiEnginesView([.. engines.Engines.Select(engine => new EngineView(engine.Provider.Identifier, engine.Model))], engines.Chosen?.Identifier);
         });
-        api.MapGet("/admin/ai-providers", (HttpContext context, FoundryAdministrators administrators, ListAiProvidersUseCase list) =>
+        var administration = api.MapAdministration();
+        administration.MapGet("/ai-providers", (ListAiProvidersUseCase list) =>
+            new AiProvidersView([.. list.List().Engines.Select(AiProviderView.Of)]));
+        administration.MapGet("/ai-usage", async (HttpContext context, ListAiUsageUseCase list, TimeProvider clock) =>
         {
-            administrators.Check(context.User);
-            return new AiProvidersView([.. list.List().Engines.Select(AiProviderView.Of)]);
-        });
-        api.MapGet("/admin/ai-usage", async (HttpContext context, FoundryAdministrators administrators, ListAiUsageUseCase list, TimeProvider clock) =>
-        {
-            administrators.Check(context.User);
             var usage = await list.ListAsync(new ListAiUsageQuery(clock.GetUtcNow() - UsagePeriod), context.RequestAborted);
             return new AiUsageView(
                 (long)UsagePeriod.TotalDays,

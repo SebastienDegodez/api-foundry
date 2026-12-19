@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Design;
@@ -7,9 +8,10 @@ namespace Foundry.Application.Design;
 /// its calls since the query's time; they are counted by provider, in the order of each provider's first call, and only the
 /// <see cref="Latest"/> latest are held, listed newest first. Whatever the journals hold, the reading keeps no more than
 /// these counts and these calls. A journal that cannot be read whole is named unreadable and none of its calls counts; the
-/// others are still read. Journals that cannot be listed give no usage, said so, never an error.
+/// others are still read. Journals that cannot be listed give no usage, said so, never an error. For the administrator only:
+/// any other user is refused with <see cref="NotAnAdministratorException"/>.
 /// </summary>
-public sealed class ListAiUsageUseCase(IKeptAiUsageGateway journal)
+public sealed class ListAiUsageUseCase(IKeptAiUsageGateway journal, IUserAuthorization authorization)
 {
     internal const int Latest = 50;
 
@@ -17,6 +19,7 @@ public sealed class ListAiUsageUseCase(IKeptAiUsageGateway journal)
 
     public async ValueTask<AiUsageViewModel> ListAsync(ListAiUsageQuery query, CancellationToken cancellationToken)
     {
+        authorization.RequireAdministrator();
         IReadOnlyList<TeamSpaceId> spaces;
         try
         {

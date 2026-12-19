@@ -965,3 +965,40 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.PublicSurface.Technical
     /// <summary>Counter-example: a technical folder is not exempt.</summary>
     public sealed class ExposedByATechnicalFolder;
 }
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
+{
+    /// <summary>A team space, as the shared kernel names one.</summary>
+    public sealed record SpaceId(string Value);
+
+    /// <summary>The user's rights, as the shared port reads them.</summary>
+    public interface IUserRights
+    {
+        void RequireMember(SpaceId space);
+    }
+
+    /// <summary>A query that carries a team space.</summary>
+    public sealed record SpaceQuery(SpaceId Space);
+
+    /// <summary>Counter-example: a use case that acts for the team space its query carries and trusts it.</summary>
+    internal sealed class TrustingUseCase
+    {
+        public string Handle(SpaceQuery query) => query.Space.Value;
+    }
+
+    /// <summary>Counter-example: a use case that takes the team spaces of the user and trusts them.</summary>
+    internal sealed class TrustingListUseCase
+    {
+        public int Handle(IReadOnlyList<SpaceId> spaces) => spaces.Count;
+    }
+
+    /// <summary>A use case that acts for a team space and checks the user's right to it.</summary>
+    internal sealed class CheckingUseCase(IUserRights rights)
+    {
+        public string Handle(SpaceQuery query)
+        {
+            rights.RequireMember(query.Space);
+            return query.Space.Value;
+        }
+    }
+}

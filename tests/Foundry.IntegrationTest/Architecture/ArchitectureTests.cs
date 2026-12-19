@@ -162,7 +162,7 @@ public sealed class ArchitectureTests
     private static readonly HashSet<string> TechnicalInfrastructureFolders = new(StringComparer.Ordinal)
     {
         "Ai", "ApiExamples", "ApiMetadata", "Archive", "AzureDevOps", "DomainEvents", "Draws", "ExampleCorrection", "Forges", "FoundryInstances",
-        "GeneratedDocuments", "GitHub", "JsonTrees", "Messages", "Microcks", "OpenApi", "Plugin", "Rejections", "Settings", "Stores", "Yaml",
+        "GeneratedDocuments", "GitHub", "JsonTrees", "Messages", "Microcks", "OpenApi", "Plugin", "Rejections", "Security", "Settings", "Stores", "Yaml",
     };
 
     /// <summary>The Infrastructure folders of a context, by the context of Application they serve.</summary>
@@ -238,11 +238,25 @@ public sealed class ArchitectureTests
 
     private static readonly Layer[] CoreLayers = [Layer.Domain, Layer.Application, Layer.Infrastructure];
 
+    /// <summary>
+    /// A use case that acts for a team space checks the user's right to it through <c>IUserAuthorization</c>: the route filter
+    /// of the API may refuse earlier, never instead of it (src/AGENTS.md section 11). Known gaps, the use cases written before
+    /// the rule: each leaves the list when it is next changed; a new use case never joins it.
+    /// </summary>
+    [Fact]
+    public void Use_cases_of_a_team_space_check_the_user_s_rights() =>
+        Assert.Empty(UseCasesNotCheckingTheUser(UseCaseKnownGaps.NotCheckingTheUser));
+
+    private static string[] UseCasesNotCheckingTheUser(string[] knownGaps) =>
+        Rules.UseCasesOfATeamSpaceNotCheckingTheUser(Layer.Application, typeof(Foundry.Domain.SharedKernel.TeamSpaceId).FullName!,
+            typeof(Foundry.Application.Shared.IUserAuthorization).FullName!, knownGaps);
+
     /// <summary>A known gap that no longer breaks its rule leaves its list, so that it cannot break the rule again unseen.</summary>
     [Fact]
     public void Known_gaps_all_still_break_their_rule() =>
         Assert.Empty((string[])[
             .. Rules.StaleGaps(gaps => Rules.UseCasesTakingAUseCase(Layer.Application, gaps), UseCaseKnownGaps.TakingAUseCase),
+            .. Rules.StaleGaps(UseCasesNotCheckingTheUser, UseCaseKnownGaps.NotCheckingTheUser),
             .. Rules.StaleGaps(gaps => Rules.UseCasesOverTheParameterBound(Layer.Application, 5, gaps), UseCaseKnownGaps.OverTheParameterBound),
             .. Rules.StaleGaps(gaps => CoreLayers.SelectMany(layer => Rules.ClassesOverTheConstructorBound(layer, 6, gaps)).ToArray(),
                 UseCaseKnownGaps.ConstructorsOverSixParameters),

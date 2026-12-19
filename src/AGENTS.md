@@ -55,7 +55,7 @@ Vocabulary: Context Map (Evans, Vernon IDDD ch. 3).
   - no outgoing dependency.
 - **Downstream**: defines a port in its own `Application` (the downstream's language). The adapter in `Infrastructure` calls the upstream's published API (never one of its use cases) and **translates** into the downstream's model: this is the Anti-Corruption Layer (Evans; Vernon ch. 13).
 - Forbidden from another context: calling an upstream use case, gateway, repository, table, or `internal` type (Fowler, Integration Database).
-- A context catches only its own exceptions. The adapter that reads another context, Microcks or a repository translates their failures (a refusal, Microcks or the repository unavailable) into an exception of the downstream context. `Shared` holds no exception. Each context's refusals live in its own `Published` namespace, so that the adapters (Infrastructure) of any context can raise them; only the owning context catches them: the Design refusals (`DivergenceNotFoundException`, `ContractNotSupportedException`, `MicrocksUnavailableException`, `RepositoryUnavailableException`, the traffic flow ones) in `Design.Published`, `AuditRulesNotReadableException` and `TeamFolderUnreadableException` in `TeamSpace.Published`, `ContractNotReadableException` and `ContractDeparturesNotFoundException` in `ContractAudits.Published`. The three exceptions X1 added for Contract governance (AuditRulesUnreadable, ImportedContractNotSupported, ImportedContractsUnavailable) already live in `ContractAudits`.
+- A context catches only its own exceptions. The adapter that reads another context, Microcks or a repository translates their failures (a refusal, Microcks or the repository unavailable) into an exception of the downstream context. `Shared` holds no exception, except the refusals of the user's rights (`NotAnAdministratorException`, `NotATeamSpaceMemberException`, §11): they belong to no context. Each context's refusals live in its own `Published` namespace, so that the adapters (Infrastructure) of any context can raise them; only the owning context catches them: the Design refusals (`DivergenceNotFoundException`, `ContractNotSupportedException`, `MicrocksUnavailableException`, `RepositoryUnavailableException`, the traffic flow ones) in `Design.Published`, `AuditRulesNotReadableException` and `TeamFolderUnreadableException` in `TeamSpace.Published`, `ContractNotReadableException` and `ContractDeparturesNotFoundException` in `ContractAudits.Published`. The three exceptions X1 added for Contract governance (AuditRulesUnreadable, ImportedContractNotSupported, ImportedContractsUnavailable) already live in `ContractAudits`.
 - `Published` holds queries, DTOs, published events and refusals: exceptions that depend only on `System` and the shared kernel.
 
 ## 6. CQS across contexts
@@ -103,6 +103,7 @@ Rules to maintain:
 - `Published` depends only on the domain and itself, and contains no `*UseCase` and no domain entity; a published event implements `IDomainEvent` of `Foundry.SharedKernel.Events` (that interface alone: never the publisher), the one kernel besides the domain's it may reference;
 - a command handler (any public method of a use case taking one `*Command`) returns nothing (`void` or `Task`), and its command carries an identifier (`Guid` or a `*Id`; in the TeamSpace context `TeamSpaceId` is that identifier, §6). The architecture test counts `TeamSpaceId` only for a command whose namespace is `Foundry.Application.TeamSpace` or below; in every other context the team space alone does not count;
 - only use cases, handlers and `Published` hold a port;
+- a use case that acts for a team space (a public method takes a `TeamSpaceId`, or a command or query carrying one or several) takes `IUserAuthorization` (§11). Known gaps: the use cases written before the rule, each leaving the list when it is next changed;
 - a constructor of `Domain`, `Application` and `Infrastructure` takes at most six parameters (public and internal constructors of hand-written classes); services only: records and dependency-free data types are not counted.
 
 ATDD approach: write the use case's acceptance test first, then the code that makes it pass.
@@ -167,3 +168,16 @@ The orchestration plumbing duplicated between use cases is thin; that cost is ac
 - Martin, *Clean Architecture*: dependency rule, use cases (interactors), gateways.
 - Meyer, *Object-Oriented Software Construction*: CQS.
 - Jovanovic, *Application Services vs Domain Services in DDD* (milanjovanovic.tech): orchestration vs business decision.
+
+## 11. Rights: checked by the use case, through one port
+
+Checking the user's right is part of the use case (Martin). The entry point may refuse earlier, never instead.
+
+- **Where a right goes** depends on where its answer comes from:
+  - from the user's identity (the groups of their token: team spaces, the administrators' group, an agent's scope or consented space) → **security**: the port `IUserAuthorization` of `Application/Shared` (`TeamSpaces()`, `RequireTeamMember`, `RequireAdministrator`), its refusals in `Shared` too;
+  - from data Foundry keeps (the team that owns an API, the repositories bound to a team) → **domain**: a decision of an entity or value object (`ApiOwner.RequireChangeBy`), which the use case calls with the user's team spaces.
+  Being allowed in a team space moves to the domain the day Foundry keeps the members itself.
+- **One reading of the identity.** Only `Foundry.Infrastructure/Security` reads the claims, whatever brought the identity (bearer of the CLI, Microcks or an agent, session of the web page). No use case sees a token or a claim. Known gap: the consented space of an agent (`foundry_space`) is still read by `AgentTeamContextEndpoints`, until it moves to the port.
+- **The API reuses the same port.** A route filter (`MapAdministration`) or the choice of the working team space (`CallerTeamSpace`) asks `IUserAuthorization`; it never rewrites the rule. The refusal reaches the client as ProblemDetails (403).
+- **A hosted worker** runs with the rights declared for its task, never with every right. Not built yet: outside a request the port sees an anonymous user and refuses, so a worker's use case leaves the known gaps only with its declared rights.
+- **Pace.** Every new use case follows the rule; an existing one is moved when it is next changed (known gaps, §8). The architecture rule sees the port in the constructor, not its call, and does not see the administrator's use cases: their acceptance scenarios refuse the user at the use case, without the route filter.

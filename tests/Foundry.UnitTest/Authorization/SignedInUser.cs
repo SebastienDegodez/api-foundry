@@ -1,0 +1,35 @@
+using Foundry.Application.Shared;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.UnitTest.Authorization;
+
+/// <summary>
+/// The rights of a signed-in user, as their identity would state them: the team spaces they belong to and whether they
+/// administer the instance. Refuses as the Infrastructure adapter does.
+/// </summary>
+internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool administrator) : IUserAuthorization
+{
+    /// <summary>Nadia, who administers the instance and belongs to no team space.</summary>
+    public static SignedInUser Administrator() => new([], administrator: true);
+
+    /// <summary>A member of the named team spaces, who does not administer the instance.</summary>
+    public static SignedInUser MemberOf(params string[] teamSpaces) => new([.. teamSpaces.Select(space => new TeamSpaceId(space))], administrator: false);
+
+    public IReadOnlyList<TeamSpaceId> TeamSpaces() => teamSpaces;
+
+    public void RequireTeamMember(TeamSpaceId teamSpaceId)
+    {
+        if (!teamSpaces.Contains(teamSpaceId))
+        {
+            throw new NotATeamSpaceMemberException(teamSpaceId.Value);
+        }
+    }
+
+    public void RequireAdministrator()
+    {
+        if (!administrator)
+        {
+            throw new NotAnAdministratorException();
+        }
+    }
+}

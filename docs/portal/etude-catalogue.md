@@ -30,7 +30,7 @@
 | Écarts au champ près, couverture des opérations | Calculés à la demande sur ce trafic | Nulle part | `src/Foundry.Application/Design/ListFieldDivergences/`, `src/Foundry.Application/Design/MeasureContractCoverage/` |
 | Décisions sur les écarts, motifs de chemin | Une personne de l'équipe | `divergence-decisions.jsonl`, `path-decisions.jsonl` | `src/Foundry.Infrastructure/Design/FileDivergenceDecisionJournal.cs`, `src/Foundry.Infrastructure/Design/FilePathDecisionJournal.cs` |
 | Flux sans contrat, contrat déduit | Trafic d'un flux non rattaché | Aperçu en mémoire 15 minutes, puis téléchargé | `src/Foundry.Application/Design/BindTrafficFlows/`, `src/Foundry.Infrastructure/Proposal/InMemoryPreviewedTrafficContracts.cs` |
-| Identité, équipes | Jeton OIDC, revendication `groups` ; en-tête `Foundry-Team-Space` | Aucun stockage | `src/Foundry.Api/Security/CallerTeamSpace.cs`, `src/Foundry.Api/Security/FoundrySecurity.cs` |
+| Identité, équipes | Jeton OIDC, revendication `groups` ; en-tête `Foundry-Team-Space` | Aucun stockage | `src/Foundry.Infrastructure/Security/ClaimsUserAuthorization.cs`, `src/Foundry.Api/Security/CallerTeamSpace.cs` |
 
 Deux règles de la phase 1 pèsent sur tout le reste :
 

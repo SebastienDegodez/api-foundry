@@ -78,6 +78,7 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 
 - Before writing C# under `src/`, read `src/AGENTS.md`: use cases, domain services, repositories and gateways, contexts, CQS, visibility and architecture tests. It is the single source of truth for these rules.
 - Never add an entry to a known-gaps list of the architecture tests (`UseCaseKnownGaps`); fix the code. These lists only shrink, until they are empty.
+  One exception: a new rule may start with the measured list of what already breaks it, when the maintainer chooses to move the existing code gradually (`NotCheckingTheUser`, the use cases that do not check the user's rights yet). New code never joins it, and the list then only shrinks.
 
 ## Test placement rules
 

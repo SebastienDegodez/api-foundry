@@ -22,7 +22,7 @@ internal static class AgentTeamContextEndpoints
     public static RouteGroupBuilder MapAgentTeamContext(this RouteGroupBuilder api)
     {
         api.MapGet("/portal/agents/team-context", (string? team, HttpContext context, CallerTeamSpace caller, ReadTeamContextUseCase read, CancellationToken cancellation) =>
-            read.HandleAsync(new ReadTeamContextQuery(Consented(context.User), caller.TeamsOf(context.User), team), cancellation));
+            read.HandleAsync(new ReadTeamContextQuery(Consented(context.User), caller.Teams(), team), cancellation));
         return api;
     }
 

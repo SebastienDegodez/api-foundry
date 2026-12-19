@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
@@ -115,7 +116,8 @@ public static class TeamSpaceModule
         services.TryAddSingleton<SetUpTeamSpaceUseCase>();
         // EP-003-S07: the subscriptions a team declares in its .foundry folder (FR-303).
         services.TryAddSingleton<ITeamSpaceSubscriptions, TeamSpaceSubscriptions>();
-        services.TryAddSingleton(provider => new DeclareSubscriptionUseCase(provider.GetRequiredService<ITeamSubscriptionFilesGateway>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+        services.TryAddSingleton(provider => new DeclareSubscriptionUseCase(provider.GetRequiredService<ITeamSubscriptionFilesGateway>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,
+            provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton<WithdrawSubscriptionUseCase>();
         services.TryAddSingleton<IBranchFiles, DesignBranchFiles>();
         services.TryAddSingleton<IDesignRepositoryFiles, RepositoryFilesOfDesign>();

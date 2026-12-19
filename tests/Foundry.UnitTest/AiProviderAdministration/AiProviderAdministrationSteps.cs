@@ -12,6 +12,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.AiGapFilling;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
@@ -33,7 +34,7 @@ public sealed class AiProviderAdministrationSteps
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
     private readonly AiGeneration generateExamples;
-    private readonly ListAiEnginesUseCase listAiEngines;
+    private readonly TeamAiChoices teamAiChoices;
 
     private RestContract? contract;
     private TeamSpaceId? teamSpace;
@@ -41,14 +42,16 @@ public sealed class AiProviderAdministrationSteps
     private AiEnginesViewModel? engines;
     private ProposalReviewViewModel? review;
     private AiUsageViewModel? usage;
+    private readonly UserRefusal refusal;
 
-    public AiProviderAdministrationSteps()
+    public AiProviderAdministrationSteps(UserRefusal refusal)
     {
+        this.refusal = refusal;
         var settings = new TeamSpaceSettings(new InMemoryTeamFolder(), aiChoices);
         generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader)
             .WithAi(new TeamAiChoices(settings), engine, journal)
             .Build();
-        listAiEngines = new ListAiEnginesUseCase(engine, new TeamAiChoices(settings));
+        teamAiChoices = new TeamAiChoices(settings);
     }
 
     [Given(@"^l'instance active Copilot CLI avec le modèle « ([^»]+) » pour tous les espaces$")]
@@ -85,7 +88,22 @@ public sealed class AiProviderAdministrationSteps
     public void TheJournalOfTheSpaceKeepsNothing(string space) => journal.Refuses(new TeamSpaceId(space));
 
     [When(@"Nadia consulte les fournisseurs IA")]
-    public void NadiaReadsTheProviders() => providers = new ListAiProvidersUseCase(engine).List();
+    public void NadiaReadsTheProviders() => providers = new ListAiProvidersUseCase(engine, SignedInUser.Administrator()).List();
+
+    [When(@"^un membre de ([a-z-]+) consulte les fournisseurs IA$")]
+    public void AMemberReadsTheProviders(string space) =>
+        refusal.Refused = Record.Exception(() => new ListAiProvidersUseCase(engine, SignedInUser.MemberOf(space)).List());
+
+    [When(@"^un membre de ([a-z-]+) consulte l'usage des 30 derniers jours$")]
+    public async Task AMemberReadsTheUsage(string space) =>
+        refusal.Refused = await Record.ExceptionAsync(async () =>
+            await new ListAiUsageUseCase(journal, SignedInUser.MemberOf(space)).ListAsync(new ListAiUsageQuery(InMemoryAiUsageJournal.Start.AddDays(-30)), TestContext.Current.CancellationToken));
+
+    [When(@"^un membre de ([a-z-]+) ouvre les moteurs de ([a-z-]+)$")]
+    public async Task AMemberOpensTheEnginesOf(string space, string other) =>
+        refusal.Refused = await Record.ExceptionAsync(() =>
+            new ListAiEnginesUseCase(engine, teamAiChoices, SignedInUser.MemberOf(space)).ListAsync(new TeamSpaceId(other), TestContext.Current.CancellationToken));
+
 
     [When(@"^un membre de ([a-z-]+) génère les exemples de son espace$")]
     public async Task AMemberGenerates(string space)
@@ -97,11 +115,11 @@ public sealed class AiProviderAdministrationSteps
 
     [When(@"^un membre de ([a-z-]+) ouvre les moteurs$")]
     public async Task AMemberOpensTheEngines(string space) =>
-        engines = await listAiEngines.ListAsync(new TeamSpaceId(space), TestContext.Current.CancellationToken);
+        engines = await new ListAiEnginesUseCase(engine, teamAiChoices, SignedInUser.MemberOf(space)).ListAsync(new TeamSpaceId(space), TestContext.Current.CancellationToken);
 
     [When(@"Nadia consulte l'usage des 30 derniers jours")]
     public async Task NadiaReadsTheUsage() =>
-        usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(InMemoryAiUsageJournal.Start.AddDays(-30)), TestContext.Current.CancellationToken);
+        usage = await new ListAiUsageUseCase(journal, SignedInUser.Administrator()).ListAsync(new ListAiUsageQuery(InMemoryAiUsageJournal.Start.AddDays(-30)), TestContext.Current.CancellationToken);
 
     [Then(@"^« ([^»]+) » est activé pour tous les espaces$")]
     public void TheProviderIsEnabledForEverySpace(string provider) =>

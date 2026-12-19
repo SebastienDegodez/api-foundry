@@ -1,6 +1,7 @@
 using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.AiProviderAdministration;
 
@@ -27,7 +28,7 @@ public sealed class ListAiUsageTests
         journal.Keep(Claims, Since.AddSeconds(60), Copilot);
         journal.Keep(Payments, Since.AddSeconds(120), Openai);
 
-        var usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
+        var usage = await new ListAiUsageUseCase(journal, SignedInUser.Administrator()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.Equal([new ProviderCalls(Openai, 2), new ProviderCalls(Copilot, 1)], usage.Providers);
         Assert.Equal([Since.AddSeconds(120), Since.AddSeconds(60), Since], usage.Latest.Select(entry => entry.At).ToList());
@@ -42,7 +43,7 @@ public sealed class ListAiUsageTests
             journal.Keep(Payments, Since.AddSeconds(60L * minute), Openai);
         }
 
-        var usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
+        var usage = await new ListAiUsageUseCase(journal, SignedInUser.Administrator()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.Equal(50, usage.Latest.Count);
         Assert.Equal(Since.AddSeconds(60L * 59), usage.Latest[0].At);
@@ -52,7 +53,7 @@ public sealed class ListAiUsageTests
     [Fact]
     public async Task ReadsEveryCallOfAHugeJournalButHoldsOnlyTheLatestFiftyAndTheCounts()
     {
-        var usage = await new ListAiUsageUseCase(new Endless(200_000)).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
+        var usage = await new ListAiUsageUseCase(new Endless(200_000), SignedInUser.Administrator()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.Equal([new ProviderCalls(Openai, 100_000), new ProviderCalls(Copilot, 100_000)], usage.Providers);
         Assert.Equal(ListAiUsageUseCase.Latest, usage.Latest.Count);
@@ -66,12 +67,12 @@ public sealed class ListAiUsageTests
         journal.Keep(Payments, Since, Openai);
         journal.Unlisted = true;
 
-        var usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
+        var usage = await new ListAiUsageUseCase(journal, SignedInUser.Administrator()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.False(usage.Listed);
         Assert.Empty(usage.Providers);
         Assert.Empty(usage.Latest);
-        Assert.True((await new ListAiUsageUseCase(new Journal()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken)).Listed);
+        Assert.True((await new ListAiUsageUseCase(new Journal(), SignedInUser.Administrator()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken)).Listed);
     }
 
     [Fact]
@@ -81,11 +82,11 @@ public sealed class ListAiUsageTests
         journal.Keep(Claims, Since.AddSeconds(60), Copilot);
         journal.Unreadable.Add(Claims);
 
-        var usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
+        var usage = await new ListAiUsageUseCase(journal, SignedInUser.Administrator()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.Equal([Claims], usage.Unreadable);
         Assert.Equal([new ProviderCalls(Openai, 1)], usage.Providers);
-        Assert.Empty((await new ListAiUsageUseCase(new Journal()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken)).Unreadable);
+        Assert.Empty((await new ListAiUsageUseCase(new Journal(), SignedInUser.Administrator()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken)).Unreadable);
     }
 
     [Fact]
@@ -95,7 +96,7 @@ public sealed class ListAiUsageTests
         journal.Keep(Claims, Since.AddSeconds(60), Copilot);
         journal.Failing.Add(Claims);
 
-        var usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
+        var usage = await new ListAiUsageUseCase(journal, SignedInUser.Administrator()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.Equal([Claims], usage.Unreadable);
         Assert.Equal([new ProviderCalls(Openai, 1)], usage.Providers);
@@ -108,7 +109,7 @@ public sealed class ListAiUsageTests
         journal.Keep(Payments, Since, Openai);
         journal.Cancelled.Add(Payments);
 
-        await Assert.ThrowsAsync<OperationCanceledException>(async () => await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<OperationCanceledException>(async () => await new ListAiUsageUseCase(journal, SignedInUser.Administrator()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -118,7 +119,7 @@ public sealed class ListAiUsageTests
         journal.Keep(Payments, Since.AddSeconds(60), Copilot);
         journal.Keep(Payments, Since, Openai);
 
-        var usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
+        var usage = await new ListAiUsageUseCase(journal, SignedInUser.Administrator()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.Equal([new ProviderCalls(Openai, 2), new ProviderCalls(Copilot, 1)], usage.Providers);
     }
@@ -132,7 +133,7 @@ public sealed class ListAiUsageTests
         journal.Keep(Claims, Since.AddSeconds(claimsAt), Openai);
         journal.Keep(Claims, Since.AddSeconds(45), Copilot);
 
-        var usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
+        var usage = await new ListAiUsageUseCase(journal, SignedInUser.Administrator()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.Equal([new ProviderCalls(Openai, 2), new ProviderCalls(Copilot, 1)], usage.Providers);
     }
@@ -147,7 +148,7 @@ public sealed class ListAiUsageTests
             journal.Keep(Payments, Since, Openai, "call " + call);
         }
 
-        var usage = await new ListAiUsageUseCase(journal).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
+        var usage = await new ListAiUsageUseCase(journal, SignedInUser.Administrator()).ListAsync(new ListAiUsageQuery(Since), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             ["call 59", .. Enumerable.Range(1, 49).Select(call => "call " + call)],

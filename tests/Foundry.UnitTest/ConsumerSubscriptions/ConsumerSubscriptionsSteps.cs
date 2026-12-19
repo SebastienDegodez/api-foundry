@@ -16,6 +16,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.TeamContext;
+using Foundry.UnitTest.Authorization;
 using Microsoft.Extensions.Time.Testing;
 using Reqnroll;
 
@@ -24,7 +25,7 @@ namespace Foundry.UnitTest.ConsumerSubscriptions;
 [Binding]
 [Scope(Tag = "consumer-subscriptions")]
 [SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
-public sealed class ConsumerSubscriptionsSteps : IDisposable
+public sealed class ConsumerSubscriptionsSteps(UserRefusal refusal) : IDisposable
 {
     private const string Api = "acme-payments";
     private const string Owner = "payments-team";
@@ -86,6 +87,21 @@ public sealed class ConsumerSubscriptionsSteps : IDisposable
         changes.Add(Breaking(touched, ["body", "reason"]));
         await ProposedAsync("3.0.0", Opened);
     }
+
+    [When(@"^Karim, membre de (\S+), déclare pour (\S+) un abonnement à (\S+)$")]
+    public async Task KarimDeclaresForAnotherTeam(string member, string team, string subscribed) =>
+        refusal.Refused = await Record.ExceptionAsync(() => new DeclareSubscriptionUseCase(Subscriptions(), clock, SignedInUser.MemberOf(member))
+            .HandleAsync(new DeclareSubscriptionCommand(new TeamSpaceId(team), SubscriptionSubject.Named(Api, subscribed)!), TestContext.Current.CancellationToken));
+
+    [When(@"^Karim, membre de (\S+), retire l'abonnement de (\S+) à (\S+)$")]
+    public async Task KarimWithdrawsForAnotherTeam(string member, string team, string subscribed) =>
+        refusal.Refused = await Record.ExceptionAsync(() => new WithdrawSubscriptionUseCase(Subscriptions(), SignedInUser.MemberOf(member))
+            .HandleAsync(new WithdrawSubscriptionCommand(new TeamSpaceId(team), SubscriptionSubject.Named(Api, subscribed)!), TestContext.Current.CancellationToken));
+
+    [When(@"^Karim, membre de (\S+), lit les abonnements de (\S+) à (\S+)$")]
+    public async Task KarimReadsTheSubscriptionsOfAnotherTeam(string member, string team, string api) =>
+        refusal.Refused = await Record.ExceptionAsync(() => new ReadApiSubscriptionsUseCase(catalogue, operations, Teams(), SignedInUser.MemberOf(member))
+            .HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(api), new TeamSpaceId(team)), TestContext.Current.CancellationToken));
 
     [When(@"^Karim, membre de (\S+), déclare pour son équipe un abonnement à (\S+) le (\d{4}-\d{2}-\d{2})$")]
     public async Task KarimDeclaresASubscription(string team, string subscribed, string day)
@@ -194,7 +210,7 @@ public sealed class ConsumerSubscriptionsSteps : IDisposable
     private async Task DeclareAsync(string team, string? subscribed, string day)
     {
         clock.SetUtcNow(At(day + " 08:00"));
-        await new DeclareSubscriptionUseCase(Subscriptions(), clock).HandleAsync(
+        await new DeclareSubscriptionUseCase(Subscriptions(), clock, SignedInUser.MemberOf(team)).HandleAsync(
             new DeclareSubscriptionCommand(new TeamSpaceId(team), SubscriptionSubject.Named(Api, subscribed)!), TestContext.Current.CancellationToken);
     }
 
@@ -229,7 +245,7 @@ public sealed class ConsumerSubscriptionsSteps : IDisposable
     /// <summary>The consumers by declaration of the row of this operation, as Karim, of checkout-team, reads the page.</summary>
     private async Task<OperationSubscribersViewModel> SubscribersAsync(string row)
     {
-        var subscriptions = await new ReadApiSubscriptionsUseCase(catalogue, operations, Teams())
+        var subscriptions = await new ReadApiSubscriptionsUseCase(catalogue, operations, Teams(), SignedInUser.MemberOf("checkout-team"))
             .HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(Api), new TeamSpaceId("checkout-team")), TestContext.Current.CancellationToken);
         return Assert.Single(subscriptions.Operations, operation => operation.Key == Keys[row]);
     }
