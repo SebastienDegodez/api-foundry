@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type ApiChanges } from '../../../shared/kernel/foundry';
+import { FoundryRefusal, type ApiChanges, type ApiSubscriptions } from '../../../shared/kernel/foundry';
 import { aVersionComparison, fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { useApiChangesViewModel, type ApiChangesViewModelInput } from './useApiChangesViewModel';
 
@@ -22,7 +22,11 @@ const labels = {
   'ui.changes.verdict.risky': 'risqué pour les clients',
   'ui.changes.change.property.request.added.compatible': 'champ facultatif {0} ajouté à la requête',
   'ui.changes.change.property.response.removed': 'champ {0} retiré de la réponse',
-  'ui.changes.change.enum-value.response.added': '{1} ajoutée à l\'énumération {0} de la réponse'
+  'ui.changes.change.enum-value.response.added': '{1} ajoutée à l\'énumération {0} de la réponse',
+  'ui.changes.consumers.seen': '{0} · vu dans le trafic',
+  'ui.changes.consumers.declared': '{0} · déclarée le {1}',
+  'ui.changes.subscription.wholeApi': 'toute l\'API',
+  'ui.changes.subscription.mine': '{0} · déclaré le {1}'
 };
 
 const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
@@ -137,6 +141,58 @@ describe('useApiChangesViewModel', () => {
     });
     expect(hook.result.current.comparisons).toEqual([]);
     expect(hook.result.current.name).toBe('acme-orders');
+    hook.unmount();
+  });
+
+  // EP-003-S07 (FR-303): the subscriptions of the team, read on their own, beside the consumers of each operation.
+  it('adds the teams subscribed to the column and offers the subscription of the team once both are read', async () => {
+    const subscriptions: ApiSubscriptions = {
+      operations: [{ key: 'POST /refunds', declared: [{ team: 'checkout-team', declaredAt: local(2026, 12, 10, 8, 0) }], subscribed: [] }],
+      mine: []
+    };
+    const apiSubscriptions = vi.fn(async () => subscriptions);
+    const hook = setup({ apiSubscriptions });
+    await waitFor(() => expect(hook.result.current.subscription).not.toBeNull());
+    expect(apiSubscriptions).toHaveBeenCalledWith('acme-payments');
+    expect(hook.result.current.comparisons?.[0]?.operations[0]?.consumers).toContain('checkout-team · déclarée le 2026-12-10');
+    expect(hook.result.current.subscription?.choices.map(choice => choice.label)).toEqual(['toute l\'API', 'refunds.create', 'refunds.get']);
+    hook.unmount();
+  });
+
+  it('leaves the page shown without subscriptions that cannot be read', async () => {
+    const hook = setup({ apiSubscriptions: async () => { throw new FoundryRefusal('Down', 'Unavailable'); } });
+    await waitFor(() => expect(hook.result.current.comparisons).not.toBeNull());
+    expect(hook.result.current.subscription).toBeNull();
+    expect(hook.onRefusal).not.toHaveBeenCalled();
+    hook.unmount();
+  });
+
+  it('declares the subject chosen, then shows the subscriptions Foundry answers', async () => {
+    const declared: ApiSubscriptions = { operations: [], mine: [{ operation: 'refunds.get', declaredAt: local(2026, 12, 10, 8, 0) }] };
+    const declareSubscription = vi.fn(async () => declared);
+    const hook = setup({ declareSubscription });
+    await waitFor(() => expect(hook.result.current.subscription).not.toBeNull());
+    act(() => hook.result.current.choose('refunds.get'));
+    expect(hook.result.current.chosen).toBe('refunds.get');
+    await act(async () => hook.result.current.declare());
+    expect(declareSubscription).toHaveBeenCalledWith('acme-payments', 'refunds.get');
+    await waitFor(() => expect(hook.result.current.subscription?.mine.map(line => line.text)).toEqual(['refunds.get · déclaré le 2026-12-10']));
+    expect([hook.result.current.chosen, hook.result.current.busy]).toEqual(['', false]);
+    hook.unmount();
+  });
+
+  it('declares the whole API by default, withdraws a subscription, and reports a refusal to the shell', async () => {
+    const declareSubscription = vi.fn(async () => ({ operations: [], mine: [] }));
+    const refusal = new FoundryRefusal('Unreadable', 'TeamFolderUnreadable');
+    const withdrawSubscription = vi.fn(async () => { throw refusal; });
+    const hook = setup({ declareSubscription, withdrawSubscription });
+    await waitFor(() => expect(hook.result.current.subscription).not.toBeNull());
+    await act(async () => hook.result.current.declare());
+    expect(declareSubscription).toHaveBeenCalledWith('acme-payments', null);
+    await act(async () => hook.result.current.withdraw('refunds.create'));
+    expect(withdrawSubscription).toHaveBeenCalledWith('acme-payments', 'refunds.create');
+    await waitFor(() => expect(hook.onRefusal).toHaveBeenCalledWith(expect.objectContaining({ reason: 'TeamFolderUnreadable' })));
+    expect(hook.result.current.busy).toBe(false);
     hook.unmount();
   });
 });

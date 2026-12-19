@@ -1,4 +1,5 @@
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
@@ -11,14 +12,21 @@ public sealed record ConsumerNoticesViewModel(IReadOnlyList<ConsumerNoticeViewMo
 /// </summary>
 public sealed record ConsumerNoticeViewModel(string Api, string CurrentVersion, string ProposedVersion, DateTimeOffset NoticedAt, IReadOnlyList<NoticedOperationViewModel> Operations)
 {
-    /// <summary>The notice as the Overview shows it.</summary>
-    public static ConsumerNoticeViewModel Of(ConsumerNotice notice)
+    /// <summary>The notice of this team space as its Overview shows it.</summary>
+    public static ConsumerNoticeViewModel Of(ConsumerNotice notice, TeamSpaceId team)
     {
         var ((proposal, versions), noticedAt) = notice.Heading;
         return new(proposal.Api.Value, versions.Current.Value, versions.Proposed.Value, noticedAt,
-            [.. notice.Operations.Select(operation => new NoticedOperationViewModel(operation.Operation.Shown(), [.. operation.Services.Select(service => service.Text)]))]);
+            [.. notice.Operations.Select(operation => new NoticedOperationViewModel(operation.Operation.Shown(), [.. operation.Services.Select(service => service.Text)])
+            {
+                SubscribedTeam = operation.IsSubscribedOnly() ? team.Value : null,
+            })]);
     }
 }
 
 /// <summary>An operation a notice names, its <c>operationId</c> or its verb and path, and the services of the team that call it.</summary>
-public sealed record NoticedOperationViewModel(string Operation, IReadOnlyList<string> Services);
+public sealed record NoticedOperationViewModel(string Operation, IReadOnlyList<string> Services)
+{
+    /// <summary>The team space, when it is told of the operation by its subscription only: no service of it is seen calling it (FR-303).</summary>
+    public string? SubscribedTeam { get; init; }
+}

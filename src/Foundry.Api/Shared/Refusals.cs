@@ -208,6 +208,7 @@ internal static class Refusals
         ProposedContractNotFoundException => (404, ProposedContractNotFoundException.Reason, []),
         ProposedContractAlreadyDecidedException => (409, ProposedContractAlreadyDecidedException.Reason, []),
         TeamFolderUnchangedException refusal => (422, TeamFolderUnchangedException.Reason, [refusal.Path.Value]),
+        TeamFolderUnreadableException => (422, TeamFolderUnreadableException.Reason, []),
         PullRequestDescriptionFrozenException => (409, PullRequestDescriptionFrozenException.Reason, []),
         PullRequestTitleMissingException => (422, PullRequestTitleMissingException.Reason, []),
         PullRequestTitleInvalidException refusal => (422, PullRequestTitleInvalidException.Reason, [refusal.Limit]),

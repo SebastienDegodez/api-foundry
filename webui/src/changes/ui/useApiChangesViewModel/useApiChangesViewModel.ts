@@ -3,14 +3,18 @@
 // « comparée le », and its changes under their operation with the verdict of diff.classifier v1 as Foundry kept it; or
 // « première version, rien à comparer », dated by its import; the replay pull request of each version (FR-302) and the date
 // of the last verification, « ancienne » beyond the threshold; under each breaking change its migration guide published or
-// « guide de migration non publié » (FR-304), and the address of the page in Markdown for an agent (FR-201). Read only: the page reads what the last pass of the
-// projection kept, never Microcks nor the forge, and classifies nothing. A refusal is shown by the shell; an answer is
+// « guide de migration non publié » (FR-304), and the address of the page in Markdown for an agent (FR-201). The page reads what the last pass of the
+// projection kept, never Microcks nor the forge, and classifies nothing. Its one write is the subscription of the caller's
+// team (FR-303): « Déclarer un abonnement » to the whole API or one operation, « Retirer l'abonnement »; the subscriptions,
+// read on their own, add the teams subscribed to the column of consumers, « checkout-team · déclarée le 2026-12-10 ». A refusal is shown by the shell; an answer is
 // dropped when it is no longer the one asked for (another API, a new gateway, or the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { ApiChanges } from '../../../shared/kernel/foundry';
+import type { ApiChanges, ApiSubscriptions } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { ApiChangesGateway } from '../../application/ApiChangesGateway';
-import { changesContextUrl, comparisonBlocks, verificationText, withoutComparison, type ComparisonBlock, type VerificationBlock } from '../../application/changes';
+import {
+  changesContextUrl, comparisonBlocks, subscriptionBlock, verificationText, withoutComparison, type ComparisonBlock, type SubscriptionBlock, type VerificationBlock
+} from '../../application/changes';
 
 export type ApiChangesViewModelInput = {
   api: ApiChangesGateway;
@@ -34,6 +38,16 @@ export type ApiChangesViewModel = {
   verification: VerificationBlock | null;
   // The address of this page in Markdown for an agent (FR-201).
   contextUrl: string;
+  // The subscription of the caller's team, once the page and its subscriptions are read; none while they are not, or when
+  // the subscriptions could not be read.
+  subscription: SubscriptionBlock | null;
+  // The value of the subject chosen to subscribe to: '' for the whole API.
+  chosen: string;
+  choose: (value: string) => void;
+  declare: () => void;
+  withdraw: (operation: string | null) => void;
+  // While a declaration or a withdrawal is under way.
+  busy: boolean;
   back: () => void;
 };
 
@@ -41,29 +55,59 @@ export function useApiChangesViewModel({ api, name, labels, onRefusal, onBack }:
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
   const [changes, setChanges] = useState<ApiChanges | null>(null);
+  const [subscriptions, setSubscriptions] = useState<ApiSubscriptions | null>(null);
+  const [chosen, choose] = useState('');
+  const [busy, setBusy] = useState(false);
   // The reading of one API through one gateway: another API, a new gateway, or the end of the screen, closes it.
   const reading = useRef(0);
 
   useEffect(() => {
     const thisReading = ++reading.current;
     setChanges(null);
+    setSubscriptions(null);
     api.apiChanges(name).then(read => {
       if (thisReading === reading.current) {
         setChanges(read);
       }
     }, error => thisReading === reading.current && reportRefusal(refusalOf(error)));
+    // Read on their own: subscriptions that cannot be read leave the page shown, without them.
+    api.apiSubscriptions(name).then(read => {
+      if (thisReading === reading.current) {
+        setSubscriptions(read);
+      }
+    }, () => undefined);
     return () => {
       reading.current++;
     };
   }, [api, name]);
 
+  // A declaration or a withdrawal answers the subscriptions again; its answer is dropped once the page has changed.
+  const change = (asked: Promise<ApiSubscriptions>) => {
+    const thisReading = reading.current;
+    setBusy(true);
+    asked.then(read => {
+      if (thisReading === reading.current) {
+        setSubscriptions(read);
+        choose('');
+      }
+    }, error => thisReading === reading.current && reportRefusal(refusalOf(error)))
+      .finally(() => setBusy(false));
+  };
+  const subscription = changes && subscriptions && subscriptionBlock(labels, subscriptions, changes.comparisons);
+
   return {
     label,
     name,
-    comparisons: changes && comparisonBlocks(labels, changes.comparisons),
+    comparisons: changes && comparisonBlocks(labels, changes.comparisons, subscriptions),
     empty: changes && withoutComparison(labels, changes),
     verification: changes && verificationText(labels, changes),
     contextUrl: changesContextUrl(api, name),
+    subscription,
+    chosen,
+    choose,
+    declare: () => change(api.declareSubscription(name, subscription?.choices.find(choice => choice.value === chosen)?.operation ?? null)),
+    withdraw: operation => change(api.withdrawSubscription(name, operation)),
+    busy,
     back: onBack
   };
 }

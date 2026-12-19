@@ -11,11 +11,11 @@ internal sealed record ConsumerNoticesView(IReadOnlyList<ConsumerNoticeView> Not
 {
     public static ConsumerNoticesView Of(ConsumerNoticesViewModel notices) =>
         new([.. notices.Notices.Select(notice => new ConsumerNoticeView(notice.Api, notice.CurrentVersion, notice.ProposedVersion, notice.NoticedAt,
-            [.. notice.Operations.Select(operation => new NoticedOperationView(operation.Operation, operation.Services))]))]);
+            [.. notice.Operations.Select(operation => new NoticedOperationView(operation.Operation, operation.Services, operation.SubscribedTeam))]))]);
 }
 
 /// <summary>One notice, as JSON.</summary>
 internal sealed record ConsumerNoticeView(string Api, string CurrentVersion, string ProposedVersion, DateTimeOffset NoticedAt, IReadOnlyList<NoticedOperationView> Operations);
 
-/// <summary>An operation a notice names and the services of the team that call it, as JSON.</summary>
-internal sealed record NoticedOperationView(string Operation, IReadOnlyList<string> Services);
+/// <summary>An operation a notice names, the services of the team that call it, and the team when it is told by subscription only, as JSON.</summary>
+internal sealed record NoticedOperationView(string Operation, IReadOnlyList<string> Services, string? SubscribedTeam);

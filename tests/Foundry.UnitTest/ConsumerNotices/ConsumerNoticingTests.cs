@@ -25,7 +25,7 @@ public sealed class ConsumerNoticingTests
     public void Each_team_declaring_a_caller_of_a_broken_operation_is_told_of_its_own_services_only()
     {
         var notices = ConsumerNoticing.NoticesOf(Comparison(42, null, Changed("refunds.create", "breaking"), Changed("payments.capture", "breaking")),
-            Consumers(("refunds.create", ["checkout-service", "billing-service", "unknown-service"]), ("payments.capture", ["checkout-batch"])), Declared);
+            Consumers(("refunds.create", ["checkout-service", "billing-service", "unknown-service"]), ("payments.capture", ["checkout-batch"])), Declared, ApiSubscriptions.None);
 
         Assert.Equal(
             ["checkout-team: refunds.create=checkout-service payments.capture=checkout-batch", "billing-team: refunds.create=billing-service"],
@@ -38,21 +38,21 @@ public sealed class ConsumerNoticingTests
     [InlineData("risky")]
     public void A_change_that_breaks_nothing_notifies_nobody(string verdict)
     {
-        Assert.Empty(ConsumerNoticing.NoticesOf(Comparison(42, null, Changed("refunds.create", verdict)), Consumers(("refunds.create", ["checkout-service"])), Declared));
+        Assert.Empty(ConsumerNoticing.NoticesOf(Comparison(42, null, Changed("refunds.create", verdict)), Consumers(("refunds.create", ["checkout-service"])), Declared, ApiSubscriptions.None));
     }
 
     [Fact]
     public void A_merged_version_notifies_nobody_the_notice_comes_before_the_merge()
     {
         Assert.Empty(ConsumerNoticing.NoticesOf(Comparison(42, ProposedAt.AddHours(1), Changed("refunds.create", "breaking")),
-            Consumers(("refunds.create", ["checkout-service"])), Declared));
+            Consumers(("refunds.create", ["checkout-service"])), Declared, ApiSubscriptions.None));
     }
 
     [Fact]
     public void A_broken_operation_no_service_calls_or_that_no_team_declares_a_caller_of_notifies_nobody()
     {
         Assert.Empty(ConsumerNoticing.NoticesOf(Comparison(42, null, Changed("methods.list", "breaking"), Changed("refunds.create", "breaking")),
-            Consumers(("refunds.create", ["unknown-service"])), Declared));
+            Consumers(("refunds.create", ["unknown-service"])), Declared, ApiSubscriptions.None));
     }
 
     [Fact]

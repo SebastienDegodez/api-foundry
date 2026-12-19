@@ -11,4 +11,7 @@ public interface IConsumerTeamsGateway
 {
     /// <summary>Every service declared, with its team spaces; none when no team space declares one.</summary>
     Task<ServiceTeams> DeclaredAsync(CancellationToken cancellationToken);
+
+    /// <summary>Every subscription a team space declares to an API or one of its operations, dated; none when no team space declares one.</summary>
+    Task<ApiSubscriptions> SubscribedAsync(CancellationToken cancellationToken);
 }
