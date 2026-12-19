@@ -24,6 +24,7 @@ using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.UnitTest.Catalogue;
 using Reqnroll;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.ApiChanges;
 
@@ -83,7 +84,7 @@ public sealed class ApiChangesSteps
             clock,
             NoProposedApis.Instance);
         readChanges = new ReadApiChangesUseCase(sources, new Foundry.UnitTest.Catalogue.NoKeptOperations(), new Foundry.UnitTest.MigrationGuides.KeptReviews(), new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System);
-        readCatalogue = new ReadCatalogueUseCase(sources, new Foundry.UnitTest.Catalogue.NoKeptOperations(), new StalenessThreshold(TimeSpan.FromDays(7)), clock);
+        readCatalogue = new ReadCatalogueUseCase(sources, new Foundry.UnitTest.Catalogue.NoKeptOperations(), new StalenessThreshold(TimeSpan.FromDays(7)), clock, SignedInUser.MemberOf());
     }
 
     [Given(@"^l'administrateur lie le dépôt « (\S+) » à (\S+)$")]
@@ -246,7 +247,7 @@ public sealed class ApiChangesSteps
 
     private Task<ApiChangesViewModel> PageOf(string name) => readChanges.HandleAsync(new ReadApiChangesQuery(new ApiName(name)), TestContext.Current.CancellationToken);
 
-    private Task<CatalogueViewModel> Catalogue() => readCatalogue.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken);
+    private Task<CatalogueViewModel> Catalogue() => readCatalogue.HandleAsync(new ReadCatalogueQuery(CatalogueScopeChoice.All, null), TestContext.Current.CancellationToken);
 
     private ApiChangesViewModel Opened() => opened ?? throw new InvalidOperationException("Karim has not opened the « Changements » page");
 

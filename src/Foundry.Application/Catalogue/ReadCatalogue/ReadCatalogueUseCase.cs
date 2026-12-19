@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -14,6 +15,7 @@ namespace Foundry.Application.Catalogue;
 /// traffic divergences as the pass counted them, aged at the clock of the instance; « avec écarts » keeps those with one
 /// the team did not accept (EP-001-S10); and how many examples a person reviewed and a merged pull request
 /// delivered, dated by the merge of the last of them, never those the team's rule accepted (EP-001-S07). Reading never reads Microcks nor the traffic.
+/// « Mes API » are the APIs of the team spaces the user belongs to, read from their rights (<see cref="IUserAuthorization"/>).
 /// </summary>
 public sealed class ReadCatalogueUseCase
 {
@@ -21,13 +23,15 @@ public sealed class ReadCatalogueUseCase
     private readonly IKeptApiOperationsGateway operations;
     private readonly StalenessThreshold threshold;
     private readonly TimeProvider clock;
+    private readonly IUserAuthorization authorization;
 
-    public ReadCatalogueUseCase(IKeptCatalogueGateway store, IKeptApiOperationsGateway operations, StalenessThreshold threshold, TimeProvider clock)
+    public ReadCatalogueUseCase(IKeptCatalogueGateway store, IKeptApiOperationsGateway operations, StalenessThreshold threshold, TimeProvider clock, IUserAuthorization authorization)
     {
         this.store = store;
         this.operations = operations;
         this.threshold = threshold;
         this.clock = clock;
+        this.authorization = authorization;
     }
 
     public async Task<CatalogueViewModel> HandleAsync(ReadCatalogueQuery query, CancellationToken cancellationToken)
@@ -35,7 +39,7 @@ public sealed class ReadCatalogueUseCase
         var catalogue = await store.ReadAsync(cancellationToken);
         var now = clock.GetUtcNow();
         var verification = catalogue?.VerificationAt(now) ?? CatalogueVerification.None;
-        var kept = (catalogue?.Entries ?? CatalogueEntries.None).KeptBy(query.Filter).KeptBy(query.State ?? ContractState.Any).ToList();
+        var kept = (catalogue?.Entries ?? CatalogueEntries.None).KeptBy(new CatalogueFilter(ScopeOf(query.Scope), query.Protocol)).KeptBy(query.State ?? ContractState.Any).ToList();
         var descriptions = await DescriptionsOfAsync(kept, cancellationToken);
         return new(kept.Select(entry => new CatalogueApiViewModel(
             entry.Api.Identity, entry.Import.Owner, entry.Api.Protocol.Name, entry.Import.Date.At, CatalogueAuditViewModel.Of(entry.Audit))
@@ -53,6 +57,14 @@ public sealed class ReadCatalogueUseCase
             RecentChanges = [.. (catalogue?.Comparisons ?? VersionComparisons.None).Select(RecentChangeViewModel.Of)],
         };
     }
+
+    /// <summary>The scope chosen; the user's team spaces are read only for « Mes API ».</summary>
+    private CatalogueScope ScopeOf(CatalogueScopeChoice scope) => scope switch
+    {
+        CatalogueScopeChoice.Mine => CatalogueScope.Mine(authorization.TeamSpaces()),
+        CatalogueScopeChoice.Common => CatalogueScope.Common,
+        _ => CatalogueScope.All,
+    };
 
     /// <summary>What each API's contract says of it (EP-001-S18), read in what the last pass kept of its operations; an API whose operations were not kept says nothing.</summary>
     private async Task<Dictionary<ApiIdentity, string>> DescriptionsOfAsync(IEnumerable<CatalogueEntry> entries, CancellationToken cancellationToken)

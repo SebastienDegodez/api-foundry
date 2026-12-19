@@ -14,6 +14,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
+using Foundry.UnitTest.Authorization;
 
 // Bindings of api-descriptions.feature (EP-001-S18, FR-102, FR-103): the description a contract writes of an API and of an
 // operation, kept by a pass of the projection (ProjectCatalogueUseCase, then ProjectApiOperationsUseCase) and read on the
@@ -86,8 +87,8 @@ public sealed class ApiDescriptionsSteps
 
     [When("^Karim ouvre le catalogue$")]
     public async Task KarimOpensTheCatalogue() =>
-        catalogue = await new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), clock)
-            .HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken);
+        catalogue = await new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), clock, SignedInUser.MemberOf())
+            .HandleAsync(new ReadCatalogueQuery(CatalogueScopeChoice.All, null), TestContext.Current.CancellationToken);
 
     [When(@"^Karim ouvre la page de (\S+)$")]
     public async Task KarimOpensThePageOf(string operation) =>

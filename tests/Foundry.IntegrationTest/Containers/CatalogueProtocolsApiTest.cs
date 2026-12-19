@@ -127,8 +127,8 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
                     new NoTrafficCounted()),
                 store, clock, new NoProposedApis())
                 .HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
-            return (await new ReadCatalogueUseCase(store, new NoKeptOperations(), new StalenessThreshold(TimeSpan.FromDays(7)), clock)
-                .HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken));
+            return (await new ReadCatalogueUseCase(store, new NoKeptOperations(), new StalenessThreshold(TimeSpan.FromDays(7)), clock, Foundry.IntegrationTest.Catalogue.Users.Anonymous())
+                .HandleAsync(new ReadCatalogueQuery(CatalogueScopeChoice.All, null), TestContext.Current.CancellationToken));
         }
         finally
         {

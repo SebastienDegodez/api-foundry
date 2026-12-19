@@ -19,6 +19,7 @@ using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Reqnroll;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -53,7 +54,7 @@ public sealed class CatalogueSteps
             sources,
             new PassClock(),
             NoProposedApis.Instance);
-        read = new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock());
+        read = new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock(), SignedInUser.MemberOf());
     }
 
     [Given(@"^l'administrateur lie le dépôt « (\S+) » à (\S+) et le dépôt « (\S+) » à (\S+)$")]
@@ -82,7 +83,7 @@ public sealed class CatalogueSteps
     [When(@"^Karim ouvre le catalogue$")]
     public async Task KarimOpensTheCatalogue()
     {
-        opened = (await read.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken));
+        opened = (await read.HandleAsync(new ReadCatalogueQuery(CatalogueScopeChoice.All, null), TestContext.Current.CancellationToken));
     }
 
     [Then(@"^le catalogue liste ces API :$")]
