@@ -15,10 +15,10 @@ const comparison = {
     { key: 'POST /refunds', operation: 'refunds.create', path: 'POST /refunds', rows: [
       { key: '0', text: 'champ reason retiré de la réponse', verdict: 'breaking', label: 'cassant', guide: null, unpublished: null },
       { key: '1', text: 'champ facultatif metadata ajouté à la requête', verdict: 'compatible', label: 'compatible', guide: null, unpublished: null }],
-      consumers: 'billing-service, checkout-service', seen: true },
+      consumers: 'billing-service, checkout-service', seen: true, samples: '5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09' },
     { key: 'GET /refunds/{id}', operation: 'refunds.get', path: 'GET /refunds/{id}', rows: [
       { key: '0', text: 'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', verdict: 'risky', label: 'risqué pour les clients', guide: null, unpublished: null }],
-      consumers: 'aucun consommateur vu dans le trafic', seen: false }
+      consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: 'pas de trafic observé' }
   ],
   replay: null
 };
@@ -47,7 +47,7 @@ const ordersComparison = (stale: string | null = null) => ({
   ...comparison,
   key: 'acme/orders-contracts 7',
   operations: [
-    { key: 'GET /orders/{id}', operation: 'getOrder', path: 'GET /orders/{id}', consumers: 'aucun consommateur vu dans le trafic', seen: false, rows: [
+    { key: 'GET /orders/{id}', operation: 'getOrder', path: 'GET /orders/{id}', consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: null, rows: [
       { key: '0', text: 'PENDING retirée de l\'énumération status de la réponse', verdict: 'breaking', label: 'cassant', unpublished: null, guide: {
         title: 'Guide de migration : status sans PENDING',
         before: { title: 'Avant (v2.4.1)', code: BEFORE },
@@ -56,9 +56,9 @@ const ordersComparison = (stale: string | null = null) => ({
         example: 'tiré de l\'exemple vérifié « commande en attente »',
         reviewed: stale ? 'relu par orders-team le 2026-10-01' : 'relu par orders-team le 2026-12-08',
         stale } }] },
-    { key: 'POST /orders', operation: 'createOrder', path: 'POST /orders', consumers: 'aucun consommateur vu dans le trafic', seen: false, rows: [
+    { key: 'POST /orders', operation: 'createOrder', path: 'POST /orders', consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: null, rows: [
       { key: '0', text: 'body.customerId devient requis', verdict: 'breaking', label: 'cassant', guide: null, unpublished: 'guide de migration non publié' }] },
-    { key: 'GET /orders/{id}/tracking', operation: 'getOrderTracking', path: 'GET /orders/{id}/tracking', consumers: 'aucun consommateur vu dans le trafic', seen: false, rows: [
+    { key: 'GET /orders/{id}/tracking', operation: 'getOrderTracking', path: 'GET /orders/{id}/tracking', consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: null, rows: [
       { key: '0', text: 'opération ajoutée', verdict: 'compatible', label: 'compatible', guide: null, unpublished: null }] }
   ]
 });
@@ -78,9 +78,9 @@ describe('ApiChangesView', () => {
     expect(article?.querySelector('.compared')?.textContent).toBe('comparée le 2026-12-09 à 09:50');
     expect([...container.querySelectorAll('tbody')].map(group => [...group.querySelectorAll('tr')].map(row => [...row.children].map(cell => cell.textContent))))
       .toEqual([
-        [['refunds.createPOST /refunds', 'champ reason retiré de la réponse', 'cassant', 'billing-service, checkout-service'],
+        [['refunds.createPOST /refunds5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09', 'champ reason retiré de la réponse', 'cassant', 'billing-service, checkout-service'],
           ['champ facultatif metadata ajouté à la requête', 'compatible']],
-        [['refunds.getGET /refunds/{id}', 'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', 'risqué pour les clients',
+        [['refunds.getGET /refunds/{id}pas de trafic observé', 'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', 'risqué pour les clients',
           'aucun consommateur vu dans le trafic']]]);
     expect(container.querySelector('tbody th')?.getAttribute('rowspan')).toBe('2');
     expect([...container.querySelectorAll('thead th')].map(header => header.textContent))
@@ -121,6 +121,13 @@ describe('ApiChangesView', () => {
     const later = render(<ApiChangesView viewModel={viewModel({ comparisons: [{ ...comparison, replay: imported }] })} />);
     expect(later.container.querySelector('.replay .imported')?.textContent).toBe('61 exemples disponibles sur le mock de la v3.0.0 depuis le 2026-12-10 à 11:20');
     expect(later.container.querySelector('.replay .withdrawn')?.textContent).toBe('3 exemples d\'opérations retirées, non rejoués');
+  });
+
+  it('shows under each operation the traffic samples its replay writes, counts only, or « pas de trafic observé »', () => {
+    render(<ApiChangesView viewModel={viewModel({ comparisons: [{ ...comparison, replay }] })} />);
+    const refunds = screen.getByRole('rowheader', { name: /refunds\.create/ });
+    expect(within(refunds).getByText('5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09')).toBeTruthy();
+    expect(within(screen.getByRole('rowheader', { name: /refunds\.get/ })).getByText('pas de trafic observé')).toBeTruthy();
   });
 
   it('dates the last verification of the page and marks it « ancienne »', () => {

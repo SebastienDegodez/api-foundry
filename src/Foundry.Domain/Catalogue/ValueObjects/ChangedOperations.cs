@@ -51,6 +51,9 @@ public sealed class ChangedOperations : IEnumerable<ChangedOperation>
     /// <summary>The operations the version proposed removes, by their key; none when the algorithm could not compare.</summary>
     public IReadOnlySet<OperationKey> Removed() => operations.Where(operation => operation.IsRemoved()).Select(operation => operation.Key()).ToHashSet();
 
+    /// <summary>The operations the version proposed changes and keeps, by their key, in their order (FR-302): those a replay samples.</summary>
+    public IReadOnlyList<OperationKey> Touched() => [.. operations.Where(operation => !operation.IsRemoved()).Select(operation => operation.Key())];
+
     /// <summary>The operations of which a change breaks a consumer (Q2 of FR-303).</summary>
     public IEnumerable<ChangedOperation> ThatBreak() => operations.Where(operation => operation.Breaks());
 

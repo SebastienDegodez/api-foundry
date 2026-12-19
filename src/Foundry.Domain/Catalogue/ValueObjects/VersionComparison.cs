@@ -23,6 +23,9 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
     /// <summary>The operations the version it proposes removes (Q1).</summary>
     public IReadOnlySet<OperationKey> RemovedOperations() => Outcome.Findings.Operations.Removed();
 
+    /// <summary>The operations the version proposed changes and keeps (FR-302): those its replay samples.</summary>
+    public IReadOnlyList<OperationKey> TouchedOperations() => Outcome.Findings.Operations.Touched();
+
     /// <summary>
     /// The operations it breaks (Q2: at least one breaking change), each with the services seen calling it in the traffic of
     /// the version in force (FR-303).

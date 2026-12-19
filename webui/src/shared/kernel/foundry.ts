@@ -548,7 +548,10 @@ export type ChangeGuide = {
   stale: boolean;
 };
 // consumers: the services seen calling the operation in the traffic of the version in force, names only (FR-303).
-export type OperationChanges = { operation: string; key: string; changes: ApiChange[]; consumers: string[] };
+// The traffic samples the replay of the version proposed writes for an operation (FR-302): counts only, never a value
+// (NFR-02); no call is « pas de trafic observé ». Null for an operation no replay sampled.
+export type TrafficSamples = { samples: number; calls: number; sampledAt: string };
+export type OperationChanges = { operation: string; key: string; changes: ApiChange[]; consumers: string[]; samples?: TrafficSamples | null };
 export type ProposingPullRequest = { repository: string; number: number; url: string; head: string };
 export type VersionComparison = {
   currentVersion: string;

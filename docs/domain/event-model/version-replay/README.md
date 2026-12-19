@@ -93,6 +93,43 @@ of v2.4.1, its description counting them and, when there are, the examples of re
 proposed again with other operations, one more commit on that branch and its description counted anew; no request of
 Foundry to Microcks but `GET`.
 
+## Add traffic samples to the replay
+
+Context: Catalogue, reading Test design's published `IDesignTrafficSamples` (new) and `IDesignOperationTraffic` through its
+port `IReplayTraffic` (new). Trigger: the opening or the rewrite of a replay, in the same pass (above). The traffic comes
+from the reception of phase 1 (masked by the sender, kept in memory for the team's retention) and from the counts every
+replica keeps in the shared store ([Traffic counts](../traffic-counts/README.md)).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Reads | Port | `IReplayTraffic.ObservedAsync` (new) | for the version in force (`ApiIdentity`) and its owner, the window of the staleness threshold ending at the pass: `ReplayTraffic` (new), for each operation the calls counted by every replica, and the samples of its equivalence classes (`TrafficSample`: a `ReplayableExample`, the calls of its class, the algorithm `traffic.dedup v1`) |
+| Reads | Query | `IDesignTrafficSamples.SampledSinceAsync` (new, Test design) | the classes of the calls the team space received since the start of the window ([Traffic deduplication](../traffic-deduplication/README.md)), one sample each, each body value the sender masked replaced ([Unstable and masked fields](../unstable-and-masked-fields/README.md)) |
+| Writes | Gateway | `IReplayPullRequestsGateway.Open`, `Update` | `ReplayedExamples` with its `Samples` beside the verified examples |
+| State change | Read Model | `InternalCatalogue` | `ReplaySelection.Traffic` (new): `SampledAt` and, per operation touched, its samples by name and the calls they represent |
+
+Rules:
+
+- **Touched operations only.** Each operation the comparison changes and does not remove gets the samples of its
+  classes; an operation not touched gets none.
+- **One sample per class, at most 5 (Q3).** The classes of the most calls first, then in their order of appearance,
+  named `traffic-sample-1`, `traffic-sample-2`… under their operation; over the staleness window of the instance
+  (`foundry.catalogue.stale-after`, 7 days by default).
+- **Calls represented (Q2).** The calls of the operation every replica counted in the shared store over the window. The
+  samples come from the traffic the replica that runs the pass still keeps: the shared store keeps no value.
+- **No traffic observed.** An operation of no call counted gets no sample: « pas de trafic observé ».
+- **Masked values replaced (E2.15).** A body value the sender masked takes a synthetic value of the same format, as for
+  the traffic candidates; a sample that still holds a masked value (no seed, no rank resolves it, a masked path or query
+  parameter) is never written: no mark of masking reaches git.
+- **Cited.** The body of the replay pull request lists each sample with its operation, the calls of its class and the
+  algorithm that produced it, `traffic.dedup v1`.
+- **Never in Microcks, reviewed in the pull request (Q1).** The samples travel to the forge only; the review of the replay
+  pull request by the owner team is the review.
+- **Counts only** on the internal view: names, numbers and a date, never a value (NFR-02).
+
+Observed: the replay pull request of acme-payments 3.0.0 writes, under `POST /refunds`, `traffic-sample-1` to
+`traffic-sample-5` beside the verified examples, `iban` a French IBAN whose key is valid, `amount` 2500; its body lists
+« traffic-sample-1 · POST /refunds · 400 appels · traffic.dedup v1 ».
+
 ## Read the replay on the « Changements » page
 
 Context: Catalogue. Trigger: `GET /api/portal/apis/{name}/changes` (`ReadApiChanges`, unchanged entry point).
@@ -103,7 +140,7 @@ Context: Catalogue. Trigger: `GET /api/portal/apis/{name}/changes` (`ReadApiChan
 | Reads | Gateway | `IKeptCatalogueGateway.Read` | the internal view of the last pass |
 | Reads | Setting | `StalenessThreshold` | `foundry.catalogue.stale-after` (`P7D` by default, Q3), the threshold of the catalogue |
 | Reads | Clock | `TimeProvider` | the moment of the reading |
-| Outcome | Read Model | `ApiChangesViewModel` | as before, plus `VerifiedAt: date?` (the date of the last pass) and `Stale: bool`; each `VersionComparisonViewModel` with `Replay: VersionReplayViewModel?` (new: `Address: url`, `OpenedAt: date`, `Examples: int`, `Withdrawn: int`, `ImportedAt: date?`), none while no replay was opened |
+| Outcome | Read Model | `ApiChangesViewModel` | each `OperationChangesViewModel` with `Samples: TrafficSamplesViewModel?` (new: `Samples: int`, `Calls: int`, `SampledAt: date`), none for an operation the replay did not sample; as before, plus `VerifiedAt: date?` (the date of the last pass) and `Stale: bool`; each `VersionComparisonViewModel` with `Replay: VersionReplayViewModel?` (new: `Address: url`, `OpenedAt: date`, `Examples: int`, `Withdrawn: int`, `ImportedAt: date?`), none while no replay was opened |
 
 Rules:
 
@@ -112,6 +149,9 @@ Rules:
 - **The replay as kept.** « PR de rejeu ouverte le 2026-12-10 · 61 exemples, pas encore importés », linked to its
   pull request; once imported, « 61 exemples disponibles sur le mock de la v3.0.0 depuis le 2026-12-10 à 11:20 » (Q4,
   reversible); « 3 exemples d'opérations retirées, non rejoués » when some were left out (Q1).
+- **Traffic samples, counts only.** Under each operation sampled, « 5 échantillons de trafic · 1 240 appels
+  représentés · le 2026-12-09 », or « pas de trafic observé »; the same in the Markdown of the page; never a body nor a
+  value (NFR-02).
 - Reading never reads Microcks nor the forge.
 
 Observed: `verifiedAt`, `stale`, and on each comparison `replay` (`url`, `openedAt`, `examples`, `withdrawn`,
@@ -125,4 +165,5 @@ le 2026-12-20 », with « ancienne » beyond the threshold.
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Prepare the replay of a proposed version | #555 AC-01 (a replay pull request with the verified examples), AC-02 (only the verified ones), AC-03 (imported only once on the mock, nothing written in Microcks); Q1, Q2 |
-| Read the replay on the « Changements » page | #555 AC-03, AC-04 (dated, its number of examples, its address), AC-05 (« vérifiée le », « ancienne » beyond the threshold); Q3, Q4 |
+| Add traffic samples to the replay | #558 AC-01 (a sample per class of the touched operation, cited), AC-02 (masked values replaced), AC-04 (no traffic, no sample); Q1, Q2, Q3 |
+| Read the replay on the « Changements » page | #558 AC-03, AC-04, AC-05 (counts, dated, never a value); #555 AC-03, AC-04 (dated, its number of examples, its address), AC-05 (« vérifiée le », « ancienne » beyond the threshold); Q3, Q4 |

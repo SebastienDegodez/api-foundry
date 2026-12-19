@@ -49,7 +49,7 @@ public sealed class VersionReplaySteps
 
     public VersionReplaySteps()
     {
-        prepare = new PrepareVersionReplaysUseCase(store, microcks, new ForgeReplayPullRequests(forge.OpenAsync, forge.AddressOfAsync, forge.UpdateAsync, forge, forge), clock);
+        prepare = new PrepareVersionReplaysUseCase(store, microcks, new ForgeReplayPullRequests(forge.OpenAsync, forge.AddressOfAsync, forge.UpdateAsync, forge, forge), new NoReplayTraffic(), clock);
     }
 
     [Given(@"^l'administrateur lie le dépôt « (\S+) » à (\S+), qui écrit ses PR en français$")]
@@ -273,7 +273,7 @@ public sealed class VersionReplaySteps
         DateTimeOffset.ParseExact(day + " " + time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
 
     /// <summary>The examples of the dataset, as Microcks holds them: operation, name, request and response.</summary>
-    private static List<ReplayableExample> DatasetExamples(string file)
+    internal static List<ReplayableExample> DatasetExamples(string file)
     {
         var yaml = new YamlStream();
         yaml.Load(new StringReader(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "VersionReplay", "reference", file))));

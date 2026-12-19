@@ -112,6 +112,13 @@
     font-size: 0.85em;
     color: var(--muted);
   }
+  /* The traffic samples the replay writes for the operation (FR-302): counts only, in the muted body font. */
+  th .samples {
+    margin: 0.25rem 0 0;
+    font-weight: 400;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
   /* The services seen calling the operation (FR-303): their names in the mono font; « aucun consommateur » muted. */
   td.consumers {
     font-family: var(--mono);

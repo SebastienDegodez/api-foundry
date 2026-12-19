@@ -45,20 +45,24 @@ internal sealed class InMemoryObservedCalls : TimeProvider, IExchangeLog, ITraff
     /// The team space received <paramref name="times"/> times the call <c>GET /pastry/Chou</c> answered
     /// <paramref name="status"/>, with these bodies (blank: none), in JSON.
     /// </summary>
-    public void Receive(TeamSpaceId teamSpaceId, int times, string request, int status, string requestBody, string responseBody)
+    public void Receive(TeamSpaceId teamSpaceId, int times, string request, int status, string requestBody, string responseBody) =>
+        Receive(teamSpaceId, times, Foundry.UnitTest.Traffic.ContractServices.Of(request.Split(' ', 2)[1]), request, (status, requestBody, responseBody));
+
+    /// <summary>The team space received <paramref name="times"/> times that call, made to the service <paramref name="service"/>.</summary>
+    public void Receive(TeamSpaceId teamSpaceId, int times, string service, string request, (int Status, string RequestBody, string ResponseBody) exchange)
     {
-        var span = ServerSpan(request, status, requestBody, responseBody);
+        var span = ServerSpan(service, request, exchange.Status, exchange.RequestBody, exchange.ResponseBody);
         Append(teamSpaceId, new ReceivedTraffic(Now, new Spans(Enumerable.Repeat(span, times).ToList()).Receive(BodyAttributes.Standard())));
     }
 
-    private static Span ServerSpan(string request, int status, string requestBody, string responseBody)
+    private static Span ServerSpan(string service, string request, int status, string requestBody, string responseBody)
     {
         var parts = request.Split(' ', 2);
         var attributes = new Dictionary<string, string>
         {
             ["http.request.method"] = parts[0],
             ["url.path"] = parts[1],
-            [SpanAttributes.Service] = Foundry.UnitTest.Traffic.ContractServices.Of(parts[1]),
+            [SpanAttributes.Service] = service,
             ["http.response.status_code"] = status.ToString(CultureInfo.InvariantCulture),
             ["http.request.header.content-type"] = Json,
             ["http.response.header.content-type"] = Json,

@@ -1316,7 +1316,7 @@ paths:
   /api/portal/apis/{name}/changes:
     get:
       operationId: "CatalogueResource_changes"
-      description: "EP-003-S02 (FR-301, NFR-03): the « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged. EP-003-S03 (FR-302): the replay pull request of each version (null while none was opened), the date of the last pass and whether it is stale. EP-003-S06 (FR-303): the services seen calling each changed operation. EP-003-S09 (FR-304): under each breaking change its migration guide, published or not."
+      description: "EP-003-S02 (FR-301, NFR-03): the « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged. EP-003-S03 (FR-302): the replay pull request of each version (null while none was opened), the date of the last pass and whether it is stale. EP-003-S06 (FR-303): the services seen calling each changed operation. EP-003-S04 (FR-302): the traffic samples the replay writes for each operation, counts only. EP-003-S09 (FR-304): under each breaking change its migration guide, published or not."
       parameters:
         - name: "name"
           in: "path"
@@ -1403,7 +1403,7 @@ paths:
                           type: "array"
                           items:
                             type: "object"
-                            required: ["operation", "key", "changes", "consumers"]
+                            required: ["operation", "key", "changes", "consumers", "samples"]
                             properties:
                               operation:
                                 type: "string"
@@ -1414,6 +1414,21 @@ paths:
                                 description: "EP-003-S06 (FR-303): the services seen calling the operation in the traffic of the version in force, names only."
                                 items:
                                   type: "string"
+                              samples:
+                                type: "object"
+                                nullable: true
+                                description: "EP-003-S04 (FR-302, NFR-02): the traffic samples the replay of the version writes for the operation, counts only: how many, the calls they represent (every replica, over the staleness window) and when they were taken; no call is no traffic observed. Null for an operation no replay sampled."
+                                required: ["samples", "calls", "sampledAt"]
+                                properties:
+                                  samples:
+                                    type: "integer"
+                                    format: "int32"
+                                  calls:
+                                    type: "integer"
+                                    format: "int32"
+                                  sampledAt:
+                                    type: "string"
+                                    format: "date-time"
                               changes:
                                 type: "array"
                                 items:

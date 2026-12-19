@@ -15,7 +15,7 @@ namespace Foundry.Application.Catalogue;
 /// there: imported since this pass (AC-03). Foundry writes nothing in Microcks. A forge or a Microcks that does not answer
 /// leaves that replay as it was: the next pass tries again. Before the first pass of the catalogue, or when no replay changed, it writes nothing.
 /// </summary>
-public sealed class PrepareVersionReplaysUseCase(ICatalogueStoreGateway catalogue, IReplayExamplesGateway microcks, IReplayPullRequestsGateway forge, TimeProvider clock)
+public sealed class PrepareVersionReplaysUseCase(ICatalogueStoreGateway catalogue, IReplayExamplesGateway microcks, IReplayPullRequestsGateway forge, IReplayTraffic traffic, TimeProvider clock)
 {
     public async Task HandleAsync(PrepareVersionReplaysCommand command, CancellationToken cancellationToken)
     {
@@ -33,7 +33,7 @@ public sealed class PrepareVersionReplaysUseCase(ICatalogueStoreGateway catalogu
 
         foreach (var behind in kept.ReplaysToRewrite())
         {
-            replays = replays.With(await RewrittenAsync(behind, cancellationToken));
+            replays = replays.With(await RewrittenAsync(behind, now, cancellationToken));
         }
 
         foreach (var waiting in replays.Waiting())
@@ -56,7 +56,7 @@ public sealed class PrepareVersionReplaysUseCase(ICatalogueStoreGateway catalogu
     {
         try
         {
-            var examples = await ExamplesAsync(source, cancellationToken);
+            var examples = await ExamplesAsync(source, now, cancellationToken);
             if (examples.IsEmpty())
             {
                 return null;
@@ -76,18 +76,18 @@ public sealed class PrepareVersionReplaysUseCase(ICatalogueStoreGateway catalogu
     /// changed, those it held kept when none is open from its branch any more; as it was when Microcks or the forge did not
     /// answer, or Microcks holds none of its examples.
     /// </summary>
-    private async Task<VersionReplay> RewrittenAsync(ReplayToRewrite behind, CancellationToken cancellationToken)
+    private async Task<VersionReplay> RewrittenAsync(ReplayToRewrite behind, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var (replay, source) = behind;
         try
         {
-            var examples = await ExamplesAsync(source, cancellationToken);
+            var examples = await ExamplesAsync(source, now, cancellationToken);
             if (examples.IsEmpty())
             {
                 return replay;
             }
 
-            var selection = examples.Selection();
+            var selection = examples.Selection().DatedAsFor(replay.Selection);
             var rewritten = selection == replay.Selection || await forge.UpdateAsync(DeliveryOf(source, examples), cancellationToken) is not null;
             return replay.RewrittenFor(source.Comparison, rewritten ? selection : replay.Selection);
         }
@@ -97,12 +97,17 @@ public sealed class PrepareVersionReplaysUseCase(ICatalogueStoreGateway catalogu
         }
     }
 
-    /// <summary>The verified examples of the version in force this replay writes, as Microcks holds them, and the number left out (Q1).</summary>
-    private async Task<ReplayedExamples> ExamplesAsync(ReplaySource source, CancellationToken cancellationToken)
+    /// <summary>
+    /// The verified examples of the version in force this replay writes, as Microcks holds them, and the number left out (Q1);
+    /// then the traffic samples of each operation the version touches, taken at this pass (EP-003-S04).
+    /// </summary>
+    private async Task<ReplayedExamples> ExamplesAsync(ReplaySource source, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var selection = source.Selection();
-        var held = (await microcks.ExamplesOfAsync(source.InForce.Api.Identity, cancellationToken)).Where(example => selection.Holds(example.ExampleOf())).ToList();
-        return new ReplayedExamples(held, selection.Withdrawn);
+        var inForce = source.InForce.Api.Identity;
+        var held = (await microcks.ExamplesOfAsync(inForce, cancellationToken)).Where(example => selection.Holds(example.ExampleOf())).ToList();
+        var observed = await traffic.ObservedAsync(inForce, source.InForce.Import.Owner, now, cancellationToken);
+        return new ReplayedExamples(held, selection.Withdrawn).Sampling(source.Comparison.TouchedOperations(), observed, now);
     }
 
     private static ReplayDelivery DeliveryOf(ReplaySource source, ReplayedExamples examples) =>

@@ -18,6 +18,12 @@ public sealed partial record ExampleValue(string Json)
     internal decimal? Number() =>
         IsNumber() ? ExactDecimal.Parse(Json, NumberStyles.Float) : null;
 
+    /// <summary>The value as a parameter writes it: the text of a JSON string, else the JSON.</summary>
+    public string Plain() => Text();
+
+    /// <summary>Whether it holds, anywhere, a value its sender masked (E2.15).</summary>
+    public bool HoldsMaskedValue() => MaskedText.AnyIn(Json);
+
     internal bool IsText() => Json.Length >= 2 && Json[0] == '"' && Json[^1] == '"';
 
     /// <summary>The text of a JSON string, as written between its quotes; else the JSON.</summary>
