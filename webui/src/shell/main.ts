@@ -3,7 +3,7 @@
 // lang, theme and a `session` function to <microcks-foundry>.
 import { defineFoundryElement, type MicrocksFoundryElement } from '../element/MicrocksFoundryElement';
 import './brand.css';
-import { readCookieSession, signOutOf } from './cookieSession';
+import { startCookieSession } from './cookieSession';
 import { createLogin, oidcConfigOf } from './login';
 import { initialsOf, nameOf } from './person';
 import { DEEP_INK, LANGUAGE_KEY, SHELL_LABELS, THEME_KEY, keep, otherTheme, recall, shellLanguage, shellTheme } from './preferences';
@@ -77,7 +77,14 @@ async function startLogin(element: MicrocksFoundryElement): Promise<void> {
   const redirectUri = `${window.location.origin}${window.location.pathname}`;
   const config = oidcConfigOf(document, redirectUri);
   if (!config) {
-    await startCookieSession(); // no login configured in the page: Foundry signs the person in on the server
+    // no login configured in the page: Foundry signs the person in on the server
+    await startCookieSession({
+      fetch: window.fetch.bind(window),
+      redirect: url => window.location.assign(url),
+      location: window.location,
+      document,
+      show: name => showPerson(document, name)
+    });
     return;
   }
   const login = createLogin(config, {
@@ -107,22 +114,6 @@ async function startLogin(element: MicrocksFoundryElement): Promise<void> {
     }
     showPerson(document, nameOf(login.token()));
   }
-}
-
-// The session Foundry holds itself (a cookie): the person's avatar and the sign-out, or the way to the sign-in.
-async function startCookieSession(): Promise<void> {
-  const person = await readCookieSession({
-    fetch: window.fetch.bind(window),
-    redirect: url => window.location.assign(url),
-    location: window.location
-  });
-  if (!person) {
-    return;
-  }
-  const signOutButton = document.getElementById('sign-out') as HTMLButtonElement;
-  signOutButton.hidden = false;
-  signOutButton.addEventListener('click', () => signOutOf(document, person.logoutUrl));
-  showPerson(document, person.name);
 }
 
 const element = document.querySelector('microcks-foundry') as MicrocksFoundryElement;

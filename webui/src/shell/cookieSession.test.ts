@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readCookieSession, signOutOf } from './cookieSession';
+import { readCookieSession, signOutOf, startCookieSession } from './cookieSession';
 
 const where = { pathname: '/', search: '?proposal=prop-0042', hash: '#review' };
 
@@ -57,5 +57,40 @@ describe('signOutOf', () => {
     const form = document.querySelector('form')!;
     expect([form.method, new URL(form.action).pathname + new URL(form.action).search]).toEqual(['post', '/bff/logout?sid=42']);
     expect(submit).toHaveBeenCalledOnce();
+  });
+});
+
+describe('startCookieSession', () => {
+  function page() {
+    document.body.innerHTML = '<button id="sign-out" hidden>Sign out</button>';
+    return document.getElementById('sign-out') as HTMLButtonElement;
+  }
+
+  it('shows the person signed in and a sign-out that posts to the address Foundry gave', async () => {
+    const button = page();
+    const show = vi.fn();
+    const submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {});
+
+    await startCookieSession({
+      fetch: answering(200, { name: 'Nadia Platform', logoutUrl: '/bff/logout?sid=42' }),
+      redirect: vi.fn(),
+      location: where,
+      document,
+      show
+    });
+    button.click();
+
+    expect([show.mock.calls, button.hidden, document.querySelector('form')?.getAttribute('action'), submit.mock.calls.length])
+      .toEqual([[['Nadia Platform']], false, '/bff/logout?sid=42', 1]);
+    submit.mockRestore();
+  });
+
+  it('leaves the page as it is when no one is signed in', async () => {
+    const button = page();
+    const show = vi.fn();
+
+    await startCookieSession({ fetch: answering(500, ''), redirect: vi.fn(), location: where, document, show });
+
+    expect([show.mock.calls.length, button.hidden]).toEqual([0, true]);
   });
 });

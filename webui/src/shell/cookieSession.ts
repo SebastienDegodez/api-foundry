@@ -47,3 +47,20 @@ export function signOutOf(document: Document, logoutUrl: string): void {
   document.body.append(form);
   form.submit();
 }
+
+// Starts the session in the page: the avatar of the person signed in (show) and the sign-out button, which posts to the
+// address Foundry gave. Nothing changes when no one is signed in.
+export async function startCookieSession(
+  deps: CookieSessionDeps & { document: Document; show: (name: string) => void }
+): Promise<void> {
+  const person = await readCookieSession(deps);
+  if (!person) {
+    return;
+  }
+  const signOutButton = deps.document.getElementById('sign-out');
+  if (signOutButton) {
+    signOutButton.hidden = false;
+    signOutButton.addEventListener('click', () => signOutOf(deps.document, person.logoutUrl));
+  }
+  deps.show(person.name);
+}
