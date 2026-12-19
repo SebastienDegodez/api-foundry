@@ -51,8 +51,8 @@ internal sealed record PullRequestView(string Repository, int Number, string Url
 internal sealed record OperationChangesView(string Operation, string Key, IReadOnlyList<ApiChangeView> Changes, IReadOnlyList<string> Consumers, TrafficSamplesView? Samples);
 
 /// <summary>
-/// The traffic samples the replay writes for an operation (FR-302), as JSON: how many, the calls they represent and when
-/// they were taken, counts only (NFR-02); <c>null</c> for an operation no replay sampled.
+/// The traffic samples the replay writes for an operation (FR-302), as JSON: how many, the calls they represent and
+/// when they were taken, counts only (NFR-02); <c>null</c> for an operation no replay sampled.
 /// </summary>
 internal sealed record TrafficSamplesView(int Samples, int Calls, DateTimeOffset SampledAt);
 

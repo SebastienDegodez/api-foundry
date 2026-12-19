@@ -3,8 +3,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
-/// The traffic samples a replay writes beside the verified examples (FR-302): when the pass took them, and the samples of
-/// each operation the version proposed touches; none before any. Names and numbers only (NFR-02).
+/// The traffic samples a replay writes beside the verified examples (FR-302): when the pass took them, and the samples
+/// of each operation the version proposed touches; none before any. Names and numbers only (NFR-02).
 /// </summary>
 public sealed record SampledTraffic(DateTimeOffset? SampledAt, ValueList<SampledOperation> Operations)
 {

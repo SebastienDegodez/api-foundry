@@ -459,9 +459,9 @@ internal sealed record StoredReplay(
 }
 
 /// <summary>
-/// The traffic samples a replay writes (EP-003-S04): when they were taken, in ISO-8601, UTC, and for each operation touched
-/// the names of its samples and the calls they represent; absent from a replay that took none, or written before them.
-/// Names and numbers only (NFR-02).
+/// The traffic samples a replay writes (EP-003-S04): when they were taken, in ISO-8601, UTC, and for each operation
+/// touched the names of its samples and the calls they represent; absent from a replay that took none, or
+/// written before them. Names and numbers only (NFR-02).
 /// </summary>
 internal sealed record StoredSampledTraffic(string SampledAt, List<StoredSampledOperation> Operations)
 {
@@ -474,7 +474,10 @@ internal sealed record StoredSampledTraffic(string SampledAt, List<StoredSampled
         new SampledOperation(new OperationKey(operation.Operation), new SampledCalls([.. operation.Samples ?? []], operation.Calls))).ToValueList());
 }
 
-/// <summary>The samples of an operation a replay writes: the operation (<c>POST /refunds</c>), their names and the calls they represent.</summary>
+/// <summary>
+/// The samples of an operation a replay writes: the operation (<c>POST /refunds</c>), their names and the calls they
+/// represent.
+/// </summary>
 internal sealed record StoredSampledOperation(string Operation, List<string> Samples, int Calls);
 
 /// <summary>An example a replay writes: its operation (<c>POST /refunds</c>) and its name.</summary>

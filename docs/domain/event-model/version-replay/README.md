@@ -102,7 +102,7 @@ replica keeps in the shared store ([Traffic counts](../traffic-counts/README.md)
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Reads | Port | `IReplayTraffic.ObservedAsync` (new) | for the version in force (`ApiIdentity`) and its owner, the window of the staleness threshold ending at the pass: `ReplayTraffic` (new), for each operation the calls counted by every replica, and the samples of its equivalence classes (`TrafficSample`: a `ReplayableExample`, the calls of its class, the algorithm `traffic.dedup v1`) |
+| Reads | Port | `IReplayTraffic.ObservedAsync` (new) | for the version in force (`ApiIdentity`) and its owner, the window of the staleness threshold ending at the pass: `ReplayTraffic` (new), for each operation the calls counted by every replica, and the samples of its equivalence classes (`TrafficSample`: a `ReplayableExample`, the calls of its class, the algorithm `traffic.dedup` and its version) |
 | Reads | Query | `IDesignTrafficSamples.SampledSinceAsync` (new, Test design) | the classes of the calls the team space received since the start of the window ([Traffic deduplication](../traffic-deduplication/README.md)), one sample each, each body value the sender masked replaced ([Unstable and masked fields](../unstable-and-masked-fields/README.md)) |
 | Writes | Gateway | `IReplayPullRequestsGateway.Open`, `Update` | `ReplayedExamples` with its `Samples` beside the verified examples |
 | State change | Read Model | `InternalCatalogue` | `ReplaySelection.Traffic` (new): `SampledAt` and, per operation touched, its samples by name and the calls they represent |
@@ -111,24 +111,31 @@ Rules:
 
 - **Touched operations only.** Each operation the comparison changes and does not remove gets the samples of its
   classes; an operation not touched gets none.
-- **One sample per class, at most 5 (Q3).** The classes of the most calls first, then in their order of appearance,
-  named `traffic-sample-1`, `traffic-sample-2`… under their operation; over the staleness window of the instance
+- **One sample per class, at most 5 (Q3).** The classes of the most calls first, ties by the content of their sample
+  (never by the order the log kept them in), named `traffic-sample-1`, `traffic-sample-2`… under their operation; over the staleness window of the instance
   (`foundry.catalogue.stale-after`, 7 days by default).
-- **Calls represented (Q2).** The calls of the operation every replica counted in the shared store over the window. The
-  samples come from the traffic the replica that runs the pass still keeps: the shared store keeps no value.
+- **Calls represented (Q2).** The calls of the operation every replica counted in the shared store over the window,
+  never fewer than the calls of the classes sampled. The samples come from the traffic the replica that runs the pass
+  still keeps: the shared store keeps no value. The count stands for the traffic of the operation, not for the classes
+  written alone.
 - **No traffic observed.** An operation of no call counted gets no sample: « pas de trafic observé ».
 - **Masked values replaced (E2.15).** A body value the sender masked takes a synthetic value of the same format, as for
   the traffic candidates; a sample that still holds a masked value (no seed, no rank resolves it, a masked path or query
   parameter) is never written: no mark of masking reaches git.
+- **Nothing in clear that may be personal or secret (NFR-02).** A sample whose call shows, unmasked, a value shaped as
+  personal data (an e-mail, a phone, a card or an IBAN number), a secret or a field named as a credential is never
+  written; no request header of the traffic is written but `Content-Type` and `Accept`.
+- **One team space.** The samples come from the traffic of the first team of the owner, by name: an API of several teams
+  is sampled from one.
 - **Cited.** The body of the replay pull request lists each sample with its operation, the calls of its class and the
-  algorithm that produced it, `traffic.dedup v1`.
+  algorithm that produced it, `traffic.dedup` and its version.
 - **Never in Microcks, reviewed in the pull request (Q1).** The samples travel to the forge only; the review of the replay
   pull request by the owner team is the review.
 - **Counts only** on the internal view: names, numbers and a date, never a value (NFR-02).
 
-Observed: the replay pull request of acme-payments 3.0.0 writes, under `POST /refunds`, `traffic-sample-1` to
-`traffic-sample-5` beside the verified examples, `iban` a French IBAN whose key is valid, `amount` 2500; its body lists
-« traffic-sample-1 · POST /refunds · 400 appels · traffic.dedup v1 ».
+Observed: the replay pull request of the proposed version writes, under `POST /refunds`, `traffic-sample-1` to
+`traffic-sample-5` beside the verified examples, `iban` a French IBAN whose key is valid written by groups of four,
+`amount` 2500; its body lists each sample with its operation, the calls of its class and the algorithm.
 
 ## Read the replay on the « Changements » page
 

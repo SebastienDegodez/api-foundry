@@ -98,8 +98,8 @@ public sealed class PrepareVersionReplaysUseCase(ICatalogueStoreGateway catalogu
     }
 
     /// <summary>
-    /// The verified examples of the version in force this replay writes, as Microcks holds them, and the number left out (Q1);
-    /// then the traffic samples of each operation the version touches, taken at this pass (EP-003-S04).
+    /// The verified examples of the version in force this replay writes, as Microcks holds them, and the number left
+    /// out (Q1); then the traffic samples of each operation the version touches, taken at this pass (EP-003-S04).
     /// </summary>
     private async Task<ReplayedExamples> ExamplesAsync(ReplaySource source, DateTimeOffset now, CancellationToken cancellationToken)
     {

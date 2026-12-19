@@ -30,6 +30,12 @@ public sealed record ObservedCase
 
     public bool HoldsMaskedValue() => Tally.Variations.HoldsMaskedValue();
 
+    /// <summary>
+    /// Whether its first call, as received, shows in clear a value that may be personal data or a secret
+    /// (<see cref="ClearValues"/>, NFR-02).
+    /// </summary>
+    public bool ShowsValueInClear() => ClearValues.ShownIn(First);
+
     /// <summary>The same class whose masked body values take the value the resolution gives them, or are noted to complete (E2.15).</summary>
     internal ObservedCase Unmasked(ValueResolution? resolution) => new(Tally.Variations.Unmasked(First, resolution), Tally);
 }

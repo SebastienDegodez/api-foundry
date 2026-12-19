@@ -69,8 +69,8 @@ internal static class ChangesContextWords
     }
 
     /// <summary>
-    /// « 5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09 », or « pas de trafic observé » for an operation
-    /// of no call in the window (FR-302, NFR-02): counts only, the thousands set apart by a narrow space.
+    /// « 5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09 », or « pas de trafic observé » for an
+    /// operation of no call in the window (FR-302, NFR-02): counts only, the thousands set apart by a narrow space.
     /// </summary>
     public static Phrase Samples(TrafficSamplesViewModel samples) => samples.Calls == 0
         ? Label("ui.changes.samples.none")

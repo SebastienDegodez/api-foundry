@@ -19,7 +19,9 @@ public sealed record ReplaySelection(VerifiedSelection Verified, SampledTraffic 
     /// <summary>The verified examples it writes, by operation and name.</summary>
     public ValueList<ExampleOfOperation> Examples => Verified.Examples;
 
-    /// <summary>How many verified examples it leaves out because the new version removes their operation (Q1).</summary>
+    /// <summary>
+    /// How many verified examples it leaves out because the new version removes their operation (Q1).
+    /// </summary>
     public int Withdrawn => Verified.Withdrawn;
 
     /// <summary>
@@ -34,8 +36,8 @@ public sealed record ReplaySelection(VerifiedSelection Verified, SampledTraffic 
     }
 
     /// <summary>
-    /// The same selection, its samples dated as those of <paramref name="kept"/> when they are the same samples: a selection
-    /// taken again at a later pass writes the same examples (Q2 of the replay).
+    /// The same selection, its samples dated as those of <paramref name="kept"/> when they are the same samples, by
+    /// name and calls: a selection taken again at a later pass writes the same examples (Q2 of the replay).
     /// </summary>
     public ReplaySelection DatedAsFor(ReplaySelection kept) =>
         Traffic.Operations.Equals(kept.Traffic.Operations) ? this with { Traffic = Traffic with { SampledAt = kept.Traffic.SampledAt } } : this;

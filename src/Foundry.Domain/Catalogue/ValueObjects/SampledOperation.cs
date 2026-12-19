@@ -3,21 +3,22 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
-/// The traffic samples a replay writes for one operation the version proposed touches (FR-302, Q2, Q3): their names, at most
-/// <see cref="TrafficSampleCap.Most"/>, and the calls they represent, those every replica counted of the operation in the
-/// window. No call is no traffic observed: then no sample. Names and numbers only, never a value (NFR-02).
+/// The traffic samples a replay writes for one operation the version proposed touches (FR-302, Q2, Q3): their names, at
+/// most <see cref="TrafficSampleCap.Most"/>, and the calls they represent, those every replica counted of the operation
+/// in the window. No call is no traffic observed: then no sample. Names and numbers only, never a value (NFR-02).
 /// </summary>
 public sealed record SampledOperation(OperationKey Operation, SampledCalls Sampled)
 {
     /// <summary>
     /// The samples of this operation, named <c>traffic-sample-1</c>… in the order <paramref name="chosen"/> gives them,
-    /// representing the calls every replica counted; when the counts are behind (counted every 10 minutes), at least the calls
-    /// of the classes sampled.
+    /// representing the calls every replica counted; when the counts are behind (counted every 10 minutes), at least
+    /// the calls of the classes sampled. Calls beyond what a count holds are refused (<see cref="OverflowException"/>),
+    /// never wrapped.
     /// </summary>
     public static SampledOperation Of(OperationKey operation, IReadOnlyList<long> chosen, int counted) =>
         new(operation, new SampledCalls(
             Enumerable.Range(1, chosen.Count).Select(TrafficSampleCap.NameOf).ToValueList(),
-            (int)Math.Max(counted, chosen.Sum())));
+            checked((int)Math.Max(counted, chosen.Sum()))));
 
     /// <summary>The examples it writes, by operation and name.</summary>
     public IEnumerable<ExampleOfOperation> Examples() => Sampled.Names.Select(name => new ExampleOfOperation(Operation, name));

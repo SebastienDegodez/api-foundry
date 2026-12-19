@@ -17,7 +17,9 @@ internal static partial class MaskedText
     internal static bool Masks(ExampleValue value) =>
         value.Json.Length <= Longest + 2 && value.IsText() && Masked().IsMatch(value.Text());
 
-    /// <summary>Whether a JSON text holds, anywhere, a string its sender masked: a value Foundry did not replace.</summary>
+    /// <summary>
+    /// Whether a JSON text holds, anywhere, a string its sender masked: a value Foundry did not replace.
+    /// </summary>
     internal static bool AnyIn(string json) => JsonStrings().Matches(json).Any(found => Masks(new ExampleValue(found.Value)));
 
     /// <summary>Each JSON string of a text, quotes included; a bounded expression, linear in the text.</summary>

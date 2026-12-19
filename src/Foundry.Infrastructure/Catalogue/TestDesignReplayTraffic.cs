@@ -6,12 +6,13 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
-/// Adapter of <see cref="IReplayTraffic"/> (FR-302, Q2, Q3): asks Test design's published <see cref="IDesignOperationTraffic"/>
-/// for the calls every replica counted of the version in force, and <see cref="IDesignTrafficSamples"/> for the samples of
-/// the traffic the owner team received, both over the window that ends at the pass, its duration that of the staleness
-/// threshold of the instance; an API of no team has no traffic of its own, hence no sample. A Microcks or a repository that
-/// does not answer the read of the contract is the catalogue's own refusal: the next pass tries again. The composition of the
-/// two contexts lives here, never in a use case.
+/// Adapter of <see cref="IReplayTraffic"/> (FR-302, Q2, Q3): asks Test design's published
+/// <see cref="IDesignOperationTraffic"/> for the calls every replica counted of the version in force, and
+/// <see cref="IDesignTrafficSamples"/> for the samples of the traffic the owner team received, both over the window that
+/// ends at the pass, its duration that of the staleness threshold of the instance; an API of no team has no traffic of
+/// its own, hence no sample. A Microcks or a repository that does not answer the read of the contract is the
+/// catalogue's own refusal: the next pass tries again. The composition of the two contexts lives here, never in a use
+/// case.
 /// </summary>
 internal sealed class TestDesignReplayTraffic(IDesignTrafficSamples samples, IDesignOperationTraffic counts, StalenessThreshold threshold) : IReplayTraffic
 {
@@ -30,6 +31,8 @@ internal sealed class TestDesignReplayTraffic(IDesignTrafficSamples samples, IDe
 
         try
         {
+            // The first team of the owner by name: ApiOwner keeps its teams distinct, in ordinal order, so an API of several
+            // teams is always sampled from the same team space.
             var sampled = await samples.SampledSinceAsync(owner.Teams[0], inForce, since, cancellationToken).ConfigureAwait(false);
             return new ReplayTraffic(counted, [.. sampled.Select(Sample)]);
         }

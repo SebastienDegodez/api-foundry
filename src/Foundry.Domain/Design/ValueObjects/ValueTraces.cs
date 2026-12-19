@@ -18,7 +18,9 @@ public sealed record ValueTraces
 
     public ValueList<ValueNote> Notes { get; }
 
-    /// <summary>Whether a value the sender masked is noted to complete: no rank of PRD §9 replaced it (E2.15).</summary>
+    /// <summary>
+    /// Whether a value the sender masked is noted to complete: no rank of PRD §9 replaced it (E2.15).
+    /// </summary>
     public bool KeepsMaskedValue() => Notes.Any(note => note.Reason == ValueNote.MaskedValueToComplete);
 
     public static ValueTraces None() => new([], []);
