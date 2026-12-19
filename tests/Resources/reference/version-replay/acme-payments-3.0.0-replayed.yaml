@@ -1,0 +1,74 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "3.0.0"
+  description: >-
+    acme-payments 3.0.0 as Microcks imports it once the replay pull request of v3.0.0 is merged (EP-003-S05): the two
+    verified examples of v2.4.1 written again behind the prefix « ex- », « ex-remboursement-01 » on refunds.create and
+    « ex-consultation-01 » on refunds.get, which the test « rejeu-2.4.1 » the team's CI launches replays with success.
+paths:
+  /refunds:
+    post:
+      operationId: refunds.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paymentId, amount]
+              properties:
+                paymentId:
+                  type: string
+                amount:
+                  type: integer
+            examples:
+              ex-remboursement-01:
+                value: {paymentId: pay-01, amount: 100}
+      responses:
+        '201':
+          description: The refund created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+                  reason:
+                    type: string
+              examples:
+                ex-remboursement-01:
+                  value: {id: ref-01, status: PENDING}
+  /refunds/{refundId}:
+    get:
+      operationId: refunds.get
+      parameters:
+        - name: refundId
+          in: path
+          required: true
+          schema:
+            type: string
+          examples:
+            ex-consultation-01:
+              value: ref-01
+      responses:
+        '200':
+          description: The refund.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+                    enum: [PENDING, REFUNDED, FAILED]
+              examples:
+                ex-consultation-01:
+                  value: {id: ref-01, status: REFUNDED}

@@ -88,6 +88,78 @@ public sealed class VersionReplayApiTest(SharedInfrastructure infrastructure) : 
         }
     }
 
+    // Walking skeleton of S1_Inès voit dans la colonne « Impact rejoué » les 17 exemples sur 61 de refunds.create qui échouent, datés du test
+    [Fact]
+    public async Task S1_Walking_skeleton_the_changes_page_shows_what_the_replay_test_the_team_launched_in_Microcks_found()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var microcks = infrastructure.Microcks.GetHttpEndpoint();
+        infrastructure.Microcks.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/version-replay/acme-payments-2.4.1.yaml"));
+        var importer = $"https://github.com/{Repository}/raw/main/acme-payments.yaml";
+        await new MicrocksImporters(microcks).DeclareAsync(importer, "acme-payments", "2.4.1", cancellation: token);
+        var tests = new MicrocksLaunchedTests(microcks);
+        await tests.LaunchAsync("acme-payments:2.4.1", MicrocksLaunchedTests.ItsOwnMocks + "acme-payments/2.4.1", ["POST /refunds", "GET /refunds/{refundId}"], token);
+        var team = Directory.CreateDirectory(Path.Combine(shared.FullName, "payments-team"));
+        File.Copy(SharedInfrastructure.Simulation("reference/version-replay/payments-team/delivered-examples.jsonl"),
+            Path.Combine(team.FullName, "delivered-examples.jsonl"));
+        using var relay = new MicrocksRelay(microcks);
+        try
+        {
+            using var host = new VersionReplayHost(relay.Address, infrastructure, shared.FullName, new RecordedReplays(), "PT1S");
+            using var client = host.CreateClient();
+            Assert.Equal(JsonValueKind.Object, (await ReplayOnceOpened(client, token)).Replay.ValueKind);
+
+            // The replay pull request merged, the importer of Microcks imports v3.0.0 with its examples; the team's CI then
+            // launches the test « rejeu-2.4.1 » against the mock of v3.0.0. Foundry launches nothing.
+            infrastructure.Microcks.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/version-replay/acme-payments-3.0.0-replayed.yaml"));
+            var launchedAt = await tests.LaunchAsync("acme-payments:3.0.0", MicrocksLaunchedTests.ItsOwnMocks + "acme-payments/3.0.0",
+                ["POST /refunds", "GET /refunds/{refundId}"], "rejeu-2.4.1", token);
+            var replayed = await tests.ServiceIdAsync("acme-payments", "3.0.0", token);
+
+            var (status, replay) = await ReplayOnceTested(client, token);
+
+            Assert.Equal(HttpStatusCode.OK, status);
+            Assert.Equal(JsonValueKind.String, replay.GetProperty("testedAt").ValueKind);
+            Assert.Equal(launchedAt, replay.GetProperty("testedAt").GetDateTimeOffset());
+            var impact = (await OperationOfRefundsAsync(client, token)).GetProperty("replayed");
+            Assert.Equal(["examples", "failedExamples", "refusedCalls", "refusedSamples", "samples"], impact.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
+            Assert.Equal(1, impact.GetProperty("examples").GetInt32());
+            Assert.Equal(0, impact.GetProperty("failedExamples").GetInt32());
+            Assert.All(relay.Requests, request => Assert.StartsWith("GET ", request, StringComparison.Ordinal));
+            Assert.Equal(1, await tests.CountAsync(replayed, token));
+        }
+        finally
+        {
+            await RemoveAsync(microcks, importer, "acme-payments", "2.4.1", token);
+            await RemoveAsync(microcks, importer, "acme-payments", "3.0.0", token);
+        }
+    }
+
+    /// <summary>The replay of the one comparison of the page once a pass read its test, or as the page last served it when the patience of the test runs out.</summary>
+    private static async Task<(HttpStatusCode Status, JsonElement Replay)> ReplayOnceTested(HttpClient client, CancellationToken token)
+    {
+        var deadline = DateTimeOffset.UtcNow + Patience;
+        while (true)
+        {
+            var (status, replay) = await ReplayOnceOpened(client, token);
+            if ((replay.ValueKind == JsonValueKind.Object && replay.TryGetProperty("testedAt", out var tested) && tested.ValueKind == JsonValueKind.String)
+                || DateTimeOffset.UtcNow > deadline)
+            {
+                return (status, replay);
+            }
+            await Task.Delay(TimeSpan.FromMilliseconds(500), token);
+        }
+    }
+
+    /// <summary>refunds.create, <c>POST /refunds</c>, as the page shows it in its one comparison.</summary>
+    private static async Task<JsonElement> OperationOfRefundsAsync(HttpClient client, CancellationToken token)
+    {
+        using var request = ContractApiTest.Request(HttpMethod.Get, Changes, "payments-team");
+        using var response = await client.SendAsync(request, token);
+        return (await ContractApiTest.Body(response)).GetProperty("comparisons")[0].GetProperty("operations").EnumerateArray()
+            .Single(operation => operation.GetProperty("key").GetString() == "POST /refunds").Clone();
+    }
+
     /// <summary>The replay of the one comparison of the page once a pass opened it, or as the page last served it when the patience of the test runs out.</summary>
     private static async Task<(HttpStatusCode Status, JsonElement Replay)> ReplayOnceOpened(HttpClient client, CancellationToken token)
     {
@@ -179,7 +251,7 @@ public sealed class VersionReplayApiTest(SharedInfrastructure infrastructure) : 
     /// payments-team, its shared folder the one holding the journal of payments-team, the replay pull requests recorded; its
     /// clock fixed at the pass of 2026-12-10 at 09:15.
     /// </summary>
-    private sealed class VersionReplayHost(Uri microcks, SharedInfrastructure infrastructure, string directory, RecordedReplays forge) : FoundryHost
+    private sealed class VersionReplayHost(Uri microcks, SharedInfrastructure infrastructure, string directory, RecordedReplays forge, string? interval = null) : FoundryHost
     {
         private static readonly DateTimeOffset Now = new(2026, 12, 10, 9, 15, 0, TimeSpan.Zero);
 
@@ -192,6 +264,7 @@ public sealed class VersionReplayApiTest(SharedInfrastructure infrastructure) : 
             ["foundry.github.url"] = GitHubSimulation.Simulation.Url(infrastructure).ToString(),
             ["foundry.github.team-bindings"] = "payments-team=" + Repository,
             ["foundry.decisions.directory"] = directory,
+            ["foundry.catalogue.projection-interval"] = interval ?? "PT10M",
         };
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
