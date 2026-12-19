@@ -1100,6 +1100,49 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/agents:
+    get:
+      operationId: "CatalogueResource_agents"
+      description: "EP-002-S03 (FR-206, FR-205, NFR-04): the page « Pour les agents »: the address of API Foundry MCP the instance publishes (foundry.mcp.address, null while it publishes none), the accesses an agent the caller connects receives (each team space of the caller's identity, the permissions Foundry grants it), the tools the server exposes with their use (read, or review when a person reviews what it proposes), and what else an agent reads of the portal (llms.txt, the context.md of each API). Never a token nor a secret."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["address", "teamSpaces", "permissions", "tools", "alsoAvailable"]
+                properties:
+                  address:
+                    type: "string"
+                    nullable: true
+                  teamSpaces:
+                    type: "array"
+                    items:
+                      type: "string"
+                  permissions:
+                    type: "array"
+                    items:
+                      type: "string"
+                  tools:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["name", "use"]
+                      properties:
+                        name:
+                          type: "string"
+                        use:
+                          type: "string"
+                          enum: ["read", "review"]
+                  alsoAvailable:
+                    type: "array"
+                    items:
+                      type: "string"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/search:
     get:
       operationId: "CatalogueResource_search"

@@ -16,12 +16,12 @@ export const GROUPS: { key: string; screens: string[] }[] = [
 ];
 
 // The pages of the portal (EP-001-S17): under its own top bar, without the sidebar of the tooling screens. The page of an
-// API or of one of its operations opens inside the catalogue, under its entry. « Pour les agents » joins them with its
-// page (EP-002).
-export const PORTAL_PAGES = ['catalogue', 'changes'];
+// API or of one of its operations opens inside the catalogue, under its entry. « Pour les agents » (EP-002-S03) shows how
+// to connect an agent to API Foundry MCP.
+export const PORTAL_PAGES = ['catalogue', 'changes', 'agents'];
 
-// The recent changes are a page of the portal only: no entry of the tooling navigation.
-export const SCREENS = [HOME, ...GROUPS.flatMap(group => group.screens), 'changes'];
+// The recent changes and the page for agents are pages of the portal only: no entry of the tooling navigation.
+export const SCREENS = [HOME, ...GROUPS.flatMap(group => group.screens), 'changes', 'agents'];
 
 // The screen a link opens standalone: « #generate » opens Generate; any
 // other link, or one to the Review, which needs a proposal, opens the Overview.
@@ -126,7 +126,7 @@ function trafficState(traffic: { apis?: { calls: number }[] } | null | undefined
 }
 
 // The screens the React front shows so far; the others come with their own issues.
-export const AVAILABLE_SCREENS = [HOME, 'catalogue', 'changes', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin'];
+export const AVAILABLE_SCREENS = [HOME, 'catalogue', 'changes', 'agents', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin'];
 
 // The screen the page opens on: standalone, the one its link names (« #generate ») when it is built; inside Microcks,
 // the Overview. The Review has no link of its own: it needs a proposal (« ?proposal=<id> », or one Generate created).

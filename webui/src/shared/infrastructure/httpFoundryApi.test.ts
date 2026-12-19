@@ -337,6 +337,12 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(sent).toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/changes', method: undefined, body: undefined });
   });
 
+  it('reads the page « Pour les agents » with a GET sending nothing but the session, and gives the index of the catalogue for agents', async () => {
+    const sent = await asked(api => api.agentConnection());
+    expect(sent).toMatchObject({ url: 'http://foundry/api/portal/agents', method: undefined, body: undefined });
+    expect(httpFoundryApi({ base: 'http://foundry', language: () => 'en' }).catalogueIndexUrl()).toBe('http://foundry/llms.txt');
+  });
+
   it('reads the review and the published migration guides of an API, accepts a guide with its explanation and rejects one with a POST without body', async () => {
     const base = 'http://foundry/api/portal/apis/acme%20payments%2Fv2/migration-guides';
     expect(await asked(api => api.migrationGuideReview('acme payments/v2'))).toMatchObject({ url: `${base}/review`, method: undefined, body: undefined });

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './a11ylint';
 
 // The migration guides of the breaking changes of an API (EP-003-S08, #556, FR-304, FR-410, NFR-02), under its
 // « Changements » page, against the Microcks mock of e2e/foundry-api.yaml: the review of payments-team for acme-payments

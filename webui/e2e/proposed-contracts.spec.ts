@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './a11ylint';
 
 // The proposed contracts of the team space on the Overview (FR-107, AC-01, AC-03, AC-04). Microcks serves one answer per
 // resource: the list reads the same before and after a decision, so the journey hands the page the list Foundry would

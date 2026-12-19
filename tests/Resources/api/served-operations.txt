@@ -54,6 +54,8 @@ POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try
 GET /api/portal/apis/{name}/proposed-contract
 # EP-001-S05 (FR-106): the search of the catalogue, among the names the parity host's catalogue holds.
 GET /api/portal/search
+# EP-002-S03 (FR-206): the page « Pour les agents »; no address of API Foundry MCP published by the parity host.
+GET /api/portal/agents
 GET /api/proposals/{id}
 POST /api/proposals/{id}/items/accept
 POST /api/proposals/{id}/items/reject

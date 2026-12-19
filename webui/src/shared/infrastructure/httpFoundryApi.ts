@@ -5,6 +5,7 @@ import {
   type AiUsage,
   type ArazzoCompletion,
   type Algorithms,
+  type AgentConnection,
   type ApiChanges,
   type ApiPage,
   type ProposedApiContract,
@@ -254,6 +255,8 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
       + (filter.protocol ? `&protocol=${encodeURIComponent(filter.protocol)}` : '')
       + (filter.state ? `&state=${filter.state}` : '')),
     apiChanges: name => ask<ApiChanges>(`/api/portal/apis/${encodeURIComponent(name)}/changes`),
+    agentConnection: () => ask<AgentConnection>('/api/portal/agents'),
+    catalogueIndexUrl: () => `${base}/llms.txt`,
     migrationGuideReview: name => ask<MigrationGuidesReview>(`${migrationGuidesPath(name)}/review`),
     acceptMigrationGuide: (name, guide, explanation) =>
       ask<MigrationGuidesReview>(`${migrationGuidesPath(name)}/${encodeURIComponent(guide)}/accept`, { json: { explanation } }),

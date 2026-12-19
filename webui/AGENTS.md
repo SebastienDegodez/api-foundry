@@ -28,6 +28,8 @@
 - Put a Vitest test beside each file; use `src/testing/fakeFoundryApi.ts` as the double of every gateway.
 - Write a failing test before changing behaviour.
 - Put Playwright journeys in `e2e/<screen>.spec.ts`, against Microcks mocking `e2e/foundry-api.yaml`.
+- Import `test` and `expect` of a journey from `e2e/a11ylint.ts`, never from `@playwright/test`: each test ends with the RGAA check of the page it leaves (`@a11ylint/core`), whose findings fail the test and go to `a11ylint-report/audit.md`. Accept a finding only in its `KNOWN` list, with its reason.
+- In a new test, find elements by role and accessible name (`getByRole`, `getByLabel`, `getByText`), never by CSS or test id; when no query fits, fix the markup.
 - Give each mocked endpoint one example, unless the spec needs a dispatch (say so in the contract).
 - Regenerate the `/api/messages` example with `node e2e/messages-example.mjs` after a label change.
 - Check multipart bodies in the adapter tests: Playwright does not report them.

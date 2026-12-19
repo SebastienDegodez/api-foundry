@@ -5,3 +5,4 @@ test-results/
 playwright-report/
 .visual
 coverage/
+a11ylint-report/

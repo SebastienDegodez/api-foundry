@@ -355,6 +355,11 @@
           "not": {
             "pattern": "^(P(0+D)?(T(0+H)?(0+M)?(0+S)?)?|0+(ms|s|m|h|d))$"
           }
+        },
+        "mcpAddress": {
+          "description": "The public address of API Foundry MCP shown on the page « Pour les agents » (EP-002-S03); empty: none published.",
+          "type": "string",
+          "pattern": "^(https?://.+)?$"
         }
       }
     },
