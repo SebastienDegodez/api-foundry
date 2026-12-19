@@ -106,6 +106,9 @@ public static class CatalogueModule
         services.TryAddSingleton(provider => (IKeptServiceEndsGateway)provider.GetRequiredService<IServiceEndJournalGateway>());
         services.TryAddSingleton<AnnounceServiceEndUseCase>();
         services.TryAddSingleton<ReadApiCalendarUseCase>();
+        // EP-003-S11: the calls of each version by calling service, counted at each pass, and the teams migrated.
+        services.TryAddSingleton<ProjectVersionCallsUseCase>();
+        services.TryAddSingleton<ReadTeamMigrationsUseCase>();
         // EP-001-S04: the page of an operation, its fields, types and rules, and the address of the mock of its API.
         services.TryAddSingleton<IContractDescriptions, YamlContractDescriptions>();
         services.TryAddSingleton<IContractOperations, ContractOperationsDescriptions>();
@@ -207,6 +210,7 @@ public static class CatalogueModule
         var replays = provider.GetRequiredService<PrepareVersionReplaysUseCase>();
         var operations = provider.GetRequiredService<ProjectApiOperationsUseCase>();
         var notify = provider.GetRequiredService<NotifyConsumerTeamsUseCase>();
+        var calls = provider.GetRequiredService<ProjectVersionCallsUseCase>();
         var sum = provider.GetRequiredService<SumTrafficCountsUseCase>();
         var examples = provider.GetRequiredService<ReadMicrocksExamplesUseCase>();
         var steps = StepsOf(
@@ -217,6 +221,7 @@ public static class CatalogueModule
                 await delivered.HandleAsync(new ProjectApiExamplesCommand(pass), stopping);
                 await replays.HandleAsync(new PrepareVersionReplaysCommand(pass), stopping);
                 await operations.HandleAsync(new ProjectApiOperationsCommand(pass), stopping);
+                await calls.HandleAsync(new ProjectVersionCallsCommand(pass), stopping);
             },
             async (pass, stopping) => await notify.HandleAsync(new NotifyConsumerTeamsCommand(pass), stopping),
             async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping));

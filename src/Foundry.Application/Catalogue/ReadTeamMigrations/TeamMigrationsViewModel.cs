@@ -1,0 +1,30 @@
+namespace Foundry.Application.Catalogue;
+
+/// <summary>
+/// Read model of the teams migrated to the new version of an API (FR-305, FR-303, NFR-02, NFR-03): the old and the new
+/// version of its most recent comparison, the teams migrated over the teams seen calling either version, dated by the pass
+/// that counted them; none of these before a count.
+/// </summary>
+public sealed record TeamMigrationsViewModel(string? OldVersion, string? NewVersion, int Migrated, int Total)
+{
+    /// <summary>No comparison, or no count yet.</summary>
+    public static TeamMigrationsViewModel None { get; } = new(null, null, 0, 0);
+
+    /// <summary>When the pass counted the calls; none before the first count.</summary>
+    public DateTimeOffset? VerifiedAt { get; init; }
+
+    /// <summary>How many teams are subscribed to the API, none of whose services is seen (« abonnée, pas de trafic vu »).</summary>
+    public int Silent { get; init; }
+
+    /// <summary>The teams that still call the old version, with their calls by version; for the owner team only, none for anyone else (Q3).</summary>
+    public IReadOnlyList<RemainingTeamViewModel>? Remaining { get; init; }
+
+    /// <summary>The teams subscribed without traffic, by name; for the owner team only, none for anyone else (Q3).</summary>
+    public IReadOnlyList<string>? SilentTeams { get; init; }
+}
+
+/// <summary>A team that still calls the old version, and the calls of each of its services by version.</summary>
+public sealed record RemainingTeamViewModel(string Team, IReadOnlyList<ServiceCallsViewModel> Services);
+
+/// <summary>A service of a team, its calls of the old version and of the new one in the window. Names and numbers only.</summary>
+public sealed record ServiceCallsViewModel(string Service, int OldCalls, int NewCalls);
