@@ -11,12 +11,12 @@ namespace Foundry.Application.Catalogue;
 /// <see cref="ServiceEndPassedException"/> or <see cref="ServiceEndInThePastException"/>, nothing recorded for the date in
 /// force, otherwise one entry appended, by the first owner team of the caller, dated by the clock.
 /// </summary>
-public sealed class AnnounceServiceEndUseCase(IKeptCatalogueGateway catalogue, IServiceEndJournalGateway journal, TimeProvider clock)
+public sealed class AnnounceServiceEndUseCase(IKeptCatalogueGateway catalogue, IServiceEndJournalGateway journal, TimeProvider clock, IUserAuthorization authorization)
 {
     public async Task HandleAsync(AnnounceServiceEndCommand command, CancellationToken cancellationToken)
     {
-        var (id, api, end, teams) = command;
-        var calendar = await CalendarSources.ReadAsync(catalogue, api, teams, cancellationToken);
+        var (id, api, end) = command;
+        var calendar = await CalendarSources.ReadAsync(catalogue, api, authorization.TeamSpaces(), cancellationToken);
         if (calendar.OldVersion != end.Version)
         {
             throw new ServiceEndVersionUnknownException(api, end.Version);
