@@ -50,4 +50,8 @@ public sealed class AgentConsentTests
         Assert.Equal([Checkout], consent.Readable());
         Assert.Null(consent.Opens(asked));
     }
+
+    [Fact]
+    public void A_team_space_listed_twice_is_readable_once() =>
+        Assert.Equal([Checkout], new AgentConsent(Checkout, [Checkout, Checkout]).Readable());
 }
