@@ -38,4 +38,12 @@ public sealed class TeamDictionaryTests
 
     [Fact]
     public void ItNamesItsFieldAsTheFileWritesIt() => Assert.Equal(" city ", new TeamDictionary(Cities, " city ", ["Paris"]).Field);
+
+    // Test passwords a team keeps are flagged to the agent that reads them, never refused (EP-002-S05).
+    [Theory]
+    [InlineData("password", true)]
+    [InlineData("user.pwd", true)]
+    [InlineData("currency", false)]
+    public void ItTellsWhetherItsFieldNamesACredential(string field, bool credential) =>
+        Assert.Equal(credential, new TeamDictionary(Cities, field, ["x"]).NamesCredential());
 }

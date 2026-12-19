@@ -64,8 +64,8 @@ name="$(json "d['result']['serverInfo']['name']" < "$work/b" 2>/dev/null || true
 [[ "$status" == 200 && "$name" == "API Foundry MCP"* ]] && ok "initialize: the server is \"$name\"" || ko "initialize: $status $name"
 session="$(grep -i '^mcp-session-id:' "$work/h" | cut -d' ' -f2 | tr -d '\r')"
 status="$(rpc 2 tools/list '{}' "$session")"
-tools="$(json "' '.join(t['name'] for t in d['result']['tools'])" < "$work/b" 2>/dev/null || true)"
-[[ "$status" == 200 && "$tools" == search_apis ]] && ok "tools/list: $tools" || ko "tools/list: $status $tools"
+tools="$(json "' '.join(sorted(t['name'] for t in d['result']['tools']))" < "$work/b" 2>/dev/null || true)"
+[[ "$status" == 200 && "$tools" == "get_team_context search_apis" ]] && ok "tools/list: $tools" || ko "tools/list: $status $tools"
 search_tool=search_apis
 
 # First call: the server asks the person to connect to the Foundry API, by a page outside the client.

@@ -30,6 +30,22 @@ internal sealed class CallerTeamSpace(FoundryAdministrators administrators)
     }
 
     /// <summary>
+    /// The team space the caller works in, as <see cref="Of"/> resolves it, or none where <see cref="Of"/> refuses: a page
+    /// that shows it without depending on it (the team context of « Pour les agents »).
+    /// </summary>
+    public TeamSpaceId? WorkingIn(HttpContext context)
+    {
+        try
+        {
+            return Of(context);
+        }
+        catch (Exception refused) when (refused is NotATeamSpaceMemberException or TeamSpaceNotChosenException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Every team space of the caller (« Mes API » of the catalogue, FR-101): the groups of their identity that are team
     /// spaces, never the administrators' group, each once. The <c>Foundry-Team-Space</c> header plays no part.
     /// </summary>

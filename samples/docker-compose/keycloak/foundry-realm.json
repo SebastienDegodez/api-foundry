@@ -102,6 +102,12 @@
       "redirectUris": ["http://localhost:7777/elicitation/callback"],
       "protocolMappers": [
         {
+          "name": "consented team space: stands in for the choice of the space at the connection of the agent",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": { "claim.name": "foundry_space", "claim.value": "claims-team", "jsonType.label": "String", "access.token.claim": "true", "id.token.claim": "false", "userinfo.token.claim": "false" }
+        },
+        {
           "name": "groups",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-group-membership-mapper",

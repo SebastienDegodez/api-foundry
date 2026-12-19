@@ -1145,7 +1145,7 @@ paths:
   /api/portal/agents/team-context:
     get:
       operationId: "TeamSpaceResource_agentTeamContext"
-      description: "EP-002-S05 (FR-203, FR-205, NFR-02): the team context an agent reads through API Foundry MCP (get_team_context), in one call: the team contexts it may read (the team space the person consented it for, the claim foundry_space of the token, while the person still belongs to it; never through the administration of the platform), and the context asked (team, the consented one when absent): the dictionaries, the memory files, the rules (.foundry/rules/audit.yaml) and the skills of that team space. A team another than the consented one, or one that does not exist, answers asked null, alike. A dictionary whose field names a credential is flagged, never refused."
+      description: "EP-002-S05 (FR-203, FR-205, NFR-02): the team context an agent reads through API Foundry MCP (get_team_context), in one call: the team contexts it may read (the team space the person consented it for, the claim foundry_space of the token, while the person still belongs to it; never through the administration of the platform), and the context asked (team, the consented one when absent): the dictionaries, the memory files, the rules (.foundry/rules/audit.yaml) and the skills of that team space. A team another than the consented one, or one that does not exist, answers without asked, alike. A dictionary whose field names a credential is flagged, never refused."
       parameters:
         - name: "team"
           in: "query"
@@ -1159,7 +1159,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["readable", "asked"]
+                required: ["readable"]
                 properties:
                   readable:
                     type: "array"
@@ -1167,8 +1167,7 @@ paths:
                       type: "string"
                   asked:
                     type: "object"
-                    nullable: true
-                    required: ["team", "dictionaries", "memory", "rules", "skills"]
+                    required: ["team", "dictionaries", "memory", "skills"]
                     properties:
                       team:
                         type: "string"
@@ -1206,7 +1205,6 @@ paths:
                                   type: "boolean"
                       rules:
                         type: "object"
-                        nullable: true
                         required: ["version", "sets", "levels"]
                         properties:
                           version:

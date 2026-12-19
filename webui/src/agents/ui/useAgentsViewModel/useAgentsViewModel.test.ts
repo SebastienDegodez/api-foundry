@@ -88,8 +88,8 @@ describe('useAgentsViewModel', () => {
     const second = fakeFoundryApi({ agentConnection: async () => ({ ...karim, teamContext: 'claims-team' }) });
 
     rerender({ api: second });
-    await waitFor(() => expect(result.current.page?.pills[0]).toBe('claims-team'));
+    await waitFor(() => expect(result.current.page?.pills[0]).toBe("Contexte d'équipe : claims-team"));
     await act(async () => late.resolve(karim));
-    expect(result.current.page?.pills[0]).toBe('claims-team');
+    expect(result.current.page?.pills[0]).toBe("Contexte d'équipe : claims-team");
   });
 });

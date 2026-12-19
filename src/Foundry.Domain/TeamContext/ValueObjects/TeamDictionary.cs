@@ -1,3 +1,4 @@
+using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
 namespace Foundry.Domain.TeamContext;
@@ -30,5 +31,11 @@ public sealed record TeamDictionary
 
     /// <summary>Its values as text, in file order.</summary>
     public IReadOnlyList<string> Values => Entries.Values;
+
+    /// <summary>
+    /// Whether the field it targets names a credential (<c>password</c>, <c>userPwd</c>…), as <see cref="CredentialName"/>
+    /// reads it: test passwords a team keeps are flagged to who reads them, never refused.
+    /// </summary>
+    public bool NamesCredential() => new CredentialName(Field).IsCredential();
 }
 #pragma warning restore CA1711

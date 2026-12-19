@@ -6,8 +6,9 @@ namespace Foundry.Api.Catalogue;
 /// <summary>
 /// The page « Pour les agents » (EP-002-S03, FR-206, FR-205, NFR-04), <c>GET /api/portal/agents</c>: the address of API
 /// Foundry MCP the instance publishes (<c>foundry.mcp.address</c>, an absolute http or https address; null otherwise), the
-/// accesses an agent the caller connects receives (each team space of the caller's identity and the reading of the
-/// catalogue, the scope <c>api_foundry.catalogue</c> of its token), the tools the server exposes, as the plan of API Foundry
+/// accesses an agent the caller connects receives (the team context of the team space the caller works in, the
+/// <c>Foundry-Team-Space</c> header or their only team space, none otherwise; and the reading of the catalogue, the scope
+/// <c>api_foundry.catalogue</c> of its token), the tools the server exposes, as the plan of API Foundry
 /// MCP declares them, and what else an agent reads of the portal. Nothing of it is a token nor a secret: the agent receives
 /// its own token by an authorization flow, never from this page.
 /// </summary>
@@ -20,10 +21,10 @@ internal static class AgentConnectionEndpoints
     private static readonly string[] Permissions = ["catalogue.read"];
 
     /// <summary>
-    /// The tools API Foundry MCP exposes, as the plan of deploy/mcp/configuration declares them: <c>search_apis</c> alone
-    /// (EP-002-S03); the others join this list with their stories.
+    /// The tools API Foundry MCP exposes, as the plan of deploy/mcp/configuration declares them: <c>search_apis</c>
+    /// (EP-002-S03) and <c>get_team_context</c> (EP-002-S05); the others join this list with their stories.
     /// </summary>
-    private static readonly AgentToolView[] Tools = [new("search_apis", AgentToolView.Read)];
+    private static readonly AgentToolView[] Tools = [new("search_apis", AgentToolView.Read), new("get_team_context", AgentToolView.Read)];
 
     /// <summary>What else an agent reads of the portal: the index of the catalogue (EP-002-S02) and the context of each API (EP-002-S01).</summary>
     private static readonly string[] AlsoAvailable = [AgentContextEndpoints.IndexPath.TrimStart('/'), "context.md"];
@@ -32,7 +33,7 @@ internal static class AgentConnectionEndpoints
     {
         var address = Published(FoundrySettings.Text(configuration, AddressSetting));
         api.MapGet("/portal/agents", (HttpContext context, CallerTeamSpace caller) =>
-            new AgentConnectionView(address, null, Permissions, Tools, AlsoAvailable));
+            new AgentConnectionView(address, caller.WorkingIn(context)?.Value, Permissions, Tools, AlsoAvailable));
         return api;
     }
 
