@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ApiChange, ChangeGuide, VersionComparison } from '../../shared/kernel/foundry';
 import { aVersionComparison, fakeFoundryApi } from '../../testing/fakeFoundryApi';
-import { changesContextUrl, changeText, comparisonBlocks, verificationText, withoutComparison } from './changes';
+import { changesContextUrl, changeText, comparisonBlocks, subscriptionBlock, verificationText, withoutComparison } from './changes';
 
 // The French labels of the page, word for word as the message file writes them.
 const french = {
@@ -48,6 +48,12 @@ const french = {
   'ui.compatibility.change.required.added': '{1} devient requis',
   'ui.compatibility.change.operation.added': 'opération ajoutée',
   'ui.changes.consumers.none': 'aucun consommateur vu dans le trafic',
+  'ui.changes.consumers.seen': '{0} · vu dans le trafic',
+  'ui.changes.consumers.seenSubscribed': '{0} · vu dans le trafic · abonnée',
+  'ui.changes.consumers.declared': '{0} · déclarée le {1}',
+  'ui.changes.subscription.wholeApi': 'toute l\'API',
+  'ui.changes.subscription.mine': '{0} · déclaré le {1}',
+  'ui.changes.subscription.withdraw': 'Retirer l\'abonnement',
   'ui.changes.guide.title': 'Guide de migration : {0}',
   'ui.changes.guide.stale': 'ancien',
   'ui.migrationGuides.before': 'Avant ({0})',
@@ -120,7 +126,7 @@ describe('changes', () => {
   it('names the services seen calling each changed operation, or that none was seen (AC-01, AC-04)', () => {
     const [block] = comparisonBlocks(french, [aComparison()]);
     expect(block?.operations.map(operation => [operation.operation, operation.consumers, operation.seen])).toEqual([
-      ['refunds.create', 'billing-service, checkout-service', true],
+      ['refunds.create', 'billing-service · vu dans le trafic, checkout-service · vu dans le trafic', true],
       ['refunds.get', 'aucun consommateur vu dans le trafic', false]]);
   });
 
@@ -146,6 +152,32 @@ describe('changes', () => {
       { operation: 'refunds.create', key: 'POST /refunds', changes: [], consumers: [], samples: { ...counts, sampledAt: local(2026, 12, 9, 10, 0) } }
     ] })]);
     expect(block?.operations[0]?.samples).toBe(text);
+  });
+
+  // EP-003-S07 (FR-303, NFR-03): the teams subscribed beside the services seen, each team once, the traffic first (Q3).
+  it('names the teams subscribed the traffic does not show, dated, after the services seen, those whose team is subscribed marked « abonnée »', () => {
+    const subscriptions = {
+      operations: [
+        { key: 'POST /refunds', declared: [{ team: 'facturation', declaredAt: local(2026, 12, 11, 8, 0) }], subscribed: ['checkout-service'] },
+        { key: 'GET /refunds/{id}', declared: [{ team: 'checkout-team', declaredAt: local(2026, 12, 10, 8, 0) }], subscribed: [] }
+      ],
+      mine: []
+    };
+    const [block] = comparisonBlocks(french, [aComparison()], subscriptions);
+    expect(block?.operations.map(operation => [operation.consumers, operation.seen])).toEqual([
+      ['billing-service · vu dans le trafic, checkout-service · vu dans le trafic · abonnée, facturation · déclarée le 2026-12-11', true],
+      ['checkout-team · déclarée le 2026-12-10', true]]);
+  });
+
+  it('lists the subscriptions of the team and offers the whole API then each changed operation not yet subscribed', () => {
+    const subscriptions = { operations: [], mine: [{ operation: 'refunds.create', declaredAt: local(2026, 12, 10, 8, 0) }] };
+    expect(subscriptionBlock(french, subscriptions, [aComparison(), aComparison()])).toEqual({
+      mine: [{ key: 'refunds.create', operation: 'refunds.create', text: 'refunds.create · déclaré le 2026-12-10',
+        withdraw: 'Retirer l\'abonnement — refunds.create · déclaré le 2026-12-10' }],
+      choices: [{ value: '', operation: null, label: 'toute l\'API' }, { value: 'refunds.get', operation: 'refunds.get', label: 'refunds.get' }]
+    });
+    const whole = subscriptionBlock(french, { operations: [], mine: [{ operation: null, declaredAt: local(2026, 12, 11, 8, 0) }] }, []);
+    expect([whole.mine.map(line => [line.key, line.text]), whole.choices]).toEqual([[['', 'toute l\'API · déclaré le 2026-12-11']], []]);
   });
 
   it('marks a merged comparison « fusionnée le » with the date the forge gave', () => {

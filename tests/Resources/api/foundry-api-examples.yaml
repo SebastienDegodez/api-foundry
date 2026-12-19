@@ -881,6 +881,90 @@ operations:
         mediaType: application/json
         body:
           notices: []
+  # EP-003-S07 (FR-303): the subscriptions of the teams to an API the parity host's catalogue holds, which no comparison
+  # changes: no operation, and those of payments-team; subscriptions-unreadable-team, whose subscriptions file does not
+  # read, refused.
+  GET /api/portal/apis/{name}/subscriptions:
+    none:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          operations: []
+          mine: []
+  POST /api/portal/apis/{name}/subscriptions:
+    declared:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+        body:
+          operation: refunds.create
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          operations: []
+          mine:
+            - operation: refunds.create
+              declaredAt: "2026-12-10T08:00:00Z"
+    unreadable:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: subscriptions-unreadable-team
+        body:
+          operation: refunds.capture
+      response:
+        status: 422
+        mediaType: application/problem+json
+        body:
+          title: Unprocessable Entity
+          status: 422
+          detail: "a file of the .foundry folder of your team space does not read: nothing was written, correct the file in your team space first"
+          reason: TeamFolderUnreadable
+          parameters: []
+  DELETE /api/portal/apis/{name}/subscriptions:
+    withdrawn:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          operation: refunds.create
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          operations: []
+          mine: []
+    unreadable:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          operation: refunds.capture
+        headers:
+          Accept: application/json
+          Test-Groups: subscriptions-unreadable-team
+      response:
+        status: 422
+        mediaType: application/problem+json
+        body:
+          title: Unprocessable Entity
+          status: 422
+          detail: "a file of the .foundry folder of your team space does not read: nothing was written, correct the file in your team space first"
+          reason: TeamFolderUnreadable
+          parameters: []
   # EP-003-S08: the migration guides of an API the parity host's catalogue holds (the HTTP API contract itself): none
   # published, none to review for its unknown owner, and the review of a guide no comparison proposes refused.
   GET /api/portal/apis/{name}/migration-guides:

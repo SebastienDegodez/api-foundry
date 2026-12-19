@@ -578,9 +578,17 @@ export type ApiChanges = {
 // GET /api/consumer-notices (FR-303, NFR-02): the notices kept in the team space, the most recent first: a version a pull
 // request still open proposes that breaks an operation a service of the team calls, dated by its comparison, with each
 // such operation and the services of the team that call it. Names and a date only.
-export type NoticedOperation = { operation: string; services: string[] };
+// subscribedTeam: the team space when it is told of the operation by its subscription only, no service of it seen (FR-303).
+export type NoticedOperation = { operation: string; services: string[]; subscribedTeam?: string | null };
 export type ConsumerNotice = { api: string; currentVersion: string; proposedVersion: string; noticedAt: string; operations: NoticedOperation[] };
 export type ConsumerNotices = { notices: ConsumerNotice[] };
+// GET, POST, DELETE /api/portal/apis/{name}/subscriptions (FR-303, NFR-03): beside each operation the comparisons change,
+// by its verb and path, the teams subscribed the traffic does not show, dated, and the services seen whose team is
+// subscribed; then the subscriptions of the caller's team: the operation it covers alone, null for the whole API.
+export type DeclaredConsumer = { team: string; declaredAt: string };
+export type OperationSubscribers = { key: string; declared: DeclaredConsumer[]; subscribed: string[] };
+export type TeamSubscription = { operation: string | null; declaredAt: string };
+export type ApiSubscriptions = { operations: OperationSubscribers[]; mine: TeamSubscription[] };
 // GET /api/portal/apis/{name}/migration-guides[/review] (FR-304, FR-410, NFR-02): the guide of each breaking change of a
 // comparison kept, deterministic: the change as diff.classifier v1 gave it, the calls before and after in C# drawn from a
 // verified example (none when no verified example illustrates it; none after for an operation removed), its state, and once

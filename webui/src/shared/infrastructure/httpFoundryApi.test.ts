@@ -337,6 +337,19 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(sent).toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/changes', method: undefined, body: undefined });
   });
 
+  it('reads, declares and withdraws the subscriptions of the team to an API, its name and operation escaped', async () => {
+    expect(await asked(api => api.apiSubscriptions('acme payments')))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/subscriptions', method: undefined, body: undefined });
+    expect(await asked(api => api.declareSubscription('acme payments', 'refunds.create')))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/subscriptions', method: 'POST', json: { operation: 'refunds.create' } });
+    expect(await asked(api => api.declareSubscription('acme payments', null)))
+      .toMatchObject({ method: 'POST', json: { operation: null } });
+    expect(await asked(api => api.withdrawSubscription('acme payments', 'POST /refunds')))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/subscriptions?operation=POST%20%2Frefunds', method: 'DELETE', json: undefined });
+    expect(await asked(api => api.withdrawSubscription('acme payments', null)))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/subscriptions', method: 'DELETE' });
+  });
+
   it('reads the page « Pour les agents » with a GET sending nothing but the session, and gives the index of the catalogue for agents', async () => {
     const sent = await asked(api => api.agentConnection());
     expect(sent).toMatchObject({ url: 'http://foundry/api/portal/agents', method: undefined, body: undefined });

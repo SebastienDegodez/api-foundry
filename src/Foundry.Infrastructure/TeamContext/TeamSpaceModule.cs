@@ -113,6 +113,10 @@ public static class TeamSpaceModule
         services.TryAddSingleton<ListDictionariesUseCase>();
         services.TryAddSingleton<RetrieveTeamSetupUseCase>();
         services.TryAddSingleton<SetUpTeamSpaceUseCase>();
+        // EP-003-S07: the subscriptions a team declares in its .foundry folder (FR-303).
+        services.TryAddSingleton<ITeamSpaceSubscriptions, TeamSpaceSubscriptions>();
+        services.TryAddSingleton(provider => new DeclareSubscriptionUseCase(provider.GetRequiredService<ITeamSubscriptionFilesGateway>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+        services.TryAddSingleton<WithdrawSubscriptionUseCase>();
         services.TryAddSingleton<IBranchFiles, DesignBranchFiles>();
         services.TryAddSingleton<IDesignRepositoryFiles, RepositoryFilesOfDesign>();
         services.TryAddSingleton<FindRepositoryContractsUseCase>();
@@ -146,6 +150,8 @@ public static class TeamSpaceModule
     internal static IServiceCollection AddTeamFolder(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(_ => new FileSystemTeamFolder(TeamSpacesDirectoryOf(configuration)));
+        // EP-003-S07: the subscriptions each team space declares in .foundry/subscriptions.yaml (FR-303).
+        services.TryAddSingleton<ITeamSubscriptionFilesGateway>(_ => new FileSystemTeamSubscriptions(TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ITeamFolderGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
         services.TryAddSingleton<ITeamFolderFilesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
         services.TryAddSingleton<ITeamTrafficSettingsGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());

@@ -2,7 +2,7 @@
 // with the version in force, its changes by operation. Every rule (which pull requests, which versions, which verdict) is
 // Foundry's and diff.classifier v1's: the page only writes their answers, it classifies and reclassifies nothing.
 import { changeText } from '../../shared/kernel/changes';
-import type { ApiChange, ApiChanges, OperationChanges, TrafficSamples, VersionComparison, VersionReplay } from '../../shared/kernel/foundry';
+import type { ApiChange, ApiChanges, ApiSubscriptions, OperationChanges, OperationSubscribers, TrafficSamples, VersionComparison, VersionReplay } from '../../shared/kernel/foundry';
 import type { ApiChangesGateway } from './ApiChangesGateway';
 import { labelOf, type Labels } from '../../shared/kernel/labels';
 import { dayAndTime, versionText } from '../../shared/kernel/written';
@@ -23,8 +23,9 @@ export type GuideBlock = {
 // guide: the guide published of a breaking change; unpublished: « guide de migration non publié » for a breaking change
 // whose guide is in review or rejected; both none for a compatible or risky change.
 export type ChangeRow = { key: string; text: string; verdict: string; label: string; guide: GuideBlock | null; unpublished: string | null };
-// consumers: « billing-service, checkout-service », the services seen calling the operation in the traffic (FR-303), or
-// « aucun consommateur vu dans le trafic »; seen is false then.
+// consumers: « loyalty-service · vu dans le trafic, checkout-team · déclarée le 2026-12-10 », the services seen calling the
+// operation in the traffic, « · abonnée » when their team is subscribed too, then the teams subscribed the traffic does not
+// show (FR-303, NFR-03); or « aucun consommateur vu dans le trafic »; seen is false then.
 // samples: « 5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09 », the traffic samples the replay writes
 // for the operation (FR-302), or « pas de trafic observé »; null for an operation no replay sampled.
 export type OperationBlock = {
@@ -78,7 +79,19 @@ function guideBlock(labels: Labels, change: ApiChange, comparison: VersionCompar
   };
 }
 
-function operationBlock(labels: Labels, operation: OperationChanges, comparison: VersionComparison): OperationBlock {
+// The consumers of an operation as its row names them: those seen in the traffic first, each team once (Q3 of FR-303).
+function consumersOf(labels: Labels, operation: OperationChanges, subscribers: OperationSubscribers | undefined): string[] {
+  const subscribed = new Set(subscribers?.subscribed ?? []);
+  return [
+    ...operation.consumers.map(service =>
+      labelOf(labels, subscribed.has(service) ? 'ui.changes.consumers.seenSubscribed' : 'ui.changes.consumers.seen', service)),
+    ...(subscribers?.declared ?? []).map(declared =>
+      labelOf(labels, 'ui.changes.consumers.declared', declared.team, dayAndTime(declared.declaredAt)?.[0] ?? ''))
+  ];
+}
+
+function operationBlock(labels: Labels, operation: OperationChanges, comparison: VersionComparison, subscriptions: ApiSubscriptions | null): OperationBlock {
+  const consumers = consumersOf(labels, operation, subscriptions?.operations.find(subscribers => subscribers.key === operation.key));
   return {
     key: operation.key,
     operation: operation.operation,
@@ -91,8 +104,8 @@ function operationBlock(labels: Labels, operation: OperationChanges, comparison:
       guide: guideBlock(labels, change, comparison),
       unpublished: change.guide && !change.guide.published ? labelOf(labels, 'ui.migrationGuides.unpublished') : null
     })),
-    consumers: operation.consumers.length > 0 ? operation.consumers.join(', ') : labelOf(labels, 'ui.changes.consumers.none'),
-    seen: operation.consumers.length > 0,
+    consumers: consumers.length > 0 ? consumers.join(', ') : labelOf(labels, 'ui.changes.consumers.none'),
+    seen: consumers.length > 0,
     samples: samplesText(labels, operation.samples ?? null)
   };
 }
@@ -159,8 +172,9 @@ function replayBlock(labels: Labels, proposedVersion: string, replay: VersionRep
 }
 
 // Each comparison in the order Foundry gave (the most recent first): « v2.4.1 → v3.0.0 », its state, « comparée le
-// 2026-12-09 à 09:50 », and its changes under their operation, in the order of the classification.
-export function comparisonBlocks(labels: Labels, comparisons: VersionComparison[]): ComparisonBlock[] {
+// 2026-12-09 à 09:50 », and its changes under their operation, in the order of the classification, each with its consumers,
+// those subscribed by declaration once their subscriptions are read.
+export function comparisonBlocks(labels: Labels, comparisons: VersionComparison[], subscriptions: ApiSubscriptions | null = null): ComparisonBlock[] {
   return comparisons.map(comparison => ({
     key: `${comparison.pullRequest.repository} ${comparison.pullRequest.number}`,
     versions: labelOf(labels, 'ui.changes.versions', versionText(comparison.currentVersion), versionText(comparison.proposedVersion)),
@@ -169,9 +183,31 @@ export function comparisonBlocks(labels: Labels, comparisons: VersionComparison[
     address: comparison.pullRequest.url,
     compared: labelOf(labels, 'ui.changes.compared', ...(dayAndTime(comparison.comparedAt) ?? ['', ''])),
     note: noteOf(labels, comparison),
-    operations: comparison.operations.map(operation => operationBlock(labels, operation, comparison)),
+    operations: comparison.operations.map(operation => operationBlock(labels, operation, comparison, subscriptions)),
     replay: replayBlock(labels, comparison.proposedVersion, comparison.replay)
   }));
+}
+
+// The subscription of the caller's team (FR-303, NFR-03): each one it declared, « refunds.create · déclaré le 2026-12-10 »
+// or « toute l'API · déclaré le … », with its operation to withdraw it; and what it may subscribe to: the whole API (null),
+// then each operation the comparisons change, in their order, those already subscribed left out.
+// withdraw: the accessible name of its button, « Retirer l'abonnement — refunds.create · déclaré le 2026-12-10 ».
+export type SubscriptionLine = { key: string; operation: string | null; text: string; withdraw: string };
+export type SubscriptionChoice = { value: string; operation: string | null; label: string };
+export type SubscriptionBlock = { mine: SubscriptionLine[]; choices: SubscriptionChoice[] };
+
+export function subscriptionBlock(labels: Labels, subscriptions: ApiSubscriptions, comparisons: VersionComparison[]): SubscriptionBlock {
+  const subjectOf = (operation: string | null) => operation ?? labelOf(labels, 'ui.changes.subscription.wholeApi');
+  const taken = new Set(subscriptions.mine.map(mine => mine.operation));
+  const operations = [...new Set(comparisons.flatMap(comparison => comparison.operations.map(operation => operation.operation)))];
+  return {
+    mine: subscriptions.mine.map(mine => {
+      const text = labelOf(labels, 'ui.changes.subscription.mine', subjectOf(mine.operation), dayAndTime(mine.declaredAt)?.[0] ?? '');
+      return { key: mine.operation ?? '', operation: mine.operation, text, withdraw: `${labelOf(labels, 'ui.changes.subscription.withdraw')} — ${text}` };
+    }),
+    choices: [null, ...operations].filter(operation => !taken.has(operation))
+      .map(operation => ({ value: operation ?? '', operation, label: subjectOf(operation) }))
+  };
 }
 
 // When the last pass verified the page, « ancienne » beyond the threshold; nothing before the first pass.

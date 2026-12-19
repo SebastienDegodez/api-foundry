@@ -168,7 +168,11 @@ public static class CatalogueModule
         // their team space (FR-303).
         services.TryAddSingleton<ITeamServiceFilesGateway>(_ => new FileSystemTeamServices(TeamSpaceModule.TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ITeamSpaceServices, TeamSpaceServices>();
+        services.TryAddSingleton<ITeamSubscriptionFilesGateway>(_ => new FileSystemTeamSubscriptions(TeamSpaceModule.TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamSpaceSubscriptions, TeamSpaceSubscriptions>();
         services.TryAddSingleton<IConsumerTeamsGateway, TeamContextConsumerTeams>();
+        // EP-003-S07: the teams subscribed by declaration beside each changed operation (FR-303).
+        services.TryAddSingleton<ReadApiSubscriptionsUseCase>();
         if (services.TryAddDatabaseOfState(configuration))
         {
             services.TryAddSingleton<IConsumerNoticesGateway>(provider => new DatabaseConsumerNotices(provider.GetRequiredService<IStateDatabase>()));

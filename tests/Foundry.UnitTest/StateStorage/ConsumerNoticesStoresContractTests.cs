@@ -66,6 +66,20 @@ public abstract class ConsumerNoticesStoresContractTests : IDisposable
         Assert.True((await Start().NoticesOfAsync(Checkout, token)).HasNoticed(notice));
     }
 
+    [Fact]
+    public async Task An_operation_the_team_is_subscribed_to_is_read_again_as_subscribed_by_that_team_space_only()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var noticed = new NoticedOperation(new OperationName(new OperationKey("POST /refunds"), new OperationId("refunds.create")),
+            new NoticedConsumers(CallingServices.None, [Checkout]));
+        await Start().AddAsync(Checkout, new ConsumerNotice(Notice(42, ProposedAt).Heading, NoticedOperations.Of([noticed])), token);
+
+        var read = Assert.Single(Assert.Single(await Start().NoticesOfAsync(Checkout, token)).Operations);
+
+        Assert.True(read.IsSubscribedOnly());
+        Assert.Equal([Checkout], read.Subscribers);
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();
