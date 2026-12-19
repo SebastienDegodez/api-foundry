@@ -134,6 +134,8 @@ public static class TeamSpaceModule
         services.TryAddSingleton<DiscardLearnedValueUseCase>();
         services.TryAddSingleton<ITeamSpaceSkills, TeamSpaceSkills>();
         services.TryAddSingleton<ListTeamSkillsUseCase>();
+        // The team context an agent reads through API Foundry MCP (FR-203, FR-205).
+        services.TryAddSingleton<ReadTeamContextUseCase>();
         services.TryAddSingleton<IObservedExchanges, ObservedTrafficExchanges>();
         services.TryAddSingleton<ListDictionaryProposalsUseCase>();
 

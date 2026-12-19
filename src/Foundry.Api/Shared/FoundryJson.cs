@@ -81,6 +81,7 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(SettingsInput))]
 [JsonSerializable(typeof(FieldValueInput))]
 [JsonSerializable(typeof(TeamMemoryOverviewViewModel))]
+[JsonSerializable(typeof(TeamContextViewModel))]
 [JsonSerializable(typeof(TeamSkillListViewModel))]
 [JsonSerializable(typeof(DictionaryProposalListViewModel))]
 [JsonSerializable(typeof(EditedValueInput))]

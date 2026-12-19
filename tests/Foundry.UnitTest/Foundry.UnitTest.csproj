@@ -92,6 +92,9 @@
     <!-- EP-002-S03: acme-payments as the agent of Karim searches it through API Foundry MCP. -->
     <None Include="../Resources/reference/agent-search/*.yaml"
           Link="Catalogue/reference/agent-search/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- EP-002-S05: checkout-team, loyalty and payments-team, whose team context the agent of Karim reads. -->
+    <None Include="../Resources/team-context/**/*"
+          Link="AgentTeamContext/team-spaces/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-001-S11: acme-payments and its 14 operations, whose recette traffic the page of an operation counts. -->
     <None Include="../Resources/reference/operation-traffic/*.yaml"
           Link="Catalogue/reference/operation-traffic/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

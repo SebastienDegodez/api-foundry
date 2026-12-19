@@ -133,8 +133,30 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
             ["exp"] = (now - expiredFor).ToUnixTimeSeconds(),
             ["jti"] = Guid.NewGuid().ToString(),
         };
-        var signed = Base64Url(Encoding.UTF8.GetBytes(header.ToJsonString())) + "." + Base64Url(Encoding.UTF8.GetBytes(payload.ToJsonString()));
-        return signed + "." + Base64Url(signingKey.SignData(Encoding.ASCII.GetBytes(signed), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+        return Signed(header, payload);
+    }
+
+    /// <summary>
+    /// Karim's own token for the Foundry API, as the elicitation of API Foundry MCP obtains it, signed with the realm's key:
+    /// his groups (checkout-team, loyalty, foundry-admins) and the space <paramref name="consented"/> he consented his agent for.
+    /// </summary>
+    public string PersonToken(string consented)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var header = new JsonObject { ["alg"] = "RS256", ["typ"] = "JWT", ["kid"] = signingKeyId };
+        var payload = new JsonObject
+        {
+            ["iss"] = Issuer,
+            ["sub"] = "karim",
+            ["aud"] = "microcks-foundry",
+            ["azp"] = "foundry-mcp",
+            ["groups"] = new JsonArray("checkout-team", "loyalty", "foundry-admins"),
+            ["foundry_space"] = consented,
+            ["iat"] = now.ToUnixTimeSeconds(),
+            ["exp"] = (now + TimeSpan.FromMinutes(5)).ToUnixTimeSeconds(),
+            ["jti"] = Guid.NewGuid().ToString(),
+        };
+        return Signed(header, payload);
     }
 
     public async ValueTask DisposeAsync()
@@ -378,6 +400,12 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
     private static async Task<JsonNode> GetAsync(HttpClient client, string path) =>
         JsonNode.Parse(await client.GetStringAsync(new Uri(path, UriKind.Relative)))!;
 
+    private string Signed(JsonObject header, JsonObject payload)
+    {
+        var signed = Base64Url(Encoding.UTF8.GetBytes(header.ToJsonString())) + "." + Base64Url(Encoding.UTF8.GetBytes(payload.ToJsonString()));
+        return signed + "." + Base64Url(signingKey.SignData(Encoding.ASCII.GetBytes(signed), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+    }
+
     private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     private static int FreePort()
@@ -387,7 +415,10 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
         return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 
-    /// <summary>The Foundry API with OIDC on, as the chart starts it: the realm of the agents, its catalogue read from its stores, no projector.</summary>
+    /// <summary>
+    /// The Foundry API with OIDC on, as the chart starts it: the realm of the agents, its catalogue read from its stores, no
+    /// projector, the team folders of tests/Resources/team-context (checkout-team, loyalty, payments-team).
+    /// </summary>
     private sealed class McpFoundryHost(string realm, string decisions) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -395,7 +426,7 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
             builder.UseSetting("foundry:otlp:http:port", "0");
             builder.UseSetting("foundry:otlp:grpc:port", "0");
             builder.UseSetting("foundry:traffic:tokens-path", Path.Combine(AppContext.BaseDirectory, "Simulations", "traffic", "tokens.properties"));
-            builder.UseSetting("foundry:team-spaces:directory", Path.Combine(AppContext.BaseDirectory, "Simulations", "team-spaces"));
+            builder.UseSetting("foundry:team-spaces:directory", Path.Combine(AppContext.BaseDirectory, "Simulations", "team-context"));
             builder.UseSetting("foundry:decisions:directory", decisions);
             builder.UseSetting("foundry:catalogue:projection-interval", "0s");
             builder.UseSetting("FOUNDRY_OIDC_AUTH_SERVER_URL", realm);

@@ -77,8 +77,10 @@ paths:
                       "ui.agents.permission.catalogue.read": "catalogue reading",
                       "ui.agents.permission.proposals.review": "proposals under review",
                       "ui.agents.server": "MCP server",
+                      "ui.agents.teamContext": "Team context: {0}",
                       "ui.agents.title": "Connect an AI agent",
                       "ui.agents.tool.does": "What it does",
+                      "ui.agents.tool.get_team_context": "Reads the dictionaries, the memory, the rules and the skills of the team space you connected the agent for, never another team's.",
                       "ui.agents.tool.name": "Tool",
                       "ui.agents.tool.search_apis": "Finds an API of the catalogue by need, field or team, with its team, its version and its dated contract / traffic divergences.",
                       "ui.agents.tool.use": "Use",
@@ -5959,7 +5961,7 @@ paths:
                 $ref: '#/components/schemas/AgentConnection'
               examples:
                 karim:
-                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamSpaces": ["checkout-team"], "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}], "alsoAvailable": ["llms.txt", "context.md"]}
+                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamContext": "checkout-team", "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}, {"name": "get_team_context", "use": "read"}], "alsoAvailable": ["llms.txt", "context.md"]}
   /api/portal/search:
     get:
       operationId: searchCatalogue
@@ -7124,10 +7126,10 @@ components:
   schemas:
     AgentConnection:
       type: object
-      required: [address, teamSpaces, permissions, tools, alsoAvailable]
+      required: [address, teamContext, permissions, tools, alsoAvailable]
       properties:
         address: {type: string, nullable: true}
-        teamSpaces: {type: array, items: {type: string}}
+        teamContext: {type: string, nullable: true}
         permissions: {type: array, items: {type: string}}
         tools:
           type: array

@@ -13,9 +13,11 @@ export type AlsoItem = { key: string; text: string; address: string | null };
 // The name under which Claude Code knows the server.
 const SERVER_NAME = 'api-foundry';
 
-// The pills of « Accès »: each team space of the person, then each permission Foundry grants the agent.
+// The pills of « Accès »: the team context the agent reads (« Contexte d'équipe : checkout-team », that of the team space
+// the person works in, none when they work in none), then each permission Foundry grants the agent.
 export function accessPills(labels: Labels, connection: AgentConnection): string[] {
-  return [...connection.teamSpaces, ...connection.permissions.map(permission => labelOf(labels, `ui.agents.permission.${permission}`))];
+  const teamContext = connection.teamContext === null ? [] : [labelOf(labels, 'ui.agents.teamContext', connection.teamContext)];
+  return [...teamContext, ...connection.permissions.map(permission => labelOf(labels, `ui.agents.permission.${permission}`))];
 }
 
 // One row per tool the server exposes, in the order Foundry gives them.

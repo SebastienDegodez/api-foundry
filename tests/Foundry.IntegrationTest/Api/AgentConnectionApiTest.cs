@@ -5,8 +5,8 @@ namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
 /// The page « Pour les agents » (EP-002-S03, FR-206, NFR-04), <c>GET /api/portal/agents</c>: the address of API Foundry MCP
-/// the instance publishes, the accesses an agent the caller connects receives (their team spaces, the reading of the
-/// catalogue), the tools the server exposes and what else an agent reads of the portal; never a token nor a secret.
+/// the instance publishes, the accesses an agent the caller connects receives (the team context of the team space they
+/// work in, the reading of the catalogue), the tools the server exposes and what else an agent reads of the portal; never a token nor a secret.
 /// </summary>
 public sealed class AgentConnectionApiTest(AgentConnectionApiTest.PublishedMcpHost host) : IClassFixture<AgentConnectionApiTest.PublishedMcpHost>
 {
@@ -21,28 +21,39 @@ public sealed class AgentConnectionApiTest(AgentConnectionApiTest.PublishedMcpHo
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var page = JsonDocument.Parse(text).RootElement;
-        Assert.Equal(["address", "alsoAvailable", "permissions", "teamSpaces", "tools"],
+        Assert.Equal(["address", "alsoAvailable", "permissions", "teamContext", "tools"],
             page.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
         Assert.Equal(Address, page.GetProperty("address").GetString());
-        Assert.Equal(["checkout-team"], page.GetProperty("teamSpaces").EnumerateArray().Select(team => team.GetString()));
+        Assert.Equal("checkout-team", page.GetProperty("teamContext").GetString());
         Assert.Equal(["catalogue.read"], page.GetProperty("permissions").EnumerateArray().Select(permission => permission.GetString()));
-        var tool = Assert.Single(page.GetProperty("tools").EnumerateArray());
-        Assert.Equal("search_apis", tool.GetProperty("name").GetString());
-        Assert.Equal("read", tool.GetProperty("use").GetString());
+        Assert.Equal(
+            [("search_apis", "read"), ("get_team_context", "read")],
+            page.GetProperty("tools").EnumerateArray().Select(tool => (tool.GetProperty("name").GetString(), tool.GetProperty("use").GetString())));
         Assert.Equal(["llms.txt", "context.md"], page.GetProperty("alsoAvailable").EnumerateArray().Select(item => item.GetString()));
         Assert.DoesNotContain("token", text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("secret", text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotMatch(@"eyJ[A-Za-z0-9_-]+\.", text);
     }
 
+    // AC-03: S5_La page « Pour les agents » montre à Karim, de checkout-team et de loyalty, le seul contexte de checkout-team
     [Fact]
-    public async Task A_person_of_several_team_spaces_gives_each_to_the_agent()
+    public async Task S5_the_page_shows_Karim_of_checkout_team_and_loyalty_the_team_context_of_checkout_team_alone()
     {
-        using var response = await Agents(host, "checkout-team, claims-team");
+        using var response = await Agents(host, "checkout-team, loyalty", "checkout-team");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var page = await ContractApiTest.Body(response);
-        Assert.Equal(["checkout-team", "claims-team"], page.GetProperty("teamSpaces").EnumerateArray().Select(team => team.GetString()));
+        var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("checkout-team", JsonDocument.Parse(text).RootElement.GetProperty("teamContext").GetString());
+        Assert.DoesNotContain("loyalty", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_person_of_several_team_spaces_who_chose_none_sees_no_team_context()
+    {
+        using var response = await Agents(host, "checkout-team, loyalty");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await ContractApiTest.Body(response)).GetProperty("teamContext").ValueKind);
     }
 
     [Fact]
@@ -56,11 +67,16 @@ public sealed class AgentConnectionApiTest(AgentConnectionApiTest.PublishedMcpHo
         Assert.Equal(JsonValueKind.Null, (await ContractApiTest.Body(response)).GetProperty("address").ValueKind);
     }
 
-    private static async Task<HttpResponseMessage> Agents(FoundryHost factory, string groups)
+    private static async Task<HttpResponseMessage> Agents(FoundryHost factory, string groups, string? workingIn = null)
     {
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/portal/agents");
         request.Headers.Add(TestIdentity.Header, groups);
+        if (workingIn is not null)
+        {
+            request.Headers.Add("Foundry-Team-Space", workingIn);
+        }
+
         return await client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 

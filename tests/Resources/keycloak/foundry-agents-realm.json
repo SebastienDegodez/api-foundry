@@ -7,7 +7,9 @@
   },
   "groups": [
     {"name": "checkout-team"},
-    {"name": "payments-team"}
+    {"name": "loyalty"},
+    {"name": "payments-team"},
+    {"name": "foundry-admins"}
   ],
   "users": [
     {
@@ -18,7 +20,7 @@
       "firstName": "Karim",
       "lastName": "Checkout",
       "credentials": [{"type": "password", "value": "karim-password", "temporary": false}],
-      "groups": ["/checkout-team"]
+      "groups": ["/checkout-team", "/loyalty", "/foundry-admins"]
     }
   ],
   "clients": [
@@ -55,6 +57,12 @@
       "directAccessGrantsEnabled": false,
       "redirectUris": ["@MCP_ORIGIN@/elicitation/callback"],
       "protocolMappers": [
+        {
+          "name": "consented team space",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {"claim.name": "foundry_space", "claim.value": "checkout-team", "jsonType.label": "String", "access.token.claim": "true", "id.token.claim": "false", "userinfo.token.claim": "false"}
+        },
         {
           "name": "groups",
           "protocol": "openid-connect",

@@ -1103,7 +1103,7 @@ paths:
   /api/portal/agents:
     get:
       operationId: "CatalogueResource_agents"
-      description: "EP-002-S03 (FR-206, FR-205, NFR-04): the page « Pour les agents »: the address of API Foundry MCP the instance publishes (foundry.mcp.address, null while it publishes none), the accesses an agent the caller connects receives (each team space of the caller's identity, the permissions Foundry grants it), the tools the server exposes with their use (read, or review when a person reviews what it proposes), and what else an agent reads of the portal (llms.txt, the context.md of each API). Never a token nor a secret."
+      description: "EP-002-S03 (FR-206, FR-205, NFR-04): the page « Pour les agents »: the address of API Foundry MCP the instance publishes (foundry.mcp.address, null while it publishes none), the accesses an agent the caller connects receives (the team context of the team space the caller works in, the Foundry-Team-Space header or their only team space, null otherwise; the permissions Foundry grants it), the tools the server exposes with their use (read, or review when a person reviews what it proposes), and what else an agent reads of the portal (llms.txt, the context.md of each API). Never a token nor a secret."
       responses:
         "200":
           description: "OK"
@@ -1111,15 +1111,14 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["address", "teamSpaces", "permissions", "tools", "alsoAvailable"]
+                required: ["address", "teamContext", "permissions", "tools", "alsoAvailable"]
                 properties:
                   address:
                     type: "string"
                     nullable: true
-                  teamSpaces:
-                    type: "array"
-                    items:
-                      type: "string"
+                  teamContext:
+                    type: "string"
+                    nullable: true
                   permissions:
                     type: "array"
                     items:
@@ -1143,6 +1142,107 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/agents/team-context:
+    get:
+      operationId: "TeamSpaceResource_agentTeamContext"
+      description: "EP-002-S05 (FR-203, FR-205, NFR-02): the team context an agent reads through API Foundry MCP (get_team_context), in one call: the team contexts it may read (the team space the person consented it for, the claim foundry_space of the token, while the person still belongs to it; never through the administration of the platform), and the context asked (team, the consented one when absent): the dictionaries, the memory files, the rules (.foundry/rules/audit.yaml) and the skills of that team space. A team another than the consented one, or one that does not exist, answers without asked, alike. A dictionary whose field names a credential is « signalé, valeurs masquées » (NFR-04): credentials true, its name and field kept, its items left empty; never refused."
+      parameters:
+        - name: "team"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["readable"]
+                properties:
+                  readable:
+                    type: "array"
+                    items:
+                      type: "string"
+                  asked:
+                    type: "object"
+                    required: ["team", "dictionaries", "memory", "skills"]
+                    properties:
+                      team:
+                        type: "string"
+                      dictionaries:
+                            type: "array"
+                            items:
+                              type: "object"
+                              required: ["name", "field", "items", "credentials"]
+                              properties:
+                                name:
+                                  type: "string"
+                                field:
+                                  type: "string"
+                                items:
+                                  type: "array"
+                                  items:
+                                    type: "string"
+                                credentials:
+                                  type: "boolean"
+                      memory:
+                            type: "array"
+                            items:
+                              type: "object"
+                              required: ["name", "field", "items", "credentials"]
+                              properties:
+                                name:
+                                  type: "string"
+                                field:
+                                  type: "string"
+                                items:
+                                  type: "array"
+                                  items:
+                                    type: "string"
+                                credentials:
+                                  type: "boolean"
+                      rules:
+                        type: "object"
+                        required: ["version", "sets", "levels"]
+                        properties:
+                          version:
+                            type: "integer"
+                          sets:
+                            type: "array"
+                            items:
+                              type: "string"
+                          levels:
+                            type: "array"
+                            items:
+                              type: "object"
+                              required: ["rule", "level"]
+                              properties:
+                                rule:
+                                  type: "string"
+                                level:
+                                  type: "string"
+                      skills:
+                        type: "array"
+                        items:
+                          type: "object"
+                          required: ["name", "kind", "from", "description", "instructions"]
+                          properties:
+                            name:
+                              type: "string"
+                            kind:
+                              type: "string"
+                            from:
+                              type: "string"
+                            description:
+                              type: "string"
+                            instructions:
+                              type: "string"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "teamcontext"
   /api/portal/search:
     get:
       operationId: "CatalogueResource_search"

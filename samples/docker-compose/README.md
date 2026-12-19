@@ -49,8 +49,9 @@ Greenhouse publishes on port 8090; `GREENHOUSE_PORT=<port>` before the `up` when
 
 The MCP server of the portal, built on reShapr's gateway and control plane ([ADR-001](../../docs/adr/adr-001-api-foundry-mcp-on-reshapr.md)),
 with its own PostgreSQL and a job that applies its configuration (`deploy/mcp/configuration`). Agents connect at
-`http://localhost:7777/mcp/api-foundry/catalogue` and find one tool, `search_apis`: the search of the catalogue of the
-portal, with the rights of the person who connected them.
+`http://localhost:7777/mcp/api-foundry/catalogue` and find two tools: `search_apis`, the search of the catalogue of the
+portal, with the rights of the person who connected them, and `get_team_context`, the context of the team space they
+connected the agent for.
 
 ```bash
 docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile mcp up -d --build --wait

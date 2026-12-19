@@ -1,0 +1,2 @@
+cart.expiry:
+  - le panier expire après 30 minutes

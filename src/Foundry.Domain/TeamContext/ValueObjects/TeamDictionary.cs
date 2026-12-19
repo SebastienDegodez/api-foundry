@@ -1,3 +1,4 @@
+using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
 namespace Foundry.Domain.TeamContext;
@@ -30,5 +31,18 @@ public sealed record TeamDictionary
 
     /// <summary>Its values as text, in file order.</summary>
     public IReadOnlyList<string> Values => Entries.Values;
+
+    /// <summary>
+    /// Whether the field it targets names a credential (<c>password</c>, <c>userPwd</c>…), as <see cref="CredentialName"/>
+    /// reads it: test passwords a team keeps are flagged to who reads them, never refused, their values masked
+    /// (<see cref="DisclosedValues"/>).
+    /// </summary>
+    public bool NamesCredential() => new CredentialName(Field).IsCredential();
+
+    /// <summary>
+    /// Its values as an agent may read them (NFR-04): each of them, in file order, but none when its field names a
+    /// credential; such a dictionary is flagged with its name and field, its values masked.
+    /// </summary>
+    public IReadOnlyList<string> DisclosedValues() => NamesCredential() ? [] : Values;
 }
 #pragma warning restore CA1711

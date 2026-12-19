@@ -11,7 +11,7 @@
     "version": "1",
     "contract": "{{FOUNDRY_API_CONTRACT}}"
   },
-  "tools": ["{{CONFIGURATION_DIRECTORY}}/search-apis.json"],
+  "tools": ["{{CONFIGURATION_DIRECTORY}}/search-apis.json", "{{CONFIGURATION_DIRECTORY}}/get-team-context.json"],
   "elicitationSecret": {
     "name": "foundry-api-person",
     "description": "The person's own token toward the Foundry API, obtained by elicitation",
@@ -28,13 +28,14 @@
   },
   "configurationPlan": {
     "name": "api-foundry",
-    "description": "API Foundry MCP: read the catalogue",
+    "description": "API Foundry MCP: read the catalogue and the context of the agent's own team",
     "backendEndpoint": "{{FOUNDRY_API_URL}}",
     "backendTimeout": 10000,
     "includedOperations": [
-      "GET /api/portal/search"
+      "GET /api/portal/search",
+      "GET /api/portal/agents/team-context"
     ],
-    "includedArtifacts": ["search-apis.json"],
+    "includedArtifacts": ["search-apis.json", "get-team-context.json"],
     "oauth2Configuration": {
       "authorizationServers": ["{{AGENT_TOKEN_ISSUER}}"],
       "jwksUri": "{{AGENT_TOKEN_JWKS_URI}}",

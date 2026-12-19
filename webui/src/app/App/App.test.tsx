@@ -58,7 +58,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
       operation: 'refunds.get', field: null }], total: 1 } };
   }
   if (url.endsWith('/api/portal/agents')) {
-    return { status: 200, body: { address: 'https://foundry.acme.test/mcp/api-foundry/catalogue', teamSpaces: ['acme-payments'], permissions: ['catalogue.read'], tools: [{ name: 'search_apis', use: 'read' }], alsoAvailable: ['llms.txt'] } };
+    return { status: 200, body: { address: 'https://foundry.acme.test/mcp/api-foundry/catalogue', teamContext: 'acme-payments', permissions: ['catalogue.read'], tools: [{ name: 'search_apis', use: 'read' }], alsoAvailable: ['llms.txt'] } };
   }
   if (url.includes('/api/portal/search')) return { status: 200, body: { results: [], total: 0 } };
   if (url.includes('/api/portal/catalogue')) {
