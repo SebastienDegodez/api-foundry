@@ -1,7 +1,7 @@
 // Bindings of agent-team-context.feature: what the tool get_team_context of API Foundry MCP answers the agent of Karim, at
 // the use-case level (EP-002-S05, FR-203, FR-205, NFR-02). The tool calls GET /api/portal/agents/team-context on Karim's
-// behalf; its entry point reads from his token the team space he consented the agent for (the claim foundry_space) and the
-// team spaces he belongs to now (the claim groups, never the administrators' group), then asks ReadTeamContextUseCase. The
+// behalf; ReadTeamContextUseCase reads from his rights (SignedInUser here, the claims foundry_space and groups of his token
+// in the instance) the team space he consented the agent for and the team spaces he belongs to now. The
 // team folders are those of tests/Resources/team-context (checkout-team, loyalty, payments-team), read by the adapters of
 // the instance: the dictionaries and the memory files, the rules of .foundry/rules/audit.yaml and the skills. The token,
 // the gateway and the pages of the portal are the integration tests of API Foundry MCP and of the page « Pour les agents ».
@@ -11,6 +11,7 @@ using System.Text.Json;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.TeamContext;
+using Foundry.UnitTest.Authorization;
 using Reqnroll;
 
 namespace Foundry.UnitTest.AgentTeamContext;
@@ -24,8 +25,6 @@ public sealed class AgentTeamContextSteps
 
     private static readonly JsonSerializerOptions Written = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-    private readonly ReadTeamContextUseCase read = new(
-        new FileSystemTeamFolder(TeamSpaces), new FileSystemTeamAuditRules(TeamSpaces), new FileSystemTeamSkills(TeamSpaces));
 
     private readonly List<TeamContextViewModel> answers = [];
     private TeamSpaceId? consented;
@@ -134,7 +133,9 @@ public sealed class AgentTeamContextSteps
     }
 
     private async Task AskAsync(string? team) =>
-        answers.Add(await read.HandleAsync(new ReadTeamContextQuery(consented, memberOf, team), TestContext.Current.CancellationToken));
+        answers.Add(await new ReadTeamContextUseCase(
+            new FileSystemTeamFolder(TeamSpaces), new FileSystemTeamAuditRules(TeamSpaces), new FileSystemTeamSkills(TeamSpaces), SignedInUser.AgentOf(consented, memberOf))
+            .HandleAsync(new ReadTeamContextQuery(team), TestContext.Current.CancellationToken));
 
     private TeamContextViewModel Answer() => Assert.Single(answers);
 

@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.Authorization;
 /// The rights of a signed-in user, as their identity would state them: the team spaces they belong to and whether they
 /// administer the instance. Refuses as the Infrastructure adapter does.
 /// </summary>
-internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool administrator) : IUserAuthorization
+internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool administrator, TeamSpaceId? consented = null) : IUserAuthorization
 {
     /// <summary>Nadia, who administers the instance and belongs to no team space.</summary>
     public static SignedInUser Administrator() => new([], administrator: true);
@@ -15,7 +15,12 @@ internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool a
     /// <summary>A member of the named team spaces, who does not administer the instance.</summary>
     public static SignedInUser MemberOf(params string[] teamSpaces) => new([.. teamSpaces.Select(space => new TeamSpaceId(space))], administrator: false);
 
+    /// <summary>An agent acting for a person of the named team spaces, who consented it for <paramref name="consented"/>.</summary>
+    public static SignedInUser AgentOf(TeamSpaceId? consented, IReadOnlyList<TeamSpaceId> teamSpaces) => new(teamSpaces, administrator: false, consented);
+
     public IReadOnlyList<TeamSpaceId> TeamSpaces() => teamSpaces;
+
+    public TeamSpaceId? ConsentedTeamSpace() => consented;
 
     public void RequireTeamMember(TeamSpaceId teamSpaceId)
     {

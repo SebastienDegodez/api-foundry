@@ -48,6 +48,23 @@ public sealed class ClaimsUserAuthorizationTest
         Assert.Equal([new TeamSpaceId("foundry-admins")], platform.TeamSpaces());
     }
 
+    [Fact]
+    public void The_consented_team_space_is_the_one_an_agent_s_token_names() =>
+        Assert.Equal(new TeamSpaceId("checkout-team"), Consenting("checkout-team").ConsentedTeamSpace());
+
+    [Fact]
+    public void A_token_that_names_no_team_space_consents_none()
+    {
+        Assert.Null(Of("checkout-team").ConsentedTeamSpace());
+        Assert.Null(Consenting("Not A Space").ConsentedTeamSpace());
+    }
+
+    private static IUserAuthorization Consenting(string space)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimsUserAuthorization.ConsentClaim, space)], "test"));
+        return new ServiceCollection().AddUserAuthorizationModule(new ConfigurationBuilder().Build(), _ => user).BuildServiceProvider().GetRequiredService<IUserAuthorization>();
+    }
+
     private static IUserAuthorization Of(params string[] groups) => Of(new Dictionary<string, string?>(), groups);
 
     private static IUserAuthorization Of(Dictionary<string, string?> settings, params string[] groups)
