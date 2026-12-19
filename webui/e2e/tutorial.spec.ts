@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './a11ylint';
 
 // The tutorial, against the Microcks mock of e2e/foundry-api.yaml: the menu of the top bar (the tour of the page open,
 // then the main journeys), the page blurred around the zone of a step with its text in a large panel, the numbers of a

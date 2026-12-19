@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './a11ylint';
 
 // The « Calendrier » panel of an API (EP-003-S10, #562, NFR-03), under its « Changements » page, against the Microcks mock
 // of e2e/foundry-api.yaml: for payments-team, acme-payments v3.0.0 proposed by the pull request n°42 is not yet on the

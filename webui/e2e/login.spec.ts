@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './a11ylint';
 import { signIn as signInAs, startSignedInPage, REALM, type SignedInPage } from './signedInPage';
 
 // Authorization Code with PKCE (S256) against a real Keycloak (signedInPage.ts): the page carries the OIDC meta tag, the

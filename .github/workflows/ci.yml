@@ -135,6 +135,12 @@ jobs:
         run: npm run e2e:browser
       - name: End-to-end tests on a Microcks-mocked API
         run: npm run e2e
+      - name: RGAA audit of the journeys in the job summary
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f a11ylint-report/audit.md ]; then
+            { echo '## RGAA audit (a11ylint)'; echo; cat a11ylint-report/audit.md; } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   sonar:
     name: SonarQube Cloud (quality gate)

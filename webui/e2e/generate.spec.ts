@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './a11ylint';
 
 // The Generate screen, against the Microcks mock of e2e/foundry-api.yaml. What the mock can answer:
 //  - GET /api/microcks/apis/{name}/{version} answers per example, dispatched on the name and version of the path

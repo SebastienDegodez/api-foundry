@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './a11ylint';
 import { signIn, startSignedInPage, type SignedInPage } from './signedInPage';
 
 // The top bar of the standalone portal (EP-001-S17, #668, FR-106, FR-206), against the Microcks mock of

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './a11ylint';
 
 // The Administration screen of the AI providers, against the Microcks mock of e2e/foundry-api.yaml. Every endpoint has one
 // example, served whatever the request: the instance enables OpenAI only (Copilot CLI is « Not configured »), and the

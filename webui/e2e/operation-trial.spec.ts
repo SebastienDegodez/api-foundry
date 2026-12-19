@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './a11ylint';
 
 // The trial of an operation on its mock from its page (EP-001-S08, FR-104, FR-105, NFR-03), AC-01 to AC-04 on the page,
 // against the mock of e2e/foundry-api.yaml: refunds.create of acme-payments, whose mock is at
