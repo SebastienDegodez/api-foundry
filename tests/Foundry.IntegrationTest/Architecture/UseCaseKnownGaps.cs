@@ -17,12 +17,7 @@ internal static class UseCaseKnownGaps
     /// </summary>
     public static readonly string[] NotCheckingTheUser =
     [
-        "Foundry.Application.Catalogue.AcceptMigrationGuideUseCase",
-        "Foundry.Application.Catalogue.AnnounceServiceEndUseCase",
-        "Foundry.Application.Catalogue.ReadApiCalendarUseCase",
         "Foundry.Application.Catalogue.ReadConsumerNoticesUseCase",
-        "Foundry.Application.Catalogue.RejectMigrationGuideUseCase",
-        "Foundry.Application.Catalogue.ReviewMigrationGuidesUseCase",
         "Foundry.Application.ContractAudits.AuditContractsUseCase",
         "Foundry.Application.ContractAudits.ListAuditRulesUseCase",
         "Foundry.Application.ContractAudits.ListContractAuditsUseCase",

@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -81,14 +82,14 @@ public sealed class ReleaseCalendarUseCasesTest : IDisposable
     }
 
     private Task Announce(string version, string until, InternalCatalogue? catalogue = null) =>
-        new AnnounceServiceEndUseCase(new Kept(catalogue ?? Catalogue(ApiOwner.Of([PaymentsTeam]))), Journal(), clock).HandleAsync(
+        new AnnounceServiceEndUseCase(new Kept(catalogue ?? Catalogue(ApiOwner.Of([PaymentsTeam]))), Journal(), clock, SignedInUser.MemberOf(PaymentsTeam.Value)).HandleAsync(
             new AnnounceServiceEndCommand(new AnnouncementId(Guid.NewGuid()), AcmePayments,
-                new ServiceEnd(new ApiVersion(version), DateOnly.Parse(until, System.Globalization.CultureInfo.InvariantCulture)), [PaymentsTeam]),
+                new ServiceEnd(new ApiVersion(version), DateOnly.Parse(until, System.Globalization.CultureInfo.InvariantCulture))),
             TestContext.Current.CancellationToken);
 
     private Task<ApiCalendarViewModel> Read(InternalCatalogue catalogue, TeamSpaceId team) =>
-        new ReadApiCalendarUseCase(new Kept(catalogue), Journal(), new StalenessThreshold(TimeSpan.FromDays(7)), clock)
-            .HandleAsync(new ReadApiCalendarQuery(AcmePayments, [team]), TestContext.Current.CancellationToken);
+        new ReadApiCalendarUseCase(new Kept(catalogue), Journal(), new StalenessThreshold(TimeSpan.FromDays(7)), clock, SignedInUser.MemberOf(team.Value))
+            .HandleAsync(new ReadApiCalendarQuery(AcmePayments), TestContext.Current.CancellationToken);
 
     private FileServiceEndJournal Journal() => new(folder);
 
