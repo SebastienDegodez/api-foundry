@@ -1,3 +1,4 @@
+using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -5,10 +6,10 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.UnitTest.VersionReplay;
 
 /// <summary>
-/// The rules of the traffic samples of a replay (EP-003-S04, FR-302) the scenarios do not walk through: at most five samples,
-/// the classes of the most calls first and ties in their order of appearance (Q3), the calls represented never below those of
-/// the samples (Q2), a selection taken again with the same samples keeping its date, and a sample holding a masked value
-/// found in any JSON string.
+/// The rules of the traffic samples of a replay (EP-003-S04, FR-302) the scenarios do not walk through: at most five
+/// samples, the classes of the most calls first and ties by their content, never by the order the log kept them in (Q3);
+/// the calls represented never below those of the samples (Q2); a selection taken again with the same samples keeping its
+/// date; and a sample holding a masked value found in any JSON string.
 /// </summary>
 public sealed class ReplayTrafficSamplesTests
 {
@@ -16,16 +17,28 @@ public sealed class ReplayTrafficSamplesTests
     private static readonly DateTimeOffset At = new(2026, 12, 10, 9, 15, 0, TimeSpan.Zero);
 
     [Fact]
-    public void At_most_five_classes_are_kept_the_most_called_first_and_ties_in_their_order_of_appearance()
+    public void At_most_five_classes_are_kept_the_most_called_first_and_ties_by_their_content()
     {
-        Assert.Equal([1, 2, 4, 0, 5], TrafficSampleCap.Chosen([100, 300, 250, 10, 250, 100]));
+        Assert.Equal([1, 4, 2, 5, 0], TrafficSampleCap.Chosen([100, 300, 250, 10, 250, 100], ["f", "a", "d", "x", "b", "c"]));
     }
 
     [Fact]
     public void Fewer_classes_than_the_cap_are_all_kept()
     {
-        Assert.Equal([1, 0], TrafficSampleCap.Chosen([3, 7]));
-        Assert.Empty(TrafficSampleCap.Chosen([]));
+        Assert.Equal([1, 0], TrafficSampleCap.Chosen([3, 7], ["a", "b"]));
+        Assert.Empty(TrafficSampleCap.Chosen([], []));
+    }
+
+    [Fact]
+    public void The_samples_written_do_not_depend_on_the_order_the_log_kept_their_classes_in()
+    {
+        TrafficSample[] classes = [Sample("{\"reason\":\"fraudulent\"}", 250), Sample("{\"reason\":\"duplicate\"}", 250), Sample("{\"reason\":\"other\"}", 400)];
+
+        var written = Written(classes);
+
+        Assert.Equal(written, Written([.. classes.Reverse()]));
+        Assert.Equal(["{\"reason\":\"other\"}", "{\"reason\":\"duplicate\"}", "{\"reason\":\"fraudulent\"}"], written.Select(sample => sample.Body));
+        Assert.Equal(["traffic-sample-1", "traffic-sample-2", "traffic-sample-3"], written.Select(sample => sample.Name));
     }
 
     [Fact]
@@ -43,6 +56,12 @@ public sealed class ReplayTrafficSamplesTests
     public void Counts_behind_the_samples_represent_at_least_the_calls_of_the_classes_sampled()
     {
         Assert.Equal(700, SampledOperation.Of(Refunds, [400, 300], 12).Sampled.Calls);
+    }
+
+    [Fact]
+    public void Calls_beyond_what_a_count_holds_are_refused_rather_than_wrapped()
+    {
+        Assert.Throws<OverflowException>(() => SampledOperation.Of(Refunds, [int.MaxValue, 1], 0));
     }
 
     [Fact]
@@ -93,6 +112,15 @@ public sealed class ReplayTrafficSamplesTests
     {
         Assert.Equal(masked, MaskedText.AnyIn(json));
     }
+
+    private static TrafficSample Sample(string body, long calls) => new(
+        new ReplayableExample("POST /refunds", "traffic-1", new Foundry.Application.Catalogue.ReplayedRequest([], [], body), new Foundry.Application.Catalogue.ReplayedResponse("201", "application/json", [], "{}")),
+        calls,
+        "traffic.dedup v1");
+
+    private static List<(string Name, string Body)> Written(IReadOnlyList<TrafficSample> classes) =>
+        [.. new ReplayedExamples([], 0).Sampling([Refunds], new ReplayTraffic([], classes), At).Samples
+            .Select(sample => (sample.Example.Example, sample.Example.Request.Body))];
 
     private static ReplaySelection Selection(DateTimeOffset at, IReadOnlyList<long> chosen) =>
         new(new VerifiedSelection([], 0), new SampledTraffic(at, [SampledOperation.Of(Refunds, chosen, 1240)]));

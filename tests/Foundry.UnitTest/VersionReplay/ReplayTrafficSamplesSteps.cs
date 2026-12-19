@@ -46,6 +46,13 @@ public sealed class ReplayTrafficSamplesSteps
     private const string Masked = "****";
     private const string Dataset = "acme-payments-2.4.1-examples.yaml";
 
+    // The written form of the IBANs generators.format v1 draws (PRD §9): FR, its key, bank 30006, branch 00001, then the
+    // account and its RIB key, by groups of four: « FR76 3000 6000 0112 3456 7890 189 », 27 characters without the spaces.
+    private const string WrittenIban = "^FR[0-9]{2} 3000 6000 01[0-9]{2} [0-9]{4} [0-9]{4} [0-9]{3}$";
+
+    // The request headers a sample may write: none of the traffic of test but these (NFR-02).
+    private static readonly string[] WrittenHeaders = ["Content-Type", "Accept"];
+
     // The 3 examples of the dataset reviewed and delivered but not replayed yet in Microcks (the header of the dataset).
     private static readonly string[] NotReplayed = ["remboursement-31", "remboursement-32", "consultation-32"];
 
@@ -76,6 +83,10 @@ public sealed class ReplayTrafficSamplesSteps
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryTeamFolder teamFolder = new();
     private readonly CountedCalls counted = new();
+    private readonly Dictionary<string, string> sentHeaders = [];
+    private int? clearIbanClass;
+    private string? clearIban;
+    private bool observed;
     private StalenessThreshold threshold = new(TimeSpan.FromDays(7));
     private RepositoryName repository = new(Forge.GitHub, "acme/payments-contracts");
     private List<ReplayableExample> dataset = [];
@@ -126,6 +137,22 @@ public sealed class ReplayTrafficSamplesSteps
         ObserveRefunds();
     }
 
+    [Given(@"^une autre classe de refunds\.create dont l'émetteur a laissé en clair l'iban « (\S+) »$")]
+    public void AnotherClassWithTheIbanInClear(string iban)
+    {
+        // The third class, among the 5 most called: only the rule on values in clear keeps it out of the file.
+        clearIbanClass = 2;
+        clearIban = iban;
+    }
+
+    [Given(@"^du 2026-12-02 au 2026-12-09, 1 240 appels de recette à refunds\.create envoyés avec l'en-tête Authorization « (.+) » et le cookie « (.+) »$")]
+    public void TheCallsSentWithTheirCredentials(string authorization, string cookie)
+    {
+        sentHeaders["authorization"] = authorization;
+        sentHeaders["cookie"] = cookie;
+        ObserveRefunds();
+    }
+
     [Given(@"^la v3\.0\.0 touche aussi payments\.capture, sans aucun appel de recette observé du 2026-12-02 au 2026-12-09$")]
     public void CaptureTouchedWithoutTraffic() => ObserveRefunds();
 
@@ -144,7 +171,7 @@ public sealed class ReplayTrafficSamplesSteps
         await ProposedAsync(At(day, time), number);
     }
 
-    [Then(@"^la PR de rejeu porte, à côté des (\d+) exemples vérifiés de la v2\.4\.1, (\d+) échantillons de trafic écrits comme exemples de la v3\.0\.0 pour refunds\.create, ceux des 5 classes les plus appelées$")]
+    [Then(@"^la PR de rejeu porte, à côté des (\d+) exemples vérifiés de la v2\.4\.1, (\d+) échantillons de trafic écrits comme exemples de la v3\.0\.0 pour refunds\.create, ceux des 5 classes les plus appelées, traffic-sample-1 la plus appelée$")]
     public void TheReplayCarriesTheSamplesBesideTheVerifiedExamples(int verified, int samples)
     {
         var file = WrittenFile(out var version);
@@ -153,8 +180,8 @@ public sealed class ReplayTrafficSamplesSteps
         var written = SamplesOf(Refunds);
         Assert.Equal(samples, written.Count);
         Assert.Equal(
-            Classes.Take(samples).Select(found => (found.Reason, found.Status.ToString(CultureInfo.InvariantCulture))).Order(),
-            written.Select(sample => (Scalar(Body(sample, "request"), "reason"), Status(sample))).Order());
+            Classes.Take(samples).Select((found, rank) => (TrafficSampleCap.NameOf(rank + 1), found.Reason, found.Status.ToString(CultureInfo.InvariantCulture))),
+            written.Select(sample => (sample.Name, Scalar(Body(sample, "request"), "reason"), Status(sample))).OrderBy(sample => sample.Name, StringComparer.Ordinal));
     }
 
     [Then(@"^dans la PR, chaque échantillon porte le nom et la version de l'algorithme « (.+) »$")]
@@ -165,21 +192,53 @@ public sealed class ReplayTrafficSamplesSteps
             Assert.Contains(body.Split('\n'), line => line.Contains(name, StringComparison.Ordinal) && line.Contains(algorithm, StringComparison.Ordinal)));
     }
 
-    [Then(@"^dans la PR de rejeu, iban porte un IBAN français de (\d+) caractères dont la clé de contrôle est valide, qui n'est ni « (.+) » ni aucune valeur d'iban du trafic reçu$")]
-    public void TheIbanIsASyntheticFrenchIban(int length, string mask)
+    [Then(@"^dans la PR de rejeu, iban porte un IBAN français de (\d+) caractères dont la clé de contrôle est valide, écrit par groupes de quatre comme « (.+) », qui n'est ni « (.+) » ni aucune valeur d'iban du trafic reçu$")]
+    public void TheIbanIsASyntheticFrenchIban(int length, string shown, string mask)
     {
+        Assert.Matches(WrittenIban, shown);
         var samples = SamplesOf(Refunds);
         Assert.NotEmpty(samples);
         Assert.All(samples, sample =>
         {
-            // generators.format v1 writes an IBAN as PRD §9 shows it, by groups of four: its 27 characters are those of its electronic form.
-            var iban = Scalar(Body(sample, "request"), "iban").Replace(" ", string.Empty, StringComparison.Ordinal);
+            var written = Scalar(Body(sample, "request"), "iban");
+            Assert.Matches(WrittenIban, written);
+            var iban = written.Replace(" ", string.Empty, StringComparison.Ordinal);
             Assert.Equal(length, iban.Length);
-            Assert.StartsWith("FR", iban, StringComparison.Ordinal);
             Assert.True(IsValidIban(iban), iban + " has no valid key");
-            Assert.NotEqual(mask, iban);
+            Assert.NotEqual(mask, written);
             Assert.DoesNotContain(iban, ReceivedIbans());
+            Assert.DoesNotContain(written, ReceivedIbans());
         });
+    }
+
+    [Then(@"^l'iban « (\S+) » n'apparaît nulle part dans le fichier écrit dans git$")]
+    public void TheIbanInClearIsNowhereInTheFile(string iban)
+    {
+        Assert.Equal(clearIban, iban);
+        var file = Assert.Single(Assert.Single(forge.Deliveries).Files()).Content;
+        Assert.DoesNotContain(iban, file, StringComparison.Ordinal);
+        Assert.DoesNotContain(iban[..4] + " " + iban[4..8], file, StringComparison.Ordinal);
+        Assert.NotEmpty(SamplesOf(Refunds));
+    }
+
+    [Then(@"^aucun échantillon de la PR de rejeu ne porte d'en-tête de requête autre que Content-Type ou Accept$")]
+    public void NoSampleWritesAHeaderOfTheTraffic()
+    {
+        var samples = SamplesOf(Refunds);
+        Assert.NotEmpty(samples);
+        Assert.All(samples, sample => Assert.All(RequestHeaders(sample), header =>
+            Assert.Contains(header, WrittenHeaders, StringComparer.OrdinalIgnoreCase)));
+    }
+
+    [Then(@"^ni « (.+) » ni « (.+) » n'apparaît nulle part dans le fichier écrit dans git$")]
+    public void NeitherCredentialIsInTheFile(string token, string session)
+    {
+        var file = Assert.Single(Assert.Single(forge.Deliveries).Files()).Content;
+        Assert.Equal("Bearer " + token, sentHeaders["authorization"]);
+        Assert.Contains(session, sentHeaders["cookie"], StringComparison.Ordinal);
+        Assert.DoesNotContain(token, file, StringComparison.Ordinal);
+        Assert.DoesNotContain(session, file, StringComparison.Ordinal);
+        Assert.DoesNotContain(token, Assert.Single(forge.Deliveries).Description().Body.Value, StringComparison.Ordinal);
     }
 
     [Then(@"^amount garde la valeur (\d+)$")]
@@ -244,16 +303,23 @@ public sealed class ReplayTrafficSamplesSteps
         Assert.DoesNotContain("traffic-sample-", markdown, StringComparison.Ordinal);
     }
 
-    /// <summary>The 1 240 calls of refunds.create, received by payments-team on the service acme-payments, and their count by every replica.</summary>
-    private void ObserveRefunds()
+    /// <summary>The 1 240 calls of refunds.create are observed: received when the pull request is opened.</summary>
+    private void ObserveRefunds() => observed = true;
+
+    /// <summary>
+    /// The 1 240 calls of refunds.create, received by payments-team on the service acme-payments with the headers sent, the
+    /// iban masked unless the class was given one in clear, and their count by every replica.
+    /// </summary>
+    private void ReceiveRefunds()
     {
         var call = 0;
         foreach (var (reason, status, calls) in Classes)
         {
+            var iban = call == clearIbanClass ? clearIban! : Masked;
             call++;
-            var request = "{\"iban\":\"" + Masked + "\",\"amount\":2500,\"reason\":\"" + reason + "\"}";
+            var request = "{\"iban\":\"" + iban + "\",\"amount\":2500,\"reason\":\"" + reason + "\"}";
             var response = status == 201 ? "{\"id\":\"rf_8Kq2x" + call + "\",\"status\":\"PENDING\"}" : "{\"code\":\"REFUND_REFUSED_" + call + "\"}";
-            traffic.Receive(PaymentsTeam, calls, Api, Refunds, (status, request, response));
+            traffic.Receive(PaymentsTeam, calls, Api, Refunds, (status, request, response), sentHeaders);
         }
 
         counted.Count(InForce, Refunds, Classes.Sum(found => found.Calls));
@@ -266,6 +332,12 @@ public sealed class ReplayTrafficSamplesSteps
     /// </summary>
     private async Task ProposedAsync(DateTimeOffset at, int number)
     {
+        if (observed)
+        {
+            ReceiveRefunds();
+            observed = false;
+        }
+
         var comparison = new VersionComparison(
             new ComparisonSubject(new ApiName(Api), new ProposingPullRequest(
                 new PullRequestKey(repository, new PullRequestNumber(number)),
@@ -349,6 +421,12 @@ public sealed class ReplayTrafficSamplesSteps
     private static YamlMappingNode Body((string Name, YamlMappingNode Example) sample, string part) =>
         (YamlMappingNode)((YamlMappingNode)sample.Example[part])["body"];
 
+    /// <summary>The names of the request headers a sample writes, none when it writes no header.</summary>
+    private static IEnumerable<string> RequestHeaders((string Name, YamlMappingNode Example) sample) =>
+        ((YamlMappingNode)sample.Example["request"]).Children.TryGetValue(new YamlScalarNode("headers"), out var headers)
+            ? ((YamlMappingNode)headers).Children.Keys.Cast<YamlScalarNode>().Select(name => name.Value!)
+            : [];
+
     private static string Status((string Name, YamlMappingNode Example) sample) =>
         ((YamlScalarNode)((YamlMappingNode)sample.Example["response"])["status"]).Value!;
 
@@ -366,8 +444,8 @@ public sealed class ReplayTrafficSamplesSteps
         _ => [],
     };
 
-    /// <summary>The iban values the traffic sent: the one the sender masked.</summary>
-    private static IReadOnlyList<string> ReceivedIbans() => [Masked];
+    /// <summary>The iban values the traffic sent: the one the sender masked, and the one it left in clear, if any.</summary>
+    private IReadOnlyList<string> ReceivedIbans() => clearIban is null ? [Masked] : [Masked, clearIban];
 
     /// <summary>Whether this IBAN passes its mod 97 check.</summary>
     private static bool IsValidIban(string iban)

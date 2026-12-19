@@ -49,14 +49,25 @@ internal sealed class InMemoryObservedCalls : TimeProvider, IExchangeLog, ITraff
         Receive(teamSpaceId, times, Foundry.UnitTest.Traffic.ContractServices.Of(request.Split(' ', 2)[1]), request, (status, requestBody, responseBody));
 
     /// <summary>The team space received <paramref name="times"/> times that call, made to the service <paramref name="service"/>.</summary>
-    public void Receive(TeamSpaceId teamSpaceId, int times, string service, string request, (int Status, string RequestBody, string ResponseBody) exchange)
+    public void Receive(TeamSpaceId teamSpaceId, int times, string service, string request, (int Status, string RequestBody, string ResponseBody) exchange) =>
+        Receive(teamSpaceId, times, service, request, exchange, new Dictionary<string, string>());
+
+    /// <summary>
+    /// The team space received <paramref name="times"/> times that call, made to the service <paramref name="service"/> with
+    /// these request headers, by lower-case name (<c>authorization</c>).
+    /// </summary>
+    public void Receive(
+        TeamSpaceId teamSpaceId, int times, string service, string request, (int Status, string RequestBody, string ResponseBody) exchange,
+        IReadOnlyDictionary<string, string> requestHeaders)
     {
-        var span = ServerSpan(service, request, exchange.Status, exchange.RequestBody, exchange.ResponseBody);
+        var span = ServerSpan(service, request, exchange, requestHeaders);
         Append(teamSpaceId, new ReceivedTraffic(Now, new Spans(Enumerable.Repeat(span, times).ToList()).Receive(BodyAttributes.Standard())));
     }
 
-    private static Span ServerSpan(string service, string request, int status, string requestBody, string responseBody)
+    private static Span ServerSpan(
+        string service, string request, (int Status, string RequestBody, string ResponseBody) exchange, IReadOnlyDictionary<string, string> requestHeaders)
     {
+        var (status, requestBody, responseBody) = exchange;
         var parts = request.Split(' ', 2);
         var attributes = new Dictionary<string, string>
         {
@@ -67,6 +78,10 @@ internal sealed class InMemoryObservedCalls : TimeProvider, IExchangeLog, ITraff
             ["http.request.header.content-type"] = Json,
             ["http.response.header.content-type"] = Json,
         };
+        foreach (var (name, value) in requestHeaders)
+        {
+            attributes["http.request.header." + name] = value;
+        }
         if (!string.IsNullOrWhiteSpace(requestBody))
         {
             attributes["http.request.body.content"] = requestBody;
