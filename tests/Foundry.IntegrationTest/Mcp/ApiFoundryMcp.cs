@@ -387,7 +387,10 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
         return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 
-    /// <summary>The Foundry API with OIDC on, as the chart starts it: the realm of the agents, its catalogue read from its stores, no projector.</summary>
+    /// <summary>
+    /// The Foundry API with OIDC on, as the chart starts it: the realm of the agents, its catalogue read from its stores, no
+    /// projector, the team folders of tests/Resources/team-context (checkout-team, loyalty, payments-team).
+    /// </summary>
     private sealed class McpFoundryHost(string realm, string decisions) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -395,7 +398,7 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
             builder.UseSetting("foundry:otlp:http:port", "0");
             builder.UseSetting("foundry:otlp:grpc:port", "0");
             builder.UseSetting("foundry:traffic:tokens-path", Path.Combine(AppContext.BaseDirectory, "Simulations", "traffic", "tokens.properties"));
-            builder.UseSetting("foundry:team-spaces:directory", Path.Combine(AppContext.BaseDirectory, "Simulations", "team-spaces"));
+            builder.UseSetting("foundry:team-spaces:directory", Path.Combine(AppContext.BaseDirectory, "Simulations", "team-context"));
             builder.UseSetting("foundry:decisions:directory", decisions);
             builder.UseSetting("foundry:catalogue:projection-interval", "0s");
             builder.UseSetting("FOUNDRY_OIDC_AUTH_SERVER_URL", realm);

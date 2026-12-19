@@ -7,6 +7,7 @@ import { useAgentsViewModel, type AgentsViewModelInput } from './useAgentsViewMo
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
+  'ui.agents.teamContext': "Contexte d'équipe : {0}",
   'ui.agents.permission.catalogue.read': 'lecture du catalogue',
   'ui.agents.tools.count.one': '{0} outil · lecture seule sauf mention',
   'ui.agents.tool.search_apis': 'Cherche une API du catalogue.',
@@ -16,7 +17,7 @@ const labels = {
 
 const karim: AgentConnection = {
   address: 'https://foundry.acme.local/mcp/api-foundry/catalogue',
-  teamSpaces: ['checkout-team'],
+  teamContext: 'checkout-team',
   permissions: ['catalogue.read'],
   tools: [{ name: 'search_apis', use: 'read' }],
   alsoAvailable: ['llms.txt']
@@ -45,7 +46,7 @@ describe('useAgentsViewModel', () => {
     expect(result.current.page).toEqual({
       address: 'https://foundry.acme.local/mcp/api-foundry/catalogue',
       command: 'claude mcp add --transport http api-foundry https://foundry.acme.local/mcp/api-foundry/catalogue',
-      pills: ['checkout-team', 'lecture du catalogue'],
+      pills: ["Contexte d'équipe : checkout-team", 'lecture du catalogue'],
       tools: [{ name: 'search_apis', does: 'Cherche une API du catalogue.', use: 'lecture', review: false }],
       count: '1 outil · lecture seule sauf mention',
       also: [{ key: 'llms.txt', text: 'Index du catalogue pour les agents (llms.txt)', address: 'http://foundry/llms.txt' }]
@@ -84,7 +85,7 @@ describe('useAgentsViewModel', () => {
   it('drops an answer that arrives after a new gateway', async () => {
     const late = deferred<AgentConnection>();
     const { result, rerender } = setup({ agentConnection: () => late.promise });
-    const second = fakeFoundryApi({ agentConnection: async () => ({ ...karim, teamSpaces: ['claims-team'] }) });
+    const second = fakeFoundryApi({ agentConnection: async () => ({ ...karim, teamContext: 'claims-team' }) });
 
     rerender({ api: second });
     await waitFor(() => expect(result.current.page?.pills[0]).toBe('claims-team'));

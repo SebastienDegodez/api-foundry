@@ -54,9 +54,16 @@ public sealed partial class McpAgent(string address, string identityProvider) : 
     /// Calls a tool with a text <c>q</c>: when the server asks the person to connect first, Karim connects in his
     /// browser and the agent calls again. The text of the result, as the server answered it, and whether it is an error.
     /// </summary>
-    public async Task<(string Text, bool IsError)> SearchAsync(string tool, string text)
+    public Task<(string Text, bool IsError)> SearchAsync(string tool, string text) =>
+        CallAsync(tool, new JsonObject { ["q"] = text });
+
+    /// <summary>
+    /// Calls a tool with its arguments: when the server asks the person to connect first, Karim connects in his browser and
+    /// the agent calls again. The text of the result, as the server answered it, and whether it is an error.
+    /// </summary>
+    public async Task<(string Text, bool IsError)> CallAsync(string tool, JsonObject arguments)
     {
-        var call = new JsonObject { ["name"] = tool, ["arguments"] = new JsonObject { ["q"] = text } };
+        var call = new JsonObject { ["name"] = tool, ["arguments"] = arguments };
         var (_, answer, _) = await RpcAsync("tools/call", call.DeepClone());
         if (answer?["error"]?["code"]?.GetValue<int>() == ElicitationRequired)
         {

@@ -15,7 +15,7 @@ const SERVER_NAME = 'api-foundry';
 
 // The pills of « Accès »: each team space of the person, then each permission Foundry grants the agent.
 export function accessPills(labels: Labels, connection: AgentConnection): string[] {
-  return [...connection.teamSpaces, ...connection.permissions.map(permission => labelOf(labels, `ui.agents.permission.${permission}`))];
+  return [...connection.permissions.map(permission => labelOf(labels, `ui.agents.permission.${permission}`))];
 }
 
 // One row per tool the server exposes, in the order Foundry gives them.

@@ -136,6 +136,9 @@
           Link="Containers/proposal-accepted-by-microcks/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/team-spaces/**/*"
           Link="Simulations/team-spaces/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- EP-002-S05: the team contexts the agent of Karim reads through API Foundry MCP. -->
+    <None Include="../Resources/team-context/**/*"
+          Link="Simulations/team-context/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- The CLI tests: the reference contracts and the golden outputs of the command line, from tests/Resources. -->
   <ItemGroup>

@@ -1,0 +1,26 @@
+{
+  "apiVersion": "reshapr.io/v1alpha1",
+  "kind": "CustomTools",
+  "service": {
+    "name": "API Foundry",
+    "version": "1"
+  },
+  "customTools": {
+    "get_team_context": {
+      "description": "Reads, in one call, the private context of the team space the person who connected the agent consented it for: the team's dictionaries (each with its field and values; a field that names a credential is flagged credentials: true, test values only), its memory files (values the team learned), its rules (the audit rules of .foundry/rules/audit.yaml with their level) and its skills and agents (description and instructions). readable lists the team contexts the agent may read: that one team space alone. Without team, the context of that team space; a team that is not in readable answers asked: null, as a team that does not exist. Never another team's context. Read only.",
+      "tool": "GET /api/portal/agents/team-context",
+      "input": {
+        "type": "object",
+        "properties": {
+          "team": {
+            "type": "string",
+            "description": "Optional: the team space whose context is read, e.g. checkout-team. Leave it out to read the context of the team space the agent was connected for."
+          }
+        }
+      },
+      "arguments": {
+        "team": "${team}"
+      }
+    }
+  }
+}

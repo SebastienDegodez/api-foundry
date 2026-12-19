@@ -94,6 +94,7 @@ internal static class HttpApi
             .MapTeamSpace(app.Configuration)
             .MapTeamFolder()
             .MapTeamMemory()
+            .MapAgentTeamContext()
             .MapEditedValueValidation()
             .MapContractAudits()
             .MapContractCorrection()

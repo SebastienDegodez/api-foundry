@@ -6,7 +6,7 @@ import { AgentsView } from './AgentsView';
 const page: AgentsPage = {
   address: 'https://foundry.acme.local/mcp/api-foundry/catalogue',
   command: 'claude mcp add --transport http api-foundry https://foundry.acme.local/mcp/api-foundry/catalogue',
-  pills: ['checkout-team', 'lecture du catalogue'],
+  pills: ["Contexte d'équipe : checkout-team", 'lecture du catalogue'],
   tools: [{ name: 'search_apis', does: 'Cherche une API du catalogue.', use: 'lecture', review: false }],
   count: '1 outil · lecture seule sauf mention',
   also: [
@@ -46,7 +46,7 @@ describe('AgentsView', () => {
     expect(steps.map(step => step.firstChild?.textContent))
       .toEqual(['[ui.agents.connect.add]', '[ui.agents.connect.signIn]', '[ui.agents.connect.noToken]']);
     expect(within(steps[0] as HTMLElement).getByText(page.command as string)).toBeTruthy();
-    expect(items(server, '[ui.agents.access]').map(pill => pill.textContent)).toEqual(['checkout-team', 'lecture du catalogue']);
+    expect(items(server, '[ui.agents.access]').map(pill => pill.textContent)).toEqual(["Contexte d'équipe : checkout-team", 'lecture du catalogue']);
     const also = items(server, '[ui.agents.also]');
     expect(also.map(item => item.textContent)).toEqual(['Index du catalogue pour les agents (llms.txt)', 'Contexte Markdown de chaque API, sur sa page']);
     expect(within(server).getByRole('link', { name: 'Index du catalogue pour les agents (llms.txt)' }).getAttribute('href'))

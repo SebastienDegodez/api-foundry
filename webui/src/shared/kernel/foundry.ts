@@ -1034,13 +1034,13 @@ export class FoundryRefusal extends Error {
 }
 
 // The page « Pour les agents » (EP-002-S03, FR-206, NFR-04), GET /api/portal/agents: the address of API Foundry MCP the
-// instance publishes (null while it publishes none), the accesses an agent the person connects receives (their team spaces,
-// the permissions Foundry grants it), the tools the server exposes with their use, and what else an agent reads of the
+// instance publishes (null while it publishes none), the accesses an agent the person connects receives (the team context of
+// the team space they work in, the permissions Foundry grants it), the tools the server exposes with their use, and what else an agent reads of the
 // portal. Never a token nor a secret.
 export type AgentToolUse = 'read' | 'review';
 export type AgentConnection = {
   address: string | null;
-  teamSpaces: string[];
+  teamContext: string | null;
   permissions: string[];
   tools: { name: string; use: AgentToolUse }[];
   alsoAvailable: string[];

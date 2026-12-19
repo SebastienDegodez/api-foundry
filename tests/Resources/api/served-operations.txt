@@ -54,6 +54,7 @@ GET /api/portal/apis/{name}/proposed-contract
 GET /api/portal/search
 # EP-002-S03 (FR-206): the page « Pour les agents »; no address of API Foundry MCP published by the parity host.
 GET /api/portal/agents
+GET /api/portal/agents/team-context
 GET /api/proposals/{id}
 POST /api/proposals/{id}/items/accept
 POST /api/proposals/{id}/items/reject

@@ -32,7 +32,7 @@ internal static class AgentConnectionEndpoints
     {
         var address = Published(FoundrySettings.Text(configuration, AddressSetting));
         api.MapGet("/portal/agents", (HttpContext context, CallerTeamSpace caller) =>
-            new AgentConnectionView(address, [.. caller.TeamsOf(context.User).Select(team => team.Value)], Permissions, Tools, AlsoAvailable));
+            new AgentConnectionView(address, null, Permissions, Tools, AlsoAvailable));
         return api;
     }
 
@@ -45,7 +45,7 @@ internal static class AgentConnectionEndpoints
 /// <summary>The page « Pour les agents »: the address of API Foundry MCP, the accesses of an agent, its tools and what else it reads.</summary>
 internal sealed record AgentConnectionView(
     string? Address,
-    IReadOnlyList<string> TeamSpaces,
+    string? TeamContext,
     IReadOnlyList<string> Permissions,
     IReadOnlyList<AgentToolView> Tools,
     IReadOnlyList<string> AlsoAvailable);

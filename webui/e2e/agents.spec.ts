@@ -4,13 +4,13 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 // e2e/foundry-api.yaml: AC-01 and the criteria of its mock-up in a real browser. The web UI has no Gherkin runner: this
 // journey is the acceptance test of the scenario below.
 //
-//   @AC-01 @AC-maquette-1 @AC-maquette-2 @visual @happy-path
+//   @AC-01 @AC-maquette-1 @AC-maquette-2 @visual @happy-path (#548), @AC-03 (#549)
 //   Scenario: S1_Karim lit l'adresse d'API Foundry MCP, la connexion par flux d'autorisation et les accès de son agent
 //     Given Karim, membre de l'équipe « checkout-team », sur le portail
 //     When il ouvre « Pour les agents » depuis la barre du haut
 //     Then la page affiche l'adresse d'API Foundry MCP, à copier, et la connexion par flux d'autorisation
-//     And elle liste les accès de l'agent : « checkout-team » et « catalogue reading »
-//     And elle liste l'outil search_apis, en lecture, et ce qui est aussi disponible
+//     And elle liste les accès de l'agent : « Team context: checkout-team » et « catalogue reading »
+//     And elle liste les outils search_apis et get_team_context, en lecture, et ce qui est aussi disponible
 //     And aucun jeton ni secret n'est affiché
 //
 // The mock serves English labels only. The captures go to e2e-captures/, in Paper and Deep Ink.
@@ -51,16 +51,17 @@ test.describe('the page for agents', () => {
       await expect(steps).toHaveCount(3);
       await expect(steps.first().getByText(`claude mcp add --transport http api-foundry ${ADDRESS}`)).toBeVisible();
       await expect(steps.nth(1)).toContainText('you sign in, choose the team space and consent');
-      await expect(list(server, 'Access')).toHaveText(['checkout-team', 'catalogue reading']);
+      await expect(list(server, 'Access')).toHaveText(['Team context: checkout-team', 'catalogue reading']);
       await expect(list(server, 'Also available')).toHaveText([
         'Catalogue index for agents (llms.txt)',
         'Markdown context of each API, on its page'
       ]);
       const tools = agents(page).getByRole('article', { name: 'Tools exposed to the agent' });
-      await expect(tools.getByText('1 tool · read only unless stated')).toBeVisible();
+      await expect(tools.getByText('2 tools · read only unless stated')).toBeVisible();
       const rows = tools.getByRole('table').getByRole('row');
-      await expect(rows).toHaveCount(2);
+      await expect(rows).toHaveCount(3);
       await expect(rows.nth(1).getByRole('cell')).toHaveText(['search_apis', 'Finds an API of the catalogue by need, field or team, with its team, its version and its dated contract / traffic divergences.', 'read']);
+      await expect(rows.nth(2).getByRole('cell')).toHaveText(['get_team_context', "Reads the dictionaries, the memory, the rules and the skills of the team space you connected the agent for, never another team's.", 'read']);
       const text = await agents(page).innerText();
       expect(text).not.toMatch(/eyJ[A-Za-z0-9_-]+\./);
       expect(text).not.toMatch(/secret/i);

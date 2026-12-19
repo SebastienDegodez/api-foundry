@@ -3,6 +3,7 @@ import type { AgentConnection } from '../../shared/kernel/foundry';
 import { accessPills, alsoAvailable, connectCommand, toolRows, toolsCount } from './agents';
 
 const labels = {
+  'ui.agents.teamContext': "Contexte d'équipe : {0}",
   'ui.agents.permission.catalogue.read': 'lecture du catalogue',
   'ui.agents.permission.proposals.review': 'propositions en revue',
   'ui.agents.tools.count.one': '{0} outil · lecture seule sauf mention',
@@ -16,20 +17,20 @@ const labels = {
 
 const karim: AgentConnection = {
   address: 'https://foundry.acme.local/mcp/api-foundry/catalogue',
-  teamSpaces: ['checkout-team'],
+  teamContext: 'checkout-team',
   permissions: ['catalogue.read'],
   tools: [{ name: 'search_apis', use: 'read' }],
   alsoAvailable: ['llms.txt', 'context.md']
 };
 
 describe('the page « Pour les agents »', () => {
-  it('AC-01: gives the accesses of the agent as pills, the team space of Karim then the reading of the catalogue', () => {
-    expect(accessPills(labels, karim)).toEqual(['checkout-team', 'lecture du catalogue']);
+  it("AC-03: gives the accesses of the agent as pills, « Contexte d'équipe : checkout-team » then the reading of the catalogue", () => {
+    expect(accessPills(labels, karim)).toEqual(["Contexte d'équipe : checkout-team", 'lecture du catalogue']);
   });
 
-  it('gives each team space of the person, then each permission Foundry grants the agent', () => {
-    expect(accessPills(labels, { ...karim, teamSpaces: ['checkout-team', 'claims-team'], permissions: ['catalogue.read', 'proposals.review'] }))
-      .toEqual(['checkout-team', 'claims-team', 'lecture du catalogue', 'propositions en revue']);
+  it('gives no team context while the person works in no team space, then each permission Foundry grants the agent', () => {
+    expect(accessPills(labels, { ...karim, teamContext: null, permissions: ['catalogue.read', 'proposals.review'] }))
+      .toEqual(['lecture du catalogue', 'propositions en revue']);
   });
 
   it('AC-maquette-2: lists only the tools the server exposes, the name in code, what it does and its use', () => {
