@@ -40,6 +40,20 @@ public sealed class TeamMigrationsApiTest
         Assert.Equal(("billing-service", 870, 0), (service.GetProperty("service").GetString(), service.GetProperty("oldCalls").GetInt32(), service.GetProperty("newCalls").GetInt32()));
     }
 
+    // Q1, Q3: the owner team reads by name the team subscribed without traffic, apart
+    [Fact]
+    public async Task The_owner_team_reads_the_team_subscribed_without_traffic_apart()
+    {
+        using var host = new MigrationsHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+
+        var body = await ReadAsync(client, "payments-team");
+
+        Assert.Equal(1, body.GetProperty("silent").GetInt32());
+        Assert.Equal(["qa-team"], body.GetProperty("silentTeams").EnumerateArray().Select(team => team.GetString()));
+    }
+
     // Q3: another team reads the count of the teams migrated, never their names
     [Fact]
     public async Task Another_team_reads_the_count_only()
@@ -52,8 +66,10 @@ public sealed class TeamMigrationsApiTest
 
         Assert.Equal((2, 5), (body.GetProperty("migrated").GetInt32(), body.GetProperty("total").GetInt32()));
         Assert.Equal(JsonValueKind.Null, body.GetProperty("remaining").ValueKind);
+        Assert.Equal(1, body.GetProperty("silent").GetInt32());
         Assert.Equal(JsonValueKind.Null, body.GetProperty("silentTeams").ValueKind);
         Assert.DoesNotContain("billing-team", body.GetRawText(), StringComparison.Ordinal);
+        Assert.DoesNotContain("qa-team", body.GetRawText(), StringComparison.Ordinal);
     }
 
     private static async Task<JsonElement> ReadAsync(HttpClient client, string team)
@@ -112,6 +128,10 @@ public sealed class TeamMigrationsApiTest
                 var folder = Directory.CreateDirectory(Path.Combine(teamSpaces.FullName, team, ".foundry"));
                 await File.WriteAllTextAsync(Path.Combine(folder.FullName, "services.yaml"), $"services:\n  - {service}\n", cancellationToken);
             }
+
+            // qa-team is subscribed to the API and declares no service seen calling it: « abonnée, pas de trafic vu ».
+            var qa = Directory.CreateDirectory(Path.Combine(teamSpaces.FullName, "qa-team", ".foundry"));
+            await File.WriteAllTextAsync(Path.Combine(qa.FullName, "subscriptions.yaml"), "subscriptions:\n  - api: acme-payments\n    declaredAt: 2026-12-09T08:00:00Z\n", cancellationToken);
         }
 
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>

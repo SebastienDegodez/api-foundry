@@ -86,7 +86,7 @@ public sealed class TeamMigrationsTests
 
         Assert.Equal((1, 2), (migrations.Migrated(), migrations.Total()));
         var fraud = Assert.Single(migrations.Remaining());
-        Assert.Equal("fraud-team", fraud.Team);
+        Assert.Equal(new ConsumingTeam("fraud-team"), fraud.Team);
         Assert.Equal(["fraud-service", "shared-batch"], fraud.Services.Select(service => service.Service.Text));
     }
 
@@ -95,7 +95,7 @@ public sealed class TeamMigrationsTests
     {
         var migrations = Migrations([Call("c-service", "2.4.1", 5), Call("b-service", "2.4.1", 9), Call("a-service", "2.4.1", 5)]);
 
-        Assert.Equal(["b-service", "a-service", "c-service"], migrations.Remaining().Select(team => team.Team));
+        Assert.Equal(["b-service", "a-service", "c-service"], migrations.Remaining().Select(team => team.Team.Name));
     }
 
     [Fact]

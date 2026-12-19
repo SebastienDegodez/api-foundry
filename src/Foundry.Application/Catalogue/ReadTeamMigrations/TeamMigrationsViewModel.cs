@@ -5,11 +5,11 @@ namespace Foundry.Application.Catalogue;
 /// <summary>
 /// Read model of the teams migrated to the new version of an API (FR-305, FR-303, NFR-02, NFR-03): the old and the new
 /// version of its most recent comparison, the teams migrated over the teams seen calling either version, dated by the pass
-/// that counted them; none of these before a count.
+/// that counted them; before a count, the two versions, 0 of 0 teams and no date.
 /// </summary>
 public sealed record TeamMigrationsViewModel(string? OldVersion, string? NewVersion, int Migrated, int Total)
 {
-    /// <summary>No comparison, or no count yet.</summary>
+    /// <summary>No comparison: no version, 0 of 0 teams, no date.</summary>
     public static TeamMigrationsViewModel None { get; } = new(null, null, 0, 0);
 
     /// <summary>When the pass counted the calls; none before the first count.</summary>
@@ -35,7 +35,7 @@ public sealed record TeamMigrationsViewModel(string? OldVersion, string? NewVers
         return owner
             ? counted with
             {
-                Remaining = [.. migrations.Remaining().Select(team => new RemainingTeamViewModel(team.Team,
+                Remaining = [.. migrations.Remaining().Select(team => new RemainingTeamViewModel(team.Team.Name,
                     [.. team.Services.Select(service => new ServiceCallsViewModel(service.Service.Text, service.Calls.Old, service.Calls.New))]))],
                 SilentTeams = [.. migrations.Silent.Select(team => team.Value)],
             }

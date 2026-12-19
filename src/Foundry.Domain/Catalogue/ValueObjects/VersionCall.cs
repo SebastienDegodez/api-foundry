@@ -14,6 +14,9 @@ public sealed record VersionCall(VersionCaller Caller, int Calls)
     public ApiIdentity Api => Caller.Api;
 
     public ServiceName Service => Caller.Service;
+
+    /// <summary>Whether these calls are of this version.</summary>
+    public bool IsOf(ApiVersion version) => Api.Version == version;
 }
 
 /// <summary>A service named the caller of a version of an API.</summary>

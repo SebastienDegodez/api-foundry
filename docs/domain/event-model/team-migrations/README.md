@@ -42,8 +42,9 @@ Rules:
 
 - **The window (Q2).** The calls of the window of the staleness threshold of the instance (7 days by default), so that a
   weekly batch is not taken for a migration.
-- **The version called (Q4).** The version prefix of the path of the operation (`/v2/…`, `/v3/…`) names the version of the
-  comparison whose major it is; failing that, the version of the contract the call was counted under.
+- **The version called (Q4).** The version prefix of the path of the operation (the major of the old or of the new
+  version) names the version of the comparison whose major it is; failing that, the version of the contract the call was
+  counted under.
 - **Only the two versions.** The calls of the old and the new version of the most recent comparison of each API; a call
   that names no caller is not counted for any team.
 - **Dated and kept.** The calls carry the date of the pass that counted them; a pass of the catalogue keeps them until the
@@ -77,9 +78,9 @@ Rules:
 
 Observed: `oldVersion`, `newVersion`, `verifiedAt`, `migrated`, `total`, `silent`, `remaining` (`team`, `services`:
 `service`, `oldCalls`, `newCalls`), `silentTeams`. The panel shows « 2 / 5 équipes migrées · vérifié le 2026-12-09 à
-10:20 », then for the owner team « Équipes restantes » with « billing-team — billing-service : 870 appels sur v2.4.1 » and
-« fraud-team — fraud-service : 12 appels sur v2.4.1 · 30 appels sur v3.0.0 », and apart « qa-team · abonnée, pas de
-trafic vu ».
+10:20 », then for the owner team « Équipes restantes » with « billing-team — billing-service : 870 appels sur » the old
+version and « fraud-team — fraud-service : 12 appels sur » the old version « · 30 appels sur » the new version, and apart
+« qa-team · abonnée, pas de trafic vu ».
 
 ## Traceability
 
