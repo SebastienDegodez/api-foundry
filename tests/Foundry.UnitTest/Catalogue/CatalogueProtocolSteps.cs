@@ -24,6 +24,7 @@ using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Reqnroll;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -175,7 +176,7 @@ public sealed partial class CatalogueProtocolSteps
     }
 
     private async Task<CatalogueViewModel> Read(ApiProtocol? protocol) =>
-        await new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), clock).HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, protocol)), TestContext.Current.CancellationToken);
+        await new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), clock, SignedInUser.MemberOf()).HandleAsync(new ReadCatalogueQuery(CatalogueScopeChoice.All, protocol), TestContext.Current.CancellationToken);
 
     private CatalogueViewModel Opened() => opened ?? throw new InvalidOperationException("Karim has not opened the catalogue");
 

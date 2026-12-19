@@ -26,6 +26,7 @@ using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Reqnroll;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -67,7 +68,6 @@ public sealed class CatalogueAuditSummarySteps
     private readonly InstanceClock passClock = new();
     private readonly InstanceClock readClock = new();
     private readonly ProjectCatalogueUseCase project;
-    private readonly ReadCatalogueUseCase read;
     private readonly Dictionary<string, ApiIdentity> imported = [];
     private readonly List<string> privateStrings = [];
     private readonly List<string> auditDetail = [];
@@ -93,7 +93,6 @@ public sealed class CatalogueAuditSummarySteps
             sources,
             passClock,
             NoProposedApis.Instance);
-        read = new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), readClock);
     }
 
     /// <summary>The ruleset of payments-team: the common rules, the security rules on, one rule at error, one off.</summary>
@@ -350,13 +349,14 @@ public sealed class CatalogueAuditSummarySteps
         levels.ToDictionary(level => level.Rule, level => level.Level, StringComparer.Ordinal);
 
     private async Task<CatalogueViewModel> Read(string team, string filter, ApiProtocol? protocol) =>
-        await read.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(Scope(filter, team), protocol)), TestContext.Current.CancellationToken);
+        await new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), readClock, SignedInUser.MemberOf(team))
+            .HandleAsync(new ReadCatalogueQuery(Scope(filter), protocol), TestContext.Current.CancellationToken);
 
-    private static CatalogueScope Scope(string filter, string team) => filter switch
+    private static CatalogueScopeChoice Scope(string filter) => filter switch
     {
-        "Toutes" => CatalogueScope.All,
-        "Mes API" => CatalogueScope.Mine([new TeamSpaceId(team)]),
-        "Communes" => CatalogueScope.Common,
+        "Toutes" => CatalogueScopeChoice.All,
+        "Mes API" => CatalogueScopeChoice.Mine,
+        "Communes" => CatalogueScopeChoice.Common,
         _ => throw new ArgumentException("no such filter of the catalogue: " + filter, nameof(filter)),
     };
 

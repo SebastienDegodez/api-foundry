@@ -24,6 +24,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposal;
 using Reqnroll;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -73,7 +74,7 @@ public sealed class CatalogueWithoutContractSteps : IDisposable
             sources,
             new PassClock(),
             new ProposedApisOfTeamSpaces(new ProposedApiList(store, store)));
-        read = new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock());
+        read = new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock(), SignedInUser.MemberOf());
         readProposed = new ReadProposedContractUseCase(sources);
     }
 
@@ -235,7 +236,7 @@ public sealed class CatalogueWithoutContractSteps : IDisposable
     }
 
     private async Task<CatalogueViewModel> Read(ContractState? state) =>
-        await read.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null), state), TestContext.Current.CancellationToken);
+        await read.HandleAsync(new ReadCatalogueQuery(CatalogueScopeChoice.All, null, state), TestContext.Current.CancellationToken);
 
     private async Task<ProposedApiContractViewModel> Proposed(string name) => (await readProposed.HandleAsync(new ReadProposedContractQuery(new ApiName(name)), TestContext.Current.CancellationToken));
 

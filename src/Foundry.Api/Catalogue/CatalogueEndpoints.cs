@@ -30,9 +30,8 @@ internal static class CatalogueEndpoints
 {
     public static RouteGroupBuilder MapCatalogue(this RouteGroupBuilder api)
     {
-        api.MapGet("/portal/catalogue", async (string? scope, string? protocol, string? state, HttpContext context, CallerTeamSpace caller, ReadCatalogueUseCase read, CancellationToken cancellationToken) =>
-            CatalogueView.Of(await read.HandleAsync(new ReadCatalogueQuery(
-                new CatalogueFilter(ScopeOf(scope, () => caller.Teams()), ProtocolOf(protocol)), StateOf(state)), cancellationToken)));
+        api.MapGet("/portal/catalogue", async (string? scope, string? protocol, string? state, ReadCatalogueUseCase read, CancellationToken cancellationToken) =>
+            CatalogueView.Of(await read.HandleAsync(new ReadCatalogueQuery(ScopeOf(scope), ProtocolOf(protocol), StateOf(state)), cancellationToken)));
         // EP-003-S02: the « Changements » page of an API, as the last pass kept it (FR-301, NFR-03).
         api.MapGet("/portal/apis/{name}/changes", async (string name, ReadApiChangesUseCase read, CancellationToken cancellationToken) =>
             ApiChangesView.Of(await read.HandleAsync(new ReadApiChangesQuery(new ApiName(name)), cancellationToken)));
@@ -81,12 +80,12 @@ internal static class CatalogueEndpoints
         return api;
     }
 
-    /// <summary>The scope the request names, <c>all</c> when it names none; the teams of the caller read only for <c>mine</c>.</summary>
-    private static CatalogueScope ScopeOf(string? scope, Func<IReadOnlyList<TeamSpaceId>> teams) => scope switch
+    /// <summary>The scope the request names, <c>all</c> when it names none; the use case reads the user's teams for <c>mine</c>.</summary>
+    private static CatalogueScopeChoice ScopeOf(string? scope) => scope switch
     {
-        null or "" or "all" => CatalogueScope.All,
-        "mine" => CatalogueScope.Mine(teams()),
-        "common" => CatalogueScope.Common,
+        null or "" or "all" => CatalogueScopeChoice.All,
+        "mine" => CatalogueScopeChoice.Mine,
+        "common" => CatalogueScopeChoice.Common,
         _ => throw new MalformedRequestException("scope"),
     };
 

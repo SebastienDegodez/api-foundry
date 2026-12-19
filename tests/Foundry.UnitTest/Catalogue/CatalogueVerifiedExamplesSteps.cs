@@ -31,6 +31,7 @@ using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.DeliveredExamples;
 using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -118,7 +119,7 @@ public sealed class CatalogueVerifiedExamplesSteps
         projectExamples = new ProjectApiExamplesUseCase(sources, new ProposalMergedExamples(new MergedExampleList(journal, readings)));
         projectOperations = new ProjectApiOperationsUseCase(
             sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())), sources, sources, NoExampleRequests.Instance);
-        readCatalogue = new ReadCatalogueUseCase(sources, sources, threshold, clock);
+        readCatalogue = new ReadCatalogueUseCase(sources, sources, threshold, clock, SignedInUser.MemberOf());
         readOperation = new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), clock);
     }
 
@@ -223,7 +224,7 @@ public sealed class CatalogueVerifiedExamplesSteps
     public async Task ClaireOpensThePageOf(string operation)
     {
         await Pass();
-        catalogue = await readCatalogue.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken);
+        catalogue = await readCatalogue.HandleAsync(new ReadCatalogueQuery(CatalogueScopeChoice.All, null), TestContext.Current.CancellationToken);
         page = await readOperation.HandleAsync(new ReadApiOperationQuery(new ApiName(api), operation), TestContext.Current.CancellationToken);
     }
 
@@ -232,7 +233,7 @@ public sealed class CatalogueVerifiedExamplesSteps
     {
         api = name;
         await Pass();
-        catalogue = await readCatalogue.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken);
+        catalogue = await readCatalogue.HandleAsync(new ReadCatalogueQuery(CatalogueScopeChoice.All, null), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^(\S+) porte « (Rejoué dans Microcks) » avec la date du " + Day + "$")]

@@ -22,14 +22,14 @@ internal static class AgentContextEndpoints
     /// The catalogue the index points to (Q2): the internal view, the same for every internal team, whoever reads it; never
     /// « Mes API » first.
     /// </summary>
-    private static readonly CatalogueFilter Indexed = new(CatalogueScope.All, null);
+    private static readonly ReadCatalogueQuery Indexed = new(CatalogueScopeChoice.All, null);
 
     public static RouteGroupBuilder MapApiContext(this RouteGroupBuilder api)
     {
         api.MapGet("/portal/apis/{name}/context.md", async (string name, HttpRequest request, ReadCatalogueUseCase catalogue, ReadApiOperationUseCase page, WriteApiContextUseCase write, CancellationToken cancellationToken) =>
         {
             var read = await page.HandleAsync(new ReadApiOperationQuery(new ApiName(name), null), cancellationToken);
-            var card = await catalogue.HandleAsync(new ReadCatalogueQuery(Indexed), cancellationToken);
+            var card = await catalogue.HandleAsync(Indexed, cancellationToken);
             return Results.Text(write.Handle(new WriteApiContextQuery(card, read, RequestLanguage.Of(request))), "text/markdown; charset=utf-8");
         });
         return api;
@@ -40,7 +40,7 @@ internal static class AgentContextEndpoints
     {
         app.MapGet(IndexPath, async (HttpRequest request, ReadCatalogueUseCase catalogue, WriteCatalogueIndexUseCase write, CancellationToken cancellationToken) =>
             Results.Text(
-                write.Handle(new WriteCatalogueIndexQuery(await catalogue.HandleAsync(new ReadCatalogueQuery(Indexed), cancellationToken), RequestLanguage.Of(request))),
+                write.Handle(new WriteCatalogueIndexQuery(await catalogue.HandleAsync(Indexed, cancellationToken), RequestLanguage.Of(request))),
                 "text/plain; charset=utf-8"));
         return app;
     }
