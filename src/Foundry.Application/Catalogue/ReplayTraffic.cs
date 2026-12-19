@@ -30,13 +30,17 @@ public sealed record TrafficSample(ReplayableExample Example, long Calls, string
     public string Content()
     {
         var (request, response) = (Example.Request, Example.Response);
-        return string.Join('\u001f',
+        // An array, not the params span overload: its inline array would be a generated type outside any namespace.
+        var parts = new[]
+        {
             Example.Operation,
             string.Join('\u001d', request.Parameters.Select(parameter => parameter.Key + "=" + parameter.Value)),
             string.Join('\u001d', request.Headers.Select(header => header.Key + "=" + header.Value)),
             request.Body,
             response.Status,
             response.MediaType,
-            response.Body);
+            response.Body,
+        };
+        return string.Join('\u001f', parts);
     }
 }
