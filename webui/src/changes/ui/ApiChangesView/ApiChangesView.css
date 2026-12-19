@@ -132,4 +132,75 @@
   .verdict.risky {
     color: var(--ai);
   }
+  /* The link to the page in Markdown for an agent (FR-201), under the date. */
+  .agents {
+    margin: -0.5em 0 1em;
+    font-size: 0.9em;
+  }
+  .agents a {
+    color: var(--primary);
+  }
+  /* The migration guide published under its breaking change (FR-304): its title, the calls before and after on the soft
+     ground in the mono font, the example muted, « relu par … » in the colour of an accepted review, « ancien » in the
+     warning colour as any stale date; « guide de migration non publié » muted, never in the colour of a verified one. */
+  td.change .text {
+    margin: 0;
+  }
+  .guide {
+    margin-top: 0.6em;
+    padding: 0.6em 0.8em;
+    border-left: 3px solid var(--accepted);
+    background: var(--soft);
+    border-radius: 4px;
+  }
+  .guide p {
+    margin: 0;
+  }
+  .guide > * + * {
+    margin-top: 0.5em;
+  }
+  .guide-title {
+    font-weight: 600;
+  }
+  .guide figure {
+    margin: 0;
+    min-width: 0;
+  }
+  .guide figcaption {
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 0.3em;
+  }
+  .guide pre {
+    margin: 0;
+    padding: 0.5em 0.7em;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .guide pre code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    color: var(--ink);
+  }
+  .guide .example,
+  .guide .removed {
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .guide .reviewed {
+    font-weight: 600;
+    color: var(--accepted);
+  }
+  .guide .stale {
+    color: var(--warning);
+  }
+  .unpublished {
+    margin: 0.4em 0 0;
+    color: var(--muted);
+    font-style: italic;
+  }
 }

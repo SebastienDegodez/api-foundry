@@ -1,4 +1,4 @@
-import type { MigrationGuidesReview, PublishedMigrationGuides } from '../../shared/kernel/foundry';
+import type { MigrationGuidesReview } from '../../shared/kernel/foundry';
 
 // What the migration guides of an API ask of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface MigrationGuidesGateway {
@@ -7,6 +7,4 @@ export interface MigrationGuidesGateway {
   // The acceptance of a guide with its explanation corrected, and its rejection: each answers the review as it now is.
   acceptMigrationGuide(name: string, guide: string, explanation: string): Promise<MigrationGuidesReview>;
   rejectMigrationGuide(name: string, guide: string): Promise<MigrationGuidesReview>;
-  // The guides published, for everyone.
-  publishedMigrationGuides(name: string): Promise<PublishedMigrationGuides>;
 }

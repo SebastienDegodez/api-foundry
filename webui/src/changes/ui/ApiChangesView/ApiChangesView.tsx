@@ -1,7 +1,8 @@
 // The « Changements » page of an API (FR-301, NFR-03): the way back to the catalogue, the name of the API, then each
 // version a pull request proposes, the most recent first: « v2.4.1 → v3.0.0 », its pull request (or « fusionnée le »),
 // « comparée le », its replay pull request and its examples (FR-302), and one table of its changes, grouped by operation,
-// each with the verdict of diff.classifier v1 and the services seen calling the operation in the traffic (FR-303); under the name, « vérifiée le », « ancienne » beyond the threshold. Read
+// each with the verdict of diff.classifier v1 and the services seen calling the operation in the traffic (FR-303); under the name, « vérifiée le », « ancienne » beyond the threshold, and the link to the page in Markdown for an agent (FR-201); under
+// each breaking change its migration guide published, with its calls and « relu par … le … », or « guide de migration non publié » (FR-304). Read
 // only; every expression is a row of the ViewModel: the view classifies and reclassifies nothing.
 import type { ApiChangesViewModel } from '../useApiChangesViewModel/useApiChangesViewModel';
 
@@ -21,6 +22,7 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
           {vm.verification.stale ? <> · <span className="stale">{vm.verification.stale}</span></> : null}
         </p>
       ) : null}
+      <p className="agents"><a href={vm.contextUrl}>{label('ui.changes.context')}</a></p>
       {vm.empty ? <p className="empty">{vm.empty}</p> : null}
       {vm.comparisons?.map(comparison => (
         <article key={comparison.key} className="comparison">
@@ -60,7 +62,33 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
                           {operation.path ? <code>{operation.path}</code> : null}
                         </th>
                       ) : null}
-                      <td className="change">{row.text}</td>
+                      <td className="change">
+                        <p className="text">{row.text}</p>
+                        {row.guide ? (
+                          <section className="guide" aria-label={row.guide.title}>
+                            <p className="guide-title">{row.guide.title}</p>
+                            {row.guide.before ? (
+                              <figure aria-label={row.guide.before.title}>
+                                <figcaption>{row.guide.before.title}</figcaption>
+                                <pre><code>{row.guide.before.code}</code></pre>
+                              </figure>
+                            ) : null}
+                            {row.guide.after ? (
+                              <figure aria-label={row.guide.after.title}>
+                                <figcaption>{row.guide.after.title}</figcaption>
+                                <pre><code>{row.guide.after.code}</code></pre>
+                              </figure>
+                            ) : null}
+                            {row.guide.removed ? <p className="removed">{row.guide.removed}</p> : null}
+                            {row.guide.example ? <p className="example">{row.guide.example}</p> : null}
+                            <p className="reviewed">
+                              {row.guide.reviewed}
+                              {row.guide.stale ? <> · <span className="stale">{row.guide.stale}</span></> : null}
+                            </p>
+                          </section>
+                        ) : null}
+                        {row.unpublished ? <p className="unpublished">{row.unpublished}</p> : null}
+                      </td>
                       <td><span className={`verdict ${row.verdict}`}>{row.label}</span></td>
                       {rank === 0 ? (
                         <td className={operation.seen ? 'consumers' : 'consumers none'} rowSpan={operation.rows.length}>{operation.consumers}</td>

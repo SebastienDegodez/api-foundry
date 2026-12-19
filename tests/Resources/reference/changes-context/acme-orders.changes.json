@@ -1,0 +1,99 @@
+{
+  "comparisons": [
+    {
+      "currentVersion": "2.4.1",
+      "proposedVersion": "3.0.0",
+      "state": "proposed",
+      "mergedAt": null,
+      "pullRequest": {
+        "repository": "acme/orders-contracts",
+        "number": 7,
+        "url": "https://github.com/acme/orders-contracts/pull/7",
+        "head": "c0ffee1"
+      },
+      "comparedAt": "2026-12-09T08:00:00+00:00",
+      "unavailable": false,
+      "operations": [
+        {
+          "operation": "getOrder",
+          "key": "GET /orders/{id}",
+          "changes": [
+            {
+              "part": "200",
+              "location": [
+                "body",
+                "status"
+              ],
+              "kind": "enum-value",
+              "value": "PENDING",
+              "sign": "removed",
+              "verdict": "breaking",
+              "guide": {
+                "published": true,
+                "explanation": "status sans PENDING",
+                "calls": {
+                  "example": "commande en attente",
+                  "before": "if (order.Status == OrderStatus.PENDING) ShowSpinner();",
+                  "after": "if (order.Status is OrderStatus.CREATED or OrderStatus.AWAITING_PAYMENT) ShowSpinner();"
+                },
+                "reviewedBy": "orders-team",
+                "reviewedAt": "2026-12-08T10:00:00+00:00",
+                "stale": false
+              }
+            }
+          ],
+          "consumers": [
+            "checkout-service"
+          ]
+        },
+        {
+          "operation": "createOrder",
+          "key": "POST /orders",
+          "changes": [
+            {
+              "part": "request",
+              "location": [
+                "body",
+                "customerId"
+              ],
+              "kind": "required",
+              "value": "",
+              "sign": "added",
+              "verdict": "breaking",
+              "guide": {
+                "published": false,
+                "explanation": null,
+                "calls": null,
+                "reviewedBy": null,
+                "reviewedAt": null,
+                "stale": false
+              }
+            }
+          ],
+          "consumers": []
+        },
+        {
+          "operation": "getOrderTracking",
+          "key": "GET /orders/{id}/tracking",
+          "changes": [
+            {
+              "part": "",
+              "location": [],
+              "kind": "operation",
+              "value": "",
+              "sign": "added",
+              "verdict": "compatible",
+              "guide": null
+            }
+          ],
+          "consumers": []
+        }
+      ],
+      "replay": null
+    }
+  ],
+  "firstVersion": false,
+  "importedAt": "2026-12-01T08:00:00+00:00",
+  "verifiedAt": "2026-12-09T08:00:00+00:00",
+  "stale": false
+}

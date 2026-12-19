@@ -12,4 +12,6 @@ internal sealed class MessagesOperationContextWording : IOperationContextWording
     public string Label(Language language, string key, params string[] parameters) => MessageBundle.For(language).Text(key, [.. parameters]);
 
     public string LabelOr(Language language, string key, string fallback) => MessageBundle.For(language).TextOr(key, fallback);
+
+    public bool Has(Language language, string key) => MessageBundle.For(language).Has(key);
 }

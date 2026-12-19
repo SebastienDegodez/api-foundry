@@ -11,7 +11,6 @@ const labels = {
   'ui.changes.verdict.breaking': 'cassant',
   'ui.compatibility.change.required.added': '{1} devient requis',
   'ui.migrationGuides.title': 'Guides de migration à relire',
-  'ui.migrationGuides.publishedTitle': 'Guides de migration',
   'ui.migrationGuides.intro': 'Rien n\'est publié sans l\'accord de {0}.',
   'ui.migrationGuides.proposedExplanation': '{0} : adaptez chaque appel de {1} comme ci-dessous.',
   'ui.migrationGuides.reviewed': 'relu par {0} le {1}',
@@ -68,13 +67,11 @@ describe('useMigrationGuidesViewModel', () => {
     expect([rejectMigrationGuide.mock.calls.length, hook.result.current.guides[0]?.busy]).toEqual([1, false]);
   });
 
-  it('shows anyone else the guides published, and nothing when none is', async () => {
-    const hook = setup({ migrationGuideReview: async () => ({ team: null, guides: [] }), publishedMigrationGuides: async () => ({ guides: [accepted] }) });
-    await waitFor(() => expect(hook.result.current.shown).toBe(true));
-    expect([hook.result.current.title, hook.result.current.intro, hook.result.current.guides[0]?.draft]).toEqual(['Guides de migration', null, null]);
-    const publishedMigrationGuides = vi.fn(async () => ({ guides: [] }));
-    const none = setup({ migrationGuideReview: async () => ({ team: null, guides: [] }), publishedMigrationGuides });
-    await waitFor(() => expect(publishedMigrationGuides).toHaveBeenCalledWith('acme-payments'));
+  // EP-003-S09: anyone else reads each guide published under its change, on the « Changements » page itself.
+  it('shows nothing to anyone else, who belongs to no owner team', async () => {
+    const migrationGuideReview = vi.fn(async () => ({ team: null, guides: [] }));
+    const none = setup({ migrationGuideReview });
+    await waitFor(() => expect(migrationGuideReview).toHaveBeenCalledWith('acme-payments'));
     await act(async () => {});
     expect(none.result.current.shown).toBe(false);
   });

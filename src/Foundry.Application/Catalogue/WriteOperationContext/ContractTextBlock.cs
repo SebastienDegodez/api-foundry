@@ -15,11 +15,14 @@ internal static partial class ContractTextBlock
     [GeneratedRegex("`+")]
     private static partial Regex Backticks { get; }
 
-    public static string Of(IReadOnlyList<string> lines)
+    public static string Of(IReadOnlyList<string> lines) => Of(lines, "text");
+
+    /// <summary>The block, its fence announcing the language its lines are written in (<c>csharp</c> for a call).</summary>
+    public static string Of(IReadOnlyList<string> lines, string language)
     {
         var content = string.Join('\n', lines.Select(line => line.ReplaceLineEndings("\n")));
         var longest = Backticks.Matches(content).Select(run => run.Length).DefaultIfEmpty(0).Max();
         var fence = new string('`', Math.Max(Shortest, longest + 1));
-        return fence + "text\n" + content + "\n" + fence;
+        return fence + language + "\n" + content + "\n" + fence;
     }
 }

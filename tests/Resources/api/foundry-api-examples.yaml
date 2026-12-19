@@ -623,6 +623,29 @@ operations:
                   pattern: null
                   minItems: null
                   maxItems: null
+  # EP-003-S09: the « Changements » page of the API the parity host's catalogue holds, in Markdown: no comparison there.
+  GET /api/portal/apis/{name}/changes.md:
+    context:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: text/markdown
+      response:
+        status: 200
+        mediaType: text/markdown
+        body: |
+          # Changes of an API for an agent
+
+          ## API
+
+          Contract text:
+
+          ```text
+          Foundry HTTP API
+          ```
+
+          No proposed version of this API is being compared.
   # EP-002-S02: the context of the API the parity host's catalogue holds (the HTTP API contract itself), in Markdown.
   GET /api/portal/apis/{name}/context.md:
     context:
@@ -785,6 +808,13 @@ operations:
                       value: ""
                       sign: removed
                       verdict: breaking
+                      guide:
+                        published: false
+                        explanation: null
+                        calls: null
+                        reviewedBy: null
+                        reviewedAt: null
+                        stale: false
                   consumers: []
               replay:
                 url: https://github.com/acme/payments-contracts/pull/43

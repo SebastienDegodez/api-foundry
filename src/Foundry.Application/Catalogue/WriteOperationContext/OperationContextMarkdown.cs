@@ -26,6 +26,13 @@ internal sealed class OperationContextMarkdown(string announcement)
         Paragraph(ContractTextBlock.Of(lines));
     }
 
+    /// <summary>One block, announced by <paramref name="title"/>, its fence announcing the language of its lines.</summary>
+    public void Block(string title, IReadOnlyList<string> lines, string language)
+    {
+        Paragraph(title);
+        Paragraph(ContractTextBlock.Of(lines, language));
+    }
+
     /// <summary>A block for each list of texts of the contract, or the paragraph that says there is none.</summary>
     public void Contracts(IReadOnlyList<IReadOnlyList<string>> blocks, string none)
     {

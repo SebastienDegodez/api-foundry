@@ -346,5 +346,7 @@ public sealed class WriteOperationContextTest
         };
 
         public string LabelOr(Language language, string key, string fallback) => key.EndsWith("unheard-of", StringComparison.Ordinal) ? fallback : key;
+
+        public bool Has(Language language, string key) => true;
     }
 }

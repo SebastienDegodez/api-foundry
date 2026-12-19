@@ -21,6 +21,9 @@ public sealed class MigrationGuideReviews : IEnumerable<MigrationGuideReview>
     /// <summary>The review of this guide; none while no one reviewed it.</summary>
     public MigrationGuideReview? Of(MigrationGuideId guide) => reviews.FirstOrDefault(review => review.Guide == guide);
 
+    /// <summary>The review that published this guide; none while it is in review or once it was rejected (FR-304).</summary>
+    public MigrationGuideReview? PublishedOf(MigrationGuideId guide) => Of(guide) is { } review && review.IsAccepted() ? review : null;
+
     public IEnumerator<MigrationGuideReview> GetEnumerator() => reviews.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

@@ -9,11 +9,15 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 internal static class PhraseSaying
 {
+
     public static string Said(this IOperationContextWording wording, Phrase phrase, Language language) => phrase switch
     {
         Written written => written.Value,
         Labelled labelled => wording.Label(language, labelled.Key, [.. labelled.Parameters.Select(parameter => wording.Said(parameter, language))]),
         LabelledOr labelled => wording.LabelOr(language, labelled.Key, labelled.Fallback),
+        LabelledIfAny labelled => wording.Has(language, labelled.Key)
+            ? wording.Said(Phrase.Label(labelled.Key, [.. labelled.Parameters]), language)
+            : wording.Said(labelled.Otherwise, language),
         _ => string.Concat(((Sequence)phrase).Parts.Select(part => wording.Said(part, language))),
     };
 }
