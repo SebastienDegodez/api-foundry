@@ -24,7 +24,7 @@ internal sealed class FileConsumerNotices(string directory, Action<string>? skip
     public Task<TeamNotices> NoticesOfAsync(TeamSpaceId teamSpace, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpace);
-        return journal.ReadLastAsync(teamSpace, Tail, lines => ConsumerNoticeLines.NoticesOf(lines, skipped), cancellationToken);
+        return journal.ReadLastAsync(teamSpace, Tail, lines => ConsumerNoticeLines.NoticesOf(teamSpace, lines, skipped), cancellationToken);
     }
 
     public Task AddAsync(TeamSpaceId teamSpace, ConsumerNotice notice, CancellationToken cancellationToken)
