@@ -68,6 +68,25 @@ internal static class ChangesContextWords
         return guide.Stale ? Phrase.Joined(reviewed, Label("ui.operations.separator"), Label("ui.changes.guide.stale")) : reviewed;
     }
 
+    /// <summary>
+    /// « 5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09 », or « pas de trafic observé » for an operation
+    /// of no call in the window (FR-302, NFR-02): counts only, the thousands set apart by a narrow space.
+    /// </summary>
+    public static Phrase Samples(TrafficSamplesViewModel samples) => samples.Calls == 0
+        ? Label("ui.changes.samples.none")
+        : Phrase.Separated(Label("ui.operations.separator"), [
+            Counted("ui.changes.samples", samples.Samples),
+            Counted("ui.changes.samples.calls", samples.Calls),
+            Label("ui.changes.samples.at", Day(samples.SampledAt)),
+        ]);
+
+    private static Phrase Counted(string key, int count) => Label(key + "." + count switch
+    {
+        0 => "zero",
+        1 => "one",
+        _ => "many",
+    }, count.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', '\u202F'));
+
     private static string Day(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static Phrase Time(DateTimeOffset at) => Label("operation.context.utc", at.UtcDateTime.ToString("HH:mm", CultureInfo.InvariantCulture));

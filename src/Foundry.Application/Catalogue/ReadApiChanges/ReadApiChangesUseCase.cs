@@ -6,7 +6,7 @@ namespace Foundry.Application.Catalogue;
 /// Handles <see cref="ReadApiChangesQuery"/>: the comparisons of the API the last pass of the projection kept in the
 /// internal view of the catalogue, the most recent first; « première version, rien à comparer », dated by its import, for
 /// an API Microcks holds in one version and that no comparison names; for each comparison, the replay pull request of its
-/// version (FR-302), beside each operation the services seen calling it (FR-303), and under each breaking change its
+/// version (FR-302) and, under each operation it sampled, its traffic samples, counts only (EP-003-S04), beside each operation the services seen calling it (FR-303), and under each breaking change its
 /// migration guide as its owner team published it, dated and « ancien » beyond the threshold, or « non publié » (FR-304); the date of the last verification of the page, « ancienne » beyond the staleness threshold (NFR-03).
 /// Reading never reads Microcks nor the forge.
 /// </summary>
@@ -26,7 +26,8 @@ public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, IKeptApiO
         {
             var guided = VersionComparisonViewModel.Of(comparison, change =>
                 ChangeGuideViewModel.Of(published.PublishedOf(MigrationGuideId.Of(comparison, change)), threshold, now));
-            return guided.CalledBy(consumers) with { Replay = VersionReplayViewModel.Of(replays.Of(comparison)) };
+            var replay = replays.Of(comparison);
+            return guided.CalledBy(consumers).SampledBy(replay) with { Replay = VersionReplayViewModel.Of(replay) };
         }
 
         return new(comparisons.Select(Shown))

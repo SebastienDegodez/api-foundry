@@ -60,6 +60,7 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
                         <th scope="rowgroup" rowSpan={operation.rows.length}>
                           {operation.operation}
                           {operation.path ? <code>{operation.path}</code> : null}
+                          {operation.samples ? <p className="samples">{operation.samples}</p> : null}
                         </th>
                       ) : null}
                       <td className="change">

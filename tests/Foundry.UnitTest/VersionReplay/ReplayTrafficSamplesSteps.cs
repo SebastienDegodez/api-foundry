@@ -172,7 +172,8 @@ public sealed class ReplayTrafficSamplesSteps
         Assert.NotEmpty(samples);
         Assert.All(samples, sample =>
         {
-            var iban = Scalar(Body(sample, "request"), "iban");
+            // generators.format v1 writes an IBAN as PRD §9 shows it, by groups of four: its 27 characters are those of its electronic form.
+            var iban = Scalar(Body(sample, "request"), "iban").Replace(" ", string.Empty, StringComparison.Ordinal);
             Assert.Equal(length, iban.Length);
             Assert.StartsWith("FR", iban, StringComparison.Ordinal);
             Assert.True(IsValidIban(iban), iban + " has no valid key");

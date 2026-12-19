@@ -20,6 +20,14 @@ const french = {
   'ui.changes.replay.imported.many': '{0} exemples disponibles sur le mock de la {1} depuis le {2} à {3}',
   'ui.changes.replay.withdrawn.one': '{0} exemple d\'opération retirée, non rejoué',
   'ui.changes.replay.withdrawn.many': '{0} exemples d\'opérations retirées, non rejoués',
+  'ui.changes.samples.zero': 'aucun échantillon de trafic',
+  'ui.changes.samples.one': '{0} échantillon de trafic',
+  'ui.changes.samples.many': '{0} échantillons de trafic',
+  'ui.changes.samples.calls.zero': '{0} appel représenté',
+  'ui.changes.samples.calls.one': '{0} appel représenté',
+  'ui.changes.samples.calls.many': '{0} appels représentés',
+  'ui.changes.samples.at': 'le {0}',
+  'ui.changes.samples.none': 'pas de trafic observé',
   'ui.changes.firstVersion': 'première version, rien à comparer · {0}',
   'ui.changes.none': 'Aucune version proposée de cette API n\'est en cours de comparaison.',
   'ui.changes.unavailable': 'Foundry n\'a pas pu classer les changements de cette version',
@@ -114,6 +122,30 @@ describe('changes', () => {
     expect(block?.operations.map(operation => [operation.operation, operation.consumers, operation.seen])).toEqual([
       ['refunds.create', 'billing-service, checkout-service', true],
       ['refunds.get', 'aucun consommateur vu dans le trafic', false]]);
+  });
+
+  it('writes the traffic samples of each operation the replay sampled, counts only, or « pas de trafic observé »', () => {
+    const [block] = comparisonBlocks(french, [aComparison({ operations: [
+      { operation: 'refunds.create', key: 'POST /refunds', changes: [], consumers: [], samples: { samples: 5, calls: 1240, sampledAt: local(2026, 12, 9, 10, 0) } },
+      { operation: 'payments.capture', key: 'POST /payments/{paymentId}/capture', changes: [], consumers: [], samples: { samples: 0, calls: 0, sampledAt: local(2026, 12, 9, 10, 0) } },
+      { operation: 'refunds.get', key: 'GET /refunds/{refundId}', changes: [], consumers: [] }
+    ] })]);
+    expect(block?.operations.map(operation => operation.samples)).toEqual([
+      '5 échantillons de trafic · 1\u202F240 appels représentés · le 2026-12-09',
+      'pas de trafic observé',
+      null
+    ]);
+  });
+
+  it.each([
+    [{ samples: 1, calls: 1 }, '1 échantillon de trafic · 1 appel représenté · le 2026-12-09'],
+    [{ samples: 0, calls: 12 }, 'aucun échantillon de trafic · 12 appels représentés · le 2026-12-09'],
+    [{ samples: 5, calls: 1234567 }, '5 échantillons de trafic · 1\u202F234\u202F567 appels représentés · le 2026-12-09']
+  ])('counts %j samples and calls in the words of the page', (counts, text) => {
+    const [block] = comparisonBlocks(french, [aComparison({ operations: [
+      { operation: 'refunds.create', key: 'POST /refunds', changes: [], consumers: [], samples: { ...counts, sampledAt: local(2026, 12, 9, 10, 0) } }
+    ] })]);
+    expect(block?.operations[0]?.samples).toBe(text);
   });
 
   it('marks a merged comparison « fusionnée le » with the date the forge gave', () => {

@@ -37,6 +37,19 @@ public sealed record VersionComparisonViewModel(
         Operations = [.. Operations.Select(operation => operation with { Consumers = [.. consumers.CallersOf(new OperationKey(operation.Key)).Select(service => service.Text)] })],
     };
 
+    /// <summary>
+    /// The same comparison, each operation the replay of its version sampled with its samples, the calls they represent and
+    /// when they were taken, counts only (FR-302, NFR-02); as it is while no replay sampled it.
+    /// </summary>
+    public VersionComparisonViewModel SampledBy(VersionReplay? replay) => replay?.Selection.Traffic is { SampledAt: { } at } traffic
+        ? this with
+        {
+            Operations = [.. Operations.Select(operation => traffic.Of(new OperationKey(operation.Key)) is { } sampled
+                ? operation with { Samples = new TrafficSamplesViewModel(sampled.Sampled.Names.Count, sampled.Sampled.Calls, at) }
+                : operation)],
+        }
+        : this;
+
     /// <summary>The comparison as the page shows it, its changes as <c>diff.classifier v1</c> gave them.</summary>
     public static VersionComparisonViewModel Of(VersionComparison comparison) => Of(comparison, _ => null);
 
