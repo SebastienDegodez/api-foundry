@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Foundry.Api.Proposals;
 using Foundry.Api.Security;
 using Foundry.Application.Design;
@@ -18,8 +17,6 @@ internal static class AiEndpoints
     /// <summary>The period of the AI usage.</summary>
     internal static readonly TimeSpan UsagePeriod = TimeSpan.FromDays(30);
 
-    [RequiresUnreferencedCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
-    [RequiresDynamicCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
     public static RouteGroupBuilder MapAiEngines(this RouteGroupBuilder api)
     {
         api.MapGet("/ai-engines", async (HttpContext context, CallerTeamSpace caller, ListAiEnginesUseCase list, CancellationToken cancellation) =>

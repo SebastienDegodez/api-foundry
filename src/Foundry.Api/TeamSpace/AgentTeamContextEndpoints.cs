@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
 using Foundry.Api.Security;
 using Foundry.Application.TeamSpace;
@@ -20,8 +19,6 @@ internal static class AgentTeamContextEndpoints
     /// <summary>The claim of the token naming the team space the person consented the agent for.</summary>
     public const string ConsentClaim = "foundry_space";
 
-    [RequiresUnreferencedCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
-    [RequiresDynamicCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
     public static RouteGroupBuilder MapAgentTeamContext(this RouteGroupBuilder api)
     {
         api.MapGet("/portal/agents/team-context", (string? team, HttpContext context, CallerTeamSpace caller, ReadTeamContextUseCase read, CancellationToken cancellation) =>

@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Catalogue;
@@ -22,8 +21,6 @@ internal static class MigrationGuideEndpoints
     /// <summary>The longest explanation a guide keeps.</summary>
     private const int LongestExplanation = 4000;
 
-    [RequiresUnreferencedCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
-    [RequiresDynamicCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
     public static RouteGroupBuilder MapMigrationGuides(this RouteGroupBuilder api)
     {
         var guides = api.MapGroup("/portal/apis/{name}/migration-guides");

@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Catalogue;
@@ -29,8 +28,6 @@ namespace Foundry.Api.Catalogue;
 /// </summary>
 internal static class CatalogueEndpoints
 {
-    [RequiresUnreferencedCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
-    [RequiresDynamicCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
     public static RouteGroupBuilder MapCatalogue(this RouteGroupBuilder api)
     {
         api.MapGet("/portal/catalogue", async (string? scope, string? protocol, string? state, HttpContext context, CallerTeamSpace caller, ReadCatalogueUseCase read, CancellationToken cancellationToken) =>
