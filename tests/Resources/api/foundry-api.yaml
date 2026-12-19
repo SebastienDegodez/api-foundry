@@ -1430,7 +1430,7 @@ paths:
                                     format: "int32"
                                   refusedCalls:
                                     type: "integer"
-                                    format: "int32"
+                                    format: "int64"
                               operation:
                                 type: "string"
                               key:

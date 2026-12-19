@@ -11,7 +11,7 @@ public sealed record ReplayTally(int Replayed, int Failing)
 }
 
 /// <summary>The traffic samples a replay test replayed for an operation, those refused, and the calls the refused ones represent.</summary>
-public sealed record SampleTally(ReplayTally Samples, int RefusedCalls)
+public sealed record SampleTally(ReplayTally Samples, long RefusedCalls)
 {
     /// <summary>None replayed.</summary>
     public static SampleTally None { get; } = new(ReplayTally.None, 0);

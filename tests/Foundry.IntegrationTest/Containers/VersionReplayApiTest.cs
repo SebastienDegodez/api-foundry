@@ -88,7 +88,8 @@ public sealed class VersionReplayApiTest(SharedInfrastructure infrastructure) : 
         }
     }
 
-    // Walking skeleton of S1_Inès voit dans la colonne « Impact rejoué » les 17 exemples sur 61 de refunds.create qui échouent, datés du test
+    // Walking skeleton of S1_Inès voit dans la colonne « Impact rejoué » ce que le test « rejeu-2.4.1 » a trouvé pour refunds.create, daté du test :
+    // l'exemple qu'il a rejoué, aucun en échec ; un test lancé après lui sans nom, ou d'un autre nom, n'est pas lu
     [Fact]
     public async Task S1_Walking_skeleton_the_changes_page_shows_what_the_replay_test_the_team_launched_in_Microcks_found()
     {
@@ -114,9 +115,13 @@ public sealed class VersionReplayApiTest(SharedInfrastructure infrastructure) : 
             infrastructure.Microcks.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/version-replay/acme-payments-3.0.0-replayed.yaml"));
             var launchedAt = await tests.LaunchAsync("acme-payments:3.0.0", MicrocksLaunchedTests.ItsOwnMocks + "acme-payments/3.0.0",
                 ["POST /refunds", "GET /refunds/{refundId}"], "rejeu-2.4.1", token);
+            await tests.LaunchAsync("acme-payments:3.0.0", MicrocksLaunchedTests.ItsOwnMocks + "acme-payments/3.0.0", ["POST /refunds"], token);
+            await tests.LaunchAsync("acme-payments:3.0.0", MicrocksLaunchedTests.ItsOwnMocks + "acme-payments/3.0.0", ["POST /refunds"], "rejeu-9.9.9", token);
             var replayed = await tests.ServiceIdAsync("acme-payments", "3.0.0", token);
 
-            var (status, replay) = await ReplayOnceTested(client, token);
+            await ReplayOnceTested(client, token);
+            await Task.Delay(TimeSpan.FromSeconds(3), token);
+            var (status, replay) = await ReplayOnceOpened(client, token);
 
             Assert.Equal(HttpStatusCode.OK, status);
             Assert.Equal(JsonValueKind.String, replay.GetProperty("testedAt").ValueKind);
@@ -126,7 +131,7 @@ public sealed class VersionReplayApiTest(SharedInfrastructure infrastructure) : 
             Assert.Equal(1, impact.GetProperty("examples").GetInt32());
             Assert.Equal(0, impact.GetProperty("failedExamples").GetInt32());
             Assert.All(relay.Requests, request => Assert.StartsWith("GET ", request, StringComparison.Ordinal));
-            Assert.Equal(1, await tests.CountAsync(replayed, token));
+            Assert.Equal(3, await tests.CountAsync(replayed, token));
         }
         finally
         {

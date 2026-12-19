@@ -174,7 +174,7 @@ public sealed record TrafficSamplesViewModel(int Samples, int Calls, DateTimeOff
 /// What the last replay test found for an operation (FR-302, NFR-02): the examples replayed and those that fail, the traffic
 /// samples replayed, those refused and the calls the refused ones represent. Counts only, never a value.
 /// </summary>
-public sealed record ReplayedImpactViewModel(int Examples, int FailedExamples, int Samples, int RefusedSamples, int RefusedCalls)
+public sealed record ReplayedImpactViewModel(int Examples, int FailedExamples, int Samples, int RefusedSamples, long RefusedCalls)
 {
     /// <summary>What a replay test found for an operation, as the page shows it.</summary>
     public static ReplayedImpactViewModel Of(OperationReplay replay)

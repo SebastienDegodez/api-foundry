@@ -454,7 +454,7 @@ internal sealed record StoredReplay(
 
     /// <summary>
     /// The replay this document keeps; written before the version in force was kept on it, that version is the one in force
-    /// its comparison, <paramref name="comparisons"/>, compared, and its own version without one.
+    /// its comparison, <paramref name="comparisons"/>, compared, and unknown without one: its own version, so no test is read.
     /// </summary>
     internal VersionReplay Replay(IEnumerable<StoredComparison> comparisons) => new(
         new ReplayedProposal(ApiIdentity.Of(Api, Version), new ComparisonBasis(
@@ -482,11 +482,11 @@ internal sealed record StoredReplayTest(string TestedAt, List<StoredReplayedOper
 {
     internal static StoredReplayTest Of(ReplayTest test) => new(StoreFiles.InstantText(test.TestedAt), [.. test.Operations.Select(StoredReplayedOperation.Of)]);
 
-    internal ReplayTest Tested() => new(StoreFiles.Instant(TestedAt), (Operations ?? []).Select(operation => operation.Replayed()).ToValueList());
+    internal ReplayTest Tested() => new(StoreFiles.Instant(TestedAt), Operations.Select(operation => operation.Replayed()).ToValueList());
 }
 
 /// <summary>What a replay test found for an operation (<c>POST /refunds</c>), counts only.</summary>
-internal sealed record StoredReplayedOperation(string Operation, int Examples, int FailedExamples, int Samples, int RefusedSamples, int RefusedCalls)
+internal sealed record StoredReplayedOperation(string Operation, int Examples, int FailedExamples, int Samples, int RefusedSamples, long RefusedCalls)
 {
     internal static StoredReplayedOperation Of(ReplayedOperation replayed)
     {

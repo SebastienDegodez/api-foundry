@@ -33,8 +33,9 @@ public sealed class ReplayImpactTests
     [InlineData("trafic-1", 0)]
     [InlineData("trafic-1-quatre-appels", 0)]
     [InlineData("trafic-1--400-appels", 0)]
-    [InlineData("trafic-1-99999999999-appels", 0)]
-    public void A_sample_represents_the_calls_its_name_carries(string name, int calls) => Assert.Equal(calls, ReplayNames.CallsOf(name));
+    [InlineData("trafic-1-99999999999-appels", 99999999999)]
+    [InlineData("trafic-1-99999999999999999999-appels", 0)]
+    public void A_sample_represents_the_calls_its_name_carries(string name, long calls) => Assert.Equal(calls, ReplayNames.CallsOf(name));
 
     [Fact]
     public void Each_request_counts_by_its_prefix_and_another_name_for_nothing()
@@ -162,15 +163,16 @@ public sealed class ReplayImpactTests
     }
 
     [Fact]
-    public void A_replay_kept_before_its_version_in_force_was_takes_the_one_its_comparison_compared()
+    public void A_replay_kept_before_its_version_in_force_was_takes_the_one_its_comparison_compared_and_reads_no_test_without_it()
     {
         var document = StoredCatalogue.TextOf(Catalogue(Replay())).Replace(",\"inForce\":\"2.3.0\"", "", StringComparison.Ordinal);
         var orphan = StoredCatalogue.TextOf(InternalCatalogue.Of(CatalogueEntries.Of([], []), new CataloguePass(At, VersionComparisons.Of([])))
             .WithReplays(VersionReplays.Of([Replay()]))).Replace(",\"inForce\":\"2.3.0\"", "", StringComparison.Ordinal);
 
         Assert.DoesNotContain("inForce", document, StringComparison.Ordinal);
-        Assert.Equal(new ApiVersion("2.3.0"), Assert.Single(StoredCatalogue.CatalogueOf(document)!.Replays).Proposal.InForce);
-        Assert.Equal(new ApiVersion("3.0.0"), Assert.Single(StoredCatalogue.CatalogueOf(orphan)!.Replays).Proposal.InForce);
+        Assert.Equal(["rejeu-2.3.0"], StoredCatalogue.CatalogueOf(document)!.ReplaysUnderTest().Select(underTest => underTest.Test));
+        Assert.Single(StoredCatalogue.CatalogueOf(orphan)!.Replays);
+        Assert.Empty(StoredCatalogue.CatalogueOf(orphan)!.ReplaysUnderTest());
     }
 
     [Fact]

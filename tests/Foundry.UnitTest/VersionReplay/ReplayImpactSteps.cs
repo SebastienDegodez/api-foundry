@@ -212,7 +212,7 @@ public sealed class ReplayImpactSteps
     private OperationChangesViewModel OperationOf(string key) =>
         Assert.Single(Assert.Single(page!.Comparisons).Operations, operation => operation.Key == key);
 
-    private static string Grouped(int count) => count.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', ' ');
+    private static string Grouped(long count) => count.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', ' ');
 
     private static int Count(string written) => int.Parse(written.Replace(" ", string.Empty, StringComparison.Ordinal), CultureInfo.InvariantCulture);
 
@@ -268,10 +268,10 @@ public sealed class ReplayImpactSteps
             return (steps.Count, steps.Count(step => !step.GetProperty("success").GetBoolean()));
         }
 
-        public int ReadTestRefusedCalls(string operation) =>
+        public long ReadTestRefusedCalls(string operation) =>
             Steps(operation)
                 .Where(step => step.GetProperty("requestName").GetString()!.StartsWith("trafic-", StringComparison.Ordinal) && !step.GetProperty("success").GetBoolean())
-                .Sum(step => int.Parse(step.GetProperty("requestName").GetString()!.Split('-')[2], CultureInfo.InvariantCulture));
+                .Sum(step => long.Parse(step.GetProperty("requestName").GetString()!.Split('-')[2], CultureInfo.InvariantCulture));
 
         private JsonElement.ArrayEnumerator Steps(string operation) =>
             ReadTest().GetProperty("testCaseResults").EnumerateArray()

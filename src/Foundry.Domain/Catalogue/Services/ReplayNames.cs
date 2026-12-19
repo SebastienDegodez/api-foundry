@@ -31,6 +31,6 @@ public static class ReplayNames
     internal static bool IsSample(string name) => name.StartsWith(SamplePrefix, StringComparison.Ordinal);
 
     /// <summary>The calls a sample of that name represents; none when its name carries no number of calls.</summary>
-    internal static int CallsOf(string sample) =>
-        sample.Split('-') is [_, _, var calls, ..] && int.TryParse(calls, NumberStyles.None, CultureInfo.InvariantCulture, out var counted) ? counted : 0;
+    internal static long CallsOf(string sample) =>
+        sample.Split('-') is [_, _, var calls, ..] && long.TryParse(calls, NumberStyles.None, CultureInfo.InvariantCulture, out var counted) ? counted : 0;
 }

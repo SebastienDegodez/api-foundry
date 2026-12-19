@@ -19,6 +19,12 @@ public sealed record ReplayedProposal(ApiIdentity Version, ComparisonBasis Basis
     /// <summary>The version in force its examples come from, which names its replay test (Q4).</summary>
     public ApiVersion InForce => Basis.Versions.Current;
 
+    /// <summary>
+    /// The name of its replay test, <c>rejeu-2.3.0</c>; none while the version in force it comes from is unknown, compared
+    /// with itself: kept before that version was, its comparison gone (Q4).
+    /// </summary>
+    public string? Test => InForce == Version.Version ? null : ReplayNames.TestOf(InForce);
+
     /// <summary>Whether this comparison proposes the same version.</summary>
     public bool IsOf(VersionComparison comparison) => comparison.Replayed() == Version;
 
