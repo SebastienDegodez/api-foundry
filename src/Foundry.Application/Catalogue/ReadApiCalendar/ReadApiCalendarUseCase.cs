@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 
 namespace Foundry.Application.Catalogue;
@@ -9,11 +10,11 @@ namespace Foundry.Application.Catalogue;
 /// the owner team of the caller, who may change the date; the date of the last pass, « ancienne » beyond the staleness
 /// threshold. No version without comparison. Reading never reads Microcks.
 /// </summary>
-public sealed class ReadApiCalendarUseCase(IKeptCatalogueGateway catalogue, IKeptServiceEndsGateway journal, StalenessThreshold threshold, TimeProvider clock)
+public sealed class ReadApiCalendarUseCase(IKeptCatalogueGateway catalogue, IKeptServiceEndsGateway journal, StalenessThreshold threshold, TimeProvider clock, IUserAuthorization authorization)
 {
     public async Task<ApiCalendarViewModel> HandleAsync(ReadApiCalendarQuery query, CancellationToken cancellationToken)
     {
-        var (kept, comparison, team) = await CalendarSources.ReadAsync(catalogue, query.Api, query.Teams, cancellationToken);
+        var (kept, comparison, team) = await CalendarSources.ReadAsync(catalogue, query.Api, authorization.TeamSpaces(), cancellationToken);
         var verification = kept?.VerificationAt(clock.GetUtcNow()) ?? CatalogueVerification.None;
         var panel = new ApiCalendarViewModel(team?.Value, null, null) { VerifiedAt = verification.At, Stale = verification.IsStaleUnder(threshold) };
         if (comparison is null)

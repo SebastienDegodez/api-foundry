@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -137,10 +138,10 @@ public sealed class MigrationGuidesTest
         var change = Change("operation", string.Empty, "operation", "removed");
         var held = Catalogue(ListRefunds, change, ReplayOutcome.Passed);
 
-        var unknown = await new ReviewMigrationGuidesUseCase(held, requests, reviews)
-            .HandleAsync(new ReviewMigrationGuidesQuery(new ApiName("acme-orders"), [PaymentsTeam]), CancellationToken.None);
-        var beforeTheFirstPass = await new ReviewMigrationGuidesUseCase(new KeptCatalogue(), requests, reviews)
-            .HandleAsync(new ReviewMigrationGuidesQuery(AcmePayments, [PaymentsTeam]), CancellationToken.None);
+        var unknown = await new ReviewMigrationGuidesUseCase(held, requests, reviews, SignedInUser.MemberOf(PaymentsTeam.Value))
+            .HandleAsync(new ReviewMigrationGuidesQuery(new ApiName("acme-orders")), CancellationToken.None);
+        var beforeTheFirstPass = await new ReviewMigrationGuidesUseCase(new KeptCatalogue(), requests, reviews, SignedInUser.MemberOf(PaymentsTeam.Value))
+            .HandleAsync(new ReviewMigrationGuidesQuery(AcmePayments), CancellationToken.None);
 
         Assert.All(new[] { unknown, beforeTheFirstPass }, review => Assert.Equal((null, 0), (review.Team, review.Guides.Count)));
     }
@@ -150,8 +151,8 @@ public sealed class MigrationGuidesTest
     {
         var catalogue = Catalogue(ListRefunds, Change("operation", string.Empty, "operation", "removed"), ReplayOutcome.Passed);
 
-        var refused = await Assert.ThrowsAsync<MigrationGuideNotFoundException>(() => new RejectMigrationGuideUseCase(catalogue, requests, reviews, TimeProvider.System)
-            .HandleAsync(new RejectMigrationGuideCommand(AcmePayments, new MigrationGuideId("0000000000000000"), [PaymentsTeam]), CancellationToken.None));
+        var refused = await Assert.ThrowsAsync<MigrationGuideNotFoundException>(() => new RejectMigrationGuideUseCase(catalogue, requests, reviews, TimeProvider.System, SignedInUser.MemberOf(PaymentsTeam.Value))
+            .HandleAsync(new RejectMigrationGuideCommand(AcmePayments, new MigrationGuideId("0000000000000000")), CancellationToken.None));
 
         Assert.Equal("0000000000000000", refused.Guide);
     }
@@ -161,8 +162,8 @@ public sealed class MigrationGuidesTest
         string operation, OperationChange change, ReplayOutcome replay, string query = "", string body = "")
     {
         requests.Keep(new ImportedExampleRequest(operation, Example, operation.Split(' ')[0], Path, query, new Dictionary<string, string>(), body));
-        var review = await new ReviewMigrationGuidesUseCase(Catalogue(operation, change, replay), requests, reviews)
-            .HandleAsync(new ReviewMigrationGuidesQuery(AcmePayments, [PaymentsTeam]), CancellationToken.None);
+        var review = await new ReviewMigrationGuidesUseCase(Catalogue(operation, change, replay), requests, reviews, SignedInUser.MemberOf(PaymentsTeam.Value))
+            .HandleAsync(new ReviewMigrationGuidesQuery(AcmePayments), CancellationToken.None);
         return review.Guides;
     }
 

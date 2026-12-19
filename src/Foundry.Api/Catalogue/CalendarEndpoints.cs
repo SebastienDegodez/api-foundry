@@ -1,5 +1,4 @@
 using System.Globalization;
-using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
@@ -8,8 +7,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Api.Catalogue;
 
 /// <summary>
-/// The « Calendrier » panel of the « Changements » page of an API (FR-305, NFR-03), signed in, no team space asked: the
-/// teams of the caller's identity are read. <c>GET /api/portal/apis/{name}/calendar</c>: the new version and since when it
+/// The « Calendrier » panel of the « Changements » page of an API (FR-305, NFR-03), signed in, no team space asked: the use
+/// cases read the teams of the user. <c>GET /api/portal/apis/{name}/calendar</c>: the new version and since when it
 /// is available on the mock, the date until which the old version stays served, the date of the last verification and
 /// whether it is stale, and the team of the caller that may change the date. <c>POST …/calendar/service-end</c>, body
 /// <c>{ "version": "2.4.1", "servedUntil": "2027-06-30" }</c>, fixes or moves that date for the owner team and answers the
@@ -21,14 +20,13 @@ internal static class CalendarEndpoints
     public static RouteGroupBuilder MapCalendar(this RouteGroupBuilder api)
     {
         var calendar = api.MapGroup("/portal/apis/{name}/calendar");
-        calendar.MapGet("", async (string name, HttpContext context, CallerTeamSpace caller, ReadApiCalendarUseCase read, CancellationToken cancellationToken) =>
-            await read.HandleAsync(new ReadApiCalendarQuery(new ApiName(name), caller.Teams()), cancellationToken));
-        calendar.MapPost("/service-end", async (string name, ServiceEndAnnouncementBody? body, HttpContext context, CallerTeamSpace caller,
+        calendar.MapGet("", async (string name, ReadApiCalendarUseCase read, CancellationToken cancellationToken) =>
+            await read.HandleAsync(new ReadApiCalendarQuery(new ApiName(name)), cancellationToken));
+        calendar.MapPost("/service-end", async (string name, ServiceEndAnnouncementBody? body, HttpContext context,
             AnnounceServiceEndUseCase announce, ReadApiCalendarUseCase read, IHostApplicationLifetime lifetime) =>
         {
-            var teams = caller.Teams();
-            await announce.HandleAsync(new AnnounceServiceEndCommand(new AnnouncementId(Guid.NewGuid()), new ApiName(name), EndOf(body), teams), lifetime.ApplicationStopping);
-            return await read.HandleAsync(new ReadApiCalendarQuery(new ApiName(name), teams), context.RequestAborted);
+            await announce.HandleAsync(new AnnounceServiceEndCommand(new AnnouncementId(Guid.NewGuid()), new ApiName(name), EndOf(body)), lifetime.ApplicationStopping);
+            return await read.HandleAsync(new ReadApiCalendarQuery(new ApiName(name)), context.RequestAborted);
         });
         return api;
     }
