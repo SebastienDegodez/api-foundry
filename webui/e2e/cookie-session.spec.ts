@@ -34,7 +34,7 @@ test.describe('standalone page signed in by Foundry', () => {
 
   test('sends a person no one signed in to the sign-in, back to the page and the review they came for', async ({ page }) => {
     await signedInAs(page, null);
-    await page.route('**/bff/login**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Sign in</title><main>Sign in</main>' }));
+    await page.route('**/bff/login**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html lang="en"><title>Sign in</title><main>Sign in</main>' }));
 
     await page.goto('/?proposal=prop-0042#overview');
 
@@ -43,7 +43,7 @@ test.describe('standalone page signed in by Foundry', () => {
 
   test('signs out with a form post that names the session', async ({ page }) => {
     await signedInAs(page, NADIA);
-    await page.route('**/bff/logout**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Signed out</title><main>Signed out</main>' }));
+    await page.route('**/bff/logout**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html lang="en"><title>Signed out</title><main>Signed out</main>' }));
     await page.goto('/');
     const signOut = page.waitForRequest(request => request.url().includes('/bff/logout'));
 
@@ -58,9 +58,13 @@ test.describe('standalone page signed in by Foundry', () => {
       const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2, locale: 'en-US', colorScheme: theme });
       const page = await context.newPage();
       await signedInAs(page, NADIA);
-      await page.goto('/');
+      await page.goto('/?proposal=prop-0042');
       await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       await expect(page.getByRole('img', { name: 'Signed in as Nadia Platform' })).toBeVisible();
+      // The labels and the review come from the API: wait for them so the capture shows the page as a person sees it.
+      await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Overview' }).click();
+      await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
+      await expect(page.locator('#delivered-examples li')).toHaveCount(4);
       await page.screenshot({ path: `e2e-captures/cookie-session-${theme}.png`, fullPage: true });
       await context.close();
     }
