@@ -38,7 +38,7 @@ internal static class BrowserSession
     private const string ClientAssertionType = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
 
     /// <summary>The longest a session lives without a request.</summary>
-    private static readonly TimeSpan IdleSession = TimeSpan.FromHours(8);
+    internal static readonly TimeSpan IdleSession = TimeSpan.FromHours(8);
 
     /// <summary>The settings of the browser session, none when <c>FOUNDRY_BFF_CLIENT_ID</c> is not set.</summary>
     public static BrowserSessionSettings? SettingsOf(Func<string, string?> setting, string? issuer)

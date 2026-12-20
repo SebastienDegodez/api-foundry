@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 8
+  version bigint NOT NULL DEFAULT 9
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -233,4 +233,12 @@ CREATE INDEX service_end_announcements_journal ON service_end_announcements (api
 CREATE TABLE browser_session_keys (
   name text NOT NULL PRIMARY KEY,
   xml text NOT NULL
+);
+
+-- The sessions of the browser, shared by every replica: the session cookie names one row, which holds its ticket as the
+-- key ring protects it (the person, the tokens of the provider) and the instant it ends, in milliseconds since 1970.
+CREATE TABLE browser_sessions (
+  id text NOT NULL PRIMARY KEY,
+  ticket bytea NOT NULL,
+  expires_at bigint NOT NULL
 );

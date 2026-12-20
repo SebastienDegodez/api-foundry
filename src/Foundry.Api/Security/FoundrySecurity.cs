@@ -2,7 +2,9 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.Settings;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Foundry.Api.Security;
@@ -46,7 +48,12 @@ internal static class FoundrySecurity
         if (session is not null)
         {
             authentication.AddBrowserSession(issuer!, session);
-            services.AddBrowserSessionKeysModule(configuration);
+            services.AddBrowserSessionModule(configuration);
+            // The cookie names the session; the session itself stays in the storage every replica shares.
+            services.TryAddSingleton(TimeProvider.System);
+            services.AddSingleton<BrowserSessionTickets>();
+            services.AddOptions<CookieAuthenticationOptions>(BrowserSession.CookieScheme)
+                .Configure<BrowserSessionTickets>((options, tickets) => options.SessionStore = tickets);
             services.AddSingleton(session);
         }
 
