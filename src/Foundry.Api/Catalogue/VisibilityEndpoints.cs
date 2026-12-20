@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Catalogue;
@@ -17,8 +16,6 @@ namespace Foundry.Api.Catalogue;
 /// </summary>
 internal static class VisibilityEndpoints
 {
-    [RequiresDynamicCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
-    [RequiresUnreferencedCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
     public static RouteGroupBuilder MapVisibility(this RouteGroupBuilder api)
     {
         var visibility = api.MapGroup("/portal/apis/{name}/visibility");
