@@ -270,14 +270,28 @@ internal sealed record StoredLastTest(string Outcome, string At)
 /// The contract / traffic divergences of an API: breaking, non-breaking, how many of them its team accepted, and when they
 /// were checked in ISO-8601, UTC; none when no traffic was observed.
 /// </summary>
-internal sealed record StoredDivergences(int Breaking, int NonBreaking, int Accepted, string CheckedAt)
+internal sealed record StoredDivergences(int Breaking, int NonBreaking, int Accepted, string CheckedAt, List<StoredOperationDivergences>? Operations = null)
 {
     internal static StoredDivergences? Of(TrafficDivergences divergences) => divergences.Check is { } check
-        ? new(check.Counts.Breaking, check.Counts.NonBreaking, check.Counts.Accepted, StoreFiles.InstantText(check.CheckedAt))
+        ? new(check.Counts.Breaking, check.Counts.NonBreaking, check.Counts.Accepted, StoreFiles.InstantText(check.CheckedAt),
+            divergences.Operations.Any() ? [.. divergences.Operations.Select(StoredOperationDivergences.Of)] : null)
         : null;
 
+    /// <summary>The divergences, and those of each operation; none by operation for a document written before they were kept (EP-001-S24).</summary>
     internal TrafficDivergences Divergences() =>
-        TrafficDivergences.Of(new DivergenceCounts(Breaking, NonBreaking, Accepted), StoreFiles.Instant(CheckedAt));
+        TrafficDivergences.Of(
+            new DivergenceCounts(Breaking, NonBreaking, Accepted),
+            StoreFiles.Instant(CheckedAt),
+            OperationDivergences.Of((Operations ?? []).Select(operation => operation.Divergence())));
+}
+
+/// <summary>The contract / traffic divergences of one operation: its key, breaking, non-breaking, and how many of them were accepted (EP-001-S24).</summary>
+internal sealed record StoredOperationDivergences(string Operation, int Breaking, int NonBreaking, int Accepted)
+{
+    internal static StoredOperationDivergences Of(OperationDivergence divergence) =>
+        new(divergence.Operation.Value, divergence.Counts.Breaking, divergence.Counts.NonBreaking, divergence.Counts.Accepted);
+
+    internal OperationDivergence Divergence() => new(new OperationKey(Operation), new DivergenceCounts(Breaking, NonBreaking, Accepted));
 }
 
 /// <summary>

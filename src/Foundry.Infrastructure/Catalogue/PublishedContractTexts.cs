@@ -13,7 +13,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// it describes, translated field by field into the catalogue's own records). The composition of the two contexts lives
 /// here, never in a use case.
 /// </summary>
-internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts, IContractOperations descriptions)
+internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts, IContractOperations descriptions, IDesignEventOperations events)
     : IApiContractTextsGateway
 {
     /// <summary>Microcks not answering, or holding a text that is not a contract the catalogue reads, is the catalogue's <see cref="CatalogueContractUnavailableException"/>.</summary>
@@ -32,6 +32,23 @@ internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts,
     /// <summary>Pure: the published query is read in memory, nothing is awaited.</summary>
     public ValueTask<CatalogueOperationDescription?> OperationsAsync(string content, CancellationToken cancellationToken) =>
         ValueTask.FromResult(descriptions.Operations(content) is { } described ? Described(described) : null);
+
+    /// <summary>
+    /// The operations of an Events API, each named by its direction then its channel, its own key, with no id, no group and
+    /// no field; none when Microcks serves none. Microcks not answering is the catalogue's <see cref="CatalogueContractUnavailableException"/>.
+    /// </summary>
+    public async ValueTask<CatalogueOperationDescription?> EventOperationsAsync(ApiIdentity api, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var served = await events.OperationsOfAsync(api, cancellationToken);
+            return served.Count == 0 ? null : new CatalogueOperationDescription([.. served.Select(name => new CatalogueOperation(name, null, null, []))]);
+        }
+        catch (MicrocksUnavailableException unavailable)
+        {
+            throw new CatalogueContractUnavailableException(unavailable);
+        }
+    }
 
     private static CatalogueOperationDescription Described(ContractDescription described) =>
         new([.. described.Operations.Select(Operation)]) { Description = described.Description };

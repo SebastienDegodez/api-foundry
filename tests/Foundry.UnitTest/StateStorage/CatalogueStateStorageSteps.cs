@@ -230,7 +230,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
                 clock,
                 NoProposedApis.Instance);
             projectOperations = new ProjectApiOperationsUseCase(stores.Catalogue,
-                new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())),
+                new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance),
                 stores.Operations,
                 new TestDesignOperationTraffic(new OperationTrafficOfDesign(stores.Counts), Threshold), NoExampleRequests.Instance);
             sum = new SumTrafficCountsUseCase(stores.Counts, retentions, stores.Sums, clock);

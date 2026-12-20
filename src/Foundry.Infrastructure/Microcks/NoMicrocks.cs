@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// No Microcks configured (<c>foundry.microcks.url</c> unset): its APIs cannot be read, so every read is
 /// <see cref="MicrocksUnavailableException"/>; the other contract sources do not depend on it.
 /// </summary>
-internal sealed class NoMicrocks : IMicrocksContractsGateway, IMicrocksServicesGateway, IMicrocksExamplesGateway, IMicrocksExampleRequestsGateway
+internal sealed class NoMicrocks : IMicrocksContractsGateway, IMicrocksServicesGateway, IMicrocksExamplesGateway, IMicrocksExampleRequestsGateway, IMicrocksEventOperationsGateway
 {
     public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
         ValueTask.FromException<IReadOnlyList<ImportedApi>>(new MicrocksUnavailableException());
@@ -33,4 +33,7 @@ internal sealed class NoMicrocks : IMicrocksContractsGateway, IMicrocksServicesG
 
     public ValueTask<IReadOnlyList<ImportedExampleMessage>> RequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         ValueTask.FromException<IReadOnlyList<ImportedExampleMessage>>(new MicrocksUnavailableException());
+
+    public ValueTask<IReadOnlyList<string>> EventOperationsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromException<IReadOnlyList<string>>(new MicrocksUnavailableException());
 }

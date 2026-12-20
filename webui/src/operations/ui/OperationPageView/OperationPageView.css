@@ -3,6 +3,133 @@
    by its verb and path, its fields and its examples in cards; the card of the API and the address of its mock on the
    right. The coloured chips write their colour, drawn toward the ink, on a light tint of it: AA in Paper and Deep Ink. */
 @scope (#operations) {
+  /* EP-001-S24: the header of the page, its way back to the catalogue, then the name of the API and its protocol, its
+     team and its version in chips, as the mock-up of the SDK draws them; under it, its tabs, the one chosen underlined. */
+  .api-header .crumbs {
+    margin-bottom: 0.6em;
+  }
+  .identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .identity h2 {
+    margin: 0 0.3em 0 0;
+    font-size: 1.9em;
+    overflow-wrap: anywhere;
+  }
+  .identity .chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2em 0.7em;
+    border-radius: 999px;
+    font-size: 0.88em;
+    color: var(--muted);
+    background: var(--soft);
+  }
+  .identity .protocol.rest {
+    color: color-mix(in srgb, var(--rest) 70%, var(--ink));
+    background: color-mix(in srgb, var(--rest) 8%, var(--surface));
+  }
+  .identity .protocol.event {
+    color: color-mix(in srgb, var(--event) 70%, var(--ink));
+    background: color-mix(in srgb, var(--event) 8%, var(--surface));
+  }
+  .identity .protocol.graphql {
+    color: color-mix(in srgb, var(--graphql) 70%, var(--ink));
+    background: color-mix(in srgb, var(--graphql) 8%, var(--surface));
+  }
+  .identity .owner {
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .identity .version {
+    font-family: var(--mono);
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    margin: 1.3em 0 1.5em;
+    border-bottom: 1px solid var(--line);
+  }
+  .tabs [role='tab'] {
+    padding: 0.6em 1em;
+    font: inherit;
+    color: var(--muted);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    cursor: pointer;
+  }
+  .tabs [role='tab']:hover {
+    color: var(--ink);
+  }
+  .tabs [role='tab'][aria-selected='true'] {
+    font-weight: 600;
+    color: var(--ink);
+    border-bottom-color: var(--primary);
+  }
+  /* « Exemples »: one card per operation, titled by its verb and its path; « Qualité »: the audit, then the divergences. */
+  .examples-by-operation h3,
+  .quality h3 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    margin: 0 0 0.6em;
+    font-size: 1.1em;
+  }
+  .examples-by-operation h3 .operation-name {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.85em;
+    font-weight: normal;
+  }
+  .examples-by-operation h4 {
+    margin: 0 0 0.4em;
+    font-size: 0.95em;
+    color: var(--muted);
+  }
+  .quality .fact {
+    margin: 0 0 0.5em;
+    font-weight: 600;
+  }
+  .quality .private,
+  .quality .empty {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .quality table {
+    width: 100%;
+    margin-top: 0.6em;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .quality th,
+  .quality td {
+    text-align: left;
+    padding: 0.5em 0.6em;
+    border-top: 1px solid var(--line);
+  }
+  .quality thead th {
+    border-top: none;
+    color: var(--muted);
+  }
+  .quality tbody th {
+    font-weight: normal;
+  }
+  /* An operation Événements in the menu: its direction and its channel, without link (Q4). */
+  .sidebar .entry.event {
+    cursor: default;
+  }
+  .sidebar .entry.event:hover {
+    background: none;
+  }
   .columns {
     display: grid;
     grid-template-columns: minmax(12em, 17em) minmax(0, 1fr) minmax(15em, 21em);
@@ -157,10 +284,6 @@
     letter-spacing: 0.06em;
     color: var(--muted);
   }
-  aside .card h2 {
-    margin: 0;
-    font-size: 1.1em;
-  }
   aside .card p {
     margin: 0.3em 0 0;
   }
@@ -280,16 +403,19 @@
     color: var(--muted);
     font-size: 0.85em;
   }
+  .examples-by-operation .examples h5,
   .operation .examples h5 {
     margin: 1em 0 0.5em;
     color: var(--muted);
   }
+  .examples-by-operation .examples ul,
   .operation .examples ul {
     list-style: none;
     margin: 0;
     padding: 0;
   }
   /* An example: its name, then its facts in chips, as the mock-up draws them under an example. */
+  .examples-by-operation .examples li,
   .operation .examples li {
     display: flex;
     flex-wrap: wrap;
@@ -298,10 +424,12 @@
     padding: 0.6em 0;
     border-top: 1px solid var(--line);
   }
+  .examples-by-operation .examples .name,
   .operation .examples .name {
     margin-right: 0.4em;
     font-weight: 600;
   }
+  .examples-by-operation .examples li > span,
   .operation .examples li > span {
     padding: 0.15em 0.65em;
     border-radius: 999px;
@@ -309,17 +437,21 @@
     color: var(--muted);
     background: var(--soft);
   }
+  .examples-by-operation .examples .kind,
+  .examples-by-operation .examples .standing,
   .operation .examples .kind,
   .operation .examples .standing {
     font-weight: 600;
     color: var(--ink);
   }
   /* EP-001-S13: the line under the title, then the badge of a verified example, in the green of a passed fact. */
+  .examples-by-operation .examples .subtitle,
   .operation .examples .subtitle {
     margin: -0.25em 0 0.5em;
     font-size: 0.9em;
     color: var(--muted);
   }
+  .examples-by-operation .examples li > .badge,
   .operation .examples li > .badge {
     font-weight: 600;
     color: var(--ink);

@@ -15,6 +15,7 @@ timeline
     CountOperationTraffic : Test design, the calls of each operation, of each field of its request and of each caller in the window
     ImportedExampleRequests : Test design, the request of each example Microcks imported for a version of an API
     ReadApiOperation : the page of an API, and of one of its operations, as the last pass kept them
+    EventOperations : Test design, the operations Microcks serves for an Events API
     TryExampleOnMock : the trial of a reviewed example of an operation on the mock of its API, relayed by the server
   section Read Model
     CatalogueOperationDescription : per API and version, its operations and the fields of their request
@@ -38,7 +39,7 @@ Context: Catalogue. Trigger: each pass of the projection of the catalogue, under
 
 Rules:
 
-- **Every REST API of the catalogue**, whatever its owner: an API of no known team has its operations too. An Events or GraphQL API ([API catalogue](../api-catalogue/README.md), #552) has no OpenAPI contract in Microcks: it is never described, and its card offers no « Opérations ».
+- **Every REST API of the catalogue**, whatever its owner: an API of no known team has its operations too. A GraphQL API ([API catalogue](../api-catalogue/README.md)) has no OpenAPI contract in Microcks: it is never described, and its card offers no « Opérations ». An Events API is described by the operations Microcks serves for it (slice below), never by a field.
 - **One document per API**, beside the internal view: reading the catalogue never reads the operations, and a page reads only those of its API.
 - **The version described.** A document holds the version it describes; the page of an API reads the document of the version in force only.
 - **A failure keeps the last description.** No contract in Microcks, a text that cannot be read, is no OpenAPI 3.x document or is too large to describe, Microcks not answering for this contract: the document kept stays as it is, and the other APIs are described; nothing is thrown.
@@ -127,6 +128,42 @@ Refusals:
 
 Observed: `name`, `version`, `owner` (`kind`, `teams`), `mockUrl`, `verifiedAt`, `stale`, `traffic` (`observed`, `operations`, `countedAt`, `ageMinutes`, `stale`), `operations` (`operation`, `key`, `group`) and `operation` (`operation`, `key`, `group`, `traffic` (`observed`, `calls`, `countedAt`, `ageMinutes`, `stale`, `fields` with `name`, `calls`, `consumers` with `service`, `calls`, and `unidentified`), `fields` with `name`, `place`, `type` (`kind`, `items`, `format`, `unit`), `required`, `rules` (`values`, `minimum`, `maximum` (`value`, `exclusive`), `minLength`, `maxLength`, `pattern`, `minItems`, `maxItems`)) (`GET /api/portal/apis/{name}/operations[/{operation}]`). The page, opened from the « Opérations » of an API in the catalogue, shows « Catalogue › acme-payments › remboursements », the operations of the API grouped by their group, then for refunds.create its key « POST /refunds » and a table Champ, Type, Règle: « paymentId · chaîne · requis », « amount · entier en centimes · requis · de 1 à 99 999 999 », « currency · chaîne · requis · parmi EUR, USD, GBP », « reason · chaîne · facultatif · 140 caractères au plus »; beside it the card « payments-team · version 2.3.0 », « vérifié le 2026-12-09 10:40 » (« · ancienne » once stale), and the address of the mock with its « Copier » button, which puts it in the clipboard exactly as shown. An operation absent of the version in force reads « Opération introuvable dans la version en vigueur » with a link to the page of its API.
 
+## List the operations of an Events API
+
+An Events API has no OpenAPI contract: the pass keeps the operations Microcks serves for it, each named by its direction and its channel (« SUBSCRIBE orders/created », « PUBLISH orders/cancel »), without field.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ProjectApiOperations` (extended) | — |
+| Reads | Gateway | `IApiContractTextsGateway.EventOperationsAsync` (new; its adapter `PublishedContractTexts` asks Test design's published `IDesignEventOperations`, new) | per entry served as Events: `CatalogueOperationDescription?`, one `CatalogueOperation` per operation, with no field; none when Microcks serves none |
+| Reads | Gateway | Test design: `IMicrocksEventOperationsGateway.EventOperationsOfAsync` (new; adapter `MicrocksRestEventOperations`, read only, with the read-only service account) | the operations of the Events service of the API (`GET /api/services/{name}:{version}?messages=true`, `type` `EVENT`): the name of each |
+| Writes | Gateway | `IApiOperationsStoreGateway.Write` (unchanged) | the description of the Events API, with no traffic counted and no request |
+
+Rules:
+
+- **A failure keeps the last description**, as for a REST API: Microcks not answering (`CatalogueContractUnavailable`) leaves the document kept as it is.
+- **Without link.** The menu of its page lists each operation by its direction, « PUB » or « SUB », and its channel, under « Événements », without link: an operation Événements has no page of fields.
+
+## Read the page of an API by tabs
+
+The page of an API is organised in tabs under its header, as the mock-up of the SDK draws it: the way back to the catalogue, the name of the API with its protocol, its team and its version, then « Opérations » (the page above), « Exemples », « Changements » ([Migration guides](../migration-guides/README.md)) and « Qualité ». A tab with no content is not shown (the SDK, until it exists).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ReadApiOperation` (extended) | `Api: ApiName`, `Operation: text?` |
+| Reads | Gateway | `ICatalogueStoreGateway.Read` (unchanged) | the entry of the API: its protocol, the dated summary of its last audit, its `TrafficDivergences`, now with `Operations: OperationDivergences` (per operation key, its `DivergenceCounts`: `Breaking`, `NonBreaking`, `Accepted`), and its delivered examples |
+| Outcome | Read Model | `ApiOperationViewModel` (extended) | `Protocol: text`, `Audit: CatalogueAuditViewModel?` (`Errors`, `Warnings`, `AuditedAt`, `FailedAt`), `Divergences: ApiDivergencesViewModel` (`Api: CatalogueDivergencesViewModel`, `Operations: list of OperationDivergencesViewModel` (`Operation`, `Key`, `Breaking`, `NonBreaking`, `Accepted`)), `Examples: list of ApiOperationExamplesViewModel` (`Operation`, `Key`, `Group`, `Examples: OperationExamplesViewModel`) |
+
+The pass counts the divergences of each operation in the same window as those of the API (`ITrafficDivergencesGateway.CountedUntil`, its adapter grouping Test design's divergences by operation, `IDesignApiDivergenceCounts` now with `Operations: list of PublishedOperationDivergenceCount`), and keeps them beside the counts of the API in the internal view.
+
+Rules:
+
+- **Exemples.** The examples reviewed and delivered of every operation of the version in force, grouped by operation, with the same facts as the page of an operation; an operation with no example is not listed; none at all reads « Aucun exemple livré pour cette API. ».
+- **Qualité.** The dated summary of the last audit, as on the card of the catalogue, never its detail: the detail stays with the owner team, on its Audit screen. Then the contract / traffic divergences of the API, dated, and those of each operation that has one; no score, no verdict.
+- **Names and numbers only**, never a value of the traffic.
+
+Observed: beside the fields above, `protocol`, `audit` (`errors`, `warnings`, `auditedAt`, `failedAt`), `divergences` (`api` (`breaking`, `nonBreaking`, `accepted`, `checkedAt`, `ageMinutes`), `operations` with `operation`, `key`, `breaking`, `nonBreaking`, `accepted`) and `examples` with `operation`, `key`, `group`, `examples` (`GET /api/portal/apis/{name}/operations`). The page of acme-payments heads « acme-payments · REST · payments-team · v2.3.0 »; « Qualité » reads « audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20 », then « POST /refunds · 1 · 0 · 0 »; the menu of orders-events lists « SUB orders/created » and « PUB orders/cancel » without link.
+
 ## Try an example on the mock
 
 Context: Catalogue. Trigger: on the page of an operation, a signed-in person clicks « Essayer » in the trial panel, one of the reviewed examples of the operation chosen (`POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try`, without body); no team space is asked, as for the page. Writes nothing in Foundry: a query in the sense of CQS.
@@ -167,3 +204,5 @@ Observed: `status`, `mediaType`, `body` (`POST /api/portal/apis/{name}/operation
 | Keep the requests of the reviewed examples | #538 AC-04 (only the reviewed examples pre-fill the trial), AC-01 (the request of the example, amount 4990, currency EUR) |
 | Try an example on the mock | #538 AC-01 (the answer of the mock as it is, rf_1042 « pending », « unsupported_currency »), AC-02 (the mock the only target), AC-03 (« mock injoignable », no answer), AC-04 (only the reviewed examples pre-fill the trial) |
 | Read the page of an API and of an operation | #541 AC-01, AC-03 (« 12 opérations observées sur 14 »), AC-04 (« ancienne » strictly beyond seven days), AC-05, AC-06 (« opération non observée », dated); #534 AC-01 (no value of the traffic), AC-02 (card and mock address, copied as shown), AC-03 (« propriétaire inconnu »), AC-04 (« vérifié le »), AC-05 (Microcks stopped, « ancienne » strictly beyond seven days), AC-06 (« Opération introuvable dans la version en vigueur », link to the page of the API), AC-07; #533 AC-04 (no private data of a team on the page of an operation); #553 AC-01 (« checkout-service · 1 284 appels », « vu le 2026-12-09 à 10:20 »), AC-02 (loyalty-batch named by its header), AC-03 (« appelant non identifié · 40 appels »), AC-04 (no value nor private context of the calling team), AC-05 (« aucun consommateur vu dans le trafic ») |
+| List the operations of an Events API | #675 AC-04 (the operations Événements in the menu, « PUB », « SUB », without link) |
+| Read the page of an API by tabs | #675 AC-01 (header and tabs), AC-02 (« Exemples » by operation), AC-03 (« Qualité »: dated summary of the audit, its detail to the owner team, divergences by operation) |

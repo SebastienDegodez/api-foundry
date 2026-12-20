@@ -12,7 +12,9 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ApiPage, OperationTrial } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { OperationsGateway } from '../../application/OperationsGateway';
-import { apiTrafficText, cardLine, consumerLines, exampleLines, fieldRows, operationGroups, operationTrafficText, verifiedText, type ConsumerLines, type ExampleLines, type FieldRow, type OperationGroup, type VerbAndPath, verbAndPath } from '../../application/operations';
+import { apiTrafficText, cardLine, consumerLines, exampleLines, examplesByOperation, fieldRows, operationGroups, operationTrafficText, qualityFacts, verifiedText, type ConsumerLines, type ExampleLines, type FieldRow, type OperationExamplesGroup, type OperationGroup, type QualityFacts, type VerbAndPath, verbAndPath } from '../../application/operations';
+import { ownerText, protocolText } from '../../../shared/kernel/apiFacts';
+import { versionText } from '../../../shared/kernel/written';
 
 export type OperationPageViewModelInput = {
   api: OperationsGateway;
@@ -26,7 +28,16 @@ export type OperationPageViewModelInput = {
   onBack: () => void;
   // Writes the address of the mock, or the context of the operation, where the person pastes it; the browser's clipboard by default.
   copyText?: (text: string) => Promise<void>;
+  // The tab the page opens on (EP-001-S24): « Opérations » by default, « Changements » from the name of a card.
+  tab?: ApiTab;
+  // Whether the page has the tab « Changements », whose content app/ builds from the changes of the API.
+  changes?: boolean;
 };
+
+// The tabs of the page of an API, in the order of the mock-up (docs/portal/maquettes/portal-sdk.png); « SDK » is not
+// shown while no SDK is delivered (EP-001-S24, Q3).
+export type ApiTab = 'operations' | 'examples' | 'changes' | 'quality';
+export type TabView = { key: ApiTab; label: string };
 
 // The operation chosen: its fields, and its examples reviewed and delivered, then apart those of the team's rule (EP-001-S07);
 // its traffic counted, dated, and whether the column « Vu dans le trafic » is shown, once it was observed (EP-001-S11).
@@ -48,6 +59,14 @@ export type OperationView = {
 export type OperationPageViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
   name: string;
+  // The header of the page (EP-001-S24): its protocol, its owner and its version, once the page is read.
+  header: { protocol: string; protocolKey: string; owner: string; version: string } | null;
+  tabs: TabView[];
+  tab: ApiTab;
+  chooseTab: (tab: ApiTab) => void;
+  // The examples of each operation (tab « Exemples ») and the quality of the API (tab « Qualité »), once the page is read.
+  examples: OperationExamplesGroup[];
+  quality: QualityFacts | null;
   // Once the page is read.
   card: string | null;
   verified: string | null;
@@ -84,7 +103,11 @@ const NOT_FOUND = 'OperationNotFound';
 
 const clipboard = (text: string) => navigator.clipboard.writeText(text);
 
-export function useOperationPageViewModel({ api, name, operation: opening = null, labels, onRefusal, onBack, copyText = clipboard }: OperationPageViewModelInput): OperationPageViewModel {
+const TABS: ApiTab[] = ['operations', 'examples', 'changes', 'quality'];
+
+export function useOperationPageViewModel({
+  api, name, operation: opening = null, labels, onRefusal, onBack, copyText = clipboard, tab: openingTab = 'operations', changes = false
+}: OperationPageViewModelInput): OperationPageViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
   const [page, setPage] = useState<ApiPage | null>(null);
@@ -93,6 +116,7 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
   const [copied, setCopied] = useState(false);
   const [contextCopied, setContextCopied] = useState(false);
   const [trialOpen, setTrialOpen] = useState(false);
+  const [tab, setTab] = useState<ApiTab>(openingTab);
   // The reading of one page through one gateway: another API or operation, a new gateway, or the end of the screen, closes
   // it. The operation chosen belongs to the API: app/ opens the page of another API as a new screen.
   const reading = useRef(0);
@@ -126,9 +150,21 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
 
   const shown = page?.name === name ? page : null;
   const operation = shown?.operation && shown.operation.operation === chosen && !notFound ? shown.operation : null;
+  const technique = (code: string) => techniqueLabel(labels, code);
   return {
     label,
     name,
+    header: shown && {
+      protocol: shown.protocol ? protocolText(label, shown.protocol) : '',
+      protocolKey: (shown.protocol ?? '').toLowerCase(),
+      owner: ownerText(label, shown.owner),
+      version: versionText(shown.version)
+    },
+    tabs: TABS.filter(key => key !== 'changes' || changes).map(key => ({ key, label: label(`ui.api.tab.${key}`) })),
+    tab,
+    chooseTab: setTab,
+    examples: shown ? examplesByOperation(label, technique, shown.examples) : [],
+    quality: shown && qualityFacts(label, shown),
     card: shown && cardLine(label, shown),
     verified: shown && verifiedText(label, shown),
     stale: shown?.stale ?? false,
@@ -143,14 +179,17 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
     chosen,
     operation: operation && {
       name: operation.operation, key: operation.key, ...verbAndPath(operation.key), group: operation.group, description: operation.description || null, rows: fieldRows(label, operation.fields, operation.traffic),
-      examples: exampleLines(label, technique => techniqueLabel(labels, technique), operation.examples),
+      examples: exampleLines(label, technique, operation.examples),
       traffic: operationTrafficText(label, operation.traffic),
       trafficStale: operation.traffic?.stale ?? false,
       seenColumn: operation.traffic?.observed ?? false,
       consumers: consumerLines(label, operation.traffic)
     },
     notFound: notFound && refusalText(labels, notFound),
-    choose: setChosen,
+    choose: chosenOperation => {
+      setChosen(chosenOperation);
+      setTab('operations');
+    },
     backToApi: () => setChosen(null),
     copy: () => {
       const thisReading = reading.current;

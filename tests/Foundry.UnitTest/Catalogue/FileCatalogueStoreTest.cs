@@ -182,7 +182,11 @@ public sealed class FileCatalogueStoreTest : IDisposable
         var catalogue = InternalCatalogue.Of(
         [
             Entry("acme-orders", "1.2.0", ApiOwner.Of([new TeamSpaceId("orders-team")]), null)
-                .ObservedAs(TrafficDivergences.Of(new DivergenceCounts(1, 3, 1), PassedAt.AddMinutes(-40))),
+                .ObservedAs(TrafficDivergences.Of(new DivergenceCounts(1, 3, 1), PassedAt.AddMinutes(-40), OperationDivergences.Of(
+                [
+                    new OperationDivergence(new OperationKey("POST /orders"), new DivergenceCounts(1, 2, 1)),
+                    new OperationDivergence(new OperationKey("GET /orders/{id}"), new DivergenceCounts(0, 1, 0)),
+                ]))),
             Entry("acme-payments", "2.3.0", ApiOwner.Of([new TeamSpaceId("payments-team")]), null)
                 .ObservedAs(TrafficDivergences.Of(new DivergenceCounts(0, 0, 0), PassedAt.AddHours(-2))),
             Entry("geo-referential", "1.3.0", ApiOwner.Common(), null),

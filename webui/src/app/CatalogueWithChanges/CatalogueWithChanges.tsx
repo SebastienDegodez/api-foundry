@@ -24,9 +24,10 @@ export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges
   home?: 'catalogue' | 'changes';
 };
 
-// The page of one API opened from the catalogue: its « Changements » (FR-301) with the « Calendrier » of its new version
-// (EP-003-S10) and the migration guides of its breaking changes (FR-304), its operations (FR-103), on one of them when
-// the search found it, or the proposed contract of an API without contract (EP-001-S15, FR-107).
+// The page of one API opened from the catalogue, by tabs (EP-001-S24): on its « Changements » (FR-301) with the
+// « Calendrier » of its new version (EP-003-S10) and the migration guides of its breaking changes (FR-304), or on its
+// operations (FR-103), on one of them when the search found it; or the proposed contract of an API without contract
+// (EP-001-S15, FR-107).
 type Opened = { page: 'changes' | 'operations' | 'proposed'; name: string; operation?: string | null };
 
 // The catalogue of the portal, or its recent changes, and the page of an API that replaces it while it is open, a new
@@ -44,18 +45,20 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
         onProposed={name => setOpened({ page: 'proposed', name })} />
     );
   }
-  switch (opened.page) {
-    case 'changes':
-      return (
-        <>
-          <ApiChangesScreen api={api} name={opened.name} labels={labels} onRefusal={onRefusal} onBack={back} />
-          <ApiCalendarScreen key={`calendar-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />
-          <MigrationGuidesScreen key={opened.name} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />
-        </>
-      );
-    case 'operations':
-      return <OperationPageScreen key={opened.name} api={api} name={opened.name} operation={opened.operation ?? null} labels={labels} onRefusal={onRefusal} onBack={back} />;
-    case 'proposed':
-      return <ProposedContractScreen api={api} name={opened.name} labels={labels} onRefusal={onRefusal} onBack={back} />;
+  if (opened.page === 'proposed') {
+    return <ProposedContractScreen api={api} name={opened.name} labels={labels} onRefusal={onRefusal} onBack={back} />;
   }
+  // EP-001-S24: one page per API, by tabs; « Changements » is the page of its changes, with the calendar of its new version
+  // and the migration guides of its breaking changes.
+  const changes = (
+    <>
+      <ApiChangesScreen api={api} name={opened.name} labels={labels} onRefusal={onRefusal} onBack={back} />
+      <ApiCalendarScreen key={`calendar-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />
+      <MigrationGuidesScreen key={opened.name} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />
+    </>
+  );
+  return (
+    <OperationPageScreen key={opened.name} api={api} name={opened.name} operation={opened.operation ?? null} labels={labels} onRefusal={onRefusal}
+      onBack={back} tab={opened.page} changesPanel={changes} />
+  );
 };

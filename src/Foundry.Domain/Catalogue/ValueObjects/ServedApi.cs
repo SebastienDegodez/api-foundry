@@ -11,6 +11,9 @@ public sealed record ServedApi(ApiIdentity Identity, ApiProtocol Protocol)
     /// </summary>
     public bool HasOpenApiContract() => Protocol == ApiProtocol.Rest;
 
+    /// <summary>Whether Microcks serves it as an Events API, whose operations it names (EP-001-S24).</summary>
+    public bool ServesEvents() => Protocol == ApiProtocol.Events;
+
     internal ApiName Name() => Identity.Name;
 
     internal ApiVersion Version() => Identity.Version;

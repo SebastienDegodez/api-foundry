@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { anOperationTrial } from '../../../testing/fakeFoundryApi';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
@@ -9,6 +9,12 @@ afterEach(cleanup);
 const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPageViewModel => ({
   label: (key, ...parameters) => `[${[key, ...parameters].join(' ')}]`,
   name: 'acme-payments',
+  header: { protocol: 'REST', protocolKey: 'rest', owner: 'payments-team', version: 'v2.3.0' },
+  tabs: [{ key: 'operations', label: 'Opérations' }, { key: 'examples', label: 'Exemples' }, { key: 'quality', label: 'Qualité' }],
+  tab: 'operations',
+  chooseTab: vi.fn(),
+  examples: [],
+  quality: null,
   card: 'payments-team · version 2.3.0',
   verified: 'vérifié le 2026-12-09 10:40',
   stale: false,
@@ -88,7 +94,7 @@ describe('OperationPageView', () => {
   it('shows on the right the card of the API with the date of the last pass, then the address of its mock to copy', () => {
     const copy = vi.fn();
     const { container } = render(<OperationPageView viewModel={viewModel({ copy })} />);
-    expect(container.querySelector('aside .card.api #operations-title')?.textContent).toBe('acme-payments');
+    expect(screen.getByRole('heading', { level: 2, name: 'acme-payments' })).toBeTruthy();
     expect(container.querySelector('aside .card.api h4')?.textContent).toBe('[ui.operations.card.title]');
     expect([...container.querySelectorAll('aside .card.api p')].map(line => line.textContent))
       .toEqual(['payments-team · version 2.3.0', 'vérifié le 2026-12-09 10:40']);
@@ -294,5 +300,106 @@ describe('OperationPageView', () => {
   it('shows nothing of the card before Foundry answers', () => {
     const { container } = render(<OperationPageView viewModel={viewModel({ card: null, verified: null, mockUrl: null, groups: [] })} />);
     expect([...container.querySelectorAll('.card p, .card.mock, .sidebar > header p.line, .empty')]).toEqual([]);
+  });
+
+  // EP-001-S24 (AC-01): the header of the API, then its tabs, the one chosen selected; the arrows move between them.
+  it('heads the page with the name of the API, its protocol, its team and its version, then its tabs', () => {
+    const chooseTab = vi.fn();
+    render(<OperationPageView viewModel={viewModel({ chooseTab })} changesPanel={<p>changes</p>} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'acme-payments' })).toBeTruthy();
+    expect(['REST', 'payments-team', 'v2.3.0'].map(text => screen.getByText(text).tagName)).toEqual(['SPAN', 'SPAN', 'SPAN']);
+    expect(screen.getByRole('tablist', { name: '[ui.api.tabs acme-payments]' })).toBeTruthy();
+    const current = screen.getByRole('tab', { name: 'Opérations' });
+    expect(screen.getAllByRole('tab').map(tab => [tab.textContent, tab.getAttribute('aria-selected')])).toEqual([
+      ['Opérations', 'true'], ['Exemples', 'false'], ['Qualité', 'false']
+    ]);
+    expect(screen.getByRole('tabpanel', { name: 'Opérations' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Qualité' }));
+    expect(chooseTab).toHaveBeenLastCalledWith('quality');
+    fireEvent.keyDown(current, { key: 'ArrowRight' });
+    expect(chooseTab).toHaveBeenLastCalledWith('examples');
+    fireEvent.keyDown(current, { key: 'ArrowLeft' });
+    expect(chooseTab).toHaveBeenLastCalledWith('quality');
+    fireEvent.keyDown(current, { key: 'End' });
+    expect(chooseTab).toHaveBeenLastCalledWith('quality');
+    fireEvent.keyDown(current, { key: 'Home' });
+    expect(chooseTab).toHaveBeenLastCalledWith('operations');
+    const calls = chooseTab.mock.calls.length;
+    fireEvent.keyDown(current, { key: 'Enter' });
+    expect(chooseTab).toHaveBeenCalledTimes(calls);
+  });
+
+  it('moves from the tab that has the focus, not from the tab shown', () => {
+    const chooseTab = vi.fn();
+    render(<OperationPageView viewModel={viewModel({ chooseTab })} />);
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Exemples' }), { key: 'ArrowRight' });
+    expect(chooseTab).toHaveBeenLastCalledWith('quality');
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Qualité' }));
+  });
+
+  it('shows the changes app/ builds under « Changements »', () => {
+    render(<OperationPageView viewModel={viewModel({ tab: 'changes', tabs: [{ key: 'changes', label: 'Changements' }] })} changesPanel={<p>changes of acme-payments</p>} />);
+    expect(screen.getByRole('tabpanel', { name: 'Changements' }).textContent).toBe('changes of acme-payments');
+  });
+
+  // EP-001-S24 (AC-04, Q4): an operation Événements is listed by its direction and its channel, without link.
+  it('lists an operation Événements by its direction and its channel, without link', () => {
+    render(<OperationPageView viewModel={viewModel({ groups: [{ name: 'Événements', operations: [
+      { operation: 'SUBSCRIBE orders/created', key: 'SUBSCRIBE orders/created', group: null, verb: 'SUB', path: 'orders/created', event: true }
+    ] }] })} />);
+    const menu = screen.getByRole('navigation', { name: '[ui.operations.of acme-payments]' });
+    expect(menu.textContent).toContain('SUB orders/created');
+    expect(screen.queryByRole('button', { name: /orders\/created/ })).toBeNull();
+  });
+
+  // EP-001-S24 (AC-02): « Exemples » groups the examples of every operation, with the same lines as the page of an operation.
+  it('shows under « Exemples » the examples of each operation, titled by its verb and its path', () => {
+    render(<OperationPageView viewModel={viewModel({ tab: 'examples', examples: [
+      { key: 'POST /refunds', operation: 'refunds.create', verb: 'POST', path: '/refunds', ...reviewedExamples },
+      { key: 'GET /health', operation: 'GET /health', verb: 'GET', path: '/health', title: '[ui.operations.examples]', subtitle: '1 sur 2 vérifiés',
+        reviewed: [], automatic: [] }
+    ] })} />);
+    const refunds = screen.getByRole('region', { name: /\/refunds.*refunds\.create/ });
+    expect(within(refunds).getAllByRole('listitem').map(item => item.textContent?.split('nominal')[0]?.split('erreur')[0]))
+      .toEqual(['remboursement-total', 'montant-superieur-au-paiement', 'remboursement-partiel']);
+    expect(screen.getByRole('heading', { name: '[ui.operations.examples.automaticTitle]' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: /\/health/ }).textContent).toContain('1 sur 2 vérifiés');
+  });
+
+  it('says the API has no example delivered yet', () => {
+    render(<OperationPageView viewModel={viewModel({ tab: 'examples' })} />);
+    expect(screen.getByText('[ui.api.examples.none]')).toBeTruthy();
+  });
+
+  // EP-001-S24 (AC-03, Q1): « Qualité » shows the dated summary of the audit, its detail left to the owner team, and the
+  // divergences of the API, then those of each operation; never a score nor a verdict.
+  it('shows under « Qualité » the dated audit and the divergences of each operation', () => {
+    render(<OperationPageView viewModel={viewModel({ tab: 'quality', quality: {
+      audit: 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20',
+      divergences: '1 écart cassant · 2 non cassants, dont 1 accepté · vérifié il y a 40 min',
+      observed: true,
+      operations: [{ key: 'POST /refunds', operation: 'refunds.create', verb: 'POST', path: '/refunds', breaking: '1', nonBreaking: '0', accepted: '0' }]
+    } })} />);
+    expect(screen.getByRole('region', { name: '[ui.api.quality.audit]' }).textContent)
+      .toBe('[ui.api.quality.audit]audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20[ui.api.quality.auditPrivate]');
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    const cells = (row: HTMLElement) => [...within(row).queryAllByRole('columnheader'), ...within(row).queryAllByRole('rowheader'), ...within(row).queryAllByRole('cell')];
+    expect(rows.map(row => cells(row).map(cell => cell.textContent))).toEqual([
+      ['[ui.api.quality.operation]', '[ui.api.quality.breaking]', '[ui.api.quality.nonBreaking]', '[ui.api.quality.accepted]'],
+      ['POST /refunds', '1', '0', '0']
+    ]);
+    expect(screen.queryByText('[ui.api.quality.noOperation]')).toBeNull();
+  });
+
+  it('says no operation diverges once traffic was observed, and shows nothing before Foundry answers', () => {
+    const { rerender } = render(<OperationPageView viewModel={viewModel({ tab: 'quality', quality: {
+      audit: 'pas encore audité', divergences: '0 écart contrat / trafic', observed: true, operations: [] } })} />);
+    expect(screen.getByText('[ui.api.quality.noOperation]')).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+    rerender(<OperationPageView viewModel={viewModel({ tab: 'quality', quality: {
+      audit: 'pas encore audité', divergences: 'pas de trafic observé', observed: false, operations: [] } })} />);
+    expect(screen.queryByText('[ui.api.quality.noOperation]')).toBeNull();
+    rerender(<OperationPageView viewModel={viewModel({ tab: 'quality' })} />);
+    expect(screen.getByRole('tabpanel').textContent).toBe('');
   });
 });

@@ -15,7 +15,9 @@ namespace Foundry.Application.Catalogue;
 /// on the mock of its API, pre-filled by the reviewed examples whose request the last pass kept, none when Foundry knows no
 /// address of Microcks (EP-001-S08). Refused with
 /// <see cref="ApiNotInCatalogueException"/> for an API the catalogue does not hold, and with
-/// <see cref="OperationNotFoundException"/> for an operation the version in force does not hold.
+/// <see cref="OperationNotFoundException"/> for an operation the version in force does not hold. The page of an API by tabs
+/// (EP-001-S24) reads beside them how Microcks serves the API, the dated summary of its last audit, never its detail, its
+/// contract / traffic divergences, dated, and those of each operation, and the examples delivered of each operation.
 /// </summary>
 public sealed class ReadApiOperationUseCase(
     IKeptCatalogueGateway catalogue,
@@ -44,6 +46,10 @@ public sealed class ReadApiOperationUseCase(
             asked is null ? null : asked with { Traffic = TrafficOf(traffic, asked.Key, now), Trial = trial })
         {
             Traffic = traffic is null ? null : ApiTrafficViewModel.Of(traffic, now, threshold),
+            Protocol = entry.Api.Protocol.Name,
+            Audit = CatalogueAuditViewModel.Of(entry.Audit),
+            Divergences = ApiDivergencesViewModel.Of(entry.Divergences, described, now),
+            Examples = [.. described.Select(operation => ApiOperationExamplesViewModel.Of(operation, entry.Examples)).Where(examples => examples.Any())],
         };
     }
 

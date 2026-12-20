@@ -49,8 +49,8 @@ public sealed class ApiOperationsProjectionTest
         Assert.Equal(["refunds.create"], (await kept.ReadAsync(ApiIdentity.Of("ledger-export", "2.3.0"), TestContext.Current.CancellationToken))?.Operations.Select(operation => operation.Name));
     }
 
-    // EP-001-S16 (Q1): Microcks holds no OpenAPI contract of an Events or GraphQL API, so none is described, and the
-    // REST APIs beside them still are.
+    // EP-001-S16 (Q1): Microcks holds no OpenAPI contract of an Events or GraphQL API, so none is described from a contract,
+    // and the REST APIs beside them still are; an Events API Microcks serves no operation for keeps none (EP-001-S24).
     [Theory]
     [InlineData("EVENT")]
     [InlineData("GRAPHQL")]
@@ -67,10 +67,31 @@ public sealed class ApiOperationsProjectionTest
             PassedAt), TestContext.Current.CancellationToken);
 
         await new ProjectApiOperationsUseCase(catalogue, new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks),
-            new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept, NoExampleRequests.Instance).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
+            new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance), kept, kept, NoExampleRequests.Instance).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
 
         Assert.Null(await kept.ReadAsync(ApiIdentity.Of("orders-events", "1.2.0"), TestContext.Current.CancellationToken));
         Assert.Equal(["refunds.create"], (await kept.ReadAsync(ApiIdentity.Of("ledger-export", "2.3.0"), TestContext.Current.CancellationToken))?.Operations.Select(operation => operation.Name));
+    }
+
+    // EP-001-S24: an Events API keeps the operations Microcks serves for it; Microcks not answering, it keeps those of before.
+    [Fact]
+    public async Task An_Events_API_keeps_the_operations_Microcks_serves_and_those_of_before_when_Microcks_does_not_answer()
+    {
+        var orders = ApiIdentity.Of("orders-events", "1.2.0");
+        var catalogue = new KeptCatalogue(InternalCatalogue.Of(
+            [new CatalogueEntry(new ServedApi(orders, ApiProtocol.Events), new ApiImport(ApiOwner.Common(), new ImportDate(null)))], PassedAt));
+        sources.Serve(orders, ["SUBSCRIBE orders/created"]);
+        var projection = new ProjectApiOperationsUseCase(catalogue, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources),
+            new ContractOperationsDescriptions(new YamlContractDescriptions()), new EventOperationsOfDesign(sources)), kept, kept, NoExampleRequests.Instance);
+
+        await projection.HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
+        var listed = await kept.ReadAsync(orders, TestContext.Current.CancellationToken);
+        sources.StopMicrocks();
+        await projection.HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
+
+        Assert.Equal([("SUBSCRIBE orders/created", "SUBSCRIBE orders/created", (string?)null)], listed?.Operations.Select(operation => (operation.Name, operation.Key, operation.Group)));
+        Assert.Equal([], listed?.Operations.SelectMany(operation => operation.Fields));
+        Assert.Same(listed, await kept.ReadAsync(orders, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -79,7 +100,7 @@ public sealed class ApiOperationsProjectionTest
         microcks.Answer("acme-payments", RefundsContract);
 
         await new ProjectApiOperationsUseCase(new KeptCatalogue(), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks),
-            new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept, NoExampleRequests.Instance).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
+            new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance), kept, kept, NoExampleRequests.Instance).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
 
         Assert.Null(await kept.ReadAsync(ApiIdentity.Of("acme-payments", "2.3.0"), TestContext.Current.CancellationToken));
     }
@@ -161,14 +182,14 @@ public sealed class ApiOperationsProjectionTest
     }
 
     private ProjectApiOperationsUseCase Projection(string[] names) =>
-        new(Catalogue(names), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept, NoExampleRequests.Instance);
+        new(Catalogue(names), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance), kept, kept, NoExampleRequests.Instance);
 
     private ReadApiOperationUseCase Page(string[] names, Uri? mocks) =>
         new(Catalogue(names), kept, new StalenessThreshold(TimeSpan.FromDays(7)), mocks, new PassClock());
 
     /// <summary>The pass over the contracts and the stores of <see cref="sources"/>, the catalogue holding <see cref="ReviewedCatalogue"/>.</summary>
     private ProjectApiOperationsUseCase ReviewedProjection(IExampleRequestsGateway imported) =>
-        new(ReviewedCatalogue(), new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())),
+        new(ReviewedCatalogue(), new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance),
             sources, sources, imported);
 
     /// <summary>

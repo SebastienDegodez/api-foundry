@@ -264,7 +264,7 @@ public sealed partial class OperationTrafficSteps
         await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
         await new ProjectApiOperationsUseCase(
             sources,
-            new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())),
+            new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance),
             sources,
             new TestDesignOperationTraffic(new OperationTrafficOfDesign(volume), threshold), NoExampleRequests.Instance).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
@@ -284,7 +284,11 @@ public sealed partial class OperationTrafficSteps
 
     private static void NoAlertIn(ApiOperationViewModel shown)
     {
-        var texts = Texts(JsonSerializer.SerializeToNode(shown));
+        // The dated summary of the audit the page of an API carries (EP-001-S24) counts errors and warnings: a fact of the
+        // contract, read apart from the traffic, whose words are no alert.
+        var node = JsonSerializer.SerializeToNode(shown)!.AsObject();
+        node.Remove(nameof(ApiOperationViewModel.Audit));
+        var texts = Texts(node);
         Assert.All(AlertWords, word => Assert.DoesNotContain(texts, text => text.Contains(word, StringComparison.OrdinalIgnoreCase)));
     }
 
