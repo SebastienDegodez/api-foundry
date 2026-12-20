@@ -1044,8 +1044,16 @@ paths:
                       "ui.operations.agent.text": "This operation, its rules, its verified examples and the address of the mock, in a format your agent reads directly",
                       "ui.operations.agent.title": "For your AI agent",
                       "ui.operations.backToApi": "Back to the page of {0}",
+                      "ui.operations.card.audit": "Audit",
+                      "ui.operations.card.contract": "Contract",
+                      "ui.operations.card.contractLine": "{0} · {1}",
                       "ui.operations.card.line": "{0} · version {1}",
+                      "ui.operations.card.notCounted": "not counted yet",
+                      "ui.operations.card.notPassed": "no pass yet",
+                      "ui.operations.card.owner": "Owner",
                       "ui.operations.card.title": "API card",
+                      "ui.operations.card.traffic": "Traffic",
+                      "ui.operations.card.updated": "Updated",
                       "ui.operations.catalogue": "Catalogue",
                       "ui.operations.choose": "Choose an operation to read the fields of its request.",
                       "ui.operations.consumers.calls.many": "{0} · {1} calls",
@@ -6003,7 +6011,7 @@ paths:
   /api/portal/apis/{name}/operations/{operation}:
     get:
       operationId: operationPage
-      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104); the calls of recette traffic of each field of its body (EP-001-S11); each example with its last test in Microcks and whether it is verified (EP-001-S13). Each reviewed example with its request and its response as Microcks imported them, bodies as text (EP-001-S22). One example per operation, dispatched on the API and the operation: refunds.create with 3 of its 5 reviewed examples verified, one whose last test failed, one never replayed, and one of the team rule replayed; payments.capture with every reviewed example verified; orders.create of acme-orders with five reviewed examples and one of the team rule, none replayed.'
+      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104); the calls of recette traffic of each field of its body (EP-001-S11); each example with its last test in Microcks and whether it is verified (EP-001-S13). Each reviewed example with its request and its response as Microcks imported them, bodies as text (EP-001-S22). The card of the API with the repository of its contract, its audit and its divergences by operation, and the fields the version in force added (EP-001-S23). One example per operation, dispatched on the API and the operation: refunds.create with 3 of its 5 reviewed examples verified, one whose last test failed, one never replayed, and one of the team rule replayed; payments.capture with every reviewed example verified; orders.create of acme-orders with five reviewed examples and one of the team rule, none replayed.'
       parameters:
         - name: name
           in: path
@@ -6045,10 +6053,20 @@ paths:
                         {"operation": "payments.capture", "key": "POST /payments/{paymentId}/capture", "group": "paiements"},
                         {"operation": "refunds.create", "key": "POST /refunds", "group": "remboursements"}
                       ],
+                      "repository": "acme/payments-contracts", "protocol": "REST",
+                      "audit": {"errors": 0, "warnings": 2, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
+                      "divergences": {
+                        "api": {"breaking": 0, "nonBreaking": 2, "accepted": 1, "checkedAt": "2026-12-09T10:00:00Z", "ageMinutes": 40},
+                        "operations": [
+                          {"operation": "payments.capture", "key": "POST /payments/{paymentId}/capture", "breaking": 0, "nonBreaking": 2, "accepted": 1}
+                        ]
+                      },
+                      "examples": [],
                       "operation": {"operation": "refunds.create", "key": "POST /refunds", "group": "remboursements", "description": "Rembourse tout ou partie d'un paiement capturé. Le montant cumulé des remboursements ne peut pas dépasser le montant du paiement.",
                         "traffic": {"observed": true, "calls": 1284, "countedAt": "2026-12-09T08:30:00Z", "ageMinutes": 120, "stale": false,
                           "fields": [{"name": "paymentId", "calls": 1284}, {"name": "amount", "calls": 1284}, {"name": "currency", "calls": 0}, {"name": "reason", "calls": 1102}],
                           "consumers": [{"service": "checkout-service", "calls": 972}, {"service": "orders-service", "calls": 272}], "unidentified": 40},
+                        "added": {"version": "2.3.0", "fields": [{"place": "body", "name": "reason"}]},
                         "fields": [
                           {"name": "paymentId", "place": "body", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true,
                            "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}},
@@ -8753,6 +8771,7 @@ components:
         audit: {type: [object, 'null']}
         divergences: {type: [object, 'null']}
         examples: {type: array, items: {type: object}}
+        repository: {type: [string, 'null']}
     CatalogueSearch:
       type: object
       required: [results, total]

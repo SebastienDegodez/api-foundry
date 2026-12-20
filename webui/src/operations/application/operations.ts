@@ -2,9 +2,9 @@
 // fields of a request, of their types and of the rules of the contract. Every fact (which fields, which type, which
 // bound) is Foundry's, read in the contract of the version in force: the page only writes them in the person's language,
 // never as the contract writes them (« entier », not « integer »).
-import type { ApiOperationExamples, ApiPage, ApiTraffic, CatalogueOwner, FieldBound, FieldType, OperationEntry, OperationExample, OperationExamples, OperationField, OperationTraffic } from '../../shared/kernel/foundry';
+import type { AddedFields, ApiOperationExamples, ApiPage, ApiTraffic, CatalogueOwner, FieldBound, FieldType, OperationEntry, OperationExample, OperationExamples, OperationField, OperationPage, OperationTraffic } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
-import { ageText, dayAndTime } from '../../shared/kernel/written';
+import { ageText, dayAndTime, versionText } from '../../shared/kernel/written';
 import { auditText, divergencesText } from '../../shared/kernel/apiFacts';
 
 // The kinds of the contract the page names; any other one, or none, is written « type non précisé ».
@@ -76,7 +76,8 @@ export function ruleText(label: Label, field: OperationField): string {
   ].join(label('ui.operations.separator'));
 }
 
-export type FieldRow = { key: string; name: string; place: string | null; type: string; rule: string; seen: string | null };
+// A field the version in force added carries that version, « v3.0.0 » (EP-001-S23, FR-301); none otherwise.
+export type FieldRow = { key: string; name: string; place: string | null; type: string; rule: string; seen: string | null; added: string | null };
 
 // The cell of a field in the column « Vu dans le trafic » (EP-001-S11, FR-103, NFR-02): the calls it appears in out of
 // those of the operation, « 1 102 sur 1 284 appels », « 0 sur 1 284 appels » for a field no call carried, as Foundry
@@ -95,15 +96,17 @@ function seenText(label: Label, field: OperationField, traffic: OperationTraffic
 
 // One row per field, in the order Foundry gave them (the parameters, then the body): a parameter says where it is sent
 // (« chemin », « requête », « en-tête »), a field of the body is named alone (« billing.city »); with, once the operation
-// was observed, the calls of the traffic it appears in.
-export function fieldRows(label: Label, fields: OperationField[], traffic?: OperationTraffic | null): FieldRow[] {
+// was observed, the calls of the traffic it appears in; one the version in force added, with that version.
+export function fieldRows(label: Label, fields: OperationField[], traffic?: OperationTraffic | null, added?: AddedFields | null): FieldRow[] {
+  const version = added ? versionText(added.version) : null;
   return fields.map(field => ({
     key: `${field.place} ${field.name}`,
     name: field.name,
     place: field.place === 'body' ? null : label(`ui.operations.place.${field.place}`),
     type: fieldTypeText(label, field.type),
     rule: ruleText(label, field),
-    seen: seenText(label, field, traffic)
+    seen: seenText(label, field, traffic),
+    added: added?.fields.some(one => one.place === field.place && one.name === field.name) ? version : null
   }));
 }
 
@@ -213,6 +216,37 @@ function ownerText(label: Label, owner: CatalogueOwner): string {
 // The card of the API: its owner as the catalogue names it, and its version in force (« payments-team · version 2.3.0 »).
 export function cardLine(label: Label, api: Pick<ApiPage, 'owner' | 'version'>): string {
   return label('ui.operations.card.line', ownerText(label, api.owner), api.version);
+}
+
+// The card of the API on the page of an operation (EP-001-S23, FR-102, NFR-03), as the mock-up lists it: its owner, its
+// contract (the bound repository that carries it and its version in force, « acme/payments-contracts · v2.3.0 », the
+// version alone when Foundry knows no repository), its operations observed in the traffic, dated, the dated summary of
+// its last audit, and the date of the last pass, « ancienne » once stale. Facts only, never a verdict.
+export type CardFact = { key: string; term: string; detail: string; stale: boolean };
+
+export function cardFacts(label: Label, page: Pick<ApiPage, 'owner' | 'version' | 'repository' | 'traffic' | 'audit' | 'verifiedAt' | 'stale'>): CardFact[] {
+  const version = versionText(page.version);
+  const fact = (key: string, detail: string, stale = false): CardFact => ({ key, term: label(`ui.operations.card.${key}`), detail, stale });
+  return [
+    fact('owner', ownerText(label, page.owner)),
+    fact('contract', page.repository ? label('ui.operations.card.contractLine', page.repository, version) : version),
+    fact('traffic', apiTrafficText(label, page.traffic) ?? label('ui.operations.card.notCounted'), page.traffic?.stale ?? false),
+    fact('audit', auditText(label, page.audit)),
+    fact('updated', verifiedText(label, page) ?? label('ui.operations.card.notPassed'), page.stale)
+  ];
+}
+
+// The contract / traffic divergences of the operation on the card of its fields (EP-001-S23, FR-102, NFR-02, NFR-03), as
+// Foundry counted them at the last pass and dated as those of its API: « 0 écart contrat / trafic · vérifié il y a 2 h »,
+// its divergences counted, those its team accepted apart, or « pas de trafic observé » when the API or the operation was
+// not observed. Never « conforme », never a verdict.
+export function operationDivergencesText(label: Label, page: Pick<ApiPage, 'divergences'>, operation: Pick<OperationPage, 'key' | 'traffic'>): string {
+  const api = page.divergences?.api;
+  if (!api || operation.traffic?.observed === false) {
+    return divergencesText(label, null);
+  }
+  const counted = page.divergences?.operations.find(one => one.key === operation.key);
+  return divergencesText(label, { ...api, breaking: counted?.breaking ?? 0, nonBreaking: counted?.nonBreaking ?? 0, accepted: counted?.accepted ?? 0 });
 }
 
 // The date of the last pass in the person's time (NFR-03), « vérifié le 2026-12-09 10:40 », « · ancienne » once Foundry

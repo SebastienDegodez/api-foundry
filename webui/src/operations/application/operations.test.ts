@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FieldRules, FieldType, OperationExample, OperationField, OperationTraffic } from '../../shared/kernel/foundry';
-import { apiTrafficText, cardLine, consumerLines, exampleLines, examplesByOperation, fieldRows, fieldTypeText, numberText, operationGroups, operationTrafficText, qualityFacts, ruleText, verbAndPath, verifiedText } from './operations';
+import { apiTrafficText, cardFacts, cardLine, consumerLines, exampleLines, examplesByOperation, fieldRows, fieldTypeText, numberText, operationDivergencesText, operationGroups, operationTrafficText, qualityFacts, ruleText, verbAndPath, verifiedText } from './operations';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 const french = (key: string, ...parameters: unknown[]) => {
@@ -116,8 +116,8 @@ describe('operations', () => {
   it('names a parameter by where it is sent, a field of the body by its name alone', () => {
     expect(fieldRows(label, [field({ name: 'paymentId', place: 'path', required: true, type: type({ kind: 'string' }) }), field({ name: 'reason', type: type({ kind: 'string' }) })]))
       .toEqual([
-        { key: 'path paymentId', name: 'paymentId', place: 'ui.operations.place.path', type: 'ui.operations.type.string', rule: 'ui.operations.required', seen: null },
-        { key: 'body reason', name: 'reason', place: null, type: 'ui.operations.type.string', rule: 'ui.operations.optional', seen: null }
+        { key: 'path paymentId', name: 'paymentId', place: 'ui.operations.place.path', type: 'ui.operations.type.string', rule: 'ui.operations.required', seen: null, added: null },
+        { key: 'body reason', name: 'reason', place: null, type: 'ui.operations.type.string', rule: 'ui.operations.optional', seen: null, added: null }
       ]);
   });
 
@@ -469,5 +469,53 @@ describe('operations', () => {
     expect(qualityFacts(label, { audit: null, divergences: null })).toEqual({
       audit: 'ui.catalogue.audit.notYet', divergences: 'ui.catalogue.divergences.notObserved', observed: false, operations: []
     });
+  });
+
+  // EP-001-S23 (AC-03, FR-301): a field the version in force added carries that version, matched by its place and its
+  // name; another field of the same name elsewhere carries none.
+  it('marks with its version each field the version in force added, by its place and its name', () => {
+    const added = { version: '3.0.0', fields: [{ place: 'body', name: 'metadata' }, { place: 'query', name: 'dryRun' }] };
+    const fields = [field({ name: 'metadata' }), field({ name: 'metadata', place: 'query' }), field({ name: 'dryRun', place: 'query' }), field({ name: 'amount' })];
+    expect(fieldRows(label, fields, null, added).map(row => [row.key, row.added])).toEqual([
+      ['body metadata', 'v3.0.0'], ['query metadata', null], ['query dryRun', 'v3.0.0'], ['body amount', null]]);
+    expect(fieldRows(label, fields, null, null).map(row => row.added)).toEqual([null, null, null, null]);
+  });
+
+  // EP-001-S23 (AC-01): the card of the API, as the mock-up lists it; the version alone when Foundry knows no repository,
+  // « pas encore compté » and « pas encore de passe » before Foundry counted or passed.
+  it('lists the card of the API: owner, contract, traffic, audit and last pass', () => {
+    const facts = cardFacts(french, {
+      owner: { kind: 'team', teams: ['payments-team'] }, version: '2.3.0', repository: 'acme/payments-contracts',
+      traffic: { observed: 14, operations: 14, countedAt: local(2026, 12, 9, 8, 30), ageMinutes: 120, stale: true },
+      audit: { errors: 0, warnings: 2, auditedAt: local(2026, 12, 9, 10, 20), failedAt: null }, verifiedAt: local(2026, 12, 9, 10, 40), stale: false
+    });
+    expect(facts.map(one => [one.key, one.term, one.stale])).toEqual([
+      ['owner', 'ui.operations.card.owner', false], ['contract', 'ui.operations.card.contract', false], ['traffic', 'ui.operations.card.traffic', true],
+      ['audit', 'ui.operations.card.audit', false], ['updated', 'ui.operations.card.updated', false]]);
+    expect(facts.map(one => one.detail).slice(0, 3)).toEqual([
+      'payments-team', 'ui.operations.card.contractLine', '14 opérations observées sur 14 · comptes du 2026-12-09 08:30 · vu il y a 2 h · ancienne']);
+    expect(cardFacts(label, { owner: { kind: 'team', teams: ['payments-team'] }, version: '2.3.0', repository: 'acme/payments-contracts', verifiedAt: null, stale: false })[1]?.detail)
+      .toBe('ui.operations.card.contractLine|acme/payments-contracts|v2.3.0');
+    const unknown = cardFacts(label, { owner: { kind: 'common', teams: [] }, version: '1.3.0', verifiedAt: null, stale: true });
+    expect(unknown.map(one => one.detail)).toEqual([
+      'ui.catalogue.owner.common', 'v1.3.0', 'ui.operations.card.notCounted', 'ui.catalogue.audit.notYet', 'ui.operations.card.notPassed']);
+    expect(unknown.map(one => one.stale)).toEqual([false, false, false, false, true]);
+  });
+
+  // EP-001-S23 (AC-02): the divergences of the operation, dated as those of its API, never « conforme »; « pas de trafic
+  // observé » when the API or the operation was not observed.
+  it('writes the divergences of the operation, dated as those of its API, or that no traffic was observed', () => {
+    const page = { divergences: {
+      api: { breaking: 1, nonBreaking: 2, accepted: 1, checkedAt: '2026-12-09T10:00:00Z', ageMinutes: 40 },
+      operations: [{ operation: 'payments.capture', key: 'POST /payments/{paymentId}/capture', breaking: 1, nonBreaking: 2, accepted: 1 }]
+    } };
+    expect(operationDivergencesText(label, page, { key: 'POST /payments/{paymentId}/capture' }))
+      .toBe('ui.catalogue.divergences.checked|ui.catalogue.divergences.accepted.one|ui.catalogue.divergences.counts|ui.catalogue.divergences.breaking.one|1|ui.catalogue.divergences.nonBreaking.many|2|1|ui.catalogue.verified|ui.catalogue.age.minutes|40');
+    expect(operationDivergencesText(label, page, { key: 'POST /refunds', traffic: null }))
+      .toBe('ui.catalogue.divergences.checked|ui.catalogue.divergences.none|ui.catalogue.verified|ui.catalogue.age.minutes|40');
+    const notObserved = { observed: false, calls: 0, countedAt: '2026-12-09T10:00:00Z', ageMinutes: 40, stale: false, fields: [], consumers: [], unidentified: 0 };
+    expect(operationDivergencesText(label, page, { key: 'POST /refunds', traffic: notObserved })).toBe('ui.catalogue.divergences.notObserved');
+    expect(operationDivergencesText(label, { divergences: null }, { key: 'POST /refunds' })).toBe('ui.catalogue.divergences.notObserved');
+    expect(operationDivergencesText(label, {}, { key: 'POST /refunds' })).toBe('ui.catalogue.divergences.notObserved');
   });
 });

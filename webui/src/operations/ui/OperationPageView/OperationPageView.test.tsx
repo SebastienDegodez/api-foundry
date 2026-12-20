@@ -16,10 +16,13 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
   examples: [],
   quality: null,
   card: 'payments-team · version 2.3.0',
-  verified: 'vérifié le 2026-12-09 10:40',
-  stale: false,
-  traffic: null,
-  trafficStale: false,
+  cardFacts: [
+    { key: 'owner', term: 'Propriétaire', detail: 'payments-team', stale: false },
+    { key: 'contract', term: 'Contrat', detail: 'acme/payments-contracts · v2.3.0', stale: false },
+    { key: 'traffic', term: 'Trafic', detail: 'pas encore compté', stale: false },
+    { key: 'audit', term: 'Audit', detail: 'audit : 0 erreur, 2 avertissements · audité le 2026-12-09 à 10:20', stale: false },
+    { key: 'updated', term: 'Mise à jour', detail: 'vérifié le 2026-12-09 10:40', stale: false }
+  ],
   mockUrl: 'https://microcks.acme.internal/rest/acme-payments/2.3.0',
   copied: false,
   contextCopied: false,
@@ -47,9 +50,10 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
 
 const refunds = {
   name: 'refunds.create', key: 'POST /refunds', verb: 'POST', path: '/refunds', group: 'remboursements', rows: [
-    { key: 'path paymentId', name: 'paymentId', place: 'chemin', type: 'chaîne', rule: 'requis', seen: null },
-    { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null }
+    { key: 'path paymentId', name: 'paymentId', place: 'chemin', type: 'chaîne', rule: 'requis', seen: null, added: null },
+    { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null, added: null }
   ],
+  divergences: '0 écart contrat / trafic · vérifié il y a 2 h',
   examples: { title: '[ui.operations.examples]', subtitle: null, reviewed: [], automatic: [] },
   traffic: null,
   trafficStale: false,
@@ -94,13 +98,18 @@ describe('OperationPageView', () => {
     expect(container.querySelector('.description')).toBeNull();
   });
 
-  it('shows on the right the card of the API with the date of the last pass, then the address of its mock to copy', () => {
+  // EP-001-S23 (AC-01): the card of the API lists, term by term, its owner, its contract, its traffic, its audit and the
+  // date of the last pass, as the mock-up draws it.
+  it('shows on the right the card of the API, term by term, then the address of its mock to copy', () => {
     const copy = vi.fn();
     const { container } = render(<OperationPageView viewModel={viewModel({ copy })} />);
     expect(screen.getByRole('heading', { level: 2, name: 'acme-payments' })).toBeTruthy();
     expect(container.querySelector('aside .card.api h4')?.textContent).toBe('[ui.operations.card.title]');
-    expect([...container.querySelectorAll('aside .card.api p')].map(line => line.textContent))
-      .toEqual(['payments-team · version 2.3.0', 'vérifié le 2026-12-09 10:40']);
+    const card = container.querySelector('aside .card.api dl') as HTMLElement;
+    expect(within(card).getAllByRole('term').map(term => term.textContent)).toEqual(['Propriétaire', 'Contrat', 'Trafic', 'Audit', 'Mise à jour']);
+    expect(within(card).getAllByRole('definition').map(detail => detail.textContent)).toEqual([
+      'payments-team', 'acme/payments-contracts · v2.3.0', 'pas encore compté', 'audit : 0 erreur, 2 avertissements · audité le 2026-12-09 à 10:20',
+      'vérifié le 2026-12-09 10:40']);
     expect(container.querySelector('aside .card.mock h4')?.textContent).toBe('[ui.operations.mock]');
     expect(container.querySelector('aside .card.mock code')?.textContent).toBe('https://microcks.acme.internal/rest/acme-payments/2.3.0');
     fireEvent.click(container.querySelector('.mock button')!);
@@ -150,9 +159,11 @@ describe('OperationPageView', () => {
   });
 
   it('says the copy is done, the page « ancienne », and that Foundry knows no mock address', () => {
-    const { container, rerender } = render(<OperationPageView viewModel={viewModel({ copied: true, stale: true })} />);
+    const { container, rerender } = render(<OperationPageView viewModel={viewModel({
+      copied: true, cardFacts: [{ key: 'updated', term: 'Mise à jour', detail: 'vérifié le 2026-12-01 10:40 · ancienne', stale: true }]
+    })} />);
     expect(container.querySelector('.copied')?.textContent).toBe('[ui.operations.copied]');
-    expect(container.querySelector('.verified')?.className).toBe('verified stale');
+    expect(container.querySelector('.card.api .updated')?.className).toBe('updated stale');
     rerender(<OperationPageView viewModel={viewModel({ mockUrl: null })} />);
     expect(container.querySelector('.mock button')).toBeNull();
     expect(container.querySelector('.mock .none')?.textContent).toBe('[ui.operations.noMock]');
@@ -169,10 +180,7 @@ describe('OperationPageView', () => {
       traffic: '1 284 appels observés · comptes du 2026-12-09 08:30 · vu il y a 2 h',
       seenColumn: true
     };
-    const { container } = render(<OperationPageView viewModel={viewModel({
-      chosen: 'refunds.create', operation: observed, traffic: '12 opérations observées sur 14 · comptes du 2026-12-09 08:30 · vu il y a 2 h'
-    })} />);
-    expect(container.querySelector('aside .card.api .traffic')?.textContent).toBe('12 opérations observées sur 14 · comptes du 2026-12-09 08:30 · vu il y a 2 h');
+    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: observed })} />);
     expect(container.querySelector('.operation .traffic')?.textContent).toBe('1 284 appels observés · comptes du 2026-12-09 08:30 · vu il y a 2 h');
     expect([...container.querySelectorAll('.operation thead th')].map(cell => cell.textContent))
       .toEqual(['[ui.operations.field]', '[ui.operations.type]', '[ui.operations.rule]', '[ui.operations.traffic.column]']);
@@ -187,7 +195,7 @@ describe('OperationPageView', () => {
     expect(container.querySelectorAll('.operation thead th')).toHaveLength(3);
     expect(container.querySelector('.operation td.seen')).toBeNull();
     rerender(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: { ...refunds, traffic: 'comptes du 2026-12-01 09:10 · ancienne', trafficStale: true },
-      traffic: '12 opérations observées sur 14', trafficStale: true })} />);
+      cardFacts: [{ key: 'traffic', term: 'Trafic', detail: '12 opérations observées sur 14', stale: true }] })} />);
     expect([container.querySelector('aside .card.api .traffic')?.className, container.querySelector('.operation .traffic')?.className]).toEqual(['traffic stale', 'traffic stale']);
   });
 
@@ -236,6 +244,16 @@ describe('OperationPageView', () => {
     expect(container.querySelector('.empty')).toBeNull();
     fireEvent.click(container.querySelectorAll('nav.crumbs button')[1]!);
     expect(backToApi).toHaveBeenCalled();
+  });
+
+  // EP-001-S23 (AC-02, AC-03): the card of the fields carries the dated divergences of the operation, never a verdict, and a
+  // field the version in force added carries that version.
+  it('heads the fields with the dated divergences of the operation, and marks a field the version in force added with its version', () => {
+    const added = { ...refunds, rows: [refunds.rows[0]!, { ...refunds.rows[1]!, added: 'v3.0.0' }], divergences: '1 écart cassant · 0 non cassant · vérifié il y a 40 min' };
+    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: added })} />);
+    expect(container.querySelector('.operation .fields header p.divergences')?.textContent).toBe('1 écart cassant · 0 non cassant · vérifié il y a 40 min');
+    expect([...container.querySelectorAll('.operation tbody th')].map(cell => cell.querySelector('.added')?.textContent ?? null)).toEqual([null, 'v3.0.0']);
+    expect(container.querySelector('.operation .fields')?.textContent).not.toMatch(/conforme/i);
   });
 
   // EP-001-S07 (AC-03, AC-04), EP-001-S22: the examples reviewed and delivered by tabs, the one shown with its facts in chips
@@ -299,7 +317,7 @@ describe('OperationPageView', () => {
   });
 
   it('says an operation has no field, and names an operation without id by its verb and path alone', () => {
-    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, description: null, rows: [], examples: { title: '[ui.operations.examples]', subtitle: null, reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false, consumers: null } })} />);
+    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, description: null, rows: [], examples: { title: '[ui.operations.examples]', subtitle: null, reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false, consumers: null, divergences: 'pas de trafic observé' } })} />);
     expect(container.querySelector('.operation .empty')?.textContent).toBe('[ui.operations.noField]');
     expect(container.querySelector('header.title .name')).toBeNull();
     expect(container.querySelector('nav.crumbs')?.textContent).toBe('[ui.operations.catalogue] › acme-payments');
@@ -323,8 +341,8 @@ describe('OperationPageView', () => {
   });
 
   it('shows nothing of the card before Foundry answers', () => {
-    const { container } = render(<OperationPageView viewModel={viewModel({ card: null, verified: null, mockUrl: null, groups: [] })} />);
-    expect([...container.querySelectorAll('.card p, .card.mock, .sidebar > header p.line, .empty')]).toEqual([]);
+    const { container } = render(<OperationPageView viewModel={viewModel({ card: null, cardFacts: [], mockUrl: null, groups: [] })} />);
+    expect([...container.querySelectorAll('.card p, .card dl, .card.mock, .sidebar > header p.line, .empty')]).toEqual([]);
   });
 
   // EP-001-S24 (AC-01): the header of the API, then its tabs, the one chosen selected; the arrows move between them.
@@ -332,7 +350,8 @@ describe('OperationPageView', () => {
     const chooseTab = vi.fn();
     render(<OperationPageView viewModel={viewModel({ chooseTab })} changesPanel={<p>changes</p>} />);
     expect(screen.getByRole('heading', { level: 2, name: 'acme-payments' })).toBeTruthy();
-    expect(['REST', 'payments-team', 'v2.3.0'].map(text => screen.getByText(text).tagName)).toEqual(['SPAN', 'SPAN', 'SPAN']);
+    const header = screen.getByRole('heading', { level: 2, name: 'acme-payments' }).parentElement as HTMLElement;
+    expect(['REST', 'payments-team', 'v2.3.0'].map(text => within(header).getByText(text).tagName)).toEqual(['SPAN', 'SPAN', 'SPAN']);
     expect(screen.getByRole('tablist', { name: '[ui.api.tabs acme-payments]' })).toBeTruthy();
     const current = screen.getByRole('tab', { name: 'Opérations' });
     expect(screen.getAllByRole('tab').map(tab => [tab.textContent, tab.getAttribute('aria-selected')])).toEqual([

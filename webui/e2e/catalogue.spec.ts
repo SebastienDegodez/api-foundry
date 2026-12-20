@@ -223,8 +223,8 @@ test.describe('the page of an operation', () => {
 
     const operations = page.locator('#operations');
     await expect(operations.locator('.sidebar h3')).toHaveText(['paiements', 'remboursements']);
-    await expect(operations.locator('aside .card.api .line')).toHaveText('payments-team · version 2.3.0');
-    await expect(operations.locator('aside .card.api .verified')).toHaveText('verified on 2026-12-09 10:40');
+    await expect(operations.locator('.sidebar .line')).toHaveText('payments-team · version 2.3.0');
+    await expect(operations.locator('aside .card.api .updated dd')).toHaveText('verified on 2026-12-09 10:40');
     await expect(operations.locator('.sidebar li button')).toHaveText(['POST /payments/{paymentId}/capture', 'POST /refunds']);
     await operations.locator('.sidebar').getByRole('button', { name: 'POST /refunds' }).click();
 
@@ -235,7 +235,7 @@ test.describe('the page of an operation', () => {
       /paymentId\s*string\s*required/,
       /amount\s*integer in centimes\s*required · from 1 to 99,999,999/,
       /currency\s*string\s*required · one of EUR, USD, GBP/,
-      /reason\s*string\s*optional · at most 140 characters/
+      /reason\s*v2.3.0\s*string\s*optional · at most 140 characters/
     ]);
     // FR-103: the fields of the request carry no value of an example; the examples show theirs in their tabs (EP-001-S22).
     await expect(operations.locator('.operation .fields')).not.toContainText('pay_31Fz9c');
@@ -313,7 +313,7 @@ test.describe('the calls of recette traffic of each field of an operation', () =
     await row(page, 'acme-payments').locator('button.operations').click();
 
     const operations = page.locator('#operations');
-    await expect(operations.locator('aside .card.api .traffic')).toHaveText('1 operation observed of 2 · counts of 2026-12-09 08:30 · seen 2 h ago');
+    await expect(operations.locator('aside .card.api .traffic dd')).toHaveText('1 operation observed of 2 · counts of 2026-12-09 08:30 · seen 2 h ago');
     await operations.locator('.sidebar').getByRole('button', { name: 'POST /refunds' }).click();
 
     const operation = operations.locator('.operation');

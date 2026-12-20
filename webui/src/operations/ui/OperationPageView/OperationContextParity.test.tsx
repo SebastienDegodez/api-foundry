@@ -69,15 +69,15 @@ function shown(root: Element, reviewed: string[][]): Context {
   const examples = [...reviewed, ...automatic];
   return {
     blocks: [
-      [texts(page, '#operations-title')[0] ?? '', texts(page, '.card .line')[0] ?? ''],
+      [texts(page, '#operations-title')[0] ?? '', texts(page, 'nav.sidebar .line')[0] ?? ''],
       [texts(page, '.mock code')[0] ?? ''],
       [...texts(page, '.title .name'), texts(page, '.title h3')[0] ?? '', ...crumbs.slice(2)],
       ...fields,
       ...examples
     ],
     outside: [
-      label('ui.operations.verified', `${texts(page, '.card .verified')[0]?.replace(label('ui.operations.verified', ''), '')} UTC`),
-      ...texts(page, 'aside .card.api .traffic').map(utc),
+      label('ui.operations.verified', `${texts(page, '.card.api .updated dd')[0]?.replace(label('ui.operations.verified', ''), '')} UTC`),
+      ...texts(page, 'aside .card.api .traffic dd').map(utc),
       ...texts(operation, '.fields .traffic').map(utc)
     ]
   };

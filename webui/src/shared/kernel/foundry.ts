@@ -736,7 +736,13 @@ export type OperationPage = {
   examples?: OperationExamples | null;
   traffic?: OperationTraffic | null;
   trial?: OperationTrial | null;
+  // The fields the version in force added to its request, with that version (EP-001-S23, FR-301); none when it added
+  // none, or when Foundry keeps no comparison that delivered it.
+  added?: AddedFields | null;
 };
+// A field added to the request of an operation by its place (« body », « query »…) and its name, as its fields name it.
+export type AddedField = { place: string; name: string };
+export type AddedFields = { version: string; fields: AddedField[] };
 // The divergences of one operation of the API, counted at the last pass (EP-001-S24, FR-102): its breaking and
 // non-breaking divergences, and how many of them its team accepted. Numbers only, never a value of the traffic.
 export type OperationDivergenceCount = { operation: string; key: string; breaking: number; nonBreaking: number; accepted: number };
@@ -760,6 +766,8 @@ export type ApiPage = {
   audit?: CatalogueAudit | null;
   divergences?: ApiPageDivergences | null;
   examples?: ApiOperationExamples[];
+  // The bound repository that carries its contract (EP-001-S23); none when Foundry knows none.
+  repository?: string | null;
 };
 // GET /api/portal/search?q= (EP-001-S05, FR-106): the APIs, operations and fields of the catalogue whose name each word
 // typed starts, the APIs first, then the operations, then the fields, 50 at most, and how many were found in all. A result

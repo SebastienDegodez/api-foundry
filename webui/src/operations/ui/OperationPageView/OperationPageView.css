@@ -288,7 +288,6 @@
     margin: 0.3em 0 0;
   }
   .line,
-  .verified,
   .traffic,
   .empty,
   .mock .none,
@@ -297,11 +296,42 @@
   }
   /* « ancienne »: the warning colour of the theme, AA on the page in Paper and Deep Ink; a count of traffic, 0 or an
      operation not observed included, is a dated fact in the muted colour, never an alert. */
-  .verified.stale,
+  .card.api .stale dd,
   .traffic.stale,
   .consumers .seen.stale {
     color: var(--warning);
     font-weight: 600;
+  }
+  /* EP-001-S23: the card of the API, term by term, each term on the left in the muted ink and its fact on the right, a
+     thin line between them, as the mock-up draws it. */
+  .card.api dl {
+    margin: 0;
+  }
+  .card.api dl > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1em;
+    padding: 0.5em 0;
+    border-top: 1px solid var(--line);
+  }
+  .card.api dl > div:first-child {
+    border-top: none;
+    padding-top: 0;
+  }
+  .card.api dt {
+    flex: none;
+    color: var(--muted);
+  }
+  .card.api dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .card.api .contract dd {
+    font-family: var(--mono);
+    font-weight: normal;
   }
   /* The address of the mock in a soft field, its « Copier » beside it. */
   .mock .address {
@@ -360,6 +390,36 @@
     vertical-align: top;
     padding: 0.55em 0.6em;
     border-top: 1px solid var(--line);
+  }
+  /* EP-001-S23: the title of the card of the fields, the dated divergences of the operation on its right in a soft pill:
+     a fact, never a verdict, so in the ink of the page and never in a colour of success. */
+  .operation .fields > header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5em 1em;
+    margin-bottom: 0.7em;
+  }
+  .operation .fields > header h4 {
+    margin: 0;
+  }
+  .operation .fields .divergences {
+    margin: 0;
+    padding: 0.2em 0.7em;
+    border-radius: 999px;
+    background: var(--soft);
+    font-size: 0.85em;
+  }
+  /* A field the version in force added carries that version in a soft pill beside its name. */
+  .operation .added {
+    margin-left: 0.5em;
+    padding: 0.05em 0.5em;
+    border-radius: 999px;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    font-size: 0.8em;
+    font-variant-numeric: tabular-nums;
   }
   /* The traffic of the operation, dated, under the title of the card of its fields. */
   .operation .fields .traffic {

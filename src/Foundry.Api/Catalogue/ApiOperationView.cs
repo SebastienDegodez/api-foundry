@@ -13,7 +13,8 @@ namespace Foundry.Api.Catalogue;
 /// traffic counted of them (EP-001-S11): numbers and dates only, never a value of the traffic, <c>null</c> while the last
 /// pass kept no count. The page of an API by tabs (EP-001-S24): <c>protocol</c>, how Microcks serves it; <c>audit</c>, the
 /// dated summary of its last audit, never its detail; <c>divergences</c>, its contract / traffic divergences, dated, and
-/// those of each operation; <c>examples</c>, the examples delivered of each operation that has one.
+/// those of each operation; <c>examples</c>, the examples delivered of each operation that has one. Its card
+/// (EP-001-S23): <c>repository</c>, the bound repository that carries its contract, <c>null</c> when Foundry knows none.
 /// </summary>
 internal sealed record ApiOperationView(
     string Name,
@@ -34,6 +35,8 @@ internal sealed record ApiOperationView(
 
     public IReadOnlyList<ApiOperationExamplesViewModel> Examples { get; init; } = [];
 
+    public string? Repository { get; init; }
+
     public static ApiOperationView Of(ApiOperationViewModel page) =>
         new(page.Api.Name.Value, page.Api.Version.Value, CatalogueOwnerView.Of(page.Owner), page.MockAddress, page.VerifiedAt, page.Stale,
             page.Operations, page.Operation is { } operation ? OperationPageView.Of(operation) : null, page.Traffic is { } traffic ? ApiTrafficView.Of(traffic) : null)
@@ -42,6 +45,7 @@ internal sealed record ApiOperationView(
             Audit = page.Audit,
             Divergences = ApiDivergencesView.Of(page.Divergences),
             Examples = page.Examples,
+            Repository = page.Repository,
         };
 }
 
@@ -61,10 +65,16 @@ internal sealed record OperationPageView(
     /// <summary>The trial of the operation on its mock (EP-001-S08); <c>null</c> when Foundry knows no Microcks.</summary>
     public OperationTrialViewModel? Trial { get; init; }
 
+    /// <summary>
+    /// The fields the version in force added to its request, with that version (EP-001-S23); <c>null</c> when it added none,
+    /// or when Foundry keeps no comparison that delivered it.
+    /// </summary>
+    public AddedFieldsViewModel? Added { get; init; }
+
     public static OperationPageView Of(OperationPageViewModel operation) =>
         new(operation.Operation, operation.Key, operation.Group, operation.Fields, operation.Examples,
             operation.Traffic is { } traffic ? OperationTrafficView.Of(traffic) : null)
-        { Description = operation.Description, Trial = operation.Trial };
+        { Description = operation.Description, Trial = operation.Trial, Added = operation.Added };
 }
 
 /// <summary>The operations of the API observed, out of those of the version in force, dated, their age in whole minutes, as JSON.</summary>
