@@ -36,8 +36,9 @@ internal static class CatalogueComposition
         });
         // EP-006-S01 (FR-601, Q4): the views of the partner companies, written again at most five minutes apart from what the
         // last pass of the catalogue kept and the journal of the openings; an interval beyond five minutes stops the start.
+        // Added as such: AddHostedService would drop a second CatalogueProjection (TryAddEnumerable on its type).
         var partners = CatalogueModule.PartnerProjectionIntervalOf(configuration);
-        services.AddHostedService(provider => new CatalogueProjection(
+        services.AddSingleton<IHostedService>(provider => new CatalogueProjection(
             partners > TimeSpan.Zero ? CatalogueModule.PartnerProjectionPassOf(provider) : (_, _) => Task.CompletedTask,
             partners, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<CatalogueProjection>>()));
         return services;
