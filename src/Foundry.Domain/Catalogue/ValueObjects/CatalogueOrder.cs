@@ -15,10 +15,11 @@ public sealed class CatalogueOrder
     }
 
     /// <summary>By name, regardless of case: the order the catalogue keeps.</summary>
-    public static CatalogueOrder ByName { get; } = new(entries => entries);
+    /// <remarks>Built at each reading, so that a test reaches its constructor (a static instance is built once, before any mutant runs).</remarks>
+    public static CatalogueOrder ByName => new(entries => entries);
 
     /// <summary>The most recently verified first, the never verified last; the order by name between equals.</summary>
-    public static CatalogueOrder ByLastVerification { get; } = new(entries => entries.OrderByDescending(entry => entry.LastVerifiedAt()));
+    public static CatalogueOrder ByLastVerification => new(entries => entries.OrderByDescending(entry => entry.LastVerifiedAt()));
 
     /// <summary>These entries, kept by name, in this order.</summary>
     internal IEnumerable<CatalogueEntry> Sort(IEnumerable<CatalogueEntry> entries) => sorts(entries);
