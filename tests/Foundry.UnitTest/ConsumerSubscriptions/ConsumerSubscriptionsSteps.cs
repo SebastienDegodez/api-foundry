@@ -239,7 +239,7 @@ public sealed class ConsumerSubscriptionsSteps(UserRefusal refusal) : IDisposabl
     }
 
     private Task<ApiChangesViewModel> PageAsync() =>
-        new ReadApiChangesUseCase(catalogue, operations, new Foundry.UnitTest.MigrationGuides.KeptReviews(), new StalenessThreshold(TimeSpan.FromDays(7)), clock)
+        new ReadApiChangesUseCase(catalogue, operations, new Foundry.UnitTest.MigrationGuides.KeptReviews(), new CatalogueFreshness(new StalenessThreshold(TimeSpan.FromDays(7)), clock), SignedInUser.MemberOf())
             .HandleAsync(new ReadApiChangesQuery(new ApiName(Api)), TestContext.Current.CancellationToken);
 
     /// <summary>The consumers by declaration of the row of this operation, as Karim, of checkout-team, reads the page.</summary>

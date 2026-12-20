@@ -12,6 +12,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.UnitTest.Catalogue;
 using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.ApiChanges;
 
@@ -55,7 +56,7 @@ public sealed class ProposedVersionPassTests
             sources,
             clock,
             NoProposedApis.Instance);
-        readChanges = new ReadApiChangesUseCase(sources, new Foundry.UnitTest.Catalogue.NoKeptOperations(), new Foundry.UnitTest.MigrationGuides.KeptReviews(), new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System);
+        readChanges = new ReadApiChangesUseCase(sources, new Foundry.UnitTest.Catalogue.NoKeptOperations(), new Foundry.UnitTest.MigrationGuides.KeptReviews(), new CatalogueFreshness(new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System), SignedInUser.MemberOf());
         sources.Bind(new TeamBinding(new TeamSpaceId("payments-team"), new RepositoryScope(Forge.GitHub, PaymentsContracts.Value)));
     }
 

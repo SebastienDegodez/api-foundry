@@ -1,6 +1,7 @@
 using Foundry.Application.Design.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Catalogue;
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Domain.Catalogue;
@@ -185,7 +186,7 @@ public sealed class ApiOperationsProjectionTest
         new(Catalogue(names), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance), kept, kept, NoExampleRequests.Instance);
 
     private ReadApiOperationUseCase Page(string[] names, Uri? mocks) =>
-        new(Catalogue(names), kept, new StalenessThreshold(TimeSpan.FromDays(7)), mocks, new PassClock());
+        new(Catalogue(names), kept, new CatalogueFreshness(new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock()), mocks, SignedInUser.MemberOf());
 
     /// <summary>The pass over the contracts and the stores of <see cref="sources"/>, the catalogue holding <see cref="ReviewedCatalogue"/>.</summary>
     private ProjectApiOperationsUseCase ReviewedProjection(IExampleRequestsGateway imported) =>

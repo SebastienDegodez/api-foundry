@@ -27,6 +27,7 @@ using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Messages;
+using Foundry.UnitTest.Authorization;
 using Reqnroll;
 
 namespace Foundry.UnitTest.Catalogue;
@@ -77,7 +78,7 @@ public sealed class CatalogueSearchSteps
             NoProposedApis.Instance);
         projectOperations = new ProjectApiOperationsUseCase(
             sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance), sources, sources, NoExampleRequests.Instance);
-        search = new SearchCatalogueUseCase(sources, sources);
+        search = new SearchCatalogueUseCase(sources, sources, SignedInUser.MemberOf());
     }
 
     [Given(@"^le catalogue liste (\S+), de (\S+), en version (\S+)$")]

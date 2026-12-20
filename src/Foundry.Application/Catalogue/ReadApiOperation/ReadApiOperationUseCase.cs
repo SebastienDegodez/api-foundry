@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.ContractAudits;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -24,17 +25,19 @@ namespace Foundry.Application.Catalogue;
 public sealed class ReadApiOperationUseCase(
     IKeptCatalogueGateway catalogue,
     IKeptApiOperationsGateway operations,
-    StalenessThreshold threshold,
+    CatalogueFreshness freshness,
     Uri? mocks,
-    TimeProvider clock)
+    IUserAuthorization authorization)
 {
+    private readonly StalenessThreshold threshold = freshness.Threshold;
+
     public async Task<ApiOperationViewModel> HandleAsync(ReadApiOperationQuery query, CancellationToken cancellationToken)
     {
-        var last = await catalogue.ReadAsync(cancellationToken);
+        var last = await SeenCatalogue.ReadAsync(catalogue, authorization.TeamSpaces(), cancellationToken);
         var entry = last?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
         var described = (await operations.ReadAsync(entry.Api.Identity, cancellationToken))?.Operations ?? [];
         var traffic = await operations.TrafficOfAsync(entry.Api.Identity, cancellationToken);
-        var now = clock.GetUtcNow();
+        var now = freshness.Clock.GetUtcNow();
         var requests = query.Operation is null ? [] : await operations.ExampleRequestsOfAsync(entry.Api.Identity, cancellationToken);
         var asked = query.Operation is { } name ? Asked(described, query, name, entry.Examples, requests) : null;
         var trial = asked is not null && mocks is not null ? Trial(entry, asked.Key, mocks, requests) : null;

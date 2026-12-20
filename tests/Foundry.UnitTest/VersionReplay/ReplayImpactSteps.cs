@@ -15,6 +15,7 @@ using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.JsonTrees;
 using Foundry.Infrastructure.Microcks;
+using Foundry.UnitTest.Authorization;
 using Reqnroll;
 
 namespace Foundry.UnitTest.VersionReplay;
@@ -177,7 +178,7 @@ public sealed class ReplayImpactSteps
         clock.Now = pass;
         await new ProjectReplayTestsUseCase(store, microcks).HandleAsync(new ProjectReplayTestsCommand(PassId.New()), TestContext.Current.CancellationToken);
         clock.Now = readingDay.AddHours(9);
-        return await new ReadApiChangesUseCase(store, new Foundry.UnitTest.Catalogue.NoKeptOperations(), new Foundry.UnitTest.MigrationGuides.KeptReviews(), threshold, clock)
+        return await new ReadApiChangesUseCase(store, new Foundry.UnitTest.Catalogue.NoKeptOperations(), new Foundry.UnitTest.MigrationGuides.KeptReviews(), new CatalogueFreshness(threshold, clock), SignedInUser.MemberOf())
             .HandleAsync(new ReadApiChangesQuery(new ApiName(Api)), TestContext.Current.CancellationToken);
     }
 

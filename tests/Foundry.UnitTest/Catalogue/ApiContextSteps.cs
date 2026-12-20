@@ -246,7 +246,7 @@ public sealed partial class ApiContextSteps
     /// <summary>The address of the Markdown of an API, as the entry point serves it: its page, the catalogue, then the Markdown.</summary>
     private async Task ReadContext(ApiName name)
     {
-        page = await new ReadApiOperationUseCase(Kept(), operations, threshold, new Uri("https://microcks.acme.internal"), readClock)
+        page = await new ReadApiOperationUseCase(Kept(), operations, new CatalogueFreshness(threshold, readClock), new Uri("https://microcks.acme.internal"), SignedInUser.MemberOf())
             .HandleAsync(new ReadApiOperationQuery(name, null), TestContext.Current.CancellationToken);
         catalogue = await ReadCatalogue();
         markdown = new WriteApiContextUseCase(new MessagesOperationContextWording()).Handle(new WriteApiContextQuery(catalogue, page, Language.French));
