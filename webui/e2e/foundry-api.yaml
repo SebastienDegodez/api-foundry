@@ -1374,7 +1374,7 @@ paths:
                       "ui.proposedContract.unverified": "proposed · not verified",
                       "ui.proposedContract.version": "Version",
                       "ui.public.version": "version {0}",
-                      "ui.refusal.ApiNotInCatalogue": "No API {0} in the catalogue",
+                      "ui.refusal.ApiNotInCatalogue": "No API of this name in the catalogue",
                       "ui.refusal.ExampleNotTryable": "The operation {1} of {0} offers no trial of the example {2}",
                       "ui.refusal.MigrationGuideAlreadyReviewed": "The migration guide {1} of {0} was already reviewed",
                       "ui.refusal.MigrationGuideNotFound": "No migration guide {1} to review for {0}",

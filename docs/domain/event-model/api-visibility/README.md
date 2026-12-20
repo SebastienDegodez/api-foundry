@@ -113,7 +113,7 @@ contract of the typed client, visibility) all go through it. The passes of the p
 | Reads | Gateway | `IKeptCatalogueGateway.Read` | the internal view of the last pass |
 | Reads | Gateway | `IKeptCatalogueGateway.PrivateApis` (new) | `PrivateApis` (new): the APIs whose last decision made them private, read in the journal of the visibility (`IKeptVisibilitiesGateway.PrivateApis`, new) |
 | Answer | Domain | `InternalCatalogue.SeenBy` (new) | the catalogue without the private APIs none of the caller's teams owns, nor their comparisons and replays; a private API whose owner is no longer known is hidden from everyone |
-| Refusal | Exception | `ApiNotInCatalogue` (404) | a private API of another team: the very answer of an API that does not exist, the name asked aside |
+| Refusal | Exception | `ApiNotInCatalogue` (404) | a private API of another team: the very answer of an API that does not exist, which does not repeat the name asked |
 
 ## Show the visibility on the page of an API
 

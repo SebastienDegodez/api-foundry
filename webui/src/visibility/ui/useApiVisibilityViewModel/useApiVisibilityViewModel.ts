@@ -35,6 +35,7 @@ export type ApiVisibilityViewModel = {
   // « Visibilité : Interne ».
   levelText: string;
   helpOpen: boolean;
+  // Escape closes the help, which lies over the page.
   toggleHelp: () => void;
   // Who may read the API at each level, the level in force marked.
   help: { level: Visibility; text: string; current: boolean }[];
@@ -70,6 +71,20 @@ export function useApiVisibilityViewModel({ api, name, labels, onRefusal }: ApiV
       reading.current++;
     };
   }, [api, name]);
+
+  // Open, the help lies over the page: Escape closes it, wherever the focus is.
+  useEffect(() => {
+    if (!helpOpen) {
+      return undefined;
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setHelpOpen(false);
+      }
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [helpOpen]);
 
   const level = read?.visibility ?? 'internal';
   const chosen = draft ?? level;

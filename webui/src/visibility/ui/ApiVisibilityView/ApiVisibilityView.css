@@ -1,6 +1,10 @@
+/* The visibility beside the API name, in the row of the identity chips: the level chip and the ⓘ, the same height. The
+   help opens over the page, anchored under the ⓘ, so that the operations below do not move. */
 @scope (#api-visibility) {
   :scope {
-    margin: 0.4em 0 0;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
   }
   .level {
     display: flex;
@@ -10,10 +14,14 @@
   }
   /* Public in the colour of what is accepted, private in the warning colour: the widest and the narrowest stand out. */
   .chip.visibility {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 28px;
     border: 1px solid var(--line);
     border-radius: 999px;
-    padding: 0.15em 0.7em;
-    font-size: 0.85em;
+    padding: 0 0.7em;
+    font-size: 0.88em;
     color: var(--ink);
     background: var(--surface);
   }
@@ -24,23 +32,40 @@
     border-color: var(--warning);
   }
   .help {
-    min-width: 30px;
-    min-height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    padding: 0;
     border: 1px solid var(--line);
     border-radius: 50%;
     background: var(--surface);
     color: var(--ink);
     font-size: 1em;
+    line-height: 1;
     cursor: pointer;
   }
+  .help:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
   #api-visibility-help {
-    margin-top: 0.6em;
-    max-width: 48em;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 10;
+    box-sizing: border-box;
+    width: min(32em, calc(100vw - 2em));
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 8px;
-    padding: 0.8em 1.1em;
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--ink) 18%, transparent);
+    padding: 0.8em 1em;
     color: var(--ink);
+    font-size: 0.95rem;
+    font-weight: normal;
   }
   #api-visibility-help ul {
     margin: 0;
@@ -57,18 +82,27 @@
     color: var(--muted);
     font-size: 0.9em;
   }
+  /* The label, the select and the button on one line, the select as high as the small button (30 px). */
   .choose {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5em;
     margin-top: 0.8em;
+    padding-top: 0.8em;
+    border-top: 1px solid var(--line);
+  }
+  .choose select {
+    height: 30px;
+    padding: 0 0.6em;
+    font-size: 13px;
   }
   h3 {
     margin: 0.9em 0 0.3em;
     font-size: 1em;
   }
   .journal {
+    margin: 0;
     color: var(--muted);
     font-size: 0.9em;
   }
