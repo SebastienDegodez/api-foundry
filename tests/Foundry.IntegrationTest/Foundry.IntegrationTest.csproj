@@ -21,6 +21,7 @@
     <PackageReference Include="Testcontainers.Keycloak" />
     <!-- The storage of the state in PostgreSQL (#618): one postgres:17-alpine per test class. -->
     <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <!-- OTLP (EP-012-S04): the messages of the OpenTelemetry protos vendored in Foundry.UnitTest (linked) build the exports the receiver tests send. -->
     <PackageReference Include="Google.Protobuf" />
     <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
