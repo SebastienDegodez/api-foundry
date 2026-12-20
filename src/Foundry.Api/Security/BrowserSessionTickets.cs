@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using Foundry.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -15,6 +16,9 @@ namespace Foundry.Api.Security;
 internal sealed class BrowserSessionTickets(
     [FromKeyedServices(BrowserSessionModule.Sessions)] IDistributedCache sessions, IDataProtectionProvider protection, TimeProvider clock) : ITicketStore
 {
+    /// <summary>The claim of the ID token that names the session at the provider (OpenID Connect Back-Channel Logout).</summary>
+    public const string ProviderSessionClaim = "sid";
+
     private readonly IDataProtector protector = protection.CreateProtector("Foundry.BrowserSession.Ticket");
 
     public async Task<string> StoreAsync(AuthenticationTicket ticket)
@@ -24,11 +28,28 @@ internal sealed class BrowserSessionTickets(
         return key;
     }
 
-    public Task RenewAsync(string key, AuthenticationTicket ticket)
+    public async Task RenewAsync(string key, AuthenticationTicket ticket)
     {
         ArgumentNullException.ThrowIfNull(ticket);
-        var end = ticket.Properties.ExpiresUtc ?? clock.GetUtcNow() + BrowserSession.IdleSession;
-        return sessions.SetAsync(key, protector.Protect(TicketSerializer.Default.Serialize(ticket)), new DistributedCacheEntryOptions { AbsoluteExpiration = end });
+        var until = new DistributedCacheEntryOptions { AbsoluteExpiration = ticket.Properties.ExpiresUtc ?? clock.GetUtcNow() + BrowserSession.IdleSession };
+        await sessions.SetAsync(key, protector.Protect(TicketSerializer.Default.Serialize(ticket)), until);
+        // The provider names the session it ended by its own sid (back-channel logout): kept beside it, until the same end.
+        if (ticket.Principal.FindFirst(ProviderSessionClaim)?.Value is { Length: > 0 } providerSession)
+        {
+            await sessions.SetAsync(ProviderSessionKey(providerSession), Encoding.UTF8.GetBytes(key), until);
+        }
+    }
+
+    /// <summary>Removes the session the provider names by its <c>sid</c>, and what names it; nothing when none is kept.</summary>
+    public async Task EndProviderSessionAsync(string providerSession, CancellationToken cancellation)
+    {
+        var name = ProviderSessionKey(providerSession);
+        if (await sessions.GetAsync(name, cancellation) is { } key)
+        {
+            await sessions.RemoveAsync(Encoding.UTF8.GetString(key), cancellation);
+        }
+
+        await sessions.RemoveAsync(name, cancellation);
     }
 
     public async Task<AuthenticationTicket?> RetrieveAsync(string key)
@@ -51,4 +72,7 @@ internal sealed class BrowserSessionTickets(
     }
 
     public Task RemoveAsync(string key) => sessions.RemoveAsync(key);
+
+    /// <summary>A name a session key (64 hex characters) never takes.</summary>
+    private static string ProviderSessionKey(string providerSession) => "provider-session:" + providerSession;
 }

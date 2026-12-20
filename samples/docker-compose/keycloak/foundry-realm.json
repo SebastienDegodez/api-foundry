@@ -80,6 +80,8 @@
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:8084/bff/signed-out",
+        "backchannel.logout.url": "http://foundry-api:8080/bff/backchannel-logout",
+        "backchannel.logout.session.required": "true",
         "token.endpoint.auth.signing.alg": "RS256",
         "use.jwks.url": "false",
         "use.jwks.string": "true",
