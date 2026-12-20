@@ -4,8 +4,8 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Read model: the APIs of the catalogue the filter keeps, one per name; when the catalogue was last verified, how long
-/// ago, whether that verification is stale, what the filters count, the protocols the protocol filter offers, and the
-/// « Changements récents » panel.
+/// ago, whether that verification is stale, what the filters count, the protocols the protocol filter offers, the « Changements récents »
+/// panel and the « Fiabilité du catalogue » panel.
 /// </summary>
 public sealed record CatalogueViewModel
 {
@@ -30,6 +30,9 @@ public sealed record CatalogueViewModel
 
     /// <summary>The APIs and teams listed, and how many APIs each scope would list under the other filters (EP-001-S19).</summary>
     public CatalogueCountsViewModel Counts { get; init; } = CatalogueCountsViewModel.None;
+
+    /// <summary>The « Fiabilité du catalogue » panel, over the whole catalogue; none before the first pass (EP-001-S20).</summary>
+    public CatalogueReliabilityViewModel? Reliability { get; init; }
 
     /// <summary>The « Changements récents » panel: one line per comparison kept, the most recent first.</summary>
     public IReadOnlyList<RecentChangeViewModel> RecentChanges { get; init; } = [];
