@@ -5,5 +5,12 @@
 !.editorconfig
 !src/**
 !schemas/**
+!webui/**
 **/bin
 **/obj
+webui/node_modules
+webui/dist
+webui/e2e-captures
+webui/test-results
+webui/playwright-report
+webui/coverage
