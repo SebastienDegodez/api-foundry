@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 9
+  version bigint NOT NULL DEFAULT 10
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -227,6 +227,17 @@ CREATE TABLE service_end_announcements (
 );
 
 CREATE INDEX service_end_announcements_journal ON service_end_announcements (api, position);
+
+-- The journal of the visibility of the APIs (A5.2): one row per decision of the owner team (public, internal, private), in
+-- the order they were recorded, holding the very JSON line the file mode appends; a decision is kept once, never rewritten.
+CREATE TABLE api_visibility_decisions (
+  position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id text NOT NULL UNIQUE,
+  api text NOT NULL,
+  line text NOT NULL
+);
+
+CREATE INDEX api_visibility_decisions_journal ON api_visibility_decisions (api, position);
 
 -- The keys that protect the browser session (its cookie and the sign-in it starts), shared by every replica: one key per
 -- row, the XML of ASP.NET Core's key ring under its name, kept once, never rewritten.

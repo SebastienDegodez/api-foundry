@@ -1,0 +1,48 @@
+using System.Diagnostics.CodeAnalysis;
+using Foundry.Api.Security;
+using Foundry.Api.Shared;
+using Foundry.Application.Catalogue;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Api.Catalogue;
+
+/// <summary>
+/// The visibility of an API on its page (A5.2, principle 7), signed in, no team space asked: the use cases read the teams of
+/// the user. <c>GET /api/portal/apis/{name}/visibility</c>: the level in force, the owner team of the caller that may change it,
+/// and the journal of its decisions, the most recent first. <c>PUT …/visibility</c>, body <c>{ "visibility": "public" }</c>
+/// (<c>public</c>, <c>internal</c> or <c>private</c>), chooses it for the owner team, by the name of the person, and answers
+/// the visibility as it now is; refused with <c>MalformedRequest</c> (400), <c>VisibilityReservedToOwnerTeam</c> (403) and
+/// <c>NotAnAdministrator</c> (403, making it public).
+/// </summary>
+internal static class VisibilityEndpoints
+{
+    [RequiresDynamicCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
+    [RequiresUnreferencedCode("Calls Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGet(String, Delegate)")]
+    public static RouteGroupBuilder MapVisibility(this RouteGroupBuilder api)
+    {
+        var visibility = api.MapGroup("/portal/apis/{name}/visibility");
+        visibility.MapGet("", async (string name, ReadApiVisibilityUseCase read, CancellationToken cancellationToken) =>
+            await read.HandleAsync(new ReadApiVisibilityQuery(new ApiName(name)), cancellationToken));
+        visibility.MapPut("", async (string name, VisibilityBody? body, HttpContext context,
+            ChooseApiVisibilityUseCase choose, ReadApiVisibilityUseCase read, IHostApplicationLifetime lifetime) =>
+        {
+            await choose.HandleAsync(new ChooseApiVisibilityCommand(
+                new VisibilityDecisionId(Guid.NewGuid()), new ApiName(name), VisibilityOf(body), CallerName.Of(context).Name), lifetime.ApplicationStopping);
+            return await read.HandleAsync(new ReadApiVisibilityQuery(new ApiName(name)), context.RequestAborted);
+        });
+        return api;
+    }
+
+    /// <summary>The visibility chosen: refused when it is missing or none of <c>public</c>, <c>internal</c> and <c>private</c>.</summary>
+    private static ApiVisibility VisibilityOf(VisibilityBody? body) => body?.Visibility switch
+    {
+        "public" => ApiVisibility.Public,
+        "internal" => ApiVisibility.Internal,
+        "private" => ApiVisibility.Private,
+        _ => throw new MalformedRequestException("visibility"),
+    };
+}
+
+/// <summary>The body of a choice of visibility: <c>public</c>, <c>internal</c> or <c>private</c>.</summary>
+internal sealed record VisibilityBody(string? Visibility);
