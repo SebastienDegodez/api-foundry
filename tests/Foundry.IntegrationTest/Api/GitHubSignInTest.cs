@@ -1,0 +1,280 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Web;
+using Foundry.Api.Security;
+using Microsoft.AspNetCore.Authentication.OAuth;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// The server-side sign-in of the web page with GitHub (PRD-access A1.1, A1.2, A1.6): Foundry is an OAuth client of
+/// GitHub (an OAuth app or a GitHub App), its secret read from a file; the identity is GitHub's numeric id, the name, the
+/// primary verified e-mail, and as groups the teams <c>organisation/team</c> of the admitted organisations only. A
+/// person in none of them is not signed in. Without a refresh token, Foundry reads the identity again every five minutes:
+/// a person who left the admitted organisations, or whose token GitHub revoked, is signed out. The GitHub of these tests
+/// is a stand-in that answers as github.com does.
+/// </summary>
+public sealed class GitHubSignInTest
+{
+    /// <summary>The clock of the host starts now: the cookies it gives expire after the browser's own clock.</summary>
+    private static DateTimeOffset Start => DateTimeOffset.UtcNow;
+
+    [Fact]
+    public async Task Nadia_signs_in_with_github_and_foundry_knows_her_by_her_github_id_with_the_teams_of_the_admitted_organisations()
+    {
+        var github = new GitHubStandIn();
+        using var host = new GitHubHost(github, new FakeTimeProvider(Start));
+        using var browser = Browser(host);
+
+        var back = await SignInAsync(browser, github, "/catalogue?scope=mine");
+        using var user = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+
+        Assert.Equal("/catalogue?scope=mine", back);
+        Assert.Equal(HttpStatusCode.OK, user.StatusCode);
+        var person = await user.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        Assert.Equal(
+            ("4242", "Nadia Platform", "nadia@acme.example", "oauth2", "acme/payments-team"),
+            (person.GetProperty("id").GetString(), person.GetProperty("name").GetString(), person.GetProperty("email").GetString(),
+                person.GetProperty("provider").GetString(), string.Join(' ', person.GetProperty("groups").EnumerateArray().Select(group => group.GetString()))));
+        Assert.Equal(["read:user", "user:email", "read:org"], github.Scopes);
+        Assert.True(github.PkceChecked, "the code is exchanged with its PKCE verifier and the client's secret");
+    }
+
+    [Fact]
+    public async Task A_person_in_none_of_the_admitted_organisations_is_sent_back_to_the_page_without_a_session()
+    {
+        var github = new GitHubStandIn { Organisations = ["elsewhere"], Teams = [("elsewhere", "core")] };
+        using var host = new GitHubHost(github, new FakeTimeProvider(Start));
+        using var browser = Browser(host);
+
+        var back = await SignInAsync(browser, github, "/");
+        using var user = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+
+        Assert.Equal("/?login_error=access_denied", back);
+        Assert.Equal(HttpStatusCode.Unauthorized, user.StatusCode);
+    }
+
+    [Fact]
+    public async Task Foundry_reads_her_identity_again_after_five_minutes_and_signs_her_out_once_she_left_the_admitted_organisations()
+    {
+        var github = new GitHubStandIn();
+        var clock = new FakeTimeProvider(Start);
+        using var host = new GitHubHost(github, clock);
+        using var browser = Browser(host);
+        await SignInAsync(browser, github, "/");
+
+        github.Teams = [("acme", "payments-team"), ("acme", "claims-team")];
+        clock.Advance(TimeSpan.FromMinutes(4));
+        var beforeFiveMinutes = await GroupsAsync(browser);
+        clock.Advance(TimeSpan.FromMinutes(2));
+        var afterFiveMinutes = await GroupsAsync(browser);
+        github.Organisations = [];
+        github.Teams = [];
+        clock.Advance(TimeSpan.FromMinutes(6));
+        using var gone = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(["acme/payments-team"], beforeFiveMinutes);
+        Assert.Equal(["acme/claims-team", "acme/payments-team"], afterFiveMinutes.Order(StringComparer.Ordinal));
+        Assert.Equal(HttpStatusCode.Unauthorized, gone.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_token_github_revoked_ends_the_session_at_the_next_reading()
+    {
+        var github = new GitHubStandIn();
+        var clock = new FakeTimeProvider(Start);
+        using var host = new GitHubHost(github, clock);
+        using var browser = Browser(host);
+        await SignInAsync(browser, github, "/");
+
+        github.Revoked = true;
+        clock.Advance(TimeSpan.FromMinutes(6));
+        using var user = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, user.StatusCode);
+    }
+
+    [Fact]
+    public async Task Signing_out_ends_the_session_in_foundry_only_and_goes_home()
+    {
+        var github = new GitHubStandIn();
+        using var host = new GitHubHost(github, new FakeTimeProvider(Start));
+        using var browser = Browser(host);
+        await SignInAsync(browser, github, "/");
+        using var user = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+        var logoutUrl = (await user.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("logoutUrl").GetString()!;
+
+        using var signedOut = await browser.PostAsync(logoutUrl, null, TestContext.Current.CancellationToken);
+        using var after = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+        using var backChannel = await browser.PostAsync(BackChannelLogout.Path, new FormUrlEncodedContent([]), TestContext.Current.CancellationToken);
+
+        Assert.Equal((HttpStatusCode.Redirect, "/"), (signedOut.StatusCode, signedOut.Headers.Location!.OriginalString));
+        Assert.Equal(HttpStatusCode.Unauthorized, after.StatusCode);
+        Assert.NotEqual(HttpStatusCode.OK, backChannel.StatusCode);
+    }
+
+    [Fact]
+    public void GitHub_without_its_secret_or_its_admitted_organisations_stops_the_start_naming_the_setting()
+    {
+        var folder = Directory.CreateTempSubdirectory("foundry-github-").FullName;
+        var secret = Path.Combine(folder, "secret");
+        File.WriteAllText(secret, "github-secret");
+        string? Settings(string name, bool withSecret, bool withOrganisations) => name switch
+        {
+            "FOUNDRY_BFF_PROVIDER" => "github",
+            "FOUNDRY_BFF_CLIENT_ID" => "Iv1.foundry",
+            "FOUNDRY_BFF_CLIENT_SECRET_FILE" => withSecret ? secret : null,
+            "FOUNDRY_BFF_GITHUB_ORGANIZATIONS" => withOrganisations ? "acme" : null,
+            _ => null,
+        };
+
+        var withoutSecret = Assert.Throws<ArgumentException>(() => GitHubSignIn.SettingsOf(name => Settings(name, false, true)));
+        var withoutOrganisations = Assert.Throws<ArgumentException>(() => GitHubSignIn.SettingsOf(name => Settings(name, true, false)));
+        var enterprise = GitHubSignIn.SettingsOf(name => name == "FOUNDRY_BFF_GITHUB_URL" ? "https://git.acme.example/" : Settings(name, true, true));
+
+        Assert.StartsWith("FOUNDRY_BFF_CLIENT_SECRET_FILE", withoutSecret.Message, StringComparison.Ordinal);
+        Assert.StartsWith("FOUNDRY_BFF_GITHUB_ORGANIZATIONS", withoutOrganisations.Message, StringComparison.Ordinal);
+        Assert.Equal(
+            ("https://git.acme.example/login/oauth/authorize", "https://git.acme.example/api/v3/"),
+            (enterprise!.AuthorizationEndpoint, enterprise.Api.ToString()));
+    }
+
+    private static HttpClient Browser(GitHubHost host) =>
+        host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = true });
+
+    private static HttpRequestMessage WithCsrf(HttpMethod method, string path)
+    {
+        var request = new HttpRequestMessage(method, path);
+        request.Headers.Add(BrowserSession.CsrfHeader, "1");
+        return request;
+    }
+
+    /// <summary>Signs in as a browser does: Foundry sends it to GitHub, which sends it back with a code and the state.</summary>
+    private static async Task<string> SignInAsync(HttpClient browser, GitHubStandIn github, string returnUrl)
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        using var login = await browser.GetAsync("/bff/login?returnUrl=" + Uri.EscapeDataString(returnUrl), cancellation);
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        var authorize = login.Headers.Location!;
+        Assert.Equal("https://github.com/login/oauth/authorize", authorize.GetLeftPart(UriPartial.Path));
+        var query = HttpUtility.ParseQueryString(authorize.Query);
+        github.Authorized(query["scope"]!, query["code_challenge"]!);
+        var callback = new Uri(query["redirect_uri"]!);
+        using var back = await browser.GetAsync($"{callback.AbsolutePath}?code={GitHubStandIn.Code}&state={Uri.EscapeDataString(query["state"]!)}", cancellation);
+        Assert.Equal(HttpStatusCode.Redirect, back.StatusCode);
+        return back.Headers.Location!.OriginalString;
+    }
+
+    private static async Task<string[]> GroupsAsync(HttpClient browser)
+    {
+        using var user = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+        user.EnsureSuccessStatusCode();
+        var person = await user.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        return [.. person.GetProperty("groups").EnumerateArray().Select(group => group.GetString()!)];
+    }
+
+    /// <summary>The host with GitHub as the provider of the web page: admitted organisation <c>acme</c>, a secret in a file.</summary>
+    private sealed class GitHubHost(GitHubStandIn github, TimeProvider clock) : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            var folder = Directory.CreateTempSubdirectory("foundry-github-").FullName;
+            var secret = Path.Combine(folder, "client.secret");
+            File.WriteAllText(secret, GitHubStandIn.Secret + "\n");
+            var cookieKey = Path.Combine(folder, "cookie.key");
+            File.WriteAllText(cookieKey, Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(64)));
+            builder.UseSetting("foundry:otlp:http:port", "0");
+            builder.UseSetting("foundry:otlp:grpc:port", "0");
+            builder.UseSetting("foundry:traffic:tokens-path", Path.Combine(AppContext.BaseDirectory, "Simulations", "traffic", "tokens.properties"));
+            builder.UseSetting("foundry:team-spaces:directory", Path.Combine(AppContext.BaseDirectory, "Simulations", "team-spaces"));
+            builder.UseSetting("foundry:decisions:directory", Path.Combine(folder, "decisions"));
+            builder.UseSetting("FOUNDRY_BFF_PROVIDER", "github");
+            builder.UseSetting("FOUNDRY_BFF_CLIENT_ID", GitHubStandIn.Client);
+            builder.UseSetting("FOUNDRY_BFF_CLIENT_SECRET_FILE", secret);
+            builder.UseSetting("FOUNDRY_BFF_GITHUB_ORGANIZATIONS", "acme, partners");
+            builder.UseSetting("FOUNDRY_BFF_COOKIE_KEY_FILE", cookieKey);
+            builder.ConfigureTestServices(services =>
+            {
+                services.Replace(ServiceDescriptor.Singleton(clock));
+                services.Configure<OAuthOptions>(BrowserSession.SignInScheme, options => options.BackchannelHttpHandler = github);
+            });
+        }
+    }
+
+    /// <summary>
+    /// GitHub as Foundry calls it: the code exchange (form, client secret, PKCE verifier) and the REST API with the access
+    /// token. Nadia is GitHub user 4242, member of acme with its team payments-team, and of other-org with its team core.
+    /// </summary>
+    private sealed class GitHubStandIn : HttpMessageHandler
+    {
+        public const string Client = "Iv1.foundry";
+        public const string Secret = "github-client-secret";
+        public const string Code = "the-code";
+        private const string AccessToken = "gho_nadia";
+
+        private string? challenge;
+
+        public string[] Organisations { get; set; } = ["acme", "other-org"];
+
+        public (string Organisation, string Team)[] Teams { get; set; } = [("acme", "payments-team"), ("other-org", "core")];
+
+        public bool Revoked { get; set; }
+
+        public string[] Scopes { get; private set; } = [];
+
+        public bool PkceChecked { get; private set; }
+
+        public void Authorized(string scope, string codeChallenge)
+        {
+            Scopes = scope.Split(' ');
+            challenge = codeChallenge;
+        }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (request.Method == HttpMethod.Post && request.RequestUri.Host == "github.com" && path == "/login/oauth/access_token")
+            {
+                var form = HttpUtility.ParseQueryString(await request.Content!.ReadAsStringAsync(cancellationToken));
+                var verifier = form["code_verifier"] ?? string.Empty;
+                var expected = Microsoft.IdentityModel.Tokens.Base64UrlEncoder.Encode(System.Security.Cryptography.SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
+                PkceChecked = form["code"] == Code && form["client_id"] == Client && form["client_secret"] == Secret && expected == challenge;
+                return PkceChecked
+                    ? Json(new JsonObject { ["access_token"] = AccessToken, ["token_type"] = "bearer", ["scope"] = "read:org,read:user,user:email" })
+                    : Json(new JsonObject { ["error"] = "bad_verification_code" });
+            }
+
+            if (request.RequestUri.Host != "api.github.com" || Revoked || request.Headers.Authorization?.ToString() != "Bearer " + AccessToken)
+            {
+                return new HttpResponseMessage(HttpStatusCode.Unauthorized) { Content = new StringContent("{\"message\":\"Bad credentials\"}") };
+            }
+
+            return path switch
+            {
+                "/user" => Json(new JsonObject { ["id"] = 4242, ["login"] = "nadia-p", ["name"] = "Nadia Platform", ["email"] = null }),
+                "/user/emails" => Json(new JsonArray(
+                    new JsonObject { ["email"] = "nadia@old.example", ["primary"] = false, ["verified"] = true },
+                    new JsonObject { ["email"] = "nadia@acme.example", ["primary"] = true, ["verified"] = true })),
+                "/user/orgs" => Json(new JsonArray([.. Organisations.Select(organisation => (JsonNode)new JsonObject { ["login"] = organisation })])),
+                "/user/teams" => Json(new JsonArray([.. Teams.Select(team => (JsonNode)new JsonObject
+                {
+                    ["slug"] = team.Team,
+                    ["organization"] = new JsonObject { ["login"] = team.Organisation },
+                })])),
+                _ => new HttpResponseMessage(HttpStatusCode.NotFound),
+            };
+        }
+
+        private static HttpResponseMessage Json(JsonNode body) =>
+            new(HttpStatusCode.OK) { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") };
+    }
+}
