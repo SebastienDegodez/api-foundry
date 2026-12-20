@@ -48,6 +48,24 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
     }
 
     [Fact]
+    public async Task The_cookie_one_replica_gives_opens_the_other_which_reads_the_same_keys_in_the_storage_they_share()
+    {
+        var shared = Directory.CreateTempSubdirectory("foundry-bff-shared-").FullName;
+        using var first = await HostAsync(shared);
+        using var second = await HostAsync(shared);
+        using var browser = Browser(first);
+        var (_, cookie) = await SignedInAsync(browser, "nadia", "/");
+        using var other = second.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+        using var request = WithCsrf(HttpMethod.Get, "/bff/user");
+        request.Headers.Add("Cookie", cookie);
+
+        using var user = await other.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, user.StatusCode);
+        Assert.NotEmpty(Directory.GetFiles(Path.Combine(shared, ".browser-session", "keys"), "*.xml"));
+    }
+
+    [Fact]
     public async Task The_cookie_alone_without_x_csrf_signs_nothing_in_and_no_session_answers_401_never_a_redirection()
     {
         using var host = await HostAsync();
@@ -177,7 +195,11 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
     /// Signs <paramref name="user"/> in as a browser does: Foundry sends it to Keycloak, the login form is filled, Keycloak
     /// sends it back to Foundry, which answers with the page to come back to.
     /// </summary>
-    private static async Task<string> SignInAsync(HttpClient browser, string user, string returnUrl)
+    private static async Task<string> SignInAsync(HttpClient browser, string user, string returnUrl) =>
+        (await SignedInAsync(browser, user, returnUrl)).Back;
+
+    /// <summary>Signs in as <see cref="SignInAsync"/> does: the page to come back to, and the session cookie as a browser sends it.</summary>
+    private static async Task<(string Back, string Cookie)> SignedInAsync(HttpClient browser, string user, string returnUrl)
     {
         var cancellation = TestContext.Current.CancellationToken;
         using var login = await browser.GetAsync("/bff/login?returnUrl=" + Uri.EscapeDataString(returnUrl), cancellation);
@@ -203,7 +225,8 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
             .ToDictionary(field => field.Groups[1].Value, field => WebUtility.HtmlDecode(field.Groups[2].Value)));
         using var back = await browser.PostAsync(callback.PathAndQuery, fields, cancellation);
         Assert.Equal(HttpStatusCode.Redirect, back.StatusCode);
-        return back.Headers.Location!.OriginalString;
+        var cookie = string.Join("; ", back.Headers.GetValues("Set-Cookie").Select(set => set.Split(';')[0]));
+        return (back.Headers.Location!.OriginalString, cookie);
     }
 
     private async Task<string> BearerOfAsync(string user)
@@ -224,12 +247,14 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
     }
 
     /// <summary>The host as the Helm chart starts it with the web page's client, its key written where the setting points.</summary>
-    private async Task<BrowserSessionHost> HostAsync()
+    /// <summary>A replica, its state kept in <paramref name="decisions"/> (a folder of its own when none is given).</summary>
+    private async Task<BrowserSessionHost> HostAsync(string? decisions = null)
     {
         await RegisterTheKeyAsync();
-        var file = Path.Combine(Directory.CreateTempSubdirectory("foundry-bff-").FullName, "client.pem");
+        var folder = Directory.CreateTempSubdirectory("foundry-bff-").FullName;
+        var file = Path.Combine(folder, "client.pem");
         await File.WriteAllTextAsync(file, Key.ExportPkcs8PrivateKeyPem(), TestContext.Current.CancellationToken);
-        return new BrowserSessionHost(Realm(), file);
+        return new BrowserSessionHost(Realm(), file, decisions ?? Path.Combine(folder, "decisions"));
     }
 
     /// <summary>Gives the public half of <see cref="Key"/> to client <c>foundry-bff</c>, once per run, through the admin API.</summary>
@@ -334,7 +359,7 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
     private static partial Regex FormAction();
 
     /// <summary>The host with the web page's client on: the realm, the client and the file of its key.</summary>
-    private sealed class BrowserSessionHost(string realm, string keyFile) : WebApplicationFactory<Program>
+    private sealed class BrowserSessionHost(string realm, string keyFile, string decisions) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -345,6 +370,7 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
             builder.UseSetting("FOUNDRY_OIDC_AUTH_SERVER_URL", realm);
             builder.UseSetting("FOUNDRY_BFF_CLIENT_ID", Client);
             builder.UseSetting("FOUNDRY_BFF_CLIENT_KEY_FILE", keyFile);
+            builder.UseSetting("foundry:decisions:directory", decisions);
         }
     }
 }

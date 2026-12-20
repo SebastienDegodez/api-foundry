@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 7
+  version INTEGER NOT NULL DEFAULT 8
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -217,3 +217,10 @@ CREATE TABLE service_end_announcements (
 );
 
 CREATE INDEX service_end_announcements_journal ON service_end_announcements (api, position);
+
+-- The keys that protect the browser session (its cookie and the sign-in it starts), shared by every replica: one key per
+-- row, the XML of ASP.NET Core's key ring under its name, kept once, never rewritten.
+CREATE TABLE browser_session_keys (
+  name TEXT NOT NULL PRIMARY KEY,
+  xml TEXT NOT NULL
+);

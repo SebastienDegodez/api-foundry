@@ -132,7 +132,7 @@ fi
 # The session Foundry holds itself for the web page (a cookie, signed in on the server with private_key_jwt).
 session=("${oidc[@]}" --set replicaCount=1 --set oidc.browserSession.clientId=foundry-bff)
 refuses "a browser session without the Secret of its key" "oidc.browserSession.existingSecret is required" "${session[@]}"
-refuses "a browser session on two replicas" "oidc.browserSession needs replicaCount: 1" \
+renders "a browser session on two replicas, which share the keys of the session in their storage" \
   "${oidc[@]}" --set oidc.browserSession.clientId=foundry-bff --set oidc.browserSession.existingSecret=foundry-bff \
   --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions
 output="$(render "${session[@]}" --set oidc.browserSession.existingSecret=foundry-bff)" || fail "a browser session: $output"

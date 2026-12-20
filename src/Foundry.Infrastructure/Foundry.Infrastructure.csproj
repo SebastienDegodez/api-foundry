@@ -35,6 +35,8 @@
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
     <!-- The log of a domain event handler that fails (the in-process publisher, AGENTS.md section 6): the source generator of LoggerMessage, Native AOT safe. -->
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <!-- The key ring that protects the browser session, kept in the storage every replica shares. -->
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection" />
   </ItemGroup>
   <!-- The schemas the delivery checks read, where they are: Microcks' APIExamples v1alpha1 and the Arazzo 1.0 schema of the OpenAPI Initiative. -->
   <ItemGroup>

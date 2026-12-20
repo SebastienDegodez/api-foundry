@@ -18,7 +18,7 @@ namespace Foundry.Infrastructure.Stores;
 internal sealed class SqliteStateDatabase : IStateDatabase
 {
     /// <summary>The version of the schema this Foundry reads and writes: the default of <c>foundry_schema.version</c>.</summary>
-    public const int SchemaVersion = 7;
+    public const int SchemaVersion = 8;
 
     private const string VersionQuery = "SELECT dflt_value FROM pragma_table_info('foundry_schema') WHERE name = 'version'";
 
@@ -59,6 +59,8 @@ internal sealed class SqliteStateDatabase : IStateDatabase
     }
 
     async Task<System.Data.Common.DbConnection> IStateDatabase.OpenConnectionAsync(CancellationToken token) => await OpenAsync(token).ConfigureAwait(false);
+
+    System.Data.Common.DbConnection IStateDatabase.OpenConnection() => Open();
 
     /// <summary>Nothing to hold: one replica writes, and the transaction holds the write lock of the database once it writes.</summary>
     Task IStateDatabase.HoldAsync(System.Data.Common.DbTransaction transaction, int lockKind, string teamSpace, CancellationToken token) => Task.CompletedTask;

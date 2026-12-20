@@ -89,9 +89,6 @@ spec:
             {{- if not $.Values.oidc.browserSession.existingSecret }}
             {{- fail "oidc.browserSession.existingSecret is required when oidc.browserSession.clientId is set: Foundry signs its assertion with the private key of that Secret" }}
             {{- end }}
-            {{- if gt (int $.Values.replicaCount) 1 }}
-            {{- fail "oidc.browserSession needs replicaCount: 1 for now: each replica keeps the keys that protect the sign-in and the cookie for itself" }}
-            {{- end }}
             # The session Foundry holds itself for its web page: a confidential client signing in with private_key_jwt.
             - name: FOUNDRY_BFF_CLIENT_ID
               value: {{ . | quote }}

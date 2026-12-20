@@ -128,8 +128,8 @@ oidc:
   # it with a signed assertion (private_key_jwt), its RSA private key read from an
   # existing Secret; register the public key on that client. Empty clientId: the
   # page signs in by itself, as before.
-  # One replica only for now: the sign-in and the cookie are protected by keys each
-  # replica keeps for itself, and a restart signs everyone out.
+  # The keys that protect the sign-in and the cookie are kept in Foundry's storage
+  # (storage.mode), shared by every replica: a restart signs no one out.
   browserSession:
     # Id of Foundry's confidential client at the provider, for instance foundry-bff.
     clientId: ""
