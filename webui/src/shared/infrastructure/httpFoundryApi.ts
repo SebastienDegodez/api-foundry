@@ -34,6 +34,7 @@ import {
   type MigrationGuidesReview,
   type ApiCalendar,
   type TeamMigrations,
+  type ClientGenerator,
   type PublishedMigrationGuides,
   type DictionaryProposals,
   type Decisions,
@@ -272,6 +273,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     apiCalendar: name => ask<ApiCalendar>(calendarPath(name)),
     announceServiceEnd: (name, version, servedUntil) => ask<ApiCalendar>(`${calendarPath(name)}/service-end`, { json: { version, servedUntil } }),
     teamMigrations: name => ask<TeamMigrations>(`${calendarPath(name)}/migrations`),
+    clientGenerator: () => ask<ClientGenerator>('/api/portal/client-generator'),
     apiPage: name => ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations`),
     operationPage: (name, operation) =>
       ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`),

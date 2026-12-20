@@ -746,6 +746,38 @@ operations:
           detail: The operation CatalogueResource_catalogue of Foundry HTTP API offers no trial of the example remboursement-nominal
           reason: ExampleNotTryable
           parameters: [Foundry HTTP API, CatalogueResource_catalogue, remboursement-nominal]
+  # EP-004-S02: the contract in force of the HTTP API contract the parity host's catalogue holds, its only server the mock.
+  GET /api/portal/apis/{name}/client-contract:
+    servedToTheGenerator:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          name: Foundry HTTP API
+          version: reference
+          content: "openapi: 3.0.3\nservers:\n- url: http://localhost:8585/rest/Foundry+HTTP+API/reference\n"
+  # EP-004-S02: Kiota, the version Foundry pins, and the packages of its .NET client.
+  GET /api/portal/client-generator:
+    kiota:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          generator: Kiota
+          version: 1.40.0
+          languages:
+            - language: csharp
+              packages:
+                - name: Microsoft.Kiota.Bundle
+                  version: 2.2.0
   # EP-001-S15: the page of the proposed contract of a name the parity host's catalogue holds with a contract: empty.
   GET /api/portal/apis/{name}/proposed-contract:
     withContract:

@@ -386,6 +386,11 @@ describe('OperationPageView', () => {
     expect(screen.getByRole('tabpanel', { name: 'Changements' }).textContent).toBe('changes of acme-payments');
   });
 
+  it('shows the SDK app/ builds under « SDK » (EP-004-S02)', () => {
+    render(<OperationPageView viewModel={viewModel({ tab: 'sdk', tabs: [{ key: 'sdk', label: 'SDK' }] })} sdkPanel={<p>sdk of acme-payments</p>} changesPanel={<p>changes</p>} />);
+    expect(screen.getByRole('tabpanel', { name: 'SDK' }).textContent).toBe('sdk of acme-payments');
+  });
+
   // EP-001-S24 (AC-04, Q4): an operation Événements is listed by its direction and its channel, without link.
   it('lists an operation Événements by its direction and its channel, without link', () => {
     render(<OperationPageView viewModel={viewModel({ groups: [{ name: 'Événements', operations: [

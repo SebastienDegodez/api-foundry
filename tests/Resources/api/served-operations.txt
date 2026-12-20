@@ -58,6 +58,10 @@ GET /api/portal/apis/{name}/operations/{operation}/context.md
 POST /api/portal/apis/{name}/operations/{operation}/examples/{example}/try
 # EP-001-S15 (FR-107): the page of the proposed contract of an API; empty for a name the parity host holds with a contract.
 GET /api/portal/apis/{name}/proposed-contract
+# EP-004-S02 (FR-401, FR-411): the contract in force of an API the parity host's catalogue holds, served to a typed
+# client's generator, and the generator Foundry pins with the packages of its client.
+GET /api/portal/apis/{name}/client-contract
+GET /api/portal/client-generator
 # EP-001-S05 (FR-106): the search of the catalogue, among the names the parity host's catalogue holds.
 GET /api/portal/search
 # EP-002-S03 (FR-206): the page « Pour les agents »; no address of API Foundry MCP published by the parity host.

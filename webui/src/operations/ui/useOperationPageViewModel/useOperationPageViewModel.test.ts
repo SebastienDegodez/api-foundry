@@ -362,7 +362,7 @@ describe('useOperationPageViewModel', () => {
     hook.unmount();
   });
 
-  // EP-001-S24 (AC-01): the header of the API, then its tabs; « SDK » never, « Changements » once app/ gives its content.
+  // EP-001-S24 (AC-01): the header of the API, then its tabs; « SDK » and « Changements » once app/ gives their content.
   it('heads the page with the protocol, the team and the version of the API, and offers its tabs on « Opérations »', async () => {
     const hook = setup({ apiPage: async () => ({ ...apiPage, protocol: 'REST' }) });
     expect(hook.result.current.header).toBeNull();
@@ -373,6 +373,15 @@ describe('useOperationPageViewModel', () => {
     expect(hook.result.current.tab).toBe('operations');
     expect(hook.result.current.quality).toEqual({ audit: 'pas encore audité', divergences: 'pas de trafic observé', observed: false, operations: [] });
     expect(hook.result.current.examples).toEqual([]);
+    hook.unmount();
+  });
+
+  it('places « SDK » after « Exemples », as the mock-up, once app/ gives its content (EP-004-S02)', async () => {
+    const hook = setup({}, { changes: true, sdk: true });
+    await waitFor(() => expect(hook.result.current.header).not.toBeNull());
+    expect(hook.result.current.tabs.map(tab => tab.key)).toEqual(['operations', 'examples', 'sdk', 'changes', 'quality']);
+    act(() => hook.result.current.chooseTab('sdk'));
+    expect(hook.result.current.tab).toBe('sdk');
     hook.unmount();
   });
 

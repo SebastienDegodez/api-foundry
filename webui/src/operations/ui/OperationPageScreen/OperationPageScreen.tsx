@@ -5,14 +5,15 @@ import { useOperationPageViewModel, type OperationPageViewModelInput } from '../
 
 // Joins the ViewModels to the Views; the only place that knows both. The panel « Essayer » is built for the operation
 // chosen once its trial is open, keyed by the operation, so that another operation starts it again. The content of the tab
-// « Changements » comes from app/, which joins the changes of the API to its page (EP-001-S24).
-export type OperationPageScreenProps = Omit<OperationPageViewModelInput, 'changes'> & { changesPanel?: ReactNode };
+// « Changements » comes from app/, which joins the changes of the API to its page (EP-001-S24), and so does the content of
+// the tab « SDK » (EP-004-S02).
+export type OperationPageScreenProps = Omit<OperationPageViewModelInput, 'changes' | 'sdk'> & { changesPanel?: ReactNode; sdkPanel?: ReactNode };
 
-export const OperationPageScreen = ({ changesPanel = null, ...input }: OperationPageScreenProps) => {
-  const viewModel = useOperationPageViewModel({ ...input, changes: changesPanel !== null });
+export const OperationPageScreen = ({ changesPanel = null, sdkPanel = null, ...input }: OperationPageScreenProps) => {
+  const viewModel = useOperationPageViewModel({ ...input, changes: changesPanel !== null, sdk: sdkPanel !== null });
   const trialPanel = viewModel.trial && viewModel.operation ? (
     <TryOnMockScreen key={viewModel.operation.name} api={input.api} name={input.name} operation={viewModel.operation.name}
       trial={viewModel.trial} labels={input.labels} onClose={viewModel.closeTrial} />
   ) : null;
-  return <OperationPageView viewModel={viewModel} trialPanel={trialPanel} changesPanel={changesPanel} />;
+  return <OperationPageView viewModel={viewModel} trialPanel={trialPanel} changesPanel={changesPanel} sdkPanel={sdkPanel} />;
 };

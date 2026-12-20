@@ -1129,6 +1129,78 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/client-contract:
+    get:
+      operationId: "CatalogueResource_clientContract"
+      description: "EP-004-S02 (FR-401): the contract in force of an API the catalogue holds, as the catalogue serves it to a typed client's generator (foundry client generate): its text, YAML, whose only server is the mock of the API. 404 ApiNotInCatalogue for an API the catalogue does not hold, 409 ContractOnlyProposed for an API whose contract is only proposed, 404 MockAddressUnknown when Foundry knows no Microcks."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["name", "version", "content"]
+                properties:
+                  name:
+                    type: "string"
+                  version:
+                    type: "string"
+                  content:
+                    type: "string"
+        "404":
+          description: "No API of that name in the catalogue, or no Microcks known"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "The contract of the API is only proposed"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/portal/client-generator:
+    get:
+      operationId: "CatalogueResource_clientGenerator"
+      description: "EP-004-S02 (FR-411): the client generator Foundry pins (Kiota and its version) and, for each language delivered, the packages its client needs, as kiota info lists them at that version, the same for every API."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["generator", "version", "languages"]
+                properties:
+                  generator:
+                    type: "string"
+                  version:
+                    type: "string"
+                  languages:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["language", "packages"]
+                      properties:
+                        language:
+                          type: "string"
+                        packages:
+                          type: "array"
+                          items:
+                            type: "object"
+                            required: ["name", "version"]
+                            properties:
+                              name:
+                                type: "string"
+                              version:
+                                type: "string"
   /api/portal/apis/{name}/proposed-contract:
     get:
       operationId: "CatalogueResource_proposedContract"

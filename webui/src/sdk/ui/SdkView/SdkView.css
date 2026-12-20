@@ -1,0 +1,125 @@
+/* The « SDK » panel of an API as the mock-up draws it: the cards of the languages and the call of the client on the left,
+   « D'où vient ce client » and « Vérifié avant publication » on the right. The chosen card is outlined in the primary
+   colour; the call of the client is written in the surface colour on the ink, the dark block of the mock-up in Paper. */
+@scope (#sdk) {
+  :scope {
+    margin-top: 2em;
+  }
+  h3 {
+    margin: 0 0 0.8em;
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(15em, 21em);
+    gap: 1.5em;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1em 1.2em;
+    margin-bottom: 1.25em;
+  }
+  .cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
+    gap: 1em;
+  }
+  .language[aria-current='true'] {
+    border: 2px solid var(--primary);
+  }
+  .language p {
+    margin: 0;
+  }
+  .language .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .language .state {
+    color: var(--accepted);
+    font-weight: 600;
+    font-size: 0.85em;
+  }
+  .language .line,
+  .copied {
+    margin-top: 0.3em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .snippet h4 {
+    margin: 0 0 0.7em;
+    font-size: 1.1em;
+  }
+  .snippet h5 {
+    margin: 1em 0 0.4em;
+    font-size: 0.9em;
+  }
+  .command {
+    display: flex;
+    gap: 0.8em;
+    align-items: center;
+    margin: 0;
+    padding: 0.6em 0.8em;
+    background: var(--soft);
+    border-radius: 8px;
+  }
+  .command code {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .packages {
+    margin: 0;
+    padding-left: 1.2em;
+  }
+  .code {
+    margin: 1em 0 0;
+    padding: 1em;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--surface);
+    overflow-x: auto;
+  }
+  aside .card h4 {
+    margin: 0 0 0.7em;
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  dl {
+    margin: 0;
+  }
+  dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1em;
+    padding: 0.45em 0;
+    border-bottom: 1px solid var(--line);
+  }
+  dl > div:last-child {
+    border-bottom: none;
+  }
+  dt {
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+  }
+  .checked ul {
+    margin: 0;
+    padding-left: 1.2em;
+    line-height: 1.5;
+  }
+}
