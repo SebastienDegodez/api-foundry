@@ -14,6 +14,12 @@ internal interface IStateDatabase
     Task<DbConnection> OpenConnectionAsync(CancellationToken token);
 
     /// <summary>
+    /// A connection open on the database, for a caller that cannot wait asynchronously (the key ring of the browser session
+    /// reads and writes its keys synchronously). The version of the schema was read at start.
+    /// </summary>
+    DbConnection OpenConnection();
+
+    /// <summary>
     /// Holds, until the transaction ends, the rows of that kind of that team space (<see cref="PostgresLockKinds"/>): a
     /// reading that decides a writing in the same transaction never sees a row another replica is changing meanwhile.
     /// </summary>

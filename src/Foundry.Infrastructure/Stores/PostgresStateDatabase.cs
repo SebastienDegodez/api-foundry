@@ -17,7 +17,7 @@ namespace Foundry.Infrastructure.Stores;
 internal sealed class PostgresStateDatabase : IStateDatabase, IDisposable, IAsyncDisposable
 {
     /// <summary>The version of the schema this Foundry reads and writes: the default of <c>foundry_schema.version</c>.</summary>
-    public const int SchemaVersion = 7;
+    public const int SchemaVersion = 8;
 
     private const string VersionQuery =
         "SELECT column_default FROM information_schema.columns "
@@ -104,6 +104,8 @@ internal sealed class PostgresStateDatabase : IStateDatabase, IDisposable, IAsyn
     }
 
     async Task<System.Data.Common.DbConnection> IStateDatabase.OpenConnectionAsync(CancellationToken token) => await OpenAsync(token).ConfigureAwait(false);
+
+    System.Data.Common.DbConnection IStateDatabase.OpenConnection() => dataSource.OpenConnection();
 
     Task IStateDatabase.HoldAsync(System.Data.Common.DbTransaction transaction, int lockKind, string teamSpace, CancellationToken token) =>
         LockAsync((NpgsqlTransaction)transaction, lockKind, teamSpace, token);

@@ -46,6 +46,7 @@ internal static class FoundrySecurity
         if (session is not null)
         {
             authentication.AddBrowserSession(issuer!, session);
+            services.AddBrowserSessionKeysModule(configuration);
             services.AddSingleton(session);
         }
 
