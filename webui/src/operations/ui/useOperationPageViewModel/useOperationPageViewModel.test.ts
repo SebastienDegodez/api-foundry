@@ -35,7 +35,14 @@ const labels = {
   'ui.operations.consumers.unidentified': 'appelant non identifié',
   'ui.operations.consumers.seen': 'vu le {0} à {1}',
   'ui.operations.traffic.dated': '{0} · comptes du {1} · vu il y a {2}',
-  'ui.catalogue.age.hours': '{0} h'
+  'ui.catalogue.age.hours': '{0} h',
+  'ui.catalogue.protocol.REST': 'REST',
+  'ui.api.tab.operations': 'Opérations',
+  'ui.api.tab.examples': 'Exemples',
+  'ui.api.tab.changes': 'Changements',
+  'ui.api.tab.quality': 'Qualité',
+  'ui.catalogue.audit.notYet': 'pas encore audité',
+  'ui.catalogue.divergences.notObserved': 'pas de trafic observé'
 };
 
 const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
@@ -308,6 +315,43 @@ describe('useOperationPageViewModel', () => {
     const hook = setup();
     hook.result.current.back();
     expect(hook.onBack).toHaveBeenCalled();
+    hook.unmount();
+  });
+
+  // EP-001-S24 (AC-01): the header of the API, then its tabs; « SDK » never, « Changements » once app/ gives its content.
+  it('heads the page with the protocol, the team and the version of the API, and offers its tabs on « Opérations »', async () => {
+    const hook = setup({ apiPage: async () => ({ ...apiPage, protocol: 'REST' }) });
+    expect(hook.result.current.header).toBeNull();
+    expect(hook.result.current.quality).toBeNull();
+    await waitFor(() => expect(hook.result.current.header).not.toBeNull());
+    expect(hook.result.current.header).toEqual({ protocol: 'REST', protocolKey: 'rest', owner: 'payments-team', version: 'v2.3.0' });
+    expect(hook.result.current.tabs.map(tab => tab.label)).toEqual(['Opérations', 'Exemples', 'Qualité']);
+    expect(hook.result.current.tab).toBe('operations');
+    expect(hook.result.current.quality).toEqual({ audit: 'pas encore audité', divergences: 'pas de trafic observé', observed: false, operations: [] });
+    expect(hook.result.current.examples).toEqual([]);
+    hook.unmount();
+  });
+
+  it('opens on the tab asked, with « Changements », and comes back to « Opérations » once an operation is chosen', async () => {
+    const hook = setup({ apiPage: async () => ({ ...apiPage, protocol: undefined }) }, { tab: 'changes', changes: true });
+    await waitFor(() => expect(hook.result.current.header).not.toBeNull());
+    expect(hook.result.current.header?.protocol).toBe('');
+    expect(hook.result.current.tabs.map(tab => tab.key)).toEqual(['operations', 'examples', 'changes', 'quality']);
+    expect(hook.result.current.tab).toBe('changes');
+    act(() => hook.result.current.chooseTab('quality'));
+    expect(hook.result.current.tab).toBe('quality');
+    act(() => hook.result.current.choose('refunds.create'));
+    expect([hook.result.current.tab, hook.result.current.chosen]).toEqual(['operations', 'refunds.create']);
+    hook.unmount();
+  });
+
+  // EP-001-S24 (AC-02): the examples of every operation, as Foundry gave them with the page of the API.
+  it('groups the examples Foundry gave for each operation of the API', async () => {
+    const examples = refundsPage.operation!.examples!;
+    const hook = setup({ apiPage: async () => ({ ...apiPage, examples: [{ operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements', examples }] }) });
+    await waitFor(() => expect(hook.result.current.examples).not.toEqual([]));
+    expect(hook.result.current.examples.map(group => [group.operation, group.reviewed.map(line => line.name), group.automatic.map(line => line.name)]))
+      .toEqual([['refunds.create', ['remboursement-total'], ['remboursement-partiel']]]);
     hook.unmount();
   });
 });

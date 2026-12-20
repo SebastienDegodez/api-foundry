@@ -9,8 +9,9 @@ namespace Foundry.Application.Catalogue;
 /// operations described, both through <see cref="IApiContractTextsGateway"/>, kept for its version by
 /// <see cref="IApiOperationsStoreGateway"/>. An API whose contract cannot be described (none in Microcks, a text that
 /// cannot be read or is no OpenAPI 3.x document, Microcks not answering for it) keeps the operations kept before, and the
-/// others are described. An Events or GraphQL API, of which Microcks holds no OpenAPI contract, is never described
-/// (EP-001-S16). Beside its operations, each API keeps their traffic counted in the window that ends at the pass, read
+/// others are described. A GraphQL API, of which Microcks holds no OpenAPI contract, is never described (EP-001-S16); an
+/// Events API keeps the operations Microcks serves for it, each named by its direction then its channel, without field
+/// (EP-001-S24). Beside its operations, each API keeps their traffic counted in the window that ends at the pass, read
 /// through <see cref="IOperationTrafficGateway"/> and dated by the pass (EP-001-S11): an API whose operations are kept as
 /// before keeps their counts and their date as before, so that they grow stale. Beside its operations, each API keeps the
 /// request of each of its reviewed examples Microcks imported, read through <see cref="IExampleRequestsGateway"/>, which
@@ -34,6 +35,37 @@ public sealed class ProjectApiOperationsUseCase(
         foreach (var entry in kept.Entries.Where(entry => entry.Api.HasOpenApiContract()))
         {
             await DescribeAsync(entry, kept.ProjectedAt, counted.GetValueOrDefault(entry.Api.Identity), cancellationToken);
+        }
+
+        foreach (var entry in kept.Entries.Where(entry => entry.Api.ServesEvents()))
+        {
+            await ListEventsAsync(entry.Api.Identity, kept.ProjectedAt, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// The operations Microcks serves for an Events API, kept for its version without traffic nor example (EP-001-S24); those
+    /// kept before when Microcks serves none or does not answer.
+    /// </summary>
+    private async Task ListEventsAsync(ApiIdentity api, DateTimeOffset pass, CancellationToken cancellationToken)
+    {
+        if (await EventsOfAsync(api, cancellationToken) is { } described)
+        {
+            await operations.WriteAsync(api, described, OperationsTraffic.Of(pass, described, null), [], cancellationToken);
+        }
+    }
+
+    /// <summary>The operations Microcks serves for the Events API; none when it cannot be read now.</summary>
+    private async Task<CatalogueOperationDescription?> EventsOfAsync(ApiIdentity api, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await contracts.EventOperationsAsync(api, cancellationToken);
+        }
+        catch (CatalogueContractUnavailableException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
+        {
+            return null;
         }
     }
 

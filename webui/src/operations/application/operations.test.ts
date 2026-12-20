@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FieldRules, FieldType, OperationExample, OperationField, OperationTraffic } from '../../shared/kernel/foundry';
-import { apiTrafficText, cardLine, consumerLines, exampleLines, fieldRows, fieldTypeText, numberText, operationGroups, operationTrafficText, ruleText, verbAndPath, verifiedText } from './operations';
+import { apiTrafficText, cardLine, consumerLines, exampleLines, examplesByOperation, fieldRows, fieldTypeText, numberText, operationGroups, operationTrafficText, qualityFacts, ruleText, verbAndPath, verifiedText } from './operations';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 const french = (key: string, ...parameters: unknown[]) => {
@@ -372,5 +372,67 @@ describe('operations', () => {
     ['POST ', { verb: null, path: 'POST ' }]
   ])('splits the key %s into its verb and its path', (key, parts) => {
     expect(verbAndPath(key)).toEqual(parts);
+  });
+
+  // EP-001-S24 (Q4): an operation of an Events API is named by its direction then its channel, as Microcks serves it; its
+  // chip reads « PUB » or « SUB », and the menu lists those of no group under « Événements », after the others.
+  it.each([
+    ['SUBSCRIBE orders/created', { verb: 'SUB', path: 'orders/created', event: true }],
+    ['PUBLISH orders/cancel', { verb: 'PUB', path: 'orders/cancel', event: true }]
+  ])('reads %s as an operation Événements', (key, expected) => {
+    expect(verbAndPath(key)).toEqual(expected);
+  });
+
+  it('lists the operations Événements under « Événements », after those of no group', () => {
+    expect(operationGroups(label, [
+      { operation: 'SUBSCRIBE orders/created', key: 'SUBSCRIBE orders/created', group: null },
+      { operation: 'GET /health', key: 'GET /health', group: null },
+      { operation: 'PUBLISH orders/cancel', key: 'PUBLISH orders/cancel', group: null }
+    ]).map(group => [group.name, group.operations.map(operation => `${operation.verb} ${operation.path}`)])).toEqual([
+      ['ui.operations.noGroup', ['GET /health']],
+      ['ui.operations.events', ['SUB orders/created', 'PUB orders/cancel']]
+    ]);
+  });
+
+  // EP-001-S24 (AC-02, Q2): the tab « Exemples » groups the examples of every operation, with the lines of its page.
+  it('groups the examples of the API by operation, each titled by its verb and its path, in Foundry\'s order', () => {
+    const reviewed: OperationExample = {
+      example: 'refund-25-eur', kind: 'nominal', status: null, technique: 'nominal', origins: [], reviewedBy: 'Inès Garnier',
+      reviewedAt: null, deliveredAt: '2026-12-08T16:00:00Z', verified: false, lastTest: null
+    };
+    const groups = examplesByOperation(label, code => code, [
+      { operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements', examples: { reviewed: [reviewed], automatic: [], allVerified: false } },
+      { operation: 'payments.capture', key: 'POST /payments/{paymentId}/capture', group: 'paiements',
+        examples: { reviewed: [], automatic: [{ ...reviewed, example: 'capture-full', reviewedBy: null }], allVerified: false } }
+    ]);
+    expect(groups.map(group => [group.operation, group.verb, group.path, group.reviewed.map(line => line.name), group.automatic.map(line => line.name)])).toEqual([
+      ['refunds.create', 'POST', '/refunds', ['refund-25-eur'], []],
+      ['payments.capture', 'POST', '/payments/{paymentId}/capture', [], ['capture-full']]
+    ]);
+    expect(examplesByOperation(label, code => code, undefined)).toEqual([]);
+  });
+
+  // EP-001-S24 (AC-03, Q1): the tab « Qualité » writes the dated summary of the audit and the divergences of the API, then
+  // those of each operation, as Foundry counted them: dated facts, never a score nor a verdict.
+  it('writes the audit and the divergences of the API, then those of each operation, as Foundry counted them', () => {
+    const facts = qualityFacts(label, {
+      audit: { errors: 2, warnings: 5, auditedAt: '2026-12-09T10:20:00Z', failedAt: null },
+      divergences: {
+        api: { breaking: 1, nonBreaking: 2, accepted: 1, checkedAt: '2026-12-09T10:00:00Z', ageMinutes: 40 },
+        operations: [{ operation: 'refunds.create', key: 'POST /refunds', breaking: 1, nonBreaking: 0, accepted: 0 }]
+      }
+    });
+    expect(facts.audit.startsWith('ui.catalogue.audit.summary|ui.catalogue.audit.errors.many|2|ui.catalogue.audit.warnings.many|5|')).toBe(true);
+    expect(facts.divergences.startsWith('ui.catalogue.divergences.checked|')).toBe(true);
+    expect(facts.observed).toBe(true);
+    expect(facts.operations).toEqual([
+      { key: 'POST /refunds', operation: 'refunds.create', verb: 'POST', path: '/refunds', breaking: '1', nonBreaking: '0', accepted: '0' }
+    ]);
+  });
+
+  it('says no traffic was observed and that the API was never audited, with no row of operation', () => {
+    expect(qualityFacts(label, { audit: null, divergences: null })).toEqual({
+      audit: 'ui.catalogue.audit.notYet', divergences: 'ui.catalogue.divergences.notObserved', observed: false, operations: []
+    });
   });
 });

@@ -733,6 +733,13 @@ export type OperationPage = {
   traffic?: OperationTraffic | null;
   trial?: OperationTrial | null;
 };
+// The divergences of one operation of the API, counted at the last pass (EP-001-S24, FR-102): its breaking and
+// non-breaking divergences, and how many of them its team accepted. Numbers only, never a value of the traffic.
+export type OperationDivergenceCount = { operation: string; key: string; breaking: number; nonBreaking: number; accepted: number };
+// The divergences of the API, dated as on its card, and those of each operation that has one (EP-001-S24).
+export type ApiPageDivergences = { api: CatalogueDivergences; operations: OperationDivergenceCount[] };
+// The examples delivered of one operation of the API, for the tab « Exemples » of its page (EP-001-S24, FR-104).
+export type ApiOperationExamples = { operation: string; key: string; group: string | null; examples: OperationExamples };
 export type ApiPage = {
   name: string;
   version: string;
@@ -743,6 +750,12 @@ export type ApiPage = {
   operations: OperationEntry[];
   operation: OperationPage | null;
   traffic?: ApiTraffic | null;
+  // How Microcks serves the API (« REST », « EVENT », « GRAPHQL »), the dated summary of its last audit, never its
+  // detail, its divergences by operation, and the examples of each operation (EP-001-S24).
+  protocol?: string;
+  audit?: CatalogueAudit | null;
+  divergences?: ApiPageDivergences | null;
+  examples?: ApiOperationExamples[];
 };
 // GET /api/portal/search?q= (EP-001-S05, FR-106): the APIs, operations and fields of the catalogue whose name each word
 // typed starts, the APIs first, then the operations, then the fields, 50 at most, and how many were found in all. A result

@@ -92,6 +92,20 @@ paths:
                       "ui.agents.use.review": "human review",
                       "ui.ai.provider.copilot-cli": "GitHub Copilot CLI",
                       "ui.ai.provider.openai": "OpenAI-compatible endpoint",
+                      "ui.api.examples.none": "No example delivered for this API yet.",
+                      "ui.api.quality.accepted": "Accepted",
+                      "ui.api.quality.audit": "Audit",
+                      "ui.api.quality.auditPrivate": "The detail of the audit stays with the owner team, on its Audit screen.",
+                      "ui.api.quality.breaking": "Breaking",
+                      "ui.api.quality.divergences": "Contract / traffic divergences",
+                      "ui.api.quality.nonBreaking": "Non-breaking",
+                      "ui.api.quality.noOperation": "No divergence on its operations.",
+                      "ui.api.quality.operation": "Operation",
+                      "ui.api.tab.changes": "Changes",
+                      "ui.api.tab.examples": "Examples",
+                      "ui.api.tab.operations": "Operations",
+                      "ui.api.tab.quality": "Quality",
+                      "ui.api.tabs": "Tabs of {0}",
                       "ui.approve": "Approve",
                       "ui.audit.clean": "No finding: this contract follows every rule of {0}.",
                       "ui.audit.column.action": "Findings",
@@ -1044,6 +1058,7 @@ paths:
                       "ui.operations.context.copy": "Copy the context for an agent",
                       "ui.operations.copied": "Copied",
                       "ui.operations.copy": "Copy",
+                      "ui.operations.events": "Events",
                       "ui.operations.examples": "Reviewed and delivered examples",
                       "ui.operations.examples.allReplayed.many": "{0} examples · each replayed in Microcks",
                       "ui.operations.examples.allReplayed.one": "{0} example · replayed in Microcks",
@@ -5883,7 +5898,7 @@ paths:
   /api/portal/apis/{name}/operations:
     get:
       operationId: apiPage
-      summary: 'The page of an API as the last pass kept it: its card, the address of its mock, the date of the pass, the operations the recette traffic reached (EP-001-S11) and its operations by group (FR-103, FR-105, NFR-03). One example per API, dispatched on its name: acme-payments, and acme-orders whose examples Microcks never replayed.'
+      summary: 'The page of an API as the last pass kept it: its card, the address of its mock, the date of the pass, the operations the recette traffic reached (EP-001-S11) and its operations by group (FR-103, FR-105, NFR-03). Its tabs (EP-001-S24): how Microcks serves it, the dated summary of its audit, its divergences by operation and the examples of each operation. One example per API, dispatched on its name: acme-payments, acme-orders whose examples Microcks never replayed, and orders-events, an Events API whose operations are listed by their direction.'
       parameters:
         - name: name
           in: path
@@ -5894,6 +5909,8 @@ paths:
               value: acme-payments
             orders:
               value: acme-orders
+            events:
+              value: orders-events
       responses:
         '200':
           description: The page of the API
@@ -5912,7 +5929,54 @@ paths:
                         {"operation": "payments.capture", "key": "POST /payments/{paymentId}/capture", "group": "paiements"},
                         {"operation": "refunds.create", "key": "POST /refunds", "group": "remboursements"}
                       ],
-                      "operation": null
+                      "operation": null,
+                      "protocol": "REST",
+                      "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
+                      "divergences": {
+                        "api": {"breaking": 1, "nonBreaking": 2, "accepted": 1, "checkedAt": "2026-12-09T10:00:00Z", "ageMinutes": 40},
+                        "operations": [
+                          {"operation": "payments.capture", "key": "POST /payments/{paymentId}/capture", "breaking": 0, "nonBreaking": 2, "accepted": 1},
+                          {"operation": "refunds.create", "key": "POST /refunds", "breaking": 1, "nonBreaking": 0, "accepted": 0}
+                        ]
+                      },
+                      "examples": [
+                        {"operation": "payments.capture", "key": "POST /payments/{paymentId}/capture", "group": "paiements", "examples": {
+                          "reviewed": [
+                            {"example": "capture-full", "kind": "nominal", "status": "200", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:20:00Z", "deliveredAt": "2026-12-08T16:30:00Z",
+                             "verified": true, "lastTest": {"outcome": "passed", "at": "2026-12-09T06:10:00Z"}}
+                          ],
+                          "automatic": [], "allVerified": true}},
+                        {"operation": "refunds.create", "key": "POST /refunds", "group": "remboursements", "examples": {
+                          "reviewed": [
+                            {"example": "refund-25-eur", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:12:00Z", "deliveredAt": "2026-12-08T16:30:00Z",
+                             "verified": true, "lastTest": {"outcome": "passed", "at": "2026-12-09T06:10:00Z"}},
+                            {"example": "refund-too-high", "kind": "error", "status": "422", "technique": "declared-error", "origins": ["technique"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:14:00Z", "deliveredAt": "2026-12-08T16:30:00Z",
+                             "verified": false, "lastTest": null}
+                          ],
+                          "automatic": [], "allVerified": false}}
+                      ]
+                    }
+                events:
+                  value:
+                    {
+                      "name": "orders-events", "version": "1.2.0", "owner": {"kind": "team", "teams": ["logistics-team"]},
+                      "mockUrl": null, "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
+                      "traffic": null,
+                      "operations": [
+                        {"operation": "PUBLISH orders/cancel", "key": "PUBLISH orders/cancel", "group": null},
+                        {"operation": "SUBSCRIBE orders/created", "key": "SUBSCRIBE orders/created", "group": null}
+                      ],
+                      "operation": null,
+                      "protocol": "EVENT",
+                      "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
+                      "divergences": {
+                        "api": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null},
+                        "operations": []
+                      },
+                      "examples": []
                     }
                 orders:
                   value:
@@ -8669,6 +8733,10 @@ components:
         traffic: {type: [object, 'null']}
         operations: {type: array, items: {type: object}}
         operation: {type: [object, 'null']}
+        protocol: {type: string}
+        audit: {type: [object, 'null']}
+        divergences: {type: [object, 'null']}
+        examples: {type: array, items: {type: object}}
     CatalogueSearch:
       type: object
       required: [results, total]

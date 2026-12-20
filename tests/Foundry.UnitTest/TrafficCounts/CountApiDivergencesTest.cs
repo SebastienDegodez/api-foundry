@@ -34,7 +34,7 @@ public sealed class CountApiDivergencesTest
         Count("orders-team", "replica-0", (hours[0], [Amount, Note]), (hours[1], [Amount]));
         Count("orders-team", "replica-1", (Earlier, [Note]));
 
-        Assert.Equal([new PublishedApiDivergenceCount(Orders, 1, 1, 0, Later)], await Handle());
+        Assert.Equal([new PublishedApiDivergenceCount(Orders, 1, 1, 0, Later)], Totals(await Handle()));
     }
 
     [Theory]
@@ -47,7 +47,7 @@ public sealed class CountApiDivergencesTest
         Count(teams[1], "replica-0", (acceptingFirst ? Earlier : Later, [Note]));
         Accept("orders-team", Note);
 
-        Assert.Equal([new PublishedApiDivergenceCount(Orders, 1, 1, 1, Later)], await Handle());
+        Assert.Equal([new PublishedApiDivergenceCount(Orders, 1, 1, 1, Later)], Totals(await Handle()));
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed class CountApiDivergencesTest
         Count("orders-team", "replica-0", (Later, []));
         Accept("orders-team", Note);
 
-        Assert.Equal([new PublishedApiDivergenceCount(Orders, 0, 1, 0, Later)], await Handle());
+        Assert.Equal([new PublishedApiDivergenceCount(Orders, 0, 1, 0, Later)], Totals(await Handle()));
     }
 
     [Fact]
@@ -68,8 +68,24 @@ public sealed class CountApiDivergencesTest
 
         Assert.Equal(
             [new PublishedApiDivergenceCount(Orders, 0, 1, 0, Later)],
-            await new ApiDivergenceCountsOfDesign(volume, journal, DivergenceDecisionsBound.Default).CountSinceAsync(Earlier.AddHours(1), TestContext.Current.CancellationToken));
+            Totals(await new ApiDivergenceCountsOfDesign(volume, journal, DivergenceDecisionsBound.Default).CountSinceAsync(Earlier.AddHours(1), TestContext.Current.CancellationToken)));
     }
+
+    // EP-001-S24: the same divergences told operation by operation, for the page of the API.
+    [Fact]
+    public async Task Each_operation_counts_its_own_divergences_breaking_non_breaking_and_accepted()
+    {
+        Count("orders-team", "replica-0", (Later, [Amount, Note]));
+        Accept("orders-team", Note);
+
+        var counted = Assert.Single(await Handle());
+
+        Assert.Equal([(Create, 1, 1, 1)], counted.Operations.Select(operation => (operation.Operation, operation.Breaking, operation.NonBreaking, operation.Accepted)));
+    }
+
+    /// <summary>The counts of each API, without those of its operations, which one test reads apart.</summary>
+    private static List<PublishedApiDivergenceCount> Totals(IEnumerable<PublishedApiDivergenceCount> counts) =>
+        [.. counts.Select(count => count with { Operations = [] })];
 
     private async Task<IReadOnlyList<PublishedApiDivergenceCount>> Handle() =>
         await new ApiDivergenceCountsOfDesign(volume, journal, DivergenceDecisionsBound.Default).CountSinceAsync(Earlier.AddDays(-7), TestContext.Current.CancellationToken);

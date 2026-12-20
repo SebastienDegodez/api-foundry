@@ -1,3 +1,6 @@
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -10,7 +13,19 @@ public sealed record ApiDivergencesViewModel(CatalogueDivergencesViewModel Api, 
 {
     /// <summary>No traffic observed: neither counts nor date.</summary>
     public static ApiDivergencesViewModel NotObserved { get; } = new(CatalogueDivergencesViewModel.NotObserved, []);
+
+    /// <summary>These divergences as seen at <paramref name="now"/>, those of each of the <paramref name="described"/> operations in their order.</summary>
+    public static ApiDivergencesViewModel Of(TrafficDivergences divergences, IEnumerable<CatalogueOperation> described, DateTimeOffset now) => new(
+        CatalogueDivergencesViewModel.Of(divergences, now),
+        [.. described.Select(operation => OperationDivergencesViewModel.Of(operation, divergences.Operations)).OfType<OperationDivergencesViewModel>()]);
 }
 
 /// <summary>The divergences of one operation: how the page names it, its key, its breaking and non-breaking divergences, and how many of them its team accepted.</summary>
-public sealed record OperationDivergencesViewModel(string Operation, string Key, int Breaking, int NonBreaking, int Accepted);
+public sealed record OperationDivergencesViewModel(string Operation, string Key, int Breaking, int NonBreaking, int Accepted)
+{
+    /// <summary>The divergences of this operation; none when the counts found none.</summary>
+    public static OperationDivergencesViewModel? Of(CatalogueOperation operation, OperationDivergences divergences) =>
+        divergences.Of(new OperationKey(operation.Key)) is { } counts
+            ? new(operation.Name, operation.Key, counts.Breaking, counts.NonBreaking, counts.Accepted)
+            : null;
+}

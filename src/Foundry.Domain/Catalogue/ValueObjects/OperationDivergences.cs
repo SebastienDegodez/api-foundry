@@ -5,9 +5,10 @@ namespace Foundry.Domain.Catalogue;
 
 /// <summary>
 /// The contract / traffic divergences of an API, operation by operation (FR-102, EP-001-S24): one count per operation the
-/// counts found divergent, none for an operation without divergence.
+/// counts found divergent, none for an operation without divergence. Two are equal when they hold the same counts, in the
+/// same order.
 /// </summary>
-public sealed class OperationDivergences : IEnumerable<OperationDivergence>
+public sealed class OperationDivergences : IEnumerable<OperationDivergence>, IEquatable<OperationDivergences>
 {
     private readonly IReadOnlyList<OperationDivergence> counted;
 
@@ -28,4 +29,10 @@ public sealed class OperationDivergences : IEnumerable<OperationDivergence>
     public IEnumerator<OperationDivergence> GetEnumerator() => counted.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    public bool Equals(OperationDivergences? other) => other is not null && counted.SequenceEqual(other.counted);
+
+    public override bool Equals(object? obj) => Equals(obj as OperationDivergences);
+
+    public override int GetHashCode() => counted.Count;
 }

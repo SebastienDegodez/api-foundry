@@ -11,7 +11,9 @@ namespace Foundry.Api.Catalogue;
 /// (<c>null</c> on the page of the API), with the fields of its request: name, place, type (kind, items, format, unit),
 /// whether it is required and the rules of the contract; <c>traffic</c>, on the card and on the operation asked, the
 /// traffic counted of them (EP-001-S11): numbers and dates only, never a value of the traffic, <c>null</c> while the last
-/// pass kept no count.
+/// pass kept no count. The page of an API by tabs (EP-001-S24): <c>protocol</c>, how Microcks serves it; <c>audit</c>, the
+/// dated summary of its last audit, never its detail; <c>divergences</c>, its contract / traffic divergences, dated, and
+/// those of each operation; <c>examples</c>, the examples delivered of each operation that has one.
 /// </summary>
 internal sealed record ApiOperationView(
     string Name,
@@ -24,9 +26,29 @@ internal sealed record ApiOperationView(
     OperationPageView? Operation,
     ApiTrafficView? Traffic)
 {
+    public string Protocol { get; init; } = string.Empty;
+
+    public CatalogueAuditViewModel? Audit { get; init; }
+
+    public ApiDivergencesView? Divergences { get; init; }
+
+    public IReadOnlyList<ApiOperationExamplesViewModel> Examples { get; init; } = [];
+
     public static ApiOperationView Of(ApiOperationViewModel page) =>
         new(page.Api.Name.Value, page.Api.Version.Value, CatalogueOwnerView.Of(page.Owner), page.MockAddress, page.VerifiedAt, page.Stale,
-            page.Operations, page.Operation is { } operation ? OperationPageView.Of(operation) : null, page.Traffic is { } traffic ? ApiTrafficView.Of(traffic) : null);
+            page.Operations, page.Operation is { } operation ? OperationPageView.Of(operation) : null, page.Traffic is { } traffic ? ApiTrafficView.Of(traffic) : null)
+        {
+            Protocol = page.Protocol,
+            Audit = page.Audit,
+            Divergences = ApiDivergencesView.Of(page.Divergences),
+            Examples = page.Examples,
+        };
+}
+
+/// <summary>The divergences of the API, dated, its age in whole minutes, and those of each operation, as JSON (EP-001-S24).</summary>
+internal sealed record ApiDivergencesView(CatalogueDivergencesView Api, IReadOnlyList<OperationDivergencesViewModel> Operations)
+{
+    public static ApiDivergencesView Of(ApiDivergencesViewModel divergences) => new(CatalogueDivergencesView.Of(divergences.Api), divergences.Operations);
 }
 
 /// <summary>The operation asked, as JSON.</summary>

@@ -2,9 +2,10 @@
 // fields of a request, of their types and of the rules of the contract. Every fact (which fields, which type, which
 // bound) is Foundry's, read in the contract of the version in force: the page only writes them in the person's language,
 // never as the contract writes them (« entier », not « integer »).
-import type { ApiPage, ApiTraffic, CatalogueOwner, FieldBound, FieldType, OperationEntry, OperationExample, OperationExamples, OperationField, OperationTraffic } from '../../shared/kernel/foundry';
+import type { ApiOperationExamples, ApiPage, ApiTraffic, CatalogueOwner, FieldBound, FieldType, OperationEntry, OperationExample, OperationExamples, OperationField, OperationTraffic } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { ageText, dayAndTime } from '../../shared/kernel/written';
+import { auditText, divergencesText } from '../../shared/kernel/apiFacts';
 
 // The kinds of the contract the page names; any other one, or none, is written « type non précisé ».
 const KINDS = ['string', 'integer', 'number', 'boolean', 'object', 'array'];
@@ -161,31 +162,45 @@ export function apiTrafficText(label: Label, traffic: ApiTraffic | null | undefi
 
 // The verb and the path of an operation, as the menu and the title of the mock-up show them (« POST » in a chip, then
 // « /refunds »); a key that does not start with a verb is its path alone.
-export type VerbAndPath = { verb: string | null; path: string };
+// An operation of an Events API (EP-001-S24, Q4) is named by its direction then its channel, as Microcks serves it
+// (« SUBSCRIBE orders/created »): its chip reads « SUB » or « PUB », as the mock-up draws them, and it is an event.
+export type VerbAndPath = { verb: string | null; path: string; event?: boolean };
+
+const EVENT_VERBS: Record<string, string> = { PUBLISH: 'PUB', SUBSCRIBE: 'SUB' };
 
 export function verbAndPath(key: string): VerbAndPath {
   const parts = /^([A-Z]+) (\S.*)$/.exec(key);
-  return parts ? { verb: parts[1] ?? null, path: parts[2] ?? key } : { verb: null, path: key };
+  if (!parts) {
+    return { verb: null, path: key };
+  }
+  const verb = parts[1] ?? '';
+  const event = EVENT_VERBS[verb];
+  return event ? { verb: event, path: parts[2] ?? key, event: true } : { verb, path: parts[2] ?? key };
 }
 
 export type MenuEntry = OperationEntry & VerbAndPath;
 export type OperationGroup = { name: string; operations: MenuEntry[] };
 
 // The operations of the API by their group (the first tag of the contract), in the order Foundry listed them; those of
-// no group come last, under « Sans groupe ».
+// no group come last, under « Sans groupe », and the operations Événements of no group under « Événements » (EP-001-S24).
 export function operationGroups(label: Label, operations: OperationEntry[]): OperationGroup[] {
   const named = new Map<string, MenuEntry[]>();
   const ungrouped: MenuEntry[] = [];
+  const events: MenuEntry[] = [];
   for (const entry of operations) {
     const operation = { ...entry, ...verbAndPath(entry.key) };
-    if (operation.group === null) {
-      ungrouped.push(operation);
+    if (operation.group !== null) {
+      named.set(operation.group, [...(named.get(operation.group) ?? []), operation]);
       continue;
     }
-    named.set(operation.group, [...(named.get(operation.group) ?? []), operation]);
+    (operation.event ? events : ungrouped).push(operation);
   }
   const groups = [...named].map(([name, grouped]) => ({ name, operations: grouped }));
-  return ungrouped.length > 0 ? [...groups, { name: label('ui.operations.noGroup'), operations: ungrouped }] : groups;
+  return [
+    ...groups,
+    ...(ungrouped.length > 0 ? [{ name: label('ui.operations.noGroup'), operations: ungrouped }] : []),
+    ...(events.length > 0 ? [{ name: label('ui.operations.events'), operations: events }] : [])
+  ];
 }
 
 function ownerText(label: Label, owner: CatalogueOwner): string {
@@ -303,5 +318,41 @@ export function exampleLines(label: Label, technique: (code: string) => string, 
     subtitle: examplesSubtitle(label, examples),
     reviewed: (examples?.reviewed ?? []).map(example => lineOf(label, technique, example, true)),
     automatic: (examples?.automatic ?? []).map(example => lineOf(label, technique, example, false))
+  };
+}
+
+// The examples of each operation of the API, for its tab « Exemples » (EP-001-S24, FR-104, Q2): one group per operation
+// that has one, in Foundry's order, titled by its verb and path, with the same lines as the page of an operation.
+export type OperationExamplesGroup = { key: string; operation: string } & VerbAndPath & ExampleLines;
+
+export function examplesByOperation(label: Label, technique: (code: string) => string, examples: ApiOperationExamples[] | undefined): OperationExamplesGroup[] {
+  return (examples ?? []).map(group => ({
+    key: group.key,
+    operation: group.operation,
+    ...verbAndPath(group.key),
+    ...exampleLines(label, technique, group.examples)
+  }));
+}
+
+// The quality of the API, for its tab « Qualité » (EP-001-S24, FR-102, Q1): the dated summary of its last audit, never
+// its detail, and its contract / traffic divergences, dated, then those of each operation that has one, counted by
+// Foundry. Dated facts only: no score, no verdict.
+export type DivergenceRow = { key: string; operation: string; breaking: string; nonBreaking: string; accepted: string } & VerbAndPath;
+export type QualityFacts = { audit: string; divergences: string; observed: boolean; operations: DivergenceRow[] };
+
+export function qualityFacts(label: Label, page: Pick<ApiPage, 'audit' | 'divergences'>): QualityFacts {
+  const divergences = page.divergences?.api;
+  return {
+    audit: auditText(label, page.audit),
+    divergences: divergencesText(label, divergences),
+    observed: Boolean(divergences?.checkedAt),
+    operations: (page.divergences?.operations ?? []).map(operation => ({
+      key: operation.key,
+      operation: operation.operation,
+      ...verbAndPath(operation.key),
+      breaking: numberText(label, String(operation.breaking)),
+      nonBreaking: numberText(label, String(operation.nonBreaking)),
+      accepted: numberText(label, String(operation.accepted))
+    }))
   };
 }

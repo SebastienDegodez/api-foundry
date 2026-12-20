@@ -550,7 +550,7 @@ test.describe('the search of the catalogue', () => {
 
 // The Events (AsyncAPI) and GraphQL APIs of the catalogue (EP-001-S16, FR-101, FR-102), AC-01 to AC-04 and Q1 on the page.
 // The scenarios are tests/Foundry.UnitTest/Catalogue/catalogue-protocols.feature; the page writes the protocol Foundry
-// gives each API under its label, and the audit, the divergences and the operations of a REST API only. The mock answers
+// gives each API under its label, and the audit and the divergences of a REST API only. The mock answers
 // orders-events (Events, logistics-team), catalog-graph (GraphQL, common) and stock-events (Events, unknown owner) beside
 // the REST APIs, with its English labels only (see above): « Événements » is checked by
 // src/catalogue/application/catalogue.test.ts and useCatalogueViewModel.test.ts.
@@ -573,8 +573,10 @@ test.describe('the Events and GraphQL APIs of the catalogue', () => {
     for (const name of ['orders-events', 'catalog-graph', 'stock-events']) {
       await expect(row(page, name).locator('li.audit')).toHaveCount(0);
       await expect(row(page, name).locator('li.divergences')).toHaveCount(0);
-      await expect(row(page, name).locator('button.operations')).toHaveCount(0);
     }
+    // EP-001-S24 (AC-04): an Events API opens the page of its operations, listed by their direction; a GraphQL one does not.
+    await expect(row(page, 'orders-events').locator('button.operations')).toHaveCount(1);
+    await expect(row(page, 'catalog-graph').locator('button.operations')).toHaveCount(0);
     await expect(row(page, 'acme-legacy').locator('li.audit')).toHaveText('not audited yet');
     await expect(row(page, 'acme-legacy').locator('li.divergences')).toHaveText('no traffic observed');
     await page.screenshot({ path: 'e2e-captures/catalogue-protocols-light.png', fullPage: true });

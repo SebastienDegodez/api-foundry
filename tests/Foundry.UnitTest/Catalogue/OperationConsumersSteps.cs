@@ -235,7 +235,11 @@ public sealed partial class OperationConsumersSteps
     [Then(@"^aucune alerte n'est levée$")]
     public void NoAlertIsRaised()
     {
-        var texts = Texts(JsonSerializer.SerializeToNode(Page()));
+        // The dated summary of the audit the page of an API carries (EP-001-S24) counts errors and warnings: a fact of the
+        // contract, read apart from the traffic, whose words are no alert.
+        var node = JsonSerializer.SerializeToNode(Page())!.AsObject();
+        node.Remove(nameof(ApiOperationViewModel.Audit));
+        var texts = Texts(node);
         Assert.All(AlertWords, word => Assert.DoesNotContain(texts, text => text.Contains(word, StringComparison.OrdinalIgnoreCase)));
     }
 

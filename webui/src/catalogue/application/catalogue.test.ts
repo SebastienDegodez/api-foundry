@@ -64,15 +64,15 @@ describe('catalogue', () => {
     expect(catalogueRows(label, [{ name: 'acme-geo', version: '1.0.0', protocol: 'REST', owner: { kind: 'common', teams: [] }, description }])[0]?.description).toBe(shown);
   });
 
-  // EP-001-S16 (FR-101, Q1): an Events or GraphQL API is labelled with its protocol and shows no audit line, no divergence
-  // line and no page of operations, its contract being no OpenAPI one.
+  // EP-001-S16 (FR-101, Q1): an Events or GraphQL API is labelled with its protocol and shows no audit line and no divergence
+  // line, its contract being no OpenAPI one; whether it opens a page of operations is EP-001-S24's, below.
   it.each([
     ['EVENT', 'ui.catalogue.protocol.EVENT'],
     ['GRAPHQL', 'ui.catalogue.protocol.GRAPHQL']
-  ])('labels an API served as %s with its protocol, without any audit, divergence or operations', (protocol, text) => {
+  ])('labels an API served as %s with its protocol, without any audit or divergence', (protocol, text) => {
     const [row] = catalogueRows(label, [{ name: 'orders-events', version: '1.2.0', protocol, owner: { kind: 'team', teams: ['logistics-team'] },
       importedAt: null, audit: { errors: null, warnings: null, auditedAt: null, failedAt: null } }]);
-    expect([row?.protocol, row?.audit, row?.auditFailed, row?.divergences, row?.operations]).toEqual([text, null, false, null, false]);
+    expect([row?.protocol, row?.audit, row?.auditFailed, row?.divergences]).toEqual([text, null, false, null]);
     expect([row?.protocolKey, row?.auditTone, row?.divergencesTone]).toEqual([protocol.toLowerCase(), null, null]);
   });
 
@@ -82,6 +82,13 @@ describe('catalogue', () => {
     const [row] = catalogueRows(label, [{ name: 'orders-events', version: '1.2.0', protocol, owner: { kind: 'common', teams: [] },
       importedAt: null, audit: { errors: null, warnings: null, auditedAt: null, failedAt: '2026-12-09T10:20:00Z' } }]);
     expect(row?.auditFailed).toBe(false);
+  });
+
+  // EP-001-S24 (AC-04): the page of an Events API lists its operations by their direction, so its card opens it; a GraphQL
+  // API has no page of its operations yet.
+  it.each([['EVENT', true], ['GRAPHQL', false]])('opens the page of the operations of an API served as %s: %s', (protocol, operations) => {
+    const [row] = catalogueRows(label, [{ name: 'orders-events', version: '1.2.0', protocol: protocol as string, owner: { kind: 'common', teams: [] }, importedAt: null }]);
+    expect(row?.operations).toBe(operations);
   });
 
   // EP-001-S15 (FR-107, NFR-02, NFR-03): an API seen only in the traffic is « sans contrat », with the dated review of its

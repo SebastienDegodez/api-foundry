@@ -1,0 +1,143 @@
+import type { ReactNode } from 'react';
+import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
+import { ApiMenuItem } from '../ApiMenuItem/ApiMenuItem';
+import { ExampleItems } from '../ExampleItems/ExampleItems';
+import { VerbChip } from '../VerbChip/VerbChip';
+
+// « Opérations »: the operations of the API on the left, the operation chosen in the middle, the card of the API, its mock
+// and its context for an agent on the right.
+export const ApiOperationsTab = ({ vm, trialPanel }: { vm: OperationPageViewModel; trialPanel: ReactNode }) => {
+  const { label } = vm;
+  return (
+    <div className="columns">
+      <nav className="sidebar" aria-label={label('ui.operations.of', vm.name)}>
+        <header>
+          <p className="api">{vm.name}</p>
+          {vm.card ? <p className="line">{vm.card}</p> : null}
+        </header>
+        {vm.groups.map(group => (
+          <section key={group.name}>
+            <h3>{group.name}</h3>
+            <ul>
+              {group.operations.map(operation => (
+                <li key={operation.key}>
+                  <ApiMenuItem vm={vm} operation={operation} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </nav>
+      <div className="page">
+        {vm.operation ? (
+          <header className="title">
+            <h3><VerbChip verb={vm.operation.verb} />{vm.operation.verb ? ' ' : null}<code className="path">{vm.operation.path}</code></h3>
+            {vm.operation.name === vm.operation.key ? null : <p className="name">{vm.operation.name}</p>}
+          </header>
+        ) : null}
+        {vm.operation?.description ? <p className="description">{vm.operation.description}</p> : null}
+        {vm.notFound ? (
+          <p className="not-found" role="alert">
+            {vm.notFound}{' · '}
+            <button type="button" className="link" onClick={vm.backToApi}>{label('ui.operations.backToApi', vm.name)}</button>
+          </p>
+        ) : null}
+        {vm.card && vm.groups.length === 0 ? <p className="empty">{label('ui.operations.none')}</p> : null}
+        {vm.card && vm.groups.length > 0 && vm.chosen === null ? <p className="empty">{label('ui.operations.choose')}</p> : null}
+        {vm.operation ? (
+          <article className="operation">
+            <section className="fields card">
+              <h4>{label('ui.operations.fields.title')}</h4>
+              {vm.operation.traffic ? <p className={vm.operation.trafficStale ? 'traffic stale' : 'traffic'}>{vm.operation.traffic}</p> : null}
+              {vm.operation.rows.length === 0 ? <p className="empty">{label('ui.operations.noField')}</p> : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{label('ui.operations.field')}</th>
+                      <th scope="col">{label('ui.operations.type')}</th>
+                      <th scope="col">{label('ui.operations.rule')}</th>
+                      {vm.operation.seenColumn ? <th scope="col">{label('ui.operations.traffic.column')}</th> : null}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {vm.operation.rows.map(row => (
+                      <tr key={row.key}>
+                        <th scope="row">
+                          <code>{row.name}</code>
+                          {row.place ? <span className="place">{row.place}</span> : null}
+                        </th>
+                        <td className="type">{row.type}</td>
+                        <td className="rule">{row.rule}</td>
+                        {row.seen === null ? null : <td className="seen">{row.seen}</td>}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+            {vm.operation.consumers ? (
+              <section className="consumers card" aria-labelledby="consumers-title">
+                <h4 id="consumers-title">{label('ui.operations.consumers.title')}</h4>
+                <ul>
+                  {vm.operation.consumers.lines.map(line => <li key={line}>{line}</li>)}
+                </ul>
+                <p className={vm.operation.consumers.stale ? 'seen stale' : 'seen'}>{vm.operation.consumers.seen}</p>
+              </section>
+            ) : null}
+            <section className="examples card" aria-labelledby="examples-title">
+              <h4 id="examples-title">{vm.operation.examples.title}</h4>
+              {vm.operation.examples.subtitle ? <p className="subtitle">{vm.operation.examples.subtitle}</p> : null}
+              {vm.operation.examples.reviewed.length === 0 ? <p className="no-example">{label('ui.operations.examples.none')}</p> : (
+                <ul className="reviewed">
+                  <ExampleItems lines={vm.operation.examples.reviewed} />
+                </ul>
+              )}
+              {vm.operation.examples.automatic.length === 0 ? null : (
+                <>
+                  <h5>{label('ui.operations.examples.automaticTitle')}</h5>
+                  <ul className="automatic">
+                    <ExampleItems lines={vm.operation.examples.automatic} />
+                  </ul>
+                </>
+              )}
+            </section>
+            {vm.trialOpen ? trialPanel : null}
+          </article>
+        ) : null}
+      </div>
+      <aside>
+        <section className="card api">
+          <h4>{label('ui.operations.card.title')}</h4>
+          {vm.card ? <p className="line">{vm.card}</p> : null}
+          {vm.verified ? <p className={vm.stale ? 'verified stale' : 'verified'}>{vm.verified}</p> : null}
+          {vm.traffic ? <p className={vm.trafficStale ? 'traffic stale' : 'traffic'}>{vm.traffic}</p> : null}
+        </section>
+        {vm.card ? (
+          <section className="card mock">
+            <h4>{label('ui.operations.mock')}</h4>
+            {vm.mockUrl ? (
+              <>
+                <p className="address">
+                  <code>{vm.mockUrl}</code>
+                  <button type="button" className="secondary small" onClick={vm.copy}>{label('ui.operations.copy')}</button>
+                </p>
+                {vm.copied ? <p className="copied" role="status">{label('ui.operations.copied')}</p> : null}
+                {vm.trial ? (
+                  <button type="button" className="primary small try" aria-expanded={vm.trialOpen} onClick={vm.openTrial}>{label('ui.operations.try.open')}</button>
+                ) : null}
+              </>
+            ) : <p className="none">{label('ui.operations.noMock')}</p>}
+          </section>
+        ) : null}
+        {vm.operation ? (
+          <section className="card agent">
+            <h4>{label('ui.operations.agent.title')}</h4>
+            <p className="what">{label('ui.operations.agent.text')}</p>
+            <button type="button" className="primary" onClick={vm.copyContext}>{label('ui.operations.context.copy')}</button>
+            {vm.contextCopied ? <p className="copied" role="status">{label('ui.operations.context.copied')}</p> : null}
+          </section>
+        ) : null}
+      </aside>
+    </div>
+  );
+};

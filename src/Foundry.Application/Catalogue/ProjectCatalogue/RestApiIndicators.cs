@@ -77,7 +77,7 @@ internal static class RestApiIndicators
     private static async Task<Dictionary<ApiIdentity, TrafficDivergences>> ObservedUntilAsync(Func<DateTimeOffset, CancellationToken, ValueTask<IReadOnlyList<CountedApiDivergences>>> countedUntil, DateTimeOffset now, CancellationToken cancellationToken) =>
         (await countedUntil(now, cancellationToken)).ToDictionary(
             counted => counted.Api,
-            counted => TrafficDivergences.Of(new DivergenceCounts(counted.Breaking, counted.NonBreaking, counted.Accepted), counted.CheckedAt));
+            counted => TrafficDivergences.Of(new DivergenceCounts(counted.Breaking, counted.NonBreaking, counted.Accepted), counted.CheckedAt, counted.Operations));
 
     /// <summary>The bound repositories of every version of this name.</summary>
     private static IReadOnlyList<RepositoryName> BoundRepositoriesOf(IEnumerable<ServedApiOwnership> owned, ApiName name) =>

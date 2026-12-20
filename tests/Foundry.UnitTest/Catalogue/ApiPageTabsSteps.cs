@@ -212,9 +212,9 @@ public sealed class ApiPageTabsSteps : IDisposable
 
     private static int Number(string cell) => int.Parse(cell, CultureInfo.InvariantCulture);
 
-    private static List<string> Names(string cell) => [.. cell.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+    private static string Names(string cell) => string.Join(", ", cell.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 
-    private static List<string> Names(IEnumerable<OperationExampleViewModel> examples) => [.. examples.Select(example => example.Example)];
+    private static string Names(IEnumerable<OperationExampleViewModel> examples) => string.Join(", ", examples.Select(example => example.Example));
 
     private static DateTimeOffset At(string day, string time) =>
         DateTimeOffset.ParseExact(day + " " + time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);

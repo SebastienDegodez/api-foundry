@@ -50,6 +50,22 @@ public sealed class PureCatalogueGatewaysAsyncTest
 
         Assert.Null(await gateway.TextOfAsync(Api, token));
         Assert.Null(await gateway.OperationsAsync("openapi: 3.0.3", token));
+        Assert.Null(await gateway.EventOperationsAsync(Api, token));
+    }
+
+    // EP-001-S24: Microcks not answering for the operations of an Events API is the catalogue's own refusal.
+    [Fact]
+    public async Task Microcks_not_answering_for_the_operations_of_an_Events_API_is_the_catalogue_s_refusal()
+    {
+        var gateway = new PublishedContractTexts(new NoImportedContractTexts(), new NoContractOperations(), new UnansweredEventOperations());
+
+        await Assert.ThrowsAsync<CatalogueContractUnavailableException>(async () => await gateway.EventOperationsAsync(Api, TestContext.Current.CancellationToken));
+    }
+
+    private sealed class UnansweredEventOperations : IDesignEventOperations
+    {
+        public ValueTask<IReadOnlyList<string>> OperationsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromException<IReadOnlyList<string>>(new MicrocksUnavailableException());
     }
 
     private sealed class NoMergedExamples : IMergedExamples

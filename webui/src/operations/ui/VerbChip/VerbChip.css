@@ -1,5 +1,6 @@
 /* The chip of a verb: muted on the soft colour, or its colour, drawn toward the ink, on a light tint of it (GET teal,
-   POST green, PUT and PATCH amber, DELETE red): AA in Paper and Deep Ink. */
+   POST green, PUT and PATCH amber, DELETE red, PUB and SUB of an Events API in its colour, EP-001-S24): AA in Paper
+   and Deep Ink. */
 @scope (.verb) {
   :scope {
     display: inline-block;
@@ -29,5 +30,11 @@
   :scope.delete {
     color: color-mix(in srgb, var(--rejected) 70%, var(--ink));
     background: color-mix(in srgb, var(--rejected) 8%, var(--surface));
+  }
+  :scope.pub,
+  :scope.sub {
+    border-radius: 999px;
+    color: color-mix(in srgb, var(--event) 70%, var(--ink));
+    background: color-mix(in srgb, var(--event) 8%, var(--surface));
   }
 }

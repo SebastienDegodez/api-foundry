@@ -7,7 +7,7 @@ namespace Foundry.Application.Design;
 /// <summary>
 /// The divergences of each API as the sums of the team spaces tell them, each judged by the decisions of the team space
 /// whose sum tells it (E2.6): an API's last hour of counts is the latest any sum tells, and a divergence is accepted once
-/// a team space that counted it ignored its rule for the API.
+/// a team space that counted it ignored its rule for the API. The same counts are told operation by operation (EP-001-S24).
 /// </summary>
 internal sealed class DivergencesByApi
 {
@@ -80,6 +80,17 @@ internal sealed class DivergencesByApi
             found.Keys.Count(point => point.Key.Rule.Impact == DivergenceImpact.Breaking),
             found.Keys.Count(point => point.Key.Rule.Impact == DivergenceImpact.NonBreaking),
             found.Values.Count(accepted => accepted),
-            lastHour);
+            lastHour)
+        {
+            // Stryker disable once Linq : the page of the API finds an operation by its key, never by its place
+            Operations = [.. found.GroupBy(divergence => divergence.Key.Operation).Select(OperationCount)],
+        };
+
+        /// <summary>The distinct divergences of one operation, breaking and non-breaking, and how many of them were accepted (EP-001-S24).</summary>
+        private static PublishedOperationDivergenceCount OperationCount(IGrouping<OperationKey, KeyValuePair<DivergencePoint, bool>> operation) => new(
+            operation.Key,
+            operation.Count(divergence => divergence.Key.Key.Rule.Impact == DivergenceImpact.Breaking),
+            operation.Count(divergence => divergence.Key.Key.Rule.Impact == DivergenceImpact.NonBreaking),
+            operation.Count(divergence => divergence.Value));
     }
 }
