@@ -212,5 +212,18 @@
     "countedAt": "2026-12-09T08:30:00+00:00",
     "ageMinutes": 130,
     "stale": false
-  }
+  },
+  "protocol": "",
+  "audit": null,
+  "divergences": {
+    "api": {
+      "breaking": null,
+      "nonBreaking": null,
+      "accepted": null,
+      "checkedAt": null,
+      "ageMinutes": null
+    },
+    "operations": []
+  },
+  "examples": []
 }
