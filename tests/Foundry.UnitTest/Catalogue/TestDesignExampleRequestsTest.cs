@@ -22,7 +22,11 @@ public sealed class TestDesignExampleRequestsTest
                 ResponseStatus = "201",
                 ResponseBody = """{"refundId":"rf_7HK2Qa"}""",
             },
-            new PublishedExampleRequest("POST /refunds", "sans-reponse", "POST", "/refunds", "a=1", new Dictionary<string, string>(), string.Empty));
+            new PublishedExampleRequest("POST /refunds", "sans-reponse", "POST", "/refunds", "a=1", new Dictionary<string, string>(), string.Empty)
+            {
+                ResponseStatus = string.Empty,
+                ResponseBody = string.Empty,
+            });
 
         var requests = await new TestDesignExampleRequests(published).RequestsOfAsync(Payments, TestContext.Current.CancellationToken);
 
