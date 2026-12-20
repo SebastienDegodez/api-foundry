@@ -1,7 +1,7 @@
 // The person's session as the element sends it (PRD H12): inside a host page, the access token the host gives through
 // the element's `session` property, else, inside Microcks, the keycloak-js instance Microcks publishes as
 // window.keycloak, renewed first when it is about to expire. Standalone, none: the browser's own Foundry session (a
-// cookie) is used.
+// cookie, signed in on the server) is used.
 const MIN_VALIDITY_SECONDS = 30;
 
 export type Session = () => string | null | undefined | Promise<string | null | undefined>;
@@ -27,6 +27,8 @@ export async function bearerToken(
   return scope.keycloak.token ?? null;
 }
 
+// The bearer token when there is one; otherwise Foundry reads its session cookie, which signs a call in only when it
+// carries X-CSRF: a page of another origin sends the cookie but cannot add the header.
 export function authorization(token: string | null): Record<string, string> {
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  return token ? { Authorization: `Bearer ${token}` } : { 'X-CSRF': '1' };
 }

@@ -45,7 +45,8 @@
           "consumers": [
             "checkout-service"
           ],
-          "samples": null
+          "samples": null,
+          "replayed": null
         },
         {
           "operation": "createOrder",
@@ -72,7 +73,8 @@
             }
           ],
           "consumers": [],
-          "samples": null
+          "samples": null,
+          "replayed": null
         },
         {
           "operation": "getOrderTracking",
@@ -89,7 +91,8 @@
             }
           ],
           "consumers": [],
-          "samples": null
+          "samples": null,
+          "replayed": null
         }
       ],
       "replay": null

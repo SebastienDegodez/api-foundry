@@ -174,7 +174,7 @@ internal sealed record StoredCatalogue(
         new CataloguePass(StoreFiles.Instant(ProjectedAt), new ProposedVersions(
             VersionComparisons.Of((Comparisons ?? []).Select(comparison => comparison.Comparison())),
             new ProposedFollowUps(
-                VersionReplays.Of((Replays ?? []).Select(replay => replay.Replay())),
+                VersionReplays.Of((Replays ?? []).Select(replay => replay.Replay(Comparisons ?? []))),
                 new CalendarFacts(
                     MockAvailabilities.Of((Availabilities ?? []).Select(availability => availability.Availability())),
                     Calls?.VersionCalls() ?? VersionCalls.None)))));
@@ -429,7 +429,9 @@ internal sealed record StoredChange(string Part, List<string> Location, string K
 /// The replay of a version proposed (FR-302): the API and the version it replays, the prints of the shapes the comparison of
 /// that version compared when it last wrote its examples (Q2), the address of its pull request and when it was opened, the
 /// examples it writes by operation and name, how many verified examples it left out because the version removes their
-/// operation (Q1), and since when they are available on the mock, absent while they are not. Names only (NFR-02).
+/// operation (Q1), and since when they are available on the mock, absent while they are not; its last replay test, absent
+/// while none was read; the version in force its examples come from, which names that test, absent from a document written
+/// before it was kept (Q4). Names only (NFR-02).
 /// </summary>
 internal sealed record StoredReplay(
     string Api,
@@ -441,17 +443,27 @@ internal sealed record StoredReplay(
     List<StoredReplayedExample> Examples,
     int Withdrawn,
     string? ImportedAt = null,
-    StoredSampledTraffic? Traffic = null)
+    StoredSampledTraffic? Traffic = null,
+    StoredReplayTest? Test = null,
+    string? InForce = null)
 {
     internal static StoredReplay Of(VersionReplay replay) => new(
         replay.Replayed.Name.Value, replay.Replayed.Version.Value, replay.Proposal.Print.Current.Digest, replay.Proposal.Print.Proposed.Digest,
         replay.Opening.Address.AbsoluteUri, StoreFiles.InstantText(replay.Opening.OpenedAt),
         [.. replay.Selection.Examples.Select(example => new StoredReplayedExample(example.Operation.Value, example.Name))], replay.Selection.Withdrawn,
         replay.ImportedAt is { } importedAt ? StoreFiles.InstantText(importedAt) : null,
-        StoredSampledTraffic.Of(replay.Selection.Traffic));
+        StoredSampledTraffic.Of(replay.Selection.Traffic),
+        replay.Test is { } test ? StoredReplayTest.Of(test) : null,
+        replay.Proposal.InForce.Value);
 
-    internal VersionReplay Replay() => new(
-        new ReplayedProposal(ApiIdentity.Of(Api, Version), new ComparisonPrint(new OperationsPrint(CurrentPrint), new OperationsPrint(ProposedPrint))),
+    /// <summary>
+    /// The replay this document keeps; written before the version in force was kept on it, that version is the one in force
+    /// its comparison, <paramref name="comparisons"/>, compared, and unknown without one: its own version, so no test is read.
+    /// </summary>
+    internal VersionReplay Replay(IEnumerable<StoredComparison> comparisons) => new(
+        new ReplayedProposal(ApiIdentity.Of(Api, Version), new ComparisonBasis(
+            new ComparedVersions(new ApiVersion(InForce ?? InForceOf(comparisons)), new ApiVersion(Version)),
+            new ComparisonPrint(new OperationsPrint(CurrentPrint), new OperationsPrint(ProposedPrint)))),
         new ReplayProgress(
             new ReplayOpening(new Uri(Address), StoreFiles.Instant(OpenedAt)),
             new ReplayImport(
@@ -459,7 +471,35 @@ internal sealed record StoredReplay(
                 {
                     Traffic = Traffic?.Sampled() ?? SampledTraffic.None,
                 },
-                ImportedAt is { } importedAt ? StoreFiles.Instant(importedAt) : null)));
+                new ReplayOnMock(ImportedAt is { } importedAt ? StoreFiles.Instant(importedAt) : null, Test?.Tested()))));
+
+    private string InForceOf(IEnumerable<StoredComparison> comparisons) =>
+        comparisons.FirstOrDefault(comparison => comparison.Api == Api && comparison.ProposedVersion == Version)?.CurrentVersion ?? Version;
+}
+
+/// <summary>
+/// The last replay test the team's CI launched against the mock of the version replayed (EP-003-S05): when it was
+/// launched, in ISO-8601, UTC, and per operation the examples replayed and failing, the samples replayed and refused and
+/// the calls the refused ones represent; absent while none was read. Counts only (NFR-02).
+/// </summary>
+internal sealed record StoredReplayTest(string TestedAt, List<StoredReplayedOperation> Operations)
+{
+    internal static StoredReplayTest Of(ReplayTest test) => new(StoreFiles.InstantText(test.TestedAt), [.. test.Operations.Select(StoredReplayedOperation.Of)]);
+
+    internal ReplayTest Tested() => new(StoreFiles.Instant(TestedAt), Operations.Select(operation => operation.Replayed()).ToValueList());
+}
+
+/// <summary>What a replay test found for an operation (<c>POST /refunds</c>), counts only.</summary>
+internal sealed record StoredReplayedOperation(string Operation, int Examples, int FailedExamples, int Samples, int RefusedSamples, long RefusedCalls)
+{
+    internal static StoredReplayedOperation Of(ReplayedOperation replayed)
+    {
+        var (operation, ((examples, failed), ((samples, refused), calls))) = replayed;
+        return new(operation.Value, examples, failed, samples, refused, calls);
+    }
+
+    internal ReplayedOperation Replayed() =>
+        new(new OperationKey(Operation), new OperationReplay(new ReplayTally(Examples, FailedExamples), new SampleTally(new ReplayTally(Samples, RefusedSamples), RefusedCalls)));
 }
 
 /// <summary>

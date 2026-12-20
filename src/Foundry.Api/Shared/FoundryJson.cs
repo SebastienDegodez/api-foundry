@@ -39,6 +39,7 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(ServiceEndAnnouncementBody))]
 [JsonSerializable(typeof(CatalogueSearchView))]
 [JsonSerializable(typeof(AgentConnectionView))]
+[JsonSerializable(typeof(Foundry.Api.Security.SignedInPerson))]
 [JsonSerializable(typeof(ProposedContractPageView))]
 [JsonSerializable(typeof(UiMessages))]
 [JsonSerializable(typeof(AlgorithmListViewModel))]

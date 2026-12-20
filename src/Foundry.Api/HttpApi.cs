@@ -72,6 +72,8 @@ internal static class HttpApi
         // than this Foundry reads, stops the start, naming both versions, rather than the first request.
         _ = app.Services.GetRequiredService<IProposalRepository>();
         app.UseExceptionHandler();
+        // The page's files come before the sign-in: the page itself asks who is signed in.
+        app.UseFoundryWebPage();
         app.UseFoundrySecurity();
         var api = app.MapGroup("/api").RequireAuthorization()
             .MapMessages()

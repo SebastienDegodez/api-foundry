@@ -860,12 +860,14 @@ operations:
                     samples: 5
                     calls: 1240
                     sampledAt: "2026-12-10T09:15:00Z"
+                  replayed: null
               replay:
                 url: https://github.com/acme/payments-contracts/pull/43
                 openedAt: "2026-12-10T09:15:00Z"
                 examples: 61
                 withdrawn: 0
                 importedAt: null
+                testedAt: null
           firstVersion: false
           importedAt: "2026-12-01T08:00:00Z"
           verifiedAt: "2026-12-10T09:15:00Z"

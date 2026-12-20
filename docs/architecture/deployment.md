@@ -15,8 +15,11 @@ The settings an operator sets first, by system. What to create on GitHub and Azu
 |---|---|---|---|
 | OIDC (sign-in) | `oidc.authServerUrl` | `FOUNDRY_OIDC_AUTH_SERVER_URL` | Issuer of the people's tokens; required |
 | | `oidc.audience` | `FOUNDRY_OIDC_AUDIENCE` | Audience every bearer token must name |
+| | — (Helm to come) | `FOUNDRY_BFF_CLIENT_ID` | Client of the stand-alone web page: when set, Foundry signs people in on the server (code flow, PKCE) and keeps a session cookie; bearer tokens stay accepted |
+| | — (Helm to come) | `FOUNDRY_BFF_CLIENT_KEY_FILE` | File of that client's RSA private key (PEM), mounted from a `Secret`: the client signs in with `private_key_jwt`, the provider holds the public key |
 | | `adminGroup` | `FOUNDRY_ADMIN_GROUP` | OIDC group of the instance's administrators |
 | | `hostOrigins` | `FOUNDRY_HOST_ORIGINS` | Microcks' origin, when Foundry is embedded in it |
+| Web page | — (Helm to come) | `FOUNDRY_WEBUI_DIRECTORY` | Folder of the built stand-alone page (`webui/dist`), served by Foundry at `/` on the API's origin; empty: no page |
 | Microcks | `microcks.url` | `FOUNDRY_MICROCKS_URL` | Microcks base URL |
 | | `microcks.tokenUrl` | `FOUNDRY_MICROCKS_TOKEN_URL` | Token endpoint of Microcks' realm; empty: Microcks without OIDC, read anonymously |
 | | `microcks.clientId` | `FOUNDRY_MICROCKS_CLIENT_ID` | Read-only client (`foundry-reader`) |

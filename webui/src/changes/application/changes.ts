@@ -2,7 +2,7 @@
 // with the version in force, its changes by operation. Every rule (which pull requests, which versions, which verdict) is
 // Foundry's and diff.classifier v1's: the page only writes their answers, it classifies and reclassifies nothing.
 import { changeText } from '../../shared/kernel/changes';
-import type { ApiChange, ApiChanges, ApiSubscriptions, OperationChanges, OperationSubscribers, TrafficSamples, VersionComparison, VersionReplay } from '../../shared/kernel/foundry';
+import type { ApiChange, ApiChanges, ApiSubscriptions, OperationChanges, OperationSubscribers, ReplayedImpact, TrafficSamples, VersionComparison, VersionReplay } from '../../shared/kernel/foundry';
 import type { ApiChangesGateway } from './ApiChangesGateway';
 import { labelOf, type Labels } from '../../shared/kernel/labels';
 import { dayAndTime, versionText } from '../../shared/kernel/written';
@@ -28,6 +28,8 @@ export type ChangeRow = { key: string; text: string; verdict: string; label: str
 // show (FR-303, NFR-03); or « aucun consommateur vu dans le trafic »; seen is false then.
 // samples: « 5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09 », the traffic samples the replay writes
 // for the operation (FR-302), or « pas de trafic observé »; null for an operation no replay sampled.
+// impact: the column « Impact rejoué » (FR-302, NFR-03): « 17 exemples sur 61 échouent · 2026-12-11 10:42 », or
+// « compatible · … » once the replay test passed everything it replayed of the operation; « pas encore rejoué » before.
 export type OperationBlock = {
   key: string;
   operation: string;
@@ -36,6 +38,7 @@ export type OperationBlock = {
   consumers: string;
   seen: boolean;
   samples: string | null;
+  impact: string;
 };
 // The replay pull request of the version proposed (FR-302): « PR de rejeu ouverte le 2026-12-10 », its address, then its
 // examples, « 61 exemples, pas encore importés » or « 61 exemples disponibles sur le mock de la v3.0.0 depuis le … », and
@@ -106,7 +109,8 @@ function operationBlock(labels: Labels, operation: OperationChanges, comparison:
     })),
     consumers: consumers.length > 0 ? consumers.join(', ') : labelOf(labels, 'ui.changes.consumers.none'),
     seen: consumers.length > 0,
-    samples: samplesText(labels, operation.samples ?? null)
+    samples: samplesText(labels, operation.samples ?? null),
+    impact: impactText(labels, operation.replayed ?? null, comparison.replay)
   };
 }
 
@@ -134,6 +138,30 @@ export function samplesText(labels: Labels, samples: TrafficSamples | null): str
     countedFrom(labels, 'ui.changes.samples.calls', samples.calls),
     labelOf(labels, 'ui.changes.samples.at', dayAndTime(samples.sampledAt)?.[0] ?? '')
   ].join(' · ');
+}
+
+// What the replay test found for one operation, before its date: the examples that fail, the samples refused, or
+// « compatible » when nothing it replayed failed.
+function impactParts(labels: Labels, impact: ReplayedImpact): string[] {
+  const parts = [
+    impact.failedExamples > 0 ? counted(labels, 'ui.changes.impact.examples', impact.failedExamples, impact.examples) : null,
+    impact.refusedSamples > 0
+      ? counted(labels, 'ui.changes.impact.samples', impact.refusedSamples, impact.samples,
+        labelOf(labels, `ui.changes.impact.calls.${impact.refusedCalls === 1 ? 'one' : 'many'}`, grouped(impact.refusedCalls)))
+      : null
+  ].filter((part): part is string => part !== null);
+  return parts.length > 0 ? parts : [labelOf(labels, 'ui.changes.impact.compatible')];
+}
+
+// The column « Impact rejoué » of an operation (FR-302, Q2): what the last replay test found, dated « 2026-12-11 10:42 »;
+// never « compatible » without a test: « pas encore rejoué », with the date of the replay pull request when there is one.
+export function impactText(labels: Labels, impact: ReplayedImpact | null, replay: VersionReplay | null): string {
+  const tested = dayAndTime(replay?.testedAt);
+  if (impact && tested) {
+    return [...impactParts(labels, impact), labelOf(labels, 'ui.changes.impact.at', ...tested)].join(' · ');
+  }
+  const opened = dayAndTime(replay?.openedAt);
+  return opened ? labelOf(labels, 'ui.changes.impact.notYetSince', opened[0]) : labelOf(labels, 'ui.changes.impact.notYet');
 }
 
 // « fusionnée le 2026-12-10 à 14:05 » once merged, « proposée par la pull request n°42 de acme/payments-contracts » before.

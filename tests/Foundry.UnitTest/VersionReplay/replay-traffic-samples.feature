@@ -21,7 +21,7 @@ Feature: Inès reçoit dans la PR de rejeu des échantillons de trafic de recett
   Scenario: S1_Inès reçoit dans la PR de rejeu de la v3.0.0 un échantillon de trafic par classe d'équivalence de refunds.create, 5 au plus
     Given du 2026-12-02 au 2026-12-09, 1 240 appels de recette à refunds.create observés, répartis en 6 classes d'équivalence
     When Inès ouvre le 2026-12-09 à 10:00 la PR n°42 du dépôt « acme/payments-contracts » qui propose acme-payments v3.0.0, qui touche refunds.create et payments.capture
-    Then la PR de rejeu porte, à côté des 61 exemples vérifiés de la v2.4.1, 5 échantillons de trafic écrits comme exemples de la v3.0.0 pour refunds.create, ceux des 5 classes les plus appelées, traffic-sample-1 la plus appelée
+    Then la PR de rejeu porte, à côté des 61 exemples vérifiés de la v2.4.1, 5 échantillons de trafic écrits comme exemples de la v3.0.0 pour refunds.create, ceux des 5 classes les plus appelées, trafic-1-400-appels la plus appelée
     And dans la PR, chaque échantillon porte le nom et la version de l'algorithme « traffic.dedup v1 »
 
   @AC-02 @edge-case

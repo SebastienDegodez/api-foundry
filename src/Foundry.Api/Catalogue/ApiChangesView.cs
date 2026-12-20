@@ -35,20 +35,23 @@ internal sealed record VersionComparisonView(
             [.. comparison.Operations.Select(operation => new OperationChangesView(operation.Operation, operation.Key,
                 [.. operation.Changes.Select(change => new ApiChangeView(change.Part, change.Location, change.Kind, change.Value, change.Sign, change.Verdict, change.Guide))],
                 operation.Consumers,
-                operation.Samples is { } samples ? new TrafficSamplesView(samples.Samples, samples.Calls, samples.SampledAt) : null))],
+                operation.Samples is { } samples ? new TrafficSamplesView(samples.Samples, samples.Calls, samples.SampledAt) : null,
+                operation.Replayed))],
             comparison.Replay is { } replay
-                ? new VersionReplayView(replay.Address.ToString(), replay.OpenedAt, replay.Examples, replay.Withdrawn, replay.ImportedAt)
+                ? new VersionReplayView(replay.Address.ToString(), replay.OpenedAt, replay.Examples, replay.Withdrawn, replay.ImportedAt, replay.TestedAt)
                 : null);
 }
 
 /// <summary>The replay of a version proposed (FR-302), as JSON: its pull request, its examples, and since when they are on the mock.</summary>
-internal sealed record VersionReplayView(string Url, DateTimeOffset OpenedAt, int Examples, int Withdrawn, DateTimeOffset? ImportedAt);
+/// <c>testedAt</c>: when the last replay test the team's CI launched was launched, <c>null</c> while none was read (EP-003-S05).
+internal sealed record VersionReplayView(string Url, DateTimeOffset OpenedAt, int Examples, int Withdrawn, DateTimeOffset? ImportedAt, DateTimeOffset? TestedAt);
 
 /// <summary>The pull request that proposes a version, as JSON.</summary>
 internal sealed record PullRequestView(string Repository, int Number, string Url, string Head);
 
 /// <summary>The changes of one operation, as JSON, and the services seen calling it, names only (FR-303).</summary>
-internal sealed record OperationChangesView(string Operation, string Key, IReadOnlyList<ApiChangeView> Changes, IReadOnlyList<string> Consumers, TrafficSamplesView? Samples);
+/// <c>replayed</c>: what the last replay test found for the operation, counts only, <c>null</c> while it replayed nothing of it (EP-003-S05).
+internal sealed record OperationChangesView(string Operation, string Key, IReadOnlyList<ApiChangeView> Changes, IReadOnlyList<string> Consumers, TrafficSamplesView? Samples, ReplayedImpactViewModel? Replayed);
 
 /// <summary>
 /// The traffic samples the replay writes for an operation (FR-302), as JSON: how many, the calls they represent and

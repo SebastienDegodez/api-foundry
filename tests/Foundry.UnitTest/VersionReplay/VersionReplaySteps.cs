@@ -144,7 +144,8 @@ public sealed class VersionReplaySteps
     [Then(@"^une fois les (\d+) exemples disponibles sur le mock de la v(\S+), à (\d{2}:\d{2}), la page « Changements » montre « (.+) »$")]
     public async Task OnceAvailableThePageShowsThem(int count, string version, string time, string shown)
     {
-        var imported = dataset.Where(example => !NotReplayed.Contains(example.Example)).ToList();
+        var imported = dataset.Where(example => !NotReplayed.Contains(example.Example))
+            .Select(example => example with { Example = ReplayNames.OfExample(example.Example) }).ToList();
         Assert.Equal(count, imported.Count);
         microcks.Hold(ApiIdentity.Of(Api, version), imported);
         await PassAsync(At(Day(forge.MergedAt), time));
@@ -229,7 +230,7 @@ public sealed class VersionReplaySteps
     private List<string> VerifiedOf(string version)
     {
         Assert.Equal("2.4.1", version);
-        return [.. dataset.Select(example => example.Example).Where(name => !NotReplayed.Contains(name))];
+        return [.. dataset.Select(example => example.Example).Where(name => !NotReplayed.Contains(name)).Select(ReplayNames.OfExample)];
     }
 
     /// <summary>The examples the one replay pull request writes, by name, and the version its APIExamples file names.</summary>

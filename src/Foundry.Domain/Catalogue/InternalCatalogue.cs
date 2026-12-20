@@ -58,6 +58,14 @@ public sealed class InternalCatalogue
             .OfType<ReplayToRewrite>();
 
     /// <summary>
+    /// The replays whose test to read (FR-302, Q4 of the replayed impact): each replay kept, named after the version in force
+    /// its examples come from, <c>rejeu-2.3.0</c>, even once the version replayed is the one in force; none whose version in
+    /// force is unknown.
+    /// </summary>
+    public IEnumerable<ReplayUnderTest> ReplaysUnderTest() =>
+        Replays.Select(replay => replay.Proposal.Test is { } test ? new ReplayUnderTest(replay, test) : null).OfType<ReplayUnderTest>();
+
+    /// <summary>
     /// What the replays write from: the most recent comparison of each version proposed, its pull request still open, of an
     /// API this catalogue holds, whose version in force has a verified example of an operation the new version keeps.
     /// </summary>

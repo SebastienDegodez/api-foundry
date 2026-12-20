@@ -551,7 +551,18 @@ export type ChangeGuide = {
 // The traffic samples the replay of the version proposed writes for an operation (FR-302): counts only, never a value
 // (NFR-02); no call is « pas de trafic observé ». Null for an operation no replay sampled.
 export type TrafficSamples = { samples: number; calls: number; sampledAt: string };
-export type OperationChanges = { operation: string; key: string; changes: ApiChange[]; consumers: string[]; samples?: TrafficSamples | null };
+// What the last replay test the team's CI launched in Microcks found for an operation (FR-302): the examples replayed and
+// failing, the traffic samples replayed and refused, and the calls the refused ones represent; counts only (NFR-02). Null
+// while no test replayed anything of it.
+export type ReplayedImpact = { examples: number; failedExamples: number; samples: number; refusedSamples: number; refusedCalls: number };
+export type OperationChanges = {
+  operation: string;
+  key: string;
+  changes: ApiChange[];
+  consumers: string[];
+  samples?: TrafficSamples | null;
+  replayed?: ReplayedImpact | null;
+};
 export type ProposingPullRequest = { repository: string; number: number; url: string; head: string };
 export type VersionComparison = {
   currentVersion: string;
@@ -566,7 +577,8 @@ export type VersionComparison = {
   // how many it leaves out because their operation is removed, and since when they are on the mock; null while none.
   replay: VersionReplay | null;
 };
-export type VersionReplay = { url: string; openedAt: string; examples: number; withdrawn: number; importedAt: string | null };
+// testedAt: when the last replay test the team's CI launched in Microcks was launched; null while none was read.
+export type VersionReplay = { url: string; openedAt: string; examples: number; withdrawn: number; importedAt: string | null; testedAt?: string | null };
 // The date of the last pass that verified the page and whether it is older than the staleness threshold (NFR-03).
 export type ApiChanges = {
   comparisons: VersionComparison[];
