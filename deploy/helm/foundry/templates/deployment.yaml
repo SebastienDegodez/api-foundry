@@ -94,6 +94,11 @@ spec:
               value: {{ . | quote }}
             - name: FOUNDRY_BFF_CLIENT_KEY_FILE
               value: {{ printf "%s/client-key.pem" (include "foundry.browserSessionKeyDir" $) | quote }}
+            {{- if ne $.Values.storage.mode "postgresql" }}
+            # Outside PostgreSQL, the key of the session cookie comes from the Secret, the same for every replica.
+            - name: FOUNDRY_BFF_COOKIE_KEY_FILE
+              value: {{ printf "%s/cookie.key" (include "foundry.browserSessionKeyDir" $) | quote }}
+            {{- end }}
             # The web page the image carries, served by Foundry beside /api (the page then signs in through Foundry).
             - name: FOUNDRY_WEBUI_DIRECTORY
               value: "/app/webui"
@@ -396,6 +401,10 @@ spec:
             items:
               - key: {{ .Values.oidc.browserSession.keyKey }}
                 path: client-key.pem
+              {{- if ne .Values.storage.mode "postgresql" }}
+              - key: {{ .Values.oidc.browserSession.cookieKeyKey }}
+                path: cookie.key
+              {{- end }}
         {{- end }}
         {{- if .Values.githubApp.existingSecret }}
         - name: github-app

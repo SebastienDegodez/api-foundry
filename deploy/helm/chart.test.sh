@@ -132,7 +132,7 @@ fi
 # The session Foundry holds itself for the web page (a cookie, signed in on the server with private_key_jwt).
 session=("${oidc[@]}" --set replicaCount=1 --set oidc.browserSession.clientId=foundry-bff)
 refuses "a browser session without the Secret of its key" "oidc.browserSession.existingSecret is required" "${session[@]}"
-renders "a browser session on two replicas, which share the keys of the session in their storage" \
+renders "a browser session on two replicas, which share the key of the cookie from the Secret and the sessions in their storage" \
   "${oidc[@]}" --set oidc.browserSession.clientId=foundry-bff --set oidc.browserSession.existingSecret=foundry-bff \
   --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions
 output="$(render "${session[@]}" --set oidc.browserSession.existingSecret=foundry-bff)" || fail "a browser session: $output"
@@ -143,6 +143,19 @@ if grep -A1 'FOUNDRY_BFF_CLIENT_ID' <<<"$output" | grep -q 'value: "foundry-bff"
   pass "a browser session gives Foundry its client id, the file of its key mounted from the Secret, and the page to serve"
 else
   fail "a browser session does not give Foundry its client id and the file of its key"
+fi
+if grep -A1 'FOUNDRY_BFF_COOKIE_KEY_FILE' <<<"$output" | grep -q 'value: "/var/run/secrets/foundry/browser-session/cookie.key"' \
+  && grep -B1 'path: cookie.key' <<<"$output" | grep -q 'key: cookie.key'; then
+  pass "outside PostgreSQL, a browser session reads the key of its cookie from the same Secret"
+else
+  fail "outside PostgreSQL, a browser session does not read the key of its cookie from the Secret"
+fi
+output="$(render "${withSecret[@]}" --set oidc.browserSession.clientId=foundry-bff --set oidc.browserSession.existingSecret=foundry-bff)" \
+  || fail "a browser session on PostgreSQL: $output"
+if ! grep -q 'FOUNDRY_BFF_COOKIE_KEY_FILE' <<<"$output" && ! grep -q 'path: cookie.key' <<<"$output"; then
+  pass "on PostgreSQL, a browser session keeps the keys of its cookie in the database and reads none from the Secret"
+else
+  fail "on PostgreSQL, a browser session still reads the key of its cookie from the Secret"
 fi
 output="$(render "${oidc[@]}" --set replicaCount=1)"
 if grep -q 'FOUNDRY_BFF_\|browser-session\|FOUNDRY_WEBUI_DIRECTORY' <<<"$output"; then

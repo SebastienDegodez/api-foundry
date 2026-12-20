@@ -23,6 +23,9 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
     private const string Client = "foundry-bff";
 
     private static readonly RSA Key = RSA.Create(2048);
+
+    /// <summary>The key of the session cookie every replica of a test is given (outside PostgreSQL it comes from the configuration).</summary>
+    private static readonly string CookieKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
     private static readonly SemaphoreSlim Registration = new(1, 1);
     private static bool registered;
 
@@ -48,7 +51,7 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
     }
 
     [Fact]
-    public async Task The_cookie_one_replica_gives_opens_the_other_which_reads_the_same_keys_in_the_storage_they_share()
+    public async Task The_cookie_one_replica_gives_opens_the_other_given_the_same_configured_key_and_the_storage_they_share()
     {
         var shared = Directory.CreateTempSubdirectory("foundry-bff-shared-").FullName;
         using var first = await HostAsync(shared);
@@ -62,7 +65,8 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
         using var user = await other.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, user.StatusCode);
-        Assert.NotEmpty(Directory.GetFiles(Path.Combine(shared, ".browser-session", "keys"), "*.xml"));
+        Assert.False(Directory.Exists(Path.Combine(shared, ".browser-session", "keys")));
+        Assert.NotEmpty(Directory.GetFiles(Path.Combine(shared, ".browser-session", "sessions")));
     }
 
     [Fact]
@@ -275,7 +279,9 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
         var folder = Directory.CreateTempSubdirectory("foundry-bff-").FullName;
         var file = Path.Combine(folder, "client.pem");
         await File.WriteAllTextAsync(file, Key.ExportPkcs8PrivateKeyPem(), TestContext.Current.CancellationToken);
-        return new BrowserSessionHost(Realm(), file, decisions ?? Path.Combine(folder, "decisions"));
+        var cookieKey = Path.Combine(folder, "cookie.key");
+        await File.WriteAllTextAsync(cookieKey, CookieKey, TestContext.Current.CancellationToken);
+        return new BrowserSessionHost(Realm(), file, cookieKey, decisions ?? Path.Combine(folder, "decisions"));
     }
 
     /// <summary>Gives the public half of <see cref="Key"/> to client <c>foundry-bff</c>, once per run, through the admin API.</summary>
@@ -380,7 +386,7 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
     private static partial Regex FormAction();
 
     /// <summary>The host with the web page's client on: the realm, the client and the file of its key.</summary>
-    private sealed class BrowserSessionHost(string realm, string keyFile, string decisions) : WebApplicationFactory<Program>
+    private sealed class BrowserSessionHost(string realm, string keyFile, string cookieKeyFile, string decisions) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -392,6 +398,7 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
             builder.UseSetting("FOUNDRY_BFF_CLIENT_ID", Client);
             builder.UseSetting("FOUNDRY_BFF_CLIENT_KEY_FILE", keyFile);
             builder.UseSetting("foundry:decisions:directory", decisions);
+            builder.UseSetting("FOUNDRY_BFF_COOKIE_KEY_FILE", cookieKeyFile);
         }
     }
 }
