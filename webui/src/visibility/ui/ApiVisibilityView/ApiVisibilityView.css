@@ -1,0 +1,75 @@
+@scope (#api-visibility) {
+  :scope {
+    margin: 0.4em 0 0;
+  }
+  .level {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    margin: 0;
+  }
+  /* Public in the colour of what is accepted, private in the warning colour: the widest and the narrowest stand out. */
+  .chip.visibility {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.15em 0.7em;
+    font-size: 0.85em;
+    color: var(--ink);
+    background: var(--surface);
+  }
+  .chip.visibility.public {
+    border-color: var(--accepted);
+  }
+  .chip.visibility.private {
+    border-color: var(--warning);
+  }
+  .help {
+    min-width: 30px;
+    min-height: 30px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 1em;
+    cursor: pointer;
+  }
+  #api-visibility-help {
+    margin-top: 0.6em;
+    max-width: 48em;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.8em 1.1em;
+    color: var(--ink);
+  }
+  #api-visibility-help ul {
+    margin: 0;
+    padding-left: 1.2em;
+  }
+  #api-visibility-help li + li {
+    margin-top: 0.3em;
+  }
+  #api-visibility-help li.current {
+    font-weight: 600;
+  }
+  .admin {
+    margin: 0.6em 0 0;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .choose {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em;
+    margin-top: 0.8em;
+  }
+  h3 {
+    margin: 0.9em 0 0.3em;
+    font-size: 1em;
+  }
+  .journal {
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+}

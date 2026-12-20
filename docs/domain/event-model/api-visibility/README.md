@@ -115,6 +115,14 @@ contract of the typed client, visibility) all go through it. The passes of the p
 | Answer | Domain | `InternalCatalogue.SeenBy` (new) | the catalogue without the private APIs none of the caller's teams owns, nor their comparisons and replays; a private API whose owner is no longer known is hidden from everyone |
 | Refusal | Exception | `ApiNotInCatalogue` (404) | a private API of another team: the very answer of an API that does not exist, the name asked aside |
 
+## Show the visibility on the page of an API
+
+Context: entry point (webui). Beside the name of the API, its level, « Visibilité : Interne », and the ⓘ icon, a button that
+opens who may read the API at each level, the level in force marked: unless public, neither a person nor an agent (LLM)
+reads it without signing in. Below, the journal of the decisions and, for the owner team only (`team` of
+`ReadApiVisibility`), the new level and « Changer la visibilité » (`PUT /api/portal/apis/{name}/visibility`). A refusal is
+the shell's; a failed reading hides the zone and leaves the page shown.
+
 ## Traceability
 
 | Issue | Acceptance criteria | Slices |
@@ -122,3 +130,4 @@ contract of the typed client, visibility) all go through it. The passes of the p
 | #810 | AC-01 (internal by default), AC-02 and AC-06 (the journal), AC-03 (owner team alone) | Choose the visibility of an API, Read the visibility of an API |
 | #810 | AC-01, AC-02, AC-04, AC-06 (read without signing in) | Write the « public » view, Read the public APIs without signing in |
 | #810 | AC-03 (hidden from the other teams), AC-06 (back to internal) | Hide a private API from the other teams |
+| #810 | AC-01 (the help), AC-02, AC-06 (the level and the journal on the page) | Show the visibility on the page of an API |
