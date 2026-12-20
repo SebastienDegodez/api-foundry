@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// (<c>GET /api/services/{name}:{version}?messages=true</c>, <c>404 Not Found</c> when Microcks does not hold it) into
 /// <see cref="ImportedExampleMessage"/>: by operation, the name of each request and response pair, the parameters of its
 /// request (<c>queryParameters</c>, those of its path among them), its headers (several values joined by a comma) and its
-/// body (<c>content</c>). A pair without a name is left out.
+/// body (<c>content</c>), and the status and the body of its response (EP-001-S22). A pair without a name is left out.
 /// </summary>
 internal sealed class MicrocksRestExampleRequests : IMicrocksExampleRequestsGateway
 {
@@ -37,7 +37,11 @@ internal sealed class MicrocksRestExampleRequests : IMicrocksExampleRequestsGate
         pair.Name,
         ExampleRequestParameters.Of(MicrocksServiceMessages.Parameters(pair.Request).Select(parameter => new ExampleRequestParameter(parameter.Key, parameter.Value))),
         Headers(pair.Request),
-        pair.Request.Path("content").AsText(string.Empty));
+        pair.Request.Path("content").AsText(string.Empty))
+    {
+        ResponseStatus = pair.Response.Path("status").AsText(string.Empty),
+        ResponseBody = pair.Response.Path("content").AsText(string.Empty),
+    };
 
     private static Dictionary<string, string> Headers(JsonTree request)
     {

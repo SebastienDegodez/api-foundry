@@ -36,6 +36,9 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
   backToApi: vi.fn(),
   copy: vi.fn(),
   copyContext: vi.fn(),
+  exampleTabs: null,
+  showExample: vi.fn(),
+  showAllExamples: vi.fn(),
   openTrial: vi.fn(),
   closeTrial: vi.fn(),
   back: vi.fn(),
@@ -55,19 +58,19 @@ const refunds = {
   description: null
 };
 
-const plain = { verified: false, badge: null, replayed: null };
+const plain = { verified: false, badge: null, replayed: null, exchange: null };
 
 const reviewedExamples = {
   title: '[ui.operations.examples]',
   subtitle: null,
   reviewed: [
     { key: 'remboursement-total', name: 'remboursement-total', kind: 'nominal', technique: 'technique : Nominal', provenance: 'provenance : dictionnaire',
-      standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08', ...plain },
+      standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08', tab: 'remboursement-total', ...plain },
     { key: 'montant-superieur-au-paiement', name: 'montant-superieur-au-paiement', kind: 'erreur 422', technique: 'technique : Erreurs déclarées',
-      provenance: 'provenance : technique', standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08', ...plain }],
+      provenance: 'provenance : technique', standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08', tab: 'montant-superieur-au-paiement · 422', ...plain }],
   automatic: [
     { key: 'remboursement-partiel', name: 'remboursement-partiel', kind: 'nominal', technique: 'technique : Nominal', provenance: 'provenance : dictionnaire',
-      standing: 'accepté par la règle automatique, non relu', by: 'livré le 2026-12-10', ...plain }]
+      standing: 'accepté par la règle automatique, non relu', by: 'livré le 2026-12-10', tab: 'remboursement-partiel', ...plain }]
 };
 
 // EP-001-S13: every reviewed example of the operation verified, as the ViewModel writes them.
@@ -76,7 +79,7 @@ const verifiedExamples = {
   subtitle: '2 exemples · chacun rejoué dans Microcks',
   reviewed: ['refund-25-eur', 'refund-full'].map(name => ({
     key: name, name, kind: 'nominal', technique: 'technique : Nominal', provenance: 'provenance : dictionnaire', standing: 'vérifié',
-    by: 'relu par Inès le 2026-12-02', verified: true, badge: '✓ Rejoué dans Microcks', replayed: 'Rejoué dans Microcks le 2026-12-08' })),
+    by: 'relu par Inès le 2026-12-02', verified: true, badge: '✓ Rejoué dans Microcks', replayed: 'Rejoué dans Microcks le 2026-12-08', tab: name, exchange: null })),
   automatic: []
 };
 
@@ -235,35 +238,57 @@ describe('OperationPageView', () => {
     expect(backToApi).toHaveBeenCalled();
   });
 
-  // EP-001-S07 (AC-03, AC-04): the examples reviewed and delivered, nominal and error with their technique, provenance and
-  // reviewer, each « relu et livré »; apart, those the team's rule accepted, « non relu », without a reviewer; never « vérifié ».
-  it('shows the examples reviewed and delivered of the operation, then apart those of the automatic rule, never « vérifié »', () => {
-    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: { ...refunds, examples: reviewedExamples } })} />);
-    const section = container.querySelector('.operation section.examples');
-    expect(section?.querySelector('h4')?.textContent).toBe('[ui.operations.examples]');
-    expect([...section!.querySelectorAll('ul.reviewed li')].map(item => [...item.children].map(part => part.textContent))).toEqual([
-      ['remboursement-total', 'nominal', 'technique : Nominal', 'provenance : dictionnaire', 'relu et livré', 'relu par Inès Garnier le 2026-12-08'],
-      ['montant-superieur-au-paiement', 'erreur 422', 'technique : Erreurs déclarées', 'provenance : technique', 'relu et livré', 'relu par Inès Garnier le 2026-12-08']]);
-    expect(section?.querySelector('h5')?.textContent).toBe('[ui.operations.examples.automaticTitle]');
-    expect([...section!.querySelectorAll('ul.automatic li')].map(item => [...item.children].map(part => part.textContent))).toEqual([
+  // EP-001-S07 (AC-03, AC-04), EP-001-S22: the examples reviewed and delivered by tabs, the one shown with its facts in chips
+  // (its kind, technique, provenance, standing and reviewer); apart, those the team's rule accepted, « non relu », without a
+  // reviewer; never « vérifié ».
+  it('shows the examples reviewed and delivered by tabs, then apart those of the automatic rule, never « vérifié »', () => {
+    const tabs = { tabs: reviewedExamples.reviewed, more: 0, shown: reviewedExamples.reviewed[1] ?? null };
+    render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: { ...refunds, examples: reviewedExamples }, exampleTabs: tabs })} />);
+    const section = screen.getByRole('heading', { name: '[ui.operations.examples]' }).closest('section') as HTMLElement;
+    expect(within(section).getAllByRole('tab').map(tab => [tab.textContent, tab.getAttribute('aria-selected')])).toEqual([
+      ['remboursement-total', 'false'], ['montant-superieur-au-paiement · 422', 'true']]);
+    expect(within(section).getByRole('list', { name: '[ui.operations.examples.facts montant-superieur-au-paiement]' }).textContent)
+      .toBe('erreur 422technique : Erreurs déclaréesprovenance : techniquerelu et livrérelu par Inès Garnier le 2026-12-08');
+    expect(within(section).getByText('[ui.operations.examples.noExchange]')).toBeTruthy();
+    expect(within(section).getByRole('heading', { name: '[ui.operations.examples.automaticTitle]' })).toBeTruthy();
+    expect([...section.querySelectorAll('ul.automatic li')].map(item => [...item.children].map(part => part.textContent))).toEqual([
       ['remboursement-partiel', 'nominal', 'technique : Nominal', 'provenance : dictionnaire', 'accepté par la règle automatique, non relu', 'livré le 2026-12-10']]);
-    expect(section?.querySelector('.no-example')).toBeNull();
-    expect(section?.querySelector('.subtitle')).toBeNull();
-    expect(section?.textContent).not.toMatch(/vérifié/);
+    expect(section.textContent).not.toMatch(/vérifié/);
+  });
+
+  // EP-001-S22 (AC-01): the request and the response of the example shown side by side, as written; a tab chosen, by a click
+  // or the arrows, shows another; « +2 » opens the others.
+  it('shows the request and the response of the example shown, and opens another tab or the others', () => {
+    const showExample = vi.fn();
+    const showAllExamples = vi.fn();
+    const partial = { ...reviewedExamples.reviewed[0]!, tab: 'remboursement-partiel', exchange: {
+      requestTitle: 'Requête', request: '{ "amount": 25.00 }', responseTitle: 'Réponse · 201', response: '{ "refundId": "rf_7HK2Qa" }' } };
+    const second = reviewedExamples.reviewed[1]!;
+    render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: { ...refunds, examples: { ...reviewedExamples, reviewed: [partial, second] } },
+      exampleTabs: { tabs: [partial, second], more: 2, shown: partial }, showExample, showAllExamples })} />);
+    const panel = screen.getByRole('tabpanel', { name: 'remboursement-partiel' });
+    expect([...panel.querySelectorAll('figure')].map(figure => [figure.querySelector('figcaption')?.textContent, figure.querySelector('pre')?.textContent])).toEqual([
+      ['Requête', '{ "amount": 25.00 }'], ['Réponse · 201', '{ "refundId": "rf_7HK2Qa" }']]);
+    fireEvent.click(screen.getByRole('tab', { name: 'montant-superieur-au-paiement · 422' }));
+    expect(showExample).toHaveBeenLastCalledWith('montant-superieur-au-paiement');
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'remboursement-partiel' }), { key: 'ArrowLeft' });
+    expect(showExample).toHaveBeenLastCalledWith('montant-superieur-au-paiement');
+    fireEvent.click(screen.getByRole('button', { name: '[ui.operations.examples.moreLabel 2]' }));
+    expect(showAllExamples).toHaveBeenCalled();
   });
 
   // EP-001-S13 (AC-01, AC-maquette-2): titled « Exemples vérifiés » with « 2 exemples · chacun rejoué dans Microcks » once
-  // every reviewed example is verified, each with the badge « ✓ Rejoué dans Microcks » by its name, « vérifié », and the day
+  // every reviewed example is verified, the one shown with the badge « ✓ Rejoué dans Microcks », « vérifié », and the day
   // of its last test, besides its technique, provenance and reviewer.
-  it('titles the examples « Exemples vérifiés » once all are verified, each with its badge and the day it was replayed', () => {
-    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: { ...refunds, examples: verifiedExamples } })} />);
+  it('titles the examples « Exemples vérifiés » once all are verified, the one shown with its badge and the day it was replayed', () => {
+    const tabs = { tabs: verifiedExamples.reviewed, more: 0, shown: verifiedExamples.reviewed[0] ?? null };
+    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: { ...refunds, examples: verifiedExamples }, exampleTabs: tabs })} />);
     const section = container.querySelector('.operation section.examples');
     expect([section?.querySelector('h4')?.textContent, section?.querySelector('h4 + .subtitle')?.textContent])
       .toEqual(['Exemples vérifiés', '2 exemples · chacun rejoué dans Microcks']);
-    expect([...section!.querySelectorAll('ul.reviewed li')].map(item => [...item.children].map(part => part.textContent))).toEqual(
-      ['refund-25-eur', 'refund-full'].map(name =>
-        [name, '✓ Rejoué dans Microcks', 'nominal', 'technique : Nominal', 'provenance : dictionnaire', 'vérifié', 'Rejoué dans Microcks le 2026-12-08', 'relu par Inès le 2026-12-02']));
-    expect(section?.querySelectorAll('li.verified .badge')).toHaveLength(2);
+    expect(within(screen.getByRole('tablist', { name: '[ui.operations.examples.tabs refunds.create]' })).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['refund-25-eur', 'refund-full']);
+    expect(within(screen.getByRole('list', { name: '[ui.operations.examples.facts refund-25-eur]' })).getAllByRole('listitem').map(item => item.textContent)).toEqual(
+      ['✓ Rejoué dans Microcks', 'nominal', 'technique : Nominal', 'provenance : dictionnaire', 'vérifié', 'Rejoué dans Microcks le 2026-12-08', 'relu par Inès le 2026-12-02']);
   });
 
   it('says an operation has no example reviewed and delivered, and shows no part of the automatic rule without one', () => {

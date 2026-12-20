@@ -278,6 +278,7 @@ describe('operations', () => {
       'ui.operations.examples.allReplayed.many': '{0} exemples · chacun rejoué dans Microcks',
       'ui.operations.examples.allReplayed.one': '{0} exemple · rejoué dans Microcks',
       'ui.operations.examples.someVerified': '{0} sur {1} vérifiés dans Microcks',
+      'ui.operations.examples.tab': '{0} · {1}',
       'ui.origin.kind.dictionary': 'dictionnaire',
       'ui.origin.kind.technique': 'technique'
     };
@@ -304,15 +305,49 @@ describe('operations', () => {
       subtitle: null,
       reviewed: [
         { key: 'remboursement-total', name: 'remboursement-total', kind: 'nominal', technique: 'technique : Nominal', provenance: 'provenance : dictionnaire',
-          standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08', ...plain },
+          standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08', tab: 'remboursement-total', exchange: null, ...plain },
         { key: 'montant-superieur-au-paiement', name: 'montant-superieur-au-paiement', kind: 'erreur 422', technique: 'technique : Erreurs déclarées',
-          provenance: 'provenance : technique', standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08', ...plain },
+          provenance: 'provenance : technique', standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08', tab: 'montant-superieur-au-paiement · 422',
+          exchange: null, ...plain },
         { key: 'remboursement-sans-statut', name: 'remboursement-sans-statut', kind: 'erreur', technique: 'technique : constraint-negative',
-          provenance: 'provenance : —', standing: 'relu et livré', by: 'relu par Inès Garnier', ...plain }],
+          provenance: 'provenance : —', standing: 'relu et livré', by: 'relu par Inès Garnier', tab: 'remboursement-sans-statut', exchange: null, ...plain }],
       automatic: [
         { key: 'remboursement-partiel', name: 'remboursement-partiel', kind: 'nominal', technique: 'technique : Nominal', provenance: 'provenance : dictionnaire',
-          standing: 'accepté par la règle automatique, non relu', by: 'livré le 2026-12-10', ...plain }]
+          standing: 'accepté par la règle automatique, non relu', by: 'livré le 2026-12-10', tab: 'remboursement-partiel', exchange: null, ...plain }]
     });
+  });
+
+  // EP-001-S22 (AC-01, AC-03): each example with its request and its response as Microcks imported them, never reformatted.
+  it('writes the request and the response of an example as written, titled by the status of the response', () => {
+    const labelled = (key: string, ...parameters: unknown[]) => ({
+      'ui.operations.examples.request': 'Requête',
+      'ui.operations.examples.response': `Réponse · ${String(parameters[0])}`,
+      'ui.operations.examples.responseUnknown': 'Réponse',
+      'ui.operations.examples.emptyBody': '(vide)',
+      'ui.operations.examples.tab': `${String(parameters[0])} · ${String(parameters[1])}`
+    })[key] ?? examples(key, ...parameters);
+    const [partial, tooHigh, unknown] = exampleLines(labelled, technique, {
+      reviewed: [
+        example({ example: 'remboursement-partiel', exchange: { request: '{ "amount": 25.00 }', status: '201', response: '{"refundId":"rf_7HK2Qa"}' } }),
+        example({ example: 'montant-trop-eleve', kind: 'error', status: '422', exchange: { request: '', status: '422', response: null } }),
+        example({ example: 'sans-reponse', exchange: { request: '{}', status: null, response: null } })],
+      automatic: [], allVerified: false
+    }).reviewed;
+    expect([partial?.tab, partial?.exchange]).toEqual(['remboursement-partiel',
+      { requestTitle: 'Requête', request: '{ "amount": 25.00 }', responseTitle: 'Réponse · 201', response: '{"refundId":"rf_7HK2Qa"}' }]);
+    expect([tooHigh?.tab, tooHigh?.exchange]).toEqual(['montant-trop-eleve · 422',
+      { requestTitle: 'Requête', request: '(vide)', responseTitle: 'Réponse · 422', response: '(vide)' }]);
+    expect(unknown?.exchange?.responseTitle).toBe('Réponse');
+  });
+
+  // EP-001-S22 (AC-02): values seen in the recette traffic say so, never showing one.
+  it('writes « Valeurs vues dans le trafic de recette » for an example whose values come from the traffic', () => {
+    const labelled = (key: string, ...parameters: unknown[]) =>
+      key === 'ui.operations.examples.trafficValues' ? 'Valeurs vues dans le trafic de recette' : examples(key, ...parameters);
+    const [traffic, mixed] = exampleLines(labelled, technique, {
+      reviewed: [example({ origins: ['traffic'] }), example({ example: 'mixte', origins: ['traffic', 'dictionary'] })], automatic: [], allVerified: false
+    }).reviewed;
+    expect([traffic?.provenance, mixed?.provenance]).toEqual(['Valeurs vues dans le trafic de recette', 'provenance : ui.origin.kind.traffic, dictionnaire']);
   });
 
   it.each([null, undefined])('writes no example before Foundry answered them (%s)', answered => {

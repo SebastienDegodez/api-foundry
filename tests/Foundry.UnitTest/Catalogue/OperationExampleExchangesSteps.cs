@@ -160,17 +160,20 @@ public sealed class OperationExampleExchangesSteps : IDisposable
     public void NoValueOfTheExampleIsOnThePage(string example)
     {
         var written = JsonSerializer.Serialize(page);
+        var reviewed = Shown("remboursement-partiel").Exchange;
+        Assert.NotNull(reviewed);
+        var shared = Values(reviewed.Request).Concat(Values(reviewed.Response!)).ToHashSet();
         var imported = requests.Of(api, example);
-        Assert.Contains("rf_7HK2Qa", written, StringComparison.Ordinal);
-        foreach (var value in JsonNode.Parse(imported.Body)!.AsObject().Select(field => field.Value!.ToJsonString())
-            .Concat(JsonNode.Parse(imported.Response!.Body)!.AsObject().Select(field => field.Value!.ToJsonString())))
-        {
-            Assert.DoesNotContain(value, written, StringComparison.Ordinal);
-        }
+        var own = Values(imported.Body).Concat(Values(imported.Response!.Body)).Where(value => !shared.Contains(value)).ToList();
+        Assert.NotEmpty(own);
+        Assert.All(own, value => Assert.DoesNotContain(value, written, StringComparison.Ordinal));
     }
 
     [Then(@"^l'exemple « (\S+) » ne montre ni requête ni réponse$")]
     public void TheExampleShowsNoExchange(string example) => Assert.Null(Shown(example).Exchange);
+
+    /// <summary>The values of the fields of a JSON body, as JSON.</summary>
+    private static IEnumerable<string> Values(string body) => JsonNode.Parse(body)!.AsObject().Select(field => field.Value!.ToJsonString());
 
     /// <summary>The example of that name as the page of refunds.create shows it, reviewed or of the team's rule.</summary>
     private OperationExampleViewModel Shown(string example)

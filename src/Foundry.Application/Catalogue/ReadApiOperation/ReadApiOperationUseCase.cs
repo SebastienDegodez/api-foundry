@@ -33,8 +33,9 @@ public sealed class ReadApiOperationUseCase(
         var described = (await operations.ReadAsync(entry.Api.Identity, cancellationToken))?.Operations ?? [];
         var traffic = await operations.TrafficOfAsync(entry.Api.Identity, cancellationToken);
         var now = clock.GetUtcNow();
-        var asked = query.Operation is { } name ? Asked(described, query, name, entry.Examples) : null;
-        var trial = asked is not null && mocks is not null ? await TrialAsync(entry, asked.Key, mocks, cancellationToken) : null;
+        var requests = query.Operation is null ? [] : await operations.ExampleRequestsOfAsync(entry.Api.Identity, cancellationToken);
+        var asked = query.Operation is { } name ? Asked(described, query, name, entry.Examples, requests) : null;
+        var trial = asked is not null && mocks is not null ? Trial(entry, asked.Key, mocks, requests) : null;
         var verification = last.VerificationAt(now);
         return new ApiOperationViewModel(
             entry.Api.Identity,
@@ -53,12 +54,13 @@ public sealed class ReadApiOperationUseCase(
         };
     }
 
-    private static OperationPageViewModel Asked(IReadOnlyList<CatalogueOperation> described, ReadApiOperationQuery query, string name, ApiExamples examples) =>
+    private static OperationPageViewModel Asked(
+        IReadOnlyList<CatalogueOperation> described, ReadApiOperationQuery query, string name, ApiExamples examples, IReadOnlyList<ImportedExampleRequest> requests) =>
         described.FirstOrDefault(operation => operation.Name == name) is { } operation
             ? new OperationPageViewModel(operation.Name, operation.Key, operation.Group, operation.Fields)
             {
                 Description = operation.Description,
-                Examples = OperationExamplesViewModel.Of(examples, new OperationKey(operation.Key)),
+                Examples = OperationExamplesViewModel.Of(examples, new OperationKey(operation.Key), requests),
             }
             : throw new OperationNotFoundException(query.Api, name);
 
@@ -66,12 +68,9 @@ public sealed class ReadApiOperationUseCase(
     /// The trial of the operation of that key on the mock of its API in the Microcks at <paramref name="mocks"/>, pre-filled by
     /// the examples a person reviewed whose request the last pass kept (EP-001-S08).
     /// </summary>
-    private async Task<OperationTrialViewModel> TrialAsync(CatalogueEntry entry, string key, Uri mocks, CancellationToken cancellationToken)
-    {
-        var requests = await operations.ExampleRequestsOfAsync(entry.Api.Identity, cancellationToken);
-        return OperationTrialViewModel.Of(
+    private static OperationTrialViewModel Trial(CatalogueEntry entry, string key, Uri mocks, IReadOnlyList<ImportedExampleRequest> requests) =>
+        OperationTrialViewModel.Of(
             MockAddress.Of(mocks, entry.Api.Identity), entry.Examples.TryableOf(new OperationKey(key), requests.Select(request => request.ExampleOf())), requests);
-    }
 
     /// <summary>The traffic counted of the operation of that key; none while the last pass kept no count of it.</summary>
     private OperationTrafficViewModel? TrafficOf(OperationsTraffic? traffic, string key, DateTimeOffset now) =>

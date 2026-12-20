@@ -4,7 +4,7 @@
 // it shows (the card, the date, the mock, the operation, each field with its type and rule, each example) is compared with
 // the Markdown Foundry writes from the same document (refunds-create.fr.md), which Foundry.IntegrationTest's
 // OperationContextParityTest pins to the writing of Foundry. A page that says other than the Markdown fails here.
-import { cleanup, render, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -54,7 +54,7 @@ const texts = (root: Element, selector: string) => [...root.querySelectorAll(sel
 // the operation, which the Markdown writes in UTC.
 const utc = (text: string) => text.replace(/(\d{4}-\d{2}-\d{2} \d{2}:\d{2})/, '$1 UTC');
 
-function shown(root: Element): Context {
+function shown(root: Element, reviewed: string[][]): Context {
   const page = root.querySelector('#operations') as Element;
   const operation = page.querySelector('.operation') as Element;
   const crumbs = texts(page, 'nav.crumbs')[0]?.split(' › ') ?? [];
@@ -65,7 +65,8 @@ function shown(root: Element): Context {
       line('ui.operations.type', row.querySelector('.type')?.textContent ?? ''), line('ui.operations.rule', row.querySelector('.rule')?.textContent ?? ''),
       ...[...row.querySelectorAll('.seen')].map(seen => line('ui.operations.traffic.column', seen.textContent ?? ''))];
   });
-  const examples = [...operation.querySelectorAll('.examples li')].map(item => [...item.children].map(span => span.textContent ?? ''));
+  const automatic = [...operation.querySelectorAll('.examples ul.automatic li')].map(item => [...item.children].map(span => span.textContent ?? ''));
+  const examples = [...reviewed, ...automatic];
   return {
     blocks: [
       [texts(page, '#operations-title')[0] ?? '', texts(page, '.card .line')[0] ?? ''],
@@ -91,13 +92,26 @@ function differences(page: Context, context: Context): string[] {
   return [...blocks, ...extra, ...dates];
 }
 
+// Each reviewed example as its tab shows it (EP-001-S22): its name, then its facts in chips; every tab, « +2 » opened.
+function reviewedByTab(root: Element): string[][] {
+  const more = root.querySelector('.example-tabs button.more');
+  if (more) {
+    fireEvent.click(more);
+  }
+  return [...root.querySelectorAll('.example-tabs [role="tab"]')].map(tab => {
+    fireEvent.click(tab);
+    const name = (tab.textContent ?? '').split(label('ui.operations.examples.tab', '', '').trim())[0]?.trim() ?? '';
+    return [name, ...texts(root, '.example-tabs .facts li')];
+  });
+}
+
 async function renderedPage() {
   const document = JSON.parse(reference('refunds-create.json')) as ApiPage;
   const api = fakeFoundryApi({ apiPage: async () => ({ ...document, operation: null }), operationPage: async () => document });
   const { container } = render(<OperationPageScreen api={api} name="acme-payments" operation="refunds.create" labels={labels}
     onRefusal={vi.fn()} onBack={vi.fn()} copyText={async () => {}} />);
   await waitFor(() => expect(container.querySelectorAll('.operation tbody tr')).toHaveLength(4));
-  return shown(container);
+  return shown(container, reviewedByTab(container));
 }
 
 describe('the page of refunds.create and its context for an agent', () => {

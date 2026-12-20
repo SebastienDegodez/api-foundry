@@ -40,6 +40,8 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
         Assert.Equal("application/json", nominal.Headers["Content-Type"]);
         var body = JsonNode.Parse(nominal.Body)!;
         Assert.Equal(("pay_31Fz9c", 4990, "EUR"), ((string?)body["paymentId"], (int)body["amount"]!, (string?)body["currency"]));
+        Assert.Equal("201", nominal.ResponseStatus);
+        Assert.Equal("rf_1042", (string?)JsonNode.Parse(nominal.ResponseBody)!["id"]);
         Assert.Empty(await new MicrocksRestExampleRequests(infrastructure.Microcks.GetHttpEndpoint(), Patience, MicrocksServiceAccount.Anonymous())
             .RequestsOfAsync(ApiIdentity.Of("acme-payments", "9.9.9"), token));
     }

@@ -12,7 +12,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ApiPage, OperationTrial } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { OperationsGateway } from '../../application/OperationsGateway';
-import { apiTrafficText, cardLine, consumerLines, exampleLines, examplesByOperation, fieldRows, operationGroups, operationTrafficText, qualityFacts, verifiedText, type ConsumerLines, type ExampleLines, type FieldRow, type OperationExamplesGroup, type OperationGroup, type QualityFacts, type VerbAndPath, verbAndPath } from '../../application/operations';
+import { apiTrafficText, cardLine, consumerLines, exampleLines, examplesByOperation, fieldRows, operationGroups, operationTrafficText, qualityFacts, verifiedText, type ConsumerLines, type ExampleLine, type ExampleLines, type FieldRow, type OperationExamplesGroup, type OperationGroup, type QualityFacts, type VerbAndPath, verbAndPath } from '../../application/operations';
 import { ownerText, protocolText } from '../../../shared/kernel/apiFacts';
 import { versionText } from '../../../shared/kernel/written';
 
@@ -56,6 +56,10 @@ export type OperationView = {
   consumers: ConsumerLines | null;
 } & VerbAndPath;
 
+// The tabs of the reviewed examples of the operation chosen (EP-001-S22): the first four, then « +2 » for the others until
+// asked, and the example shown, the first until another is chosen.
+export type ExampleTabsView = { tabs: ExampleLine[]; more: number; shown: ExampleLine | null };
+
 export type OperationPageViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
   name: string;
@@ -93,6 +97,10 @@ export type OperationPageViewModel = {
   copy: () => void;
   // Copies the context of the operation chosen for an agent, as Foundry writes it in Markdown (FR-206).
   copyContext: () => void;
+  // The tabs of the reviewed examples of the operation chosen, the example shown, and the way to show another or all (EP-001-S22).
+  exampleTabs: ExampleTabsView | null;
+  showExample: (example: string) => void;
+  showAllExamples: () => void;
   // Opens and closes the panel « Essayer » of the operation chosen (EP-001-S08).
   openTrial: () => void;
   closeTrial: () => void;
@@ -104,6 +112,17 @@ const NOT_FOUND = 'OperationNotFound';
 const clipboard = (text: string) => navigator.clipboard.writeText(text);
 
 const TABS: ApiTab[] = ['operations', 'examples', 'changes', 'quality'];
+
+// How many example tabs the card shows before « +2 », as the mock-up draws it.
+const EXAMPLE_TABS = 4;
+
+function exampleTabs(reviewed: ExampleLine[], shownKey: string | null, all: boolean): ExampleTabsView | null {
+  if (reviewed.length === 0) {
+    return null;
+  }
+  const tabs = all ? reviewed : reviewed.slice(0, EXAMPLE_TABS);
+  return { tabs, more: reviewed.length - tabs.length, shown: tabs.find(line => line.key === shownKey) ?? tabs[0] ?? null };
+}
 
 export function useOperationPageViewModel({
   api, name, operation: opening = null, labels, onRefusal, onBack, copyText = clipboard, tab: openingTab = 'operations', changes = false
@@ -117,6 +136,8 @@ export function useOperationPageViewModel({
   const [contextCopied, setContextCopied] = useState(false);
   const [trialOpen, setTrialOpen] = useState(false);
   const [tab, setTab] = useState<ApiTab>(openingTab);
+  const [shownExample, setShownExample] = useState<string | null>(null);
+  const [allExamples, setAllExamples] = useState(false);
   // The reading of one page through one gateway: another API or operation, a new gateway, or the end of the screen, closes
   // it. The operation chosen belongs to the API: app/ opens the page of another API as a new screen.
   const reading = useRef(0);
@@ -127,6 +148,8 @@ export function useOperationPageViewModel({
     setCopied(false);
     setContextCopied(false);
     setTrialOpen(false);
+    setShownExample(null);
+    setAllExamples(false);
     const read = chosen === null ? api.apiPage(name) : api.operationPage(name, chosen);
     read.then(answer => {
       if (thisReading === reading.current) {
@@ -151,6 +174,7 @@ export function useOperationPageViewModel({
   const shown = page?.name === name ? page : null;
   const operation = shown?.operation && shown.operation.operation === chosen && !notFound ? shown.operation : null;
   const technique = (code: string) => techniqueLabel(labels, code);
+  const operationExamples = operation && exampleLines(label, technique, operation.examples);
   return {
     label,
     name,
@@ -179,7 +203,7 @@ export function useOperationPageViewModel({
     chosen,
     operation: operation && {
       name: operation.operation, key: operation.key, ...verbAndPath(operation.key), group: operation.group, description: operation.description || null, rows: fieldRows(label, operation.fields, operation.traffic),
-      examples: exampleLines(label, technique, operation.examples),
+      examples: operationExamples ?? exampleLines(label, technique, operation.examples),
       traffic: operationTrafficText(label, operation.traffic),
       trafficStale: operation.traffic?.stale ?? false,
       seenColumn: operation.traffic?.observed ?? false,
@@ -205,6 +229,9 @@ export function useOperationPageViewModel({
           .then(() => thisReading === reading.current && setContextCopied(true), error => onRefusal(refusalOf(error)));
       }
     },
+    exampleTabs: operationExamples && exampleTabs(operationExamples.reviewed, shownExample, allExamples),
+    showExample: setShownExample,
+    showAllExamples: () => setAllExamples(true),
     openTrial: () => setTrialOpen(true),
     closeTrial: () => setTrialOpen(false),
     back: onBack
