@@ -137,6 +137,16 @@ public static class CatalogueModule
         services.TryAddSingleton(provider => (IKeptServiceEndsGateway)provider.GetRequiredService<IServiceEndJournalGateway>());
         services.TryAddSingleton<AnnounceServiceEndUseCase>();
         services.TryAddSingleton<ReadApiCalendarUseCase>();
+        // A5.2: the visibility of each API, chosen by its owner team, the decisions journaled.
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IApiVisibilityJournalGateway>(provider => new DatabaseVisibilityJournal(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        services.TryAddSingleton<IApiVisibilityJournalGateway>(_ => new FileVisibilityJournal(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton(provider => (IKeptVisibilitiesGateway)provider.GetRequiredService<IApiVisibilityJournalGateway>());
+        services.TryAddSingleton<ChooseApiVisibilityUseCase>();
+        services.TryAddSingleton<ReadApiVisibilityUseCase>();
         // EP-006-S01: the APIs an owner team opens to a named partner company, traced in a journal (FR-601), and the view of
         // the catalogue of each company the platform seeds (foundry.partners, FR-603), written by its own pass.
         services.TryAddSingleton<IPartnerCompanySettings>(_ => new ConfiguredPartnerCompanies(SeededPartners.Of(configuration).Select(partner => partner.Company)));

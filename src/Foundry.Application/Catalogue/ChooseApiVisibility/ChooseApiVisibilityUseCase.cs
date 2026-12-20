@@ -1,0 +1,34 @@
+using Foundry.Application.Shared;
+using Foundry.Domain.Catalogue;
+
+namespace Foundry.Application.Catalogue;
+
+/// <summary>
+/// Handles <see cref="ChooseApiVisibilityCommand"/> (A5.2, principle 7): the caller must belong to a team that owns the API in
+/// the catalogue the last pass kept, else <see cref="VisibilityReservedToOwnerTeamException"/>; making it public exposes it
+/// to the whole Internet, so the caller must also administer the instance (<see cref="IUserAuthorization.RequireAdministrator"/>).
+/// The visibility in force again records nothing; any other one appends one decision, by the person for their first owner
+/// team, dated by the clock.
+/// </summary>
+public sealed class ChooseApiVisibilityUseCase(IKeptCatalogueGateway catalogue, IApiVisibilityJournalGateway journal, TimeProvider clock, IUserAuthorization authorization)
+{
+    public async Task HandleAsync(ChooseApiVisibilityCommand command, CancellationToken cancellationToken)
+    {
+        var (id, api, visibility, person) = command;
+        var kept = await catalogue.ReadAsync(cancellationToken);
+        var team = kept?.OwnerTeamOf(api, authorization.TeamSpaces()) ?? throw new VisibilityReservedToOwnerTeamException(api);
+        if (visibility == ApiVisibility.Public)
+        {
+            authorization.RequireAdministrator();
+        }
+
+        var decisions = await journal.ReadAsync(api, cancellationToken);
+        if (decisions.Decide(visibility, new VisibilityTrace(new VisibilityDecider(person, team), clock.GetUtcNow())) is not { } decision)
+        {
+            return;
+        }
+
+        using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
+        await journal.RecordAsync(api, id, decision, budget.Token);
+    }
+}

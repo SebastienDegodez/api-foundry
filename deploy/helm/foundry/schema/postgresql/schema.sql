@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 10
+  version bigint NOT NULL DEFAULT 11
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -227,6 +227,17 @@ CREATE TABLE service_end_announcements (
 );
 
 CREATE INDEX service_end_announcements_journal ON service_end_announcements (api, position);
+
+-- The journal of the visibility of the APIs (A5.2): one row per decision of the owner team (public, internal, private), in
+-- the order they were recorded, holding the very JSON line the file mode appends; a decision is kept once, never rewritten.
+CREATE TABLE api_visibility_decisions (
+  position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id text NOT NULL UNIQUE,
+  api text NOT NULL,
+  line text NOT NULL
+);
+
+CREATE INDEX api_visibility_decisions_journal ON api_visibility_decisions (api, position);
 
 -- The decisions of the owner teams opening their APIs to named partner companies, or closing them again (FR-601): one
 -- decision per row, the JSON line the file mode appends (the API, the company, opening or closing, who and when), never

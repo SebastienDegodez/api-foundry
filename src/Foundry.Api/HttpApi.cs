@@ -105,6 +105,7 @@ internal static class HttpApi
             .MapSubscriptions()
             .MapMigrationGuides()
             .MapCalendar()
+            .MapVisibility()
             .MapPartnerOpenings()
             .MapApiContext()
             .MapAgentConnection(app.Configuration);
