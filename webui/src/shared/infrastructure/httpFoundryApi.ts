@@ -9,6 +9,7 @@ import {
   type ApiChanges,
   type ApiSubscriptions,
   type ApiPage,
+  type ApiVisibility,
   type ProposedApiContract,
   type AuditOverview,
   type AuditRules,
@@ -273,6 +274,9 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     apiCalendar: name => ask<ApiCalendar>(calendarPath(name)),
     announceServiceEnd: (name, version, servedUntil) => ask<ApiCalendar>(`${calendarPath(name)}/service-end`, { json: { version, servedUntil } }),
     teamMigrations: name => ask<TeamMigrations>(`${calendarPath(name)}/migrations`),
+    apiVisibility: name => ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`),
+    chooseVisibility: (name, visibility) =>
+      ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`, { json: { visibility }, method: 'PUT' }),
     clientGenerator: () => ask<ClientGenerator>('/api/portal/client-generator'),
     apiPage: name => ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations`),
     operationPage: (name, operation) =>
