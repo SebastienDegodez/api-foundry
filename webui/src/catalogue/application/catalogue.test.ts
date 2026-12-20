@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageText, auditText, catalogueRows, countsText, divergencesText, examplesText, importText, ownerText, proposalText, reliabilityLines, scopeText, verificationText, recentChangeLines, verifiedOnText } from './catalogue';
+import { ageText, auditText, catalogueRows, countsText, divergencesText, examplesText, importText, ownerText, proposalText, recentDivergenceLines, reliabilityLines, scopeText, verificationText, recentChangeLines, verifiedOnText } from './catalogue';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 // Instants written in the time of the machine that runs the tests, as the person's browser reads them.
@@ -46,10 +46,10 @@ describe('catalogue', () => {
       { key: 'acme-payments 2.3.0', name: 'acme-payments', protocol: 'ui.catalogue.protocol.REST', owner: 'payments-team', kind: 'team', version: 'v2.3.0', description: null, imported: 'ui.catalogue.imported|2026-12-09|10:12',
         audit: 'ui.catalogue.audit.summary|ui.catalogue.audit.errors.many|2|ui.catalogue.audit.warnings.many|5|2026-12-09|10:20', auditFailed: false, proposal: null,
         divergences: 'ui.catalogue.divergences.checked|ui.catalogue.divergences.none|ui.catalogue.verified|ui.catalogue.age.hours|2', operations: true,
-        examples: 'ui.catalogue.examples.dated|ui.catalogue.examples.verified.many|3|2026-12-08', protocolKey: 'rest', divergencesTone: 'ok', auditTone: 'warn', examplesTone: 'ok' },
+        examples: 'ui.catalogue.examples.dated|ui.catalogue.examples.verified.many|3|2026-12-08', protocolKey: 'rest', divergencesTone: 'ok', auditTone: 'warn', examplesTone: 'ok', breaking: null },
       { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', protocol: 'ui.catalogue.protocol.REST', owner: 'ui.catalogue.owner.unknown', kind: 'unknown', version: 'v1.0.0', description: null, imported: 'ui.catalogue.importedUnknown',
         audit: 'ui.catalogue.audit.failed|2026-12-09|10:20', auditFailed: true, proposal: null, divergences: 'ui.catalogue.divergences.notObserved',
-        operations: true, examples: 'ui.catalogue.examples.zero|0', protocolKey: 'rest', divergencesTone: 'none', auditTone: 'warn', examplesTone: 'none' }
+        operations: true, examples: 'ui.catalogue.examples.zero|0', protocolKey: 'rest', divergencesTone: 'none', auditTone: 'warn', examplesTone: 'none', breaking: null }
     ]);
   });
 
@@ -101,7 +101,7 @@ describe('catalogue', () => {
       { key: 'loyalty-points 0.1.0', name: 'loyalty-points', protocol: 'ui.catalogue.protocol.REST', owner: 'loyalty-team', kind: 'team', version: 'v0.1.0', description: null, imported: 'ui.catalogue.withoutContract',
         audit: 'ui.catalogue.audit.notYet', auditFailed: false, proposal: 'ui.catalogue.proposal.inReview|2026-12-04',
         divergences: 'ui.catalogue.divergences.notObserved', operations: false, examples: 'ui.catalogue.examples.zero|0',
-        protocolKey: 'rest', divergencesTone: 'none', auditTone: 'none', examplesTone: 'none' }
+        protocolKey: 'rest', divergencesTone: 'none', auditTone: 'none', examplesTone: 'none', breaking: null }
     ]);
   });
 
@@ -254,12 +254,45 @@ describe('catalogue', () => {
     const lines = recentChangeLines(french, [
       { api: 'acme-payments', currentVersion: '3.0.0', proposedVersion: '3.1.0', breaking: 0, comparedAt: local(2026, 12, 11, 8, 0) },
       { api: 'acme-payments', currentVersion: '2.4.1', proposedVersion: '3.0.0', breaking: 1, comparedAt: local(2026, 12, 9, 9, 50) }
-    ]);
+    ], () => 'never written');
     expect(lines.map(line => [line.api, line.text, line.breaking, line.verdict])).toEqual([
       ['acme-payments', 'acme-payments v3.0.0 → v3.1.0 · 0 cassant · 2026-12-11', false, 'ui.catalogue.recent.compatible'],
       ['acme-payments', 'acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09', true, 'ui.catalogue.recent.breaking']]);
     expect(new Set(lines.map(line => line.key)).size).toBe(2);
   });
+  // EP-001-S21 (Q1): the change Foundry chose, written with the words of the « Changements » page, and the others counted.
+  it.each([
+    [undefined, undefined, null],
+    [null, 3, null],
+    [{ part: 'response', location: ['body', 'status'], kind: 'enum-value', value: 'PENDING', sign: 'removed', verdict: 'breaking' }, 0, 'written enum-value PENDING'],
+    [{ part: 'response', location: ['body', 'status'], kind: 'enum-value', value: 'PENDING', sign: 'removed', verdict: 'breaking' }, undefined, 'written enum-value PENDING'],
+    [{ part: 'response', location: ['body', 'status'], kind: 'enum-value', value: 'PENDING', sign: 'removed', verdict: 'breaking' }, 1, 'ui.catalogue.recent.others.one|written enum-value PENDING|1'],
+    [{ part: 'response', location: ['body', 'status'], kind: 'enum-value', value: 'PENDING', sign: 'removed', verdict: 'breaking' }, 1240, 'ui.catalogue.recent.others.many|written enum-value PENDING|1\u202F240']
+  ])('says what a version proposed changes from the change %j and %s others: %s', (headline, otherChanges, said) => {
+    const [line] = recentChangeLines(label, [{ api: 'acme-orders', currentVersion: '2.4.1', proposedVersion: '3.0.0', breaking: 1,
+      comparedAt: local(2026, 12, 9, 9, 50), headline, otherChanges }], change => `written ${change.kind} ${change.value}`);
+    expect(line?.said).toBe(said);
+  });
+
+  // EP-001-S21 (Q3): each divergence no team accepted, in Foundry's order, written with the words of its rule, dated by its day.
+  it('writes each divergence as « API · operation · what the rule says · day », in the order Foundry gave, after the chip « écart »', () => {
+    const lines = recentDivergenceLines(label, [
+      { api: 'acme-orders', operation: 'GET /orders/{id}', rule: 'value-outside-enum', part: '200', field: 'status', seenAt: local(2026, 12, 9, 8, 0) },
+      { api: 'acme-orders', operation: 'POST /orders', rule: 'status-not-declared', part: '409', field: '', seenAt: local(2026, 12, 8, 10, 0) }
+    ]);
+    expect(lines.map(line => [line.api, line.text, line.verdict])).toEqual([
+      ['acme-orders', 'ui.catalogue.recent.divergence.line|acme-orders|GET /orders/{id}|ui.audit.rule.value-outside-enum|status|2026-12-09', 'ui.catalogue.recent.divergence'],
+      ['acme-orders', 'ui.catalogue.recent.divergence.line|acme-orders|POST /orders|ui.audit.rule.status-not-declared|409|2026-12-08', 'ui.catalogue.recent.divergence']]);
+    expect(new Set(lines.map(line => line.key)).size).toBe(2);
+    expect([recentDivergenceLines(label, undefined), recentDivergenceLines(label, null)]).toEqual([[], []]);
+  });
+
+  // EP-001-S21 (Q2): « changement cassant » on the card of an API a version proposed of breaks; nothing otherwise.
+  it.each([[true, 'ui.catalogue.breaking'], [false, null], [undefined, null]])('writes the badge of an API whose breaking is %s as %s', (breaking, badge) => {
+    const [row] = catalogueRows(label, [{ name: 'a', version: '1', protocol: 'REST', owner: { kind: 'common', teams: [] }, breaking }]);
+    expect(row?.breaking).toBe(badge);
+  });
+
   // The tone of each fact of a card (the dot before it, as the mock-up shows): green when nothing is to look at, amber
   // when something is, none when there is nothing to say yet. Foundry's counts, never counted again.
   it.each([

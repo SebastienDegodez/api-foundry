@@ -265,6 +265,35 @@ test.describe('the reliability of the catalogue', () => {
   });
 });
 
+// The breaking changes and the recent divergences of the catalogue (EP-001-S21, FR-301, FR-102), AC-01 to AC-03 on the page.
+// The scenarios are tests/Foundry.UnitTest/Catalogue/catalogue-breaking-changes.feature and catalogue-recent-divergences.feature;
+// Foundry decides which API breaks, which change the line says and which divergences enter the panel, so this journey
+// checks that its answer is shown. The mock answers acme-payments v3.0.0 proposed with « reason » now required and 2 other
+// changes, and a value of status outside its enum in the answers of GET /orders/{id} of acme-orders, first seen on 2026-12-10.
+const recent = (page: Page) => catalogue(page).getByRole('complementary', { name: 'Recent changes' });
+
+test.describe('the breaking changes and the recent divergences of the catalogue', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test('S1_S3_Karim repère dès le catalogue l\'API qui va casser, ce qui change et l\'écart récent (AC-01 à AC-03)', async ({ page }) => {
+    await page.goto('/#catalogue');
+
+    await expect(row(page, 'acme-payments').locator('header')).toContainText('breaking change');
+    await expect(row(page, 'acme-orders').locator('header')).not.toContainText('breaking change');
+    await expect(recent(page).getByRole('listitem')).toHaveText([
+      'breakingacme-payments v2.4.1 → v3.0.0 · 1 breaking · 2026-12-09required field reason added to the request, and 2 other changes',
+      'divergenceacme-orders · GET /orders/{id} · status: a value outside its enum · 2026-12-10']);
+    await page.screenshot({ path: 'e2e-captures/catalogue-breaking-changes-light.png', fullPage: true });
+
+    await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
+    await expect(recent(page).getByRole('listitem')).toHaveCount(2);
+    await page.screenshot({ path: 'e2e-captures/catalogue-breaking-changes-dark.png', fullPage: true });
+  });
+});
+
 // The dated summary of the last audit on each card of the catalogue (EP-001-S03, FR-102, NFR-03), AC-01, AC-03, AC-05,
 // AC-06 on the page. The scenarios are tests/Foundry.UnitTest/Catalogue/catalogue-audit-summary.feature; the page writes
 // what Foundry kept of each audit and links to no detail. The mock answers acme-payments audited (2 errors, 5 warnings),

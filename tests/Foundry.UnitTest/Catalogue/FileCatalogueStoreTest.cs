@@ -221,6 +221,25 @@ public sealed class FileCatalogueStoreTest : IDisposable
         Assert.Equal(catalogue.Entries.Select(entry => entry.Divergences), (await Store().ReadAsync(TestContext.Current.CancellationToken))?.Entries.Select(entry => entry.Divergences));
     }
 
+    /// <summary>EP-001-S21: the divergences no team accepted are read back with their operation, rule, place and the hour first seen.</summary>
+    [Fact]
+    public async Task The_divergences_no_team_accepted_are_read_back_with_the_hour_first_seen()
+    {
+        var seen = SeenDivergences.Of([
+            new SeenDivergence(new DivergenceSighting(new OperationKey("GET /orders/{id}"), new DivergenceFinding("value-outside-enum", new DivergenceSite("200", "status"))), PassedAt.AddHours(-26)),
+            new SeenDivergence(new DivergenceSighting(new OperationKey("POST /orders"), new DivergenceFinding("status-not-declared", new DivergenceSite("409", string.Empty))), PassedAt.AddHours(-2)),
+        ]);
+        var catalogue = InternalCatalogue.Of(
+        [
+            Entry("acme-orders", "1.2.0", ApiOwner.Of([new TeamSpaceId("orders-team")]), null)
+                .ObservedAs(TrafficDivergences.Of(new DivergenceCounts(1, 1, 0), PassedAt.AddMinutes(-40)).Seeing(seen)),
+        ], PassedAt);
+
+        await Store().WriteAsync(catalogue, TestContext.Current.CancellationToken);
+
+        Assert.Equal(seen, (await Store().ReadAsync(TestContext.Current.CancellationToken))?.Entries.Single().Divergences.Seen);
+    }
+
     /// <summary>EP-001-S10: the document is additions only; one written before the divergences at the pass reads as no traffic observed.</summary>
     [Fact]
     public async Task A_document_written_before_the_divergences_at_the_pass_reads_every_API_as_no_traffic_observed()

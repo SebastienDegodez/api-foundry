@@ -7,7 +7,7 @@ afterEach(cleanup);
 
 const viewModel = (overrides: Partial<RecentChangesViewModel> = {}): RecentChangesViewModel => ({
   title: 'Changements', panel: 'Changements récents', empty: null, openChanges: () => {},
-  lines: [{ key: '0 acme-payments 3.0.0', api: 'acme-payments', text: 'acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09', breaking: true, verdict: 'cassant' }],
+  lines: [{ key: '0 acme-payments 3.0.0', api: 'acme-payments', text: 'acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09', breaking: true, verdict: 'cassant', said: null }],
   ...overrides
 });
 
