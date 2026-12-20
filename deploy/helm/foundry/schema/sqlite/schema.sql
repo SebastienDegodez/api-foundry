@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 11
+  version INTEGER NOT NULL DEFAULT 12
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -228,6 +228,13 @@ CREATE TABLE api_visibility_decisions (
 );
 
 CREATE INDEX api_visibility_decisions_journal ON api_visibility_decisions (api, position);
+
+-- The « public » view of the catalogue (A5.2): the APIs whose visibility is public, as anyone reads them without signing in;
+-- one row, the JSON document the file mode writes, replaced whole by each projection.
+CREATE TABLE public_catalogue (
+  id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+  document TEXT NOT NULL
+);
 
 -- The decisions of the owner teams opening their APIs to named partner companies, or closing them again (FR-601): one
 -- decision per row, the JSON line the file mode appends (the API, the company, opening or closing, who and when), never

@@ -101,7 +101,8 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
     }
 
     // AC-04, principle 7: a partner never reaches an internal route, whatever internal groups its token names; and the
-    // portal of a company is refused to anyone else.
+    // portal of a company is refused to anyone else. The agent addresses, open to anyone signed out (A5.2), refuse a signed-in
+    // partner the same way, an API that exists or not: neither tells it which internal API exists.
     [Theory]
     [InlineData("GET", "/api/portal/catalogue")]
     [InlineData("GET", "/api/portal/search?q=payments")]
@@ -111,6 +112,9 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
     [InlineData("PUT", LumenBank)]
     [InlineData("GET", "/api/team-space")]
     [InlineData("GET", "/api/admin/ai-providers")]
+    [InlineData("GET", "/api/portal/apis/acme-payments/context.md")]
+    [InlineData("GET", "/api/portal/apis/acme-nowhere/context.md")]
+    [InlineData("GET", "/llms.txt")]
     public async Task Lea_of_Lumen_Bank_is_refused_every_internal_route(string verb, string path)
     {
         using var host = await StartedHost();
