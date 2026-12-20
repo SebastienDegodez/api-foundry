@@ -515,6 +515,8 @@ export type CatalogueApi = {
   proposedContract?: CatalogueProposal | null;
   divergences?: CatalogueDivergences | null;
   examples?: CatalogueExamples | null;
+  // Whether a version proposed of the API breaks a consumer: « changement cassant » on its card (EP-001-S21).
+  breaking?: boolean;
 };
 // With the date of the last pass of the projection, how many whole minutes ago it ran and whether that is stale (NFR-03;
 // null and false before the first pass), and the protocols the protocol filter offers.
@@ -529,6 +531,8 @@ export type Catalogue = {
   counts?: CatalogueCounts | null;
   // The « Fiabilité du catalogue » panel over the whole catalogue (EP-001-S20); none before the first pass.
   reliability?: CatalogueReliability | null;
+  // The divergences no team accepted, the most recently seen first, ten at most (EP-001-S21).
+  recentDivergences?: RecentDivergence[];
 };
 // A count among a total: « 21 / 24 ».
 export type CatalogueShare = { count: number; of: number };
@@ -540,7 +544,21 @@ export type CatalogueReliability = { trafficConfronted: CatalogueShare; replayed
 export type CatalogueCounts = { apis: number; teams: number; scopes: Record<CatalogueScope, number> };
 // The « Changements récents » panel (FR-301, NFR-03): each comparison the last pass kept, the most recent first, whatever
 // the filters; how many of its changes diff.classifier v1 finds breaking, and when it was compared.
-export type RecentChange = { api: string; currentVersion: string; proposedVersion: string; breaking: number; comparedAt: string };
+// With the change that says what the version proposed changes, its first breaking change or else its first one, and how
+// many other changes it found (EP-001-S21); none from a Foundry that does not say it yet.
+export type RecentChange = {
+  api: string;
+  currentVersion: string;
+  proposedVersion: string;
+  breaking: number;
+  comparedAt: string;
+  headline?: ApiChange | null;
+  otherChanges?: number;
+};
+// A divergence no team accepted, as the « Changements récents » panel lists it (EP-001-S21): its API, its operation, the rule
+// of diff.classifier v1 that found it, the part of the call (« request » or a status) and its field, empty for a status, and
+// when the pass first saw it. Names only, never a value of the traffic.
+export type RecentDivergence = { api: string; operation: string; rule: string; part: string; field: string; seenAt: string };
 
 // GET /api/portal/apis/{name}/changes (FR-301, NFR-03): the comparisons of an API, the most recent first, each version
 // proposed by an open pull request (or merged, kept until the next comparison) against the version in force, its changes

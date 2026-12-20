@@ -281,21 +281,25 @@ internal sealed record StoredLastTest(string Outcome, string At)
 
 /// <summary>
 /// The contract / traffic divergences of an API: breaking, non-breaking, how many of them its team accepted, and when they
-/// were checked in ISO-8601, UTC; none when no traffic was observed.
+/// were checked in ISO-8601, UTC; none when no traffic was observed. With them, the divergences no team accepted, each
+/// dated by the hour the pass first saw it (EP-001-S21), absent when there is none and in a document written before they
+/// were kept.
 /// </summary>
-internal sealed record StoredDivergences(int Breaking, int NonBreaking, int Accepted, string CheckedAt, List<StoredOperationDivergences>? Operations = null)
+internal sealed record StoredDivergences(int Breaking, int NonBreaking, int Accepted, string CheckedAt, List<StoredOperationDivergences>? Operations = null, List<StoredSeenDivergence>? Seen = null)
 {
     internal static StoredDivergences? Of(TrafficDivergences divergences) => divergences.Check is { } check
         ? new(check.Counts.Breaking, check.Counts.NonBreaking, check.Counts.Accepted, StoreFiles.InstantText(check.CheckedAt),
-            divergences.Operations.Any() ? [.. divergences.Operations.Select(StoredOperationDivergences.Of)] : null)
+            divergences.Operations.Any() ? [.. divergences.Operations.Select(StoredOperationDivergences.Of)] : null,
+            divergences.Seen.Any() ? [.. divergences.Seen.Select(StoredSeenDivergence.Of)] : null)
         : null;
 
-    /// <summary>The divergences, and those of each operation; none by operation for a document written before they were kept (EP-001-S24).</summary>
+    /// <summary>The divergences, those of each operation and those no team accepted; none of either for a document written before they were kept (EP-001-S24, EP-001-S21).</summary>
     internal TrafficDivergences Divergences() =>
         TrafficDivergences.Of(
             new DivergenceCounts(Breaking, NonBreaking, Accepted),
             StoreFiles.Instant(CheckedAt),
-            OperationDivergences.Of((Operations ?? []).Select(operation => operation.Divergence())));
+            OperationDivergences.Of((Operations ?? []).Select(operation => operation.Divergence())))
+            .Seeing(SeenDivergences.Of((Seen ?? []).Select(seen => seen.Seen())));
 }
 
 /// <summary>The contract / traffic divergences of one operation: its key, breaking, non-breaking, and how many of them were accepted (EP-001-S24).</summary>
@@ -305,6 +309,22 @@ internal sealed record StoredOperationDivergences(string Operation, int Breaking
         new(divergence.Operation.Value, divergence.Counts.Breaking, divergence.Counts.NonBreaking, divergence.Counts.Accepted);
 
     internal OperationDivergence Divergence() => new(new OperationKey(Operation), new DivergenceCounts(Breaking, NonBreaking, Accepted));
+}
+
+/// <summary>
+/// A divergence of an API no team accepted (EP-001-S21): its operation, the rule that found it, the part of the call and the
+/// field, empty for a status, and when the pass first saw it in ISO-8601, UTC. Names only, never a value (NFR-02).
+/// </summary>
+internal sealed record StoredSeenDivergence(string Operation, string Rule, string Part, string Field, string SeenAt)
+{
+    internal static StoredSeenDivergence Of(SeenDivergence seen)
+    {
+        var ((operation, (rule, (part, field))), at) = seen;
+        return new(operation.Value, rule, part, field, StoreFiles.InstantText(at));
+    }
+
+    internal SeenDivergence Seen() =>
+        new(new DivergenceSighting(new OperationKey(Operation), new DivergenceFinding(Rule, new DivergenceSite(Part, Field))), StoreFiles.Instant(SeenAt));
 }
 
 /// <summary>

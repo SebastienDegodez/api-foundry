@@ -872,7 +872,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apis", "verifiedAt", "ageMinutes", "stale", "protocols", "recentChanges", "counts", "reliability"]
+                required: ["apis", "verifiedAt", "ageMinutes", "stale", "protocols", "recentChanges", "counts", "reliability", "recentDivergences"]
                 properties:
                   verifiedAt:
                     type: "string"
@@ -892,7 +892,7 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["name", "version", "protocol", "owner", "importedAt", "audit", "proposedContract", "divergences", "examples"]
+                      required: ["name", "version", "protocol", "owner", "importedAt", "audit", "proposedContract", "divergences", "examples", "breaking"]
                       properties:
                         name:
                           type: "string"
@@ -995,12 +995,15 @@ paths:
                               type: "string"
                               format: "date-time"
                               nullable: true
+                        breaking:
+                          description: "EP-001-S21 (FR-301): whether a version proposed of the API breaks a consumer, open or merged and kept until the next comparison: its card says « changement cassant »."
+                          type: "boolean"
                   recentChanges:
                     description: "EP-003-S02 (FR-301, NFR-03): the « Changements récents » panel, every comparison the last pass kept, the most recent first, whatever the scope and the protocol."
                     type: "array"
                     items:
                       type: "object"
-                      required: ["api", "currentVersion", "proposedVersion", "breaking", "comparedAt"]
+                      required: ["api", "currentVersion", "proposedVersion", "breaking", "comparedAt", "headline", "otherChanges"]
                       properties:
                         api:
                           type: "string"
@@ -1012,6 +1015,50 @@ paths:
                           type: "integer"
                           format: "int32"
                         comparedAt:
+                          type: "string"
+                          format: "date-time"
+                        headline:
+                          description: "EP-001-S21 (FR-301): the change that says what the version proposed changes, its first breaking change as diff.classifier v1 ordered them, otherwise its first change; null when it found none."
+                          type: "object"
+                          nullable: true
+                          required: ["part", "location", "kind", "value", "sign", "verdict"]
+                          properties:
+                            part:
+                              type: "string"
+                            location:
+                              type: "array"
+                              items:
+                                type: "string"
+                            kind:
+                              type: "string"
+                            value:
+                              type: "string"
+                            sign:
+                              type: "string"
+                            verdict:
+                              type: "string"
+                        otherChanges:
+                          description: "EP-001-S21: how many other changes the comparison found."
+                          type: "integer"
+                          format: "int32"
+                  recentDivergences:
+                    description: "EP-001-S21 (FR-102): the contract / traffic divergences no team accepted, each dated by the hour the pass first saw it in its window, the most recent first, ten at most, whatever the filters. Names only, never a value of the traffic."
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["api", "operation", "rule", "part", "field", "seenAt"]
+                      properties:
+                        api:
+                          type: "string"
+                        operation:
+                          type: "string"
+                        rule:
+                          type: "string"
+                        part:
+                          type: "string"
+                        field:
+                          type: "string"
+                        seenAt:
                           type: "string"
                           format: "date-time"
                   counts:

@@ -77,6 +77,22 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
     /// <summary>The two versions it compared.</summary>
     public ComparedVersions Versions() => Outcome.Versions();
 
+    /// <summary>Whether at least one of its changes breaks a consumer: the card of its API says « changement cassant » (EP-001-S21).</summary>
+    public bool Breaks() => Outcome.Findings.Operations.Breaking() > 0;
+
+    /// <summary>
+    /// The change that says in one sentence what it changes (EP-001-S21, Q1): its first breaking change, as
+    /// <c>diff.classifier v1</c> ordered them, otherwise its first change; none when it found no change.
+    /// </summary>
+    public NamedChange? Headline() => BreakingChanges().Concat(Changes()).FirstOrDefault();
+
+    /// <summary>How many changes it found, every operation together.</summary>
+    public int ChangeCount() => Changes().Count();
+
+    /// <summary>Its changes, operation by operation, in the order of its changes.</summary>
+    private IEnumerable<NamedChange> Changes() =>
+        Outcome.Findings.Operations.SelectMany(operation => operation.Changes.Select(change => new NamedChange(operation.Name, change)));
+
     /// <summary>Its changes that break a consumer, operation by operation, in the order of its changes.</summary>
     internal IEnumerable<NamedChange> BreakingChanges() => Outcome.BreakingChanges();
 

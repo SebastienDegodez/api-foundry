@@ -20,7 +20,9 @@ namespace Foundry.Api.Catalogue;
 /// minutes ago (<c>ageMinutes</c>), each <c>null</c> when no traffic was observed; never a value of the traffic. Last,
 /// <c>counts</c> (EP-001-S19): the APIs listed (<c>apis</c>), the teams that own them (<c>teams</c>) and, under the other
 /// filters chosen, the APIs of each scope (<c>scopes</c>: <c>all</c>, <c>mine</c>, <c>common</c>); and <c>reliability</c>,
-/// the « Fiabilité du catalogue » panel over the whole catalogue (EP-001-S20).
+/// the « Fiabilité du catalogue » panel over the whole catalogue (EP-001-S20). Each API says whether a version proposed of it
+/// breaks a consumer (<c>breaking</c>), each recent change what it changes (<c>headline</c>, <c>otherChanges</c>), and
+/// <c>recentDivergences</c> lists the divergences no team accepted, the most recently seen first, ten at most (EP-001-S21).
 /// </summary>
 internal sealed record CatalogueView(
     IReadOnlyList<CatalogueApiView> Apis,
@@ -30,19 +32,27 @@ internal sealed record CatalogueView(
     IReadOnlyList<string> Protocols,
     IReadOnlyList<RecentChangeView> RecentChanges,
     CatalogueCountsView Counts,
-    CatalogueReliabilityView? Reliability)
+    CatalogueReliabilityView? Reliability,
+    IReadOnlyList<RecentDivergenceView> RecentDivergences)
 {
     public static CatalogueView Of(CatalogueViewModel catalogue) =>
         new([.. catalogue.Apis.Select(api => new CatalogueApiView(
             api.Api.Name.Value, api.Api.Version.Value, api.Protocol, CatalogueOwnerView.Of(api.Owner), api.ImportedAt, api.Audit,
-            CatalogueProposalView.Of(api.Proposal), CatalogueDivergencesView.Of(api.Divergences), api.Examples))],
+            CatalogueProposalView.Of(api.Proposal), CatalogueDivergencesView.Of(api.Divergences), api.Examples, api.Breaking))],
             catalogue.VerifiedAt, catalogue.Age is { } age ? (long)age.TotalMinutes : null, catalogue.Stale,
             [.. catalogue.Protocols.Select(protocol => protocol.Name)],
-            [.. catalogue.RecentChanges.Select(change => new RecentChangeView(
-                change.Api.Value, change.CurrentVersion, change.ProposedVersion, change.Breaking, change.ComparedAt))],
+            [.. catalogue.RecentChanges.Select(RecentChangeView.Of)],
             new(catalogue.Counts.Apis, catalogue.Counts.Teams, new(catalogue.Counts.Scopes.All, catalogue.Counts.Scopes.Mine, catalogue.Counts.Scopes.Common)),
-            CatalogueReliabilityView.Of(catalogue.Reliability));
+            CatalogueReliabilityView.Of(catalogue.Reliability),
+            [.. catalogue.RecentDivergences.Select(divergence => new RecentDivergenceView(
+                divergence.Api.Value, divergence.Operation, divergence.Rule, divergence.Part, divergence.Field, divergence.SeenAt))]);
 }
+
+/// <summary>
+/// A divergence line of the « Changements récents » panel as JSON (EP-001-S21): the API, the operation, the rule, the part
+/// of the call and the field, empty for a status, and when the pass first saw it. Names only, never a value.
+/// </summary>
+internal sealed record RecentDivergenceView(string Api, string Operation, string Rule, string Part, string Field, DateTimeOffset SeenAt);
 
 /// <summary>
 /// The « Fiabilité du catalogue » panel as JSON (EP-001-S20): the REST contracts confronted with the traffic among those with
@@ -65,8 +75,20 @@ internal sealed record CatalogueCountsView(int Apis, int Teams, CatalogueScopeCo
 /// <summary>The APIs « Toutes », « Mes API » and « Communes » would each list, as JSON.</summary>
 internal sealed record CatalogueScopeCountsView(int All, int Mine, int Common);
 
-/// <summary>A line of the « Changements récents » panel as JSON.</summary>
-internal sealed record RecentChangeView(string Api, string CurrentVersion, string ProposedVersion, int Breaking, DateTimeOffset ComparedAt);
+/// <summary>
+/// A line of the « Changements récents » panel as JSON, with the change that says what the version proposed changes
+/// (<c>headline</c>, <c>null</c> when it found none) and how many other changes it found (<c>otherChanges</c>, EP-001-S21).
+/// </summary>
+internal sealed record RecentChangeView(string Api, string CurrentVersion, string ProposedVersion, int Breaking, DateTimeOffset ComparedAt, RecentChangeHeadlineView? Headline, int OtherChanges)
+{
+    public static RecentChangeView Of(RecentChangeViewModel change) => new(
+        change.Api.Value, change.CurrentVersion, change.ProposedVersion, change.Breaking, change.ComparedAt,
+        change.Headline is { } headline ? new(headline.Part, headline.Location, headline.Kind, headline.Value, headline.Sign, headline.Verdict) : null,
+        change.OtherChanges);
+}
+
+/// <summary>A change as <c>diff.classifier v1</c> gave it, as JSON: the page writes it with the words of the « Changements » page.</summary>
+internal sealed record RecentChangeHeadlineView(string Part, IReadOnlyList<string> Location, string Kind, string Value, string Sign, string Verdict);
 
 /// <summary>An API of the catalogue as JSON.</summary>
 internal sealed record CatalogueApiView(
@@ -78,7 +100,8 @@ internal sealed record CatalogueApiView(
     CatalogueAuditViewModel Audit,
     CatalogueProposalView? ProposedContract,
     CatalogueDivergencesView Divergences,
-    CatalogueExamplesViewModel Examples);
+    CatalogueExamplesViewModel Examples,
+    bool Breaking);
 
 /// <summary>The dated review of the proposed contract of an API without contract as JSON; never its reason nor who decided.</summary>
 internal sealed record CatalogueProposalView(string State, DateTimeOffset At)

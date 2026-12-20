@@ -20,6 +20,12 @@ public sealed record CatalogueApiViewModel(ApiIdentity Api, ApiOwner Owner, stri
     /// <summary>Its contract / traffic divergences, aged at the reading; all none when no traffic was observed.</summary>
     public CatalogueDivergencesViewModel Divergences { get; init; } = CatalogueDivergencesViewModel.NotObserved;
 
+    /// <summary>
+    /// Whether a version proposed of the API breaks a consumer, open or merged and kept until the next comparison: its card
+    /// says « changement cassant » (EP-001-S21, FR-301).
+    /// </summary>
+    public bool Breaking { get; init; }
+
     /// <summary>Its examples reviewed and delivered, counted and dated by the last of them (FR-102, FR-104).</summary>
     public CatalogueExamplesViewModel Examples { get; init; } = CatalogueExamplesViewModel.None;
 }

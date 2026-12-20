@@ -11,7 +11,20 @@ public sealed record PublishedApiDivergenceCount(ApiIdentity Api, int Breaking, 
 {
     /// <summary>The same divergences, operation by operation: one count per operation with a divergence, in no order (EP-001-S24).</summary>
     public IReadOnlyList<PublishedOperationDivergenceCount> Operations { get; init; } = [];
+
+    /// <summary>
+    /// Its distinct divergences no decision accepted, each with the start of the first hour of the window that counted it
+    /// (EP-001-S21): names only, never a value.
+    /// </summary>
+    public IReadOnlyList<PublishedSeenDivergence> Unaccepted { get; init; } = [];
 }
+
+/// <summary>
+/// A divergence of an API no decision accepted (EP-001-S21): its operation, the rule that found it, the part of the call
+/// (<c>request</c> or a status) and the field (empty for a status), and the start of the first hour of the window that
+/// counted it.
+/// </summary>
+public sealed record PublishedSeenDivergence(OperationKey Operation, string Rule, string Part, string Field, DateTimeOffset SeenAt);
 
 /// <summary>The distinct divergences of one operation of an API (EP-001-S24): its key, breaking, non-breaking, and how many of them were accepted.</summary>
 public sealed record PublishedOperationDivergenceCount(OperationKey Operation, int Breaking, int NonBreaking, int Accepted);

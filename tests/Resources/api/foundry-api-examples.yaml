@@ -501,6 +501,7 @@ operations:
                 deliveredAt: "2026-12-08T16:30:00Z"
                 verified: 3
                 verifiedAt: "2026-12-08T06:10:00Z"
+              breaking: true
           verifiedAt: "2026-12-10T09:00:00Z"
           ageMinutes: 8
           stale: false
@@ -511,6 +512,14 @@ operations:
               proposedVersion: 3.0.0
               breaking: 1
               comparedAt: "2026-12-09T09:50:00Z"
+              headline:
+                part: response
+                location: [body, status]
+                kind: enum-value
+                value: PENDING
+                sign: removed
+                verdict: breaking
+              otherChanges: 2
           counts:
             apis: 1
             teams: 1
@@ -526,6 +535,13 @@ operations:
             owned:
               count: 1
               of: 1
+          recentDivergences:
+            - api: acme-payments
+              operation: GET /payments/{id}
+              rule: value-outside-enum
+              part: "200"
+              field: status
+              seenAt: "2026-12-10T07:00:00Z"
     unknownScope:
       request:
         parameters:

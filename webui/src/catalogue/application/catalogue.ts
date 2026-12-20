@@ -1,4 +1,4 @@
-import type { Catalogue, CatalogueApi, CatalogueAudit, CatalogueCounts, CatalogueDivergences, CatalogueExamples, CatalogueOwner, CatalogueProposal, CatalogueReliability, CatalogueScope, RecentChange } from '../../shared/kernel/foundry';
+import type { ApiChange, Catalogue, CatalogueApi, CatalogueAudit, CatalogueCounts, CatalogueDivergences, CatalogueExamples, CatalogueOwner, CatalogueProposal, CatalogueReliability, CatalogueScope, RecentChange, RecentDivergence } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import type { CatalogueGateway } from './CatalogueGateway';
 import { ageText, dayAndTime, groupedText, versionText } from '../../shared/kernel/written';
@@ -100,6 +100,8 @@ export type CatalogueRow = {
   divergencesTone: FactTone | null;
   auditTone: FactTone | null;
   examplesTone: FactTone;
+  // « changement cassant » while a version proposed of it breaks a consumer (EP-001-S21); none otherwise.
+  breaking: string | null;
 };
 
 // One row per API, in the order Foundry listed them, labelled with its protocol, with the dated summary of its audit; an
@@ -126,7 +128,8 @@ export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[
       protocolKey: api.protocol.toLowerCase(),
       divergencesTone: openApi ? divergencesTone(api.divergences) : null,
       auditTone: openApi ? auditTone(api.audit) : null,
-      examplesTone: (api.examples?.verified ?? 0) > 0 ? 'ok' : 'none'
+      examplesTone: (api.examples?.verified ?? 0) > 0 ? 'ok' : 'none',
+      breaking: api.breaking ? label('ui.catalogue.breaking') : null
     };
   });
 }
@@ -153,12 +156,15 @@ export function verificationText(label: Label, catalogue: Pick<Catalogue, 'ageMi
 }
 
 // With its verdict, « cassant » or « compatible », as diff.classifier v1 counted its breaking changes.
-export type RecentChangeLine = { key: string; api: string; text: string; breaking: boolean; verdict: string };
+// With, under it, what the version proposed changes in one sentence (EP-001-S21); none when Foundry says nothing of it.
+export type RecentChangeLine = { key: string; api: string; text: string; breaking: boolean; verdict: string; said: string | null };
 
 // The « Changements récents » panel (FR-301, NFR-03): one line per comparison Foundry kept, in its order (the most recent
 // first), « acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09 », its breaking changes always written, 0 included,
 // as diff.classifier v1 counted them; the page counts nothing again.
-export function recentChangeLines(label: Label, changes: RecentChange[]): RecentChangeLine[] {
+// The change Foundry chose is written with the words of the « Changements » page (written), then « et 2 autres
+// changements » when it found others (EP-001-S21, Q1).
+export function recentChangeLines(label: Label, changes: RecentChange[], written: (change: ApiChange) => string): RecentChangeLine[] {
   // Two pull requests may propose the same version in one pass: the rank tells their lines apart.
   return changes.map((change, rank) => ({
     key: `${rank} ${change.api} ${change.proposedVersion}`,
@@ -166,7 +172,32 @@ export function recentChangeLines(label: Label, changes: RecentChange[]): Recent
     text: label('ui.catalogue.recent.line', change.api, versionText(change.currentVersion), versionText(change.proposedVersion),
       change.breaking, dayAndTime(change.comparedAt)?.[0] ?? ''),
     breaking: change.breaking > 0,
-    verdict: label(change.breaking > 0 ? 'ui.catalogue.recent.breaking' : 'ui.catalogue.recent.compatible')
+    verdict: label(change.breaking > 0 ? 'ui.catalogue.recent.breaking' : 'ui.catalogue.recent.compatible'),
+    said: saidText(label, change, written)
+  }));
+}
+
+function saidText(label: Label, change: RecentChange, written: (change: ApiChange) => string): string | null {
+  if (!change.headline) {
+    return null;
+  }
+  const said = written(change.headline);
+  const others = change.otherChanges ?? 0;
+  return others > 0 ? label(`ui.catalogue.recent.others.${others === 1 ? 'one' : 'many'}`, said, groupedText(others)) : said;
+}
+
+// A divergence line of the « Changements récents » panel (EP-001-S21, Q3): « acme-orders · GET /orders/{id} · status : une
+// valeur hors de son enum · 2026-12-08 », dated by the day Foundry first saw it, each opening the « Changements » page of
+// its API; in Foundry's order, the most recent first.
+export type RecentDivergenceLine = { key: string; api: string; text: string; verdict: string };
+
+export function recentDivergenceLines(label: Label, divergences: RecentDivergence[] | null | undefined): RecentDivergenceLine[] {
+  return (divergences ?? []).map((divergence, rank) => ({
+    key: `${rank} ${divergence.api} ${divergence.operation} ${divergence.rule} ${divergence.part} ${divergence.field}`,
+    api: divergence.api,
+    text: label('ui.catalogue.recent.divergence.line', divergence.api, divergence.operation,
+      label(`ui.audit.rule.${divergence.rule}`, divergence.field || divergence.part), dayAndTime(divergence.seenAt)?.[0] ?? ''),
+    verdict: label('ui.catalogue.recent.divergence')
   }));
 }
 

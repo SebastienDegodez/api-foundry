@@ -6,7 +6,7 @@ namespace Foundry.Domain.Design;
 public sealed record ApiHour(ApiIdentity Api, CountedHour Hour)
 {
     /// <summary>Whether some of the hour is still kept when the oldest reception kept is that one.</summary>
-    internal bool KeptSince(DateTimeOffset oldestKept) => Hour.KeptSince(oldestKept);
+    public bool KeptSince(DateTimeOffset oldestKept) => Hour.KeptSince(oldestKept);
 
     /// <summary>That sum by API and the counts of this API in this hour.</summary>
     internal CountsByApi AddTo(CountsByApi sum, ApiTrafficCounts counts) => sum.Plus(this, counts);

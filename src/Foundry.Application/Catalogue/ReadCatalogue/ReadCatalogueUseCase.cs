@@ -18,7 +18,9 @@ namespace Foundry.Application.Catalogue;
 /// « Mes API » are the APIs of the team spaces the user belongs to, read from their rights (<see cref="IUserAuthorization"/>).
 /// The APIs come by name, or by last verification when chosen; the answer counts the APIs listed and their teams, and how
 /// many APIs each scope keeps under the protocol and the state chosen (EP-001-S19): the page counts nothing again. The
-/// « Fiabilité du catalogue » panel counts the whole catalogue, whatever the filters, once a pass kept it (EP-001-S20).
+/// « Fiabilité du catalogue » panel counts the whole catalogue, whatever the filters, once a pass kept it (EP-001-S20). A card
+/// says whether a version proposed of its API breaks a consumer, and the « Changements récents » panel says what each version
+/// proposed changes and lists the divergences no team accepted, the most recently seen first, whatever the filters (EP-001-S21).
 /// </summary>
 public sealed class ReadCatalogueUseCase
 {
@@ -46,6 +48,7 @@ public sealed class ReadCatalogueUseCase
         var underOtherFilters = (catalogue?.Entries ?? CatalogueEntries.None).KeptBy(new CatalogueFilter(CatalogueScope.All, query.Protocol)).KeptBy(query.State ?? ContractState.Any);
         var listed = underOtherFilters.KeptBy(new CatalogueFilter(ScopeOf(query.Scope, mine), null)).OrderedBy(OrderOf(query.Order));
         var kept = listed.ToList();
+        var comparisons = catalogue?.Comparisons ?? VersionComparisons.None;
         var descriptions = await DescriptionsOfAsync(kept, cancellationToken);
         return new(kept.Select(entry => new CatalogueApiViewModel(
             entry.Api.Identity, entry.Import.Owner, entry.Api.Protocol.Name, entry.Import.Date.At, CatalogueAuditViewModel.Of(entry.Audit))
@@ -54,13 +57,15 @@ public sealed class ReadCatalogueUseCase
             Proposal = CatalogueProposalViewModel.Of(entry.Proposal),
             Divergences = CatalogueDivergencesViewModel.Of(entry.Divergences, now),
             Examples = CatalogueExamplesViewModel.Of(entry.Examples),
+            Breaking = comparisons.Break(entry.Api.Identity.Name),
         }))
         {
             VerifiedAt = verification.At,
             Age = verification.Age,
             Stale = verification.IsStaleUnder(threshold),
             Protocols = ApiProtocols.Known,
-            RecentChanges = [.. (catalogue?.Comparisons ?? VersionComparisons.None).Select(RecentChangeViewModel.Of)],
+            RecentChanges = [.. comparisons.Select(RecentChangeViewModel.Of)],
+            RecentDivergences = [.. (catalogue?.Entries ?? CatalogueEntries.None).RecentDivergences(RecentDivergenceViewModel.Most).Select(RecentDivergenceViewModel.Of)],
             Counts = CatalogueCountsViewModel.Of(listed, underOtherFilters, mine),
             Reliability = catalogue is null ? null : CatalogueReliabilityViewModel.Of(catalogue.Entries),
         };

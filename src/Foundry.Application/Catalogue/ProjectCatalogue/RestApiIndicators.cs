@@ -77,7 +77,12 @@ internal static class RestApiIndicators
     private static async Task<Dictionary<ApiIdentity, TrafficDivergences>> ObservedUntilAsync(Func<DateTimeOffset, CancellationToken, ValueTask<IReadOnlyList<CountedApiDivergences>>> countedUntil, DateTimeOffset now, CancellationToken cancellationToken) =>
         (await countedUntil(now, cancellationToken)).ToDictionary(
             counted => counted.Api,
-            counted => TrafficDivergences.Of(new DivergenceCounts(counted.Breaking, counted.NonBreaking, counted.Accepted), counted.CheckedAt, counted.Operations));
+            counted => TrafficDivergences.Of(new DivergenceCounts(counted.Breaking, counted.NonBreaking, counted.Accepted), counted.CheckedAt, counted.Operations)
+                .Seeing(SeenDivergences.Of(counted.Unaccepted.Select(Seen))));
+
+    /// <summary>A divergence no team accepted, as the catalogue keeps it (EP-001-S21).</summary>
+    private static SeenDivergence Seen(SeenApiDivergence seen) =>
+        new(new DivergenceSighting(seen.Operation, new DivergenceFinding(seen.Rule, new DivergenceSite(seen.Part, seen.Field))), seen.SeenAt);
 
     /// <summary>The bound repositories of every version of this name.</summary>
     private static IReadOnlyList<RepositoryName> BoundRepositoriesOf(IEnumerable<ServedApiOwnership> owned, ApiName name) =>
