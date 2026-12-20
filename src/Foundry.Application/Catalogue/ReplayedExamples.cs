@@ -33,7 +33,7 @@ public sealed record ReplayedExamples(IReadOnlyList<ReplayableExample> Written, 
     /// The same examples with the traffic samples of each of the <paramref name="touched"/> operations, as
     /// <paramref name="traffic"/> observed them, taken at <paramref name="at"/> (FR-302, Q2, Q3): at most
     /// <see cref="TrafficSampleCap.Most"/> per operation, the classes of the most calls first, ties by the content of
-    /// their sample, named after their rank.
+    /// their sample, named after their rank and the calls of their class.
     /// </summary>
     public ReplayedExamples Sampling(IReadOnlyList<OperationKey> touched, ReplayTraffic traffic, DateTimeOffset at)
     {
@@ -46,7 +46,7 @@ public sealed record ReplayedExamples(IReadOnlyList<ReplayableExample> Written, 
                 .Select(position => classes[position]).ToList();
             var counted = traffic.Calls.FirstOrDefault(calls => calls.Operation == operation.Value)?.Calls ?? 0;
             sampled.Add(SampledOperation.Of(operation, [.. chosen.Select(sample => sample.Calls)], counted));
-            written.AddRange(chosen.Select((sample, rank) => sample with { Example = sample.Example with { Example = TrafficSampleCap.NameOf(rank + 1) } }));
+            written.AddRange(chosen.Select((sample, rank) => sample with { Example = sample.Example with { Example = ReplayNames.OfSample(rank + 1, sample.Calls) } }));
         }
 
         return this with { Samples = written, Traffic = new SampledTraffic(at, sampled.ToValueList()) };

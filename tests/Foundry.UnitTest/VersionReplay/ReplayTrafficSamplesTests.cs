@@ -38,7 +38,7 @@ public sealed class ReplayTrafficSamplesTests
 
         Assert.Equal(written, Written([.. classes.Reverse()]));
         Assert.Equal(["{\"reason\":\"other\"}", "{\"reason\":\"duplicate\"}", "{\"reason\":\"fraudulent\"}"], written.Select(sample => sample.Body));
-        Assert.Equal(["traffic-sample-1", "traffic-sample-2", "traffic-sample-3"], written.Select(sample => sample.Name));
+        Assert.Equal(["trafic-1-400-appels", "trafic-2-250-appels", "trafic-3-250-appels"], written.Select(sample => sample.Name));
     }
 
     [Fact]
@@ -46,9 +46,9 @@ public sealed class ReplayTrafficSamplesTests
     {
         var sampled = SampledOperation.Of(Refunds, [400, 300], 1240);
 
-        Assert.Equal(["traffic-sample-1", "traffic-sample-2"], sampled.Sampled.Names);
+        Assert.Equal(["trafic-1-400-appels", "trafic-2-300-appels"], sampled.Sampled.Names);
         Assert.Equal(1240, sampled.Sampled.Calls);
-        Assert.Equal([new ExampleOfOperation(Refunds, "traffic-sample-1"), new ExampleOfOperation(Refunds, "traffic-sample-2")], sampled.Examples());
+        Assert.Equal([new ExampleOfOperation(Refunds, "trafic-1-400-appels"), new ExampleOfOperation(Refunds, "trafic-2-300-appels")], sampled.Examples());
         Assert.False(sampled.IsUnobserved());
     }
 
@@ -100,7 +100,7 @@ public sealed class ReplayTrafficSamplesTests
         var selection = Selection(At, [400]) with { Verified = new VerifiedSelection([verified], 0) };
 
         Assert.False(selection.AllAmong([verified]));
-        Assert.True(selection.AllAmong([verified, new ExampleOfOperation(Refunds, "traffic-sample-1")]));
+        Assert.True(selection.AllAmong([verified, new ExampleOfOperation(Refunds, "trafic-1-400-appels")]));
     }
 
     [Theory]

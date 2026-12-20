@@ -1,7 +1,7 @@
 // The « Changements » page of an API (FR-301, NFR-03): the way back to the catalogue, the name of the API, then each
 // version a pull request proposes, the most recent first: « v2.4.1 → v3.0.0 », its pull request (or « fusionnée le »),
 // « comparée le », its replay pull request and its examples (FR-302), and one table of its changes, grouped by operation,
-// each with the verdict of diff.classifier v1 and the services seen calling the operation in the traffic (FR-303); under the name, « vérifiée le », « ancienne » beyond the threshold, and the link to the page in Markdown for an agent (FR-201); under
+// each with the verdict of diff.classifier v1, the services seen calling the operation in the traffic (FR-303) and what the replay test launched in Microcks found, « Impact rejoué » (FR-302); under the name, « vérifiée le », « ancienne » beyond the threshold, and the link to the page in Markdown for an agent (FR-201); under
 // each breaking change its migration guide published, with its calls and « relu par … le … », or « guide de migration non publié » (FR-304);
 // under the link, the subscription of the caller's team (FR-303): each one with « Retirer l'abonnement », and « Déclarer un
 // abonnement » to the whole API or one operation. Every expression is a row of the ViewModel: the view classifies and
@@ -78,6 +78,7 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
                   <th scope="col">{label('ui.changes.change')}</th>
                   <th scope="col">{label('ui.changes.verdict')}</th>
                   <th scope="col">{label('ui.changes.consumers.column')}</th>
+                  <th scope="col">{label('ui.changes.impact.column')}</th>
                 </tr>
               </thead>
               {comparison.operations.map(operation => (
@@ -122,6 +123,7 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
                       {rank === 0 ? (
                         <td className={operation.seen ? 'consumers' : 'consumers none'} rowSpan={operation.rows.length}>{operation.consumers}</td>
                       ) : null}
+                      {rank === 0 ? <td className="impact" rowSpan={operation.rows.length}>{operation.impact}</td> : null}
                     </tr>
                   ))}
                 </tbody>

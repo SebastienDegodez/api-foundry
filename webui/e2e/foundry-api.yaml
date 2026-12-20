@@ -311,6 +311,17 @@ paths:
                       "ui.changes.firstVersion": "first version, nothing to compare · {0}",
                       "ui.changes.guide.stale": "old",
                       "ui.changes.guide.title": "Migration guide: {0}",
+                      "ui.changes.impact.at": "{0} {1}",
+                      "ui.changes.impact.calls.many": "{0} calls",
+                      "ui.changes.impact.calls.one": "{0} call",
+                      "ui.changes.impact.column": "Replayed impact",
+                      "ui.changes.impact.compatible": "compatible",
+                      "ui.changes.impact.examples.many": "{0} examples out of {1} fail",
+                      "ui.changes.impact.examples.one": "{0} example out of {1} fails",
+                      "ui.changes.impact.notYet": "not replayed yet",
+                      "ui.changes.impact.notYetSince": "not replayed yet · replay pull request of {0}",
+                      "ui.changes.impact.samples.many": "{0} test traffic samples out of {1} refused (400), representing {2}",
+                      "ui.changes.impact.samples.one": "{0} test traffic sample out of {1} refused (400), representing {2}",
                       "ui.changes.merged": "merged on {0} at {1}",
                       "ui.changes.noChange": "Nothing changes for the consumers but the version.",
                       "ui.changes.none": "No proposed version of this API is being compared.",
@@ -323,6 +334,15 @@ paths:
                       "ui.changes.replay.waiting.one": "{0} example, not imported yet",
                       "ui.changes.replay.withdrawn.many": "{0} examples of removed operations, not replayed",
                       "ui.changes.replay.withdrawn.one": "{0} example of a removed operation, not replayed",
+                      "ui.changes.samples": "Test traffic replayed",
+                      "ui.changes.samples.at": "on {0}",
+                      "ui.changes.samples.calls.many": "{0} calls represented",
+                      "ui.changes.samples.calls.one": "{0} call represented",
+                      "ui.changes.samples.calls.zero": "{0} calls represented",
+                      "ui.changes.samples.many": "{0} test traffic samples",
+                      "ui.changes.samples.none": "no traffic observed",
+                      "ui.changes.samples.one": "{0} test traffic sample",
+                      "ui.changes.samples.zero": "no test traffic sample",
                       "ui.changes.stale": "stale",
                       "ui.changes.subscription": "Your team's subscription",
                       "ui.changes.subscription.declare": "Declare a subscription",
@@ -5460,15 +5480,18 @@ paths:
                       "comparisons": [
                         {"currentVersion": "2.4.1", "proposedVersion": "3.0.0", "state": "proposed", "mergedAt": null,
                          "pullRequest": {"repository": "acme/payments-contracts", "number": 42, "url": "https://github.com/acme/payments-contracts/pull/42", "head": "a1b2c3d"},
-                         "comparedAt": "2026-12-09T11:05:00Z", "unavailable": false, "replay": null,
+                         "comparedAt": "2026-12-09T11:05:00Z", "unavailable": false,
+                         "replay": {"url": "https://github.com/acme/payments-contracts/pull/43", "openedAt": "2026-12-10T09:15:00Z", "examples": 61, "withdrawn": 0, "importedAt": "2026-12-10T11:20:00Z", "testedAt": "2026-12-11T10:42:00Z"},
                          "operations": [
-                           {"operation": "refunds.create", "key": "POST /payments/{paymentId}/refunds", "consumers": ["billing-service", "checkout-service"], "samples": {"samples": 5, "calls": 1240, "sampledAt": "2026-12-09T11:10:00Z"}, "changes": [
+                           {"operation": "refunds.create", "key": "POST /payments/{paymentId}/refunds", "consumers": ["billing-service", "checkout-service"], "samples": {"samples": 5, "calls": 1240, "sampledAt": "2026-12-09T11:10:00Z"},
+                            "replayed": {"examples": 61, "failedExamples": 17, "samples": 12, "refusedSamples": 4, "refusedCalls": 1530}, "changes": [
                              {"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking",
                               "guide": {"published": false, "explanation": null, "calls": null, "reviewedBy": null, "reviewedAt": null, "stale": false}}]},
                            {"operation": "refunds.cancel", "key": "POST /payments/{paymentId}/refunds/{refundId}/cancel", "consumers": [], "changes": [
                              {"part": "operation", "location": [], "kind": "operation", "value": "", "sign": "removed", "verdict": "breaking",
                               "guide": {"published": false, "explanation": null, "calls": null, "reviewedBy": null, "reviewedAt": null, "stale": false}}]},
-                           {"operation": "refunds.list", "key": "GET /payments/{paymentId}/refunds", "consumers": [], "changes": [
+                           {"operation": "refunds.list", "key": "GET /payments/{paymentId}/refunds", "consumers": [],
+                            "replayed": {"examples": 23, "failedExamples": 0, "samples": 6, "refusedSamples": 0, "refusedCalls": 0}, "changes": [
                              {"part": "request", "location": ["query", "since"], "kind": "parameter", "value": "", "sign": "added", "verdict": "compatible", "guide": null}]}
                          ]}
                       ],

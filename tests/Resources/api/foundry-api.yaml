@@ -1353,8 +1353,13 @@ paths:
                         replay:
                           type: "object"
                           nullable: true
-                          required: ["url", "openedAt", "examples", "withdrawn", "importedAt"]
+                          required: ["url", "openedAt", "examples", "withdrawn", "importedAt", "testedAt"]
                           properties:
+                            testedAt:
+                              type: "string"
+                              format: "date-time"
+                              nullable: true
+                              description: "EP-003-S05 (FR-302, NFR-03): when the last replay test the team's CI launched in Microcks against the mock of the version was launched; null while none was read."
                             url:
                               type: "string"
                             openedAt:
@@ -1403,8 +1408,29 @@ paths:
                           type: "array"
                           items:
                             type: "object"
-                            required: ["operation", "key", "changes", "consumers", "samples"]
+                            required: ["operation", "key", "changes", "consumers", "samples", "replayed"]
                             properties:
+                              replayed:
+                                type: "object"
+                                nullable: true
+                                description: "EP-003-S05 (FR-302, NFR-02): what the last replay test found for the operation, counts only: the examples replayed and failing, the traffic samples replayed and refused, and the calls the refused ones represent. Null while it replayed nothing of the operation: « pas encore rejoué »."
+                                required: ["examples", "failedExamples", "samples", "refusedSamples", "refusedCalls"]
+                                properties:
+                                  examples:
+                                    type: "integer"
+                                    format: "int32"
+                                  failedExamples:
+                                    type: "integer"
+                                    format: "int32"
+                                  samples:
+                                    type: "integer"
+                                    format: "int32"
+                                  refusedSamples:
+                                    type: "integer"
+                                    format: "int32"
+                                  refusedCalls:
+                                    type: "integer"
+                                    format: "int64"
                               operation:
                                 type: "string"
                               key:

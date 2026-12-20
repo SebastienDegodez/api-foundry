@@ -27,6 +27,12 @@ public sealed record VersionReplay(ReplayedProposal Proposal, ReplayProgress Pro
     /// <summary>Whether its examples are available on the mock of the version replayed.</summary>
     public bool IsImported() => Progress.IsImported();
 
+    /// <summary>The last replay test the team's CI launched against the mock of the version replayed; none while none was read (EP-003-S05).</summary>
+    public ReplayTest? Test => Progress.Test;
+
+    /// <summary>The same replay, the last replay test read being <paramref name="test"/>.</summary>
+    public VersionReplay TestedBy(ReplayTest test) => this with { Progress = Progress.TestedBy(test) };
+
     /// <summary>Whether it is the replay of the version this comparison proposes.</summary>
     public bool IsOf(VersionComparison comparison) => Proposal.IsOf(comparison);
 

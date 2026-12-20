@@ -171,16 +171,16 @@ public sealed class ReplayTrafficSamplesSteps
         await ProposedAsync(At(day, time), number);
     }
 
-    [Then(@"^la PR de rejeu porte, à côté des (\d+) exemples vérifiés de la v2\.4\.1, (\d+) échantillons de trafic écrits comme exemples de la v3\.0\.0 pour refunds\.create, ceux des 5 classes les plus appelées, traffic-sample-1 la plus appelée$")]
+    [Then(@"^la PR de rejeu porte, à côté des (\d+) exemples vérifiés de la v2\.4\.1, (\d+) échantillons de trafic écrits comme exemples de la v3\.0\.0 pour refunds\.create, ceux des 5 classes les plus appelées, trafic-1-400-appels la plus appelée$")]
     public void TheReplayCarriesTheSamplesBesideTheVerifiedExamples(int verified, int samples)
     {
         var file = WrittenFile(out var version);
         Assert.Equal("3.0.0", version);
-        Assert.Equal(verified, Names(file).Count(name => dataset.Any(example => example.Example == name)));
+        Assert.Equal(verified, Names(file).Count(name => dataset.Any(example => ReplayNames.OfExample(example.Example) == name)));
         var written = SamplesOf(Refunds);
         Assert.Equal(samples, written.Count);
         Assert.Equal(
-            Classes.Take(samples).Select((found, rank) => (TrafficSampleCap.NameOf(rank + 1), found.Reason, found.Status.ToString(CultureInfo.InvariantCulture))),
+            Classes.Take(samples).Select((found, rank) => (ReplayNames.OfSample(rank + 1, found.Calls), found.Reason, found.Status.ToString(CultureInfo.InvariantCulture))),
             written.Select(sample => (sample.Name, Scalar(Body(sample, "request"), "reason"), Status(sample))).OrderBy(sample => sample.Name, StringComparer.Ordinal));
     }
 
@@ -299,8 +299,8 @@ public sealed class ReplayTrafficSamplesSteps
             Assert.DoesNotContain(value, markdown, StringComparison.Ordinal);
         });
         Assert.DoesNotContain(Masked, markdown, StringComparison.Ordinal);
-        Assert.DoesNotContain("traffic-sample-", json, StringComparison.Ordinal);
-        Assert.DoesNotContain("traffic-sample-", markdown, StringComparison.Ordinal);
+        Assert.DoesNotContain("trafic-", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("trafic-", markdown, StringComparison.Ordinal);
     }
 
     /// <summary>The 1 240 calls of refunds.create are observed: received when the pull request is opened.</summary>
@@ -414,7 +414,7 @@ public sealed class ReplayTrafficSamplesSteps
         return operations.Children.TryGetValue(new YamlScalarNode(operation), out var found)
             ? [.. ((YamlMappingNode)found).Children
                 .Select(example => (((YamlScalarNode)example.Key).Value!, (YamlMappingNode)example.Value))
-                .Where(example => dataset.All(verified => verified.Example != example.Item1))]
+                .Where(example => dataset.All(verified => ReplayNames.OfExample(verified.Example) != example.Item1))]
             : [];
     }
 

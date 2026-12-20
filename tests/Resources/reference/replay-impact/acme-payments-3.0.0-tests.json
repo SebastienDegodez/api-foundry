@@ -1,0 +1,673 @@
+[
+ {
+  "id": "6b26t4",
+  "version": 3,
+  "testNumber": 0,
+  "testDate": 1796988600000,
+  "testedEndpoint": "http://microcks:8080/rest/acme-payments/3.0.0",
+  "serviceId": "6b26acme3000",
+  "timeout": 10000,
+  "elapsedTime": 900,
+  "success": false,
+  "inProgress": false,
+  "runnerType": "OPEN_API_SCHEMA",
+  "testCaseResults": [
+   {
+    "operationName": "POST /refunds",
+    "success": false,
+    "elapsedTime": 1,
+    "testStepResults": [
+     {
+      "requestName": "ex-remboursement-01",
+      "success": false,
+      "elapsedTime": 12
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b26t3",
+  "version": 3,
+  "testNumber": 0,
+  "testDate": 1796986800000,
+  "testedEndpoint": "http://microcks:8080/rest/acme-payments/3.0.0",
+  "serviceId": "6b26acme3000",
+  "timeout": 10000,
+  "elapsedTime": 900,
+  "success": false,
+  "inProgress": true,
+  "runnerType": "OPEN_API_SCHEMA",
+  "testCaseResults": [
+   {
+    "operationName": "POST /refunds",
+    "success": false,
+    "elapsedTime": -1,
+    "testStepResults": []
+   }
+  ],
+  "operationsHeaders": {
+   "globals": [
+    {
+     "name": "X-Foundry-Test-Name",
+     "values": [
+      "rejeu-2.3.0"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "6b26t2",
+  "version": 3,
+  "testNumber": 0,
+  "testDate": 1796985720000,
+  "testedEndpoint": "http://microcks:8080/rest/acme-payments/3.0.0",
+  "serviceId": "6b26acme3000",
+  "timeout": 10000,
+  "elapsedTime": 900,
+  "success": false,
+  "inProgress": false,
+  "runnerType": "OPEN_API_SCHEMA",
+  "testCaseResults": [
+   {
+    "operationName": "POST /refunds",
+    "success": false,
+    "elapsedTime": 500,
+    "testStepResults": [
+     {
+      "requestName": "ex-remboursement-01",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response for payment pay_31Fz9c is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-02",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-03",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-04",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-05",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-06",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-07",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-08",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-09",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-10",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-11",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-12",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-13",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-14",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-15",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-16",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-17",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid: amount is required"
+     },
+     {
+      "requestName": "ex-remboursement-18",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-19",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-20",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-21",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-22",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-23",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-24",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-25",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-26",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-27",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-28",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-29",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-30",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-31",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-32",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-33",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-34",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-35",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-36",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-37",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-38",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-39",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-40",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-41",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-42",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-43",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-44",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-45",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-46",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-47",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-48",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-49",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-50",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-51",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-52",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-53",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-54",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-55",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-56",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-57",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-58",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-59",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-60",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-remboursement-61",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "trafic-1-700-appels",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "trafic-2-600-appels",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "trafic-3-500-appels",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "trafic-4-400-appels",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Mock refused the request with 400: iban FR7630006000011234567890189 does not match the pattern"
+     },
+     {
+      "requestName": "trafic-5-380-appels",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Mock refused the request with 400: iban FR7630006000011234567890189 does not match the pattern"
+     },
+     {
+      "requestName": "trafic-6-500-appels",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Mock refused the request with 400: iban FR7630006000011234567890189 does not match the pattern"
+     },
+     {
+      "requestName": "trafic-7-250-appels",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Mock refused the request with 400: iban FR7630006000011234567890189 does not match the pattern"
+     },
+     {
+      "requestName": "trafic-8-450-appels",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "trafic-9-400-appels",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "trafic-10-300-appels",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "trafic-11-200-appels",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "trafic-12-132-appels",
+      "success": true,
+      "elapsedTime": 12
+     }
+    ]
+   },
+   {
+    "operationName": "GET /refunds/{refundId}",
+    "success": false,
+    "elapsedTime": 400,
+    "testStepResults": [
+     {
+      "requestName": "ex-consultation-01",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-02",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-03",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-04",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-05",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-06",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-07",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-08",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-09",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-10",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-11",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-12",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-13",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-14",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-15",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-16",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-17",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-18",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-19",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-20",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-21",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-22",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "ex-consultation-23",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "trafic-1-90-appels",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "trafic-2-60-appels",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "trafic-3-40-appels",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "trafic-4-30-appels",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "trafic-5-20-appels",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "trafic-6-10-appels",
+      "success": true,
+      "elapsedTime": 12
+     },
+     {
+      "requestName": "consultation-manuelle",
+      "success": false,
+      "elapsedTime": 12,
+      "message": "Response is not valid"
+     }
+    ]
+   }
+  ],
+  "operationsHeaders": {
+   "globals": [
+    {
+     "name": "X-Foundry-Test-Name",
+     "values": [
+      "rejeu-2.3.0"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "6b26t1",
+  "version": 3,
+  "testNumber": 0,
+  "testDate": 1796918400000,
+  "testedEndpoint": "http://microcks:8080/rest/acme-payments/3.0.0",
+  "serviceId": "6b26acme3000",
+  "timeout": 10000,
+  "elapsedTime": 900,
+  "success": true,
+  "inProgress": false,
+  "runnerType": "OPEN_API_SCHEMA",
+  "testCaseResults": [
+   {
+    "operationName": "POST /refunds",
+    "success": true,
+    "elapsedTime": 1,
+    "testStepResults": [
+     {
+      "requestName": "ex-remboursement-01",
+      "success": true,
+      "elapsedTime": 12
+     }
+    ]
+   }
+  ],
+  "operationsHeaders": {
+   "globals": [
+    {
+     "name": "X-Foundry-Test-Name",
+     "values": [
+      "rejeu-2.3.0"
+     ]
+    }
+   ]
+  }
+ }
+]

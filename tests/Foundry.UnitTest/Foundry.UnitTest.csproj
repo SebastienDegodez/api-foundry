@@ -81,6 +81,8 @@
   <ItemGroup>
     <None Include="../Resources/reference/version-replay/*.yaml"
           Link="VersionReplay/reference/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/replay-impact/*.json"
+          Link="VersionReplay/reference/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- EP-001-S03: the contracts the in-memory Microcks of the scenarios of the audit summary of the catalogue holds. -->
   <ItemGroup>

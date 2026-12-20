@@ -19,7 +19,14 @@ internal sealed class MicrocksLaunchedTests(Uri microcks)
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     /// <summary>Launches a test of these operations of the service against this endpoint, and answers when it was launched.</summary>
-    public async Task<DateTimeOffset> LaunchAsync(string service, string endpoint, IReadOnlyList<string> operations, CancellationToken cancellation)
+    public Task<DateTimeOffset> LaunchAsync(string service, string endpoint, IReadOnlyList<string> operations, CancellationToken cancellation) =>
+        LaunchAsync(service, endpoint, operations, null, cancellation);
+
+    /// <summary>
+    /// Launches a test of these operations of the service against this endpoint, named as a team's CI names a replay test:
+    /// the header <c>X-Foundry-Test-Name</c> set for every operation (EP-003-S05); answers when it was launched.
+    /// </summary>
+    public async Task<DateTimeOffset> LaunchAsync(string service, string endpoint, IReadOnlyList<string> operations, string? name, CancellationToken cancellation)
     {
         using var launched = await Http.PostAsJsonAsync(new Uri(microcks, "api/tests"), new
         {
@@ -28,6 +35,7 @@ internal sealed class MicrocksLaunchedTests(Uri microcks)
             runnerType = "OPEN_API_SCHEMA",
             timeout = 5000,
             filteredOperations = operations,
+            operationsHeaders = name is null ? null : new { globals = new[] { new { name = "X-Foundry-Test-Name", values = name } } },
         }, cancellation);
         launched.EnsureSuccessStatusCode();
         using var test = JsonDocument.Parse(await launched.Content.ReadAsStringAsync(cancellation));

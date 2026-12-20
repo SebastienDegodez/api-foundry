@@ -15,10 +15,11 @@ const comparison = {
     { key: 'POST /refunds', operation: 'refunds.create', path: 'POST /refunds', rows: [
       { key: '0', text: 'champ reason retiré de la réponse', verdict: 'breaking', label: 'cassant', guide: null, unpublished: null },
       { key: '1', text: 'champ facultatif metadata ajouté à la requête', verdict: 'compatible', label: 'compatible', guide: null, unpublished: null }],
-      consumers: 'billing-service, checkout-service', seen: true, samples: '5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09' },
+      consumers: 'billing-service, checkout-service', seen: true, samples: '5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09',
+      impact: '17 exemples sur 61 échouent · 2026-12-11 10:42' },
     { key: 'GET /refunds/{id}', operation: 'refunds.get', path: 'GET /refunds/{id}', rows: [
       { key: '0', text: 'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', verdict: 'risky', label: 'risqué pour les clients', guide: null, unpublished: null }],
-      consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: 'pas de trafic observé' }
+      consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: 'pas de trafic observé', impact: 'compatible · 2026-12-11 10:42' }
   ],
   replay: null
 };
@@ -59,7 +60,7 @@ const ordersComparison = (stale: string | null = null) => ({
   ...comparison,
   key: 'acme/orders-contracts 7',
   operations: [
-    { key: 'GET /orders/{id}', operation: 'getOrder', path: 'GET /orders/{id}', consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: null, rows: [
+    { key: 'GET /orders/{id}', operation: 'getOrder', path: 'GET /orders/{id}', consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: null, impact: 'pas encore rejoué', rows: [
       { key: '0', text: 'PENDING retirée de l\'énumération status de la réponse', verdict: 'breaking', label: 'cassant', unpublished: null, guide: {
         title: 'Guide de migration : status sans PENDING',
         before: { title: 'Avant (v2.4.1)', code: BEFORE },
@@ -68,9 +69,9 @@ const ordersComparison = (stale: string | null = null) => ({
         example: 'tiré de l\'exemple vérifié « commande en attente »',
         reviewed: stale ? 'relu par orders-team le 2026-10-01' : 'relu par orders-team le 2026-12-08',
         stale } }] },
-    { key: 'POST /orders', operation: 'createOrder', path: 'POST /orders', consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: null, rows: [
+    { key: 'POST /orders', operation: 'createOrder', path: 'POST /orders', consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: null, impact: 'pas encore rejoué', rows: [
       { key: '0', text: 'body.customerId devient requis', verdict: 'breaking', label: 'cassant', guide: null, unpublished: 'guide de migration non publié' }] },
-    { key: 'GET /orders/{id}/tracking', operation: 'getOrderTracking', path: 'GET /orders/{id}/tracking', consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: null, rows: [
+    { key: 'GET /orders/{id}/tracking', operation: 'getOrderTracking', path: 'GET /orders/{id}/tracking', consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: null, impact: 'pas encore rejoué', rows: [
       { key: '0', text: 'opération ajoutée', verdict: 'compatible', label: 'compatible', guide: null, unpublished: null }] }
   ]
 });
@@ -90,13 +91,14 @@ describe('ApiChangesView', () => {
     expect(article?.querySelector('.compared')?.textContent).toBe('comparée le 2026-12-09 à 09:50');
     expect([...container.querySelectorAll('tbody')].map(group => [...group.querySelectorAll('tr')].map(row => [...row.children].map(cell => cell.textContent))))
       .toEqual([
-        [['refunds.createPOST /refunds5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09', 'champ reason retiré de la réponse', 'cassant', 'billing-service, checkout-service'],
+        [['refunds.createPOST /refunds5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09', 'champ reason retiré de la réponse', 'cassant', 'billing-service, checkout-service',
+          '17 exemples sur 61 échouent · 2026-12-11 10:42'],
           ['champ facultatif metadata ajouté à la requête', 'compatible']],
         [['refunds.getGET /refunds/{id}pas de trafic observé', 'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', 'risqué pour les clients',
-          'aucun consommateur vu dans le trafic']]]);
+          'aucun consommateur vu dans le trafic', 'compatible · 2026-12-11 10:42']]]);
     expect(container.querySelector('tbody th')?.getAttribute('rowspan')).toBe('2');
     expect([...container.querySelectorAll('thead th')].map(header => header.textContent))
-      .toEqual(['[ui.changes.operation]', '[ui.changes.change]', '[ui.changes.verdict]', '[ui.changes.consumers.column]']);
+      .toEqual(['[ui.changes.operation]', '[ui.changes.change]', '[ui.changes.verdict]', '[ui.changes.consumers.column]', '[ui.changes.impact.column]']);
     expect([...container.querySelectorAll('td.consumers')].map(cell => [cell.getAttribute('rowspan'), cell.className]))
       .toEqual([['2', 'consumers'], ['1', 'consumers none']]);
     expect([...container.querySelectorAll('.verdict')].map(verdict => verdict.className)).toEqual(['verdict breaking', 'verdict compatible', 'verdict risky']);
@@ -174,6 +176,19 @@ describe('ApiChangesView', () => {
     const refunds = screen.getByRole('rowheader', { name: /refunds\.create/ });
     expect(within(refunds).getByText('5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09')).toBeTruthy();
     expect(within(screen.getByRole('rowheader', { name: /refunds\.get/ })).getByText('pas de trafic observé')).toBeTruthy();
+  });
+
+  it('shows beside each operation, in the column « Impact rejoué », what the replay test found, dated (AC-01, AC-03)', () => {
+    render(<ApiChangesView viewModel={viewModel({ label: key => (key === 'ui.changes.impact.column' ? 'Impact rejoué' : `[${key}]`) })} />);
+    expect(screen.getByRole('columnheader', { name: 'Impact rejoué' })).toBeTruthy();
+    expect(screen.getByRole('cell', { name: '17 exemples sur 61 échouent · 2026-12-11 10:42' })).toBeTruthy();
+    expect(screen.getByRole('cell', { name: 'compatible · 2026-12-11 10:42' })).toBeTruthy();
+  });
+
+  it('keeps the result and the date of a replay test older than the threshold, the page marked « ancienne » (AC-05)', () => {
+    render(<ApiChangesView viewModel={viewModel({ verification: { text: 'vérifiée le 2026-12-20 à 06:00', stale: 'ancienne' } })} />);
+    expect(screen.getByRole('cell', { name: '17 exemples sur 61 échouent · 2026-12-11 10:42' })).toBeTruthy();
+    expect(screen.getByText('ancienne')).toBeTruthy();
   });
 
   it('dates the last verification of the page and marks it « ancienne »', () => {

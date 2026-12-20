@@ -164,6 +164,9 @@ public static class CatalogueModule
         services.TryAddSingleton<IDesignTrafficSamples, TrafficSamplesOfDesign>();
         services.TryAddSingleton<IReplayTraffic, TestDesignReplayTraffic>();
         services.TryAddSingleton<PrepareVersionReplaysUseCase>();
+        // EP-003-S05: the last replay test the team's CI launched in Microcks against the mock of each version replayed, read only.
+        services.TryAddSingleton<IReplayTestsGateway>(_ => new MicrocksReplayTests(MicrocksReadsOf(configuration)));
+        services.TryAddSingleton<ProjectReplayTestsUseCase>();
         // EP-003-S06: the notices to the teams whose declared services call an operation a proposed version breaks, kept in
         // their team space (FR-303).
         services.TryAddSingleton<ITeamServiceFilesGateway>(_ => new FileSystemTeamServices(TeamSpaceModule.TeamSpacesDirectoryOf(configuration)));
@@ -205,6 +208,7 @@ public static class CatalogueModule
         var project = provider.GetRequiredService<ProjectCatalogueUseCase>();
         var delivered = provider.GetRequiredService<ProjectApiExamplesUseCase>();
         var replays = provider.GetRequiredService<PrepareVersionReplaysUseCase>();
+        var replayTests = provider.GetRequiredService<ProjectReplayTestsUseCase>();
         var operations = provider.GetRequiredService<ProjectApiOperationsUseCase>();
         var notify = provider.GetRequiredService<NotifyConsumerTeamsUseCase>();
         var sum = provider.GetRequiredService<SumTrafficCountsUseCase>();
@@ -216,6 +220,7 @@ public static class CatalogueModule
                 await project.HandleAsync(new ProjectCatalogueCommand(pass), stopping);
                 await delivered.HandleAsync(new ProjectApiExamplesCommand(pass), stopping);
                 await replays.HandleAsync(new PrepareVersionReplaysCommand(pass), stopping);
+                await replayTests.HandleAsync(new ProjectReplayTestsCommand(pass), stopping);
                 await operations.HandleAsync(new ProjectApiOperationsCommand(pass), stopping);
             },
             async (pass, stopping) => await notify.HandleAsync(new NotifyConsumerTeamsCommand(pass), stopping),
