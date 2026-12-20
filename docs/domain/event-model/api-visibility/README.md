@@ -15,11 +15,15 @@ timeline
   title API visibility
   section Command
     ChooseApiVisibility : the owner team chooses public, internal or private, an administrator of it for public
+    ProjectPublicCatalogue : at each pass and after each decision, the « public » view, the public APIs alone
   section Query
     ReadApiVisibility : the visibility in force, the owner team of the caller and the journal of the decisions
+    ReadPublicCatalogue : without signing in, the index of the public APIs (llms.txt)
+    ReadPublicApi : without signing in, the Markdown of a public API, any other as a missing one
   section Read Model
     VisibilityDecisions : the journal of the visibility of an API, internal before the first decision
     ApiVisibilityViewModel : the level in force and its decisions, the most recent first
+    PublicCatalogueView : the public APIs, their version, protocol and operations, nothing of a team
 ```
 
 ## Choose the visibility of an API
@@ -62,8 +66,41 @@ Context: Catalogue. Trigger: the page of the API (`GET /api/portal/apis/{name}/v
 | Answer | Read Model | `ApiVisibilityViewModel` (new) | `Visibility`, `Team` (the owner team of the caller, none for anyone else), `Decisions` (person, team, instant, from, to; the most recent first) |
 | Refusal | Exception | `ApiNotInCatalogue` (404) | the catalogue holds no API of that name |
 
+## Write the « public » view
+
+Context: Catalogue. Trigger: the end of each pass of the projection, as a step of its own (it runs even when the pass
+failed, from the internal view kept), and each decision on a visibility, right after it (the entry point runs it), so
+that a decision is read without signing in at once, not at the next pass.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ProjectPublicCatalogue` (new) | `Pass: PassId` |
+| Reads | Gateway | `IKeptCatalogueGateway.Read` | the entries of the internal view and the date of its pass |
+| Reads | Gateway | `IKeptVisibilitiesGateway.Read` | the visibility in force of each API |
+| Reads | Gateway | `IKeptApiOperationsGateway.Read` | the operations the pass kept of each public API |
+| State change | Read Model | `IPublicCatalogueStoreGateway.Write` (new) | `PublicCatalogueView` (new): `VerifiedAt`, and per public API its name, version, protocol and operations (`CatalogueOperationDescription`). `<foundry.decisions.directory>/.catalogue/public.json`, or the one row of `public_catalogue` in the database of the state; replaced whole |
+
+Rules:
+
+- **One document per audience.** The public view is written, never the internal one filtered at reading time.
+- **Nothing of a team.** No owner, no traffic, no divergence, no audit, no example, no mock address.
+- **Internal and private never.** Only an API whose visibility in force is public is written.
+
+## Read the public APIs without signing in
+
+Context: Catalogue, entry point. Trigger: a request without identity to `GET /llms.txt` or to
+`GET /api/portal/apis/{name}/context.md`; signed in, the same addresses read the internal view as before.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ReadPublicCatalogue` (new), then `WritePublicCatalogueIndex` (new) | the index in the format of llmstxt.org: one entry per public API, « - [name](address): version · protocol » |
+| Trigger | Query | `ReadPublicApi` (new), then `WritePublicApiContext` (new) | `Api: ApiName`; the Markdown: name, version, protocol, the date of the pass, what the contract says, the operations and the fields of their requests |
+| Reads | Gateway | `IKeptPublicCatalogueGateway.Read` (new) | the public view; empty before the first projection |
+| Refusal | Exception | `ApiNotInCatalogue` (404) | an API that is not public, the very answer of an API that does not exist (NFR-A02) |
+
 ## Traceability
 
 | Issue | Acceptance criteria | Slices |
 | --- | --- | --- |
 | #810 | AC-01 (internal by default), AC-02 and AC-06 (the journal), AC-03 (owner team alone) | Choose the visibility of an API, Read the visibility of an API |
+| #810 | AC-01, AC-02, AC-04, AC-06 (read without signing in) | Write the « public » view, Read the public APIs without signing in |

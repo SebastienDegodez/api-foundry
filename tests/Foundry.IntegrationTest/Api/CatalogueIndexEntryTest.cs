@@ -69,21 +69,70 @@ public sealed partial class CatalogueIndexEntryTest
         });
     }
 
+    // #810 AC-01: without signing in, the index reads the « public » view alone: before any decision, no API is in it
     [Fact]
-    public async Task The_index_is_closed_to_a_caller_not_signed_in()
+    public async Task Without_signing_in_the_index_lists_no_API_before_one_is_made_public()
     {
         using var host = new IndexHost();
         await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
 
-        using var response = await client.GetAsync(new Uri("/llms.txt", UriKind.Relative), TestContext.Current.CancellationToken);
+        var (status, mediaType, index) = await Read(client, "/llms.txt", groups: null);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("text/plain", mediaType);
+        Assert.Empty(Entry().Matches(index));
     }
 
-    private static async Task<(HttpStatusCode Status, string? MediaType, string Text)> Read(HttpClient client, string address)
+    // #810 AC-02, AC-04: once acme-payments is made public, an agent not signed in finds it in the index and reads its
+    // Markdown at once, without its owner nor its traffic; an internal API answers as an API that does not exist
+    [Fact]
+    public async Task Without_signing_in_a_public_API_is_listed_and_read_at_once_and_an_internal_one_answers_as_a_missing_one()
     {
-        using var request = ContractApiTest.Request(HttpMethod.Get, address, Karim);
+        using var host = new IndexHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        using var choice = ContractApiTest.Request(HttpMethod.Put, "/api/portal/apis/acme-payments/visibility", "payments-team,foundry-admins");
+        choice.Content = System.Net.Http.Json.JsonContent.Create(new Dictionary<string, string> { ["visibility"] = "public" });
+        using var chosen = await client.SendAsync(choice, TestContext.Current.CancellationToken);
+
+        var (_, _, index) = await Read(client, "/llms.txt", groups: null);
+        var (status, mediaType, markdown) = await Read(client, "/api/portal/apis/acme-payments/context.md", groups: null);
+        var (internalStatus, _, internalAnswer) = await Read(client, "/api/portal/apis/acme-api-02/context.md", groups: null);
+        var (missingStatus, _, missingAnswer) = await Read(client, "/api/portal/apis/acme-api-99/context.md", groups: null);
+
+        Assert.Equal(HttpStatusCode.OK, chosen.StatusCode);
+        Assert.Equal("acme-payments", Assert.Single(Entry().Matches(index)).Groups["name"].Value);
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("text/markdown", mediaType);
+        Assert.Contains("refunds.create", markdown, StringComparison.Ordinal);
+        Assert.DoesNotContain("payments-team", markdown, StringComparison.Ordinal);
+        Assert.DoesNotContain("1284", markdown, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, internalStatus);
+        Assert.Equal(missingStatus, internalStatus);
+        Assert.Equal(missingAnswer.Replace("acme-api-99", "acme-api-02", StringComparison.Ordinal), internalAnswer);
+    }
+
+    // #810 AC-03: only an administrator of the owner team makes it public; the public view is unchanged
+    [Fact]
+    public async Task A_member_of_the_owner_team_who_does_not_administer_the_instance_cannot_make_it_public()
+    {
+        using var host = new IndexHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        using var choice = ContractApiTest.Request(HttpMethod.Put, "/api/portal/apis/acme-payments/visibility", "payments-team");
+        choice.Content = System.Net.Http.Json.JsonContent.Create(new Dictionary<string, string> { ["visibility"] = "public" });
+        using var refused = await client.SendAsync(choice, TestContext.Current.CancellationToken);
+
+        var (_, _, index) = await Read(client, "/llms.txt", groups: null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Empty(Entry().Matches(index));
+    }
+
+    private static async Task<(HttpStatusCode Status, string? MediaType, string Text)> Read(HttpClient client, string address, string? groups = Karim)
+    {
+        using var request = ContractApiTest.Request(HttpMethod.Get, address, groups);
         request.Headers.Add("Accept-Language", "fr");
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
         return (response.StatusCode, response.Content.Headers.ContentType?.MediaType, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));

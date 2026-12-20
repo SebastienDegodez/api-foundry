@@ -116,6 +116,19 @@ public static class CatalogueModule
         services.TryAddSingleton(provider => (IKeptVisibilitiesGateway)provider.GetRequiredService<IApiVisibilityJournalGateway>());
         services.TryAddSingleton<ChooseApiVisibilityUseCase>();
         services.TryAddSingleton<ReadApiVisibilityUseCase>();
+        // A5.2: the « public » view of the catalogue, written at each pass and after each decision, read without signing in.
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IPublicCatalogueStoreGateway>(provider => new DatabasePublicCatalogueStore(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        services.TryAddSingleton<IPublicCatalogueStoreGateway>(_ => new FilePublicCatalogueStore(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton(provider => (IKeptPublicCatalogueGateway)provider.GetRequiredService<IPublicCatalogueStoreGateway>());
+        services.TryAddSingleton<ProjectPublicCatalogueUseCase>();
+        services.TryAddSingleton<ReadPublicCatalogueUseCase>();
+        services.TryAddSingleton<ReadPublicApiUseCase>();
+        services.TryAddSingleton<WritePublicCatalogueIndexUseCase>();
+        services.TryAddSingleton<WritePublicApiContextUseCase>();
         // EP-003-S11: the calls of each version by calling service, counted at each pass, and the teams migrated.
         services.TryAddSingleton<ProjectVersionCallsUseCase>();
         services.TryAddSingleton<ReadTeamMigrationsUseCase>();
@@ -215,7 +228,7 @@ public static class CatalogueModule
     /// <summary>
     /// The pass of the projection the host runs: the examples read in Microcks first (FR-104, EP-001-S12), so that the
     /// examples the catalogue keeps carry the last tests of this same pass (EP-001-S13), then the catalogue, the delivered
-    /// examples and the operations of each API it listed (FR-103), then the traffic counts of every replica summed (FR-102,
+    /// examples and the operations of each API it listed (FR-103), then the « public » view of the catalogue from the internal view kept, even when this pass failed (A5.2), then the traffic counts of every replica summed (FR-102,
     /// FR-103), all under the projection lock: one replica at a time, a pass that finds it held is skipped, and in
     /// <c>postgresql</c> mode one pass per interval for the instance, a pass whose interval had one already skipped too
     /// (<see cref="ICatalogueProjectionSlots"/>). Microcks out of
@@ -234,6 +247,7 @@ public static class CatalogueModule
         var operations = provider.GetRequiredService<ProjectApiOperationsUseCase>();
         var notify = provider.GetRequiredService<NotifyConsumerTeamsUseCase>();
         var calls = provider.GetRequiredService<ProjectVersionCallsUseCase>();
+        var published = provider.GetRequiredService<ProjectPublicCatalogueUseCase>();
         var sum = provider.GetRequiredService<SumTrafficCountsUseCase>();
         var examples = provider.GetRequiredService<ReadMicrocksExamplesUseCase>();
         var steps = StepsOf(
@@ -247,6 +261,7 @@ public static class CatalogueModule
                 await operations.HandleAsync(new ProjectApiOperationsCommand(pass), stopping);
                 await calls.HandleAsync(new ProjectVersionCallsCommand(pass), stopping);
             },
+            async (pass, stopping) => await published.HandleAsync(new ProjectPublicCatalogueCommand(pass), stopping),
             async (pass, stopping) => await notify.HandleAsync(new NotifyConsumerTeamsCommand(pass), stopping),
             async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping));
         return (pass, stopping) => projection.AloneAsync(async token =>
