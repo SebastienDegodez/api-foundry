@@ -73,6 +73,22 @@ internal sealed class BrowserSessionTickets(
 
     public Task RemoveAsync(string key) => sessions.RemoveAsync(key);
 
+    /// <summary>
+    /// Takes the logout token <paramref name="id"/> (its <c>jti</c>) for good: false when it was already taken, so that a
+    /// token replayed is refused. Remembered until <paramref name="until"/>, past which the token is too old anyway.
+    /// </summary>
+    public async Task<bool> TakeLogoutTokenAsync(string id, DateTimeOffset until, CancellationToken cancellation)
+    {
+        var name = "logout-token:" + id;
+        if (await sessions.GetAsync(name, cancellation) is not null)
+        {
+            return false;
+        }
+
+        await sessions.SetAsync(name, [1], new DistributedCacheEntryOptions { AbsoluteExpiration = until }, cancellation);
+        return true;
+    }
+
     /// <summary>A name a session key (64 hex characters) never takes.</summary>
     private static string ProviderSessionKey(string providerSession) => "provider-session:" + providerSession;
 }

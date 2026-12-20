@@ -209,7 +209,7 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
     }
 
     [Fact]
-    public async Task A_session_the_provider_ends_is_removed_from_foundry_at_once_by_its_back_channel_logout_and_a_forged_logout_is_refused()
+    public async Task A_session_the_provider_ends_is_removed_from_foundry_at_once_by_its_back_channel_logout_a_forged_or_replayed_one_is_refused()
     {
         // Keycloak posts the logout token of foundry-bff to bff-backchannel, a stand-in that keeps every body it receives:
         // the test then hands the token to Foundry, as Keycloak would. The other tests leave the client without that
@@ -242,9 +242,15 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
             ["logout_token"] = logoutToken,
         }), TestContext.Current.CancellationToken);
 
+        var left = Directory.GetFiles(sessions).Length;
+        using var replayed = await browser.PostAsync(BackChannelLogout.Path, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["logout_token"] = logoutToken,
+        }), TestContext.Current.CancellationToken);
+
         Assert.True(keptBefore > 0, "the session is kept in Foundry's storage once signed in");
-        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.OK), (forged.StatusCode, ended.StatusCode));
-        Assert.Empty(Directory.GetFiles(sessions));
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.OK, HttpStatusCode.BadRequest), (forged.StatusCode, ended.StatusCode, replayed.StatusCode));
+        Assert.Equal(1, left); // only the identifier of the logout token, remembered against a replay
     }
 
     [Fact]
