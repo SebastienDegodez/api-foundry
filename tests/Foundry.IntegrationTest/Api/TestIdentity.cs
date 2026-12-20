@@ -9,7 +9,8 @@ namespace Foundry.IntegrationTest.Api;
 /// <summary>
 /// The caller of a host test while OIDC is off: the groups of the <c>Test-Groups</c> header, comma separated, else the
 /// host's own (<see cref="TestIdentityOptions.Groups"/>); neither, the request is anonymous. The caller is <c>nadia</c>, or
-/// the person the <c>Test-Subject</c> header names; <see cref="NoName"/>, an identity that carries no name.
+/// the person the <c>Test-Subject</c> header names; <see cref="NoName"/>, an identity that carries no name. The
+/// <c>Test-Issuer</c> header names the issuer of the identity, none otherwise.
 /// </summary>
 public sealed class TestIdentity(IOptionsMonitor<TestIdentityOptions> options, ILoggerFactory logger, UrlEncoder encoder)
     : AuthenticationHandler<TestIdentityOptions>(options, logger, encoder)
@@ -19,6 +20,9 @@ public sealed class TestIdentity(IOptionsMonitor<TestIdentityOptions> options, I
     public const string Header = "Test-Groups";
 
     public const string SubjectHeader = "Test-Subject";
+
+    /// <summary>The issuer of the identity (<c>iss</c>): the federated issuer of a partner company makes it a partner's (FR-603).</summary>
+    public const string IssuerHeader = "Test-Issuer";
 
     /// <summary>The <c>Test-Subject</c> of an identity that carries no name, such as a service account's token.</summary>
     public const string NoName = "-";
@@ -34,7 +38,8 @@ public sealed class TestIdentity(IOptionsMonitor<TestIdentityOptions> options, I
         var subject = Request.Headers.TryGetValue(SubjectHeader, out var given) ? given.ToString() : "nadia";
         var claims = groups.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .Select(group => new Claim("groups", group))
-            .Concat(subject == NoName ? [] : [new Claim("sub", subject)]);
+            .Concat(subject == NoName ? [] : [new Claim("sub", subject)])
+            .Concat(Request.Headers.TryGetValue(IssuerHeader, out var issuer) ? [new Claim("iss", issuer.ToString())] : []);
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Name, "sub", "groups"));
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, Name)));
     }

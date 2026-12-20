@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.TeamSpace;
@@ -73,7 +74,7 @@ public sealed class AgentSearchSteps
             NoProposedApis.Instance);
         projectOperations = new ProjectApiOperationsUseCase(
             sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance), sources, sources, NoExampleRequests.Instance);
-        search = new SearchCatalogueUseCase(sources, sources);
+        search = new SearchCatalogueUseCase(sources, sources, SignedInUser.MemberOf());
     }
 
     /// <summary>acme-payments imported with its contract, by the importer of a repository bound to payments-team.</summary>

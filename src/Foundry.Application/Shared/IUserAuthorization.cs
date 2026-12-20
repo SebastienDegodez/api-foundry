@@ -11,7 +11,10 @@ namespace Foundry.Application.Shared;
 /// </summary>
 public interface IUserAuthorization
 {
-    /// <summary>The team spaces the user belongs to, each once; never the administrators' group.</summary>
+    /// <summary>
+    /// The team spaces the user belongs to, each once; never the administrators' group, and none for an identity issued for a
+    /// partner company, whatever groups it carries (FR-603).
+    /// </summary>
     IReadOnlyList<TeamSpaceId> TeamSpaces();
 
     /// <summary>
@@ -25,4 +28,16 @@ public interface IUserAuthorization
 
     /// <summary>Refuses, with <see cref="NotAnAdministratorException"/>, a user who does not administer the instance.</summary>
     void RequireAdministrator();
+
+    /// <summary>
+    /// The partner company the user belongs to (FR-603): the company whose federated issuer issued their identity, when it
+    /// names the company in its groups (<c>partner:&lt;company&gt;</c>); none for an internal identity.
+    /// </summary>
+    PartnerCompanyId? PartnerCompany();
+
+    /// <summary>
+    /// Refuses, with <see cref="NotAnInternalUserException"/>, an identity issued for a partner company: it is never taken
+    /// for a member of an internal team (FR-603, NFR-07).
+    /// </summary>
+    void RequireInternalUser();
 }

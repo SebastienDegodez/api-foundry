@@ -136,6 +136,8 @@ internal static class Refusals
         // Entry point: the caller's team space and rights.
         NotATeamSpaceMemberException refusal => (403, NotATeamSpaceMemberException.Reason, [refusal.TeamSpace]),
         NotAnAdministratorException => (403, NotAnAdministratorException.Reason, []),
+        NotAnInternalUserException => (403, NotAnInternalUserException.Reason, []),
+        NotAPartnerException => (403, NotAPartnerException.Reason, []),
         TeamSpaceNotChosenException => (400, TeamSpaceNotChosenException.Reason, [CallerTeamSpace.Header]),
         ContractFileMissingException => (400, ContractFileMissingException.Reason, []),
         PullRequestTextMissingException => (400, PullRequestTextMissingException.Reason, []),
@@ -154,6 +156,12 @@ internal static class Refusals
         MockAddressUnknownException => (404, MockAddressUnknownException.Reason, []),
         ContractOnlyProposedException refusal => (409, ContractOnlyProposedException.Reason, [refusal.Api.Value]),
         CatalogueContractUnavailableException => (503, CatalogueContractUnavailableException.Reason, []),
+
+        // The openings to partner companies (FR-601) and the « Portail partenaires »: an API not open answers as one that
+        // exists nowhere, with nothing of the address asked (NFR-07, Q5).
+        PartnerOpeningReservedToOwnerTeamException refusal => (403, PartnerOpeningReservedToOwnerTeamException.Reason, [refusal.Api.Value]),
+        PartnerCompanyUnknownException refusal => (404, PartnerCompanyUnknownException.Reason, [refusal.Company]),
+        PartnerPageNotFoundException => (404, PartnerPageNotFoundException.Reason, []),
 
         // Contracts.
         ContractNoLongerFoundException refusal => (404, ContractNoLongerFoundException.Reason, [refusal.Contract]),

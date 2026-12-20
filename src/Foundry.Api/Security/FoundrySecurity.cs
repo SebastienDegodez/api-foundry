@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.Settings;
@@ -26,8 +27,14 @@ internal static class FoundrySecurity
     /// <summary>The claim of the caller's groups: their team spaces, and the administrators' group.</summary>
     public const string RoleClaim = "groups";
 
+    /// <summary>The policy of the « Portail partenaires » (FR-603): signed in, internal or partner; its use cases refuse anyone but a partner.</summary>
+    public const string PartnerPolicy = "Partner";
+
     private const string StandardAudience = "microcks-foundry";
     private const string HostOrigins = "FoundryHostOrigins";
+
+    /// <summary>The scheme that sends a bearer token of a partner's federated issuer to that issuer's scheme, any other request to the internal one.</summary>
+    private const string IssuerScheme = "FoundryIssuer";
 
     public static IServiceCollection AddFoundrySecurity(this IServiceCollection services, IConfiguration configuration)
     {
@@ -37,7 +44,10 @@ internal static class FoundrySecurity
         var session = github is null ? BrowserSession.SettingsOf(name => Setting(configuration, name), issuer) : null;
         var signsIn = session is not null || github is not null;
         var origins = Setting(configuration, "FOUNDRY_HOST_ORIGINS")?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];
-        var authentication = services.AddAuthentication(signsIn ? BrowserSession.Scheme : JwtBearerDefaults.AuthenticationScheme);
+        var internalScheme = signsIn ? BrowserSession.Scheme : JwtBearerDefaults.AuthenticationScheme;
+        // EP-006-S01 (FR-603): the federated issuer of each partner company seeded, distinct from the internal one.
+        var partners = UserAuthorizationModule.PartnerIssuersOf(configuration);
+        var authentication = services.AddAuthentication(partners.Count > 0 ? IssuerScheme : internalScheme);
         authentication.AddJwtBearer(options =>
         {
             options.MapInboundClaims = false;
@@ -67,6 +77,7 @@ internal static class FoundrySecurity
                 };
             }
         });
+        AddPartnerIssuers(authentication, partners, audience, internalScheme);
         if (session is not null)
         {
             authentication.AddBrowserSession(issuer!, session);
@@ -89,8 +100,17 @@ internal static class FoundrySecurity
                 .Configure<BrowserSessionTickets>((options, tickets) => options.SessionStore = tickets);
         }
 
-        // Closed by default, everything but the probes: a route mapped outside /api is never anonymous by mistake.
-        services.AddAuthorization(options => options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        // Closed by default, everything but the probes: a route mapped outside /api is never anonymous by mistake. Every route
+        // but the « Portail partenaires » is for internal people: a partner's identity is refused there, whatever its groups
+        // (FR-603, NFR-07), the use cases refusing it too.
+        var internalOnly = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().AddRequirements(new InternalUserRequirement()).Build();
+        services.AddAuthorization(options =>
+        {
+            options.DefaultPolicy = internalOnly;
+            options.FallbackPolicy = internalOnly;
+            options.AddPolicy(PartnerPolicy, policy => policy.RequireAuthenticatedUser());
+        });
+        services.AddSingleton<IAuthorizationHandler, InternalUserHandler>();
         // The user's rights: one reading of the identity, shared by the route filters and the use cases.
         services.AddHttpContextAccessor();
         services.AddUserAuthorizationModule(configuration,
@@ -112,6 +132,58 @@ internal static class FoundrySecurity
         }
 
         return app;
+    }
+
+    /// <summary>
+    /// A bearer scheme per federated issuer of a partner company (FR-603), its keys found by OIDC discovery, for the same
+    /// audience as the internal issuer, and the scheme that picks it by the issuer a bearer token names: a token of no partner
+    /// issuer, or a request without one, goes to <paramref name="internalScheme"/>, which checks it as before.
+    /// </summary>
+    private static void AddPartnerIssuers(AuthenticationBuilder authentication, IReadOnlyList<string> partners, string audience, string internalScheme)
+    {
+        if (partners.Count == 0)
+        {
+            return;
+        }
+
+        var schemes = partners.Select((partner, index) => (Issuer: partner, Scheme: "Partner" + index.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList();
+        foreach (var (partner, scheme) in schemes)
+        {
+            authentication.AddJwtBearer(scheme, options =>
+            {
+                options.MapInboundClaims = false;
+                options.Authority = partner;
+                options.RequireHttpsMetadata = partner.StartsWith("https:", StringComparison.OrdinalIgnoreCase);
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidAudience = audience,
+                    RoleClaimType = RoleClaim,
+                    NameClaimType = CallerName.Claim,
+                };
+            });
+        }
+
+        authentication.AddPolicyScheme(IssuerScheme, IssuerScheme, options => options.ForwardDefaultSelector = context =>
+            IssuerOf(context.Request) is { } named && schemes.FirstOrDefault(known => known.Issuer == named) is { Scheme: not null } chosen
+                ? chosen.Scheme
+                : internalScheme);
+    }
+
+    /// <summary>
+    /// The issuer a bearer token names, read without checking it: it only picks the scheme, which checks the token, its
+    /// signature by that issuer's keys among them; none without a bearer token or for one that cannot be read.
+    /// </summary>
+    private static string? IssuerOf(HttpRequest request)
+    {
+        var authorization = request.Headers.Authorization.ToString();
+        if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var token = authorization["Bearer ".Length..].Trim();
+        var handler = new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler();
+        return handler.CanReadToken(token) ? handler.ReadJsonWebToken(token).Issuer.TrimEnd('/') : null;
     }
 
     /// <summary>A setting given empty is a missing one, as SmallRye Config reads <c>${FOUNDRY_OIDC_AUTH_SERVER_URL:}</c>.</summary>

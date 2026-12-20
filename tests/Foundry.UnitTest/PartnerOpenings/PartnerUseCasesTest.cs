@@ -1,0 +1,144 @@
+using Foundry.Application.Catalogue;
+using Foundry.Application.Shared;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Authorization;
+
+namespace Foundry.UnitTest.PartnerOpenings;
+
+/// <summary>
+/// The use cases of the openings to partner companies beyond the scenarios (FR-601, FR-603, NFR-07, Q1, Q2): the
+/// « Portail partenaires » is read by a partner alone, the « Partenaires » tab by an internal person alone; a company no
+/// longer declared is named by its slug; a pass writes one view per company declared and nothing without one; a decision
+/// needs the catalogue to hold the API.
+/// </summary>
+public sealed class PartnerUseCasesTest
+{
+    private static readonly PartnerCompany Lumen = new(new PartnerCompanyId("lumen-bank"), "Lumen Bank");
+    private static readonly ApiName Payments = new("acme-payments");
+    private static readonly DateTimeOffset Pass = new(2026, 12, 10, 9, 0, 0, TimeSpan.Zero);
+
+    private readonly Kept kept = new();
+
+    [Fact]
+    public async Task The_partner_portal_is_read_by_a_person_of_a_partner_company_alone()
+    {
+        var internalPerson = SignedInUser.MemberOf("payments-team");
+        var stranger = new PartnerUser(null);
+
+        foreach (var user in (IUserAuthorization[])[internalPerson, stranger])
+        {
+            await Assert.ThrowsAsync<NotAPartnerException>(() => new ReadPartnerCatalogueUseCase(kept, Companies(Lumen), user).HandleAsync(new ReadPartnerCatalogueQuery(), Token));
+            await Assert.ThrowsAsync<NotAPartnerException>(() => new ReadPartnerApiUseCase(kept, user).HandleAsync(new ReadPartnerApiQuery("acme-payments"), Token));
+            await Assert.ThrowsAsync<NotAPartnerException>(() => new SearchPartnerCatalogueUseCase(kept, user).HandleAsync(new SearchPartnerCatalogueQuery("acme"), Token));
+        }
+    }
+
+    [Fact]
+    public async Task Before_the_first_pass_the_portal_is_empty_and_a_company_no_longer_declared_is_named_by_its_slug()
+    {
+        var lea = PartnerUser.Of("lumen-bank");
+
+        var portal = await new ReadPartnerCatalogueUseCase(kept, Companies(), lea).HandleAsync(new ReadPartnerCatalogueQuery(), Token);
+
+        Assert.Equal(("lumen-bank", "lumen-bank"), (portal.Company, portal.Name));
+        Assert.Empty(portal.Apis);
+        Assert.Empty((await new SearchPartnerCatalogueUseCase(kept, lea).HandleAsync(new SearchPartnerCatalogueQuery("acme"), Token)).Results);
+        await Assert.ThrowsAsync<PartnerPageNotFoundException>(() => new ReadPartnerApiUseCase(kept, lea).HandleAsync(new ReadPartnerApiQuery("acme-payments"), Token));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public async Task A_blank_address_answers_the_same_page_not_found(string name)
+    {
+        kept.Views[Lumen.Id] = PartnerCatalogue.Of(Lumen.Id, [new PartnerApi(ApiIdentity.Of("acme-payments", "2.3.0"), Pass)]);
+
+        await Assert.ThrowsAsync<PartnerPageNotFoundException>(() => new ReadPartnerApiUseCase(kept, PartnerUser.Of("lumen-bank")).HandleAsync(new ReadPartnerApiQuery(name), Token));
+        Assert.Equal(new PartnerApiViewModel("acme-payments", "2.3.0", Pass),
+            await new ReadPartnerApiUseCase(kept, PartnerUser.Of("lumen-bank")).HandleAsync(new ReadPartnerApiQuery("acme-payments"), Token));
+    }
+
+    [Fact]
+    public async Task A_pass_writes_one_view_per_company_declared_and_nothing_without_one()
+    {
+        await new ProjectPartnerCataloguesUseCase(kept, kept, Companies(), kept).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
+        Assert.Empty(kept.Views);
+
+        await new ProjectPartnerCataloguesUseCase(kept, kept, Companies(Lumen, new PartnerCompany(new PartnerCompanyId("orion-credit"), "Orion Credit")), kept)
+            .HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
+        Assert.Equal(["lumen-bank", "orion-credit"], kept.Views.Keys.Select(company => company.Value).Order());
+        Assert.All(kept.Views.Values, view => Assert.Empty(view.Apis));
+    }
+
+    [Fact]
+    public async Task The_partners_tab_tells_who_may_change_it_and_names_a_company_no_longer_declared_by_its_slug()
+    {
+        kept.Catalogue = InternalCatalogue.Of([new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", "2.3.0"), ApiProtocol.Rest),
+            new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null)))], Pass);
+        var orion = new PartnerCompanyId("orion-credit");
+        kept.Decisions = PartnerDecisions.Of([
+            new PartnerDecision(new PartnerMove(new PartnerOpening(Payments, orion), PartnerDecisionKind.Opening), new PartnerDecisionTrace(new PartnerDecider("Inès"), Pass)),
+        ]);
+
+        var ines = await new ReadPartnerOpeningsUseCase(kept, Companies(Lumen), kept, SignedInUser.MemberOf("payments-team")).HandleAsync(new ReadPartnerOpeningsQuery(Payments), Token);
+        var karim = await new ReadPartnerOpeningsUseCase(kept, Companies(Lumen), kept, SignedInUser.MemberOf("checkout-team")).HandleAsync(new ReadPartnerOpeningsQuery(Payments), Token);
+
+        Assert.True(ines.Changeable);
+        Assert.False(karim.Changeable);
+        Assert.Equal([new PartnerCompanyOpeningViewModel("lumen-bank", "Lumen Bank", false)], ines.Companies);
+        Assert.Equal([new PartnerDecisionViewModel("Inès", Pass, "orion-credit", "orion-credit", PartnerDecisionKind.Opening)], karim.Decisions);
+        await Assert.ThrowsAsync<NotAnInternalUserException>(() =>
+            new ReadPartnerOpeningsUseCase(kept, Companies(Lumen), kept, PartnerUser.Of("lumen-bank")).HandleAsync(new ReadPartnerOpeningsQuery(Payments), Token));
+    }
+
+    [Fact]
+    public async Task Before_the_first_pass_no_API_can_be_opened()
+    {
+        var move = new PartnerMove(new PartnerOpening(Payments, Lumen.Id), PartnerDecisionKind.Opening);
+
+        var refused = await Assert.ThrowsAsync<PartnerOpeningReservedToOwnerTeamException>(() =>
+            new DecidePartnerOpeningUseCase(kept, Companies(Lumen), kept, TimeProvider.System, SignedInUser.MemberOf("payments-team"))
+                .HandleAsync(new DecidePartnerOpeningCommand(new PartnerDecisionId(Guid.NewGuid()), move, new PartnerDecider("Inès")), Token));
+
+        Assert.Equal(Payments, refused.Api);
+        Assert.Empty(kept.Decisions);
+    }
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private static DeclaredCompanies Companies(params PartnerCompany[] companies) => new DeclaredCompanies(companies);
+
+    private sealed class DeclaredCompanies(IReadOnlyList<PartnerCompany> companies) : IPartnerCompanySettings
+    {
+        public IReadOnlyList<PartnerCompany> Companies() => companies;
+    }
+
+    /// <summary>The documents a pass kept and the journal of the openings, in memory.</summary>
+    private sealed class Kept : IKeptCatalogueGateway, IPartnerDecisionJournalGateway, IPartnerCatalogueStoreGateway
+    {
+        public InternalCatalogue? Catalogue { get; set; }
+
+        public PartnerDecisions Decisions { get; set; } = PartnerDecisions.None;
+
+        public Dictionary<PartnerCompanyId, PartnerCatalogue> Views { get; } = [];
+
+        public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(Catalogue);
+
+        Task<PartnerDecisions> IKeptPartnerDecisionsGateway.ReadAsync(CancellationToken cancellationToken) => Task.FromResult(Decisions);
+
+        public Task RecordAsync(PartnerDecisionId id, PartnerDecision decision, CancellationToken cancellationToken)
+        {
+            Decisions = PartnerDecisions.Of([.. Decisions, decision]);
+            return Task.CompletedTask;
+        }
+
+        public Task<PartnerCatalogue?> ReadAsync(PartnerCompanyId company, CancellationToken cancellationToken) => Task.FromResult(Views.GetValueOrDefault(company));
+
+        public Task WriteAsync(PartnerCatalogue catalogue, CancellationToken cancellationToken)
+        {
+            Views[catalogue.Company] = catalogue;
+            return Task.CompletedTask;
+        }
+    }
+}
