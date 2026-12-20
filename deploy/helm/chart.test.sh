@@ -129,6 +129,28 @@ else
   fail "S7 AC-06 postgresql renders no Atlas schema Job hook on the env postgresql with the connection Secret mounted"
 fi
 
+# The session Foundry holds itself for the web page (a cookie, signed in on the server with private_key_jwt).
+session=("${oidc[@]}" --set replicaCount=1 --set oidc.browserSession.clientId=foundry-bff)
+refuses "a browser session without the Secret of its key" "oidc.browserSession.existingSecret is required" "${session[@]}"
+refuses "a browser session on two replicas" "oidc.browserSession needs replicaCount: 1" \
+  "${oidc[@]}" --set oidc.browserSession.clientId=foundry-bff --set oidc.browserSession.existingSecret=foundry-bff \
+  --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions
+output="$(render "${session[@]}" --set oidc.browserSession.existingSecret=foundry-bff)" || fail "a browser session: $output"
+if grep -A1 'FOUNDRY_BFF_CLIENT_ID' <<<"$output" | grep -q 'value: "foundry-bff"' \
+  && grep -A1 'FOUNDRY_BFF_CLIENT_KEY_FILE' <<<"$output" | grep -q 'value: "/var/run/secrets/foundry/browser-session/client-key.pem"' \
+  && grep -q 'secretName: foundry-bff' <<<"$output" && grep -q 'mountPath: /var/run/secrets/foundry/browser-session' <<<"$output" \
+  && grep -A1 'FOUNDRY_WEBUI_DIRECTORY' <<<"$output" | grep -q 'value: "/app/webui"'; then
+  pass "a browser session gives Foundry its client id, the file of its key mounted from the Secret, and the page to serve"
+else
+  fail "a browser session does not give Foundry its client id and the file of its key"
+fi
+output="$(render "${oidc[@]}" --set replicaCount=1)"
+if grep -q 'FOUNDRY_BFF_\|browser-session\|FOUNDRY_WEBUI_DIRECTORY' <<<"$output"; then
+  fail "without a browser session the chart still renders one"
+else
+  pass "without a browser session, the web page signs in by itself (no FOUNDRY_BFF_*)"
+fi
+
 if (( failures > 0 )); then
   echo "$failures chart test(s) failed"; exit 1
 fi

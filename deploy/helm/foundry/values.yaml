@@ -122,6 +122,22 @@ oidc:
   # bearer tokens (the web page signs in itself, with PKCE), so it has no client secret.
   existingSecret: ""
   clientSecretKey: client-secret
+  # The session Foundry holds itself for the web page it serves: Foundry signs the
+  # person in on the server and keeps only an HttpOnly cookie in the browser (the page
+  # sees no token). Foundry is then a confidential client of the provider and proves
+  # it with a signed assertion (private_key_jwt), its RSA private key read from an
+  # existing Secret; register the public key on that client. Empty clientId: the
+  # page signs in by itself, as before.
+  # One replica only for now: the sign-in and the cookie are protected by keys each
+  # replica keeps for itself, and a restart signs everyone out.
+  browserSession:
+    # Id of Foundry's confidential client at the provider, for instance foundry-bff.
+    clientId: ""
+    # Name of the existing Secret holding the PEM RSA private key, for instance
+    # foundry-bff.
+    existingSecret: ""
+    # Key of the Secret holding the key.
+    keyKey: client-key.pem
 
 # The OIDC group of the instance's administrators (E4.5): only they open the
 # Administration screen; never a team space.

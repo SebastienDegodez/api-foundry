@@ -28,6 +28,16 @@ RUN --mount=type=cache,target=/root/.nuget/packages \
 RUN rm -f /out/api/*.dbg /out/cli/*.dbg \
  && mkdir -p /out/data/decisions
 
+# The web page (webui/), built by Vite. The api image carries it in /app/webui; Foundry serves it when
+# FOUNDRY_WEBUI_DIRECTORY names that directory (the Helm chart sets it with oidc.browserSession). Plain files: built on
+# the build platform whatever the target.
+FROM --platform=$BUILDPLATFORM node:26-alpine AS page
+WORKDIR /webui
+COPY webui/package.json webui/package-lock.json webui/.npmrc ./
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund --ignore-scripts
+COPY webui/ ./
+RUN npm run build
+
 # The executables alone, for the release assets.
 FROM scratch AS binaries
 COPY --from=build /out/api/Foundry.Api /foundry-api
@@ -44,6 +54,7 @@ FROM runtime AS api
 # The program is root's and read only; only the decision journal's directory belongs to the app user.
 COPY --from=build --chown=1654:1654 /out/data/ /data/
 COPY --from=build /out/api/ ./
+COPY --from=page /webui/dist/ ./webui/
 # The host's own default (a relative `decisions`) would land in the read-only /app.
 ENV FOUNDRY_DECISIONS_DIRECTORY=/data/decisions
 EXPOSE 8080 4317 4318

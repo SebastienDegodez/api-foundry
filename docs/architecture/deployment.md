@@ -15,11 +15,11 @@ The settings an operator sets first, by system. What to create on GitHub and Azu
 |---|---|---|---|
 | OIDC (sign-in) | `oidc.authServerUrl` | `FOUNDRY_OIDC_AUTH_SERVER_URL` | Issuer of the people's tokens; required |
 | | `oidc.audience` | `FOUNDRY_OIDC_AUDIENCE` | Audience every bearer token must name |
-| | — (Helm to come) | `FOUNDRY_BFF_CLIENT_ID` | Client of the stand-alone web page: when set, Foundry signs people in on the server (code flow, PKCE) and keeps a session cookie; bearer tokens stay accepted |
-| | — (Helm to come) | `FOUNDRY_BFF_CLIENT_KEY_FILE` | File of that client's RSA private key (PEM), mounted from a `Secret`: the client signs in with `private_key_jwt`, the provider holds the public key |
+| | `oidc.browserSession.clientId` | `FOUNDRY_BFF_CLIENT_ID` | Client of the stand-alone web page: when set, Foundry signs people in on the server (code flow, PKCE) and keeps a session cookie; bearer tokens stay accepted |
+| | `oidc.browserSession.existingSecret`, `oidc.browserSession.keyKey` | `FOUNDRY_BFF_CLIENT_KEY_FILE` | File of that client's RSA private key (PEM), mounted from a `Secret`: the client signs in with `private_key_jwt`, the provider holds the public key |
 | | `adminGroup` | `FOUNDRY_ADMIN_GROUP` | OIDC group of the instance's administrators |
 | | `hostOrigins` | `FOUNDRY_HOST_ORIGINS` | Microcks' origin, when Foundry is embedded in it |
-| Web page | — (Helm to come) | `FOUNDRY_WEBUI_DIRECTORY` | Folder of the built stand-alone page (`webui/dist`), served by Foundry at `/` on the API's origin; empty: no page |
+| Web page | set with `oidc.browserSession.clientId` | `FOUNDRY_WEBUI_DIRECTORY` | Folder of the built stand-alone page (`webui/dist`, carried by the image in `/app/webui`), served by Foundry at `/` on the API's origin; empty: no page |
 | Microcks | `microcks.url` | `FOUNDRY_MICROCKS_URL` | Microcks base URL |
 | | `microcks.tokenUrl` | `FOUNDRY_MICROCKS_TOKEN_URL` | Token endpoint of Microcks' realm; empty: Microcks without OIDC, read anonymously |
 | | `microcks.clientId` | `FOUNDRY_MICROCKS_CLIENT_ID` | Read-only client (`foundry-reader`) |
@@ -47,6 +47,8 @@ The chart never creates a `Secret` and its values hold no secret: they name an e
 `oidc.authServerUrl` is required: Foundry does not start without its OIDC provider, and the chart refuses to render without it. Every path but the probes needs an identity: an API call carries a bearer token whose `groups` claim lists the caller's team spaces ([team spaces and identity](context-map.md#team-spaces-and-identity)); without one it is answered 401. The web page signs the person in at the provider (Authorization Code with PKCE) and sends that token.
 
 A bearer token is accepted only when its `aud` claim names `oidc.audience` (`microcks-foundry` by default), so that a token issued for another client of the same realm is refused. It stays equal to `oidc.clientId`, since the page's own sign-in checks the same audience on its ID token. A client that calls the API with a bearer token needs an *Audience* mapper writing that audience into its access tokens: Microcks' UI client when integrated ([Microcks integration](../domain/event-model/microcks-integration/README.md)), an API client's own. Integrated, `hostOrigins` lists Microcks' exact origin: Foundry answers cross-origin calls from it alone, without credentials (a bearer token, never a cookie); empty, no other origin may call Foundry.
+
+With `oidc.browserSession.clientId`, Foundry also serves the web page the image carries (`/app/webui`) and signs people in itself: the page keeps only an HttpOnly session cookie and never sees a token. Foundry is then a confidential client of the provider and proves it with `private_key_jwt`: the PEM RSA private key comes from the Secret `oidc.browserSession.existingSecret` (key `oidc.browserSession.keyKey`), and the provider holds its public key. The chart refuses a client id without that Secret. It also refuses more than one replica for now, because each replica keeps for itself the keys that protect the sign-in and the cookie. A restart therefore signs everyone out.
 
 ## Storage
 

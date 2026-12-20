@@ -85,6 +85,22 @@ spec:
             # bearer tokens only: no client id nor secret (oidc.clientId and oidc.existingSecret are not rendered).
             - name: FOUNDRY_OIDC_AUDIENCE
               value: {{ .Values.oidc.audience | quote }}
+            {{- with .Values.oidc.browserSession.clientId }}
+            {{- if not $.Values.oidc.browserSession.existingSecret }}
+            {{- fail "oidc.browserSession.existingSecret is required when oidc.browserSession.clientId is set: Foundry signs its assertion with the private key of that Secret" }}
+            {{- end }}
+            {{- if gt (int $.Values.replicaCount) 1 }}
+            {{- fail "oidc.browserSession needs replicaCount: 1 for now: each replica keeps the keys that protect the sign-in and the cookie for itself" }}
+            {{- end }}
+            # The session Foundry holds itself for its web page: a confidential client signing in with private_key_jwt.
+            - name: FOUNDRY_BFF_CLIENT_ID
+              value: {{ . | quote }}
+            - name: FOUNDRY_BFF_CLIENT_KEY_FILE
+              value: {{ printf "%s/client-key.pem" (include "foundry.browserSessionKeyDir" $) | quote }}
+            # The web page the image carries, served by Foundry beside /api (the page then signs in through Foundry).
+            - name: FOUNDRY_WEBUI_DIRECTORY
+              value: "/app/webui"
+            {{- end }}
             # E4.5: the OIDC group of the instance's administrators.
             - name: FOUNDRY_ADMIN_GROUP
               value: {{ .Values.adminGroup | quote }}
@@ -299,6 +315,11 @@ spec:
               mountPath: {{ include "foundry.tlsDir" . }}
               readOnly: true
             {{- end }}
+            {{- if .Values.oidc.browserSession.clientId }}
+            - name: browser-session
+              mountPath: {{ include "foundry.browserSessionKeyDir" . }}
+              readOnly: true
+            {{- end }}
             {{- if .Values.githubApp.existingSecret }}
             - name: github-app
               mountPath: {{ include "foundry.githubAppKeyDir" . }}
@@ -369,6 +390,15 @@ spec:
                 path: tls.crt
               - key: tls.key
                 path: tls.key
+        {{- end }}
+        {{- if .Values.oidc.browserSession.clientId }}
+        - name: browser-session
+          secret:
+            secretName: {{ .Values.oidc.browserSession.existingSecret }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.oidc.browserSession.keyKey }}
+                path: client-key.pem
         {{- end }}
         {{- if .Values.githubApp.existingSecret }}
         - name: github-app
