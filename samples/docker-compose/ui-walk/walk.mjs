@@ -27,8 +27,10 @@ const nav = (page, name) => page.getByRole('navigation', { name: 'Screens' }).ge
 
 {
   const { ctx, page } = await session('nadia', 'nadia-password');
-  const hasToken = await page.evaluate(() => Boolean(localStorage.getItem('foundry.oidc.tokens') || sessionStorage.getItem('foundry.oidc.tokens')));
-  note('login (Keycloak, PKCE)', hasToken, hasToken ? 'back on the page with tokens stored' : 'no token stored');
+  // Foundry signs in on the server: the browser keeps its session cookie and no token at all.
+  const cookie = (await ctx.cookies()).some(c => c.name === '__Host-foundry' && c.httpOnly);
+  const token = await page.evaluate(() => Object.keys({ ...localStorage, ...sessionStorage }).some(key => /token/i.test(key)));
+  note('login (Foundry, Keycloak)', cookie && !token, cookie && !token ? 'back on the page with a session cookie, no token stored' : `cookie ${cookie}, token stored ${token}`);
   for (const [name, file] of [['Overview', '01-overview'], ['Generate', '02-generate']]) {
     current = name; failed = []; await nav(page, name).click(); await shot(page, `nadia-${file}`);
     const text = await page.locator('main, body').first().innerText();

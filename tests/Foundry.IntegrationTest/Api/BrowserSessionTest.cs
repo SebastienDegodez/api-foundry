@@ -7,8 +7,11 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Foundry.Api.Security;
 using Foundry.IntegrationTest.Containers;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -48,6 +51,21 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
                 person.GetProperty("logoutUrl").GetString()!.StartsWith("/bff/logout?sid=", StringComparison.Ordinal)));
         Assert.DoesNotContain("token", await user.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(HttpStatusCode.OK, traffic.StatusCode);
+    }
+
+    [Fact]
+    public async Task Foundry_reaching_the_provider_at_another_address_than_its_issuer_signs_in_with_the_issuer_the_provider_announces()
+    {
+        // As in the compose sample: Foundry reaches Keycloak as keycloak:8080, which announces the issuer the browser sees.
+        var issuer = new Uri(Realm());
+        using var host = await HostAsync(realm: "http://provider.internal/realms/foundry", providerChannel: new ToAddress(issuer));
+        using var browser = Browser(host);
+
+        var back = await SignInAsync(browser, "nadia", "/");
+        using var user = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+
+        Assert.Equal("/", back);
+        Assert.Equal(HttpStatusCode.OK, user.StatusCode);
     }
 
     [Fact]
@@ -273,7 +291,7 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
 
     /// <summary>The host as the Helm chart starts it with the web page's client, its key written where the setting points.</summary>
     /// <summary>A replica, its state kept in <paramref name="decisions"/> (a folder of its own when none is given).</summary>
-    private async Task<BrowserSessionHost> HostAsync(string? decisions = null)
+    private async Task<BrowserSessionHost> HostAsync(string? decisions = null, string? realm = null, HttpMessageHandler? providerChannel = null)
     {
         await RegisterTheKeyAsync();
         var folder = Directory.CreateTempSubdirectory("foundry-bff-").FullName;
@@ -281,7 +299,7 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
         await File.WriteAllTextAsync(file, Key.ExportPkcs8PrivateKeyPem(), TestContext.Current.CancellationToken);
         var cookieKey = Path.Combine(folder, "cookie.key");
         await File.WriteAllTextAsync(cookieKey, CookieKey, TestContext.Current.CancellationToken);
-        return new BrowserSessionHost(Realm(), file, cookieKey, decisions ?? Path.Combine(folder, "decisions"));
+        return new BrowserSessionHost(realm ?? Realm(), file, cookieKey, decisions ?? Path.Combine(folder, "decisions"), providerChannel);
     }
 
     /// <summary>Gives the public half of <see cref="Key"/> to client <c>foundry-bff</c>, once per run, through the admin API.</summary>
@@ -386,7 +404,8 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
     private static partial Regex FormAction();
 
     /// <summary>The host with the web page's client on: the realm, the client and the file of its key.</summary>
-    private sealed class BrowserSessionHost(string realm, string keyFile, string cookieKeyFile, string decisions) : WebApplicationFactory<Program>
+    private sealed class BrowserSessionHost(string realm, string keyFile, string cookieKeyFile, string decisions, HttpMessageHandler? providerChannel)
+        : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -399,6 +418,24 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
             builder.UseSetting("FOUNDRY_BFF_CLIENT_KEY_FILE", keyFile);
             builder.UseSetting("foundry:decisions:directory", decisions);
             builder.UseSetting("FOUNDRY_BFF_COOKIE_KEY_FILE", cookieKeyFile);
+            if (providerChannel is not null)
+            {
+                builder.ConfigureTestServices(services => services.Configure<OpenIdConnectOptions>(
+                    BrowserSession.SignInScheme, options => options.BackchannelHttpHandler = providerChannel));
+            }
+        }
+    }
+
+    /// <summary>
+    /// The way from Foundry to the provider when the provider has another name inside: every call goes to
+    /// <paramref name="provider"/>'s host and port, which then announces itself under that address, not the one Foundry asked.
+    /// </summary>
+    private sealed class ToAddress(Uri provider) : DelegatingHandler(new HttpClientHandler())
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            request.RequestUri = new UriBuilder(request.RequestUri!) { Scheme = provider.Scheme, Host = provider.Host, Port = provider.Port }.Uri;
+            return base.SendAsync(request, cancellationToken);
         }
     }
 }
