@@ -78,7 +78,7 @@ public sealed class InternalCatalogue
             .Where(source => !source.Selection().IsEmpty());
 
     /// <summary>
-    /// The catalogue as a person of these teams sees it (A5.2, NFR-07): without the private APIs none of these teams owns,
+    /// The catalogue as a person of these teams sees it (A5.2, NFR-A02): without the private APIs none of these teams owns,
     /// nor their comparisons and replays; the same catalogue when none is hidden from them.
     /// </summary>
     public InternalCatalogue SeenBy(IReadOnlyCollection<TeamSpaceId> teams, PrivateApis privates)

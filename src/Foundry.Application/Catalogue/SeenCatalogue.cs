@@ -4,7 +4,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
-/// What the use cases that read the catalogue for a person read of the last pass (A5.2, NFR-07): the catalogue as a person
+/// What the use cases that read the catalogue for a person read of the last pass (A5.2, NFR-A02): the catalogue as a person
 /// of these teams sees it, the private APIs of other teams removed by the rule of the domain
 /// (<see cref="InternalCatalogue.SeenBy"/>); none before the first pass. Takes its port as an argument.
 /// </summary>

@@ -9,7 +9,7 @@ using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 using Reqnroll;
 
-// Bindings of private-api.feature: a private API hidden from the other teams at the use-case level (A5.2, NFR-07, AC-03).
+// Bindings of private-api.feature: a private API hidden from the other teams at the use-case level (A5.2, NFR-A02, AC-03).
 // The internal view and the operations are the documents the last pass kept (KeptCatalogue, KeptOperations); the decisions
 // are kept in the real file journal, in a temporary directory, and the use cases read the catalogue through the adapter the
 // host wires (VisibleKeptCatalogue): each one hides the private APIs by the rule of the domain. Karim and Inès read the

@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
-/// The APIs whose visibility in force is <see cref="ApiVisibility.Private"/> (A5.2, NFR-07), first-class collection: an API
+/// The APIs whose visibility in force is <see cref="ApiVisibility.Private"/> (A5.2, NFR-A02), first-class collection: an API
 /// private to its owner team exists for no other person, signed in or not.
 /// </summary>
 public sealed class PrivateApis
