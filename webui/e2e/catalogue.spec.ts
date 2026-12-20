@@ -106,7 +106,8 @@ async function reviewedExamples(examples: Locator): Promise<ShownExample[]> {
   }
   return shown;
 }
-const scope = (page: Page, name: string) => catalogue(page).getByRole('radio', { name, exact: true });
+// A scope chip, by its name; Foundry's count of its APIs follows it (« My APIs · 1 », EP-001-S19).
+const scope = (page: Page, name: string) => catalogue(page).getByRole('radio', { name: new RegExp(`^${name} · \\d+$`) });
 const protocols = (page: Page) => catalogue(page).getByRole('group', { name: 'Protocol', exact: true }).getByRole('button');
 const protocol = (page: Page, name: string) => protocols(page).filter({ hasText: new RegExp(`^${name}$`) });
 const verification = (page: Page) => catalogue(page).locator('.zone-header .verified');
@@ -177,6 +178,55 @@ test.describe('the filters of the catalogue and its last verification', () => {
     await page.locator('#theme').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/catalogue-stale-dark.png', fullPage: true });
+  });
+});
+
+// The counts of the catalogue and its order (EP-001-S19, FR-101, NFR-03), AC-01 to AC-03 on the page. The scenarios are
+// tests/Foundry.UnitTest/Catalogue/catalogue-counts.feature; Foundry counts and sorts, so these journeys check that its
+// counts are shown in the header and on each scope chip, and that the order chosen reaches it. The mock answers 7 APIs
+// of 3 teams, Lucas of checkout-team and payments-team owning one; it leaves the order out of its dispatch.
+const scopeNamed = (page: Page, name: string) => catalogue(page).getByRole('radio', { name, exact: true });
+const counts = (page: Page) => catalogue(page).locator('.zone-header .counts');
+const sorting = (page: Page) => catalogue(page).getByRole('combobox', { name: 'Sort' });
+
+test.describe('the counts of the catalogue and its order', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test('S1_S2_Lucas voit combien d\'API et d\'équipes le catalogue tient et le compte de chaque pastille sous le filtre protocole (AC-01, AC-02)', async ({ page }) => {
+    await page.goto('/#catalogue');
+
+    await expect(counts(page)).toHaveText('7 APIs · 3 teams');
+    await expect(scopeNamed(page, 'All · 7')).toBeChecked();
+    await expect(scopeNamed(page, 'My APIs · 1')).toBeVisible();
+    await expect(scopeNamed(page, 'Common · 2')).toBeVisible();
+    await page.screenshot({ path: 'e2e-captures/catalogue-counts-light.png', fullPage: true });
+
+    await protocol(page, 'REST').click();
+
+    await expect(counts(page)).toHaveText('4 APIs · 2 teams');
+    await expect(scopeNamed(page, 'All · 4')).toBeChecked();
+    await expect(scopeNamed(page, 'My APIs · 1')).toBeVisible();
+    await expect(scopeNamed(page, 'Common · 1')).toBeVisible();
+    await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
+    await page.screenshot({ path: 'e2e-captures/catalogue-counts-dark.png', fullPage: true });
+  });
+
+  test('S3_Karim trie le catalogue par dernière vérification ou par nom (AC-03)', async ({ page }) => {
+    const askedByLastVerification = page.waitForRequest(request => request.url().includes('/api/portal/catalogue?scope=all&sort=verified'));
+    await page.goto('/#catalogue');
+    await askedByLastVerification;
+    await expect(sorting(page)).toHaveValue('verified');
+    await expect(sorting(page).locator('option')).toHaveText(['last verification', 'name']);
+
+    const askedByName = page.waitForRequest(request => request.url().includes('/api/portal/catalogue?scope=all&sort=name'));
+    await sorting(page).selectOption('name');
+
+    await askedByName;
+    await expect(sorting(page)).toHaveValue('name');
+    await expect(listed(page)).toHaveText(EVERY_API);
   });
 });
 

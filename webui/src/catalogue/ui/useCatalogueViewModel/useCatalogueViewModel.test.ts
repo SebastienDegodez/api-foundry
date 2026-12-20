@@ -37,7 +37,15 @@ const labels = {
   'ui.catalogue.proposal.rejected': 'contrat proposé : rejeté le {0}',
   'ui.catalogue.state.without-contract': 'Sans contrat',
   'ui.catalogue.state.proposed': 'Contrat proposé',
-  'ui.catalogue.state.divergences': 'Avec écarts'
+  'ui.catalogue.state.divergences': 'Avec écarts',
+  'ui.catalogue.scope.counted': '{0} · {1}',
+  'ui.catalogue.counts': '{0} · {1}',
+  'ui.catalogue.count.apis.many': '{0} API',
+  'ui.catalogue.count.apis.one': '{0} API',
+  'ui.catalogue.count.teams.many': '{0} équipes',
+  'ui.catalogue.count.teams.one': '{0} équipe',
+  'ui.catalogue.sort.verified': 'dernière vérification',
+  'ui.catalogue.sort.name': 'nom'
 };
 
 const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
@@ -146,7 +154,7 @@ describe('useCatalogueViewModel', () => {
     const catalogueOf = vi.fn(async () => catalogue);
     const hook = setup({ catalogue: catalogueOf });
     await waitFor(() => expect(hook.result.current.verification).toBe('vérifié il y a 8 min'));
-    expect(catalogueOf).toHaveBeenCalledWith({ scope: 'all', protocol: null, state: null });
+    expect(catalogueOf).toHaveBeenCalledWith({ scope: 'all', protocol: null, state: null, sort: 'verified' });
     expect([hook.result.current.verifiedAt, hook.result.current.verifiedOn]).toEqual([local(2026, 12, 10, 9, 0), '2026-12-10 09:00']);
     expect(hook.result.current.stale).toBe(false);
     expect(hook.result.current.scopes).toEqual([
@@ -159,6 +167,50 @@ describe('useCatalogueViewModel', () => {
       { value: 'without-contract', label: 'Sans contrat', chosen: false },
       { value: 'proposed', label: 'Contrat proposé', chosen: false },
       { value: 'divergences', label: 'Avec écarts', chosen: false }]);
+    hook.unmount();
+  });
+
+  // EP-001-S19 (FR-101): Foundry counts the APIs listed, their teams and the APIs of each scope under the other filters.
+  it('writes the APIs and teams Foundry counted in the header and the APIs of each scope on its chip', async () => {
+    const hook = setup({ catalogue: async () => ({ ...catalogue, counts: { apis: 24, teams: 6, scopes: { all: 24, mine: 12, common: 5 } } }) });
+    await waitFor(() => expect(hook.result.current.counts).toBe('24 API · 6 équipes'));
+    expect(hook.result.current.scopes.map(scope => scope.label)).toEqual(['Toutes · 24', 'Mes API · 12', 'Communes · 5']);
+    hook.unmount();
+  });
+
+  it('keeps the counts shown while the catalogue is read under other filters, and writes those Foundry answers then', async () => {
+    const next = deferred<Catalogue>();
+    const hook = setup({ catalogue: filter => (filter.protocol
+      ? next.promise
+      : Promise.resolve({ ...catalogue, counts: { apis: 24, teams: 6, scopes: { all: 24, mine: 12, common: 5 } } })) });
+    await waitFor(() => expect(hook.result.current.counts).toBe('24 API · 6 équipes'));
+    act(() => hook.result.current.chooseProtocol('REST'));
+    await waitFor(() => expect(hook.result.current.rows).toBeNull());
+    expect(hook.result.current.counts).toBe('24 API · 6 équipes');
+    await act(async () => next.resolve({ ...catalogue, counts: { apis: 1, teams: 1, scopes: { all: 21, mine: 11, common: 4 } } }));
+    expect([hook.result.current.counts, hook.result.current.scopes.map(scope => scope.label)])
+      .toEqual(['1 API · 1 équipe', ['Toutes · 21', 'Mes API · 11', 'Communes · 4']]);
+    hook.unmount();
+  });
+
+  it('writes no count from a Foundry that does not count, the scopes under their names alone', async () => {
+    const hook = setup();
+    await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
+    expect([hook.result.current.counts, hook.result.current.scopes.map(scope => scope.label)]).toEqual([null, ['Toutes', 'Mes API', 'Communes']]);
+    hook.unmount();
+  });
+
+  // EP-001-S19 (FR-101, NFR-03): the order is Foundry's; the page asks it, by last verification first, as the mock-up shows.
+  it('asks the APIs by last verification first, then by name when chosen, under the same filters', async () => {
+    const catalogueOf = vi.fn(async () => catalogue);
+    const hook = setup({ catalogue: catalogueOf });
+    await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
+    expect([hook.result.current.sort, hook.result.current.sorts]).toEqual(['verified', [
+      { value: 'verified', label: 'dernière vérification' }, { value: 'name', label: 'nom' }]]);
+    act(() => hook.result.current.chooseScope('mine'));
+    act(() => hook.result.current.chooseSort('name'));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'mine', protocol: null, state: null, sort: 'name' }));
+    expect(hook.result.current.sort).toBe('name');
     hook.unmount();
   });
 
@@ -178,16 +230,16 @@ describe('useCatalogueViewModel', () => {
     const hook = setup({ catalogue: catalogueOf });
     await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
     act(() => hook.result.current.chooseScope('common'));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null, state: null }));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null, state: null, sort: 'verified' }));
     act(() => hook.result.current.chooseProtocol('GRAPHQL'));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: 'GRAPHQL', state: null }));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: 'GRAPHQL', state: null, sort: 'verified' }));
     act(() => hook.result.current.chooseState('divergences'));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: 'GRAPHQL', state: 'divergences' }));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: 'GRAPHQL', state: 'divergences', sort: 'verified' }));
     expect(hook.result.current.state).toBe('divergences');
     act(() => hook.result.current.chooseProtocol(''));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null, state: 'divergences' }));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null, state: 'divergences', sort: 'verified' }));
     act(() => hook.result.current.chooseState(''));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null, state: null }));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null, state: null, sort: 'verified' }));
     expect(hook.result.current.scopes.find(scope => scope.chosen)?.value).toBe('common');
     hook.unmount();
   });
@@ -199,14 +251,14 @@ describe('useCatalogueViewModel', () => {
     const hook = setup({ catalogue: catalogueOf });
     await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
     act(() => hook.result.current.chooseState('proposed'));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: null, state: 'proposed' }));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: null, state: 'proposed', sort: 'verified' }));
     expect(hook.result.current.state).toBe('proposed');
     act(() => hook.result.current.chooseProtocol('REST'));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: 'REST', state: 'proposed' }));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: 'REST', state: 'proposed', sort: 'verified' }));
     act(() => hook.result.current.chooseState('without-contract'));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: 'REST', state: 'without-contract' }));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: 'REST', state: 'without-contract', sort: 'verified' }));
     act(() => hook.result.current.chooseState(''));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: 'REST', state: null }));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: 'REST', state: null, sort: 'verified' }));
     hook.unmount();
   });
 
@@ -217,13 +269,13 @@ describe('useCatalogueViewModel', () => {
     await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
     act(() => hook.result.current.chooseProtocol('EVENT'));
     act(() => hook.result.current.chooseState('divergences'));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: 'EVENT', state: 'divergences' }));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: 'EVENT', state: 'divergences', sort: 'verified' }));
     expect(hook.result.current.protocols.filter(protocol => protocol.chosen).map(protocol => protocol.value)).toEqual(['EVENT']);
     expect(hook.result.current.states.filter(state => state.chosen).map(state => state.value)).toEqual(['divergences']);
     act(() => hook.result.current.chooseProtocol('EVENT'));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: null, state: 'divergences' }));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: null, state: 'divergences', sort: 'verified' }));
     act(() => hook.result.current.chooseState('divergences'));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: null, state: null }));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: null, state: null, sort: 'verified' }));
     expect([hook.result.current.protocol, hook.result.current.state]).toEqual(['', '']);
     expect(hook.result.current.protocols.some(protocol => protocol.chosen) || hook.result.current.states.some(state => state.chosen)).toBe(false);
     hook.unmount();

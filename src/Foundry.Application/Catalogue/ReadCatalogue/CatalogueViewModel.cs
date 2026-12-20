@@ -4,8 +4,8 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Read model: the APIs of the catalogue the filter keeps, one per name; when the catalogue was last verified, how long
-/// ago, whether that verification is stale, what the filters count, the protocols the protocol filter offers, and the « Changements récents »
-/// panel.
+/// ago, whether that verification is stale, what the filters count, the protocols the protocol filter offers, and the
+/// « Changements récents » panel.
 /// </summary>
 public sealed record CatalogueViewModel
 {

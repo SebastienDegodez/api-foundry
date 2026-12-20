@@ -858,6 +858,13 @@ paths:
           schema:
             type: "string"
             enum: ["without-contract", "proposed", "divergences"]
+        - name: "sort"
+          in: "query"
+          required: false
+          description: "EP-001-S19 (FR-101, NFR-03): the order of the APIs, by name (name, the default) or by last verification (verified: the API whose contract / traffic divergences were checked most recently first, those never checked last)."
+          schema:
+            type: "string"
+            enum: ["name", "verified"]
       responses:
         "200":
           description: "OK"
@@ -865,7 +872,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apis", "verifiedAt", "ageMinutes", "stale", "protocols", "recentChanges"]
+                required: ["apis", "verifiedAt", "ageMinutes", "stale", "protocols", "recentChanges", "counts"]
                 properties:
                   verifiedAt:
                     type: "string"
@@ -1007,6 +1014,30 @@ paths:
                         comparedAt:
                           type: "string"
                           format: "date-time"
+                  counts:
+                    description: "EP-001-S19 (FR-101): the APIs listed and the teams that own them (an API of two teams counts for each, a common API or one of an unknown owner for none), and how many APIs each scope keeps under the other filters chosen."
+                    type: "object"
+                    required: ["apis", "teams", "scopes"]
+                    properties:
+                      apis:
+                        type: "integer"
+                        format: "int32"
+                      teams:
+                        type: "integer"
+                        format: "int32"
+                      scopes:
+                        type: "object"
+                        required: ["all", "mine", "common"]
+                        properties:
+                          all:
+                            type: "integer"
+                            format: "int32"
+                          mine:
+                            type: "integer"
+                            format: "int32"
+                          common:
+                            type: "integer"
+                            format: "int32"
         "400":
           description: "MalformedRequest: a scope or a state the catalogue does not offer, named in the parameters"
           content:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageText, auditText, catalogueRows, divergencesText, examplesText, importText, ownerText, proposalText, verificationText, recentChangeLines, verifiedOnText } from './catalogue';
+import { ageText, auditText, catalogueRows, countsText, divergencesText, examplesText, importText, ownerText, proposalText, scopeText, verificationText, recentChangeLines, verifiedOnText } from './catalogue';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 // Instants written in the time of the machine that runs the tests, as the person's browser reads them.
@@ -298,5 +298,28 @@ describe('catalogue', () => {
   ])('tones the examples %j %s', (examples, tone) => {
     const [row] = catalogueRows(label, [{ name: 'a', version: '1', protocol: 'EVENT', owner: { kind: 'common', teams: [] }, examples }]);
     expect(row?.examplesTone).toBe(tone);
+  });
+
+  // EP-001-S19 (FR-101): what Foundry counted, written with the count forms of the message files; nothing when it did not.
+  it.each([
+    [{ apis: 24, teams: 6, scopes: { all: 24, mine: 12, common: 5 } }, 'ui.catalogue.counts|ui.catalogue.count.apis.many|24|ui.catalogue.count.teams.many|6'],
+    [{ apis: 1, teams: 1, scopes: { all: 1, mine: 0, common: 0 } }, 'ui.catalogue.counts|ui.catalogue.count.apis.one|1|ui.catalogue.count.teams.one|1'],
+    [{ apis: 0, teams: 0, scopes: { all: 0, mine: 0, common: 0 } }, 'ui.catalogue.counts|ui.catalogue.count.apis.zero|0|ui.catalogue.count.teams.zero|0'],
+    [null, null],
+    [undefined, null]
+  ])('writes the counts %j of the header as %s', (counts, text) => {
+    expect(countsText(label, counts)).toBe(text);
+  });
+
+  it.each([
+    ['all' as const, 'ui.catalogue.scope.counted|ui.catalogue.scope.all|24'],
+    ['mine' as const, 'ui.catalogue.scope.counted|ui.catalogue.scope.mine|12'],
+    ['common' as const, 'ui.catalogue.scope.counted|ui.catalogue.scope.common|5']
+  ])('writes the scope %s with the APIs Foundry counted for it: %s', (scope, text) => {
+    expect(scopeText(label, scope, { apis: 3, teams: 2, scopes: { all: 24, mine: 12, common: 5 } })).toBe(text);
+  });
+
+  it('writes a scope under its name alone when Foundry counted nothing', () => {
+    expect([scopeText(label, 'mine', null), scopeText(label, 'all', undefined)]).toEqual(['ui.catalogue.scope.mine', 'ui.catalogue.scope.all']);
   });
 });

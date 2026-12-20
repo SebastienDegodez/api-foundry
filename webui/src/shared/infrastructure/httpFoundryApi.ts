@@ -255,7 +255,8 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     aiEngines: () => ask<AiEngines>('/api/ai-engines'),
     catalogue: filter => ask<Catalogue>(`/api/portal/catalogue?scope=${filter.scope}`
       + (filter.protocol ? `&protocol=${encodeURIComponent(filter.protocol)}` : '')
-      + (filter.state ? `&state=${filter.state}` : '')),
+      + (filter.state ? `&state=${filter.state}` : '')
+      + (filter.sort ? `&sort=${filter.sort}` : '')),
     apiChanges: name => ask<ApiChanges>(`/api/portal/apis/${encodeURIComponent(name)}/changes`),
     apiSubscriptions: name => ask<ApiSubscriptions>(subscriptionsPath(name)),
     declareSubscription: (name, operation) => ask<ApiSubscriptions>(subscriptionsPath(name), { json: { operation } }),

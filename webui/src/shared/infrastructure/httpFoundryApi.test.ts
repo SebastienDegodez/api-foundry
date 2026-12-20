@@ -326,7 +326,9 @@ describe('the Review resources of the HTTP adapter', () => {
     [{ scope: 'all' as const, protocol: null, state: 'without-contract' as const }, 'http://foundry/api/portal/catalogue?scope=all&state=without-contract'],
     [{ scope: 'mine' as const, protocol: 'REST', state: 'proposed' as const }, 'http://foundry/api/portal/catalogue?scope=mine&protocol=REST&state=proposed'],
     [{ scope: 'all' as const, protocol: null, state: 'divergences' as const }, 'http://foundry/api/portal/catalogue?scope=all&state=divergences'],
-    [{ scope: 'all' as const, protocol: null, state: null }, 'http://foundry/api/portal/catalogue?scope=all']
+    [{ scope: 'all' as const, protocol: null, state: null }, 'http://foundry/api/portal/catalogue?scope=all'],
+    [{ scope: 'mine' as const, protocol: 'REST', state: null, sort: 'verified' as const }, 'http://foundry/api/portal/catalogue?scope=mine&protocol=REST&sort=verified'],
+    [{ scope: 'all' as const, protocol: null, state: 'divergences' as const, sort: 'name' as const }, 'http://foundry/api/portal/catalogue?scope=all&state=divergences&sort=name']
   ])('reads the catalogue of the portal under the filters %j with a GET, sending nothing but the session', async (filter, url) => {
     const sent = await asked(api => api.catalogue(filter));
     expect(sent).toMatchObject({ url, method: undefined, body: undefined });

@@ -1,8 +1,10 @@
 // The catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03), as the mock-up draws it
 // (docs/portal/maquettes/portal-catalogue.png): its header with the date of the last verification (« ancienne » once
-// stale) and the link to the index of the catalogue for an agent (EP-002-S02), the filters as chips (« Toutes », « Mes API », « Communes », the protocols, the states), then a card per REST,
+// stale) and the link to the index of the catalogue for an agent (EP-002-S02), the APIs and teams Foundry counted and the
+// order of the APIs, « Trier : dernière vérification » or by name (EP-001-S19), the filters as chips (« Toutes », « Mes API », « Communes », the protocols, the states), then a card per REST,
 // Events and GraphQL API (ApiCard); beside them, the « Changements récents » panel (FR-301, NFR-03). Read only; every
 // expression is a row of the ViewModel.
+import type { CatalogueSort } from '../../../shared/kernel/foundry';
 import { ApiCard } from '../ApiCard/ApiCard';
 import { CatalogueFilters } from '../CatalogueFilters/CatalogueFilters';
 import { RecentChangesPanel } from '../RecentChangesPanel/RecentChangesPanel';
@@ -15,7 +17,16 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
   return (
     <section id="catalogue" className="catalogue" aria-labelledby="catalogue-title">
       <header className="zone-header">
-        <h2 id="catalogue-title">{label('ui.catalogue.title')}</h2>
+        <div className="heading">
+          <h2 id="catalogue-title">{label('ui.catalogue.title')}</h2>
+          <label className="sort">
+            {label('ui.catalogue.sort')}
+            <select value={vm.sort} onChange={event => vm.chooseSort(event.currentTarget.value as CatalogueSort)}>
+              {vm.sorts.map(sort => <option key={sort.value} value={sort.value}>{sort.label}</option>)}
+            </select>
+          </label>
+        </div>
+        {vm.counts ? <p className="counts">{vm.counts}</p> : null}
         <p>{label('ui.catalogue.intro')}</p>
         {vm.verification ? (
           <p className={vm.stale ? 'verified stale' : 'verified'}>

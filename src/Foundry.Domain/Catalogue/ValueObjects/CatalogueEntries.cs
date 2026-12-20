@@ -44,6 +44,15 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
     /// <summary>The entries in this state of their contract, in the same order (EP-001-S10, EP-001-S15).</summary>
     public CatalogueEntries KeptBy(ContractState state) => new(entries.Where(state.Keeps), firstVersions);
 
+    /// <summary>The same entries in this order, with the same first versions (EP-001-S19).</summary>
+    public CatalogueEntries OrderedBy(CatalogueOrder order) => new(order.Sort(entries), firstVersions);
+
+    /// <summary>How many of these entries the scope keeps (EP-001-S19).</summary>
+    public int CountIn(CatalogueScope scope) => entries.Count(entry => scope.Keeps(entry.Owner()));
+
+    /// <summary>How many teams own these entries: a team once whatever its APIs, none for a common API or an unknown owner (EP-001-S19).</summary>
+    public int TeamCount() => entries.SelectMany(entry => entry.Owner().Teams).Distinct().Count();
+
     /// <summary>
     /// These entries and the APIs without contract of these proposals (EP-001-S15, FR-107): for each name no entry holds,
     /// the most recent proposal by its date of proposal; a name an entry holds keeps its entry with contract. Sorted by

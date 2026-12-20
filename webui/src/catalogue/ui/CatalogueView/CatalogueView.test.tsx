@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CatalogueView } from './CatalogueView';
 import type { CatalogueViewModel } from '../useCatalogueViewModel/useCatalogueViewModel';
@@ -21,6 +21,7 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
   verifiedAt: '2026-12-10T09:00:00Z',
   verifiedOn: '2026-12-10 10:00',
   stale: false,
+  counts: '24 API · 6 équipes',
   scopes: [
     { value: 'all', label: 'Toutes', chosen: true },
     { value: 'mine', label: 'Mes API', chosen: false },
@@ -33,6 +34,9 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
   states: [{ value: 'without-contract', label: 'Sans contrat', chosen: false }, { value: 'proposed', label: 'Contrat proposé', chosen: false },
     { value: 'divergences', label: 'Avec écarts', chosen: false }],
   chooseState: vi.fn(),
+  sort: 'verified',
+  sorts: [{ value: 'verified', label: 'dernière vérification' }, { value: 'name', label: 'nom' }],
+  chooseSort: vi.fn(),
   recentChanges: [{ key: '0 acme-payments 3.0.0', api: 'acme-payments', text: 'acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09', breaking: true, verdict: 'cassant' }],
   recentEmpty: null,
   indexUrl: 'http://foundry/llms.txt',
@@ -55,6 +59,25 @@ describe('CatalogueView', () => {
     expect(container.querySelector('.columns > #recent-changes h3')?.textContent).toBe('[ui.catalogue.recent.title]');
     expect(container.querySelector('table')).toBeNull();
     expect(container.querySelector('.empty')).toBeNull();
+  });
+
+  // EP-001-S19 (FR-101, NFR-03): what Foundry counted in the header, and the order of the APIs beside the title.
+  it('writes the APIs and teams Foundry counted in the header, none before its first count', () => {
+    render(<CatalogueView viewModel={viewModel()} />);
+    expect(screen.getByText('24 API · 6 équipes')).toBeTruthy();
+    cleanup();
+    const { container } = render(<CatalogueView viewModel={viewModel({ counts: null })} />);
+    expect(container.querySelector('.zone-header .counts')).toBeNull();
+  });
+
+  it('offers to sort by last verification or by name, shows the order chosen and hands the one chosen to the ViewModel', () => {
+    const chooseSort = vi.fn();
+    render(<CatalogueView viewModel={viewModel({ chooseSort })} />);
+    const sort = screen.getByRole<HTMLSelectElement>('combobox', { name: '[ui.catalogue.sort]' });
+    expect([...sort.options].map(option => [option.value, option.textContent])).toEqual([['verified', 'dernière vérification'], ['name', 'nom']]);
+    expect(sort.value).toBe('verified');
+    fireEvent.change(sort, { target: { value: 'name' } });
+    expect(chooseSort).toHaveBeenCalledWith('name');
   });
 
   // EP-002-S02 (FR-202): the index of the catalogue for an agent, linked from the header of the page.
