@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { dayAndTime, versionText } from './written';
+import { dayAndTime, groupedText, versionText } from './written';
+
+describe('groupedText', () => {
+  it.each([
+    [0, '0'],
+    [999, '999'],
+    [1312, '1\u202F312'],
+    [1240000, '1\u202F240\u202F000']
+  ])('writes %i as %s', (count, text) => {
+    expect(groupedText(count)).toBe(text);
+  });
+});
 
 describe('versionText', () => {
   it.each([

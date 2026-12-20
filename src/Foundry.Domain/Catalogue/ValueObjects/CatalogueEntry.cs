@@ -63,6 +63,9 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
 
     internal bool HasUnacceptedDivergences() => Divergences.HasUnaccepted();
 
+    /// <summary>Whether it is a REST API with a contract: the only contract the recette traffic confronts (EP-001-S20).</summary>
+    internal bool HasContractToConfront() => IsServedWith(ApiProtocol.Rest) && Proposal is null;
+
     /// <summary>When its contract / traffic divergences were last checked; none when no traffic was observed (EP-001-S19).</summary>
     internal DateTimeOffset? LastVerifiedAt() => Divergences.CheckedAt();
 

@@ -17,7 +17,8 @@ namespace Foundry.Application.Catalogue;
 /// delivered, dated by the merge of the last of them, never those the team's rule accepted (EP-001-S07). Reading never reads Microcks nor the traffic.
 /// « Mes API » are the APIs of the team spaces the user belongs to, read from their rights (<see cref="IUserAuthorization"/>).
 /// The APIs come by name, or by last verification when chosen; the answer counts the APIs listed and their teams, and how
-/// many APIs each scope keeps under the protocol and the state chosen (EP-001-S19): the page counts nothing again.
+/// many APIs each scope keeps under the protocol and the state chosen (EP-001-S19): the page counts nothing again. The
+/// « Fiabilité du catalogue » panel counts the whole catalogue, whatever the filters, once a pass kept it (EP-001-S20).
 /// </summary>
 public sealed class ReadCatalogueUseCase
 {
@@ -61,6 +62,7 @@ public sealed class ReadCatalogueUseCase
             Protocols = ApiProtocols.Known,
             RecentChanges = [.. (catalogue?.Comparisons ?? VersionComparisons.None).Select(RecentChangeViewModel.Of)],
             Counts = CatalogueCountsViewModel.Of(listed, underOtherFilters, mine),
+            Reliability = catalogue is null ? null : CatalogueReliabilityViewModel.Of(catalogue.Entries),
         };
     }
 

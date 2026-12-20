@@ -5,7 +5,7 @@ import { changeText } from '../../shared/kernel/changes';
 import type { ApiChange, ApiChanges, ApiSubscriptions, OperationChanges, OperationSubscribers, ReplayedImpact, TrafficSamples, VersionComparison, VersionReplay } from '../../shared/kernel/foundry';
 import type { ApiChangesGateway } from './ApiChangesGateway';
 import { labelOf, type Labels } from '../../shared/kernel/labels';
-import { dayAndTime, versionText } from '../../shared/kernel/written';
+import { dayAndTime, groupedText, versionText } from '../../shared/kernel/written';
 
 // The migration guide published under a breaking change (FR-304): « Guide de migration : status sans PENDING », the call
 // before and after as the owner team accepted them, the example they are drawn from, « relu par orders-team le
@@ -117,13 +117,9 @@ function operationBlock(labels: Labels, operation: OperationChanges, comparison:
 function countedFrom(labels: Labels, key: string, count: number): string {
   const forms = ['zero', 'one'];
   const form = forms[count] ?? 'many';
-  return labelOf(labels, `${key}.${form}`, grouped(count));
+  return labelOf(labels, `${key}.${form}`, groupedText(count));
 }
 
-// 1240 as « 1 240 »: the thousands set apart by a narrow space, as the Markdown of the page writes them.
-function grouped(count: number): string {
-  return String(count).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F');
-}
 
 // « 5 échantillons de trafic · 1 240 appels représentés · le 2026-12-09 », or « pas de trafic observé »: counts only.
 export function samplesText(labels: Labels, samples: TrafficSamples | null): string | null {
@@ -147,7 +143,7 @@ function impactParts(labels: Labels, impact: ReplayedImpact): string[] {
     impact.failedExamples > 0 ? counted(labels, 'ui.changes.impact.examples', impact.failedExamples, impact.examples) : null,
     impact.refusedSamples > 0
       ? counted(labels, 'ui.changes.impact.samples', impact.refusedSamples, impact.samples,
-        labelOf(labels, `ui.changes.impact.calls.${impact.refusedCalls === 1 ? 'one' : 'many'}`, grouped(impact.refusedCalls)))
+        labelOf(labels, `ui.changes.impact.calls.${impact.refusedCalls === 1 ? 'one' : 'many'}`, groupedText(impact.refusedCalls)))
       : null
   ].filter((part): part is string => part !== null);
   return parts.length > 0 ? parts : [labelOf(labels, 'ui.changes.impact.compatible')];

@@ -518,6 +518,14 @@ operations:
               all: 1
               mine: 1
               common: 0
+          reliability:
+            trafficConfronted:
+              count: 1
+              of: 1
+            replayedExamples: 3
+            owned:
+              count: 1
+              of: 1
     unknownScope:
       request:
         parameters:

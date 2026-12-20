@@ -1,7 +1,7 @@
-import type { Catalogue, CatalogueApi, CatalogueAudit, CatalogueCounts, CatalogueDivergences, CatalogueExamples, CatalogueOwner, CatalogueProposal, CatalogueScope, RecentChange } from '../../shared/kernel/foundry';
+import type { Catalogue, CatalogueApi, CatalogueAudit, CatalogueCounts, CatalogueDivergences, CatalogueExamples, CatalogueOwner, CatalogueProposal, CatalogueReliability, CatalogueScope, RecentChange } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import type { CatalogueGateway } from './CatalogueGateway';
-import { ageText, dayAndTime, versionText } from '../../shared/kernel/written';
+import { ageText, dayAndTime, groupedText, versionText } from '../../shared/kernel/written';
 import { auditText, countText, divergencesText, ownerText, protocolText } from '../../shared/kernel/apiFacts';
 
 export { auditText, divergencesText, ownerText, protocolText };
@@ -183,4 +183,22 @@ export function countsText(label: Label, counts: CatalogueCounts | null | undefi
 export function scopeText(label: Label, scope: CatalogueScope, counts: CatalogueCounts | null | undefined): string {
   const named = label(`ui.catalogue.scope.${scope}`);
   return counts ? label('ui.catalogue.scope.counted', named, counts.scopes[scope]) : named;
+}
+
+// A line of the « Fiabilité du catalogue » panel: what it counts and Foundry's count.
+export type ReliabilityLine = { key: string; label: string; value: string };
+
+// The « Fiabilité du catalogue » panel (EP-001-S20, FR-102, FR-104): « Contrats confrontés au trafic 21 / 24 », « Exemples
+// rejoués dans Microcks 1 312 » (the thousands set apart by a narrow space), « API avec propriétaire 19 / 24 », as Foundry counted them over the whole catalogue; no
+// line before the first pass. Foundry does not count the agents connected to its MCP server yet: no line for them.
+export function reliabilityLines(label: Label, reliability: CatalogueReliability | null | undefined): ReliabilityLine[] | null {
+  if (!reliability) {
+    return null;
+  }
+  const share = (counted: { count: number; of: number }) => label('ui.catalogue.reliability.share', groupedText(counted.count), groupedText(counted.of));
+  return [
+    { key: 'trafficConfronted', label: label('ui.catalogue.reliability.trafficConfronted'), value: share(reliability.trafficConfronted) },
+    { key: 'replayedExamples', label: label('ui.catalogue.reliability.replayedExamples'), value: groupedText(reliability.replayedExamples) },
+    { key: 'owned', label: label('ui.catalogue.reliability.owned'), value: share(reliability.owned) }
+  ];
 }

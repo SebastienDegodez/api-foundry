@@ -50,5 +50,16 @@
       "mine": 1,
       "common": 0
     }
+  },
+  "reliability": {
+    "trafficConfronted": {
+      "count": 1,
+      "of": 1
+    },
+    "replayedExamples": 0,
+    "owned": {
+      "count": 1,
+      "of": 1
+    }
   }
 }

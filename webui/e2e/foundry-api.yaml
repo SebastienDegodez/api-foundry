@@ -301,6 +301,11 @@ paths:
                       "ui.catalogue.recent.empty": "No proposed version being compared yet.",
                       "ui.catalogue.recent.line": "{0} {1} → {2} · {3} breaking · {4}",
                       "ui.catalogue.recent.title": "Recent changes",
+                      "ui.catalogue.reliability.owned": "APIs with an owner",
+                      "ui.catalogue.reliability.replayedExamples": "Examples replayed in Microcks",
+                      "ui.catalogue.reliability.share": "{0} / {1}",
+                      "ui.catalogue.reliability.title": "Catalogue reliability",
+                      "ui.catalogue.reliability.trafficConfronted": "Contracts confronted with traffic",
                       "ui.catalogue.scope": "Show",
                       "ui.catalogue.scope.all": "All",
                       "ui.catalogue.scope.common": "Common",
@@ -5302,7 +5307,7 @@ paths:
       x-microcks-operation:
         dispatcher: URI_PARAMS
         dispatcherRules: 'scope && protocol && state'
-      summary: 'The catalogue of the portal: each REST, Events and GraphQL API of Microcks once per name, its protocol, its owner, its version, its import date and, for a REST API, the dated summary of its last audit (EP-001-S03) and its dated contract / traffic divergences (EP-001-S10, EP-001-S16), under the filters chosen, dated by its last verification 8 minutes ago (FR-101, FR-102, NFR-03); the APIs seen only in the traffic, without contract, with the dated review of their proposed contract (EP-001-S15, FR-107); the protocol filter always offers REST, Events and GraphQL. One example per filter, dispatched on scope, protocol and state: Lucas of checkout-team and payments-team reads « Mes API »; under « avec écarts » only acme-orders has a divergence its team did not accept. Each answer counts the APIs listed, their teams and the APIs of each scope under the other filters (EP-001-S19).'
+      summary: 'The catalogue of the portal: each REST, Events and GraphQL API of Microcks once per name, its protocol, its owner, its version, its import date and, for a REST API, the dated summary of its last audit (EP-001-S03) and its dated contract / traffic divergences (EP-001-S10, EP-001-S16), under the filters chosen, dated by its last verification 8 minutes ago (FR-101, FR-102, NFR-03); the APIs seen only in the traffic, without contract, with the dated review of their proposed contract (EP-001-S15, FR-107); the protocol filter always offers REST, Events and GraphQL. One example per filter, dispatched on scope, protocol and state: Lucas of checkout-team and payments-team reads « Mes API »; under « avec écarts » only acme-orders has a divergence its team did not accept. Each answer counts the APIs listed, their teams and the APIs of each scope under the other filters (EP-001-S19), and the « Fiabilité du catalogue » panel over the whole catalogue, the same whatever the filters (EP-001-S20).'
       parameters:
         - name: scope
           in: query
@@ -5387,7 +5392,7 @@ paths:
                       "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"],
                       "recentChanges": [
                         {"api": "acme-payments", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "breaking": 1, "comparedAt": "2026-12-09T09:50:00Z"}
-                      ], "counts": {"apis": 7, "teams": 3, "scopes": {"all": 7, "mine": 1, "common": 2}}
+                      ], "counts": {"apis": 7, "teams": 3, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 mine:
                   value:
@@ -5398,7 +5403,7 @@ paths:
                          "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
                          "divergences": {"breaking": 0, "nonBreaking": 0, "accepted": 0, "checkedAt": "2026-12-10T07:00:00Z", "ageMinutes": 120}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 7, "mine": 1, "common": 2}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 common:
                   value:
@@ -5413,7 +5418,7 @@ paths:
                          "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 2, "teams": 0, "scopes": {"all": 7, "mine": 1, "common": 2}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 2, "teams": 0, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 allRest:
                   value:
@@ -5436,7 +5441,7 @@ paths:
                          "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
                          "divergences": {"breaking": 0, "nonBreaking": 0, "accepted": 0, "checkedAt": "2026-12-10T07:00:00Z", "ageMinutes": 120}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 4, "teams": 2, "scopes": {"all": 4, "mine": 1, "common": 1}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 4, "teams": 2, "scopes": {"all": 4, "mine": 1, "common": 1}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 commonRest:
                   value:
@@ -5447,7 +5452,7 @@ paths:
                          "audit": {"errors": 0, "warnings": 1, "auditedAt": "2026-12-08T16:00:00Z", "failedAt": null},
                          "divergences": {"breaking": 0, "nonBreaking": 2, "accepted": 2, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 60}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 1, "teams": 0, "scopes": {"all": 4, "mine": 1, "common": 1}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 1, "teams": 0, "scopes": {"all": 4, "mine": 1, "common": 1}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 allDivergences:
                   value:
@@ -5458,11 +5463,11 @@ paths:
                          "audit": {"errors": 1, "warnings": 0, "auditedAt": "2026-12-08T17:00:00Z", "failedAt": "2026-12-10T08:50:00Z"},
                          "divergences": {"breaking": 1, "nonBreaking": 3, "accepted": 1, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 40}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 1, "mine": 0, "common": 0}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 1, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 commonDivergences:
                   value:
-                    {"apis": [], "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 0, "teams": 0, "scopes": {"all": 1, "mine": 0, "common": 0}}}
+                    {"apis": [], "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 0, "teams": 0, "scopes": {"all": 1, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}}
                 withoutContract:
                   value:
                     {
@@ -5483,7 +5488,7 @@ paths:
                          "proposedContract": {"state": "accepted", "at": "2026-12-05T11:00:00Z"},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 3, "teams": 3, "scopes": {"all": 3, "mine": 0, "common": 0}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 3, "teams": 3, "scopes": {"all": 3, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 proposed:
                   value:
@@ -5500,7 +5505,7 @@ paths:
                          "proposedContract": {"state": "accepted", "at": "2026-12-05T11:00:00Z"},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 2, "teams": 2, "scopes": {"all": 2, "mine": 0, "common": 0}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 2, "teams": 2, "scopes": {"all": 2, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 allGraphQl:
                   value:
@@ -5511,7 +5516,7 @@ paths:
                          "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 1, "teams": 0, "scopes": {"all": 1, "mine": 0, "common": 1}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 1, "teams": 0, "scopes": {"all": 1, "mine": 0, "common": 1}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
   /api/portal/apis/{name}/changes:
     get:
@@ -8849,8 +8854,21 @@ components:
                     types: {type: array, items: {type: string}}
     CatalogueView:
       type: object
-      required: [apis, verifiedAt, ageMinutes, stale, protocols, recentChanges, counts]
+      required: [apis, verifiedAt, ageMinutes, stale, protocols, recentChanges, counts, reliability]
       properties:
+        reliability:
+          type: [object, 'null']
+          required: [trafficConfronted, replayedExamples, owned]
+          properties:
+            trafficConfronted:
+              type: object
+              required: [count, of]
+              properties: {count: {type: integer}, of: {type: integer}}
+            replayedExamples: {type: integer}
+            owned:
+              type: object
+              required: [count, of]
+              properties: {count: {type: integer}, of: {type: integer}}
         counts:
           type: object
           required: [apis, teams, scopes]

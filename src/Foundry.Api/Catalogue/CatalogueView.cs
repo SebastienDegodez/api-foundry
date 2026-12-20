@@ -19,7 +19,8 @@ namespace Foundry.Api.Catalogue;
 /// <c>nonBreaking</c> and <c>accepted</c> divergences, when they were checked (<c>checkedAt</c>) and how many whole
 /// minutes ago (<c>ageMinutes</c>), each <c>null</c> when no traffic was observed; never a value of the traffic. Last,
 /// <c>counts</c> (EP-001-S19): the APIs listed (<c>apis</c>), the teams that own them (<c>teams</c>) and, under the other
-/// filters chosen, the APIs of each scope (<c>scopes</c>: <c>all</c>, <c>mine</c>, <c>common</c>).
+/// filters chosen, the APIs of each scope (<c>scopes</c>: <c>all</c>, <c>mine</c>, <c>common</c>); and <c>reliability</c>,
+/// the « Fiabilité du catalogue » panel over the whole catalogue (EP-001-S20).
 /// </summary>
 internal sealed record CatalogueView(
     IReadOnlyList<CatalogueApiView> Apis,
@@ -28,7 +29,8 @@ internal sealed record CatalogueView(
     bool Stale,
     IReadOnlyList<string> Protocols,
     IReadOnlyList<RecentChangeView> RecentChanges,
-    CatalogueCountsView Counts)
+    CatalogueCountsView Counts,
+    CatalogueReliabilityView? Reliability)
 {
     public static CatalogueView Of(CatalogueViewModel catalogue) =>
         new([.. catalogue.Apis.Select(api => new CatalogueApiView(
@@ -38,8 +40,24 @@ internal sealed record CatalogueView(
             [.. catalogue.Protocols.Select(protocol => protocol.Name)],
             [.. catalogue.RecentChanges.Select(change => new RecentChangeView(
                 change.Api.Value, change.CurrentVersion, change.ProposedVersion, change.Breaking, change.ComparedAt))],
-            new(catalogue.Counts.Apis, catalogue.Counts.Teams, new(catalogue.Counts.Scopes.All, catalogue.Counts.Scopes.Mine, catalogue.Counts.Scopes.Common)));
+            new(catalogue.Counts.Apis, catalogue.Counts.Teams, new(catalogue.Counts.Scopes.All, catalogue.Counts.Scopes.Mine, catalogue.Counts.Scopes.Common)),
+            CatalogueReliabilityView.Of(catalogue.Reliability));
 }
+
+/// <summary>
+/// The « Fiabilité du catalogue » panel as JSON (EP-001-S20): the REST contracts confronted with the traffic among those with
+/// a contract, the examples replayed with success in Microcks, the APIs with an owner among every API; <c>null</c> before the
+/// first pass.
+/// </summary>
+internal sealed record CatalogueReliabilityView(CatalogueShareView TrafficConfronted, int ReplayedExamples, CatalogueShareView Owned)
+{
+    public static CatalogueReliabilityView? Of(CatalogueReliabilityViewModel? reliability) => reliability is null
+        ? null
+        : new(new(reliability.TrafficConfronted.Count, reliability.TrafficConfronted.Of), reliability.ReplayedExamples, new(reliability.Owned.Count, reliability.Owned.Of));
+}
+
+/// <summary>A count among a total as JSON: <c>count</c> of <c>of</c>.</summary>
+internal sealed record CatalogueShareView(int Count, int Of);
 
 /// <summary>What the catalogue counts as JSON (EP-001-S19): the APIs listed, their teams, and the APIs of each scope under the other filters.</summary>
 internal sealed record CatalogueCountsView(int Apis, int Teams, CatalogueScopeCountsView Scopes);
