@@ -30,14 +30,21 @@ public sealed class CatalogueIndex
             .ThenBy(name => name.Hit.ApiName(), StringComparer.Ordinal)]);
 
     /// <summary>The names each word typed starts a word of, or a word they are also found by, in the order of the results; none when nothing was typed.</summary>
-    public SearchAnswer Find(SearchWords typed) => typed.IsBlank() ? SearchAnswer.None : Answer(typed);
+    public SearchAnswer Find(SearchWords typed) => Find(typed, null);
 
-    private SearchAnswer Answer(SearchWords typed)
+    /// <summary>
+    /// The names found, as <see cref="Find(SearchWords)"/>, of the APIs among <paramref name="seen"/> only, the catalogue as the
+    /// person sees it (A5.2): an API hidden from them is neither shown nor counted.
+    /// </summary>
+    public SearchAnswer Find(SearchWords typed, CatalogueEntries? seen) => typed.IsBlank() ? SearchAnswer.None : Answer(typed, seen);
+
+    private SearchAnswer Answer(SearchWords typed, CatalogueEntries? seen)
     {
         var found = typed.Words
             .Select(postings.Starting)
             .Aggregate((kept, next) => kept.Intersect(next))
             .Select(position => names[position])
+            .Where(name => seen is null || seen.Holds(name.Hit.Api.Name()))
             .OrderBy(name => name.Hit.Rank())
             .ThenBy(name => !name.Words.IsExactly(typed))
             .ToList();

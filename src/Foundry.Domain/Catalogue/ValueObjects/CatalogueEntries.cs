@@ -48,6 +48,12 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
     /// <summary>The entries the filter keeps, in the same order.</summary>
     public CatalogueEntries KeptBy(CatalogueFilter filter) => new(entries.Where(filter.Keeps), firstVersions);
 
+    /// <summary>The entries but those of these names, in the same order (A5.2).</summary>
+    public CatalogueEntries Except(IReadOnlySet<ApiName> names) => new(entries.Where(entry => !names.Contains(entry.Name())), firstVersions.Except(names));
+
+    /// <summary>Whether an entry of this name is among these.</summary>
+    public bool Holds(ApiName name) => Named(name) is not null;
+
     /// <summary>The entries in this state of their contract, in the same order (EP-001-S10, EP-001-S15).</summary>
     public CatalogueEntries KeptBy(ContractState state) => new(entries.Where(state.Keeps), firstVersions);
 

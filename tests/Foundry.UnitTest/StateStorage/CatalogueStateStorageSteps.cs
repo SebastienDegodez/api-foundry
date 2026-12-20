@@ -235,7 +235,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
                 new TestDesignOperationTraffic(new OperationTrafficOfDesign(stores.Counts), Threshold), NoExampleRequests.Instance);
             sum = new SumTrafficCountsUseCase(stores.Counts, retentions, stores.Sums, clock);
             Read = new ReadCatalogueUseCase(stores.Catalogue, stores.Operations, Threshold, clock, SignedInUser.MemberOf());
-            readOperation = new ReadApiOperationUseCase(stores.Catalogue, stores.Operations, Threshold, new Uri("https://microcks.acme.internal"), clock);
+            readOperation = new ReadApiOperationUseCase(stores.Catalogue, stores.Operations, new CatalogueFreshness(Threshold, clock), new Uri("https://microcks.acme.internal"), SignedInUser.MemberOf());
         }
 
         public ReadCatalogueUseCase Read { get; }

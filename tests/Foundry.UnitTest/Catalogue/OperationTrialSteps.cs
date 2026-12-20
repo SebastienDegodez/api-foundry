@@ -30,6 +30,7 @@ using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.DeliveredExamples;
 using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.Authorization;
 using Reqnroll;
 
 namespace Foundry.UnitTest.Catalogue;
@@ -147,7 +148,7 @@ public sealed partial class OperationTrialSteps : IDisposable
     [When(@"^Karim clique « Essayer »$")]
     public async Task KarimTries()
     {
-        var trying = new TryExampleOnMockUseCase(sources, sources, microcks, mocks);
+        var trying = new TryExampleOnMockUseCase(sources, sources, microcks, mocks, SignedInUser.MemberOf());
         try
         {
             answer = await trying.HandleAsync(
@@ -225,7 +226,7 @@ public sealed partial class OperationTrialSteps : IDisposable
     private async Task OpenThePage()
     {
         await Pass();
-        page = await new ReadApiOperationUseCase(sources, sources, threshold, microcks, clock)
+        page = await new ReadApiOperationUseCase(sources, sources, new CatalogueFreshness(threshold, clock), microcks, SignedInUser.MemberOf())
             .HandleAsync(new ReadApiOperationQuery(api.Name, RefundsCreate), TestContext.Current.CancellationToken);
     }
 

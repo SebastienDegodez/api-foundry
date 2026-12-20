@@ -13,7 +13,7 @@ internal static class CalendarSources
 {
     internal static async Task<CalendarSource> ReadAsync(IKeptCatalogueGateway catalogue, ApiName api, IReadOnlyList<TeamSpaceId> teams, CancellationToken cancellationToken)
     {
-        var kept = await catalogue.ReadAsync(cancellationToken);
+        var kept = await SeenCatalogue.ReadAsync(catalogue, teams, cancellationToken);
         return new CalendarSource(kept, kept?.LatestComparisonOf(api), kept?.OwnerTeamOf(api, teams));
     }
 }

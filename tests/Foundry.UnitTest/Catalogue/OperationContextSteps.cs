@@ -24,6 +24,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.Authorization;
 using Reqnroll;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -341,7 +342,7 @@ public sealed partial class OperationContextSteps
     private async Task Read(string operation)
     {
         var name = current ?? throw new InvalidOperationException("no contract was imported into Microcks");
-        page = (await new ReadApiOperationUseCase(sources, sources, threshold, mocks, readClock).HandleAsync(new ReadApiOperationQuery(name, operation), TestContext.Current.CancellationToken));
+        page = (await new ReadApiOperationUseCase(sources, sources, new CatalogueFreshness(threshold, readClock), mocks, SignedInUser.MemberOf()).HandleAsync(new ReadApiOperationQuery(name, operation), TestContext.Current.CancellationToken));
         markdown = new WriteOperationContextUseCase(new MessagesOperationContextWording()).Handle(new WriteOperationContextQuery(page, Language.French));
     }
 

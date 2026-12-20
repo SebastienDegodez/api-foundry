@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Foundry.Application.Shared;
 
 namespace Foundry.IntegrationTest.Containers;
 
@@ -205,7 +206,7 @@ public sealed class OperationTrialApiTest(SharedInfrastructure infrastructure) :
                 {
                     services.Replace(ServiceDescriptor.Singleton(provider => new TryExampleOnMockUseCase(
                         provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(), trial,
-                        provider.GetRequiredService<IMicrocksMocksGateway>())));
+                        provider.GetRequiredService<IMicrocksMocksGateway>(), provider.GetRequiredService<IUserAuthorization>())));
                 }
             });
         }

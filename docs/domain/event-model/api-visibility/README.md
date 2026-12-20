@@ -64,7 +64,7 @@ Context: Catalogue. Trigger: the page of the API (`GET /api/portal/apis/{name}/v
 | Reads | Gateway | `IKeptCatalogueGateway.Read` | whether the catalogue holds the API, and the owner team of the caller |
 | Reads | Gateway | `IKeptVisibilitiesGateway.Read` (new) | the decisions of the API |
 | Answer | Read Model | `ApiVisibilityViewModel` (new) | `Visibility`, `Team` (the owner team of the caller, none for anyone else), `Decisions` (person, team, instant, from, to; the most recent first) |
-| Refusal | Exception | `ApiNotInCatalogue` (404) | the catalogue holds no API of that name |
+| Refusal | Exception | `ApiNotInCatalogue` (404) | the catalogue holds no API of that name, or it is private to a team the caller is not of |
 
 ## Write the « public » view
 
@@ -98,9 +98,27 @@ Context: Catalogue, entry point. Trigger: a request without identity to `GET /ll
 | Reads | Gateway | `IKeptPublicCatalogueGateway.Read` (new) | the public view; empty before the first projection |
 | Refusal | Exception | `ApiNotInCatalogue` (404) | an API that is not public, the very answer of an API that does not exist (NFR-A02) |
 
+## Hide a private API from the other teams
+
+A private API exists for its owner team alone (A5.2, NFR-A02). Every use case that reads the catalogue for a person reads it
+as that person sees it: the rule is the domain's (`InternalCatalogue.SeenBy`), called in the use case with the caller's teams
+(`IUserAuthorization.TeamSpaces`); no view is written per team. The catalogue, the search, `/llms.txt` signed in, the page of
+an API and its tabs (changes, calendar, subscriptions, migrations, migration guides, proposed contract, trial on the mock,
+contract of the typed client, visibility) all go through it. The passes of the projection read the whole catalogue.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | every query that reads the catalogue for a person | |
+| Reads | Port | `IUserAuthorization.TeamSpaces` | the caller's teams |
+| Reads | Gateway | `IKeptCatalogueGateway.Read` | the internal view of the last pass |
+| Reads | Gateway | `IKeptCatalogueGateway.PrivateApis` (new) | `PrivateApis` (new): the APIs whose last decision made them private, read in the journal of the visibility (`IKeptVisibilitiesGateway.PrivateApis`, new) |
+| Answer | Domain | `InternalCatalogue.SeenBy` (new) | the catalogue without the private APIs none of the caller's teams owns, nor their comparisons and replays; a private API whose owner is no longer known is hidden from everyone |
+| Refusal | Exception | `ApiNotInCatalogue` (404) | a private API of another team: the very answer of an API that does not exist, the name asked aside |
+
 ## Traceability
 
 | Issue | Acceptance criteria | Slices |
 | --- | --- | --- |
 | #810 | AC-01 (internal by default), AC-02 and AC-06 (the journal), AC-03 (owner team alone) | Choose the visibility of an API, Read the visibility of an API |
 | #810 | AC-01, AC-02, AC-04, AC-06 (read without signing in) | Write the « public » view, Read the public APIs without signing in |
+| #810 | AC-03 (hidden from the other teams), AC-06 (back to internal) | Hide a private API from the other teams |

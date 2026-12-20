@@ -1,6 +1,7 @@
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -63,14 +64,14 @@ public sealed class TryExampleOnMockTest
     {
         await KeepAsync(Request("remboursement-nominal", "/refunds"));
 
-        var page = await new ReadApiOperationUseCase(Catalogue(), kept, new StalenessThreshold(TimeSpan.FromDays(7)), null, TimeProvider.System)
+        var page = await new ReadApiOperationUseCase(Catalogue(), kept, new CatalogueFreshness(new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System), null, SignedInUser.MemberOf())
             .HandleAsync(new ReadApiOperationQuery(AcmePayments.Name, "refunds.create"), TestContext.Current.CancellationToken);
 
         Assert.NotNull(page.Operation);
         Assert.Null(page.Operation.Trial);
     }
 
-    private TryExampleOnMockUseCase Trial(Uri? microcks) => new(Catalogue(), kept, microcks, mocks);
+    private TryExampleOnMockUseCase Trial(Uri? microcks) => new(Catalogue(), kept, microcks, mocks, SignedInUser.MemberOf());
 
     private Task KeepAsync(params ImportedExampleRequest[] requests) => kept.WriteAsync(AcmePayments,
         new CatalogueOperationDescription([new CatalogueOperation("POST /refunds", "refunds.create", null, [])]), new OperationsTraffic(PassedAt, []), requests,

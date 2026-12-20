@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -18,12 +19,13 @@ public sealed class TryExampleOnMockUseCase(
     IKeptCatalogueGateway catalogue,
     IKeptApiOperationsGateway operations,
     Uri? microcks,
-    IMicrocksMocksGateway mocks)
+    IMicrocksMocksGateway mocks,
+    IUserAuthorization authorization)
 {
     public async Task<MockAnswerViewModel> HandleAsync(TryExampleOnMockQuery query, CancellationToken cancellationToken)
     {
         var server = microcks ?? throw new MockAddressUnknownException();
-        var entry = (await catalogue.ReadAsync(cancellationToken))?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
+        var entry = (await SeenCatalogue.ReadAsync(catalogue, authorization.TeamSpaces(), cancellationToken))?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
         var api = entry.Api.Identity;
         var operation = ((await operations.ReadAsync(api, cancellationToken))?.Operations ?? []).FirstOrDefault(described => described.Name == query.Operation)
             ?? throw new OperationNotFoundException(query.Api, query.Operation);

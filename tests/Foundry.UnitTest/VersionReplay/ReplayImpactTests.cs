@@ -4,6 +4,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.JsonTrees;
 using Foundry.Infrastructure.Microcks;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.VersionReplay;
 
@@ -262,7 +263,7 @@ public sealed class ReplayImpactTests
     {
         var catalogue = InternalCatalogue.Of(CatalogueEntries.Of([], []), new CataloguePass(now, VersionComparisons.Of([Comparison()])))
             .WithReplays(VersionReplays.Of([replay]));
-        return new ReadApiChangesUseCase(new Store(catalogue), new Foundry.UnitTest.Catalogue.NoKeptOperations(), new Foundry.UnitTest.MigrationGuides.KeptReviews(), Week, new Clock(now))
+        return new ReadApiChangesUseCase(new Store(catalogue), new Foundry.UnitTest.Catalogue.NoKeptOperations(), new Foundry.UnitTest.MigrationGuides.KeptReviews(), new CatalogueFreshness(Week, new Clock(now)), SignedInUser.MemberOf())
             .HandleAsync(new ReadApiChangesQuery(new ApiName("acme-payments")), TestContext.Current.CancellationToken);
     }
 

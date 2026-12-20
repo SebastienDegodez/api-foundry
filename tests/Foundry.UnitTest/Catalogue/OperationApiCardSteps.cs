@@ -24,6 +24,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.Authorization;
 using Reqnroll;
 
 namespace Foundry.UnitTest.Catalogue;
@@ -144,7 +145,7 @@ public sealed class OperationApiCardSteps
     }
 
     private Task<ApiOperationViewModel> Read(string api, string? operation) =>
-        new ReadApiOperationUseCase(sources, operations, new StalenessThreshold(TimeSpan.FromDays(7)), new Uri("https://microcks.acme.internal"), clock)
+        new ReadApiOperationUseCase(sources, operations, new CatalogueFreshness(new StalenessThreshold(TimeSpan.FromDays(7)), clock), new Uri("https://microcks.acme.internal"), SignedInUser.MemberOf())
             .HandleAsync(new ReadApiOperationQuery(new ApiName(api), operation), TestContext.Current.CancellationToken);
 
     private ApiOperationViewModel Page() => Assert.IsType<ApiOperationViewModel>(page);

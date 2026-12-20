@@ -92,7 +92,7 @@ public sealed class ApiDescriptionsSteps
 
     [When(@"^Karim ouvre la page de (\S+)$")]
     public async Task KarimOpensThePageOf(string operation) =>
-        page = await new ReadApiOperationUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), new Uri("https://microcks.acme.internal"), clock)
+        page = await new ReadApiOperationUseCase(sources, sources, new CatalogueFreshness(new StalenessThreshold(TimeSpan.FromDays(7)), clock), new Uri("https://microcks.acme.internal"), SignedInUser.MemberOf())
             .HandleAsync(new ReadApiOperationQuery(new ApiName(current!), operation), TestContext.Current.CancellationToken);
 
     [Then(@"^la carte d'(\S+) montre « (.+) »(?: sans la modifier)?$")]

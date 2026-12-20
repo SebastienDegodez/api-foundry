@@ -14,7 +14,7 @@ public sealed class ReadApiSubscriptionsUseCase(IKeptCatalogueGateway catalogue,
     public async Task<ApiSubscriptionsViewModel> HandleAsync(ReadApiSubscriptionsQuery query, CancellationToken cancellationToken)
     {
         authorization.RequireTeamMember(query.TeamSpace);
-        var kept = await catalogue.ReadAsync(cancellationToken);
+        var kept = await SeenCatalogue.ReadAsync(catalogue, authorization.TeamSpaces(), cancellationToken);
         var changed = (kept?.Comparisons ?? VersionComparisons.None).Of(query.Api).SelectMany(comparison => comparison.ChangedOperations()).DistinctBy(operation => operation.Key);
         var consumers = await InForceConsumers.OfAsync(operations, (kept?.Entries ?? CatalogueEntries.None).Named(query.Api), cancellationToken);
         var declared = await teams.DeclaredAsync(cancellationToken);

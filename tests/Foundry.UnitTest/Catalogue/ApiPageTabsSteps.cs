@@ -28,6 +28,7 @@ using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.DeliveredExamples;
 using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.Authorization;
 using Reqnroll;
 
 namespace Foundry.UnitTest.Catalogue;
@@ -158,7 +159,7 @@ public sealed class ApiPageTabsSteps : IDisposable
     [When(@"^Karim ouvre la page d'(\S+)$")]
     [When(@"^Karim, de \S+, ouvre la page d'(\S+)$")]
     public async Task KarimOpensThePageOf(string name) =>
-        page = await new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), clock)
+        page = await new ReadApiOperationUseCase(sources, sources, new CatalogueFreshness(threshold, clock), new Uri("https://microcks.acme.internal"), SignedInUser.MemberOf())
             .HandleAsync(new ReadApiOperationQuery(new ApiName(name), null), TestContext.Current.CancellationToken);
 
     [Then(@"^l'en-tête de la page montre « (\S+) », le protocole « (\S+) », l'équipe « (\S+) » et la version « (\S+) »$")]

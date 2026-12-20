@@ -23,6 +23,9 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
     /// <summary>These comparisons, as a pass kept them.</summary>
     public static VersionComparisons Of(IEnumerable<VersionComparison> comparisons) => new(comparisons);
 
+    /// <summary>The comparisons but those of the APIs of these names (A5.2).</summary>
+    public VersionComparisons Except(IReadOnlySet<ApiName> names) => new(comparisons.Where(comparison => !names.Contains(comparison.Api())));
+
     /// <summary>The comparisons a pass keeps: each merged one only until a more recent comparison of the same API.</summary>
     public static VersionComparisons KeptOf(IEnumerable<VersionComparison> compared)
     {

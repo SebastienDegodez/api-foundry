@@ -266,7 +266,7 @@ public sealed partial class MigrationGuidesSteps
         new ReviewMigrationGuidesUseCase(Catalogue(), requests, reviews, SignedInUser.MemberOf(team.Value)).HandleAsync(new ReviewMigrationGuidesQuery(AcmePayments), CancellationToken.None);
 
     private async Task<MigrationGuidesReviewViewModel> PublishedAsync() =>
-        new(null, (await new ReadMigrationGuidesUseCase(Catalogue(), reviews).HandleAsync(new ReadMigrationGuidesQuery(AcmePayments), CancellationToken.None)).Guides);
+        new(null, (await new ReadMigrationGuidesUseCase(Catalogue(), reviews, SignedInUser.MemberOf()).HandleAsync(new ReadMigrationGuidesQuery(AcmePayments), CancellationToken.None)).Guides);
 
     /// <summary>The document of the last pass: acme-payments of payments-team, its delivered examples and the comparison of the pull request.</summary>
     private KeptCatalogue Catalogue() => new(InternalCatalogue.Of(

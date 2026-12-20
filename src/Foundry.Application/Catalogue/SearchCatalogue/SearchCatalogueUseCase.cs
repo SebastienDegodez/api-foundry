@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.ContractAudits;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -16,7 +17,7 @@ namespace Foundry.Application.Catalogue;
 /// operations). An API without contract is found by its name alone: no operation is described for it. Two searches at the
 /// very moment a pass changes may both build the index of that pass: they build the same, and the last one is kept.
 /// </summary>
-public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKeptApiOperationsGateway operations)
+public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKeptApiOperationsGateway operations, IUserAuthorization authorization)
 {
     private KeptIndex? kept;
 
@@ -29,7 +30,8 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKep
             return CatalogueSearchViewModel.None;
         }
 
-        var found = (await IndexOfAsync(last, cancellationToken)).Find(typed);
+        var seen = last.SeenBy(authorization.TeamSpaces(), await catalogue.PrivateApisAsync(cancellationToken));
+        var found = (await IndexOfAsync(last, cancellationToken)).Find(typed, seen.Entries);
         return new([.. found.Shown.Select(ResultOf)], found.Total);
     }
 

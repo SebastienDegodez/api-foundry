@@ -14,6 +14,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.Catalogue;
 using Foundry.UnitTest.MigrationGuides;
+using Foundry.UnitTest.Authorization;
 using Reqnroll;
 
 namespace Foundry.UnitTest.ChangesPageGuides;
@@ -183,7 +184,7 @@ public sealed class ChangesPageGuidesSteps
     private async Task<ApiChangesViewModel> PageOnAsync(string day)
     {
         clock.Now = At(day, "09:00");
-        return await new ReadApiChangesUseCase(Catalogue(), new KeptRequests(), reviews, threshold, clock)
+        return await new ReadApiChangesUseCase(Catalogue(), new KeptRequests(), reviews, new CatalogueFreshness(threshold, clock), SignedInUser.MemberOf())
             .HandleAsync(new ReadApiChangesQuery(AcmeOrders), CancellationToken.None);
     }
 
