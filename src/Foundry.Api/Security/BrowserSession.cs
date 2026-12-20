@@ -96,17 +96,13 @@ internal static class BrowserSession
             options.TokenValidationParameters.NameClaimType = CallerName.Claim;
             options.TokenValidationParameters.RoleClaimType = FoundrySecurity.RoleClaim;
             // The client signs in with its key at both calls the flow makes to the provider: the pushed authorization
-            // request (RFC 9126, used when the provider offers it) and the exchange of the code.
-            options.Events.OnPushAuthorization = context =>
-            {
-                SignAs(settings, context.ProtocolMessage, issuer);
-                return Task.CompletedTask;
-            };
-            options.Events.OnAuthorizationCodeReceived = context =>
-            {
-                SignAs(settings, context.TokenEndpointRequest!, issuer);
-                return Task.CompletedTask;
-            };
+            // request (RFC 9126, used when the provider offers it) and the exchange of the code. The audience is the
+            // issuer the provider announces, which may differ from the address Foundry reaches it at (a provider behind
+            // another host name for the browser).
+            options.Events.OnPushAuthorization = async context =>
+                SignAs(settings, context.ProtocolMessage, await AnnouncedIssuerAsync(context.Options, context.HttpContext.RequestAborted));
+            options.Events.OnAuthorizationCodeReceived = async context =>
+                SignAs(settings, context.TokenEndpointRequest!, await AnnouncedIssuerAsync(context.Options, context.HttpContext.RequestAborted));
             options.Events.OnTicketReceived = context =>
             {
                 context.Properties!.Items[SessionItem] = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
@@ -114,6 +110,13 @@ internal static class BrowserSession
             };
         });
         return authentication;
+    }
+
+    /// <summary>The issuer of the provider's discovery document, read through the handler's own cache.</summary>
+    private static async Task<string> AnnouncedIssuerAsync(OpenIdConnectOptions options, CancellationToken cancellation)
+    {
+        var configuration = await options.ConfigurationManager!.GetConfigurationAsync(cancellation);
+        return configuration.Issuer;
     }
 
     /// <summary>The client's assertion for the provider, whose issuer is its audience (RFC 7523).</summary>

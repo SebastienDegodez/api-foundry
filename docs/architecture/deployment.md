@@ -5,7 +5,7 @@ Kubernetes first (PRD §11 Déploiement, NFR-005, story #8). Deployment involves
 ## Images and chart
 
 - `deploy/Dockerfile` builds `Foundry.Api` and `Foundry.Cli` with Native AOT and puts them on Ubuntu's chiseled runtime-deps base: no shell, no package manager, a non-root user (1654). Target `api` is the server image (HTTP on 8080, HTTPS on 8443 once a certificate is configured, which the chart does from `tls.existingSecret`; OTLP on 4318 and 4317), which the release workflow publishes; target `cli` holds the `foundry` command line; target `binaries` exports both executables. Native AOT builds for the architecture of the machine that builds.
-- `deploy/helm/foundry/` is the Helm chart. It deploys a stateless `Deployment` (replicas, bounded CPU and memory), a `Service` with the HTTP port and the OTLP ports 4317 (gRPC) and 4318 (HTTP), and an `Ingress` for the HTTP API. The web page (`webui/`) is static and served apart, for instance by an nginx as in `samples/docker-compose/`. `samples/kind/install.sh` installs the chart on kind; the capture sidecar (PRD N09) will have its own chart.
+- `deploy/helm/foundry/` is the Helm chart. It deploys a stateless `Deployment` (replicas, bounded CPU and memory), a `Service` with the HTTP port and the OTLP ports 4317 (gRPC) and 4318 (HTTP), and an `Ingress` for the HTTP API. The web page (`webui/`) is carried by the image and served by Foundry with `oidc.browserSession`, as in `samples/docker-compose/`. `samples/kind/install.sh` installs the chart on kind; the capture sidecar (PRD N09) will have its own chart.
 
 ## Key settings
 

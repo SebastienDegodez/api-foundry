@@ -1,4 +1,4 @@
-# API Foundry on .NET with Keycloak, Microcks and its web page, on one machine.
+# API Foundry on .NET with Keycloak, Microcks and its web page (served and signed in by Foundry), on one machine.
 #   docker compose -p foundry-sample -f samples/docker-compose/compose.yaml up -d --build
 # See README.md for the URLs, the demo users and the smoke test.
 name: foundry-sample
@@ -56,6 +56,27 @@ services:
       retries: 60
       start_period: 10s
 
+  # The keys of the browser session, made once in the volume browser-session (keys.sh), then the public half given to
+  # Keycloak's client foundry-bff (client.sh). Both run again at each up and change nothing already done.
+  browser-session-keys:
+    image: alpine/openssl@sha256:72ac6c059a033219aa3360ed623af5f77e875f03e8ed652c6a122b40c940e272
+    entrypoint: ["/bin/sh", "/scripts/keys.sh"]
+    volumes:
+      - ./browser-session/keys.sh:/scripts/keys.sh:ro
+      - browser-session:/browser-session
+
+  browser-session-client:
+    image: keycloak/keycloak:26.2.5
+    entrypoint: ["/bin/bash", "/scripts/client.sh"]
+    volumes:
+      - ./browser-session/client.sh:/scripts/client.sh:ro
+      - browser-session:/browser-session:ro
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      browser-session-keys:
+        condition: service_completed_successfully
+
   foundry-api:
     build:
       context: ../..
@@ -66,7 +87,12 @@ services:
       FOUNDRY_OIDC_AUTH_SERVER_URL: http://keycloak:8080/realms/foundry
       FOUNDRY_OIDC_AUDIENCE: microcks-foundry
       FOUNDRY_ADMIN_GROUP: foundry-admins
-      FOUNDRY_HOST_ORIGINS: http://localhost:8084
+      # The web page the image carries, served by Foundry on localhost:8084, which signs people in itself (client
+      # foundry-bff, private_key_jwt) and keeps only a session cookie in the browser.
+      FOUNDRY_WEBUI_DIRECTORY: /app/webui
+      FOUNDRY_BFF_CLIENT_ID: foundry-bff
+      FOUNDRY_BFF_CLIENT_KEY_FILE: /var/run/secrets/foundry/browser-session/client-key.pem
+      FOUNDRY_BFF_COOKIE_KEY_FILE: /var/run/secrets/foundry/browser-session/cookie.key
       # Team spaces: one folder each with its .foundry/config.yaml; the decision journal and stores on a volume.
       FOUNDRY_TEAM_SPACES_DIRECTORY: /data/team-spaces
       FOUNDRY_DECISIONS_DIRECTORY: /data/decisions
@@ -89,7 +115,10 @@ services:
       - ./team-spaces:/data/team-spaces:ro
       - ./traffic:/data/traffic:ro
       - foundry-decisions:/data/decisions
+      - browser-session:/var/run/secrets/foundry/browser-session:ro
     ports:
+      # The page signs in on localhost:8084 (the address of foundry-bff's redirect); scripts call the API on 8088.
+      - "127.0.0.1:8084:8080"
       - "127.0.0.1:8088:8080"
       - "127.0.0.1:14318:4318"
       - "127.0.0.1:14317:4317"
@@ -98,24 +127,21 @@ services:
         condition: service_healthy
       microcks-import:
         condition: service_healthy
-    # The production image (chiseled: no shell, no curl) cannot check itself: webui's health check is Foundry's readiness.
+      browser-session-client:
+        condition: service_completed_successfully
 
-  webui:
-    build:
-      context: ../..
-      dockerfile: samples/docker-compose/webui/Dockerfile
-    environment:
-      FOUNDRY_API_HOST: foundry-api
-      FOUNDRY_OIDC_AUTHORITY: http://localhost:8180/realms/foundry
-      FOUNDRY_OIDC_CLIENT_ID: microcks-foundry
-    ports:
-      - "127.0.0.1:8084:8080"
+  # The production image (chiseled: no shell, no curl) cannot check itself: foundry-ready waits and its health check is
+  # Foundry's readiness (up --wait waits for it).
+  foundry-ready:
+    image: curlimages/curl:8.17.0
+    # Waits only for its health check; init stops it at once on down.
+    init: true
+    entrypoint: ["sh", "-c", "while :; do sleep 3600; done"]
     depends_on:
       foundry-api:
         condition: service_started
     healthcheck:
-      # Through nginx's /q/ route: healthy once nginx serves and Foundry answers ready (up --wait waits for both).
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/q/health/ready"]
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://foundry-api:8080/q/health/ready"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -162,7 +188,7 @@ services:
     volumes:
       - ./otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
     depends_on:
-      webui:
+      foundry-ready:
         condition: service_healthy
 
   # Plays the session once, then exits: docker compose ... --profile demo run --rm demo-traffic plays it again.
@@ -194,7 +220,7 @@ services:
     ports:
       - "127.0.0.1:${UNDERWRITING_PORT:-8091}:8080"
     depends_on:
-      webui:
+      foundry-ready:
         condition: service_healthy
 
   # Plays the advisors' navigation once, then exits: docker compose ... --profile insurance run --rm advisor-navigation plays it again.
@@ -369,4 +395,5 @@ services:
 
 volumes:
   foundry-decisions:
+  browser-session:
   mcp-postgres:

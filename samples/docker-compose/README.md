@@ -11,13 +11,14 @@ docker compose -p foundry-sample -f samples/docker-compose/compose.yaml down -v 
 
 | What | Where |
 | --- | --- |
-| Web page | http://localhost:8084 |
+| Web page, served by Foundry | http://localhost:8084 |
 | Foundry API | http://localhost:8088 (OTLP HTTP 14318, gRPC 14317) |
 | Keycloak | http://localhost:8180 (admin/admin) |
 | Microcks | http://localhost:8585 |
 
 Sign in as `nadia` (team `payments-team`), `karim` (another team) or `ada` (administrator, `#admin`). The password is
-`<name>-password`.
+`<name>-password`. Foundry signs you in itself and keeps only a session cookie in the browser; the page never sees a
+token. Its keys are made at the first `up`, in the volume `browser-session`.
 
 Generate with the command line:
 

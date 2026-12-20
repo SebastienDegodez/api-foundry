@@ -5,14 +5,17 @@
 - Build Foundry with Native AOT inside the .NET SDK image, on the host's architecture (`TARGETARCH`); Native AOT does not cross-compile.
 - Use the production image of `deploy/Dockerfile` (targets `api` and `cli`); pin every image tag in `compose.yaml` only.
 - Bind ports to 127.0.0.1; use 8088, 14317 and 14318 because 8080, 4317 and 4318 are often taken.
-- Health-check `webui` on Foundry's readiness: the chiseled image has no curl.
+- Health-check `foundry-ready` (a curl container) on Foundry's readiness: the chiseled image has no curl.
 - Import into Microcks with its CLI, from `microcks-import` (`import --watch`, so a changed contract is imported again): `microcks/openai-ai-engine.yaml` and `contracts/*.yaml`.
 - Run Microcks without authentication, so Foundry needs no service account.
-- Write the page's OIDC meta tags when `webui` starts.
+- Serve the web page from Foundry itself (`FOUNDRY_WEBUI_DIRECTORY=/app/webui`, port 8084): no web server beside it.
 
 ## Sign-in
 
-- Sign the page in with the public client `microcks-foundry` (Authorization Code with PKCE).
+- Sign the page in through Foundry with the confidential client `foundry-bff` (`private_key_jwt`, PKCE); its redirect is
+  `http://localhost:8084/bff/callback`. `browser-session/keys.sh` makes the client key and the cookie key once in the volume
+  `browser-session`; `browser-session/client.sh` gives the public half to Keycloak at each up.
+- Keep `microcks-foundry` as the audience of bearer tokens (scripts, CLI, MCP).
 - Use the client `foundry-smoke` (direct grant) only in `smoke.sh` and the checks of `walkthroughs/`; never enable
   direct grant on the page's client.
 - Keep `KC_HOSTNAME=http://localhost:8180` and `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true`: tokens say `localhost:8180`, Foundry reads keys at `http://keycloak:8080`.

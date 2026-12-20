@@ -49,7 +49,7 @@ WORKDIR /app
 USER 1654
 
 # No HEALTHCHECK: the image has no client to call itself. Kubernetes probes /q/health/{started,live,ready}; the compose
-# sample checks the readiness through the web page's nginx.
+# sample checks the readiness from a curl container (foundry-ready).
 FROM runtime AS api
 # The program is root's and read only; only the decision journal's directory belongs to the app user.
 COPY --from=build --chown=1654:1654 /out/data/ /data/
