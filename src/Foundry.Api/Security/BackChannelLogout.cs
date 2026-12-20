@@ -17,7 +17,8 @@ internal static class BackChannelLogout
 {
     public const string Path = "/bff/backchannel-logout";
 
-    private const string LogoutEvent = "http://schemas.openid.net/event/backchannel-logout";
+    /// <summary>The name of the event, as the specification writes it: an identifier, never an address Foundry calls.</summary>
+    private const string LogoutEvent = "http://schemas.openid.net/event/backchannel-logout"; // NOSONAR: an identifier, not a request
 
     /// <summary>How old a logout token may be, and how long its <c>jti</c> is remembered against a replay.</summary>
     private static readonly TimeSpan Window = TimeSpan.FromMinutes(2);

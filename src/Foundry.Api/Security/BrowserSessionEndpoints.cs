@@ -38,7 +38,7 @@ internal static class BrowserSessionEndpoints
                 return Results.Redirect("/");
             }
 
-            if (sid is null || sid != session.Properties!.Items[BrowserSession.SessionItem])
+            if (sid is null || sid != session.Properties.Items[BrowserSession.SessionItem])
             {
                 throw new MalformedRequestException("sid");
             }
