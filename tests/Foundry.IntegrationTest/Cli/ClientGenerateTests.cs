@@ -8,6 +8,7 @@ using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.IntegrationTest.Api;
+using Foundry.IntegrationTest.ClientGeneration;
 using Foundry.IntegrationTest.Containers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,7 +28,6 @@ namespace Foundry.IntegrationTest.Cli;
 public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>, IDisposable
 {
     private const string Nowhere = "http://127.0.0.1:9/";
-    private static readonly TimeSpan Publication = TimeSpan.FromMinutes(15);
 
     private readonly DirectoryInfo repository = Directory.CreateTempSubdirectory("checkout-service-");
     private readonly DirectoryInfo tools = Directory.CreateTempSubdirectory("foundry-kiota-path-");
@@ -64,7 +64,7 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
         Assert.DoesNotMatch(@"warning (IL[23]\d{3}|AOT)", published.Output);
         Assert.DoesNotContain(": warning ", published.Output, StringComparison.Ordinal);
 
-        var called = await ProcessRun.Of(Path.Combine(repository.FullName, "out", "checkout-service"), [], repository.FullName, TimeSpan.FromMinutes(1), token);
+        var called = await ProcessRun.Of(AotClientProject.Executable(repository.FullName, "checkout-service"), [], repository.FullName, TimeSpan.FromMinutes(1), token);
         Assert.True(called.ExitCode == 0, called.Output);
         Assert.Equal("201 rf_7Hk2Qa ACCEPTED", called.Output.Trim());
     }
@@ -156,26 +156,8 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
     }
 
     /// <summary>The checkout-service project: the generated code, the packages the « SDK » tab lists, a call with no address.</summary>
-    private async Task<ProcessRun> PublishAsync(CancellationToken token)
-    {
-        var packages = string.Concat(new PinnedKiota().PackagesOf(ClientLanguage.CSharp)
-            .Select(package => $"    <PackageReference Include=\"{package.Name}\" Version=\"{package.Version}\" />\n"));
-        await File.WriteAllTextAsync(Path.Combine(repository.FullName, "checkout-service.csproj"), $$"""
-            <Project Sdk="Microsoft.NET.Sdk">
-              <PropertyGroup>
-                <OutputType>Exe</OutputType>
-                <TargetFramework>net10.0</TargetFramework>
-                <Nullable>enable</Nullable>
-                <ImplicitUsings>enable</ImplicitUsings>
-                <PublishAot>true</PublishAot>
-                <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-                <IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
-              </PropertyGroup>
-              <ItemGroup>
-            {{packages}}  </ItemGroup>
-            </Project>
-            """, token);
-        await File.WriteAllTextAsync(Path.Combine(repository.FullName, "Program.cs"), """
+    private Task<ProcessRun> PublishAsync(CancellationToken token) =>
+        AotClientProject.PublishAsync(repository.FullName, "checkout-service", """
             using AcmePayments;
             using AcmePayments.Models;
             using Microsoft.Kiota.Abstractions.Authentication;
@@ -207,13 +189,6 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
                 }
             }
             """, token);
-        return await ProcessRun.Of(
-            Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
-            ["publish", "checkout-service.csproj", "-c", "Release", "-r", "linux-x64", "-o", "out", "-nodeReuse:false"],
-            repository.FullName,
-            Publication,
-            token);
-    }
 
     /// <summary>The operations of the client: each request builder's methods that send a request, counted once whatever the target framework.</summary>
     private static int Operations(string generated) =>

@@ -37,6 +37,26 @@ describe('useSdkViewModel', () => {
     hook.unmount();
   });
 
+  it('adds the facts of the API the catalogue keeps, and the count of its verified examples (EP-004-S03 AC-03, AC-04)', async () => {
+    const hook = setup({
+      catalogue: async () => ({
+        apis: [{ name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] },
+          examples: { reviewed: 9, deliveredAt: null, verified: 7, verifiedAt: null } }],
+        verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], recentChanges: [],
+      }),
+    });
+    await waitFor(() => expect(hook.result.current.verified).toEqual({ text: 'ui.sdk.verified.many', unverified: null }));
+    expect(hook.result.current.origin.map(row => row.name)).toContain('ui.sdk.origin.audit');
+    hook.unmount();
+  });
+
+  it('shows no count of verified examples while the catalogue does not hold the API', async () => {
+    const hook = setup();
+    await waitFor(() => expect(hook.result.current.lines).not.toBeNull());
+    expect(hook.result.current.verified).toBeNull();
+    hook.unmount();
+  });
+
   it('copies the command as it is, then says so', async () => {
     const hook = setup();
     await waitFor(() => expect(hook.result.current.lines).not.toBeNull());

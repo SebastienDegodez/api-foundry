@@ -46,7 +46,7 @@ public static class CatalogueModule
     internal static TimeSpan ProjectionIntervalOf(IConfiguration configuration) =>
         FoundryDurations.Parse(FoundrySettings.Text(configuration, ProjectionInterval) is { Length: > 0 } text ? text : "PT10M");
 
-    private static readonly TimeSpan StandardStaleAfter = TimeSpan.FromDays(7);
+    internal static readonly TimeSpan StandardStaleAfter = TimeSpan.FromDays(7);
 
     private static readonly string[] MockSettings = ["foundry.microcks.console-url", "foundry.microcks.url"];
 

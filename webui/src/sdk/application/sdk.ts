@@ -3,13 +3,22 @@
 // typed client in the person's repository, copied as it is; the packages of Kiota to add to the .NET project, the same for
 // every API; a call of the generated client, aimed at the mock by default; where the client comes from and what is checked
 // before release. No package of an API is published: the code is generated in the person's repository and reviewed there.
-import type { ApiPage, ClientGenerator, ClientPackage } from '../../shared/kernel/foundry';
+import type { ApiPage, CatalogueApi, ClientGenerator, ClientPackage } from '../../shared/kernel/foundry';
+import { auditText, countText, divergencesText } from '../../shared/kernel/apiFacts';
+import { dayAndTime } from '../../shared/kernel/written';
 import type { Label } from '../../shared/kernel/labels';
 import type { SdkGateway } from './SdkGateway';
 
 // What the panel reads: the generator and the page of the API, each on its own, so that one failing leaves the other.
 export async function readClientGenerator(gateway: Pick<SdkGateway, 'clientGenerator'>): Promise<ClientGenerator> {
   return gateway.clientGenerator();
+}
+
+// The entry of the API in the catalogue the last pass kept: its dated audit, its divergences and its verified examples
+// (EP-004-S03, FR-102); none when the catalogue does not hold it.
+export async function readCatalogueEntry(gateway: Pick<SdkGateway, 'catalogue'>, name: string): Promise<CatalogueApi | null> {
+  const catalogue = await gateway.catalogue({ scope: 'all', protocol: null });
+  return catalogue.apis.find(api => api.name === name) ?? null;
 }
 
 export async function readApiPage(gateway: Pick<SdkGateway, 'apiPage'>, name: string): Promise<ApiPage> {
@@ -76,15 +85,44 @@ export function sdkLines(label: Label, api: string, mockUrl: string | null, gene
 
 export type OriginRow = { name: string; value: string };
 
-// « D'où vient ce client »: the contract and its version in force, the generator and its version, generated on demand in
-// the repository, its version following the contract's; then what is checked before release.
-export function originRows(label: Label, version: string | null, generator: ClientGenerator | null): OriginRow[] {
+// « D'où vient ce code » (EP-004-S02, EP-004-S03, FR-404): the contract and its version in force, the dated summary of its
+// audit and its contract / traffic divergences as the catalogue keeps them, never their detail; the generator and its
+// version pinned, with the date of its last successful proof, the reference contract and its verified examples, « ancienne »
+// beyond the staleness threshold of the portal, or « pas encore éprouvé »; generated on demand in the repository, its
+// version following the contract's.
+export function originRows(label: Label, version: string | null, generator: ClientGenerator | null, entry: CatalogueApi | null = null): OriginRow[] {
   return [
     ...(version ? [{ name: label('ui.sdk.origin.contract'), value: label('ui.sdk.origin.contractValue', version) }] : []),
-    ...(generator ? [{ name: label('ui.sdk.origin.generator'), value: `${generator.generator} ${generator.version}` }] : []),
+    ...(entry ? [
+      { name: label('ui.sdk.origin.audit'), value: auditText(label, entry.audit) },
+      { name: label('ui.sdk.origin.divergences'), value: divergencesText(label, entry.divergences) },
+    ] : []),
+    ...(generator ? [
+      { name: label('ui.sdk.origin.generator'), value: `${generator.generator} ${generator.version}` },
+      { name: label('ui.sdk.origin.proof'), value: proofText(label, generator) },
+    ] : []),
     { name: label('ui.sdk.origin.generated'), value: label('ui.sdk.origin.generatedValue') },
     { name: label('ui.sdk.origin.version'), value: label('ui.sdk.origin.versionValue') },
   ];
+}
+
+function proofText(label: Label, generator: ClientGenerator): string {
+  const proof = generator.proof;
+  const day = dayAndTime(proof?.provedAt)?.[0];
+  if (!proof || !day) {
+    return label('ui.sdk.origin.notProved');
+  }
+  const proved = label('ui.sdk.origin.proved', day, proof.contract, proof.examples);
+  return proof.stale ? label('ui.sdk.origin.proofStale', proved) : proved;
+}
+
+// « Vérifié » (EP-004-S03 AC-04, AC-05): how many verified examples of the API were replayed against the mock, reviewed by
+// a person and their last test in Microcks passed; « 0 exemple vérifié » is shown and flagged « non vérifié », never hidden.
+export type VerifiedLine = { text: string; unverified: string | null };
+
+export function verifiedLine(label: Label, entry: CatalogueApi): VerifiedLine {
+  const verified = entry.examples?.verified ?? 0;
+  return { text: countText(label, 'ui.sdk.verified', verified), unverified: verified === 0 ? label('ui.sdk.unverified') : null };
 }
 
 export function checkedLines(label: Label): string[] {

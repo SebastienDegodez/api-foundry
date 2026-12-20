@@ -1470,11 +1470,17 @@ paths:
                       "ui.sdk.copy": "Copy the command",
                       "ui.sdk.language.csharp": ".NET",
                       "ui.sdk.languages": "Languages of the typed client",
+                      "ui.sdk.origin.audit": "Audit",
                       "ui.sdk.origin.contract": "Contract",
                       "ui.sdk.origin.contractValue": "v{0}, in force",
+                      "ui.sdk.origin.divergences": "Contract / traffic",
                       "ui.sdk.origin.generated": "Generated",
                       "ui.sdk.origin.generatedValue": "on demand, in your repository",
                       "ui.sdk.origin.generator": "Generator",
+                      "ui.sdk.origin.notProved": "not proved yet",
+                      "ui.sdk.origin.proof": "Proof",
+                      "ui.sdk.origin.proofStale": "{0} · old",
+                      "ui.sdk.origin.proved": "proved on {0} on {1} ({2} verified examples)",
                       "ui.sdk.origin.title": "Where this client comes from",
                       "ui.sdk.origin.version": "Version",
                       "ui.sdk.origin.versionValue": "follows the contract's",
@@ -1484,6 +1490,10 @@ paths:
                       "ui.sdk.snippet.mock": "Aims at the mock of the API by default: {0}",
                       "ui.sdk.snippet.title": "Call {0} in C#",
                       "ui.sdk.title": "SDK",
+                      "ui.sdk.unverified": "not verified",
+                      "ui.sdk.verified.many": "{0} verified examples replayed against the mock",
+                      "ui.sdk.verified.one": "{0} verified example replayed against the mock",
+                      "ui.sdk.verified.zero": "{0} verified example replayed against the mock",
                       "ui.search.api": "API in Microcks",
                       "ui.search.kind.api": "API",
                       "ui.search.kind.field": "Field",
@@ -6384,7 +6394,7 @@ paths:
                               version: {type: string}
               examples:
                 kiota:
-                  value: {"generator": "Kiota", "version": "1.40.0", "languages": [{"language": "csharp", "packages": [{"name": "Microsoft.Kiota.Abstractions", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Http.HttpClientLibrary", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Serialization.Form", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Serialization.Json", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Authentication.Azure", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Serialization.Text", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Serialization.Multipart", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Bundle", "version": "2.2.0"}]}]}
+                  value: {"generator": "Kiota", "version": "1.40.0", "languages": [{"language": "csharp", "packages": [{"name": "Microsoft.Kiota.Abstractions", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Http.HttpClientLibrary", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Serialization.Form", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Serialization.Json", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Authentication.Azure", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Serialization.Text", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Serialization.Multipart", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Bundle", "version": "2.2.0"}]}], "proof": {"provedAt": "2026-12-08T06:00:00Z", "contract": "order-api-1.3", "examples": 12, "stale": false}}
   /api/portal/agents:
     get:
       operationId: agentConnection

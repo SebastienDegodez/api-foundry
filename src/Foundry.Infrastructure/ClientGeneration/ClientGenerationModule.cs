@@ -1,5 +1,8 @@
 using Foundry.Application.ClientGeneration;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.FoundryInstances;
+using Foundry.Infrastructure.Settings;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -13,10 +16,15 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// </summary>
 public static class ClientGenerationModule
 {
-    public static IServiceCollection AddClientGenerationModule(this IServiceCollection services)
+    public static IServiceCollection AddClientGenerationModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton<IPinnedClientGenerator, PinnedKiota>();
-        services.TryAddSingleton<ReadClientGeneratorUseCase>();
+        services.TryAddSingleton<IGeneratorProofs, PublishedKiotaProof>();
+        services.TryAddSingleton(provider => new ReadClientGeneratorUseCase(
+            provider.GetRequiredService<IPinnedClientGenerator>(),
+            provider.GetRequiredService<IGeneratorProofs>(),
+            FoundrySettings.Duration(configuration, CatalogueModule.StaleAfter, CatalogueModule.StandardStaleAfter),
+            provider.GetRequiredService<TimeProvider>()));
         return services;
     }
 
