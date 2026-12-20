@@ -46,7 +46,7 @@ public sealed class OidcTest(SharedInfrastructure infrastructure) : IClassFixtur
     }
 
     [Fact]
-    public async Task No_token_a_forged_one_or_one_for_another_audience_is_refused_401_and_the_probes_stay_open()
+    public async Task No_token_a_forged_one_or_one_for_another_audience_is_refused_401_and_the_probes_and_the_labels_stay_open()
     {
         using var host = new OidcHost(Realm());
         using var client = host.CreateClient();
@@ -55,15 +55,16 @@ public sealed class OidcTest(SharedInfrastructure infrastructure) : IClassFixtur
         using var otherClient = otherAudience.CreateClient();
         otherClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        using var anonymous = await client.GetAsync("/api/messages", TestContext.Current.CancellationToken);
+        using var anonymous = await client.GetAsync("/api/portal/catalogue", TestContext.Current.CancellationToken);
+        using var labels = await client.GetAsync("/api/messages", TestContext.Current.CancellationToken);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token[..^4] + "AAAA");
-        using var forged = await client.GetAsync("/api/messages", TestContext.Current.CancellationToken);
-        using var wrongAudience = await otherClient.GetAsync("/api/messages", TestContext.Current.CancellationToken);
+        using var forged = await client.GetAsync("/api/portal/catalogue", TestContext.Current.CancellationToken);
+        using var wrongAudience = await otherClient.GetAsync("/api/portal/catalogue", TestContext.Current.CancellationToken);
         using var probe = await client.GetAsync("/q/health/live", TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            (HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.OK),
-            (anonymous.StatusCode, forged.StatusCode, wrongAudience.StatusCode, probe.StatusCode));
+            (HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.OK, HttpStatusCode.OK),
+            (anonymous.StatusCode, forged.StatusCode, wrongAudience.StatusCode, probe.StatusCode, labels.StatusCode));
     }
 
     private string Realm() => new Uri(new Uri(infrastructure.Keycloak.GetBaseAddress()), "realms/foundry").ToString();
