@@ -14,6 +14,7 @@ const viewModel = (overrides: Partial<SdkViewModel> = {}): SdkViewModel => ({
     snippet: 'var client = new AcmePaymentsClient(adapter);',
   },
   origin: [{ name: 'Contrat', value: 'v2.3.0, en vigueur' }, { name: 'Générateur', value: 'Kiota 1.40.0' }],
+  verified: null,
   checked: ['Publié en Native AOT sans avertissement'],
   copied: false,
   copy: vi.fn(),
@@ -51,5 +52,19 @@ describe('SdkView', () => {
     expect(within(origin).getAllByRole('definition').map(value => value.textContent)).toEqual(['v2.3.0, en vigueur', 'Kiota 1.40.0']);
     const checked = screen.getByRole('region', { name: '[ui.sdk.checked.title]' });
     expect(within(checked).getByRole('listitem').textContent).toBe('Publié en Native AOT sans avertissement');
+  });
+
+  it('counts the verified examples replayed against the mock (EP-004-S03 AC-04)', () => {
+    render(<SdkView viewModel={viewModel({ verified: { text: '7 exemples vérifiés rejoués contre le mock', unverified: null } })} />);
+    const checked = screen.getByRole('region', { name: '[ui.sdk.checked.title]' });
+    expect(within(checked).getByText('7 exemples vérifiés rejoués contre le mock')).toBeTruthy();
+    expect(within(checked).queryByText('non vérifié')).toBeNull();
+  });
+
+  it('flags an API without verified example as not verified, instead of hiding the panel (EP-004-S03 AC-05)', () => {
+    render(<SdkView viewModel={viewModel({ verified: { text: '0 exemple vérifié rejoué contre le mock', unverified: 'non vérifié' } })} />);
+    const checked = screen.getByRole('region', { name: '[ui.sdk.checked.title]' });
+    expect(within(checked).getByText('0 exemple vérifié rejoué contre le mock', { exact: false })).toBeTruthy();
+    expect(within(checked).getByText('non vérifié').tagName).toBe('STRONG');
   });
 });

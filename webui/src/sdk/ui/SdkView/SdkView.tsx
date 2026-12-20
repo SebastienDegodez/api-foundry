@@ -2,7 +2,9 @@
 // with the decision in force: no package of the API is published, Kiota generates the code in the person's repository. On
 // the left, one card per language, .NET « prêt », the chosen one outlined; under the cards, « Appeler acme-payments en C# »:
 // the command to copy, the packages of Kiota to add, then a call of the generated client aimed at the mock. On the right,
-// « D'où vient ce client » and « Vérifié avant publication ». Read only; every expression is a row of the ViewModel.
+// « D'où vient ce client » (the contract, its dated audit and divergences, Kiota and its last proof) and « Vérifié avant
+// publication » (how many verified examples were replayed against the mock, « non vérifié » when none). Read only; every
+// expression is a row of the ViewModel.
 import type { SdkViewModel } from '../useSdkViewModel/useSdkViewModel';
 import './SdkView.css';
 
@@ -53,6 +55,12 @@ export const SdkView = ({ viewModel: vm }: { viewModel: SdkViewModel }) => {
           </section>
           <section className="card checked" aria-labelledby="sdk-checked-title">
             <h4 id="sdk-checked-title">{label('ui.sdk.checked.title')}</h4>
+            {vm.verified ? (
+              <p className="verified">
+                {vm.verified.text}
+                {vm.verified.unverified ? <> <strong className="unverified">{vm.verified.unverified}</strong></> : null}
+              </p>
+            ) : null}
             <ul>
               {vm.checked.map(line => <li key={line}>{line}</li>)}
             </ul>

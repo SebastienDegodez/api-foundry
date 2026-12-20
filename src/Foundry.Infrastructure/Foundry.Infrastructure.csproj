@@ -54,6 +54,8 @@
   <ItemGroup>
     <EmbeddedResource Include="../../.config/dotnet-tools.json" LogicalName="kiota/dotnet-tools.json" />
     <EmbeddedResource Include="Resources/kiota/csharp.json" LogicalName="kiota/csharp.json" />
+    <!-- The last proof of Kiota the CI kept on the branch memory, put here by the build of the image; absent elsewhere (EP-004-S03). -->
+    <EmbeddedResource Include="Resources/kiota/proof/proof.json" LogicalName="kiota/proof.json" Condition="Exists('Resources/kiota/proof/proof.json')" />
   </ItemGroup>
   <!-- The message files of the host and of the command line, embedded under i18n/. -->
   <ItemGroup>

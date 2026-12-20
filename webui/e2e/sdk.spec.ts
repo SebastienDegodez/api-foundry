@@ -8,7 +8,9 @@ import { expect, test } from './a11ylint';
 // client in the person's repository. The scenarios are tests/Foundry.UnitTest/ClientGeneration/api-client-generation.feature
 // and the generation itself, up to the Native AOT binary calling the mock, is tests/Foundry.IntegrationTest/Cli/
 // ClientGenerateTests.cs; this journey checks that the panel shows what Foundry answers, as the mock-up draws it, and
-// copies the command as it is. The mock serves English labels only.
+// copies the command as it is. Since EP-004-S03 it also says where the code comes from (the dated audit and divergences
+// of the API, Kiota proved on order-api-1.3 with its 12 verified examples) and how many verified examples of the API were
+// replayed against the mock. The mock serves English labels only.
 
 const sdk = (page: Page) => page.getByRole('region', { name: 'SDK', exact: true });
 
@@ -45,14 +47,46 @@ test.describe('the SDK panel of an API', () => {
       await expect(sdk(page).getByText('var client = new AcmePaymentsClient(adapter);')).toBeVisible();
 
       const origin = sdk(page).getByRole('region', { name: 'Where this client comes from' });
-      await expect(origin.getByRole('definition')).toHaveText(['v2.3.0, in force', 'Kiota 1.40.0', 'on demand, in your repository', 'follows the contract\'s']);
+      await expect(origin.getByRole('definition')).toHaveText([
+        'v2.3.0, in force',
+        'audit: 2 errors, 5 warnings · audited on 2026-12-09 at 10:20',
+        '0 contract / traffic divergences · verified 2 h ago',
+        'Kiota 1.40.0',
+        'proved on 2026-12-08 on order-api-1.3 (12 verified examples)',
+        'on demand, in your repository',
+        'follows the contract\'s',
+      ]);
       const checked = sdk(page).getByRole('region', { name: 'Checked before release' });
+      await expect(checked.getByText('3 verified examples replayed against the mock')).toBeVisible();
+      await expect(checked.getByText('not verified')).toHaveCount(0);
       await expect(checked.getByRole('listitem')).toHaveCount(3);
 
       await sdk(page).scrollIntoViewIfNeeded();
       await sdk(page).screenshot({ path: `e2e-captures/sdk-${name}.png` });
     });
   }
+
+  test('Une API sans exemple vérifié est signalée non vérifiée, et une preuve ancienne le dit (EP-004-S03 AC-05, Q2)', async ({ page }) => {
+    await page.route('**/api/portal/catalogue**', async route => {
+      const response = await route.fetch();
+      const catalogue = await response.json();
+      catalogue.apis = catalogue.apis.map((api: { name: string }) =>
+        api.name === 'acme-payments' ? { ...api, examples: { reviewed: 0, deliveredAt: null, verified: 0, verifiedAt: null } } : api);
+      await route.fulfill({ response, json: catalogue });
+    });
+    await page.route('**/api/portal/client-generator', async route => {
+      const response = await route.fetch();
+      const generator = await response.json();
+      await route.fulfill({ response, json: { ...generator, proof: { ...generator.proof, stale: true } } });
+    });
+    await openPageOfPayments(page);
+
+    const checked = sdk(page).getByRole('region', { name: 'Checked before release' });
+    await expect(checked.getByText('0 verified example replayed against the mock')).toBeVisible();
+    await expect(checked.getByText('not verified', { exact: true })).toBeVisible();
+    const origin = sdk(page).getByRole('region', { name: 'Where this client comes from' });
+    await expect(origin.getByText('proved on 2026-12-08 on order-api-1.3 (12 verified examples) · old')).toBeVisible();
+  });
 
   test('Karim copie la commande de génération telle quelle', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);

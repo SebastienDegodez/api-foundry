@@ -122,4 +122,11 @@
     padding-left: 1.2em;
     line-height: 1.5;
   }
+  .checked .verified {
+    margin: 0 0 0.6em;
+    font-weight: 600;
+  }
+  .checked .unverified {
+    color: var(--warning);
+  }
 }

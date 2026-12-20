@@ -35,12 +35,43 @@ public sealed class ClientGenerationRulesTests
     {
         var pinned = new PinnedKiota();
 
-        var generator = new ReadClientGeneratorUseCase(pinned).Handle(new ReadClientGeneratorQuery());
+        var generator = new ReadClientGeneratorUseCase(pinned, new PublishedKiotaProof(() => null), TimeSpan.FromDays(7), TimeProvider.System).Handle(new ReadClientGeneratorQuery());
 
         Assert.Equal(("Kiota", pinned.Generator().Version.Value), (generator.Generator, generator.Version));
         var language = Assert.Single(generator.Languages);
         Assert.Equal("csharp", language.Language);
         Assert.Equal(pinned.PackagesOf(ClientLanguage.CSharp), language.Packages);
-        Assert.Throws<ArgumentNullException>(() => new ReadClientGeneratorUseCase(pinned).Handle(null!));
+        Assert.Null(generator.Proof);
+        Assert.Throws<ArgumentNullException>(() => new ReadClientGeneratorUseCase(pinned, new PublishedKiotaProof(() => null), TimeSpan.FromDays(7), TimeProvider.System).Handle(null!));
     }
+
+    [Theory]
+    [InlineData("", 12)]
+    [InlineData(" ", 12)]
+    [InlineData("order-api-1.3", 0)]
+    [InlineData("order-api-1.3", -1)]
+    public void A_reference_contract_has_a_name_and_at_least_one_verified_example(string name, int examples) =>
+        Assert.ThrowsAny<ArgumentException>(() => new ReferenceContract(name, examples));
+
+    [Fact]
+    public void A_proof_proves_only_the_version_it_ran_and_needs_the_version_pinned()
+    {
+        var proof = new GeneratorProof(GeneratorVersion.Of("1.40.0"), new ProofRun(DateTimeOffset.UnixEpoch, new ReferenceContract("order-api-1.3", 12)));
+
+        Assert.True(proof.Proves(new PinnedGenerator(GeneratorVersion.Of("1.40.0+baf6a48"))));
+        Assert.False(proof.Proves(new PinnedGenerator(GeneratorVersion.Of("1.41.0"))));
+        Assert.Throws<ArgumentNullException>(() => proof.Proves(null!));
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("{\"version\": \"1.40.0\"}")]
+    [InlineData("{\"version\": \"1.40.0\", \"provedAt\": \"hier\", \"contract\": \"order-api-1.3\", \"examples\": 12}")]
+    [InlineData("{\"version\": \"1.40.0\", \"provedAt\": \"2026-12-08T06:00:00Z\", \"contract\": \"order-api-1.3\", \"examples\": 0}")]
+    public void A_record_of_proof_it_cannot_read_is_no_proof(string record) =>
+        Assert.Null(new PublishedKiotaProof(() => new MemoryStream(System.Text.Encoding.UTF8.GetBytes(record))).Last());
+
+    [Fact]
+    public void A_build_without_record_carries_no_proof() =>
+        Assert.Null(new PublishedKiotaProof().Last());
 }

@@ -778,6 +778,7 @@ operations:
               packages:
                 - name: Microsoft.Kiota.Bundle
                   version: 2.2.0
+          proof: null
   # EP-001-S15: the page of the proposed contract of a name the parity host's catalogue holds with a contract: empty.
   GET /api/portal/apis/{name}/proposed-contract:
     withContract:

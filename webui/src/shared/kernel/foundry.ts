@@ -783,7 +783,10 @@ export type ApiOperationExamples = { operation: string; key: string; group: stri
 // GET /api/portal/client-generator (FR-411, EP-004-S02): the client generator Foundry pins (Kiota) and its version, and
 // for each language delivered the packages its client needs, as Kiota lists them at that version, the same for every API.
 export type ClientPackage = { name: string; version: string };
-export type ClientGenerator = { generator: string; version: string; languages: { language: string; packages: ClientPackage[] }[] };
+// The last successful proof of the version of Kiota pinned (EP-004-S03, FR-404): when, on which reference contract, with how
+// many verified examples, and whether it is older than the staleness threshold of the portal; null before the first one.
+export type GeneratorProof = { provedAt: string; contract: string; examples: number; stale: boolean };
+export type ClientGenerator = { generator: string; version: string; languages: { language: string; packages: ClientPackage[] }[]; proof?: GeneratorProof | null };
 export type ApiPage = {
   name: string;
   version: string;
