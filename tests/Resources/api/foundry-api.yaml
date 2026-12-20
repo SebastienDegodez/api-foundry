@@ -694,7 +694,7 @@ paths:
   /llms.txt:
     get:
       operationId: "CatalogueResource_index"
-      description: "EP-002-S02 (FR-202, NFR-02, NFR-03): the index of the catalogue for an agent at the root of the portal, in the format of llmstxt.org, in the language of the request: its title, a summary, the date of the last pass (UTC, « ancienne » once stale), then one entry per API of the internal view, the same for every internal team: « - [name](/api/portal/apis/{name}/context.md): owner · version · protocol ». Signed in, no team space asked."
+      description: "EP-002-S02 (FR-202, NFR-02, NFR-03): the index of the catalogue for an agent at the root of the portal, in the format of llmstxt.org, in the language of the request: its title, a summary, the date of the last pass (UTC, « ancienne » once stale), then one entry per API of the internal view, the same for every internal team: « - [name](/api/portal/apis/{name}/context.md): owner · version · protocol ». Signed in, no team space asked. A5.2: without signing in, the index of the « public » view alone: one entry per public API, « - [name](/api/portal/apis/{name}/context.md): version · protocol », never an owner."
       responses:
         "200":
           description: "OK"
@@ -2666,7 +2666,7 @@ paths:
   /api/portal/apis/{name}/context.md:
     get:
       operationId: "CatalogueResource_apiContext"
-      description: "EP-002-S02 (FR-201, NFR-02, NFR-03, NFR-05): the context of an API for an agent, its card in the catalogue and its page written in Markdown in the language of the request, from the same documents: the name and the card line, its protocol, the date of its last verification (UTC, « ancienne » once stale), the operations observed in the traffic counted, its dated facts as the card writes them (contract / traffic divergences, examples, audit summary, import), the address of its mock, and each operation of the version in force with the address of its own Markdown. Each text of the contract is in a fenced code block announced « Texte du contrat ». 404 ApiNotInCatalogue, as the page."
+      description: "EP-002-S02 (FR-201, NFR-02, NFR-03, NFR-05): the context of an API for an agent, its card in the catalogue and its page written in Markdown in the language of the request, from the same documents: the name and the card line, its protocol, the date of its last verification (UTC, « ancienne » once stale), the operations observed in the traffic counted, its dated facts as the card writes them (contract / traffic divergences, examples, audit summary, import), the address of its mock, and each operation of the version in force with the address of its own Markdown. Each text of the contract is in a fenced code block announced « Texte du contrat ». 404 ApiNotInCatalogue, as the page. A5.2: without signing in, the Markdown of a public API alone, from the « public » view: its name, version and protocol, the date of the pass, what its contract says, its operations and the fields of their requests, nothing of a team; any other API answers 404 ApiNotInCatalogue, as one that does not exist."
       parameters:
         - name: "name"
           in: "path"

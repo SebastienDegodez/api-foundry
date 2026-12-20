@@ -6,7 +6,9 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Api.Catalogue;
 
 /// <summary>
-/// What an agent reads of the catalogue (EP-002-S02, FR-201, FR-202, NFR-02, NFR-03, NFR-05), signed in, no team space asked:
+/// What an agent reads of the catalogue (EP-002-S02, FR-201, FR-202, NFR-02, NFR-03, NFR-05), no team space asked; without
+/// signing in, the same two addresses read the « public » view alone (A5.2), and any API that is not public answers as an
+/// API that does not exist (<c>ApiNotInCatalogue</c>, 404). Signed in:
 /// <c>GET /llms.txt</c>, the index of the catalogue at the root of the portal, one entry per API of the internal view with
 /// the address of its Markdown (<c>text/plain</c>), and <c>GET /api/portal/apis/{name}/context.md</c>, the context of an API
 /// for an agent, its card in the catalogue and its page written in Markdown (<c>text/markdown</c>), with the address of the
@@ -24,24 +26,47 @@ internal static class AgentContextEndpoints
     /// </summary>
     private static readonly ReadCatalogueQuery Indexed = new(CatalogueScopeChoice.All, null);
 
+    private const string Markdown = "text/markdown; charset=utf-8";
+    private const string PlainText = "text/plain; charset=utf-8";
+
     public static RouteGroupBuilder MapApiContext(this RouteGroupBuilder api)
     {
-        api.MapGet("/portal/apis/{name}/context.md", async (string name, HttpRequest request, ReadCatalogueUseCase catalogue, ReadApiOperationUseCase page, WriteApiContextUseCase write, CancellationToken cancellationToken) =>
+        api.MapGet("/portal/apis/{name}/context.md", async (string name, HttpRequest request, IServiceProvider services, CancellationToken cancellationToken) =>
         {
-            var read = await page.HandleAsync(new ReadApiOperationQuery(new ApiName(name), null), cancellationToken);
-            var card = await catalogue.HandleAsync(Indexed, cancellationToken);
-            return Results.Text(write.Handle(new WriteApiContextQuery(card, read, RequestLanguage.Of(request))), "text/markdown; charset=utf-8");
-        });
+            if (!IsSignedIn(request))
+            {
+                var published = await services.GetRequiredService<ReadPublicApiUseCase>().HandleAsync(new ReadPublicApiQuery(new ApiName(name)), cancellationToken);
+                return Results.Text(services.GetRequiredService<WritePublicApiContextUseCase>().Handle(new WritePublicApiContextQuery(published, RequestLanguage.Of(request))), Markdown);
+            }
+
+            var read = await services.GetRequiredService<ReadApiOperationUseCase>().HandleAsync(new ReadApiOperationQuery(new ApiName(name), null), cancellationToken);
+            var card = await services.GetRequiredService<ReadCatalogueUseCase>().HandleAsync(Indexed, cancellationToken);
+            return Results.Text(services.GetRequiredService<WriteApiContextUseCase>().Handle(new WriteApiContextQuery(card, read, RequestLanguage.Of(request))), Markdown);
+        }).AllowAnonymous();
         return api;
     }
 
-    /// <summary>The index of the catalogue, at the root of the portal, beside <c>/api</c>, closed as every route but the probes.</summary>
+    /// <summary>The index of the catalogue, at the root of the portal, beside <c>/api</c>: the internal view signed in, the public view otherwise.</summary>
     public static WebApplication MapCatalogueIndex(this WebApplication app)
     {
-        app.MapGet(IndexPath, async (HttpRequest request, ReadCatalogueUseCase catalogue, WriteCatalogueIndexUseCase write, CancellationToken cancellationToken) =>
-            Results.Text(
-                write.Handle(new WriteCatalogueIndexQuery(await catalogue.HandleAsync(Indexed, cancellationToken), RequestLanguage.Of(request))),
-                "text/plain; charset=utf-8"));
+        app.MapGet(IndexPath, async (HttpRequest request, IServiceProvider services, CancellationToken cancellationToken) =>
+        {
+            var language = RequestLanguage.Of(request);
+            if (!IsSignedIn(request))
+            {
+                var published = await services.GetRequiredService<ReadPublicCatalogueUseCase>().HandleAsync(new ReadPublicCatalogueQuery(), cancellationToken);
+                return Results.Text(services.GetRequiredService<WritePublicCatalogueIndexUseCase>().Handle(new WritePublicCatalogueIndexQuery(published, language)), PlainText);
+            }
+
+            var catalogue = await services.GetRequiredService<ReadCatalogueUseCase>().HandleAsync(Indexed, cancellationToken);
+            return Results.Text(services.GetRequiredService<WriteCatalogueIndexUseCase>().Handle(new WriteCatalogueIndexQuery(catalogue, language)), PlainText);
+        }).AllowAnonymous();
         return app;
     }
+
+    /// <summary>
+    /// Whether the request comes from a signed-in person or agent: anyone else reads the « public » view alone (A5.2), and an
+    /// API that is not public answers as an API that does not exist.
+    /// </summary>
+    private static bool IsSignedIn(HttpRequest request) => request.HttpContext.User.Identity?.IsAuthenticated == true;
 }
