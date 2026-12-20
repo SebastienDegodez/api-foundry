@@ -174,7 +174,7 @@ public static class CatalogueModule
         services.TryAddSingleton<IMockServedContracts, YamlMockServedContracts>();
         services.TryAddSingleton(provider => new ReadClientContractUseCase(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IApiContractTextsGateway>(),
-            provider.GetRequiredService<IMockServedContracts>(), MocksOf(configuration)));
+            provider.GetRequiredService<IMockServedContracts>(), MocksOf(configuration), provider.GetRequiredService<IUserAuthorization>()));
         // EP-001-S07: the examples reviewed and delivered of each API, through the delivered examples journal of every team space;
         // EP-001-S13: each with its last test, in the last reading of Microcks kept (AddMicrocksReading below).
         services.TryAddSingleton<IProposedApis, ProposedApiList>();
