@@ -17,7 +17,11 @@ internal sealed record OptionHelp(string[] Names, string? Parameter, string Desc
 }
 
 /// <summary>A command as the usage help shows it: its path, its words, its options and its subcommands.</summary>
-internal sealed record CommandHelp(string Path, string Description, IReadOnlyList<OptionHelp> Options, IReadOnlyList<(string Name, string Description)> Commands);
+internal sealed record CommandHelp(string Path, string Description, IReadOnlyList<OptionHelp> Options, IReadOnlyList<(string Name, string Description)> Commands)
+{
+    /// <summary>The parameter the command takes after its options (<c>&lt;api&gt;</c>) and its words; none for most commands.</summary>
+    public (string Label, string Description)? Parameter { get; init; }
+}
 
 /// <summary>
 /// The usage help of a command, laid out as picocli lays it out: an 80 column synopsis, the description, the options
@@ -35,6 +39,7 @@ internal static class UsageHelp
         var text = new StringBuilder();
         Synopsis(command).ToList().ForEach(line => text.Append(line).Append('\n'));
         Wrapped(command.Description, Width, string.Empty, string.Empty).ToList().ForEach(line => text.Append(line).Append('\n'));
+        Parameter(command).ToList().ForEach(line => text.Append(line).Append('\n'));
         Options(command).ToList().ForEach(line => text.Append(line).Append('\n'));
         Commands(command).ToList().ForEach(line => text.Append(line).Append('\n'));
         return text.ToString();
@@ -51,12 +56,28 @@ internal static class UsageHelp
             elements.Add("[-" + string.Concat(clustered.Select(option => option.Short![1..])) + "]");
         }
         elements.AddRange(rest.Select(option => option.Required ? option.Synopsis : "[" + option.Synopsis + "]"));
+        if (command.Parameter is { } parameter)
+        {
+            elements.Add(parameter.Label);
+        }
         if (command.Commands.Count > 0)
         {
             elements.Add("[COMMAND]");
         }
         var prefix = "Usage: " + command.Path + " ";
         return Wrapped(string.Join(' ', elements), Width, prefix, new string(' ', prefix.Length));
+    }
+
+    /// <summary>The parameter, as picocli lists a positional parameter: before the options, at their indent and column.</summary>
+    private static IEnumerable<string> Parameter(CommandHelp command)
+    {
+        if (command.Parameter is not { } parameter)
+        {
+            return [];
+        }
+        var column = OptionIndent + LongColumn + Gap;
+        return Wrapped(parameter.Description, Width - column, string.Empty, "  ")
+            .Select((line, index) => index == 0 ? (new string(' ', OptionIndent) + parameter.Label).PadRight(column) + line : new string(' ', column) + line);
     }
 
     private static IEnumerable<string> Options(CommandHelp command)

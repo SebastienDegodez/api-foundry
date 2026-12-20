@@ -16,17 +16,14 @@ public sealed class ImportedExampleRequestsOfDesign(IMicrocksExampleRequestsGate
     public async ValueTask<IReadOnlyList<PublishedExampleRequest>> RequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         [.. (await microcks.RequestsOfAsync(api, cancellationToken)).Select(Published).OfType<PublishedExampleRequest>()];
 
-    private static PublishedExampleRequest? Published(ImportedExampleMessage message)
-    {
-        var separator = message.Operation.IndexOf(' ', StringComparison.Ordinal);
-        if (separator <= 0)
-        {
-            return null;
-        }
+    /// <summary>The request of the example, none when its operation is not a verb and a path template.</summary>
+    private static PublishedExampleRequest? Published(ImportedExampleMessage message) =>
+        message.Operation.Split(' ', 2) is [var method, var template] ? Request(message, method, new RequestPathTemplate(template)) : null;
 
-        var resolved = ExampleRequestPath.Of(new RequestPathTemplate(message.Operation[(separator + 1)..]), message.Parameters);
-        return new PublishedExampleRequest(
-            message.Operation, message.Example, message.Operation[..separator], resolved.Path, resolved.Query, message.Headers, message.Body)
+    private static PublishedExampleRequest Request(ImportedExampleMessage message, string method, RequestPathTemplate template)
+    {
+        var resolved = ExampleRequestPath.Of(template, message.Parameters);
+        return new PublishedExampleRequest(message.Operation, message.Example, method, resolved.Path, resolved.Query, message.Headers, message.Body)
         {
             ResponseStatus = message.ResponseStatus,
             ResponseBody = message.ResponseBody,

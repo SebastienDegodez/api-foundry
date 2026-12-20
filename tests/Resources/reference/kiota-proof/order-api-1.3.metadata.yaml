@@ -1,0 +1,11 @@
+# The dispatcher of the mock of order-api-1.3 for the proof of Kiota: each verified example by its reference.
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIMetadata
+metadata:
+  name: Order API
+  version: "1.3"
+operations:
+  POST /orders:
+    dispatcher: JSON_BODY
+    dispatcherRules: |-
+      {"exp": "/reference", "operator": "equals", "cases": {"ORD-104233": "commande-nominale", "ORD-104234": "commande-payee", "ORD-104235": "commande-professionnelle", "ORD-104236": "commande-email-sous-domaine", "ORD-000000": "reference-plus-petite", "ORD-999999": "reference-plus-grande", "ORD-200001": "email-mal-forme", "ORD-200002": "email-vide", "ORD-12345": "reference-trop-courte", "ORD-1234567": "reference-trop-longue", "104233": "reference-sans-prefixe", "ord-104233": "reference-en-minuscules"}}

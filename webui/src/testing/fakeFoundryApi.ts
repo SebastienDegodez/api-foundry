@@ -325,6 +325,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     apiCalendar: async () => ({ team: null, newVersion: null, oldVersion: null, verifiedAt: null, stale: false }),
     announceServiceEnd: async () => ({ team: null, newVersion: null, oldVersion: null, verifiedAt: null, stale: false }),
     teamMigrations: async () => ({ oldVersion: null, newVersion: null, migrated: 0, total: 0, verifiedAt: null, silent: 0, remaining: null, silentTeams: null }),
+    clientGenerator: async () => ({ generator: 'Kiota', version: '1.40.0', languages: [{ language: 'csharp', packages: [{ name: 'Microsoft.Kiota.Bundle', version: '2.2.0' }] }] }),
     apiPage: async name => anApiPage({ name }),
     operationPage: async name => anApiPage({ name }),
     operationContext: async (name, operation) => `# ${name} ${operation}\n`,

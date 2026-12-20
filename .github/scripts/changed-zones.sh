@@ -9,6 +9,8 @@
 #             Playwright)
 #   deploy  - what the "Install on kind" job deploys: the .NET host, its image and chart, the kind and compose samples
 #   mcp     - the API Foundry MCP image (deploy/mcp) and what it copies: the logo and the license
+#   kiota   - the proof of Kiota (EP-004-S03): the version pinned, the generation of clients, the reference contract
+#             order-api-1.3 and its verified examples, the proof itself
 #   actions - the workflows and their scripts
 # A change of the CI itself (workflows, scripts) turns every zone on. Any doubt (no base, unknown event) => every zone on.
 # Usage: changed-zones.sh            (EVENT_NAME, BASE_SHA, BEFORE_SHA from the workflow)
@@ -18,11 +20,12 @@ set -euo pipefail
 declare -A patterns=(
   [dotnet]='^(src/|tests/|schemas/|deploy/helm/foundry/schema/|Foundry[^/]*\.slnx$|Directory\.(Build|Packages)\.props$|global\.json$|\.editorconfig$|\.config/|stryker-config(\.[a-z]+)?\.json$|scripts/[^/]*\.sh$|scripts/mutation/|deploy/mcp/|docs/brand/lockup-light\.svg$|LICENSE$|samples/docker-compose/mcp/nginx\.conf$)'
   [webui]='^(webui/|scripts/[^/]*\.mjs$|src/.*/(Resources/[^/]*\.resx|i18n/[^/]+\.(properties|json))$|tests/Resources/reference/operation-context/)'
-  [deploy]='^(src/|deploy/(Dockerfile|helm/)|schemas/|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/))'
+  [deploy]='^(src/|deploy/(Dockerfile|helm/)|schemas/|\.config/dotnet-tools\.json$|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/))'
   [mcp]='^(deploy/mcp/|docs/brand/lockup-light\.svg$|LICENSE$)'
+  [kiota]='^(\.config/dotnet-tools\.json$|src/Foundry\.(Domain|Application|Infrastructure)/ClientGeneration/|src/Foundry\.Infrastructure/Resources/kiota/|src/Foundry\.Cli/ClientGenerateCommand\.cs$|tests/Resources/reference/(order-api-1\.3|kiota-proof)/|tests/Foundry\.IntegrationTest/ClientGeneration/)'
   [actions]='^\.github/'
 )
-zones=(dotnet webui deploy mcp actions)
+zones=(dotnet webui deploy mcp kiota actions)
 ci_itself='^\.github/(workflows/|scripts/)'
 
 output="${GITHUB_OUTPUT:-/dev/stdout}"

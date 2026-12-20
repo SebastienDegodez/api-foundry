@@ -83,6 +83,7 @@ internal static class FoundryCli
         : command == model.Workflows ? new WorkflowsCommand(output, environment, files, model, scan)
         : command == model.Correction ? new CorrectionCommand(output, environment, files, model, scan)
         : command == model.PullRequest ? new PullRequestCommand(output, environment, files, model, scan)
+        : command == model.ClientGenerate ? new ClientGenerateCommand(output, environment, files, model, scan, workingDirectory)
         : new ReviewCommand(output, environment, files, model, scan);
 
     /// <summary>The usage help of a command, in the language of <c>LANG</c>, the system's.</summary>
@@ -95,7 +96,10 @@ internal static class FoundryCli
             : option.Help(messages.Raw)).ToList();
         // A command's subcommands are listed in the order they are added, except the methods of the review commands, which are sorted.
         IEnumerable<CommandNode> children = command == model.Review ? command.Children.OrderBy(child => child.Name, StringComparer.Ordinal) : command.Children;
-        return new CommandHelp(command.Path, messages.Raw(command.DescriptionKey), options, [.. children.Select(child => (child.Name, messages.Raw(child.DescriptionKey)))]);
+        return new CommandHelp(command.Path, messages.Raw(command.DescriptionKey), options, [.. children.Select(child => (child.Name, messages.Raw(child.DescriptionKey)))])
+        {
+            Parameter = command.Parameter is { } parameter ? (parameter, messages.Raw(command.ParameterKey!)) : null,
+        };
     }
 
     private static string Version() =>

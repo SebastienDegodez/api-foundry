@@ -16,8 +16,8 @@ public sealed record ImportedExampleMessage(
     string Body)
 {
     /// <summary>The status of the response of the example as Microcks writes it (<c>201</c>); empty when Microcks gives none (EP-001-S22).</summary>
-    public string ResponseStatus { get; init; } = string.Empty;
+    public required string ResponseStatus { get; init; }
 
     /// <summary>The body of the response of the example as text; empty when none (EP-001-S22).</summary>
-    public string ResponseBody { get; init; } = string.Empty;
+    public required string ResponseBody { get; init; }
 }

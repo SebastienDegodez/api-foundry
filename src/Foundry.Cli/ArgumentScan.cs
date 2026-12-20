@@ -49,6 +49,9 @@ internal sealed class ArgumentScan
 
     public bool Asked => Request is not null;
 
+    /// <summary>The parameter written after the deepest command (<c>&lt;api&gt;</c>), none when it is not.</summary>
+    public string? Argument => levels[^1].Argument;
+
     /// <summary>The value of this option as written, none when it is not.</summary>
     public string? Value(OptionModel option) => levels.Select(level => level.Values.GetValueOrDefault(option)).LastOrDefault(value => value is not null);
 
@@ -80,6 +83,11 @@ internal sealed class ArgumentScan
             {
                 Refusing = level.Node;
                 return "Missing required option" + (missing.Count > 1 ? "s" : string.Empty) + ": " + string.Join(", ", missing.Select(option => "'" + option.Name + "=" + option.Parameter + "'"));
+            }
+            if (level.Node.Parameter is { } parameter && level.Argument is null)
+            {
+                Refusing = level.Node;
+                return "Missing required parameter: '" + parameter + "'";
             }
             if (level.Unmatched.Count > 0)
             {
@@ -154,6 +162,11 @@ internal sealed class ArgumentScan
         var written = equals < 0 ? token : token[..equals];
         if (node.Option(written) is not { Kind: not OptionKind.Flag } valued)
         {
+            if (node.Parameter is not null && current.Argument is null && !token.StartsWith('-'))
+            {
+                current.Argument = token;
+                return index;
+            }
             current.Unmatched.Add((index, token));
             return index;
         }
@@ -289,5 +302,8 @@ internal sealed class ArgumentScan
         public Dictionary<OptionModel, bool> Flags { get; } = [];
 
         public List<(int Index, string Token)> Unmatched { get; } = [];
+
+        /// <summary>The parameter the command takes, as written.</summary>
+        public string? Argument { get; set; }
     }
 }

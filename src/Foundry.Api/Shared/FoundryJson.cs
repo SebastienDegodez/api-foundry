@@ -10,6 +10,7 @@ using Foundry.Api.TeamSpace;
 using Foundry.Api.Traffic;
 using Foundry.Api.Workflows;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ClientGeneration;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
@@ -44,6 +45,8 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(AgentConnectionView))]
 [JsonSerializable(typeof(Foundry.Api.Security.SignedInPerson))]
 [JsonSerializable(typeof(ProposedContractPageView))]
+[JsonSerializable(typeof(ClientContractView))]
+[JsonSerializable(typeof(ClientGeneratorViewModel))]
 [JsonSerializable(typeof(UiMessages))]
 [JsonSerializable(typeof(AlgorithmListViewModel))]
 [JsonSerializable(typeof(ContractView))]

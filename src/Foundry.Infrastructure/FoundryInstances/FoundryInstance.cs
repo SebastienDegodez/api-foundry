@@ -236,6 +236,13 @@ public sealed class FoundryInstance : IDisposable
     public async Task<JsonTree> OpenCorrectionAsync(string contract, string digest, CancellationToken cancellation) =>
         Json(await SendAsync(Post("/api/audits/correction/pull-request?contract=" + Encoded(contract) + "&digest=" + Encoded(digest), null), cancellation));
 
+    /// <summary>
+    /// The contract in force of an API as the catalogue serves it to the person, its only server the mock of the API
+    /// (FR-401, EP-004-S02): <c>{ name, version, content }</c>.
+    /// </summary>
+    public async Task<JsonTree> ClientContractAsync(string api, CancellationToken cancellation) =>
+        Json(await SendAsync(Get("/api/portal/apis/" + Encoded(api) + "/client-contract"), cancellation));
+
     public void Dispose() => client.Dispose();
 
     /// <summary>A character refused in a header value: below 0x20 but the tab, 0x7F, or outside Latin-1 (the headers are sent as Latin-1).</summary>

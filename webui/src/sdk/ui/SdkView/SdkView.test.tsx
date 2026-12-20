@@ -1,0 +1,70 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { SdkViewModel } from '../useSdkViewModel/useSdkViewModel';
+import { SdkView } from './SdkView';
+
+const viewModel = (overrides: Partial<SdkViewModel> = {}): SdkViewModel => ({
+  label: key => `[${key}]`,
+  lines: {
+    cards: [{ language: 'csharp', title: '.NET', state: 'prêt', line: 'Généré par Kiota 1.40.0 dans votre dépôt' }],
+    chosen: 'csharp',
+    snippetTitle: 'Appeler acme-payments en C#',
+    command: 'foundry client generate acme-payments --lang csharp',
+    packages: ['Microsoft.Kiota.Abstractions 2.2.0', 'Microsoft.Kiota.Bundle 2.2.0'],
+    snippet: 'var client = new AcmePaymentsClient(adapter);',
+  },
+  origin: [{ name: 'Contrat', value: 'v2.3.0, en vigueur' }, { name: 'Générateur', value: 'Kiota 1.40.0' }],
+  verified: null,
+  checked: ['Publié en Native AOT sans avertissement'],
+  copied: false,
+  copy: vi.fn(),
+  ...overrides,
+});
+
+afterEach(cleanup);
+
+describe('SdkView', () => {
+  it('shows the .NET card ready and chosen, the command with its button, the packages and the call of the client (AC-05)', () => {
+    const vm = viewModel();
+    render(<SdkView viewModel={vm} />);
+
+    expect(screen.getByRole('heading', { name: '[ui.sdk.title]' })).toBeTruthy();
+    const card = within(screen.getByRole('list', { name: '[ui.sdk.languages]' })).getByRole('listitem');
+    expect([card.getAttribute('aria-current'), card.textContent]).toEqual(['true', '.NET prêtGénéré par Kiota 1.40.0 dans votre dépôt']);
+    const snippet = screen.getByRole('article', { name: 'Appeler acme-payments en C#' });
+    expect(within(snippet).getByLabelText('[ui.sdk.command]').textContent).toBe('foundry client generate acme-payments --lang csharp');
+    expect(within(snippet).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Microsoft.Kiota.Abstractions 2.2.0', 'Microsoft.Kiota.Bundle 2.2.0']);
+    expect(within(snippet).getByText('var client = new AcmePaymentsClient(adapter);')).toBeTruthy();
+    fireEvent.click(within(snippet).getByRole('button', { name: '[ui.sdk.copy]' }));
+    expect(vm.copy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('says the command is copied', () => {
+    render(<SdkView viewModel={viewModel({ copied: true })} />);
+    expect(screen.getByRole('status').textContent).toBe('[ui.sdk.copied]');
+  });
+
+  it('says where the client comes from and what is checked before release, even before the generator is read', () => {
+    render(<SdkView viewModel={viewModel({ lines: null })} />);
+    expect(screen.queryByRole('list', { name: '[ui.sdk.languages]' })).toBeNull();
+    const origin = screen.getByRole('region', { name: '[ui.sdk.origin.title]' });
+    expect(within(origin).getAllByRole('definition').map(value => value.textContent)).toEqual(['v2.3.0, en vigueur', 'Kiota 1.40.0']);
+    const checked = screen.getByRole('region', { name: '[ui.sdk.checked.title]' });
+    expect(within(checked).getByRole('listitem').textContent).toBe('Publié en Native AOT sans avertissement');
+  });
+
+  it('counts the verified examples replayed against the mock (EP-004-S03 AC-04)', () => {
+    render(<SdkView viewModel={viewModel({ verified: { text: '7 exemples vérifiés rejoués contre le mock', unverified: null } })} />);
+    const checked = screen.getByRole('region', { name: '[ui.sdk.checked.title]' });
+    expect(within(checked).getByText('7 exemples vérifiés rejoués contre le mock')).toBeTruthy();
+    expect(within(checked).queryByText('non vérifié')).toBeNull();
+  });
+
+  it('flags an API without verified example as not verified, instead of hiding the panel (EP-004-S03 AC-05)', () => {
+    render(<SdkView viewModel={viewModel({ verified: { text: '0 exemple vérifié rejoué contre le mock', unverified: 'non vérifié' } })} />);
+    const checked = screen.getByRole('region', { name: '[ui.sdk.checked.title]' });
+    expect(within(checked).getByText('0 exemple vérifié rejoué contre le mock', { exact: false })).toBeTruthy();
+    expect(within(checked).getByText('non vérifié').tagName).toBe('STRONG');
+  });
+});
