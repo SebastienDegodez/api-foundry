@@ -1,0 +1,143 @@
+# Openings of an API to partner companies
+
+An API is internal by default (principle 7). A member of the team that owns it opens it to a named partner company, or
+closes it again, by a decision traced with who made it, when and for which company; within five minutes, a person of that
+company sees it in the « Portail partenaires » of their company, with its name, its version and the date it was verified,
+and nothing else. An API not open to the company answers exactly as one that exists nowhere (FR-601, P6.1, NFR-07).
+
+Contexts: [Catalogue](../catalogue.md), which keeps the journal of the openings through its port
+`IPartnerDecisionJournalGateway` (new) and writes one view per partner company through `IPartnerCatalogueStoreGateway`
+(new), from what the last pass of the catalogue kept ([API catalogue](../api-catalogue/README.md)); the owner team is the
+one the catalogue entry keeps ([API ownership](../api-ownership/README.md)); the identity of a person of a partner company
+is read by the security adapter behind `IUserAuthorization` (Shared). PRD: FR-601, FR-603, NFR-07, P6.1.
+
+```mermaid
+timeline
+  title Openings of an API to partner companies
+  section Command
+    DecidePartnerOpening : a member of the owner team opens or closes the API to a declared partner company
+    ProjectPartnerCatalogues : a pass writes the view of each partner company from the last catalogue and the journal
+  section Query
+    ReadPartnerOpenings : the « Partenaires » tab of the page of an API and the journal of its decisions
+    ReadPartnerCatalogue : the « Portail partenaires » of the caller's company
+    ReadPartnerApi : one API open to that company, PageNotFound otherwise
+    SearchPartnerCatalogue : the APIs of that view whose name each word typed starts
+  section Read Model
+    PartnerDecisions : the journal of the openings, the last decision about an API and a company decides
+    PartnerCatalogue : the view of one company, its APIs open by name with their version and the date of the pass
+```
+
+## Who is a partner
+
+Context: Shared (security), read by every use case below.
+
+- **The issuer decides.** The platform seeds the partner companies by settings (`foundry.partners`, a list of slugs, and
+  for each `foundry.partner.<slug>.name` and `foundry.partner.<slug>.issuer`); each company has its own OIDC issuer,
+  distinct from the internal one (`FOUNDRY_OIDC_AUTH_SERVER_URL`), and the same issuer named twice stops the start.
+- **Then the group.** A token of that issuer is a person of the company only when its groups name `partner:<slug>`; a
+  token of that issuer without the group is nobody's: no team, no company.
+- **Never an internal team (AC-04).** Every other group of a partner identity (`payments-team`, the administrators'
+  group) is never read as a team: `TeamSpaces()` is empty, no consented team space, never an administrator.
+- **Refused inside (NFR-07).** Every internal route refuses a partner (`NotAnInternalUser`, 403): the default and the
+  fallback authorization policies ask `IUserAuthorization.RequireInternalUser`, and the use cases of the catalogue and
+  its search ask it too. A partner reads only `/api/partner`.
+
+## Open or close an API to a partner company
+
+Context: Catalogue. Trigger: a person of the owner team chooses « Ouvrir à Lumen Bank » or « Refermer à Lumen Bank » in
+the « Partenaires » tab of the page of an API (`PUT` or `DELETE /api/portal/apis/{name}/partners/{company}`).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `DecidePartnerOpening` (new) | `Id: PartnerDecisionId` (new, given by the entry point), `Move: PartnerMove` (new: `Opening: PartnerOpening` (`Api: ApiName`, `Company: PartnerCompanyId`), `Kind: PartnerDecisionKind`, opening or closing), `By: PartnerDecider` (new, the name of the caller, `preferred_username`) |
+| Reads | Port | `IUserAuthorization.TeamSpaces` | the teams of the caller |
+| Reads | Gateway | `IKeptCatalogueGateway.Read` | the owner of the API |
+| Reads | Setting | `IPartnerCompanySettings.Companies` (new) | the partner companies the platform declares |
+| Reads | Gateway | `IPartnerDecisionJournalGateway.Read` (new) | `PartnerDecisions` (new): the journal of the openings |
+| Reads | Clock | `TimeProvider` | the instant of the decision |
+| State change | Journal | `IPartnerDecisionJournalGateway.Record` (new) | `PartnerDecision` (new): the move and its `PartnerDecisionTrace` (who, when). `<foundry.decisions.directory>/.catalogue/partner-decisions.jsonl`, one line per decision, appended; or one row of `partner_decisions` in the database of the state (SQLite or PostgreSQL); never rewritten |
+| Refusal | Exception | `PartnerOpeningReservedToOwnerTeam` (403) | `[api]`: « réservé à l'équipe propriétaire »; the caller belongs to no team that owns the API, or the API has none, or the catalogue does not hold it |
+| Refusal | Exception | `PartnerCompanyUnknown` (404) | `[company]`: the platform declares no such company |
+| Refusal | Exception | `NotAnInternalUser` (403) | a person of a partner company, at the route; the use case refuses them anyway, a partner having no team |
+
+Rules:
+
+- **Any member of the owner team (Q1).** A member of any team that owns the API decides; the decision is traced with
+  their name.
+- **The last decision decides.** An API is open to a company while the last decision about them opened it; before the
+  first one, it is internal.
+- **Nothing that changes nothing.** Opening an API already open, or closing one that is not, records nothing.
+- **Recorded once.** An entry already recorded under its identifier is not recorded twice.
+- The answer is the tab as it now is (`ReadPartnerOpenings`).
+
+## Write the view of each partner company
+
+Context: Catalogue. Trigger: a hosted worker, every minute by default (`foundry.catalogue.partner-projection-interval`,
+env `FOUNDRY_CATALOGUE_PARTNER_PROJECTION_INTERVAL`, five minutes at most, zero switches it off), on each replica.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ProjectPartnerCatalogues` (new) | `Pass: PassId` |
+| Reads | Setting | `IPartnerCompanySettings.Companies` | the companies declared; none, the pass writes nothing |
+| Reads | Gateway | `IKeptCatalogueGateway.Read` | what the last pass of the catalogue kept, never Microcks |
+| Reads | Gateway | `IPartnerDecisionJournalGateway.Read` | the journal of the openings |
+| State change | Read Model | `PartnerCatalogue` (new) | `Company: PartnerCompanyId`, `Apis: list of PartnerApi` (new: `Api: ApiIdentity`, `VerifiedAt: date`), by name |
+| Writes | Gateway | `IPartnerCatalogueStoreGateway.Write` (new) | `.catalogue/partners/<slug>.json` whole, or the row of the company in `partner_catalogues` |
+
+Rules:
+
+- **One document per audience.** The view of a company is written for it alone, never an internal document filtered at
+  the reading.
+- **Only what is open, with a contract.** An API is in the view of a company while it is open to it and the catalogue
+  holds its contract; an API without contract never is.
+- **Name, version, date.** The view keeps the name and the version in force of each API and the date of the pass of the
+  catalogue that verified it; no owner team, no traffic, no internal name.
+- **Within five minutes (Q4).** The pass runs at least every five minutes; a longer interval stops the start. It takes
+  no lock: two replicas write the same views from the same documents.
+
+## Read the « Partenaires » tab
+
+Context: Catalogue. Trigger: `GET /api/portal/apis/{name}/partners`, a person of the company.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ReadPartnerOpenings` (new) | `Api: ApiName` |
+| Reads | Port | `IUserAuthorization.RequireInternalUser`, `TeamSpaces` | refused to a partner; the teams of the caller |
+| Reads | Gateway | `IKeptCatalogueGateway.Read`, `IPartnerDecisionJournalGateway.Read`; Setting `IPartnerCompanySettings` | the owner, the journal, the companies |
+| Outcome | Read Model | `PartnerOpeningsViewModel` (new) | `Api`, `Changeable: bool` (the caller is of the owner team), `Companies` (`Company`, `Name`, `Open`), `Decisions` (`By`, `At`, `Company`, `CompanyName`, `Kind`), the most recent first |
+
+## Read the « Portail partenaires »
+
+Context: Catalogue. Trigger: `GET /api/partner/catalogue`, `GET /api/partner/apis/{name}`, `GET /api/partner/search?q=`,
+a person of a partner company alone (`NotAPartner`, 403, for anyone else).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ReadPartnerCatalogue`, `ReadPartnerApi`, `SearchPartnerCatalogue` (new) | none; `Api: text`; `Text: text` |
+| Reads | Port | `IUserAuthorization.PartnerCompany` (new) | the company of the caller |
+| Reads | Gateway | `IKeptPartnerCataloguesGateway.Read` (new) | the view of that company, none before the first pass |
+| Outcome | Read Model | `PartnerCatalogueViewModel` (new), `PartnerApiViewModel` (new), `PartnerSearchViewModel` (new) | `Company`, `Name`, `Apis` (`Name`, `Version`, `VerifiedAt`); one API; `Results` |
+| Refusal | Exception | `PageNotFound` (404) | no parameter: an API not open to the company, exactly as one that exists nowhere (Q5) |
+
+Rules:
+
+- **No enumeration (AC-03, NFR-07).** An API not open and an API that exists nowhere answer the same 404, byte for byte,
+  « Page introuvable »; the search finds an API not open no more than a word that names nothing.
+- **Nothing else.** The portal shows the name, the version and « vérifiée le » of each API open to the company.
+
+Observed: the « Partenaires » tab of the page of an API, after « Qualité »: each company, « ouverte » or « non ouverte »,
+« Ouvrir à … » or « Refermer à … » for the owner team with « Le portail du partenaire montre le changement dans les 5
+minutes. », and « Journal des décisions », « Inès · 2026-12-10 · Lumen Bank · ouverture ». Standalone, the page first asks
+`/api/partner/catalogue`: a person of a partner company sees the « Portail partenaires », « Partenaire · Lumen Bank » in
+the top bar, the APIs open to it and, at `#partners/<name>`, the page of one of them or « Page introuvable »; whatever
+address they open, never the workspace.
+
+## Traceability
+
+| Slice | Issue and acceptance criteria |
+| --- | --- |
+| Who is a partner | #593 AC-04; Q2 (Lumen Bank and its issuer seeded as test data) |
+| Open or close an API to a partner company | #593 AC-02, AC-05; Q1, Q3 (closing will revoke the keys, a rule for the later stories) |
+| Write the view of each partner company | #593 AC-01, AC-02, AC-05; Q4 |
+| Read the « Partenaires » tab | #593 AC-02, AC-05 |
+| Read the « Portail partenaires » | #593 AC-01, AC-02, AC-03, AC-05; Q5 |
