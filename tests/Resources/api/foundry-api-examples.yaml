@@ -1201,6 +1201,41 @@ operations:
           detail: Foundry HTTP API has no version 2.4.1 that a proposed version replaces
           reason: ServiceEndVersionUnknown
           parameters: [Foundry HTTP API, 2.4.1]
+  # A5.2: the visibility of an API the parity host's catalogue holds, internal before any decision, and its choice refused
+  # to a caller of no owner team.
+  GET /api/portal/apis/{name}/visibility:
+    internal:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          visibility: internal
+          team: null
+          decisions: []
+  PUT /api/portal/apis/{name}/visibility:
+    notOwner:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+        body:
+          visibility: private
+      response:
+        status: 403
+        mediaType: application/problem+json
+        body:
+          title: Forbidden
+          status: 403
+          detail: "reserved to the owner team: only the team that owns Foundry HTTP API chooses who may read it"
+          reason: VisibilityReservedToOwnerTeam
+          parameters: [Foundry HTTP API]
   GET /api/algorithms:
     catalogue:
       request:

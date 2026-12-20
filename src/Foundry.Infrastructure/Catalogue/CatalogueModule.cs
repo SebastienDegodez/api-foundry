@@ -106,6 +106,16 @@ public static class CatalogueModule
         services.TryAddSingleton(provider => (IKeptServiceEndsGateway)provider.GetRequiredService<IServiceEndJournalGateway>());
         services.TryAddSingleton<AnnounceServiceEndUseCase>();
         services.TryAddSingleton<ReadApiCalendarUseCase>();
+        // A5.2: the visibility of each API, chosen by its owner team, the decisions journaled.
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IApiVisibilityJournalGateway>(provider => new DatabaseVisibilityJournal(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        services.TryAddSingleton<IApiVisibilityJournalGateway>(_ => new FileVisibilityJournal(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton(provider => (IKeptVisibilitiesGateway)provider.GetRequiredService<IApiVisibilityJournalGateway>());
+        services.TryAddSingleton<ChooseApiVisibilityUseCase>();
+        services.TryAddSingleton<ReadApiVisibilityUseCase>();
         // EP-003-S11: the calls of each version by calling service, counted at each pass, and the teams migrated.
         services.TryAddSingleton<ProjectVersionCallsUseCase>();
         services.TryAddSingleton<ReadTeamMigrationsUseCase>();

@@ -2232,6 +2232,69 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/visibility:
+    get:
+      operationId: "CatalogueResource_visibility"
+      description: "A5.2 (principle 7): who may read an API, the teams of the caller's identity read: its visibility in force (internal before any decision), the owner team of the caller that may change it (null for anyone else), and the journal of the decisions that chose it, the most recent first, each with the person, the owner team, the instant, the visibility replaced and the new one. 404 ApiNotInCatalogue for an API the catalogue does not hold."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiVisibility"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+    put:
+      operationId: "CatalogueResource_chooseVisibility"
+      description: "A5.2 (principle 7): the owner team chooses who may read its API: public (everyone, without signing in), internal (every signed-in person of the company) or private (the owner team alone); making it public is for an administrator of the instance of the owner team. Each change is a decision of the journal, by the name of the person; the visibility in force again records nothing. Answers the visibility as it now is. 400 MalformedRequest, 403 VisibilityReservedToOwnerTeam (« réservé à l'équipe propriétaire »), 403 NotAnAdministrator."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["visibility"]
+              properties:
+                visibility:
+                  type: "string"
+                  enum: ["public", "internal", "private"]
+      responses:
+        "200":
+          description: "OK: the visibility as it now is"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiVisibility"
+        "403":
+          description: "VisibilityReservedToOwnerTeam, NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["VisibilityReservedToOwnerTeam", "NotAnAdministrator"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/apis/{name}/operations:
     get:
       operationId: "CatalogueResource_operations"
@@ -4586,6 +4649,36 @@ paths:
         - "design"
 components:
   schemas:
+    ApiVisibility:
+      type: "object"
+      description: "A5.2: who may read an API, the owner team of the caller (null for anyone else), and the decisions that chose it, the most recent first."
+      required: ["visibility", "team", "decisions"]
+      properties:
+        visibility:
+          type: "string"
+          enum: ["public", "internal", "private"]
+        team:
+          type: "string"
+          nullable: true
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "team", "at", "from", "to"]
+            properties:
+              person:
+                type: "string"
+              team:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              from:
+                type: "string"
+                enum: ["public", "internal", "private"]
+              to:
+                type: "string"
+                enum: ["public", "internal", "private"]
     ApiCalendar:
       type: "object"
       description: "EP-003-S10: the « Calendrier » panel of an API: the owner team of the caller (null for anyone else), the new version and since when it is available on the mock, the old version and the day until which it is served, null without comparison; the date of the last pass and whether it is stale."
