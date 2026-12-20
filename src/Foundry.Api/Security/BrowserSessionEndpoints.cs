@@ -10,6 +10,7 @@ namespace Foundry.Api.Security;
 /// back to <c>returnUrl</c>, a local path only (400 otherwise). <c>GET /bff/user</c> answers who is signed in, the same
 /// shape whatever the provider, 401 without a session (never a redirection). <c>POST /bff/logout?sid=</c>, a form post
 /// that names the session <c>/bff/user</c> gave, ends it in Foundry and at the provider; without a session it goes home.
+/// <c>POST /bff/backchannel-logout</c> ends, at the provider's word, a session it ended (<see cref="BackChannelLogout"/>).
 /// </summary>
 internal static class BrowserSessionEndpoints
 {
@@ -37,13 +38,14 @@ internal static class BrowserSessionEndpoints
                 return Results.Redirect("/");
             }
 
-            if (sid is null || sid != session.Properties!.Items[BrowserSession.SessionItem])
+            if (sid is null || sid != session.Properties.Items[BrowserSession.SessionItem])
             {
                 throw new MalformedRequestException("sid");
             }
 
             return Results.SignOut(new AuthenticationProperties { RedirectUri = "/" }, [BrowserSession.CookieScheme, BrowserSession.SignInScheme]);
         }).AllowAnonymous();
+        bff.MapPost("/backchannel-logout", BackChannelLogout.EndAsync).AllowAnonymous().DisableAntiforgery();
         return app;
     }
 

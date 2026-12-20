@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using DotNet.Testcontainers.Builders;
 using Foundry.Api.Security;
 using Foundry.IntegrationTest.Containers;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -208,6 +209,51 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
     }
 
     [Fact]
+    public async Task A_session_the_provider_ends_is_removed_from_foundry_at_once_by_its_back_channel_logout_a_forged_or_replayed_one_is_refused()
+    {
+        // Keycloak posts the logout token of foundry-bff to bff-backchannel, a stand-in that keeps every body it receives:
+        // the test then hands the token to Foundry, as Keycloak would. The other tests leave the client without that
+        // address, so their sign-outs wait for no back channel.
+        await using var backChannel = new ContainerBuilder(BackChannelImage)
+            .WithNetwork(infrastructure.Network)
+            .WithNetworkAliases("bff-backchannel")
+            .WithCommand("python3", "-c", BackChannelStandIn)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("listening"))
+            .Build();
+        await backChannel.StartAsync(TestContext.Current.CancellationToken);
+        await using var _ = await BackChannelLogoutToAsync("http://bff-backchannel:8080/");
+        var decisions = Directory.CreateTempSubdirectory("foundry-bff-backchannel-").FullName;
+        using var host = await HostAsync(decisions);
+        using var browser = Browser(host);
+        var rita = await NewPersonAsync("payments-team");
+        await SignInAsync(browser, rita.Name, "/");
+        var sessions = Path.Combine(decisions, ".browser-session", "sessions");
+        var keptBefore = Directory.GetFiles(sessions).Length;
+
+        using var admin = await AdminAsync();
+        (await admin.PostAsync(new Uri($"admin/realms/foundry/users/{rita.Id}/logout", UriKind.Relative), null, TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
+        var logoutToken = await LogoutTokenOfAsync(backChannel, rita.Id);
+        using var forged = await browser.PostAsync(BackChannelLogout.Path, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["logout_token"] = logoutToken[..logoutToken.LastIndexOf('.')] + ".c2lnbmVk",
+        }), TestContext.Current.CancellationToken);
+        using var ended = await browser.PostAsync(BackChannelLogout.Path, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["logout_token"] = logoutToken,
+        }), TestContext.Current.CancellationToken);
+
+        var left = Directory.GetFiles(sessions).Length;
+        using var replayed = await browser.PostAsync(BackChannelLogout.Path, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["logout_token"] = logoutToken,
+        }), TestContext.Current.CancellationToken);
+
+        Assert.True(keptBefore > 0, "the session is kept in Foundry's storage once signed in");
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.OK, HttpStatusCode.BadRequest), (forged.StatusCode, ended.StatusCode, replayed.StatusCode));
+        Assert.Equal(1, left); // only the identifier of the logout token, remembered against a replay
+    }
+
+    [Fact]
     public void The_client_of_the_web_page_without_its_key_or_without_an_issuer_stops_the_start_naming_the_setting()
     {
         var withoutKey = Assert.Throws<ArgumentException>(() => BrowserSession.SettingsOf(
@@ -334,6 +380,80 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
         user.EnsureSuccessStatusCode();
         var person = await user.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
         return [.. person.GetProperty("groups").EnumerateArray().Select(group => group.GetString()!)];
+    }
+
+    private const string BackChannelImage = "python:3.13-alpine";
+
+    /// <summary>An HTTP server that answers 200 to every POST and keeps its body as one line of <c>/tmp/bodies</c>.</summary>
+    private const string BackChannelStandIn = """
+        import http.server
+        class Keep(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers['Content-Length'] or 0))
+                with open('/tmp/bodies', 'ab') as bodies:
+                    bodies.write(body + b'\n')
+                self.send_response(200)
+                self.end_headers()
+        server = http.server.HTTPServer(('', 8080), Keep)
+        print('listening', flush=True)
+        server.serve_forever()
+        """;
+
+    /// <summary>
+    /// Gives client <c>foundry-bff</c> the back-channel logout address <paramref name="address"/> until the result is
+    /// disposed. The tests of this class run one at a time, the only ones that use this client.
+    /// </summary>
+    private async Task<IAsyncDisposable> BackChannelLogoutToAsync(string address)
+    {
+        await SetBackChannelLogoutAsync(address);
+        return new Restore(() => SetBackChannelLogoutAsync(string.Empty));
+    }
+
+    private async Task SetBackChannelLogoutAsync(string address)
+    {
+        using var admin = await AdminAsync();
+        var cancellation = CancellationToken.None;
+        var clients = await admin.GetFromJsonAsync<JsonArray>(new Uri($"admin/realms/foundry/clients?clientId={Client}", UriKind.Relative), cancellation);
+        var client = clients![0]!.AsObject();
+        client["attributes"]!["backchannel.logout.url"] = address;
+        client["attributes"]!["backchannel.logout.session.required"] = "true";
+        using var update = await admin.PutAsJsonAsync(new Uri($"admin/realms/foundry/clients/{client["id"]}", UriKind.Relative), client, cancellation);
+        update.EnsureSuccessStatusCode();
+    }
+
+    private sealed class Restore(Func<Task> restore) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync() => await restore();
+    }
+
+    /// <summary>The logout token Keycloak posted for <paramref name="person"/> (its <c>sub</c>), waiting for it a few seconds.</summary>
+    private static async Task<string> LogoutTokenOfAsync(DotNet.Testcontainers.Containers.IContainer backChannel, string person)
+    {
+        for (var attempt = 0; attempt < 50; attempt++)
+        {
+            var bodies = await backChannel.ExecAsync(["sh", "-c", "cat /tmp/bodies 2>/dev/null || true"], TestContext.Current.CancellationToken);
+            var token = bodies.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                .Select(body => Uri.UnescapeDataString(body.Replace('+', ' ')))
+                .Where(body => body.StartsWith("logout_token=", StringComparison.Ordinal))
+                .Select(body => body["logout_token=".Length..])
+                .FirstOrDefault(token => SubjectOf(token) == person);
+            if (token is not null)
+            {
+                return token;
+            }
+
+            await Task.Delay(200, TestContext.Current.CancellationToken);
+        }
+
+        throw new InvalidOperationException($"Keycloak posted no logout token for {person}");
+    }
+
+    private static string? SubjectOf(string token)
+    {
+        var payload = token.Split('.')[1].Replace('-', '+').Replace('_', '/');
+        var json = Convert.FromBase64String(payload.PadRight(payload.Length + ((4 - (payload.Length % 4)) % 4), '='));
+        using var claims = JsonDocument.Parse(json);
+        return claims.RootElement.TryGetProperty("sub", out var sub) ? sub.GetString() : null;
     }
 
     /// <summary>A person of their own in the realm, member of <paramref name="group"/>: a test changes them without touching the others'.</summary>
