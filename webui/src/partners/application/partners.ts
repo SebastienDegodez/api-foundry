@@ -54,7 +54,7 @@ export function partnerRows(labels: Labels, openings: PartnerOpenings): PartnerR
 export type DecisionLine = {
   // The instant, the company and the move: what tells one decision from another.
   key: string;
-  // « Inès · 2026-12-10 10:00 · Lumen Bank · ouverture ».
+  // « Inès · 2026-12-10 · Lumen Bank · ouverture », the day in the person's time zone.
   text: string;
 };
 
@@ -62,7 +62,7 @@ export type DecisionLine = {
 export function decisionLines(labels: Labels, openings: PartnerOpenings): DecisionLine[] {
   return openings.decisions.map(decision => ({
     key: `${decision.at} ${decision.company} ${decision.kind} ${decision.by}`,
-    text: labelOf(labels, 'ui.partners.decision', decision.by, dayAndTime(decision.at)?.join(' ') ?? decision.at,
+    text: labelOf(labels, 'ui.partners.decision', decision.by, dayAndTime(decision.at)?.[0] ?? decision.at,
       decision.companyName, labelOf(labels, `ui.partners.decision.${decision.kind}`))
   }));
 }

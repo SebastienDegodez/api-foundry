@@ -11,6 +11,7 @@ import { expect, test } from './a11ylint';
 // Foundry's answers rewritten in the browser. The mock serves English labels only.
 //
 //   @AC-02 Scenario: S2_Inès ouvre acme-payments à Lumen Bank et Léa la voit dans le portail partenaires
+//   @AC-04 Scenario: S4_Léa arrive au portail partenaires par l'adresse du catalogue interne
 //   @AC-03 Scenario: S3_Une API non ouverte répond « Page introuvable » comme une API inexistante
 //   @AC-05 Scenario: S5_Inès referme acme-payments à Lumen Bank et Léa ne la voit plus
 
@@ -63,7 +64,7 @@ test.describe('the openings of an API to partner companies', () => {
       await expect(lumen.getByRole('cell', { name: 'open', exact: true })).toBeVisible();
       await expect(lumen.getByRole('button', { name: 'Close to Lumen Bank' })).toBeVisible();
       await expect(partners(page).getByRole('list', { name: 'Decision journal' }).getByRole('listitem'))
-        .toHaveText(['Inès · 2026-12-10 10:00 · Lumen Bank · opening']);
+        .toHaveText(['Inès · 2026-12-10 · Lumen Bank · opening']);
       await expect(partners(page).getByText('The partner portal shows the change within 5 minutes.')).toBeVisible();
       await page.screenshot({ path: `e2e-captures/partners-tab-${name}.png`, fullPage: true });
     });
@@ -87,8 +88,19 @@ test.describe('the openings of an API to partner companies', () => {
 
       await apis.getByRole('link', { name: 'acme-payments' }).click();
       await expect(page.getByRole('heading', { name: 'acme-payments' })).toBeVisible();
-      await expect(page.getByText('version 2.3.0')).toBeVisible();
       await page.screenshot({ path: `e2e-captures/partners-api-${name}.png`, fullPage: true });
+    });
+
+    test(`S4_Léa, dont le compte porte aussi payments-team, arrive au portail partenaires par l'adresse du catalogue interne (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await signInAsLea(page, [PAYMENTS]);
+      await page.goto('/#catalogue');
+      await expect(page.getByRole('list', { name: 'APIs open to Lumen Bank' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'API catalogue' })).toHaveCount(0);
+      await expect(page.getByText('My APIs', { exact: false })).toHaveCount(0);
+      await page.goto('/#partners/acme-payments');
+      await expect(page.getByRole('heading', { name: 'acme-payments' })).toBeVisible();
+      await expect(page.getByText('version 2.3.0')).toBeVisible();
     });
   }
 
@@ -110,7 +122,7 @@ test.describe('the openings of an API to partner companies', () => {
     await closing;
     await expect(lumen.getByRole('cell', { name: 'not open' })).toBeVisible();
     await expect(partners(page).getByRole('list', { name: 'Decision journal' }).getByRole('listitem'))
-      .toHaveText(['Inès · 2026-12-10 10:05 · Lumen Bank · closing', 'Inès · 2026-12-10 10:00 · Lumen Bank · opening']);
+      .toHaveText(['Inès · 2026-12-10 · Lumen Bank · closing', 'Inès · 2026-12-10 · Lumen Bank · opening']);
 
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await signInAsLea(page, []);

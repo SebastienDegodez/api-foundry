@@ -50,8 +50,8 @@ describe('the openings of an API to partner companies', () => {
     process.env.TZ = 'UTC';
     try {
       expect(decisionLines(labels, openings)).toEqual([
-        { key: '2026-12-10T10:00:00Z lumen-bank opening Inès', text: 'Inès · 2026-12-10 10:00 · Lumen Bank · ouverture' },
-        { key: '2026-12-09T08:30:00Z lumen-bank closing Karim', text: 'Karim · 2026-12-09 08:30 · Lumen Bank · fermeture' }
+        { key: '2026-12-10T10:00:00Z lumen-bank opening Inès', text: 'Inès · 2026-12-10 · Lumen Bank · ouverture' },
+        { key: '2026-12-09T08:30:00Z lumen-bank closing Karim', text: 'Karim · 2026-12-09 · Lumen Bank · fermeture' }
       ]);
     } finally {
       process.env.TZ = zone;

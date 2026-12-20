@@ -20,7 +20,7 @@ function viewModel(overrides: Partial<PartnerOpeningsViewModel> = {}): PartnerOp
     changeable: true,
     busy: false,
     decide: vi.fn(),
-    journal: [{ key: 'one', text: 'Inès · 2026-12-10 10:00 · Lumen Bank · ouverture' }],
+    journal: [{ key: 'one', text: 'Inès · 2026-12-10 · Lumen Bank · ouverture' }],
     ...overrides
   };
 }
@@ -44,7 +44,7 @@ describe('PartnerOpeningsView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ouvrir à Orion Credit' }));
     expect(vm.decide).toHaveBeenCalledWith('orion-credit', true);
     expect(screen.getByText('Dans les 5 minutes.')).not.toBeNull();
-    expect(within(screen.getByRole('list', { name: 'Journal des décisions' })).getByRole('listitem').textContent).toBe('Inès · 2026-12-10 10:00 · Lumen Bank · ouverture');
+    expect(within(screen.getByRole('list', { name: 'Journal des décisions' })).getByRole('listitem').textContent).toBe('Inès · 2026-12-10 · Lumen Bank · ouverture');
   });
 
   it('gives no move to a person outside the owner team, and waits while a move is sent', () => {

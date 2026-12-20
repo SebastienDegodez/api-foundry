@@ -27,7 +27,7 @@ export type PartnerOpeningsViewModel = {
   // While a move is sent, every move waits.
   busy: boolean;
   decide: (company: string, open: boolean) => void;
-  // « Inès · 2026-12-10 10:00 · Lumen Bank · ouverture », the most recent first.
+  // « Inès · 2026-12-10 · Lumen Bank · ouverture », the most recent first.
   journal: DecisionLine[];
 };
 
