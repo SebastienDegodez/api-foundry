@@ -115,6 +115,38 @@ contract of the typed client, visibility) all go through it. The passes of the p
 | Answer | Domain | `InternalCatalogue.SeenBy` (new) | the catalogue without the private APIs none of the caller's teams owns, nor their comparisons and replays; a private API whose owner is no longer known is hidden from everyone |
 | Refusal | Exception | `ApiNotInCatalogue` (404) | a private API of another team: the very answer of an API that does not exist, the name asked aside |
 
+## Write the « public » view
+
+Context: Catalogue. Trigger: the end of each pass of the projection, as a step of its own (it runs even when the pass
+failed, from the internal view kept), and each decision on a visibility, right after it (the entry point runs it), so
+that a decision is read without signing in at once, not at the next pass.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ProjectPublicCatalogue` (new) | `Pass: PassId` |
+| Reads | Gateway | `IKeptCatalogueGateway.Read` | the entries of the internal view and the date of its pass |
+| Reads | Gateway | `IKeptVisibilitiesGateway.Read` | the visibility in force of each API |
+| Reads | Gateway | `IKeptApiOperationsGateway.Read` | the operations the pass kept of each public API |
+| State change | Read Model | `IPublicCatalogueStoreGateway.Write` (new) | `PublicCatalogueView` (new): `VerifiedAt`, and per public API its name, version, protocol and operations (`CatalogueOperationDescription`). `<foundry.decisions.directory>/.catalogue/public.json`, or the one row of `public_catalogue` in the database of the state; replaced whole |
+
+Rules:
+
+- **One document per audience.** The public view is written, never the internal one filtered at reading time.
+- **Nothing of a team.** No owner, no traffic, no divergence, no audit, no example, no mock address.
+- **Internal and private never.** Only an API whose visibility in force is public is written.
+
+## Read the public APIs without signing in
+
+Context: Catalogue, entry point. Trigger: a request without identity to `GET /llms.txt` or to
+`GET /api/portal/apis/{name}/context.md`; signed in, the same addresses read the internal view as before.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ReadPublicCatalogue` (new), then `WritePublicCatalogueIndex` (new) | the index in the format of llmstxt.org: one entry per public API, « - [name](address): version · protocol » |
+| Trigger | Query | `ReadPublicApi` (new), then `WritePublicApiContext` (new) | `Api: ApiName`; the Markdown: name, version, protocol, the date of the pass, what the contract says, the operations and the fields of their requests |
+| Reads | Gateway | `IKeptPublicCatalogueGateway.Read` (new) | the public view; empty before the first projection |
+| Refusal | Exception | `ApiNotInCatalogue` (404) | an API that is not public, the very answer of an API that does not exist (NFR-A02) |
+
 ## Traceability
 
 | Issue | Acceptance criteria | Slices |
