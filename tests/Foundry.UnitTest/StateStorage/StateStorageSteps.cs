@@ -59,6 +59,7 @@ public sealed partial class StateStorageSteps : IDisposable
         ["les avis aux consommateurs"] = "consumer_notices",
         ["les dates de fin de service des versions"] = "service_end_announcements",
         ["les clés de la session du navigateur"] = "browser_session_keys",
+        ["les sessions du navigateur"] = "browser_sessions",
     };
 
     private static readonly MessageBundle French = MessageBundle.For(Language.French);

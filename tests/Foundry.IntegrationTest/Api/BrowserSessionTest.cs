@@ -131,6 +131,27 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
     }
 
     [Fact]
+    public async Task The_session_stays_in_foundry_the_cookie_only_names_it_and_a_cookie_kept_after_the_sign_out_opens_nothing()
+    {
+        using var host = await HostAsync();
+        using var browser = Browser(host);
+        var (_, cookie) = await SignedInAsync(browser, "nadia", "/");
+        using var user = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+        var logout = (await user.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("logoutUrl").GetString()!;
+        using var thief = host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+
+        using var signedOut = await browser.PostAsync(logout, null, TestContext.Current.CancellationToken);
+        using var replayed = WithCsrf(HttpMethod.Get, "/bff/user");
+        replayed.Headers.Add("Cookie", cookie);
+        using var after = await thief.SendAsync(replayed, TestContext.Current.CancellationToken);
+
+        // A cookie that carried the tokens would weigh several kilobytes, cut in chunks; one that names the session does not.
+        Assert.True(cookie.Length < 1024, $"the cookie weighs {cookie.Length} characters: {cookie[..Math.Min(cookie.Length, 80)]}");
+        Assert.DoesNotContain("C1=", cookie, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Unauthorized, after.StatusCode);
+    }
+
+    [Fact]
     public async Task A_group_taken_away_at_the_provider_applies_to_the_page_at_the_next_renewal_of_its_session()
     {
         using var host = await HostAsync();
