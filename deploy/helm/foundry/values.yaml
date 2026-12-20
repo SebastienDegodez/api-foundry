@@ -138,6 +138,11 @@ oidc:
     existingSecret: ""
     # Key of the Secret holding the key.
     keyKey: client-key.pem
+    # Key of the same Secret holding the key of the session cookie: at least 32
+    # random bytes, base64 (openssl rand -base64 64). Every replica reads the same
+    # one, so the cookie one gives opens the others. Read outside storage.mode
+    # postgresql only: there the keys are kept in the database.
+    cookieKeyKey: cookie.key
 
 # The OIDC group of the instance's administrators (E4.5): only they open the
 # Administration screen; never a team space.

@@ -167,6 +167,10 @@
             "keyKey": {
               "type": "string",
               "minLength": 1
+            },
+            "cookieKeyKey": {
+              "type": "string",
+              "minLength": 1
             }
           }
         }
@@ -473,6 +477,10 @@
               "type": "string"
             },
             "keyKey": {
+              "type": "string",
+              "minLength": 1
+            },
+            "cookieKeyKey": {
               "type": "string",
               "minLength": 1
             }
