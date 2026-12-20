@@ -15,6 +15,7 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ClientGeneration;
 using Reqnroll;
 using YamlDotNet.RepresentationModel;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.ClientGeneration;
 
@@ -37,7 +38,7 @@ public sealed class ApiClientGenerationSteps
     public ApiClientGenerationSteps()
     {
         instance = new CatalogueInstance(() => new ReadClientContractUseCase(
-            new KeptCatalogue(InternalCatalogue.Of(entries, PassedAt)), new MicrocksTexts(), new YamlMockServedContracts(), mocks));
+            new KeptCatalogue(InternalCatalogue.Of(entries, PassedAt)), new MicrocksTexts(), new YamlMockServedContracts(), mocks, SignedInUser.MemberOf()));
     }
 
     [Given(@"^le catalogue tient acme-payments en version 2\.3\.0 avec 14 opérations, son mock à « ([^»]+) »$")]

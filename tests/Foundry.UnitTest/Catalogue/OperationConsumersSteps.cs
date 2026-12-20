@@ -30,6 +30,7 @@ using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TrafficCounts;
+using Foundry.UnitTest.Authorization;
 using Reqnroll;
 using ContractDocument = Foundry.Domain.Design.ContractDocument;
 
@@ -203,7 +204,7 @@ public sealed partial class OperationConsumersSteps
     public async Task InesOpensThePage(string operation, string day, string time)
     {
         readClock.Now = At(day, time);
-        page = await new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), readClock)
+        page = await new ReadApiOperationUseCase(sources, sources, new CatalogueFreshness(threshold, readClock), new Uri("https://microcks.acme.internal"), SignedInUser.MemberOf())
             .HandleAsync(new ReadApiOperationQuery(Api().Name, operation), TestContext.Current.CancellationToken);
     }
 

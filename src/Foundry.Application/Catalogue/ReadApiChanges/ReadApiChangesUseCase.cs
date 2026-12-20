@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 
 namespace Foundry.Application.Catalogue;
@@ -13,12 +14,14 @@ namespace Foundry.Application.Catalogue;
 /// « ancienne » beyond the staleness threshold, or when a replay test shown is older than it (NFR-03). Reading never reads Microcks nor the
 /// forge.
 /// </summary>
-public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, IKeptApiOperationsGateway operations, IKeptMigrationGuideReviewsGateway reviews, StalenessThreshold threshold, TimeProvider clock)
+public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, IKeptApiOperationsGateway operations, IKeptMigrationGuideReviewsGateway reviews, CatalogueFreshness freshness, IUserAuthorization authorization)
 {
+    private readonly StalenessThreshold threshold = freshness.Threshold;
+
     public async Task<ApiChangesViewModel> HandleAsync(ReadApiChangesQuery query, CancellationToken cancellationToken)
     {
-        var now = clock.GetUtcNow();
-        var catalogue = await store.ReadAsync(cancellationToken);
+        var now = freshness.Clock.GetUtcNow();
+        var catalogue = await SeenCatalogue.ReadAsync(store, authorization.TeamSpaces(), cancellationToken);
         var comparisons = (catalogue?.Comparisons ?? VersionComparisons.None).Of(query.Api);
         var entries = catalogue?.Entries ?? CatalogueEntries.None;
         var replays = catalogue?.Replays ?? VersionReplays.None;

@@ -16,6 +16,7 @@ using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.TeamContext;
+using Foundry.UnitTest.Authorization;
 using Reqnroll;
 
 namespace Foundry.UnitTest.ConsumerNotices;
@@ -243,7 +244,7 @@ public sealed partial class ConsumerNoticesSteps : IDisposable
             .HandleAsync(new NotifyConsumerTeamsCommand(PassId.New()), TestContext.Current.CancellationToken);
 
     private Task<ApiChangesViewModel> PageAsync(string api) =>
-        new ReadApiChangesUseCase(catalogue, operations, new Foundry.UnitTest.MigrationGuides.KeptReviews(), new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System)
+        new ReadApiChangesUseCase(catalogue, operations, new Foundry.UnitTest.MigrationGuides.KeptReviews(), new CatalogueFreshness(new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System), SignedInUser.MemberOf())
             .HandleAsync(new ReadApiChangesQuery(new ApiName(api)), TestContext.Current.CancellationToken);
 
     private Task<ConsumerNoticesViewModel> NoticesAsync(string team) =>

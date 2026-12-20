@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.ContractAudits;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -24,17 +25,19 @@ namespace Foundry.Application.Catalogue;
 public sealed class ReadApiOperationUseCase(
     IKeptCatalogueGateway catalogue,
     IKeptApiOperationsGateway operations,
-    StalenessThreshold threshold,
+    CatalogueFreshness freshness,
     Uri? mocks,
-    TimeProvider clock)
+    IUserAuthorization authorization)
 {
+    private readonly StalenessThreshold threshold = freshness.Threshold;
+
     public async Task<ApiOperationViewModel> HandleAsync(ReadApiOperationQuery query, CancellationToken cancellationToken)
     {
-        var last = await catalogue.ReadAsync(cancellationToken);
+        var last = await SeenCatalogue.ReadAsync(catalogue, authorization.TeamSpaces(), cancellationToken);
         var entry = last?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
         var described = (await operations.ReadAsync(entry.Api.Identity, cancellationToken))?.Operations ?? [];
         var traffic = await operations.TrafficOfAsync(entry.Api.Identity, cancellationToken);
-        var now = clock.GetUtcNow();
+        var now = freshness.Clock.GetUtcNow();
         var asked = query.Operation is { } name ? await AskedAsync(entry, described, query, name, cancellationToken) : null;
         var verification = last.VerificationAt(now);
         return new ApiOperationViewModel(

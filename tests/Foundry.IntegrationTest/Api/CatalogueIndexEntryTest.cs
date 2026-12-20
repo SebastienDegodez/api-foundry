@@ -130,6 +130,37 @@ public sealed partial class CatalogueIndexEntryTest
         Assert.Empty(Entry().Matches(index));
     }
 
+    // #810 AC-03: once acme-payments is private to payments-team, a person of another team finds it nowhere: its page answers
+    // as an API that does not exist, and neither the catalogue, nor the search, nor /llms.txt names it; its owner team reads it
+    [Fact]
+    public async Task A_private_API_is_hidden_from_the_other_teams_and_read_by_its_owner_team()
+    {
+        using var host = new IndexHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        using var choice = ContractApiTest.Request(HttpMethod.Put, "/api/portal/apis/acme-payments/visibility", "payments-team");
+        choice.Content = System.Net.Http.Json.JsonContent.Create(new Dictionary<string, string> { ["visibility"] = "private" });
+        using var chosen = await client.SendAsync(choice, TestContext.Current.CancellationToken);
+
+        var (privateStatus, _, privateAnswer) = await Read(client, "/api/portal/apis/acme-payments/operations");
+        var (missingStatus, _, missingAnswer) = await Read(client, "/api/portal/apis/acme-api-99/operations");
+        var (_, _, index) = await Read(client, "/llms.txt");
+        var (_, _, catalogue) = await Read(client, "/api/portal/catalogue?scope=all");
+        var (_, _, found) = await Read(client, "/api/portal/search?q=acme-payments");
+        var (ownerStatus, _, _) = await Read(client, "/api/portal/apis/acme-payments/operations", "payments-team");
+
+        Assert.Equal(HttpStatusCode.OK, chosen.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, privateStatus);
+        Assert.Equal(missingStatus, privateStatus);
+        Assert.Equal(missingAnswer.Replace("acme-api-99", "acme-payments", StringComparison.Ordinal), privateAnswer);
+        Assert.NotEmpty(Entry().Matches(index));
+        Assert.DoesNotContain("acme-payments", index, StringComparison.Ordinal);
+        Assert.Contains("acme-api-02", catalogue, StringComparison.Ordinal);
+        Assert.DoesNotContain("acme-payments", catalogue, StringComparison.Ordinal);
+        Assert.DoesNotContain("acme-payments", found, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, ownerStatus);
+    }
+
     private static async Task<(HttpStatusCode Status, string? MediaType, string Text)> Read(HttpClient client, string address, string? groups = Karim)
     {
         using var request = ContractApiTest.Request(HttpMethod.Get, address, groups);

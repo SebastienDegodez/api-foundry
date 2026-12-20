@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
@@ -111,8 +112,11 @@ public static class CatalogueModule
         services.TryAddSingleton<IServedApiOwnerships, DesignServedApiOwnerships>();
         services.TryAddSingleton<ProjectCatalogueUseCase>();
         // One store, one instance and one gate per process: the read ports are the same instance as the gateways.
-        services.TryAddSingleton<IKeptCatalogueGateway>(provider => provider.GetRequiredService<ICatalogueStoreGateway>());
+        // A5.2: the portal reads the kept catalogue with the private APIs of the journal of the visibility; each use case hides them.
+        services.TryAddSingleton<IKeptCatalogueGateway>(provider =>
+            new VisibleKeptCatalogue(provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IKeptVisibilitiesGateway>()));
         services.TryAddSingleton<IKeptApiOperationsGateway>(provider => provider.GetRequiredService<IApiOperationsStoreGateway>());
+        services.TryAddSingleton(provider => new CatalogueFreshness(provider.GetRequiredService<StalenessThreshold>(), provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<ReadCatalogueUseCase>();
         services.TryAddSingleton<ReadApiChangesUseCase>();
         // EP-003-S08: the migration guides of the breaking changes, reviewed by the owner team (FR-304).
@@ -202,11 +206,11 @@ public static class CatalogueModule
         services.TryAddSingleton<IMicrocksMocksGateway>(_ => new MicrocksMocks(DesignModule.MicrocksTimeoutOf(configuration)));
         services.TryAddSingleton(provider => new TryExampleOnMockUseCase(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
-            ServerMicrocksOf(configuration), provider.GetRequiredService<IMicrocksMocksGateway>()));
+            ServerMicrocksOf(configuration), provider.GetRequiredService<IMicrocksMocksGateway>(), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton<ProjectApiOperationsUseCase>();
         services.TryAddSingleton(provider => new ReadApiOperationUseCase(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>(),
-            provider.GetRequiredService<StalenessThreshold>(), MocksOf(configuration), provider.GetRequiredService<TimeProvider>()));
+            provider.GetRequiredService<CatalogueFreshness>(), MocksOf(configuration), provider.GetRequiredService<IUserAuthorization>()));
         // EP-002-S01: the context of an operation for an agent, the page of the operation written in Markdown.
         services.TryAddSingleton<IOperationContextWording, MessagesOperationContextWording>();
         services.TryAddSingleton<WriteOperationContextUseCase>();
@@ -220,7 +224,7 @@ public static class CatalogueModule
         services.TryAddSingleton<IMockServedContracts, YamlMockServedContracts>();
         services.TryAddSingleton(provider => new ReadClientContractUseCase(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IApiContractTextsGateway>(),
-            provider.GetRequiredService<IMockServedContracts>(), MocksOf(configuration)));
+            provider.GetRequiredService<IMockServedContracts>(), MocksOf(configuration), provider.GetRequiredService<IUserAuthorization>()));
         // EP-001-S07: the examples reviewed and delivered of each API, through the delivered examples journal of every team space;
         // EP-001-S13: each with its last test, in the last reading of Microcks kept (AddMicrocksReading below).
         services.TryAddSingleton<IProposedApis, ProposedApiList>();

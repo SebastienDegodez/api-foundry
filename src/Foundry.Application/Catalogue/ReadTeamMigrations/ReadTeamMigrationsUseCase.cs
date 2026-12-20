@@ -14,7 +14,7 @@ public sealed class ReadTeamMigrationsUseCase(IKeptCatalogueGateway catalogue, I
 {
     public async Task<TeamMigrationsViewModel> HandleAsync(ReadTeamMigrationsQuery query, CancellationToken cancellationToken)
     {
-        var kept = await catalogue.ReadAsync(cancellationToken);
+        var kept = await SeenCatalogue.ReadAsync(catalogue, authorization.TeamSpaces(), cancellationToken);
         if (kept?.LatestComparisonOf(query.Api) is not { } comparison)
         {
             return TeamMigrationsViewModel.None;

@@ -75,7 +75,7 @@ public sealed class CatalogueWithoutContractSteps : IDisposable
             new PassClock(),
             new ProposedApisOfTeamSpaces(new ProposedApiList(store, store)));
         read = new ReadCatalogueUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock(), SignedInUser.MemberOf());
-        readProposed = new ReadProposedContractUseCase(sources);
+        readProposed = new ReadProposedContractUseCase(sources, SignedInUser.MemberOf());
     }
 
     public void Dispose() => Directory.Delete(decisions, recursive: true);

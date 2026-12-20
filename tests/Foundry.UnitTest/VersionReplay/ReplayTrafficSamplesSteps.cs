@@ -30,6 +30,7 @@ using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.UnitTest.TrafficDeduplication;
 using Foundry.UnitTest.TrafficReception;
+using Foundry.UnitTest.Authorization;
 using Reqnroll;
 using YamlDotNet.RepresentationModel;
 
@@ -374,7 +375,7 @@ public sealed class ReplayTrafficSamplesSteps
             new ChangeJudgement(new ChangeSign("added"), new ChangeVerdict("compatible")))]));
 
     private Task<ApiChangesViewModel> PageAsync() =>
-        new ReadApiChangesUseCase(store, new Foundry.UnitTest.Catalogue.NoKeptOperations(), new Foundry.UnitTest.MigrationGuides.KeptReviews(), threshold, clock)
+        new ReadApiChangesUseCase(store, new Foundry.UnitTest.Catalogue.NoKeptOperations(), new Foundry.UnitTest.MigrationGuides.KeptReviews(), new CatalogueFreshness(threshold, clock), SignedInUser.MemberOf())
             .HandleAsync(new ReadApiChangesQuery(new ApiName(Api)), TestContext.Current.CancellationToken);
 
     /// <summary>An example of the dataset as the internal view keeps it: reviewed by Inès, merged, replayed with success unless it is one of the 3 not replayed.</summary>

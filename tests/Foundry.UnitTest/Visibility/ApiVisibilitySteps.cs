@@ -22,7 +22,8 @@ using Reqnroll;
 // Bindings of api-visibility.feature: the visibility of an API at the use-case level (A5.2, principle 7). A pass of the
 // projection (ProjectCatalogueUseCase) reads acme-payments with its owner through the real API ownership rule, on the
 // in-memory doubles of ProposedVersionSources; the decisions are kept in the real file journal, in a temporary directory.
-// Inès chooses the visibility (ChooseApiVisibilityUseCase), anyone reads it (ReadApiVisibilityUseCase). The journal and the
+// Inès chooses the visibility (ChooseApiVisibilityUseCase) and reads it (ReadApiVisibilityUseCase), through the adapter the host
+// wires (VisibleKeptCatalogue), so that a private API stays readable by its owner team alone. The journal and the
 // refusals are written with the product's French labels (MessageBundle); the dates are read in UTC.
 namespace Foundry.UnitTest.Visibility;
 
@@ -135,17 +136,17 @@ public sealed class ApiVisibilitySteps : IDisposable
 
     [Then(@"^la visibilité affichée est « (.+) »$")]
     public async Task TheVisibilityShownIs(string shown) =>
-        Assert.Equal(shown, Label((await VisibilityOf("acme-payments", "checkout-team")).Visibility));
+        Assert.Equal(shown, Label((await VisibilityOf("acme-payments", "payments-team")).Visibility));
 
     [Then(@"^le journal de visibilité d'(\S+) est vide$")]
-    public async Task TheJournalIsEmpty(string name) => Assert.Empty((await VisibilityOf(name, "checkout-team")).Decisions);
+    public async Task TheJournalIsEmpty(string name) => Assert.Empty((await VisibilityOf(name, "payments-team")).Decisions);
 
     [Then(@"^le journal de visibilité d'(\S+) affiche « (.+) »$")]
     public async Task TheJournalShows(string name, string shown) =>
-        Assert.Equal(shown, DecisionText((await VisibilityOf(name, "checkout-team")).Decisions[0]));
+        Assert.Equal(shown, DecisionText((await VisibilityOf(name, "payments-team")).Decisions[0]));
 
     [Then(@"^le journal de visibilité d'(\S+) compte (\d+) décisions$")]
-    public async Task TheJournalCounts(string name, int count) => Assert.Equal(count, (await VisibilityOf(name, "checkout-team")).Decisions.Count);
+    public async Task TheJournalCounts(string name, int count) => Assert.Equal(count, (await VisibilityOf(name, "payments-team")).Decisions.Count);
 
     [Then(@"^le changement est refusé avec « (.+) »$")]
     public void TheChangeIsRefusedWith(string reason) => Assert.StartsWith(reason, refusal ?? "accepté");
@@ -153,13 +154,13 @@ public sealed class ApiVisibilitySteps : IDisposable
     private async Task Choose(IUserAuthorization user, string name, string visibility, string day, string person = "Inès")
     {
         clock.Now = At(day, "09:00");
-        await new ChooseApiVisibilityUseCase(sources, Journal(), clock, user).HandleAsync(
+        await new ChooseApiVisibilityUseCase(new VisibleKeptCatalogue(sources, Journal()), Journal(), clock, user).HandleAsync(
             new ChooseApiVisibilityCommand(new VisibilityDecisionId(Guid.NewGuid()), new ApiName(name), VisibilityNamed(visibility), person),
             TestContext.Current.CancellationToken);
     }
 
     private Task<ApiVisibilityViewModel> VisibilityOf(string name, string team) =>
-        new ReadApiVisibilityUseCase(sources, Journal(), SignedInUser.MemberOf(team)).HandleAsync(new ReadApiVisibilityQuery(new ApiName(name)), TestContext.Current.CancellationToken);
+        new ReadApiVisibilityUseCase(new VisibleKeptCatalogue(sources, Journal()), Journal(), SignedInUser.MemberOf(team)).HandleAsync(new ReadApiVisibilityQuery(new ApiName(name)), TestContext.Current.CancellationToken);
 
     private FileVisibilityJournal Journal() => new(directory);
 

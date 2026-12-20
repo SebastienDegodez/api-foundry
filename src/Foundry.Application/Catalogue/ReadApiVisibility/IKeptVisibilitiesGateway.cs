@@ -8,4 +8,7 @@ public interface IKeptVisibilitiesGateway
 {
     /// <summary>The decisions of this API, in the order they were recorded; none before the first one.</summary>
     Task<VisibilityDecisions> ReadAsync(ApiName api, CancellationToken cancellationToken);
+
+    /// <summary>The APIs whose last decision made them private.</summary>
+    Task<PrivateApis> PrivateApisAsync(CancellationToken cancellationToken);
 }

@@ -106,7 +106,7 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
         projectOperations = new ProjectApiOperationsUseCase(
             sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance), sources, sources, NoExampleRequests.Instance);
         readCatalogue = new ReadCatalogueUseCase(sources, sources, threshold, clock, SignedInUser.MemberOf());
-        readOperation = new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), clock);
+        readOperation = new ReadApiOperationUseCase(sources, sources, new CatalogueFreshness(threshold, clock), new Uri("https://microcks.acme.internal"), SignedInUser.MemberOf());
     }
 
     public void Dispose() => shared.Delete(recursive: true);

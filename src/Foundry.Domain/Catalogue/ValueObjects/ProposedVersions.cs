@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
@@ -14,6 +16,13 @@ public sealed record ProposedVersions(VersionComparisons Comparisons, ProposedFo
     public MockAvailabilities Availabilities => FollowUps.Availabilities;
 
     public VersionCalls Calls => FollowUps.Calls;
+
+    /// <summary>The same versions but those of the APIs of these names, with their replays (A5.2).</summary>
+    public ProposedVersions Except(IReadOnlySet<ApiName> names)
+    {
+        var kept = Comparisons.Except(names);
+        return new(kept, FollowUps.WithReplays(Replays.KeptFor(kept)));
+    }
 
     /// <summary>The same versions, with these replays.</summary>
     public ProposedVersions WithReplays(VersionReplays replays) => this with { FollowUps = FollowUps.WithReplays(replays) };

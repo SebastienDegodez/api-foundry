@@ -16,6 +16,8 @@ internal sealed class DatabaseVisibilityJournal(IStateDatabase database, Action<
     private const string Insert = "INSERT INTO api_visibility_decisions (id, api, line) VALUES (@id, @api, @line) ON CONFLICT (id) DO NOTHING";
     private const string Select = "SELECT line FROM api_visibility_decisions WHERE api = @api ORDER BY position";
 
+    private const string SelectAll = "SELECT line FROM api_visibility_decisions ORDER BY position";
+
     private readonly Action<string> skipped = skipped ?? StoreFiles.Warn;
 
     public async Task<VisibilityDecisions> ReadAsync(ApiName api, CancellationToken cancellationToken)
@@ -24,6 +26,12 @@ internal sealed class DatabaseVisibilityJournal(IStateDatabase database, Action<
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         var lines = await StateCommands.TextsAsync(connection, null, Select, cancellationToken, ("@api", api.Value)).ConfigureAwait(false);
         return VisibilityLines.DecisionsOf(lines, api, skipped);
+    }
+
+    public async Task<PrivateApis> PrivateApisAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        return VisibilityLines.PrivateOf(await StateCommands.TextsAsync(connection, null, SelectAll, cancellationToken).ConfigureAwait(false), skipped);
     }
 
     public async Task RecordAsync(ApiName api, VisibilityDecisionId id, VisibilityDecision decision, CancellationToken cancellationToken)

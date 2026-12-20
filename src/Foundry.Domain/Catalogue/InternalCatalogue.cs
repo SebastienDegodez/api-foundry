@@ -77,6 +77,16 @@ public sealed class InternalCatalogue
             .OfType<ReplaySource>()
             .Where(source => !source.Selection().IsEmpty());
 
+    /// <summary>
+    /// The catalogue as a person of these teams sees it (A5.2, NFR-A02): without the private APIs none of these teams owns,
+    /// nor their comparisons and replays; the same catalogue when none is hidden from them.
+    /// </summary>
+    public InternalCatalogue SeenBy(IReadOnlyCollection<TeamSpaceId> teams, PrivateApis privates)
+    {
+        var hidden = Entries.Where(entry => privates.Hides(entry, teams)).Select(entry => entry.Name()).ToHashSet();
+        return hidden.Count == 0 ? this : new(Entries.Except(hidden), pass with { Proposed = pass.Proposed.Except(hidden) });
+    }
+
     /// <summary>The same catalogue, of the same pass, with these replays.</summary>
     public InternalCatalogue WithReplays(VersionReplays replays) => new(Entries, pass with { Proposed = pass.Proposed.WithReplays(replays) });
 

@@ -44,7 +44,7 @@ public sealed class ReadCatalogueUseCase
     public async Task<CatalogueViewModel> HandleAsync(ReadCatalogueQuery query, CancellationToken cancellationToken)
     {
         authorization.RequireInternalUser();
-        var catalogue = await store.ReadAsync(cancellationToken);
+        var catalogue = await SeenCatalogue.ReadAsync(store, authorization.TeamSpaces(), cancellationToken);
         var now = clock.GetUtcNow();
         var verification = catalogue?.VerificationAt(now) ?? CatalogueVerification.None;
         var mine = CatalogueScope.Mine(authorization.TeamSpaces());

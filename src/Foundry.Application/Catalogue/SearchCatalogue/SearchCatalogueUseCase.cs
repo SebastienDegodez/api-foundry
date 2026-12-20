@@ -33,7 +33,8 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKep
             return CatalogueSearchViewModel.None;
         }
 
-        var found = (await IndexOfAsync(last, cancellationToken)).Find(typed);
+        var seen = last.SeenBy(authorization.TeamSpaces(), await catalogue.PrivateApisAsync(cancellationToken));
+        var found = (await IndexOfAsync(last, cancellationToken)).Find(typed, seen.Entries);
         return new([.. found.Shown.Select(ResultOf)], found.Total);
     }
 

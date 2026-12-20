@@ -28,6 +28,7 @@ using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.DeliveredExamples;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.Authorization;
 using Reqnroll;
 
 namespace Foundry.UnitTest.Catalogue;
@@ -127,7 +128,7 @@ public sealed class OperationExampleExchangesSteps : IDisposable
         await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
         await projectExamples.HandleAsync(new ProjectApiExamplesCommand(PassId.New()), TestContext.Current.CancellationToken);
         await projectOperations.HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
-        page = await new ReadApiOperationUseCase(sources, sources, threshold, null, clock)
+        page = await new ReadApiOperationUseCase(sources, sources, new CatalogueFreshness(threshold, clock), null, SignedInUser.MemberOf())
             .HandleAsync(new ReadApiOperationQuery(api.Name, RefundsCreate), TestContext.Current.CancellationToken);
     }
 

@@ -26,6 +26,7 @@ using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Messages;
+using Foundry.UnitTest.Authorization;
 using Reqnroll;
 
 namespace Foundry.UnitTest.Catalogue;
@@ -305,7 +306,7 @@ public sealed class ApiOperationPageSteps
 
     private async Task Open(string name, string operation)
     {
-        var read = new ReadApiOperationUseCase(sources, sources, threshold, mocks, readClock);
+        var read = new ReadApiOperationUseCase(sources, sources, new CatalogueFreshness(threshold, readClock), mocks, SignedInUser.MemberOf());
         try
         {
             page = (await read.HandleAsync(new ReadApiOperationQuery(new ApiName(name), operation), TestContext.Current.CancellationToken));

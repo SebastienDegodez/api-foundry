@@ -28,6 +28,12 @@ internal static class VisibilityLines
     internal static VisibilityDecisions DecisionsOf(IEnumerable<string> lines, ApiName api, Action<string> skipped) =>
         VisibilityDecisions.Of(lines.Select(line => Read(line, skipped)).OfType<VisibilityLine>().Where(line => line.Api == api.Value).Select(DecisionOf));
 
+    /// <summary>The APIs whose last decision among these lines made them private, a line that cannot be read skipped and reported.</summary>
+    internal static PrivateApis PrivateOf(IEnumerable<string> lines, Action<string> skipped) =>
+        PrivateApis.Of(lines.Select(line => Read(line, skipped)).OfType<VisibilityLine>()
+            .GroupBy(line => line.Api)
+            .Select(journal => KeyValuePair.Create(new ApiName(journal.Key), VisibilityDecisions.Of(journal.Select(DecisionOf)))));
+
     private static VisibilityLine? Read(string line, Action<string> skipped)
     {
         try

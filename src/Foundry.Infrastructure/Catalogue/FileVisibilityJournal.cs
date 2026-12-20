@@ -21,6 +21,9 @@ internal sealed class FileVisibilityJournal(string directory, Action<string>? sk
         return VisibilityLines.DecisionsOf(await file.ReadAsync(cancellationToken), api, skipped);
     }
 
+    public async Task<PrivateApis> PrivateApisAsync(CancellationToken cancellationToken) =>
+        VisibilityLines.PrivateOf(await file.ReadAsync(cancellationToken), skipped);
+
     public Task RecordAsync(ApiName api, VisibilityDecisionId id, VisibilityDecision decision, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(api);

@@ -29,6 +29,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TrafficCounts;
+using Foundry.UnitTest.Authorization;
 using Reqnroll;
 
 namespace Foundry.UnitTest.Catalogue;
@@ -163,7 +164,7 @@ public sealed partial class OperationTrafficSteps
     public async Task KarimOpensThePageAt(string operation, string day, string time)
     {
         readClock.Now = At(day, time);
-        page = await new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), readClock)
+        page = await new ReadApiOperationUseCase(sources, sources, new CatalogueFreshness(threshold, readClock), new Uri("https://microcks.acme.internal"), SignedInUser.MemberOf())
             .HandleAsync(new ReadApiOperationQuery(Api().Name, operation), TestContext.Current.CancellationToken);
     }
 

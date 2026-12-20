@@ -15,7 +15,7 @@ internal static class MigrationGuideSources
     internal static async Task<ProposedGuides> ProposedAsync(
         IKeptCatalogueGateway catalogue, IKeptApiOperationsGateway operations, ApiName api, IReadOnlyList<TeamSpaceId> teams, CancellationToken cancellationToken)
     {
-        var kept = await catalogue.ReadAsync(cancellationToken);
+        var kept = await SeenCatalogue.ReadAsync(catalogue, teams, cancellationToken);
         if (kept?.Entries.Named(api) is not { } entry)
         {
             return new ProposedGuides(null, []);
@@ -27,8 +27,8 @@ internal static class MigrationGuideSources
     }
 
     /// <summary>The guides of the API, without their calls, as the published guides name them.</summary>
-    internal static async Task<IReadOnlyList<MigrationGuide>> NamedAsync(IKeptCatalogueGateway catalogue, ApiName api, CancellationToken cancellationToken) =>
-        (await catalogue.ReadAsync(cancellationToken)) is { } kept
+    internal static async Task<IReadOnlyList<MigrationGuide>> NamedAsync(IKeptCatalogueGateway catalogue, ApiName api, IReadOnlyList<TeamSpaceId> teams, CancellationToken cancellationToken) =>
+        (await SeenCatalogue.ReadAsync(catalogue, teams, cancellationToken)) is { } kept
             ? MigrationGuides.ProposedFor(kept.Comparisons.Of(api), ApiExamples.None, [])
             : [];
 }

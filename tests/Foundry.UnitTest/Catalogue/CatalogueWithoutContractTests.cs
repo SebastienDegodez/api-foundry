@@ -77,7 +77,7 @@ public sealed class CatalogueWithoutContractTests
     public async Task Before_the_first_pass_the_page_of_a_proposed_contract_is_empty()
     {
 
-        AssertEmpty((await new ReadProposedContractUseCase(sources).HandleAsync(new ReadProposedContractQuery(new ApiName("stock-sync")), TestContext.Current.CancellationToken)));
+        AssertEmpty((await new ReadProposedContractUseCase(sources, SignedInUser.MemberOf()).HandleAsync(new ReadProposedContractQuery(new ApiName("stock-sync")), TestContext.Current.CancellationToken)));
     }
 
     private static void AssertEmpty(ProposedApiContractViewModel page)
@@ -98,7 +98,7 @@ public sealed class CatalogueWithoutContractTests
     private async Task<ProposedApiContractViewModel> ReadProposed(string name)
     {
         await Project();
-        return (await new ReadProposedContractUseCase(sources).HandleAsync(new ReadProposedContractQuery(new ApiName(name)), TestContext.Current.CancellationToken));
+        return (await new ReadProposedContractUseCase(sources, SignedInUser.MemberOf()).HandleAsync(new ReadProposedContractQuery(new ApiName(name)), TestContext.Current.CancellationToken));
     }
 
     private async Task Project()
