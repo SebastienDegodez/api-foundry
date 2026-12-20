@@ -6,6 +6,7 @@ import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import type { Catalogue } from '../../../shared/kernel/foundry';
 import type { CatalogueGateway } from '../../application/CatalogueGateway';
 import { recentChangeLines, type RecentChangeLine } from '../../application/catalogue';
+import { changeText } from '../../../shared/kernel/changes';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 
 export type RecentChangesViewModelInput = {
@@ -46,7 +47,7 @@ export function useRecentChangesViewModel({ api, labels, onRefusal, onChanges }:
   return {
     title: label('ui.tab.changes'),
     panel: label('ui.catalogue.recent.title'),
-    lines: catalogue && recentChangeLines(label, catalogue.recentChanges),
+    lines: catalogue && recentChangeLines(label, catalogue.recentChanges, change => changeText(labels, change)),
     empty: catalogue && catalogue.recentChanges.length === 0 ? label('ui.catalogue.recent.empty') : null,
     openChanges: onChanges
   };

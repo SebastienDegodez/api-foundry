@@ -1,5 +1,5 @@
 /* The « Changements récents » panel, as the mock-up draws it: a card, its title in small capitals, each change after the
-   chip of its verdict, breaking in the rejected colour of the theme, compatible in the accepted one, each on its tint. */
+   chip of its verdict, breaking in the rejected colour of the theme, compatible in the accepted one, a divergence in the warning one, each on its tint. */
 @scope (#recent-changes) {
   :scope {
     background: var(--surface);
@@ -42,6 +42,16 @@
   li.breaking .verdict {
     color: color-mix(in srgb, var(--rejected) 70%, var(--ink));
     background: color-mix(in srgb, var(--rejected) 8%, var(--surface));
+  }
+  /* A divergence no team accepted, after the comparisons, on the warning tint (EP-001-S21). */
+  li.divergence .verdict {
+    color: color-mix(in srgb, var(--warning) 60%, var(--ink));
+    background: color-mix(in srgb, var(--warning) 10%, var(--surface));
+  }
+  /* What the version proposed changes, in one sentence, under its line. */
+  .said {
+    margin: 0;
+    color: var(--muted);
   }
   .link {
     font: inherit;

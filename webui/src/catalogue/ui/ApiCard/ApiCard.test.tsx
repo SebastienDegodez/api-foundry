@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiCard, type ApiCardProps } from './ApiCard';
 import type { CatalogueRow } from '../../application/catalogue';
@@ -7,7 +7,7 @@ const payments: CatalogueRow = {
   key: 'acme-payments 2.3.0', name: 'acme-payments', protocol: 'REST', protocolKey: 'rest', owner: 'payments-team', kind: 'team', version: 'v2.3.0', description: null,
   imported: 'importée le 2026-12-09 à 10:12', audit: 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20', auditFailed: false,
   proposal: null, divergences: '1 écart cassant · 3 non cassants, dont 1 accepté · vérifié il y a 40 min', operations: true,
-  examples: '12 exemples relus et livrés au 2026-12-08', divergencesTone: 'warn', auditTone: 'warn', examplesTone: 'ok'
+  examples: '12 exemples relus et livrés au 2026-12-08', divergencesTone: 'warn', auditTone: 'warn', examplesTone: 'ok', breaking: null
 };
 const events: CatalogueRow = {
   ...payments, key: 'orders-events 1.2.0', name: 'orders-events', protocol: 'Événements', protocolKey: 'event', owner: 'API commune', kind: 'common',
@@ -35,6 +35,14 @@ describe('ApiCard', () => {
     expect(description?.previousElementSibling?.tagName).toBe('HEADER');
     rerender(<ApiCard row={{ ...payments, description: null }} label={key => `[${key}]`} onChanges={vi.fn()} onOperations={vi.fn()} onProposed={vi.fn()} />);
     expect(container.querySelector('.description')).toBeNull();
+  });
+
+  // EP-001-S21 (FR-301): « changement cassant » in the header of the card while a version proposed breaks; nothing otherwise.
+  it('carries « changement cassant » beside its protocol when a version proposed breaks, nothing otherwise', () => {
+    const { container, rerender } = card({ ...payments, breaking: 'changement cassant' });
+    expect(within(container.querySelector('header')!).getByText('changement cassant').className).toBe('breaking');
+    rerender(<ApiCard row={payments} label={key => `[${key}]`} onChanges={vi.fn()} onOperations={vi.fn()} onProposed={vi.fn()} />);
+    expect(within(container.querySelector('header')!).queryByText('changement cassant')).toBeNull();
   });
 
   it('titles the card with the name of the API and its protocol, then its owner and version, as the mock-up does', () => {

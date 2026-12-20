@@ -14,7 +14,8 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Catalogue, CatalogueCounts, CatalogueScope, CatalogueSort, CatalogueState } from '../../../shared/kernel/foundry';
 import type { CatalogueGateway } from '../../application/CatalogueGateway';
-import { catalogueIndexUrl, catalogueRows, countsText, protocolText, recentChangeLines, reliabilityLines, scopeText, verificationText, verifiedOnText, type CatalogueRow, type RecentChangeLine, type ReliabilityLine } from '../../application/catalogue';
+import { catalogueIndexUrl, catalogueRows, countsText, protocolText, recentChangeLines, recentDivergenceLines, reliabilityLines, scopeText, verificationText, verifiedOnText, type CatalogueRow, type RecentChangeLine, type RecentDivergenceLine, type ReliabilityLine } from '../../application/catalogue';
+import { changeText } from '../../../shared/kernel/changes';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 
 export type CatalogueViewModelInput = {
@@ -68,6 +69,8 @@ export type CatalogueViewModel = {
   // The « Changements récents » panel once the catalogue is read, and what it says when Foundry kept no comparison.
   recentChanges: RecentChangeLine[] | null;
   recentEmpty: string | null;
+  // The divergences no team accepted, after the comparisons, the most recently seen first (EP-001-S21); none before the catalogue is read.
+  recentDivergences: RecentDivergenceLine[] | null;
   // The « Fiabilité du catalogue » panel once the catalogue is read, over the whole catalogue (EP-001-S20); none before the first pass.
   reliability: ReliabilityLine[] | null;
   // The address of the index of the catalogue for an agent, at the root of Foundry (EP-002-S02, FR-202).
@@ -131,8 +134,9 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOpe
     sort,
     sorts: SORTS.map(value => ({ value, label: label(`ui.catalogue.sort.${value}`) })),
     chooseSort: setSort,
-    recentChanges: catalogue && recentChangeLines(label, catalogue.recentChanges),
-    recentEmpty: catalogue && catalogue.recentChanges.length === 0 ? label('ui.catalogue.recent.empty') : null,
+    recentChanges: catalogue && recentChangeLines(label, catalogue.recentChanges, change => changeText(labels, change)),
+    recentEmpty: catalogue && catalogue.recentChanges.length === 0 && (catalogue.recentDivergences ?? []).length === 0 ? label('ui.catalogue.recent.empty') : null,
+    recentDivergences: catalogue && recentDivergenceLines(label, catalogue.recentDivergences),
     reliability: catalogue && reliabilityLines(label, catalogue.reliability),
     indexUrl: catalogueIndexUrl(api),
     openChanges: onChanges,

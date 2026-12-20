@@ -38,6 +38,13 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
     public static CatalogueEntries Of(IEnumerable<CatalogueEntry> entries, IEnumerable<ApiName> firstVersions) =>
         new(entries.OrderBy(entry => entry.Name(), Alphabetical), firstVersions);
 
+    /// <summary>
+    /// The divergences of these entries no team accepted, the most recently seen first, at most <paramref name="most"/>
+    /// (EP-001-S21); seen in the same hour, by API name, then in the order the pass gave them.
+    /// </summary>
+    public IReadOnlyList<RecentDivergence> RecentDivergences(int most) =>
+        [.. entries.SelectMany(entry => entry.RecentDivergences()).OrderByDescending(recent => recent.Seen.SeenAt).Take(most)];
+
     /// <summary>The entries the filter keeps, in the same order.</summary>
     public CatalogueEntries KeptBy(CatalogueFilter filter) => new(entries.Where(filter.Keeps), firstVersions);
 

@@ -16,6 +16,9 @@ internal sealed class DivergencesByApi
     /// <summary>Where the sum of a team space whose decisions are these is told.</summary>
     public ITrafficSumRecording DecidedBy(DivergenceDecisions decisions) => new DecidedSum(this, decisions);
 
+    /// <summary>Where the hours of a replica are told, those still in the window that starts at <paramref name="oldestKept"/> dating what they count.</summary>
+    public IReplicaTrafficCountsRecording SeenSince(DateTimeOffset oldestKept) => new SeenHours(this, oldestKept);
+
     // Stryker disable once Linq : the catalogue finds an API by its name and version, never by its place
     public IReadOnlyList<PublishedApiDivergenceCount> Counts() => [.. apis.Select(api => api.Value.Count(api.Key))];
 
@@ -39,6 +42,39 @@ internal sealed class DivergencesByApi
         public void LastHour(ApiIdentity api, CountedHour hour) => observed.Of(api).Through(hour);
 
         public ITrafficCountsRecording Api(ApiIdentity api) => new DecidedApi(observed.Of(api), api, decisions);
+    }
+
+    /// <summary>The hours of one replica: those still in the window date the divergences they count.</summary>
+    private sealed class SeenHours(DivergencesByApi observed, DateTimeOffset oldestKept) : IReplicaTrafficCountsRecording
+    {
+        public void Identity(TeamSpaceId teamSpaceId, ReplicaId replica)
+        {
+        }
+
+        public void Period(CountedPeriod period)
+        {
+        }
+
+        public ITrafficCountsRecording Hour(ApiHour hour) => hour.KeptSince(oldestKept) ? new SeenHour(observed, hour) : new SeenHour(null, hour);
+    }
+
+    /// <summary>The counts of one API in one hour: each divergence it counts was seen in that hour at the latest.</summary>
+    private sealed class SeenHour(DivergencesByApi? observed, ApiHour hour) : ITrafficCountsRecording
+    {
+        public void Operation(OperationKey operation, CallCount calls)
+        {
+        }
+
+        public void Field(OperationKey operation, BodyFieldPlace field, CallCount calls)
+        {
+        }
+
+        public void Divergence(OperationKey operation, DivergenceKey divergence, CallCount calls) =>
+            observed?.Of(hour.Api).Seen(new DivergencePoint(operation, divergence), hour.Hour.Start);
+
+        public void Caller(OperationKey operation, CallerName caller, CallCount calls)
+        {
+        }
     }
 
     /// <summary>The counts of one API in the sum of one team space: only its divergences matter.</summary>
@@ -68,12 +104,19 @@ internal sealed class DivergencesByApi
     {
         /// <summary>Each distinct divergence found, and whether a team space that counted it accepted it.</summary>
         private readonly Dictionary<DivergencePoint, bool> found = [];
+
+        /// <summary>The start of the first hour of the window that counted each divergence.</summary>
+        private readonly Dictionary<DivergencePoint, DateTimeOffset> firstSeen = [];
         private DateTimeOffset lastHour = DateTimeOffset.MinValue;
 
         // Stryker disable once Equality : two hours of the same start give the same last hour
         public void Through(CountedHour hour) => lastHour = hour.Start > lastHour ? hour.Start : lastHour;
 
         public void Found(DivergencePoint point, bool acceptedHere) => found[point] = found.GetValueOrDefault(point) || acceptedHere;
+
+        // Stryker disable once Equality : two hours of the same start are the same hour
+        public void Seen(DivergencePoint point, DateTimeOffset hour) =>
+            firstSeen[point] = firstSeen.TryGetValue(point, out var earlier) && earlier < hour ? earlier : hour;
 
         public PublishedApiDivergenceCount Count(ApiIdentity api) => new(
             api,
@@ -84,6 +127,7 @@ internal sealed class DivergencesByApi
         {
             // Stryker disable once Linq : the page of the API finds an operation by its key, never by its place
             Operations = [.. found.GroupBy(divergence => divergence.Key.Operation).Select(OperationCount)],
+            Unaccepted = [.. found.Where(point => !point.Value).Select(point => Unaccepted(point.Key))],
         };
 
         /// <summary>The distinct divergences of one operation, breaking and non-breaking, and how many of them were accepted (EP-001-S24).</summary>
@@ -92,5 +136,8 @@ internal sealed class DivergencesByApi
             operation.Count(divergence => divergence.Key.Key.Rule.Impact == DivergenceImpact.Breaking),
             operation.Count(divergence => divergence.Key.Key.Rule.Impact == DivergenceImpact.NonBreaking),
             operation.Count(divergence => divergence.Value));
+
+        private PublishedSeenDivergence Unaccepted(DivergencePoint point) => new(
+            point.Operation, point.Key.Rule.Identifier(), point.Key.Place.Part, point.Key.Place.Field.Path(), firstSeen[point]);
     }
 }

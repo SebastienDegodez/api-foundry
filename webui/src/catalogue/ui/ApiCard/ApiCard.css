@@ -12,13 +12,16 @@
     border: 1px solid var(--line);
     border-radius: 10px;
   }
+  /* The name keeps room for a word: the chips wrap under it rather than squeeze it (« changement cassant », EP-001-S21). */
   header {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 0.6em;
   }
   h3 {
+    flex: 1 1 8em;
     margin: 0;
     min-width: 0;
     font-size: 1.07em;
@@ -40,6 +43,7 @@
     text-decoration: underline;
   }
   .protocol,
+  header .breaking,
   .meta > * {
     display: inline-flex;
     align-items: center;
@@ -65,6 +69,12 @@
   .protocol.graphql {
     color: color-mix(in srgb, var(--graphql) 70%, var(--ink));
     background: color-mix(in srgb, var(--graphql) 8%, var(--surface));
+  }
+  /* « changement cassant »: a version proposed of the API breaks a consumer, in the rejected colour of the theme (EP-001-S21). */
+  header .breaking {
+    flex: none;
+    color: color-mix(in srgb, var(--rejected) 70%, var(--ink));
+    background: color-mix(in srgb, var(--rejected) 8%, var(--surface));
   }
   /* What the contract says of the API, in the muted ink under the name; two lines at most, the rest cut with an ellipsis. */
   .description {

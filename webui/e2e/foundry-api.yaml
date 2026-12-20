@@ -242,6 +242,7 @@ paths:
                       "ui.catalogue.audit.warnings.many": "{0} warnings",
                       "ui.catalogue.audit.warnings.one": "{0} warning",
                       "ui.catalogue.audit.warnings.zero": "{0} warnings",
+                      "ui.catalogue.breaking": "breaking change",
                       "ui.catalogue.changes": "Changes",
                       "ui.catalogue.changes.of": "Changes of {0}",
                       "ui.catalogue.count.apis.many": "{0} APIs",
@@ -298,8 +299,12 @@ paths:
                       "ui.catalogue.protocol.REST": "REST",
                       "ui.catalogue.recent.breaking": "breaking",
                       "ui.catalogue.recent.compatible": "compatible",
+                      "ui.catalogue.recent.divergence": "divergence",
+                      "ui.catalogue.recent.divergence.line": "{0} · {1} · {2} · {3}",
                       "ui.catalogue.recent.empty": "No proposed version being compared yet.",
                       "ui.catalogue.recent.line": "{0} {1} → {2} · {3} breaking · {4}",
+                      "ui.catalogue.recent.others.many": "{0}, and {1} other changes",
+                      "ui.catalogue.recent.others.one": "{0}, and {1} other change",
                       "ui.catalogue.recent.title": "Recent changes",
                       "ui.catalogue.reliability.owned": "APIs with an owner",
                       "ui.catalogue.reliability.replayedExamples": "Examples replayed in Microcks",
@@ -5375,7 +5380,7 @@ paths:
                          "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z",
                          "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
                          "divergences": {"breaking": 0, "nonBreaking": 0, "accepted": 0, "checkedAt": "2026-12-10T07:00:00Z", "ageMinutes": 120},
-                         "examples": {"reviewed": 12, "deliveredAt": "2026-12-08T16:30:00Z", "verified": 3, "verifiedAt": "2026-12-08T06:10:00Z"}},
+                         "examples": {"reviewed": 12, "deliveredAt": "2026-12-08T16:30:00Z", "verified": 3, "verifiedAt": "2026-12-08T06:10:00Z"}, "breaking": true},
                         {"name": "catalog-graph", "version": "3.0.0", "protocol": "GRAPHQL",
                          "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T08:30:00Z",
                          "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
@@ -5391,7 +5396,11 @@ paths:
                       ],
                       "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"],
                       "recentChanges": [
-                        {"api": "acme-payments", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "breaking": 1, "comparedAt": "2026-12-09T09:50:00Z"}
+                        {"api": "acme-payments", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "breaking": 1, "comparedAt": "2026-12-09T09:50:00Z",
+                         "headline": {"part": "request", "location": ["body", "reason"], "kind": "property", "value": "", "sign": "added", "verdict": "breaking"}, "otherChanges": 2}
+                      ],
+                      "recentDivergences": [
+                        {"api": "acme-orders", "operation": "GET /orders/{id}", "rule": "value-outside-enum", "part": "200", "field": "status", "seenAt": "2026-12-10T07:00:00Z"}
                       ], "counts": {"apis": 7, "teams": 3, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 mine:
@@ -8932,6 +8941,29 @@ components:
               proposedVersion: {type: string}
               breaking: {type: integer}
               comparedAt: {type: string, format: date-time}
+              headline:
+                type: [object, 'null']
+                required: [part, location, kind, value, sign, verdict]
+                properties:
+                  part: {type: string}
+                  location: {type: array, items: {type: string}}
+                  kind: {type: string}
+                  value: {type: string}
+                  sign: {type: string}
+                  verdict: {type: string}
+              otherChanges: {type: integer}
+        recentDivergences:
+          type: array
+          items:
+            type: object
+            required: [api, operation, rule, part, field, seenAt]
+            properties:
+              api: {type: string}
+              operation: {type: string}
+              rule: {type: string}
+              part: {type: string}
+              field: {type: string}
+              seenAt: {type: string, format: date-time}
     AiUsageView:
       type: object
       required: [days, providers, latest, unreadable, listed]

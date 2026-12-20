@@ -33,6 +33,12 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
     /// <summary>The most recent comparison of each API, the one the « Changements » page and the calendar read first (FR-305).</summary>
     public VersionComparisons Latest() => new(comparisons.DistinctBy(comparison => comparison.Api()));
 
+    /// <summary>
+    /// Whether a comparison kept of this API breaks a consumer (EP-001-S21, Q2): a version proposed still open, or merged
+    /// and kept until the next comparison.
+    /// </summary>
+    public bool Break(ApiName api) => Of(api).Any(comparison => comparison.Breaks());
+
     /// <summary>The comparisons of this API, the most recent first.</summary>
     public VersionComparisons Of(ApiName api) => new(comparisons.Where(comparison => comparison.Api() == api));
 

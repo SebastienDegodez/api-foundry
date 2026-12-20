@@ -30,7 +30,8 @@
         "deliveredAt": "2026-12-08T16:30:00+00:00",
         "verified": 0,
         "verifiedAt": null
-      }
+      },
+      "breaking": false
     }
   ],
   "verifiedAt": "2026-12-09T10:20:00+00:00",
@@ -61,5 +62,6 @@
       "count": 1,
       "of": 1
     }
-  }
+  },
+  "recentDivergences": []
 }

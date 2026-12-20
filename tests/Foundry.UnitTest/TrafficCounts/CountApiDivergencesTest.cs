@@ -9,7 +9,8 @@ namespace Foundry.UnitTest.TrafficCounts;
 /// <summary>
 /// The divergences Test design counts of each API for the catalogue (EP-001-S10, FR-102, E2.6), at the use-case level:
 /// over the replicas and team spaces that counted an API, each divergence counts once, its last hour of counts is the
-/// latest of them, and a divergence is accepted once a team space that counted it ignored its rule for the API. The
+/// latest of them, and a divergence is accepted once a team space that counted it ignored its rule for the API; each divergence not accepted
+/// carries the first hour of the window that counted it (EP-001-S21). The
 /// counts are the in-memory shared volume, the decisions the in-memory journal; the scenarios of the catalogue cover the
 /// card itself (catalogue-traffic-divergences.feature).
 /// </summary>
@@ -34,7 +35,10 @@ public sealed class CountApiDivergencesTest
         Count("orders-team", "replica-0", (hours[0], [Amount, Note]), (hours[1], [Amount]));
         Count("orders-team", "replica-1", (Earlier, [Note]));
 
-        Assert.Equal([new PublishedApiDivergenceCount(Orders, 1, 1, 0, Later)], Totals(await Handle()));
+        var counts = await Handle();
+
+        Assert.Equal([(Orders, 1, 1, 0, Later)], counts.Select(Totals));
+        Assert.Equal([Seen(Amount, Earlier), Seen(Note, Earlier)], Unaccepted(counts));
     }
 
     [Theory]
@@ -47,7 +51,10 @@ public sealed class CountApiDivergencesTest
         Count(teams[1], "replica-0", (acceptingFirst ? Earlier : Later, [Note]));
         Accept("orders-team", Note);
 
-        Assert.Equal([new PublishedApiDivergenceCount(Orders, 1, 1, 1, Later)], Totals(await Handle()));
+        var counts = await Handle();
+
+        Assert.Equal([(Orders, 1, 1, 1, Later)], counts.Select(Totals));
+        Assert.Equal([Seen(Amount, acceptingFirst ? Later : Earlier)], Unaccepted(counts));
     }
 
     [Fact]
@@ -57,7 +64,10 @@ public sealed class CountApiDivergencesTest
         Count("orders-team", "replica-0", (Later, []));
         Accept("orders-team", Note);
 
-        Assert.Equal([new PublishedApiDivergenceCount(Orders, 0, 1, 0, Later)], Totals(await Handle()));
+        var counts = await Handle();
+
+        Assert.Equal([(Orders, 0, 1, 0, Later)], counts.Select(Totals));
+        Assert.Equal([Seen(Note, Later)], Unaccepted(counts));
     }
 
     [Fact]
@@ -66,9 +76,10 @@ public sealed class CountApiDivergencesTest
         Count("orders-team", "replica-0", (Earlier, [Amount]), (Later, [Note]));
         Count("orders-team", "replica-1", (Earlier, [Amount]));
 
-        Assert.Equal(
-            [new PublishedApiDivergenceCount(Orders, 0, 1, 0, Later)],
-            Totals(await new ApiDivergenceCountsOfDesign(volume, journal, DivergenceDecisionsBound.Default).CountSinceAsync(Earlier.AddHours(1), TestContext.Current.CancellationToken)));
+        var counts = await new ApiDivergenceCountsOfDesign(volume, journal, DivergenceDecisionsBound.Default).CountSinceAsync(Earlier.AddHours(1), TestContext.Current.CancellationToken);
+
+        Assert.Equal([(Orders, 0, 1, 0, Later)], counts.Select(Totals));
+        Assert.Equal([Seen(Note, Later)], Unaccepted(counts));
     }
 
     // EP-001-S24: the same divergences told operation by operation, for the page of the API.
@@ -83,12 +94,19 @@ public sealed class CountApiDivergencesTest
         Assert.Equal([(Create, 1, 1, 1)], counted.Operations.Select(operation => (operation.Operation, operation.Breaking, operation.NonBreaking, operation.Accepted)));
     }
 
-    /// <summary>The counts of each API, without those of its operations, which one test reads apart.</summary>
-    private static List<PublishedApiDivergenceCount> Totals(IEnumerable<PublishedApiDivergenceCount> counts) =>
-        [.. counts.Select(count => count with { Operations = [] })];
 
     private async Task<IReadOnlyList<PublishedApiDivergenceCount>> Handle() =>
         await new ApiDivergenceCountsOfDesign(volume, journal, DivergenceDecisionsBound.Default).CountSinceAsync(Earlier.AddDays(-7), TestContext.Current.CancellationToken);
+
+    private static (ApiIdentity Api, int Breaking, int NonBreaking, int Accepted, DateTimeOffset LastHour) Totals(PublishedApiDivergenceCount count) =>
+        (count.Api, count.Breaking, count.NonBreaking, count.Accepted, count.LastHour);
+
+    /// <summary>The divergences of the only API counted no decision accepted, in the order of their field (EP-001-S21).</summary>
+    private static IEnumerable<PublishedSeenDivergence> Unaccepted(IReadOnlyList<PublishedApiDivergenceCount> counts) =>
+        Assert.Single(counts).Unaccepted.OrderBy(divergence => divergence.Field, StringComparer.Ordinal);
+
+    private static PublishedSeenDivergence Seen(DivergenceKey divergence, DateTimeOffset firstHour) =>
+        new(Create, divergence.Rule.Identifier(), divergence.Place.Part, divergence.Place.Field.Path(), firstHour);
 
     /// <summary>The counts one replica of the team space kept for acme-orders, in each hour its calls and divergences.</summary>
     private void Count(string team, string replica, params (DateTimeOffset Hour, DivergenceKey[] Divergences)[] hours) =>

@@ -38,6 +38,9 @@ const labels = {
   'ui.catalogue.state.without-contract': 'Sans contrat',
   'ui.catalogue.state.proposed': 'Contrat proposé',
   'ui.catalogue.state.divergences': 'Avec écarts',
+  'ui.changes.change.enum-value.response.removed': '{1} retirée de l\'énumération {0} de la réponse',
+  'ui.catalogue.recent.divergence.line': '{0} · {1} · {2} · {3}',
+  'ui.audit.rule.value-outside-enum': '{0} : une valeur hors de son enum',
   'ui.catalogue.scope.counted': '{0} · {1}',
   'ui.catalogue.counts': '{0} · {1}',
   'ui.catalogue.count.apis.many': '{0} API',
@@ -363,6 +366,22 @@ describe('useCatalogueViewModel', () => {
     hook.result.current.openOperations('ledger-export');
     expect(hook.onOperations).toHaveBeenCalledWith('ledger-export');
     hook.unmount();
+  });
+
+  // EP-001-S21: what each version changes, with the words of the « Changements » page, and the divergences no team accepted.
+  it('says what each version proposed changes and lists the divergences no team accepted, the panel then not empty', async () => {
+    const recentChanges = [{ api: 'acme-orders', currentVersion: '2.4.1', proposedVersion: '3.0.0', breaking: 1, comparedAt: local(2026, 12, 9, 9, 50),
+      headline: { part: 'response', location: ['body', 'status'], kind: 'enum-value', value: 'PENDING', sign: 'removed', verdict: 'breaking' }, otherChanges: 0 }];
+    const recentDivergences = [{ api: 'acme-geo', operation: 'GET /zones', rule: 'value-outside-enum', part: '200', field: 'status', seenAt: local(2026, 12, 8, 10, 0) }];
+    const hook = setup({ catalogue: async () => ({ ...catalogue, recentChanges, recentDivergences }) });
+    await waitFor(() => expect(hook.result.current.recentChanges).not.toBeNull());
+    expect(hook.result.current.recentChanges?.map(line => line.said)).toEqual(['PENDING retirée de l\'énumération status de la réponse']);
+    expect(hook.result.current.recentDivergences?.map(line => line.text)).toEqual(['acme-geo · GET /zones · status : une valeur hors de son enum · 2026-12-08']);
+    hook.unmount();
+    const divergencesOnly = setup({ catalogue: async () => ({ ...catalogue, recentDivergences }) });
+    await waitFor(() => expect(divergencesOnly.result.current.recentDivergences).toHaveLength(1));
+    expect(divergencesOnly.result.current.recentEmpty).toBeNull();
+    divergencesOnly.unmount();
   });
 
   it('says that no proposed version is being compared, and announces nothing before Foundry answers', async () => {

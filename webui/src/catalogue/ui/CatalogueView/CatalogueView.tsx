@@ -52,7 +52,7 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
           ) : null}
         </div>
         <div className="side">
-          <RecentChangesPanel title={label('ui.catalogue.recent.title')} lines={vm.recentChanges} empty={vm.recentEmpty} onOpen={vm.openChanges} />
+          <RecentChangesPanel title={label('ui.catalogue.recent.title')} lines={vm.recentChanges} divergences={vm.recentDivergences} empty={vm.recentEmpty} onOpen={vm.openChanges} />
           <ReliabilityPanel title={label('ui.catalogue.reliability.title')} lines={vm.reliability} />
         </div>
       </div>

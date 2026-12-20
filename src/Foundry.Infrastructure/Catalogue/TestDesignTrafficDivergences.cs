@@ -19,6 +19,7 @@ internal sealed class TestDesignTrafficDivergences(IDesignApiDivergenceCounts co
                 {
                     Operations = OperationDivergences.Of(counted.Operations.Select(operation =>
                         new OperationDivergence(operation.Operation, new DivergenceCounts(operation.Breaking, operation.NonBreaking, operation.Accepted)))),
+                    Unaccepted = [.. counted.Unaccepted.Select(seen => new SeenApiDivergence(seen.Operation, seen.Rule, seen.Part, seen.Field, seen.SeenAt))],
                 }),
         ];
 }

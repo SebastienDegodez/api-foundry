@@ -3,7 +3,8 @@
 // lines at most, none when it writes none (EP-001-S18, FR-102); its owner and version, or « sans contrat » with the
 // dated review of its proposed contract, which opens it (EP-001-S15); its dated facts, each after a dot of its tone: its
 // contract / traffic divergences and the summary of its audit for a REST API (EP-001-S03, EP-001-S10), its examples reviewed
-// and delivered (EP-001-S07), when Microcks imported it; and for a REST API with a contract, its « Opérations » (FR-103).
+// and delivered (EP-001-S07), when Microcks imported it; « changement cassant » beside its protocol while a version proposed
+// of it breaks a consumer (EP-001-S21); and for a REST API with a contract, its « Opérations » (FR-103).
 import { useId } from 'react';
 import type { CatalogueRow } from '../../application/catalogue';
 
@@ -24,6 +25,7 @@ export const ApiCard = ({ row, label, onChanges, onOperations, onProposed }: Api
           <button type="button" title={label('ui.catalogue.changes.of', row.name)} onClick={() => onChanges(row.name)}>{row.name}</button>
         </h3>
         <span className={`protocol ${row.protocolKey}`}>{row.protocol}</span>
+        {row.breaking ? <span className="breaking">{row.breaking}</span> : null}
       </header>
       {row.description ? <p className="description" title={row.description}>{row.description}</p> : null}
       <p className="meta">

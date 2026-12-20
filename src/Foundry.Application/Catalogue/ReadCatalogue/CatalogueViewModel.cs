@@ -36,4 +36,10 @@ public sealed record CatalogueViewModel
 
     /// <summary>The « Changements récents » panel: one line per comparison kept, the most recent first.</summary>
     public IReadOnlyList<RecentChangeViewModel> RecentChanges { get; init; } = [];
+
+    /// <summary>
+    /// The divergences of the panel (EP-001-S21, Q3): those no team accepted, the most recently seen first, at most
+    /// <see cref="RecentDivergenceViewModel.Most"/>, whatever the filters.
+    /// </summary>
+    public IReadOnlyList<RecentDivergenceViewModel> RecentDivergences { get; init; } = [];
 }

@@ -8,7 +8,9 @@ namespace Foundry.Application.Design;
 /// sums the counts of every replica in the hours still in the window, and tells, for each API counted, its distinct
 /// divergences (an operation, a place and a rule) breaking and non-breaking, how many of them a decision of a team space
 /// that counted them accepted by ignoring their rule for the API, and the start of its last hour of counts. An API counted
-/// by several team spaces counts each divergence once. No entry point: the catalogue's adapter calls it through the interface.
+/// by several team spaces counts each divergence once. With them, its divergences no decision accepted, each dated by the
+/// first hour of the window that counted it, every replica together (EP-001-S21). No entry point: the catalogue's adapter
+/// calls it through the interface.
 /// </summary>
 public sealed class ApiDivergenceCountsOfDesign(
     IReplicaTrafficCountsRepository counts,
@@ -21,9 +23,14 @@ public sealed class ApiDivergenceCountsOfDesign(
         foreach (var teamSpaceId in await counts.TeamSpacesAsync(cancellationToken))
         {
             var decisions = new DivergenceDecisions(await journal.DecisionsAsync(teamSpaceId, bound.Most, cancellationToken));
-            (await counts.AllInAsync(teamSpaceId, cancellationToken))
+            var replicas = await counts.AllInAsync(teamSpaceId, cancellationToken);
+            replicas
                 .Aggregate(TrafficSum.None(), (total, replica) => replica.AddTo(total, oldestKept))
                 .RecordTo(observed.DecidedBy(decisions));
+            foreach (var replica in replicas)
+            {
+                replica.RecordTo(observed.SeenSince(oldestKept));
+            }
         }
 
         return observed.Counts();
