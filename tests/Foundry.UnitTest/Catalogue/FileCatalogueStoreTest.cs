@@ -163,6 +163,28 @@ public sealed class FileCatalogueStoreTest : IDisposable
         Assert.Equal((false, true), (read.IsFirstVersion(new ApiName("acme-payments")), read.IsFirstVersion(new ApiName("geo-referential"))));
     }
 
+    /// <summary>
+    /// EP-001-S23: each API keeps the bound repository that carries its contract, with its forge; none for an API whose
+    /// importer reads no bound repository, and none in a document written before it was kept.
+    /// </summary>
+    [Fact]
+    public async Task The_bound_repository_of_each_API_is_read_back_with_its_forge()
+    {
+        var repository = new RepositoryName(Forge.AzureDevOps, "acme/payments/payments-contracts");
+        var catalogue = InternalCatalogue.Of(
+        [
+            new CatalogueEntry(
+                new ServedApi(ApiIdentity.Of("acme-payments", "2.3.0"), ApiProtocol.Rest),
+                new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportOrigin(new ImportDate(null), repository))),
+            Entry("geo-referential", "1.3.0", ApiOwner.Common(), null),
+        ], PassedAt);
+
+        await Store().WriteAsync(catalogue, TestContext.Current.CancellationToken);
+        var read = await Store().ReadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal([repository, null], read?.Entries.Select(entry => entry.Import.Repository));
+    }
+
     /// <summary>EP-001-S03: the document is additions only; one written before the audit at the pass reads as never audited.</summary>
     [Fact]
     public async Task A_document_written_before_the_audit_at_the_pass_reads_every_API_as_never_audited()
@@ -172,7 +194,9 @@ public sealed class FileCatalogueStoreTest : IDisposable
             Path.Combine(directory, ".catalogue", "internal.json"),
             "{\"projectedAt\":\"2026-12-09T10:20:00Z\",\"apis\":[{\"name\":\"acme-payments\",\"version\":\"2.3.0\",\"protocol\":\"REST\",\"owner\":{\"knowledge\":\"KNOWN\",\"teams\":[]}}]}");
 
-        Assert.Equal([CatalogueAudit.None], (await Store().ReadAsync(TestContext.Current.CancellationToken))?.Entries.Select(entry => entry.Audit));
+        var read = await Store().ReadAsync(TestContext.Current.CancellationToken);
+        Assert.Equal([CatalogueAudit.None], read?.Entries.Select(entry => entry.Audit));
+        Assert.Equal([(RepositoryName?)null], read?.Entries.Select(entry => entry.Import.Repository));
     }
 
     /// <summary>EP-001-S10: each API keeps its contract / traffic divergences and when they were checked, or no traffic observed.</summary>

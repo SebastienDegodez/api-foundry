@@ -207,7 +207,8 @@
       ],
       "unidentified": 40
     },
-    "trial": null
+    "trial": null,
+    "added": null
   },
   "traffic": {
     "observed": 1,
@@ -228,5 +229,6 @@
     },
     "operations": []
   },
-  "examples": []
+  "examples": [],
+  "repository": null
 }

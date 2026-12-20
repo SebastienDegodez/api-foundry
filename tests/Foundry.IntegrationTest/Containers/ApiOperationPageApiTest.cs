@@ -39,8 +39,9 @@ public sealed class ApiOperationPageApiTest(SharedInfrastructure infrastructure)
 
         Assert.Equal(HttpStatusCode.OK, page.Status);
         Assert.Equal(
-            ["audit", "divergences", "examples", "mockUrl", "name", "operation", "operations", "owner", "protocol", "stale", "traffic", "verifiedAt", "version"],
+            ["audit", "divergences", "examples", "mockUrl", "name", "operation", "operations", "owner", "protocol", "repository", "stale", "traffic", "verifiedAt", "version"],
             page.Body.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
+        Assert.Equal("acme/payments-contracts", page.Body.GetProperty("repository").GetString());
         var operation = page.Body.GetProperty("operation");
         Assert.Equal(JsonValueKind.Object, operation.ValueKind);
         Assert.Contains("paymentId", operation.GetProperty("fields").EnumerateArray().Select(field => field.GetProperty("name").GetString()));

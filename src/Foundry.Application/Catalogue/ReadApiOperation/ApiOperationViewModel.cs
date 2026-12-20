@@ -35,6 +35,12 @@ public sealed record ApiOperationViewModel(
 
     /// <summary>The examples delivered of each of its operations that has one, in the order of the operations (EP-001-S24, FR-104).</summary>
     public IReadOnlyList<ApiOperationExamplesViewModel> Examples { get; init; } = [];
+
+    /// <summary>
+    /// The bound repository that carries its contract, as Microcks imported it (EP-001-S23, FR-102); none for an API whose
+    /// importer reads no repository bound to a team.
+    /// </summary>
+    public string? Repository { get; init; }
 }
 
 /// <summary>An operation of the version in force: how the page names it (its <c>operationId</c>, else its key), its key and its group.</summary>
@@ -54,4 +60,10 @@ public sealed record OperationPageViewModel(string Operation, string Key, string
 
     /// <summary>Its trial on the mock of its API (EP-001-S08); none when Foundry knows no address of Microcks.</summary>
     public OperationTrialViewModel? Trial { get; init; }
+
+    /// <summary>
+    /// The fields the version in force added to its request, with that version (EP-001-S23, FR-301); none when the merged
+    /// comparison that delivered the version in force added none to it, or when Foundry keeps no such comparison.
+    /// </summary>
+    public AddedFieldsViewModel? Added { get; init; }
 }

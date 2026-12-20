@@ -17,7 +17,9 @@ namespace Foundry.Application.Catalogue;
 /// <see cref="ApiNotInCatalogueException"/> for an API the catalogue does not hold, and with
 /// <see cref="OperationNotFoundException"/> for an operation the version in force does not hold. The page of an API by tabs
 /// (EP-001-S24) reads beside them how Microcks serves the API, the dated summary of its last audit, never its detail, its
-/// contract / traffic divergences, dated, and those of each operation, and the examples delivered of each operation.
+/// contract / traffic divergences, dated, and those of each operation, and the examples delivered of each operation. Its
+/// card names the bound repository that carries its contract, and the page of an operation the fields the version in force
+/// added to its request, read in the merged comparison that delivered it (EP-001-S23).
 /// </summary>
 public sealed class ReadApiOperationUseCase(
     IKeptCatalogueGateway catalogue,
@@ -44,13 +46,19 @@ public sealed class ReadApiOperationUseCase(
             verification.At,
             verification.IsStaleUnder(threshold),
             [.. described.Select(operation => new OperationSummaryViewModel(operation.Name, operation.Key, operation.Group))],
-            asked is null ? null : asked with { Traffic = TrafficOf(traffic, asked.Key, now), Trial = trial })
+            asked is null ? null : asked with
+            {
+                Traffic = TrafficOf(traffic, asked.Key, now),
+                Trial = trial,
+                Added = AddedFieldsViewModel.Of(last.Comparisons, entry.Api.Identity, asked.Key),
+            })
         {
             Traffic = traffic is null ? null : ApiTrafficViewModel.Of(traffic, now, threshold),
             Protocol = entry.Api.Protocol.Name,
             Audit = CatalogueAuditViewModel.Of(entry.Audit),
             Divergences = ApiDivergencesViewModel.Of(entry.Divergences, described, now),
             Examples = [.. described.Select(operation => ApiOperationExamplesViewModel.Of(operation, entry.Examples)).Where(examples => examples.Any())],
+            Repository = entry.Import.Repository?.Value,
         };
     }
 

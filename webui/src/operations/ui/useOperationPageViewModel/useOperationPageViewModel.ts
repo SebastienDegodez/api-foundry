@@ -12,7 +12,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ApiPage, OperationTrial } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { OperationsGateway } from '../../application/OperationsGateway';
-import { apiTrafficText, cardLine, consumerLines, exampleLines, examplesByOperation, fieldRows, operationGroups, operationTrafficText, qualityFacts, verifiedText, type ConsumerLines, type ExampleLine, type ExampleLines, type FieldRow, type OperationExamplesGroup, type OperationGroup, type QualityFacts, type VerbAndPath, verbAndPath } from '../../application/operations';
+import { cardFacts, cardLine, consumerLines, exampleLines, examplesByOperation, fieldRows, operationDivergencesText, operationGroups, operationTrafficText, qualityFacts, type CardFact, type ConsumerLines, type ExampleLine, type ExampleLines, type FieldRow, type OperationExamplesGroup, type OperationGroup, type QualityFacts, type VerbAndPath, verbAndPath } from '../../application/operations';
 import { ownerText, protocolText } from '../../../shared/kernel/apiFacts';
 import { versionText } from '../../../shared/kernel/written';
 
@@ -48,6 +48,8 @@ export type OperationView = {
   // What the contract says of the operation, as written and never interpreted; none when it says nothing (EP-001-S18).
   description: string | null;
   rows: FieldRow[];
+  // Its contract / traffic divergences, dated, on the card of its fields (EP-001-S23); never a verdict.
+  divergences: string;
   examples: ExampleLines;
   traffic: string | null;
   trafficStale: boolean;
@@ -73,11 +75,8 @@ export type OperationPageViewModel = {
   quality: QualityFacts | null;
   // Once the page is read.
   card: string | null;
-  verified: string | null;
-  stale: boolean;
-  // The operations of the API observed in its traffic counted, dated (EP-001-S11); none before Foundry counted it.
-  traffic: string | null;
-  trafficStale: boolean;
+  // The facts of the card of the API (EP-001-S23): owner, contract, traffic, audit and last pass.
+  cardFacts: CardFact[];
   mockUrl: string | null;
   copied: boolean;
   // Once the context of the operation chosen is in the clipboard (EP-002-S01).
@@ -190,10 +189,7 @@ export function useOperationPageViewModel({
     examples: shown ? examplesByOperation(label, technique, shown.examples) : [],
     quality: shown && qualityFacts(label, shown),
     card: shown && cardLine(label, shown),
-    verified: shown && verifiedText(label, shown),
-    stale: shown?.stale ?? false,
-    traffic: shown && apiTrafficText(label, shown.traffic),
-    trafficStale: shown?.traffic?.stale ?? false,
+    cardFacts: shown ? cardFacts(label, shown) : [],
     mockUrl: shown?.mockUrl ?? null,
     copied,
     contextCopied,
@@ -202,7 +198,8 @@ export function useOperationPageViewModel({
     groups: shown ? operationGroups(label, shown.operations) : [],
     chosen,
     operation: operation && {
-      name: operation.operation, key: operation.key, ...verbAndPath(operation.key), group: operation.group, description: operation.description || null, rows: fieldRows(label, operation.fields, operation.traffic),
+      name: operation.operation, key: operation.key, ...verbAndPath(operation.key), group: operation.group, description: operation.description || null, rows: fieldRows(label, operation.fields, operation.traffic, operation.added),
+      divergences: operationDivergencesText(label, shown ?? {}, operation),
       examples: operationExamples ?? exampleLines(label, technique, operation.examples),
       traffic: operationTrafficText(label, operation.traffic),
       trafficStale: operation.traffic?.stale ?? false,

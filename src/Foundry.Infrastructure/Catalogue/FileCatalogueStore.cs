@@ -205,12 +205,25 @@ internal sealed record StoredCatalogueApi(
         entry.Api.Identity.Name.Value, entry.Api.Identity.Version.Value, entry.Api.Protocol.Name, StoredOwner.Of(entry.Import.Owner),
         entry.Import.Date.At is { } importedAt ? StoreFiles.InstantText(importedAt) : null, entries.IsFirstVersion(entry.Api.Identity.Name),
         StoredAudit.Of(entry.Audit), entry.Proposal is { } proposal ? StoredProposal.Of(proposal) : null, StoredDivergences.Of(entry.Divergences),
-        entry.Examples.All.Count == 0 ? null : [.. entry.Examples.All.Select(StoredExample.Of)]);
+        entry.Examples.All.Count == 0 ? null : [.. entry.Examples.All.Select(StoredExample.Of)])
+    {
+        Repository = entry.Import.Repository is { } repository ? StoredRepository.Of(repository) : null,
+    };
+
+    /// <summary>
+    /// The bound repository that carries its contract, with its forge (EP-001-S23); absent when its importer reads none, and
+    /// in a document written before it was kept.
+    /// </summary>
+    public StoredRepository? Repository { get; init; }
 
     internal CatalogueEntry Entry() => new(
         new ServedApi(ApiIdentity.Of(Name, Version), new ApiProtocol(Protocol)),
         new ApiFacts(
-            new ApiImport(Owner.Owner(), new ImportDate(ImportedAt is { } importedAt ? StoreFiles.Instant(importedAt) : null)),
+            new ApiImport(
+                Owner.Owner(),
+                new ImportOrigin(
+                    new ImportDate(ImportedAt is { } importedAt ? StoreFiles.Instant(importedAt) : null),
+                    Repository?.Named())),
             new ApiFindings(
                 new ContractStanding(Audit?.Audit() ?? CatalogueAudit.None, Proposal?.Proposal()),
                 new ApiEvidence(Divergences?.Divergences() ?? TrafficDivergences.NotObserved, Domain.Catalogue.ApiExamples.Of((Examples ?? []).Select(example => example.Delivered()))))));
@@ -369,6 +382,14 @@ internal sealed record StoredOwner(string Knowledge, List<string> Teams)
     private static OwnerKnowledge KnowledgeOf(string name) =>
         Enum.GetValues<OwnerKnowledge>().Where(knowledge => StoreFiles.ConstantName(knowledge.ToString()) == name).Select(knowledge => (OwnerKnowledge?)knowledge).FirstOrDefault()
         ?? throw new FormatException("Unknown owner knowledge: " + name);
+}
+
+/// <summary>A repository as the catalogue keeps it: its forge, by its identifier, and its name (EP-001-S23).</summary>
+internal sealed record StoredRepository(string Forge, string Name)
+{
+    internal static StoredRepository Of(RepositoryName repository) => new(repository.Forge.Identifier, repository.Value);
+
+    internal RepositoryName Named() => new(Foundry.Domain.SharedKernel.Forge.Named(Forge), Name);
 }
 
 /// <summary>

@@ -61,12 +61,12 @@ function shown(card: Element, page: Element): Context & { divergences: string } 
   const operations = [...page.querySelectorAll('nav.sidebar section')].flatMap(group => [...group.querySelectorAll('button.entry')]
     .map(entry => [entry.getAttribute('title') ?? '', (entry.textContent ?? '').trim(), first(group, 'h3')]));
   return {
-    blocks: [[first(page, '#operations-title'), first(page, 'aside .card.api .line')], [first(page, '.mock code')], ...operations],
+    blocks: [[first(page, '#operations-title'), first(page, 'nav.sidebar .line')], [first(page, '.mock code')], ...operations],
     outside: [
       label('operation.context.line', label('ui.catalogue.protocol'), first(card, '.protocol')),
-      label('ui.operations.verified', `${first(page, 'aside .card.api .verified').replace(label('ui.operations.verified', ''), '').replace(/ · .*$/, '')} UTC`)
-        + (page.querySelector('aside .card.api .verified.stale') ? ` · ${label('ui.operations.stale', '').replace(/^ · /, '')}` : ''),
-      utc(first(page, 'aside .card.api .traffic')),
+      label('ui.operations.verified', `${first(page, 'aside .card.api .updated dd').replace(label('ui.operations.verified', ''), '').replace(/ · .*$/, '')} UTC`)
+        + (page.querySelector('aside .card.api .updated.stale') ? ` · ${label('ui.operations.stale', '').replace(/^ · /, '')}` : ''),
+      utc(first(page, 'aside .card.api .traffic dd')),
       first(card, '.examples'),
       utc(first(card, '.audit')),
       utc(first(card, '.imported'))

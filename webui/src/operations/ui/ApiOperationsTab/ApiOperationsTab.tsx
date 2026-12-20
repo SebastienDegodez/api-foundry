@@ -47,8 +47,11 @@ export const ApiOperationsTab = ({ vm, trialPanel }: { vm: OperationPageViewMode
         {vm.card && vm.groups.length > 0 && vm.chosen === null ? <p className="empty">{label('ui.operations.choose')}</p> : null}
         {vm.operation ? (
           <article className="operation">
-            <section className="fields card">
-              <h4>{label('ui.operations.fields.title')}</h4>
+            <section className="fields card" aria-labelledby="fields-title">
+              <header>
+                <h4 id="fields-title">{label('ui.operations.fields.title')}</h4>
+                <p className="divergences">{vm.operation.divergences}</p>
+              </header>
               {vm.operation.traffic ? <p className={vm.operation.trafficStale ? 'traffic stale' : 'traffic'}>{vm.operation.traffic}</p> : null}
               {vm.operation.rows.length === 0 ? <p className="empty">{label('ui.operations.noField')}</p> : (
                 <table>
@@ -66,6 +69,7 @@ export const ApiOperationsTab = ({ vm, trialPanel }: { vm: OperationPageViewMode
                         <th scope="row">
                           <code>{row.name}</code>
                           {row.place ? <span className="place">{row.place}</span> : null}
+                          {row.added ? <span className="added">{row.added}</span> : null}
                         </th>
                         <td className="type">{row.type}</td>
                         <td className="rule">{row.rule}</td>
@@ -105,11 +109,18 @@ export const ApiOperationsTab = ({ vm, trialPanel }: { vm: OperationPageViewMode
         ) : null}
       </div>
       <aside>
-        <section className="card api">
-          <h4>{label('ui.operations.card.title')}</h4>
-          {vm.card ? <p className="line">{vm.card}</p> : null}
-          {vm.verified ? <p className={vm.stale ? 'verified stale' : 'verified'}>{vm.verified}</p> : null}
-          {vm.traffic ? <p className={vm.trafficStale ? 'traffic stale' : 'traffic'}>{vm.traffic}</p> : null}
+        <section className="card api" aria-labelledby="api-card-title">
+          <h4 id="api-card-title">{label('ui.operations.card.title')}</h4>
+          {vm.cardFacts.length > 0 ? (
+            <dl>
+              {vm.cardFacts.map(fact => (
+                <div key={fact.key} className={fact.stale ? `${fact.key} stale` : fact.key}>
+                  <dt>{fact.term}</dt>
+                  <dd>{fact.detail}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
         </section>
         {vm.card ? (
           <section className="card mock">

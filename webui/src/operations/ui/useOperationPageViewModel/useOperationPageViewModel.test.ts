@@ -42,7 +42,10 @@ const labels = {
   'ui.api.tab.changes': 'Changements',
   'ui.api.tab.quality': 'Qualité',
   'ui.catalogue.audit.notYet': 'pas encore audité',
-  'ui.catalogue.divergences.notObserved': 'pas de trafic observé'
+  'ui.catalogue.divergences.notObserved': 'pas de trafic observé',
+  'ui.catalogue.divergences.none': '0 écart contrat / trafic',
+  'ui.catalogue.divergences.checked': '{0} · {1}',
+  'ui.catalogue.verified': 'vérifié il y a {0}'
 };
 
 const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
@@ -82,10 +85,14 @@ function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}, input: Part
   return { ...hook, api, onRefusal, onBack, copyText };
 }
 
+// The fact of the card of the API of that key (EP-001-S23): its detail and whether it is stale.
+const fact = (vm: { cardFacts: { key: string; detail: string; stale: boolean }[] }, key: string) =>
+  vm.cardFacts.filter(one => one.key === key).map(one => [one.detail, one.stale])[0];
+
 describe('useOperationPageViewModel', () => {
   it('shows nothing of the API until Foundry answers', () => {
     const hook = setup({ apiPage: () => new Promise(() => {}) });
-    expect([hook.result.current.card, hook.result.current.verified, hook.result.current.mockUrl, hook.result.current.operation]).toEqual([null, null, null, null]);
+    expect([hook.result.current.card, hook.result.current.cardFacts, hook.result.current.mockUrl, hook.result.current.operation]).toEqual([null, [], null, null]);
     expect([hook.result.current.name, hook.result.current.groups, hook.result.current.chosen]).toEqual(['acme-payments', [], null]);
     hook.unmount();
   });
@@ -95,8 +102,8 @@ describe('useOperationPageViewModel', () => {
     const hook = setup({ apiPage: read });
     await waitFor(() => expect(hook.result.current.card).not.toBeNull());
     expect(read).toHaveBeenCalledWith('acme-payments');
-    expect([hook.result.current.card, hook.result.current.verified, hook.result.current.stale, hook.result.current.mockUrl])
-      .toEqual(['payments-team · version 2.3.0', 'vérifié le 2026-12-09 10:40', false, 'https://microcks.acme.internal/rest/acme-payments/2.3.0']);
+    expect([hook.result.current.card, fact(hook.result.current, 'updated'), hook.result.current.mockUrl])
+      .toEqual(['payments-team · version 2.3.0', ['vérifié le 2026-12-09 10:40', false], 'https://microcks.acme.internal/rest/acme-payments/2.3.0']);
     expect(hook.result.current.groups.map(group => `${group.name}: ${group.operations.map(operation => operation.operation).join(', ')}`))
       .toEqual(['remboursements: refunds.create', 'Sans groupe: GET /health']);
     hook.unmount();
@@ -125,8 +132,7 @@ describe('useOperationPageViewModel', () => {
 
   it('dates a stale page « ancienne »', async () => {
     const hook = setup({ apiPage: async () => ({ ...apiPage, stale: true }) });
-    await waitFor(() => expect(hook.result.current.verified).toBe('vérifié le 2026-12-09 10:40 · ancienne'));
-    expect(hook.result.current.stale).toBe(true);
+    await waitFor(() => expect(fact(hook.result.current, 'updated')).toEqual(['vérifié le 2026-12-09 10:40 · ancienne', true]));
     hook.unmount();
   });
 
@@ -139,7 +145,8 @@ describe('useOperationPageViewModel', () => {
     expect(operationPage).toHaveBeenCalledWith('acme-payments', 'refunds.create');
     expect(hook.result.current.chosen).toBe('refunds.create');
     expect(hook.result.current.operation).toEqual({ name: 'refunds.create', key: 'POST /refunds', verb: 'POST', path: '/refunds', group: 'remboursements', description: null, rows: [
-      { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null }],
+      { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null, added: null }],
+      divergences: 'pas de trafic observé',
       examples: {
         title: 'Exemples relus et livrés',
         subtitle: null,
@@ -210,14 +217,28 @@ describe('useOperationPageViewModel', () => {
     };
     const hook = setup({ operationPage: async () => counted }, { operation: 'refunds.create' });
     await waitFor(() => expect(hook.result.current.operation).not.toBeNull());
-    expect([hook.result.current.traffic, hook.result.current.trafficStale])
-      .toEqual(['12 opérations observées sur 14 · comptes du 2026-12-09 08:30 · vu il y a 2 h', false]);
+    expect(fact(hook.result.current, 'traffic')).toEqual(['12 opérations observées sur 14 · comptes du 2026-12-09 08:30 · vu il y a 2 h', false]);
     const operation = hook.result.current.operation!;
     expect([operation.traffic, operation.trafficStale, operation.seenColumn, operation.rows.map(row => row.seen)])
       .toEqual(['1 284 appels observés · comptes du 2026-12-09 08:30 · vu il y a 2 h · ancienne', true, true, ['1 102 sur 1 284 appels']]);
     // EP-003-S01: the services seen calling it, then the calls of no named caller, dated.
     expect(operation.consumers).toEqual({
       lines: ['checkout-service · 1 244 appels', 'appelant non identifié · 40 appels'], seen: 'vu le 2026-12-09 à 08:30 · ancienne', stale: true });
+    hook.unmount();
+  });
+
+  // EP-001-S23 (AC-02, AC-03): the divergences of the operation chosen, dated as those of its API, and the version on the
+  // fields the version in force added.
+  it('writes the divergences of the operation chosen and marks the fields the version in force added', async () => {
+    const page: ApiPage = {
+      ...refundsPage,
+      divergences: { api: { breaking: 0, nonBreaking: 0, accepted: 0, checkedAt: '2026-12-09T08:30:00Z', ageMinutes: 120 }, operations: [] },
+      operation: { ...refundsPage.operation!, added: { version: '3.0.0', fields: [{ place: 'body', name: 'amount' }] } }
+    };
+    const hook = setup({ operationPage: async () => page }, { operation: 'refunds.create' });
+    await waitFor(() => expect(hook.result.current.operation).not.toBeNull());
+    const operation = hook.result.current.operation!;
+    expect([operation.rows.map(row => row.added), operation.divergences]).toEqual([['v3.0.0'], '0 écart contrat / trafic · vérifié il y a 2 h']);
     hook.unmount();
   });
 
