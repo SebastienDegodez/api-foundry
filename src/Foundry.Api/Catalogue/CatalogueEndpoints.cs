@@ -17,7 +17,10 @@ namespace Foundry.Api.Catalogue;
 /// that page written in Markdown for an agent (<c>text/markdown</c>), in the language of the request (FR-201, NFR-05).
 /// <c>state</c> keeps the APIs without contract (<c>without-contract</c>) or those whose proposed contract is in review or
 /// accepted (<c>proposed</c>), or those with at least one contract / traffic divergence not accepted (<c>divergences</c>,
-/// « avec écarts », EP-001-S10); none, every state; any other value is a bare 400 (EP-001-S15). <c>GET /api/portal/apis/{name}/proposed-contract</c>:
+/// « avec écarts », EP-001-S10); none, every state; any other value is a bare 400 (EP-001-S15). <c>sort</c> orders the APIs
+/// by name (<c>name</c>, the default) or by last verification (<c>verified</c>: the most recently checked first, those never
+/// checked last); any other value is a bare 400. The answer counts the APIs listed, their teams and the APIs of each scope
+/// under the other filters (<c>counts</c>, EP-001-S19). <c>GET /api/portal/apis/{name}/proposed-contract</c>:
 /// the proposed contract of an API without contract, its shape only (FR-107). <c>GET /api/portal/search?q=</c>, signed in, no
 /// team space asked: the APIs, operations and fields of the catalogue whose name each word typed starts (FR-106).
 /// <c>GET /api/portal/apis/{name}/operations/{operation}/context.md</c>: the context of an operation for an agent, its page
@@ -30,8 +33,8 @@ internal static class CatalogueEndpoints
 {
     public static RouteGroupBuilder MapCatalogue(this RouteGroupBuilder api)
     {
-        api.MapGet("/portal/catalogue", async (string? scope, string? protocol, string? state, ReadCatalogueUseCase read, CancellationToken cancellationToken) =>
-            CatalogueView.Of(await read.HandleAsync(new ReadCatalogueQuery(ScopeOf(scope), ProtocolOf(protocol), StateOf(state)), cancellationToken)));
+        api.MapGet("/portal/catalogue", async (string? scope, string? protocol, string? state, string? sort, ReadCatalogueUseCase read, CancellationToken cancellationToken) =>
+            CatalogueView.Of(await read.HandleAsync(new ReadCatalogueQuery(ScopeOf(scope), ProtocolOf(protocol), StateOf(state)) { Order = OrderOf(sort) }, cancellationToken)));
         // EP-003-S02: the « Changements » page of an API, as the last pass kept it (FR-301, NFR-03).
         api.MapGet("/portal/apis/{name}/changes", async (string name, ReadApiChangesUseCase read, CancellationToken cancellationToken) =>
             ApiChangesView.Of(await read.HandleAsync(new ReadApiChangesQuery(new ApiName(name)), cancellationToken)));
@@ -97,6 +100,14 @@ internal static class CatalogueEndpoints
         "proposed" => ContractState.Proposed,
         "divergences" => ContractState.WithDivergences,
         _ => throw new MalformedRequestException("state"),
+    };
+
+    /// <summary>The order the request names: by name when it names none (EP-001-S19).</summary>
+    private static CatalogueOrderChoice OrderOf(string? sort) => sort switch
+    {
+        null or "" or "name" => CatalogueOrderChoice.Name,
+        "verified" => CatalogueOrderChoice.LastVerification,
+        _ => throw new MalformedRequestException("sort"),
     };
 
     /// <summary>The term searched: none is the empty one, which finds nothing.</summary>

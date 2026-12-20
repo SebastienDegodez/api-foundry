@@ -32,4 +32,7 @@ public sealed record TrafficDivergences
 
     /// <summary>Whether at least one divergence counted is not accepted.</summary>
     internal bool HasUnaccepted() => Check?.AnyUnaccepted() == true;
+
+    /// <summary>When the divergences were checked; none when no traffic was observed.</summary>
+    internal DateTimeOffset? CheckedAt() => Check?.CheckedAt;
 }

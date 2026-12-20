@@ -525,7 +525,12 @@ export type Catalogue = {
   stale: boolean;
   protocols: string[];
   recentChanges: RecentChange[];
+  // What Foundry counts under the filters chosen (EP-001-S19): none from a Foundry that does not count yet.
+  counts?: CatalogueCounts | null;
 };
+// The APIs listed and the teams that own them, and how many APIs each scope keeps under the other filters chosen
+// (EP-001-S19, FR-101): Foundry's counts, the page counts nothing again.
+export type CatalogueCounts = { apis: number; teams: number; scopes: Record<CatalogueScope, number> };
 // The « Changements récents » panel (FR-301, NFR-03): each comparison the last pass kept, the most recent first, whatever
 // the filters; how many of its changes diff.classifier v1 finds breaking, and when it was compared.
 export type RecentChange = { api: string; currentVersion: string; proposedVersion: string; breaking: number; comparedAt: string };
@@ -787,7 +792,10 @@ export type CatalogueSearch = { results: CatalogueSearchResult[]; total: number 
 // or accepted, or those with a contract / traffic divergence their team did not accept; none for every state.
 export type CatalogueScope = 'all' | 'mine' | 'common';
 export type CatalogueState = 'without-contract' | 'proposed' | 'divergences';
-export type CatalogueFilter = { scope: CatalogueScope; protocol: string | null; state?: CatalogueState | null };
+// The order of the APIs (EP-001-S19): by last verification, the most recently checked first, or by name; Foundry's own
+// order, by name, when none is given.
+export type CatalogueSort = 'verified' | 'name';
+export type CatalogueFilter = { scope: CatalogueScope; protocol: string | null; state?: CatalogueState | null; sort?: CatalogueSort | null };
 
 // GET /api/portal/apis/{name}/proposed-contract (EP-001-S15, FR-107, NFR-02): the proposed contract of an API without
 // contract, proposed and not verified: its version, its team, its dated review and its shape (each operation, its fields,

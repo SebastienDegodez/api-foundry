@@ -8,11 +8,13 @@
 // « Changements » page. The state filter (« Sans contrat », « Contrat proposé ») finds the APIs seen only in the traffic
 // (EP-001-S15, FR-107), each « sans contrat » with the dated review of its proposed contract, which opens it, and « Avec
 // écarts » those with a divergence their team did not accept (EP-001-S10). A refusal is shown by the shell; an answer is
-// dropped when it is no longer the one asked for (a new API, other filters, or the end of the screen).
+// dropped when it is no longer the one asked for (a new API, other filters, or the end of the screen). Foundry counts the
+// APIs listed and their teams, and those of each scope under the other filters, and sorts them by last verification or by
+// name (EP-001-S19); the counts stay shown while other filters are read.
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { Catalogue, CatalogueScope, CatalogueState } from '../../../shared/kernel/foundry';
+import type { Catalogue, CatalogueCounts, CatalogueScope, CatalogueSort, CatalogueState } from '../../../shared/kernel/foundry';
 import type { CatalogueGateway } from '../../application/CatalogueGateway';
-import { catalogueIndexUrl, catalogueRows, protocolText, recentChangeLines, verificationText, verifiedOnText, type CatalogueRow, type RecentChangeLine } from '../../application/catalogue';
+import { catalogueIndexUrl, catalogueRows, countsText, protocolText, recentChangeLines, scopeText, verificationText, verifiedOnText, type CatalogueRow, type RecentChangeLine } from '../../application/catalogue';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 
 export type CatalogueViewModelInput = {
@@ -31,6 +33,7 @@ export type ScopeChoice = { value: CatalogueScope; label: string; chosen: boolea
 export type StateChoice = { value: CatalogueState; label: string; chosen: boolean };
 // A protocol the filter offers, by its name in Foundry's answer, under its label on the page.
 export type ProtocolChoice = { value: string; label: string; chosen: boolean };
+export type SortChoice = { value: CatalogueSort; label: string };
 
 export type CatalogueViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
@@ -44,6 +47,9 @@ export type CatalogueViewModel = {
   verifiedAt: string | null;
   verifiedOn: string | null;
   stale: boolean;
+  // « 24 API · 6 équipes », as Foundry counted the APIs listed and their teams (EP-001-S19); none before its first count.
+  counts: string | null;
+  // Each scope with the number of APIs Foundry counted for it under the other filters: « Mes API · 12 ».
   scopes: ScopeChoice[];
   chooseScope: (scope: CatalogueScope) => void;
   // The protocol chosen, '' for every protocol, and those the protocol filter offers (Foundry's), each under its label.
@@ -55,6 +61,10 @@ export type CatalogueViewModel = {
   state: CatalogueState | '';
   states: StateChoice[];
   chooseState: (state: CatalogueState | '') => void;
+  // The order chosen, by last verification first as the mock-up shows it, and the orders offered (EP-001-S19); Foundry sorts.
+  sort: CatalogueSort;
+  sorts: SortChoice[];
+  chooseSort: (sort: CatalogueSort) => void;
   // The « Changements récents » panel once the catalogue is read, and what it says when Foundry kept no comparison.
   recentChanges: RecentChangeLine[] | null;
   recentEmpty: string | null;
@@ -67,6 +77,7 @@ export type CatalogueViewModel = {
 
 const SCOPES: CatalogueScope[] = ['all', 'mine', 'common'];
 const STATES: CatalogueState[] = ['without-contract', 'proposed', 'divergences'];
+const SORTS: CatalogueSort[] = ['verified', 'name'];
 
 export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOperations, onProposed }: CatalogueViewModelInput): CatalogueViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
@@ -75,24 +86,27 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOpe
   const [scope, setScope] = useState<CatalogueScope>('all');
   const [protocol, setProtocol] = useState('');
   const [state, setState] = useState<CatalogueState | ''>('');
-  // The protocols offered stay while other filters are read.
+  const [sort, setSort] = useState<CatalogueSort>('verified');
+  // The protocols offered and the counts stay while other filters are read.
   const [protocols, setProtocols] = useState<string[]>([]);
+  const [counts, setCounts] = useState<CatalogueCounts | null>(null);
   // The reading of one API under one set of filters: a new API, other filters, or the end of the screen, closes it.
   const reading = useRef(0);
 
   useEffect(() => {
     const thisReading = ++reading.current;
     setCatalogue(null);
-    api.catalogue({ scope, protocol: protocol || null, state: state || null }).then(read => {
+    api.catalogue({ scope, protocol: protocol || null, state: state || null, sort }).then(read => {
       if (thisReading === reading.current) {
         setCatalogue(read);
         setProtocols(read.protocols);
+        setCounts(read.counts ?? null);
       }
     }, error => thisReading === reading.current && reportRefusal(refusalOf(error)));
     return () => {
       reading.current++;
     };
-  }, [api, scope, protocol, state]);
+  }, [api, scope, protocol, state, sort]);
 
   const filtered = scope !== 'all' || protocol !== '' || state !== '';
   return {
@@ -103,7 +117,8 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOpe
     verifiedAt: catalogue?.verifiedAt ?? null,
     verifiedOn: verifiedOnText(catalogue?.verifiedAt ?? null),
     stale: catalogue?.stale ?? false,
-    scopes: SCOPES.map(value => ({ value, label: label(`ui.catalogue.scope.${value}`), chosen: value === scope })),
+    counts: countsText(label, counts),
+    scopes: SCOPES.map(value => ({ value, label: scopeText(label, value, counts), chosen: value === scope })),
     chooseScope: setScope,
     protocol,
     protocols: protocols.map(value => ({ value, label: protocolText(label, value), chosen: value === protocol })),
@@ -111,6 +126,9 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOpe
     state,
     states: STATES.map(value => ({ value, label: label(`ui.catalogue.state.${value}`), chosen: value === state })),
     chooseState: chosen => setState(current => (current === chosen ? '' : chosen)),
+    sort,
+    sorts: SORTS.map(value => ({ value, label: label(`ui.catalogue.sort.${value}`) })),
+    chooseSort: setSort,
     recentChanges: catalogue && recentChangeLines(label, catalogue.recentChanges),
     recentEmpty: catalogue && catalogue.recentChanges.length === 0 ? label('ui.catalogue.recent.empty') : null,
     indexUrl: catalogueIndexUrl(api),

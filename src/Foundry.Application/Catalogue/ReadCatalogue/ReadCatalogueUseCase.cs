@@ -16,6 +16,8 @@ namespace Foundry.Application.Catalogue;
 /// the team did not accept (EP-001-S10); and how many examples a person reviewed and a merged pull request
 /// delivered, dated by the merge of the last of them, never those the team's rule accepted (EP-001-S07). Reading never reads Microcks nor the traffic.
 /// « Mes API » are the APIs of the team spaces the user belongs to, read from their rights (<see cref="IUserAuthorization"/>).
+/// The APIs come by name, or by last verification when chosen; the answer counts the APIs listed and their teams, and how
+/// many APIs each scope keeps under the protocol and the state chosen (EP-001-S19): the page counts nothing again.
 /// </summary>
 public sealed class ReadCatalogueUseCase
 {
@@ -39,7 +41,10 @@ public sealed class ReadCatalogueUseCase
         var catalogue = await store.ReadAsync(cancellationToken);
         var now = clock.GetUtcNow();
         var verification = catalogue?.VerificationAt(now) ?? CatalogueVerification.None;
-        var kept = (catalogue?.Entries ?? CatalogueEntries.None).KeptBy(new CatalogueFilter(ScopeOf(query.Scope), query.Protocol)).KeptBy(query.State ?? ContractState.Any).ToList();
+        var mine = CatalogueScope.Mine(authorization.TeamSpaces());
+        var underOtherFilters = (catalogue?.Entries ?? CatalogueEntries.None).KeptBy(new CatalogueFilter(CatalogueScope.All, query.Protocol)).KeptBy(query.State ?? ContractState.Any);
+        var listed = underOtherFilters.KeptBy(new CatalogueFilter(ScopeOf(query.Scope, mine), null)).OrderedBy(OrderOf(query.Order));
+        var kept = listed.ToList();
         var descriptions = await DescriptionsOfAsync(kept, cancellationToken);
         return new(kept.Select(entry => new CatalogueApiViewModel(
             entry.Api.Identity, entry.Import.Owner, entry.Api.Protocol.Name, entry.Import.Date.At, CatalogueAuditViewModel.Of(entry.Audit))
@@ -55,16 +60,21 @@ public sealed class ReadCatalogueUseCase
             Stale = verification.IsStaleUnder(threshold),
             Protocols = ApiProtocols.Known,
             RecentChanges = [.. (catalogue?.Comparisons ?? VersionComparisons.None).Select(RecentChangeViewModel.Of)],
+            Counts = CatalogueCountsViewModel.Of(listed, underOtherFilters, mine),
         };
     }
 
-    /// <summary>The scope chosen; the user's team spaces are read only for « Mes API ».</summary>
-    private CatalogueScope ScopeOf(CatalogueScopeChoice scope) => scope switch
+    /// <summary>The scope chosen, « Mes API » the APIs of the user's team spaces.</summary>
+    private static CatalogueScope ScopeOf(CatalogueScopeChoice scope, CatalogueScope mine) => scope switch
     {
-        CatalogueScopeChoice.Mine => CatalogueScope.Mine(authorization.TeamSpaces()),
+        CatalogueScopeChoice.Mine => mine,
         CatalogueScopeChoice.Common => CatalogueScope.Common,
         _ => CatalogueScope.All,
     };
+
+    /// <summary>The order chosen: by name unless by last verification.</summary>
+    private static CatalogueOrder OrderOf(CatalogueOrderChoice order) =>
+        order == CatalogueOrderChoice.LastVerification ? CatalogueOrder.ByLastVerification : CatalogueOrder.ByName;
 
     /// <summary>What each API's contract says of it (EP-001-S18), read in what the last pass kept of its operations; an API whose operations were not kept says nothing.</summary>
     private async Task<Dictionary<ApiIdentity, string>> DescriptionsOfAsync(IEnumerable<CatalogueEntry> entries, CancellationToken cancellationToken)

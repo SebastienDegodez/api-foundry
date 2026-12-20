@@ -1,4 +1,4 @@
-import type { Catalogue, CatalogueApi, CatalogueAudit, CatalogueDivergences, CatalogueExamples, CatalogueOwner, CatalogueProposal, RecentChange } from '../../shared/kernel/foundry';
+import type { Catalogue, CatalogueApi, CatalogueAudit, CatalogueCounts, CatalogueDivergences, CatalogueExamples, CatalogueOwner, CatalogueProposal, CatalogueScope, RecentChange } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import type { CatalogueGateway } from './CatalogueGateway';
 import { ageText, dayAndTime, versionText } from '../../shared/kernel/written';
@@ -168,4 +168,19 @@ export function recentChangeLines(label: Label, changes: RecentChange[]): Recent
     breaking: change.breaking > 0,
     verdict: label(change.breaking > 0 ? 'ui.catalogue.recent.breaking' : 'ui.catalogue.recent.compatible')
   }));
+}
+
+// What the header of the catalogue counts, as Foundry counted it under the filters chosen (EP-001-S19, FR-101): « 24 API ·
+// 6 équipes »; nothing from a Foundry that does not count.
+export function countsText(label: Label, counts: CatalogueCounts | null | undefined): string | null {
+  return counts
+    ? label('ui.catalogue.counts', countText(label, 'ui.catalogue.count.apis', counts.apis), countText(label, 'ui.catalogue.count.teams', counts.teams))
+    : null;
+}
+
+// A scope chip with the number of APIs Foundry counted for it under the other filters (EP-001-S19): « Mes API · 12 »; its
+// label alone from a Foundry that does not count.
+export function scopeText(label: Label, scope: CatalogueScope, counts: CatalogueCounts | null | undefined): string {
+  const named = label(`ui.catalogue.scope.${scope}`);
+  return counts ? label('ui.catalogue.scope.counted', named, counts.scopes[scope]) : named;
 }

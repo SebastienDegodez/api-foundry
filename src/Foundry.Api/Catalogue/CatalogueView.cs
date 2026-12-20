@@ -17,7 +17,9 @@ namespace Foundry.Api.Catalogue;
 /// <c>accepted</c> or <c>rejected</c>) and the date it shows (<c>at</c>); <c>null</c> for an API with a contract. Each API
 /// carries its contract / traffic divergences too (EP-001-S10): <c>divergences</c>, its <c>breaking</c>,
 /// <c>nonBreaking</c> and <c>accepted</c> divergences, when they were checked (<c>checkedAt</c>) and how many whole
-/// minutes ago (<c>ageMinutes</c>), each <c>null</c> when no traffic was observed; never a value of the traffic.
+/// minutes ago (<c>ageMinutes</c>), each <c>null</c> when no traffic was observed; never a value of the traffic. Last,
+/// <c>counts</c> (EP-001-S19): the APIs listed (<c>apis</c>), the teams that own them (<c>teams</c>) and, under the other
+/// filters chosen, the APIs of each scope (<c>scopes</c>: <c>all</c>, <c>mine</c>, <c>common</c>).
 /// </summary>
 internal sealed record CatalogueView(
     IReadOnlyList<CatalogueApiView> Apis,
@@ -25,7 +27,8 @@ internal sealed record CatalogueView(
     long? AgeMinutes,
     bool Stale,
     IReadOnlyList<string> Protocols,
-    IReadOnlyList<RecentChangeView> RecentChanges)
+    IReadOnlyList<RecentChangeView> RecentChanges,
+    CatalogueCountsView Counts)
 {
     public static CatalogueView Of(CatalogueViewModel catalogue) =>
         new([.. catalogue.Apis.Select(api => new CatalogueApiView(
@@ -34,8 +37,15 @@ internal sealed record CatalogueView(
             catalogue.VerifiedAt, catalogue.Age is { } age ? (long)age.TotalMinutes : null, catalogue.Stale,
             [.. catalogue.Protocols.Select(protocol => protocol.Name)],
             [.. catalogue.RecentChanges.Select(change => new RecentChangeView(
-                change.Api.Value, change.CurrentVersion, change.ProposedVersion, change.Breaking, change.ComparedAt))]);
+                change.Api.Value, change.CurrentVersion, change.ProposedVersion, change.Breaking, change.ComparedAt))],
+            new(catalogue.Counts.Apis, catalogue.Counts.Teams, new(catalogue.Counts.Scopes.All, catalogue.Counts.Scopes.Mine, catalogue.Counts.Scopes.Common)));
 }
+
+/// <summary>What the catalogue counts as JSON (EP-001-S19): the APIs listed, their teams, and the APIs of each scope under the other filters.</summary>
+internal sealed record CatalogueCountsView(int Apis, int Teams, CatalogueScopeCountsView Scopes);
+
+/// <summary>The APIs « Toutes », « Mes API » and « Communes » would each list, as JSON.</summary>
+internal sealed record CatalogueScopeCountsView(int All, int Mine, int Common);
 
 /// <summary>A line of the « Changements récents » panel as JSON.</summary>
 internal sealed record RecentChangeView(string Api, string CurrentVersion, string ProposedVersion, int Breaking, DateTimeOffset ComparedAt);

@@ -5,6 +5,35 @@
   .zone-header {
     margin-bottom: 1.2em;
   }
+  /* The title, with the order of the APIs on its right as the mock-up draws it (EP-001-S19). */
+  .zone-header .heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6em 1em;
+  }
+  .zone-header .sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .zone-header .sort select {
+    padding: 0.35em 0.6em;
+    font: inherit;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  /* « 24 API · 6 équipes »: what Foundry counted, in the ink of the page. */
+  .zone-header p.counts {
+    color: var(--ink);
+    font-weight: 600;
+  }
   .zone-header h2 {
     margin: 0;
     font-size: 1.7em;

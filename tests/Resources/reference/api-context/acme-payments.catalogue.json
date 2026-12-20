@@ -41,5 +41,14 @@
     "EVENT",
     "GRAPHQL"
   ],
-  "recentChanges": []
+  "recentChanges": [],
+  "counts": {
+    "apis": 1,
+    "teams": 1,
+    "scopes": {
+      "all": 1,
+      "mine": 1,
+      "common": 0
+    }
+  }
 }

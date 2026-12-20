@@ -30,7 +30,8 @@ public sealed class ApiContextParityTest
 
     /// <summary>
     /// The catalogue of the last pass of 2026-12-09 at 10:20, read 40 minutes later: acme-payments, its divergences checked and
-    /// its contract audited by that pass, 61 examples reviewed, the last delivered on 2026-12-08.
+    /// its contract audited by that pass, 61 examples reviewed, the last delivered on 2026-12-08; read by a member of
+    /// payments-team, who counts it among « Mes API » (EP-001-S19).
     /// </summary>
     private static readonly CatalogueViewModel Catalogue = new([
         new CatalogueApiViewModel(Payments, PaymentsTeam, "REST", new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero), new CatalogueAuditViewModel(0, 2, LastPass, null))
@@ -44,6 +45,7 @@ public sealed class ApiContextParityTest
         Age = Age,
         Stale = false,
         Protocols = ApiProtocols.Known,
+        Counts = new(1, 1, new(1, 1, 0)),
     };
 
     /// <summary>The page of acme-payments as the same pass kept it: its two operations, one of them observed in the traffic.</summary>

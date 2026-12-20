@@ -511,6 +511,13 @@ operations:
               proposedVersion: 3.0.0
               breaking: 1
               comparedAt: "2026-12-09T09:50:00Z"
+          counts:
+            apis: 1
+            teams: 1
+            scopes:
+              all: 1
+              mine: 1
+              common: 0
     unknownScope:
       request:
         parameters:
