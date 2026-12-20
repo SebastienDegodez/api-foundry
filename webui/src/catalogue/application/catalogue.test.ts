@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageText, auditText, catalogueRows, countsText, divergencesText, examplesText, importText, ownerText, proposalText, scopeText, verificationText, recentChangeLines, verifiedOnText } from './catalogue';
+import { ageText, auditText, catalogueRows, countsText, divergencesText, examplesText, importText, ownerText, proposalText, reliabilityLines, scopeText, verificationText, recentChangeLines, verifiedOnText } from './catalogue';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 // Instants written in the time of the machine that runs the tests, as the person's browser reads them.
@@ -321,5 +321,14 @@ describe('catalogue', () => {
 
   it('writes a scope under its name alone when Foundry counted nothing', () => {
     expect([scopeText(label, 'mine', null), scopeText(label, 'all', undefined)]).toEqual(['ui.catalogue.scope.mine', 'ui.catalogue.scope.all']);
+  });
+
+  // EP-001-S20 (FR-102, FR-104): the « Fiabilité du catalogue » panel, Foundry's counts as they are, no line before the first pass.
+  it('writes the three counts of the « Fiabilité du catalogue » panel, and none before the first pass', () => {
+    expect(reliabilityLines(label, { trafficConfronted: { count: 21, of: 24 }, replayedExamples: 1312, owned: { count: 19, of: 24 } })).toEqual([
+      { key: 'trafficConfronted', label: 'ui.catalogue.reliability.trafficConfronted', value: 'ui.catalogue.reliability.share|21|24' },
+      { key: 'replayedExamples', label: 'ui.catalogue.reliability.replayedExamples', value: '1312' },
+      { key: 'owned', label: 'ui.catalogue.reliability.owned', value: 'ui.catalogue.reliability.share|19|24' }]);
+    expect([reliabilityLines(label, null), reliabilityLines(label, undefined)]).toEqual([null, null]);
   });
 });

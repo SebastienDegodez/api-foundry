@@ -39,6 +39,8 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
   chooseSort: vi.fn(),
   recentChanges: [{ key: '0 acme-payments 3.0.0', api: 'acme-payments', text: 'acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09', breaking: true, verdict: 'cassant' }],
   recentEmpty: null,
+  reliability: [{ key: 'trafficConfronted', label: 'Contrats confrontés au trafic', value: '21 / 24' },
+    { key: 'replayedExamples', label: 'Exemples rejoués dans Microcks', value: '1312' }, { key: 'owned', label: 'API avec propriétaire', value: '19 / 24' }],
   indexUrl: 'http://foundry/llms.txt',
   openChanges: vi.fn(),
   openOperations: vi.fn(),
@@ -56,9 +58,23 @@ describe('CatalogueView', () => {
     expect(container.querySelector('.apis > .filters')).not.toBeNull();
     expect([...container.querySelectorAll('.cards > li > article.api-card h3')].map(title => title.textContent))
       .toEqual(['acme-payments', 'orders-events', 'legacy-invoices']);
-    expect(container.querySelector('.columns > #recent-changes h3')?.textContent).toBe('[ui.catalogue.recent.title]');
+    expect(container.querySelector('.columns > .side > #recent-changes h3')?.textContent).toBe('[ui.catalogue.recent.title]');
     expect(container.querySelector('table')).toBeNull();
     expect(container.querySelector('.empty')).toBeNull();
+  });
+
+  // EP-001-S20 (FR-102, FR-104): the « Fiabilité du catalogue » panel under « Changements récents ».
+  it('writes the « Fiabilité du catalogue » panel under « Changements récents », each count after what it counts', () => {
+    const { container } = render(<CatalogueView viewModel={viewModel()} />);
+    const panel = screen.getByRole('complementary', { name: '[ui.catalogue.reliability.title]' });
+    expect([...panel.querySelectorAll('dt')].map(term => term.textContent)).toEqual(['Contrats confrontés au trafic', 'Exemples rejoués dans Microcks', 'API avec propriétaire']);
+    expect(screen.getAllByRole('definition').map(count => count.textContent)).toEqual(['21 / 24', '1312', '19 / 24']);
+    expect([...container.querySelectorAll('.side > aside')].map(aside => aside.id)).toEqual(['recent-changes', 'catalogue-reliability']);
+  });
+
+  it('writes no « Fiabilité du catalogue » panel before the first pass', () => {
+    render(<CatalogueView viewModel={viewModel({ reliability: null })} />);
+    expect(screen.queryByRole('complementary', { name: '[ui.catalogue.reliability.title]' })).toBeNull();
   });
 
   // EP-001-S19 (FR-101, NFR-03): what Foundry counted in the header, and the order of the APIs beside the title.

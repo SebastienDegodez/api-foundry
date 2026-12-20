@@ -1,7 +1,7 @@
 /* The catalogue page as the mock-up draws it: a large title, its intro and the date of the last verification, then the
    filters and the cards of the APIs, three a row on a wide screen, with the « Changements récents » panel on their right;
    under them on a narrow screen. */
-@scope (#catalogue) to (.api-card, .filters, #recent-changes) {
+@scope (#catalogue) to (.api-card, .filters, #recent-changes, #catalogue-reliability) {
   .zone-header {
     margin-bottom: 1.2em;
   }
@@ -72,6 +72,13 @@
     }
   }
   .apis {
+    min-width: 0;
+  }
+  /* « Changements récents », then « Fiabilité du catalogue » under it (EP-001-S20). */
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2em;
     min-width: 0;
   }
   .cards {

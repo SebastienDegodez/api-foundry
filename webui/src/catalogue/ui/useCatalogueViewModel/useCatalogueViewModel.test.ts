@@ -45,7 +45,11 @@ const labels = {
   'ui.catalogue.count.teams.many': '{0} équipes',
   'ui.catalogue.count.teams.one': '{0} équipe',
   'ui.catalogue.sort.verified': 'dernière vérification',
-  'ui.catalogue.sort.name': 'nom'
+  'ui.catalogue.sort.name': 'nom',
+  'ui.catalogue.reliability.trafficConfronted': 'Contrats confrontés au trafic',
+  'ui.catalogue.reliability.replayedExamples': 'Exemples rejoués dans Microcks',
+  'ui.catalogue.reliability.owned': 'API avec propriétaire',
+  'ui.catalogue.reliability.share': '{0} / {1}'
 };
 
 const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
@@ -198,6 +202,19 @@ describe('useCatalogueViewModel', () => {
     await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
     expect([hook.result.current.counts, hook.result.current.scopes.map(scope => scope.label)]).toEqual([null, ['Toutes', 'Mes API', 'Communes']]);
     hook.unmount();
+  });
+
+  // EP-001-S20 (FR-102, FR-104): the « Fiabilité du catalogue » panel, as Foundry counted the whole catalogue.
+  it('writes the « Fiabilité du catalogue » panel Foundry counted, and none before the first pass', async () => {
+    const hook = setup({ catalogue: async () => ({ ...catalogue, reliability: { trafficConfronted: { count: 21, of: 24 }, replayedExamples: 1312, owned: { count: 19, of: 24 } } }) });
+    await waitFor(() => expect(hook.result.current.reliability).not.toBeNull());
+    expect(hook.result.current.reliability?.map(line => `${line.label} ${line.value}`))
+      .toEqual(['Contrats confrontés au trafic 21 / 24', 'Exemples rejoués dans Microcks 1312', 'API avec propriétaire 19 / 24']);
+    hook.unmount();
+    const before = setup();
+    await waitFor(() => expect(before.result.current.rows).not.toBeNull());
+    expect(before.result.current.reliability).toBeNull();
+    before.unmount();
   });
 
   // EP-001-S19 (FR-101, NFR-03): the order is Foundry's; the page asks it, by last verification first, as the mock-up shows.

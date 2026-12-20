@@ -872,7 +872,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apis", "verifiedAt", "ageMinutes", "stale", "protocols", "recentChanges", "counts"]
+                required: ["apis", "verifiedAt", "ageMinutes", "stale", "protocols", "recentChanges", "counts", "reliability"]
                 properties:
                   verifiedAt:
                     type: "string"
@@ -1036,6 +1036,35 @@ paths:
                             type: "integer"
                             format: "int32"
                           common:
+                            type: "integer"
+                            format: "int32"
+                  reliability:
+                    description: "EP-001-S20 (FR-102, FR-104): the « Fiabilité du catalogue » panel over the whole catalogue, whatever the filters: the REST contracts confronted with the recette traffic of the window among every REST API with a contract, the examples verified in Microcks, the APIs with an owner (a team or common) among every API; null before the first pass."
+                    type: "object"
+                    nullable: true
+                    required: ["trafficConfronted", "replayedExamples", "owned"]
+                    properties:
+                      trafficConfronted:
+                        type: "object"
+                        required: ["count", "of"]
+                        properties:
+                          count:
+                            type: "integer"
+                            format: "int32"
+                          of:
+                            type: "integer"
+                            format: "int32"
+                      replayedExamples:
+                        type: "integer"
+                        format: "int32"
+                      owned:
+                        type: "object"
+                        required: ["count", "of"]
+                        properties:
+                          count:
+                            type: "integer"
+                            format: "int32"
+                          of:
                             type: "integer"
                             format: "int32"
         "400":

@@ -2,12 +2,14 @@
 // (docs/portal/maquettes/portal-catalogue.png): its header with the date of the last verification (« ancienne » once
 // stale) and the link to the index of the catalogue for an agent (EP-002-S02), the APIs and teams Foundry counted and the
 // order of the APIs, « Trier : dernière vérification » or by name (EP-001-S19), the filters as chips (« Toutes », « Mes API », « Communes », the protocols, the states), then a card per REST,
-// Events and GraphQL API (ApiCard); beside them, the « Changements récents » panel (FR-301, NFR-03). Read only; every
+// Events and GraphQL API (ApiCard); beside them, the « Changements récents » panel (FR-301, NFR-03) and under it the
+// « Fiabilité du catalogue » panel (EP-001-S20). Read only; every
 // expression is a row of the ViewModel.
 import type { CatalogueSort } from '../../../shared/kernel/foundry';
 import { ApiCard } from '../ApiCard/ApiCard';
 import { CatalogueFilters } from '../CatalogueFilters/CatalogueFilters';
 import { RecentChangesPanel } from '../RecentChangesPanel/RecentChangesPanel';
+import { ReliabilityPanel } from '../ReliabilityPanel/ReliabilityPanel';
 import type { CatalogueViewModel } from '../useCatalogueViewModel/useCatalogueViewModel';
 
 export type CatalogueViewProps = { viewModel: CatalogueViewModel };
@@ -49,7 +51,10 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
             </ul>
           ) : null}
         </div>
-        <RecentChangesPanel title={label('ui.catalogue.recent.title')} lines={vm.recentChanges} empty={vm.recentEmpty} onOpen={vm.openChanges} />
+        <div className="side">
+          <RecentChangesPanel title={label('ui.catalogue.recent.title')} lines={vm.recentChanges} empty={vm.recentEmpty} onOpen={vm.openChanges} />
+          <ReliabilityPanel title={label('ui.catalogue.reliability.title')} lines={vm.reliability} />
+        </div>
       </div>
     </section>
   );

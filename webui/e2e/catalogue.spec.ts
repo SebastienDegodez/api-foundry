@@ -230,6 +230,41 @@ test.describe('the counts of the catalogue and its order', () => {
   });
 });
 
+// The « Fiabilité du catalogue » panel (EP-001-S20, FR-102, FR-104), AC-01 to AC-05 on the page. The scenarios S1, S2, S3
+// and S5 are tests/Foundry.UnitTest/Catalogue/catalogue-reliability.feature; Foundry counts the whole catalogue, so this
+// journey checks that its counts are shown under « Recent changes » whatever the filters. The mock answers 3 of the 4 REST
+// contracts confronted with traffic, 15 examples replayed, 5 of the 7 APIs with an owner. The acceptance test of S4:
+//
+//   @AC-04 @edge-case
+//   Scenario: S4_Karim ne voit pas la ligne « Agents connectés cette semaine » tant que Foundry ne compte pas les agents
+//     Given Foundry ne compte pas les agents qui appellent le serveur MCP du portail
+//     When Karim ouvre le catalogue
+//     Then le panneau « Fiabilité du catalogue » ne montre pas la ligne « Agents connectés cette semaine »
+const reliability = (page: Page) => catalogue(page).getByRole('complementary', { name: 'Catalogue reliability' });
+
+test.describe('the reliability of the catalogue', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test('S1_S2_S3_S4_Karim voit sous « Changements récents » jusqu\'où le catalogue est confronté au réel, quels que soient ses filtres (AC-01 à AC-05)', async ({ page }) => {
+    await page.goto('/#catalogue');
+
+    await expect(reliability(page).getByRole('term')).toHaveText(['Contracts confronted with traffic', 'Examples replayed in Microcks', 'APIs with an owner']);
+    await expect(reliability(page).getByRole('definition')).toHaveText(['3 / 4', '15', '5 / 7']);
+    await expect(reliability(page)).not.toContainText(/agent/i);
+    await page.screenshot({ path: 'e2e-captures/catalogue-reliability-light.png', fullPage: true });
+
+    await scope(page, 'My APIs').check();
+
+    await expect(listed(page)).toHaveText(['acme-payments']);
+    await expect(reliability(page).getByRole('definition')).toHaveText(['3 / 4', '15', '5 / 7']);
+    await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
+    await page.screenshot({ path: 'e2e-captures/catalogue-reliability-dark.png', fullPage: true });
+  });
+});
+
 // The dated summary of the last audit on each card of the catalogue (EP-001-S03, FR-102, NFR-03), AC-01, AC-03, AC-05,
 // AC-06 on the page. The scenarios are tests/Foundry.UnitTest/Catalogue/catalogue-audit-summary.feature; the page writes
 // what Foundry kept of each audit and links to no detail. The mock answers acme-payments audited (2 errors, 5 warnings),

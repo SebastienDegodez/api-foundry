@@ -527,7 +527,14 @@ export type Catalogue = {
   recentChanges: RecentChange[];
   // What Foundry counts under the filters chosen (EP-001-S19): none from a Foundry that does not count yet.
   counts?: CatalogueCounts | null;
+  // The « Fiabilité du catalogue » panel over the whole catalogue (EP-001-S20); none before the first pass.
+  reliability?: CatalogueReliability | null;
 };
+// A count among a total: « 21 / 24 ».
+export type CatalogueShare = { count: number; of: number };
+// The REST contracts confronted with the recette traffic of the window among those with a contract, the examples verified in
+// Microcks, the APIs with an owner among every API (EP-001-S20, FR-102, FR-104): Foundry's counts.
+export type CatalogueReliability = { trafficConfronted: CatalogueShare; replayedExamples: number; owned: CatalogueShare };
 // The APIs listed and the teams that own them, and how many APIs each scope keeps under the other filters chosen
 // (EP-001-S19, FR-101): Foundry's counts, the page counts nothing again.
 export type CatalogueCounts = { apis: number; teams: number; scopes: Record<CatalogueScope, number> };

@@ -50,6 +50,21 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
     /// <summary>How many of these entries the scope keeps (EP-001-S19).</summary>
     public int CountIn(CatalogueScope scope) => entries.Count(entry => scope.Keeps(entry.Owner()));
 
+    /// <summary>How many of these entries are REST APIs with a contract, the contracts the traffic can confront (EP-001-S20).</summary>
+    public int ContractCount() => entries.Count(entry => entry.HasContractToConfront());
+
+    /// <summary>
+    /// How many of these REST contracts met recette traffic in the window of the divergences (EP-001-S20): the entries whose
+    /// divergences were checked, which the pass keeps for a REST API with a contract only.
+    /// </summary>
+    public int ConfrontedContractCount() => entries.Count(entry => entry.LastVerifiedAt() is not null);
+
+    /// <summary>How many examples of these entries are verified: reviewed and replayed with success in Microcks (EP-001-S20).</summary>
+    public int VerifiedExampleCount() => entries.Sum(entry => entry.Examples.VerifiedCount());
+
+    /// <summary>How many of these entries have an owner, a team or common, never an unknown one (EP-001-S20).</summary>
+    public int OwnedCount() => entries.Count(entry => !entry.Owner().IsUnknown());
+
     /// <summary>How many teams own these entries: a team once whatever its APIs, none for a common API or an unknown owner (EP-001-S19).</summary>
     public int TeamCount() => entries.SelectMany(entry => entry.Owner().Teams).Distinct().Count();
 
