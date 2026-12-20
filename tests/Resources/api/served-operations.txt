@@ -43,6 +43,8 @@ POST /api/portal/apis/{name}/migration-guides/{guide}/reject
 # of service of a version is refused 404 ServiceEndVersionUnknown there.
 GET /api/portal/apis/{name}/calendar
 POST /api/portal/apis/{name}/calendar/service-end
+# EP-003-S11 (FR-305, FR-303): the teams migrated to the new version of that API, none counted on the parity host.
+GET /api/portal/apis/{name}/calendar/migrations
 # EP-001-S04 (FR-103, FR-105): the page of an API the parity host's catalogue holds (the HTTP API contract itself), and of
 # one of its operations.
 GET /api/portal/apis/{name}/operations

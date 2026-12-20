@@ -13,6 +13,11 @@ public sealed record ProposedVersions(VersionComparisons Comparisons, ProposedFo
 
     public MockAvailabilities Availabilities => FollowUps.Availabilities;
 
+    public VersionCalls Calls => FollowUps.Calls;
+
     /// <summary>The same versions, with these replays.</summary>
     public ProposedVersions WithReplays(VersionReplays replays) => this with { FollowUps = FollowUps.WithReplays(replays) };
+
+    /// <summary>The same versions, with these calls counted.</summary>
+    public ProposedVersions WithCalls(VersionCalls calls) => this with { FollowUps = FollowUps.WithCalls(calls) };
 }

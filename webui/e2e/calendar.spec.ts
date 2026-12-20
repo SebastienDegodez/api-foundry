@@ -16,6 +16,14 @@ import { expect, test } from './a11ylint';
 //   @AC-01 Scenario: S3_La nouvelle version importée dans Microcks est disponible sur le mock depuis sa date
 //   @AC-02 Scenario: S4_La version proposée absente de Microcks n'est pas encore disponible sur le mock (checked in S1)
 //   @AC-05 Scenario: S5_Microcks arrêté au-delà du seuil : le panneau garde ses dates et se dit ancien
+//
+// The teams migrated to the new version (EP-003-S11, #563), scenarios tests/Foundry.UnitTest/TeamMigrations/
+// team-migrations.feature: the mock answers what payments-team, the owner, reads; what another team reads is that answer
+// rewritten in the browser, as Foundry writes it for anyone but the owner team.
+//
+//   @AC-01 Scenario: S1_Inès voit deux équipes sur cinq migrées vers la v3.0.0
+//   @AC-02 @AC-05 Scenarios: S2, S5_les équipes restantes et leurs comptes d'appels par version
+//   @Q3 Scenario: S6_Karim de checkout-team voit le compte des équipes migrées sans leurs noms
 
 const calendar = (page: Page) => page.locator('#api-calendar');
 const NOW = new Date('2027-03-02T10:00:00Z');
@@ -97,5 +105,32 @@ test.describe('the calendar of a new version', () => {
     await expect(calendar(page).locator('.availability dd')).toHaveText('v3.0.0 available on the mock since 2027-01-12');
     await expect(calendar(page).locator('.verified')).toHaveText('verified on 2027-01-12 at 10:50 · stale');
     await expect(calendar(page).locator('.verified .stale')).toHaveText('stale');
+  });
+
+  test('S1_Inès voit « 2 / 5 teams migrated » et les équipes restantes avec leurs appels par version (#563 AC-01, AC-02, AC-05)', async ({ page }) => {
+    await openChangesOfPayments(page);
+    const remaining = calendar(page).getByRole('list', { name: 'Teams remaining on the old version' });
+
+    await expect(calendar(page).getByRole('heading', { name: 'Teams migrated' })).toBeVisible();
+    await expect(calendar(page).getByText('2 / 5 teams migrated · verified on 2026-12-09 at 10:20')).toBeVisible();
+    await expect(remaining.getByRole('listitem')).toHaveText([
+      'billing-teambilling-service : 870 calls on v2.4.1',
+      'loyalty-teamloyalty-batch : 95 calls on v2.4.1',
+      'fraud-teamfraud-service : 12 calls on v2.4.1 · 30 calls on v3.0.0'
+    ]);
+    await expect(calendar(page).getByText('qa-team · subscribed, no traffic seen')).toBeVisible();
+  });
+
+  test('S6_Karim, de checkout-team, voit le compte des équipes migrées sans leurs noms (#563 Q3)', async ({ page }) => {
+    await page.route('**/api/portal/apis/acme-payments/calendar/migrations', async route => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), remaining: null, silentTeams: null } });
+    });
+    await openChangesOfPayments(page);
+
+    await expect(calendar(page).getByText('2 / 5 teams migrated · verified on 2026-12-09 at 10:20')).toBeVisible();
+    await expect(calendar(page).getByText('1 team(s) subscribed, no traffic seen')).toBeVisible();
+    await expect(calendar(page).getByRole('list')).toHaveCount(0);
+    await expect(calendar(page).getByText('billing-team')).toHaveCount(0);
   });
 });

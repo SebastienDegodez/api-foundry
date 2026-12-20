@@ -1973,6 +1973,27 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/calendar/migrations:
+    get:
+      operationId: "CatalogueResource_calendarMigrations"
+      description: "EP-003-S11 (FR-305, FR-303, NFR-02, NFR-03): the teams migrated to the new version of an API, the teams of the caller's identity read: the old and the new version of the most recent comparison the last pass kept, the teams migrated (none of whose services called the old version in the window of the staleness threshold, Q1, Q2) over the teams seen calling either version, the team of a service being the one that declares it in .foundry/services.yaml, else the service itself (Q5), dated by the pass that counted the calls; the teams subscribed without traffic counted apart. For the owner team alone, the teams remaining with the calls of each of their services by version and the teams subscribed without traffic, by name; null for anyone else (Q3). Names and numbers only. Versions null and counts 0 without comparison or before a count."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamMigrations"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/apis/{name}/calendar/service-end:
     post:
       operationId: "CatalogueResource_announceServiceEnd"
@@ -4416,6 +4437,61 @@ components:
           nullable: true
         stale:
           type: "boolean"
+    TeamMigrations:
+      type: "object"
+      description: "EP-003-S11: the teams migrated to the new version of an API over the teams seen calling either version, dated by the pass that counted the calls; the teams remaining and the teams subscribed without traffic named for the owner team only (null for anyone else)."
+      required: ["oldVersion", "newVersion", "migrated", "total", "verifiedAt", "silent", "remaining", "silentTeams"]
+      properties:
+        oldVersion:
+          type: "string"
+          nullable: true
+        newVersion:
+          type: "string"
+          nullable: true
+        migrated:
+          type: "integer"
+          format: "int32"
+        total:
+          type: "integer"
+          format: "int32"
+        verifiedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        silent:
+          type: "integer"
+          format: "int32"
+        remaining:
+          description: "Null for anyone but the owner team. Declared without a type: Microcks refuses a null where a type is declared at this level, nullable or not."
+          nullable: true
+          items:
+            $ref: "#/components/schemas/RemainingTeam"
+        silentTeams:
+          description: "Null for anyone but the owner team. Declared without a type: Microcks refuses a null where a type is declared at this level, nullable or not."
+          nullable: true
+          items:
+            type: "string"
+    RemainingTeam:
+      type: "object"
+      description: "EP-003-S11: a team that still calls the old version, with the calls of each of its services by version."
+      required: ["team", "services"]
+      properties:
+        team:
+          type: "string"
+        services:
+          type: "array"
+          items:
+            type: "object"
+            required: ["service", "oldCalls", "newCalls"]
+            properties:
+              service:
+                type: "string"
+              oldCalls:
+                type: "integer"
+                format: "int32"
+              newCalls:
+                type: "integer"
+                format: "int32"
     MigrationGuidesReview:
       type: "object"
       description: "EP-003-S08: the review of the migration guides of an API: the owner team the caller reviews for (null for a caller of no owner team) and its guides."

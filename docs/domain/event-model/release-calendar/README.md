@@ -4,7 +4,7 @@ The « Calendrier » panel of the « Changements » page of an API tells the tea
 migrate: since when the new version is available on the mock Microcks serves, a fact each pass of the projection notes in
 Microcks, read only, and until when the old version stays served, a date its owner team fixes and moves in the portal.
 Each information carries the date of its last verification or of its last change, and the panel is « ancienne » beyond
-the staleness threshold of the instance (FR-305, NFR-03). The teams that migrated are another feature, which builds on
+the staleness threshold of the instance (FR-305, NFR-03). The [teams that migrated](../team-migrations/README.md) are another feature, which builds on
 this panel.
 
 Contexts: [Catalogue](../catalogue.md), which reads the comparisons of the proposed versions it keeps ([API

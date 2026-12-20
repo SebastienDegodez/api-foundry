@@ -636,6 +636,23 @@ export type ApiCalendar = {
   verifiedAt: string | null;
   stale: boolean;
 };
+// GET /api/portal/apis/{name}/calendar/migrations (EP-003-S11, FR-303, NFR-02): the teams migrated to the new version over
+// the teams seen calling either version, dated by the pass that counted the calls (null before a count), and the teams
+// subscribed without traffic counted apart; for the owner team only, the teams remaining with the calls of each of their
+// services by version, and the teams subscribed without traffic by name (null for anyone else). No version without
+// comparison.
+export type ServiceCalls = { service: string; oldCalls: number; newCalls: number };
+export type RemainingTeam = { team: string; services: ServiceCalls[] };
+export type TeamMigrations = {
+  oldVersion: string | null;
+  newVersion: string | null;
+  migrated: number;
+  total: number;
+  verifiedAt: string | null;
+  silent: number;
+  remaining: RemainingTeam[] | null;
+  silentTeams: string[] | null;
+};
 // GET /api/portal/apis/{name}/operations[/{operation}] (FR-103, FR-105, NFR-03): the page of an API and of one of its
 // operations, as the last pass kept them: the card of the API (its owner and its version), the address of its mock in
 // Microcks (null when Foundry knows none), the date of the last pass and whether it is stale, the operations of the version

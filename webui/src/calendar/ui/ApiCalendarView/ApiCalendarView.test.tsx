@@ -14,6 +14,7 @@ const viewModel = (overrides: Partial<ApiCalendarViewModel> = {}): ApiCalendarVi
     verified: 'vérifié le 2027-03-02 à 09:00',
     stale: null
   },
+  migrations: null,
   form: null,
   edit: vi.fn(),
   save: vi.fn(),
@@ -59,5 +60,27 @@ describe('ApiCalendarView', () => {
 
   it('writes nothing at all while it is not shown', () => {
     expect(render(<ApiCalendarView viewModel={viewModel({ shown: false, lines: null })} />).container.innerHTML).toBe('');
+  });
+
+  it('counts the teams migrated and lists, for the owner team, the teams remaining with their calls and those subscribed without traffic', () => {
+    const { getByText, getByRole } = render(<ApiCalendarView viewModel={viewModel({ migrations: {
+      count: '2 / 5 équipes migrées · vérifié le 2026-12-09 à 10:20',
+      remaining: [{ team: 'fraud-team', services: ['fraud-service : 12 appels sur v2.4.1 · 30 appels sur v3.0.0'] }],
+      silent: ['qa-team · abonnée, pas de trafic vu']
+    } })} />);
+    expect(getByRole('heading', { name: '[ui.calendar.migrations.title]' })).toBeTruthy();
+    expect(getByText('2 / 5 équipes migrées · vérifié le 2026-12-09 à 10:20')).toBeTruthy();
+    const remaining = getByRole('list', { name: '[ui.calendar.migrations.remaining]' });
+    expect(remaining.textContent).toBe('fraud-teamfraud-service : 12 appels sur v2.4.1 · 30 appels sur v3.0.0');
+    expect(getByText('qa-team · abonnée, pas de trafic vu')).toBeTruthy();
+  });
+
+  it('names no team for anyone but the owner team', () => {
+    const { getByText, queryByRole } = render(<ApiCalendarView viewModel={viewModel({ migrations: {
+      count: '2 / 5 équipes migrées · vérifié le 2026-12-09 à 10:20', remaining: null, silent: []
+    } })} />);
+    expect(getByText('2 / 5 équipes migrées · vérifié le 2026-12-09 à 10:20')).toBeTruthy();
+    expect(queryByRole('list')).toBeNull();
+    expect(queryByRole('heading', { name: '[ui.calendar.migrations.remaining]' })).toBeNull();
   });
 });

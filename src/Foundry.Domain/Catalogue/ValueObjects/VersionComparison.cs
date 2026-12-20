@@ -17,6 +17,9 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
 
     public bool IsMerged() => State().IsMerged();
 
+    /// <summary>Whether this version of an API is one of the two this comparison compares (FR-305).</summary>
+    public bool Compares(ApiIdentity version) => version.Name == Api() && Versions().Includes(version.Version);
+
     /// <summary>The version it proposes, of its API: the version a replay replays (FR-302).</summary>
     public ApiIdentity Replayed() => new(Api(), Outcome.Basis.Versions.Proposed);
 

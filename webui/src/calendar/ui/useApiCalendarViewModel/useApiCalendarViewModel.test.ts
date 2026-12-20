@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type ApiCalendar } from '../../../shared/kernel/foundry';
-import { anApiCalendar, fakeFoundryApi } from '../../../testing/fakeFoundryApi';
+import { FoundryRefusal, type ApiCalendar, type TeamMigrations } from '../../../shared/kernel/foundry';
+import { anApiCalendar, fakeFoundryApi, someTeamMigrations } from '../../../testing/fakeFoundryApi';
 import { useApiCalendarViewModel, type ApiCalendarViewModelInput } from './useApiCalendarViewModel';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -11,7 +11,9 @@ const labels = {
   'ui.calendar.notAvailable': '{0} pas encore disponible sur le mock',
   'ui.calendar.servedUntil': '{0} servie jusqu\'au {1}',
   'ui.calendar.noServiceEnd': '{0} : aucune date de fin de service annoncée',
-  'ui.calendar.owner': 'Seule {0} fixe cette date ; les équipes consommatrices la lisent ici.'
+  'ui.calendar.owner': 'Seule {0} fixe cette date ; les équipes consommatrices la lisent ici.',
+  'ui.calendar.migrations.count': '{0} / {1} équipes migrées',
+  'ui.calendar.verified': 'vérifié le {0} à {1}'
 };
 
 const notAnnounced = anApiCalendar({ oldVersion: { version: '2.4.1', servedUntil: null, changedBy: null, changedAt: null } });
@@ -90,6 +92,28 @@ describe('useApiCalendarViewModel', () => {
     hook.rerender({ name: 'acme-orders' });
     await act(async () => answer(anApiCalendar()));
     expect(hook.result.current.shown).toBe(false);
+    hook.unmount();
+  });
+
+  it('reads the teams migrated beside the panel, and keeps the panel when they cannot be read', async () => {
+    const teamMigrations = vi.fn(async () => someTeamMigrations({ verifiedAt: new Date(2026, 11, 9, 10, 20).toISOString() }));
+    const hook = setup({ teamMigrations });
+    await waitFor(() => expect(hook.result.current.migrations?.count).toBe('2 / 5 équipes migrées · vérifié le 2026-12-09 à 10:20'));
+    expect(teamMigrations).toHaveBeenCalledWith('acme-payments');
+    hook.unmount();
+    const failing = setup({ teamMigrations: async () => { throw new FoundryRefusal('Unavailable', 'CatalogueMicrocksUnavailable'); } });
+    await waitFor(() => expect(failing.result.current.shown).toBe(true));
+    expect([failing.result.current.migrations, failing.onRefusal.mock.calls.length]).toEqual([null, 0]);
+    failing.unmount();
+  });
+
+  it('drops teams migrated that arrive after another API is opened', async () => {
+    let answer!: (migrations: TeamMigrations) => void;
+    const first = new Promise<TeamMigrations>(resolve => { answer = resolve; });
+    const hook = setup({ teamMigrations: name => (name === 'acme-payments' ? first : new Promise(() => {})) });
+    hook.rerender({ name: 'acme-orders' });
+    await act(async () => answer(someTeamMigrations()));
+    expect(hook.result.current.migrations).toBeNull();
     hook.unmount();
   });
 });

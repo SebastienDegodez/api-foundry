@@ -214,9 +214,27 @@ public sealed class FileCatalogueStoreTest : IDisposable
         var availabilities = MockAvailabilities.None.SeenAt(comparisons, new HashSet<ApiIdentity> { proposed }, PassedAt);
         await Store().WriteAsync(InternalCatalogue.Of(
             CatalogueEntries.Of([Entry("acme-payments", "3.0.0", ApiOwner.Common(), null)], []),
-            new CataloguePass(PassedAt, new ProposedVersions(comparisons, ProposedFollowUps.None with { Availabilities = availabilities }))), TestContext.Current.CancellationToken);
+            new CataloguePass(PassedAt, new ProposedVersions(comparisons, ProposedFollowUps.None with { Calendar = CalendarFacts.None with { Availabilities = availabilities } }))), TestContext.Current.CancellationToken);
 
         Assert.Equal(PassedAt, (await Store().ReadAsync(TestContext.Current.CancellationToken))?.Availabilities.Since(proposed));
+    }
+
+    /// <summary>EP-003-S11: the calls of each version by calling service are read back with the date of their count; a document written before them has none.</summary>
+    [Fact]
+    public async Task The_calls_of_each_version_by_calling_service_are_read_back_with_their_count_date()
+    {
+        var calls = VersionCalls.Counted(PassedAt, [
+            new VersionCall(ApiIdentity.Of("acme-payments", "2.4.1"), new ServiceName("billing-service"), 870),
+            new VersionCall(ApiIdentity.Of("acme-payments", "3.0.0"), new ServiceName("checkout-service"), 1240)]);
+        var catalogue = InternalCatalogue.Of(CatalogueEntries.Of([Entry("acme-payments", "2.4.1", ApiOwner.Common(), null)], []), new CataloguePass(PassedAt, VersionComparisons.None));
+        await Store().WriteAsync(catalogue, TestContext.Current.CancellationToken);
+        Assert.Null((await Store().ReadAsync(TestContext.Current.CancellationToken))?.VersionCalls.CountedAt);
+
+        await Store().WriteAsync(catalogue.WithVersionCalls(calls), TestContext.Current.CancellationToken);
+
+        var read = (await Store().ReadAsync(TestContext.Current.CancellationToken))!.VersionCalls;
+        Assert.Equal(PassedAt, read.CountedAt);
+        Assert.Equal(calls.ToList(), read.ToList());
     }
 
     [Fact]

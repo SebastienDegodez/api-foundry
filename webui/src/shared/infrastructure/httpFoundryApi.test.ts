@@ -370,6 +370,7 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.apiCalendar('acme payments/v2'))).toMatchObject({ url: base, method: undefined, body: undefined });
     expect(await asked(api => api.announceServiceEnd('acme payments/v2', '2.4.1', '2027-07-31')))
       .toMatchObject({ url: `${base}/service-end`, method: 'POST', json: { version: '2.4.1', servedUntil: '2027-07-31' } });
+    expect(await asked(api => api.teamMigrations('acme payments/v2'))).toMatchObject({ url: `${base}/migrations`, method: undefined, body: undefined });
   });
 
   it('reads the page of an API and of one of its operations, each name escaped in the path, with a GET sending nothing but the session', async () => {

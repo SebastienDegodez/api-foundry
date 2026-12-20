@@ -147,19 +147,21 @@ internal sealed record KeptDocument(DocumentFingerprint Fingerprint, InternalCat
 /// <summary>
 /// The internal view of the catalogue as a file. Additions only: a document without comparisons has none, a document without
 /// replays (written before them, EP-003-S03) has none, a document without availabilities (written before them, EP-003-S10)
-/// has none.
+/// has none, a document without calls of each version (written before them, EP-003-S11) has none.
 /// </summary>
 internal sealed record StoredCatalogue(
     string ProjectedAt,
     List<StoredCatalogueApi> Apis,
     List<StoredComparison>? Comparisons = null,
     List<StoredReplay>? Replays = null,
-    List<StoredAvailability>? Availabilities = null)
+    List<StoredAvailability>? Availabilities = null,
+    StoredVersionCalls? Calls = null)
 {
     internal static StoredCatalogue Of(InternalCatalogue catalogue) =>
         new(StoreFiles.InstantText(catalogue.ProjectedAt), [.. catalogue.Entries.Select(entry => StoredCatalogueApi.Of(entry, catalogue.Entries))],
             [.. catalogue.Comparisons.Select(StoredComparison.Of)], catalogue.Replays.Any() ? [.. catalogue.Replays.Select(StoredReplay.Of)] : null,
-            catalogue.Availabilities.Any() ? [.. catalogue.Availabilities.Select(StoredAvailability.Of)] : null);
+            catalogue.Availabilities.Any() ? [.. catalogue.Availabilities.Select(StoredAvailability.Of)] : null,
+            StoredVersionCalls.Of(catalogue.VersionCalls));
 
     /// <summary>The document of the catalogue, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
     internal static string TextOf(InternalCatalogue catalogue) => JsonSerializer.Serialize(Of(catalogue), StoredCatalogueJson.Default.StoredCatalogue);
@@ -173,7 +175,9 @@ internal sealed record StoredCatalogue(
             VersionComparisons.Of((Comparisons ?? []).Select(comparison => comparison.Comparison())),
             new ProposedFollowUps(
                 VersionReplays.Of((Replays ?? []).Select(replay => replay.Replay(Comparisons ?? []))),
-                MockAvailabilities.Of((Availabilities ?? []).Select(availability => availability.Availability()))))));
+                new CalendarFacts(
+                    MockAvailabilities.Of((Availabilities ?? []).Select(availability => availability.Availability())),
+                    Calls?.VersionCalls() ?? VersionCalls.None)))));
 }
 
 /// <summary>
@@ -531,6 +535,23 @@ internal sealed record StoredAvailability(string Api, string Version, string Sin
 
     internal MockAvailability Availability() => new(ApiIdentity.Of(Api, Version), StoreFiles.Instant(Since));
 }
+
+/// <summary>
+/// The calls of each version by calling service a pass counted (EP-003-S11): when, in ISO-8601, UTC, and for each service
+/// and version of an API, its calls. Absent before the first count. Names and numbers only (NFR-02).
+/// </summary>
+internal sealed record StoredVersionCalls(string CountedAt, List<StoredVersionCall> Services)
+{
+    internal static StoredVersionCalls? Of(VersionCalls calls) => calls.CountedAt is { } at
+        ? new(StoreFiles.InstantText(at), [.. calls.Select(call => new StoredVersionCall(call.Api.Name.Value, call.Api.Version.Value, call.Service.Text, call.Calls))])
+        : null;
+
+    internal VersionCalls VersionCalls() =>
+        Domain.Catalogue.VersionCalls.Counted(StoreFiles.Instant(CountedAt), Services.Select(call => new VersionCall(ApiIdentity.Of(call.Api, call.Version), new ServiceName(call.Service), call.Calls)));
+}
+
+/// <summary>The calls a service made of a version of an API.</summary>
+internal sealed record StoredVersionCall(string Api, string Version, string Service, int Calls);
 
 /// <summary>The JSON of the catalogue document, generated at build time (Native AOT, no reflection): camel-case names, every field but the import date, the audit, the proposed contract, the divergences and the examples required.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,

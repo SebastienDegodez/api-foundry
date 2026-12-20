@@ -49,6 +49,44 @@
     font-size: 0.9em;
     color: var(--muted);
   }
+  /* The teams migrated: the count first, then for the owner team each team remaining and the calls of its services. */
+  .migrations {
+    margin-top: 1em;
+    padding-top: 0.9em;
+    border-top: 1px solid var(--line);
+  }
+  .migrations h3 {
+    margin: 0 0 0.3em;
+    font-size: 1em;
+  }
+  .migrations h4 {
+    margin: 0.6em 0 0.3em;
+    font-size: 0.9em;
+    color: var(--muted);
+  }
+  .migrated {
+    margin: 0;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .migrations ul {
+    margin: 0;
+    padding-left: 1.2em;
+  }
+  .migrations .team {
+    font-weight: 600;
+    margin-right: 0.5em;
+  }
+  .migrations .service {
+    display: block;
+    font-size: 0.9em;
+    color: var(--ink);
+  }
+  .silent {
+    margin: 0.5em 0 0;
+    font-size: 0.9em;
+    color: var(--muted);
+  }
   .announce {
     display: flex;
     flex-wrap: wrap;
