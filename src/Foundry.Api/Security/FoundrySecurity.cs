@@ -16,7 +16,8 @@ namespace Foundry.Api.Security;
 /// an issuer, no token is valid and every API call answers 401: tests give their own identities. The web page signs in
 /// itself (Authorization Code with PKCE) and sends the bearer token, unless <c>FOUNDRY_BFF_CLIENT_ID</c> turns on the
 /// server-side sign-in and its session cookie (<see cref="BrowserSession"/>), or <c>FOUNDRY_BFF_PROVIDER=github</c> the
-/// sign-in with GitHub (<see cref="GitHubSignIn"/>); bearer tokens stay accepted beside it.
+/// sign-in with GitHub (<see cref="GitHubSignIn"/>); bearer tokens stay accepted beside it, except from a browser,
+/// which uses its session, unless it calls from an origin of <c>FOUNDRY_HOST_ORIGINS</c> (Microcks embedding the element).
 /// The probes stay open. Cross origin calls are allowed from <c>FOUNDRY_HOST_ORIGINS</c> only (the page that embeds the
 /// element), without credentials, <c>Content-Disposition</c> exposed.
 /// </summary>
@@ -35,6 +36,7 @@ internal static class FoundrySecurity
         var github = GitHubSignIn.SettingsOf(name => Setting(configuration, name));
         var session = github is null ? BrowserSession.SettingsOf(name => Setting(configuration, name), issuer) : null;
         var signsIn = session is not null || github is not null;
+        var origins = Setting(configuration, "FOUNDRY_HOST_ORIGINS")?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];
         var authentication = services.AddAuthentication(signsIn ? BrowserSession.Scheme : JwtBearerDefaults.AuthenticationScheme);
         authentication.AddJwtBearer(options =>
         {
@@ -47,6 +49,23 @@ internal static class FoundrySecurity
                 RoleClaimType = RoleClaim,
                 NameClaimType = CallerName.Claim,
             };
+            if (signsIn)
+            {
+                // The page signs in with its session: a bearer token a browser sends is refused, unless the page that
+                // embeds the element (Microcks) sends it from its own origin.
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        if (BrowserSession.IsBearerOfABrowser(context.Request, origins))
+                        {
+                            context.Fail("A browser signs in with its session, not with a bearer token");
+                        }
+
+                        return Task.CompletedTask;
+                    },
+                };
+            }
         });
         if (session is not null)
         {
@@ -77,7 +96,6 @@ internal static class FoundrySecurity
         services.AddUserAuthorizationModule(configuration,
             provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User ?? new ClaimsPrincipal());
         services.AddSingleton<CallerTeamSpace>();
-        var origins = Setting(configuration, "FOUNDRY_HOST_ORIGINS")?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];
         services.AddCors(cors => cors.AddPolicy(HostOrigins, policy => policy
             .WithOrigins(origins).AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("Content-Disposition")));
         return services;

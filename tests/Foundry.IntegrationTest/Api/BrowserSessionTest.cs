@@ -26,6 +26,9 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
 {
     private const string Client = "foundry-bff";
 
+    /// <summary>The origin of the Microcks that embeds the element (<c>FOUNDRY_HOST_ORIGINS</c>).</summary>
+    private const string MicrocksOrigin = "https://microcks.example";
+
     private static readonly RSA Key = RSA.Create(2048);
 
     /// <summary>The key of the session cookie every replica of a test is given (outside PostgreSQL it comes from the configuration).</summary>
@@ -116,6 +119,37 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
         using var user = await cli.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Unauthorized), (traffic.StatusCode, user.StatusCode));
+    }
+
+    [Theory]
+    [InlineData("Sec-Fetch-Site", "same-origin")]
+    [InlineData("Sec-Fetch-Mode", "cors")]
+    [InlineData("Origin", "https://localhost")]
+    [InlineData("Origin", "https://elsewhere.example")]
+    public async Task A_bearer_token_a_browser_sends_is_refused_the_page_signs_in_with_its_session(string header, string value)
+    {
+        using var host = await HostAsync();
+        using var page = host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+        page.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await BearerOfAsync("nadia"));
+        page.DefaultRequestHeaders.Add(header, value);
+
+        using var traffic = await page.GetAsync("/api/traffic", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, traffic.StatusCode);
+    }
+
+    [Fact]
+    public async Task Microcks_embedding_the_element_still_calls_with_its_bearer_token_from_its_own_origin()
+    {
+        using var host = await HostAsync();
+        using var microcks = host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+        microcks.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await BearerOfAsync("nadia"));
+        microcks.DefaultRequestHeaders.Add("Origin", MicrocksOrigin);
+        microcks.DefaultRequestHeaders.Add("Sec-Fetch-Site", "cross-site");
+
+        using var traffic = await microcks.GetAsync("/api/traffic", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, traffic.StatusCode);
     }
 
     [Theory]
@@ -538,6 +572,7 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
             builder.UseSetting("FOUNDRY_BFF_CLIENT_KEY_FILE", keyFile);
             builder.UseSetting("foundry:decisions:directory", decisions);
             builder.UseSetting("FOUNDRY_BFF_COOKIE_KEY_FILE", cookieKeyFile);
+            builder.UseSetting("FOUNDRY_HOST_ORIGINS", MicrocksOrigin);
             if (providerChannel is not null)
             {
                 builder.ConfigureTestServices(services => services.Configure<OpenIdConnectOptions>(

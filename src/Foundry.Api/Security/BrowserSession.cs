@@ -96,6 +96,18 @@ internal static class BrowserSession
     }
 
     /// <summary>
+    /// A request a browser sent (it always adds <c>Sec-Fetch-*</c> or <c>Origin</c>, which a page cannot remove), from no
+    /// origin of <paramref name="hostOrigins"/>: with the session on, such a request may not use a bearer token, so that a
+    /// token a page kept or was given never stands in for the session. The CLI and the agents send none of these headers.
+    /// </summary>
+    public static bool IsBearerOfABrowser(HttpRequest request, IReadOnlyCollection<string> hostOrigins)
+    {
+        var origin = request.Headers.Origin.ToString();
+        var fromBrowser = origin.Length > 0 || request.Headers.ContainsKey("Sec-Fetch-Site") || request.Headers.ContainsKey("Sec-Fetch-Mode");
+        return fromBrowser && !hostOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// Adds the choice of the scheme (a bearer token, or the session cookie) and the session cookie, whatever the
     /// provider; <paramref name="renew"/> keeps the session in step with the provider's.
     /// </summary>
