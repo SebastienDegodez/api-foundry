@@ -1039,7 +1039,7 @@ paths:
                             type: "integer"
                             format: "int32"
         "400":
-          description: "MalformedRequest: a scope or a state the catalogue does not offer, named in the parameters"
+          description: "MalformedRequest: a scope, a state or an order the catalogue does not offer, named in the parameters"
           content:
             application/problem+json:
               schema:

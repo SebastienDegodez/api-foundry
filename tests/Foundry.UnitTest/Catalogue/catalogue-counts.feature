@@ -47,6 +47,19 @@ Feature: Karim voit combien d'API chaque filtre du catalogue garde et trie les A
       | Toutes  | REST                | 11  | 4        | 21     | 21  | 5       |
       | Mes API | REST                | 11  | 4        | 21     | 11  | 2       |
 
+  @AC-01 @edge-case
+  Scenario: S4_Une API de deux équipes compte pour chacune, une API de propriétaire inconnu pour aucune
+    Given le catalogue vérifié compte ces API :
+      | propriétaire                    | protocole | API |
+      | checkout-team et payments-team  | REST      | 1   |
+      | checkout-team                   | REST      | 2   |
+      | propriétaire inconnu            | REST      | 1   |
+      | API commune                     | REST      | 1   |
+    And Lucas est membre de checkout-team et de payments-team
+    When Lucas choisit « Toutes » et tous les protocoles
+    Then l'en-tête compte 5 API et 2 équipes
+    And les pastilles portent « Mes API · 3 », « Communes · 1 » et « Toutes · 5 »
+
   @AC-03 @happy-path
   Scenario Outline: S3_Karim trie le catalogue par dernière vérification ou par nom
     Given le catalogue vérifié compte ces API, vérifiées par leur trafic :
@@ -55,10 +68,12 @@ Feature: Karim voit combien d'API chaque filtre du catalogue garde et trie les A
       | acme-customers | il y a 40 min         |
       | acme-geo       | jamais                |
       | acme-orders    | il y a 1 h            |
+      | acme-billing   | il y a 1 h            |
+      | acme-audit     | jamais                |
     When Karim trie le catalogue par « <tri> »
     Then le catalogue liste <ordre>
 
     Examples:
-      | tri                   | ordre                                                |
-      | dernière vérification | acme-customers, acme-orders, acme-payments, acme-geo |
-      | nom                   | acme-customers, acme-geo, acme-orders, acme-payments |
+      | tri                   | ordre                                                                         |
+      | dernière vérification | acme-customers, acme-billing, acme-orders, acme-payments, acme-audit, acme-geo |
+      | nom                   | acme-audit, acme-billing, acme-customers, acme-geo, acme-orders, acme-payments |

@@ -19,6 +19,7 @@ public sealed class CatalogueCountsSteps
 {
     private const string Common = "API commune";
     private const string Never = "jamais";
+    private const string Unknown = "propriétaire inconnu";
 
     private readonly KeptCatalogue store = new();
     private readonly InstanceClock clock = new();
@@ -84,7 +85,13 @@ public sealed class CatalogueCountsSteps
         return parts[4] == "h" ? TimeSpan.FromHours(count) : TimeSpan.FromMinutes(count);
     }
 
-    private static ApiOwner Owner(string owner) => owner == Common ? ApiOwner.Common() : ApiOwner.Of([new TeamSpaceId(owner)]);
+    /// <summary>« API commune », « propriétaire inconnu », or one team or two (« checkout-team et payments-team »).</summary>
+    private static ApiOwner Owner(string owner) => owner switch
+    {
+        Common => ApiOwner.Common(),
+        Unknown => ApiOwner.Unknown(),
+        _ => ApiOwner.Of(owner.Split(" et ").Select(team => new TeamSpaceId(team))),
+    };
 
     private static ApiProtocol Protocol(string protocol) => protocol switch
     {
