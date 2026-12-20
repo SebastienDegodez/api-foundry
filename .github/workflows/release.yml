@@ -67,6 +67,13 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Put the Kiota Foundry pins in the PATH
+        # The tests of `foundry client generate` run the kiota of the PATH, at the version .config/dotnet-tools.json pins.
+        run: |
+          version=$(jq -r '.tools["microsoft.openapi.kiota"].version' .config/dotnet-tools.json)
+          dotnet tool install --global Microsoft.OpenApi.Kiota --version "$version"
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
       - name: Build and test
         run: |
           dotnet build Foundry.slnx --configuration Release

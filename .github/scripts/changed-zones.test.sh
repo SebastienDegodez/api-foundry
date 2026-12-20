@@ -37,6 +37,7 @@ expect "dotnet mcp" deploy/mcp/configuration/api-foundry-mcp.json
 expect "dotnet" samples/docker-compose/mcp/nginx.conf
 expect "dotnet mcp" docs/brand/lockup-light.svg LICENSE
 expect "deploy dotnet" Directory.Packages.props
+expect "deploy dotnet" .config/dotnet-tools.json
 expect "" README.md docs/architecture/solution.md docs/architecture/pitfalls.md
 expect "actions deploy dotnet mcp webui" .github/workflows/ci.yml
 expect "actions deploy dotnet mcp webui" .github/scripts/changed-zones.sh

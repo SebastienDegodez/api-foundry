@@ -12,10 +12,12 @@ import { OperationPageScreen } from '../../operations/ui/OperationPageScreen/Ope
 import type { OperationPageViewModelInput } from '../../operations/ui/useOperationPageViewModel/useOperationPageViewModel';
 import { ProposedContractScreen } from '../../proposedContract/ui/ProposedContractScreen/ProposedContractScreen';
 import type { ProposedContractViewModelInput } from '../../proposedContract/ui/useProposedContractViewModel/useProposedContractViewModel';
+import { SdkScreen } from '../../sdk/ui/SdkScreen/SdkScreen';
+import type { SdkViewModelInput } from '../../sdk/ui/useSdkViewModel/useSdkViewModel';
 
 export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges' | 'onOperations' | 'onProposed' | 'api'> & {
   api: CatalogueViewModelInput['api'] & ApiChangesViewModelInput['api'] & MigrationGuidesViewModelInput['api'] & OperationPageViewModelInput['api']
-    & ProposedContractViewModelInput['api'] & ApiCalendarViewModelInput['api'];
+    & ProposedContractViewModelInput['api'] & ApiCalendarViewModelInput['api'] & SdkViewModelInput['api'];
   // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it;
   // or the « Changements » page of an API a notice to the consumers points to (FR-303).
   opening?: { page?: 'operations' | 'changes'; name: string; operation: string | null } | null;
@@ -59,6 +61,7 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
   );
   return (
     <OperationPageScreen key={opened.name} api={api} name={opened.name} operation={opened.operation ?? null} labels={labels} onRefusal={onRefusal}
-      onBack={back} tab={opened.page} changesPanel={changes} />
+      onBack={back} tab={opened.page} changesPanel={changes}
+      sdkPanel={<SdkScreen key={`sdk-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />} />
   );
 };

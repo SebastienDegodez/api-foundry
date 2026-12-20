@@ -1,7 +1,9 @@
+using Foundry.Application.ClientGeneration;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Design;
 using Foundry.Application.ContractAudits;
+using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -32,6 +34,11 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
             errors.Write(messages.Text("TechniqueNotSupported", technique.Technique) + "\n");
             return ExitCode.Usage;
         }
+        if (refusal is ClientLanguageNotAvailableException language)
+        {
+            errors.Write(messages.Text("ClientLanguageNotAvailable", language.Language) + "\n");
+            return ExitCode.Usage;
+        }
         if (refusal is DeliveryBlockedException)
         {
             errors.Write(messages.Text("DeliveryBlocked") + "\n");
@@ -56,6 +63,10 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         DuplicateAlgorithmException duplicate => messages.Text("DuplicateAlgorithm", duplicate.Algorithm.Text(), duplicate.FirstSource().Name, duplicate.SecondSource().Name),
         MicrocksUnavailableException or ImportedContractsUnavailableException => messages.Text("MicrocksUnavailable"),
         ImportedApiNotFoundException notFound => messages.Text("ImportedApiNotFound", notFound.Api.DisplayName()),
+        ClientGeneratorMissingException { Installed: null } missing => messages.Text("ClientGeneratorMissing", missing.Expected.Value),
+        ClientGeneratorMissingException other => messages.Text("ClientGeneratorOtherVersion", other.Expected.Value, other.Installed!.Value),
+        ClientGenerationFailedException failed => messages.Text("ClientGenerationFailed", failed.ExitCode, failed.Output.Trim()),
+        ClientNameUnderivableException underivable => messages.Text("ClientNameUnderivable", underivable.Api.Value),
         FoundryRefusedException refused => string.IsNullOrWhiteSpace(refused.Message) ? messages.Text("FoundryRefused", refused.Status) : refused.Message,
         FoundryUnreachableException unreachable => messages.Text("FoundryUnreachable", unreachable.Address),
         MissingMessageException missing => messages.Text("GenerationImpossible", missing.Message),

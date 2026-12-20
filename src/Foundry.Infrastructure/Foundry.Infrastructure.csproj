@@ -49,6 +49,12 @@
     <EmbeddedResource Include="Resources/schema/arazzo-1.0-schema-2024-08-01.json"
                       LogicalName="schema/arazzo-1.0-schema-2024-08-01.json" />
   </ItemGroup>
+  <!-- The client generator Foundry pins (Kiota, in the configuration of its tools) and the packages of its .NET client, as
+       `kiota info` lists them in JSON for csharp at that version (EP-004-S02). -->
+  <ItemGroup>
+    <EmbeddedResource Include="../../.config/dotnet-tools.json" LogicalName="kiota/dotnet-tools.json" />
+    <EmbeddedResource Include="Resources/kiota/csharp.json" LogicalName="kiota/csharp.json" />
+  </ItemGroup>
   <!-- The message files of the host and of the command line, embedded under i18n/. -->
   <ItemGroup>
     <EmbeddedResource Include="Resources/i18n/messages.properties"

@@ -375,6 +375,10 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.teamMigrations('acme payments/v2'))).toMatchObject({ url: `${base}/migrations`, method: undefined, body: undefined });
   });
 
+  it('reads the client generator the « SDK » panel names, with a GET sending nothing but the session', async () => {
+    expect(await asked(api => api.clientGenerator())).toMatchObject({ url: 'http://foundry/api/portal/client-generator', method: undefined, body: undefined });
+  });
+
   it('reads the page of an API and of one of its operations, each name escaped in the path, with a GET sending nothing but the session', async () => {
     const api = await asked(foundry => foundry.apiPage('acme payments/v2'));
     expect(api).toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/operations', method: undefined, body: undefined });

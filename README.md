@@ -58,7 +58,7 @@ développeur, ou l'agent IA qui code avec lui, a besoin de savoir avant d'y touc
 - **Le contexte de l'équipe** : dictionnaires, règles, skills (consignes pour l'IA) et mémoire (valeurs apprises en
   revue), versionnés dans le dépôt, que les agents IA lisent comme les humains.
 - **Une CLI** pour les actions principales (`foundry generate`, `audit`, `correction`, `traffic`, `divergences`,
-  `workflows`, `review`, `pr`), avec des codes de retour faits pour les pipelines et les agents.
+  `workflows`, `review`, `pr`, `client generate`), avec des codes de retour faits pour les pipelines et les agents.
 - **Une IA sous contrôle** : désactivée par défaut, fournisseurs choisis par l'instance, appels journalisés et visibles
   par les administrateurs.
 

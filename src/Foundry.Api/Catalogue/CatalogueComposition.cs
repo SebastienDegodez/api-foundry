@@ -1,6 +1,7 @@
 using Foundry.Domain.SharedKernel;
 using Foundry.Api.Proposals;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ClientGeneration;
 
 namespace Foundry.Api.Catalogue;
 
@@ -22,6 +23,7 @@ internal static class CatalogueComposition
     public static IServiceCollection AddFoundryCatalogueProjection(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddCatalogueModule(configuration);
+        services.AddClientGenerationModule();
         services.AddHostedService(provider =>
         {
             var interval = ProposalPurgeComposition.IntervalOf(configuration, Setting);
