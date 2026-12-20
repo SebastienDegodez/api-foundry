@@ -1066,20 +1066,31 @@ paths:
                       "ui.operations.examples.automaticReplayed": "accepted by the automatic rule, not reviewed · replayed in Microcks",
                       "ui.operations.examples.automaticTitle": "Accepted by the automatic rule",
                       "ui.operations.examples.delivered": "delivered on {0}",
+                      "ui.operations.examples.emptyBody": "(empty)",
                       "ui.operations.examples.error": "error {0}",
                       "ui.operations.examples.errorUnknown": "error",
+                      "ui.operations.examples.facts": "Facts of {0}",
+                      "ui.operations.examples.more": "+{0}",
+                      "ui.operations.examples.moreLabel": "Show {0} more examples",
+                      "ui.operations.examples.noExchange": "The request and the response of this example are not kept yet: the next pass of the catalogue will keep them.",
                       "ui.operations.examples.nominal": "nominal",
                       "ui.operations.examples.none": "No example reviewed and delivered for this operation.",
                       "ui.operations.examples.noProvenance": "provenance: —",
                       "ui.operations.examples.provenance": "provenance: {0}",
                       "ui.operations.examples.replayedBadge": "✓ Replayed in Microcks",
                       "ui.operations.examples.replayedOn": "Replayed in Microcks on {0}",
+                      "ui.operations.examples.request": "Request",
+                      "ui.operations.examples.response": "Response · {0}",
+                      "ui.operations.examples.responseUnknown": "Response",
                       "ui.operations.examples.reviewed": "reviewed and delivered",
                       "ui.operations.examples.reviewedBy": "reviewed by {0} on {1}",
                       "ui.operations.examples.reviewedByUndated": "reviewed by {0}",
                       "ui.operations.examples.reviewedLastFailed": "reviewed and delivered · last test failed on {0}",
                       "ui.operations.examples.someVerified": "{0} of {1} verified in Microcks",
+                      "ui.operations.examples.tab": "{0} · {1}",
+                      "ui.operations.examples.tabs": "Examples of {0}",
                       "ui.operations.examples.technique": "technique: {0}",
+                      "ui.operations.examples.trafficValues": "Values seen in the recette traffic",
                       "ui.operations.examples.verified": "verified",
                       "ui.operations.examples.verifiedTitle": "Verified examples",
                       "ui.operations.field": "Field",
@@ -5992,7 +6003,7 @@ paths:
   /api/portal/apis/{name}/operations/{operation}:
     get:
       operationId: operationPage
-      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104); the calls of recette traffic of each field of its body (EP-001-S11); each example with its last test in Microcks and whether it is verified (EP-001-S13). One example per operation, dispatched on the API and the operation: refunds.create with 3 of its 5 reviewed examples verified, one whose last test failed, one never replayed, and one of the team rule replayed; payments.capture with every reviewed example verified; orders.create of acme-orders with five reviewed examples and one of the team rule, none replayed.'
+      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104); the calls of recette traffic of each field of its body (EP-001-S11); each example with its last test in Microcks and whether it is verified (EP-001-S13). Each reviewed example with its request and its response as Microcks imported them, bodies as text (EP-001-S22). One example per operation, dispatched on the API and the operation: refunds.create with 3 of its 5 reviewed examples verified, one whose last test failed, one never replayed, and one of the team rule replayed; payments.capture with every reviewed example verified; orders.create of acme-orders with five reviewed examples and one of the team rule, none replayed.'
       parameters:
         - name: name
           in: path
@@ -6052,19 +6063,24 @@ paths:
                           "reviewed": [
                             {"example": "remboursement-total", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
                              "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:12:00Z", "deliveredAt": "2026-12-08T16:30:00Z",
-                             "verified": true, "lastTest": {"outcome": "passed", "at": "2026-12-09T06:10:00Z"}},
+                             "verified": true, "lastTest": {"outcome": "passed", "at": "2026-12-09T06:10:00Z"},
+                             "exchange": {"request": "{\n  \"paymentId\": \"pay_31Fz9c\",\n  \"amount\": 12990,\n  \"currency\": \"EUR\"\n}", "status": "201", "response": "{\n  \"id\": \"rf_1041\",\n  \"amount\": 12990,\n  \"status\": \"pending\"\n}"}},
                             {"example": "montant-superieur-au-paiement", "kind": "error", "status": "422", "technique": "declared-error", "origins": ["technique"],
                              "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:14:00Z", "deliveredAt": "2026-12-08T16:30:00Z",
-                             "verified": false, "lastTest": {"outcome": "failed", "at": "2026-12-09T06:10:00Z"}},
+                             "verified": false, "lastTest": {"outcome": "failed", "at": "2026-12-09T06:10:00Z"},
+                             "exchange": {"request": "{\n  \"paymentId\": \"pay_31Fz9c\",\n  \"amount\": 99999999,\n  \"currency\": \"EUR\"\n}", "status": "422", "response": "{\n  \"error\": \"amount_too_high\"\n}"}},
                             {"example": "remboursement-nominal", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
                              "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:16:00Z", "deliveredAt": "2026-12-08T16:30:00Z",
-                             "verified": true, "lastTest": {"outcome": "passed", "at": "2026-12-09T06:10:00Z"}},
+                             "verified": true, "lastTest": {"outcome": "passed", "at": "2026-12-09T06:10:00Z"},
+                             "exchange": {"request": "{\n  \"paymentId\": \"pay_31Fz9c\",\n  \"amount\": 4990,\n  \"currency\": \"EUR\"\n}", "status": "201", "response": "{\n  \"id\": \"rf_1042\",\n  \"amount\": 4990,\n  \"status\": \"pending\"\n}"}},
                             {"example": "devise-inconnue", "kind": "error", "status": "422", "technique": "declared-error", "origins": ["technique"],
                              "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:18:00Z", "deliveredAt": "2026-12-08T16:30:00Z",
-                             "verified": false, "lastTest": null},
+                             "verified": false, "lastTest": null,
+                             "exchange": {"request": "{\n  \"paymentId\": \"pay_31Fz9c\",\n  \"amount\": 4990,\n  \"currency\": \"XYZ\"\n}", "status": "422", "response": "{\n  \"error\": \"unsupported_currency\"\n}"}},
                             {"example": "remboursement-en-dollars", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
                              "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:20:00Z", "deliveredAt": "2026-12-08T16:30:00Z",
-                             "verified": true, "lastTest": {"outcome": "passed", "at": "2026-12-09T06:10:00Z"}}
+                             "verified": true, "lastTest": {"outcome": "passed", "at": "2026-12-09T06:10:00Z"},
+                             "exchange": {"request": "{\n  \"paymentId\": \"pay_31Fz9c\",\n  \"amount\": 2500,\n  \"currency\": \"USD\"\n}", "status": "201", "response": "{\n  \"id\": \"rf_1043\",\n  \"amount\": 2500,\n  \"status\": \"pending\"\n}"}}
                           ],
                           "automatic": [
                             {"example": "remboursement-partiel", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],

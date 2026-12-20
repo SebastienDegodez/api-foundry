@@ -42,7 +42,8 @@ test.describe('the trial of an operation on its mock', () => {
     await expect(trial(page).locator('.target code')).toHaveText('https://microcks.acme.internal/rest/acme-payments/2.3.0');
     await expect(trial(page).locator('.target .note')).toHaveText('the mock of the API, the only target');
     await expect(trial(page).locator('.choices code')).toHaveText(['remboursement-nominal', 'devise-inconnue', 'remboursement-en-dollars']);
-    const reviewed = await operations(page).locator('section.examples ul.reviewed li .name').allTextContents();
+    await operations(page).locator('section.examples .example-tabs button.more').click();
+    const reviewed = (await operations(page).locator('section.examples').getByRole('tab').allInnerTexts()).map(tab => tab.split(' · ')[0]);
     expect(reviewed).toEqual(expect.arrayContaining(['remboursement-nominal', 'devise-inconnue', 'remboursement-en-dollars']));
     await expect(trial(page)).not.toContainText('remboursement-partiel');
     await expect(trial(page).locator('input, textarea, select, [contenteditable]')).toHaveCount(0);

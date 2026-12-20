@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
 import { ApiMenuItem } from '../ApiMenuItem/ApiMenuItem';
 import { ExampleItems } from '../ExampleItems/ExampleItems';
+import { ExampleTabs } from '../ExampleTabs/ExampleTabs';
 import { VerbChip } from '../VerbChip/VerbChip';
 
 // « Opérations »: the operations of the API on the left, the operation chosen in the middle, the card of the API, its mock
@@ -87,11 +88,9 @@ export const ApiOperationsTab = ({ vm, trialPanel }: { vm: OperationPageViewMode
             <section className="examples card" aria-labelledby="examples-title">
               <h4 id="examples-title">{vm.operation.examples.title}</h4>
               {vm.operation.examples.subtitle ? <p className="subtitle">{vm.operation.examples.subtitle}</p> : null}
-              {vm.operation.examples.reviewed.length === 0 ? <p className="no-example">{label('ui.operations.examples.none')}</p> : (
-                <ul className="reviewed">
-                  <ExampleItems lines={vm.operation.examples.reviewed} />
-                </ul>
-              )}
+              {vm.exampleTabs ? (
+                <ExampleTabs label={label} operation={vm.operation.name} view={vm.exampleTabs} show={vm.showExample} showAll={vm.showAllExamples} />
+              ) : <p className="no-example">{label('ui.operations.examples.none')}</p>}
               {vm.operation.examples.automatic.length === 0 ? null : (
                 <>
                   <h5>{label('ui.operations.examples.automaticTitle')}</h5>

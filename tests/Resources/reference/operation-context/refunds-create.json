@@ -137,7 +137,8 @@
           "reviewedAt": "2026-12-08T09:12:00+00:00",
           "deliveredAt": "2026-12-08T16:30:00+00:00",
           "verified": false,
-          "lastTest": null
+          "lastTest": null,
+          "exchange": null
         },
         {
           "example": "montant-superieur-au-paiement",
@@ -151,7 +152,8 @@
           "reviewedAt": "2026-12-08T09:14:00+00:00",
           "deliveredAt": "2026-12-08T16:30:00+00:00",
           "verified": false,
-          "lastTest": null
+          "lastTest": null,
+          "exchange": null
         }
       ],
       "automatic": [
@@ -167,7 +169,8 @@
           "reviewedAt": null,
           "deliveredAt": "2026-12-10T09:00:00+00:00",
           "verified": false,
-          "lastTest": null
+          "lastTest": null,
+          "exchange": null
         }
       ],
       "allVerified": false

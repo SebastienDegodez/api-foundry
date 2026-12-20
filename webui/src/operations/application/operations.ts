@@ -246,7 +246,15 @@ export type ExampleLine = {
   verified: boolean;
   badge: string | null;
   replayed: string | null;
+  // The name of its tab: its name, and its status for an error, « montant-trop-eleve · 422 » (EP-001-S22).
+  tab: string;
+  // Its request and its response, as Microcks imported them from the example delivered, never reformatted (EP-001-S22).
+  exchange: ExampleExchangeView | null;
 };
+
+// The request and the response of an example as its tab shows them: their titles, « Requête » and « Réponse · 201 », and
+// their bodies as written; « (vide) » for an empty body.
+export type ExampleExchangeView = { requestTitle: string; request: string; responseTitle: string; response: string };
 
 // The title of the examples of the operation and the line under it (EP-001-S13, AC-maquette-2): « Exemples vérifiés »
 // with « 2 exemples · chacun rejoué dans Microcks » once Foundry says every reviewed example is verified; otherwise
@@ -261,6 +269,9 @@ function exampleKindText(label: Label, example: OperationExample): string {
 }
 
 function provenanceText(label: Label, origins: string[]): string {
+  if (origins.length === 1 && origins[0] === 'traffic') {
+    return label('ui.operations.examples.trafficValues');
+  }
   return origins.length > 0
     ? label('ui.operations.examples.provenance', origins.map(kind => label(`ui.origin.kind.${kind}`)).join(', '))
     : label('ui.operations.examples.noProvenance');
@@ -283,6 +294,27 @@ function automaticStanding(label: Label, example: OperationExample): string {
   return label(example.lastTest?.outcome === 'passed' ? 'ui.operations.examples.automaticReplayed' : 'ui.operations.examples.automatic');
 }
 
+function bodyText(label: Label, body: string | null): string {
+  return body ? body : label('ui.operations.examples.emptyBody');
+}
+
+function exchangeOf(label: Label, example: OperationExample): ExampleExchangeView | null {
+  const exchange = example.exchange;
+  if (!exchange) {
+    return null;
+  }
+  return {
+    requestTitle: label('ui.operations.examples.request'),
+    request: bodyText(label, exchange.request),
+    responseTitle: exchange.status ? label('ui.operations.examples.response', exchange.status) : label('ui.operations.examples.responseUnknown'),
+    response: bodyText(label, exchange.response)
+  };
+}
+
+function tabText(label: Label, example: OperationExample): string {
+  return example.kind === 'error' && example.status ? label('ui.operations.examples.tab', example.example, example.status) : example.example;
+}
+
 function lineOf(label: Label, technique: (code: string) => string, example: OperationExample, reviewed: boolean): ExampleLine {
   const verified = reviewed && example.verified;
   const replayedOn = verified ? dayAndTime(example.lastTest?.at)?.[0] : undefined;
@@ -296,7 +328,9 @@ function lineOf(label: Label, technique: (code: string) => string, example: Oper
     by: reviewed ? reviewerText(label, example) : label('ui.operations.examples.delivered', dayAndTime(example.deliveredAt)?.[0] ?? ''),
     verified,
     badge: verified ? label('ui.operations.examples.replayedBadge') : null,
-    replayed: replayedOn ? label('ui.operations.examples.replayedOn', replayedOn) : null
+    replayed: replayedOn ? label('ui.operations.examples.replayedOn', replayedOn) : null,
+    tab: tabText(label, example),
+    exchange: exchangeOf(label, example)
   };
 }
 

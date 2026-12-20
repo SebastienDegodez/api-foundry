@@ -12,4 +12,11 @@ public sealed record PublishedExampleRequest(
     string Path,
     string Query,
     IReadOnlyDictionary<string, string> Headers,
-    string Body);
+    string Body)
+{
+    /// <summary>The status of the response of the example as Microcks writes it (<c>201</c>); empty when none (EP-001-S22).</summary>
+    public string ResponseStatus { get; init; } = string.Empty;
+
+    /// <summary>The body of the response of the example as text; empty when none (EP-001-S22).</summary>
+    public string ResponseBody { get; init; } = string.Empty;
+}

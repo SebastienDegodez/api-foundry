@@ -17,7 +17,10 @@ internal sealed class TestDesignExampleRequests(IDesignImportedExampleRequests r
         try
         {
             return [.. (await requests.RequestsOfAsync(api, cancellationToken)).Select(request => new ImportedExampleRequest(
-                request.Operation, request.Example, request.Method, request.Path, request.Query, request.Headers, request.Body))];
+                request.Operation, request.Example, request.Method, request.Path, request.Query, request.Headers, request.Body)
+            {
+                Response = request.ResponseStatus.Length == 0 ? null : new ImportedExampleResponse(request.ResponseStatus, request.ResponseBody),
+            })];
         }
         catch (MicrocksUnavailableException unavailable)
         {

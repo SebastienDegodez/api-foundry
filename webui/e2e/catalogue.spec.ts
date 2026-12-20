@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
 
 // The catalogue page of the standalone Foundry (EP-001-S01, NFR-01), against the Microcks mock of e2e/foundry-api.yaml:
@@ -88,6 +88,24 @@ const EVERY_PROTOCOL = ['REST', 'Events', 'GraphQL'];
 const listed = (page: Page) => catalogue(page).locator('.api-card h3');
 // The card of an API, by its name.
 const row = (page: Page, name: string) => catalogue(page).locator('.api-card', { has: page.locator('h3', { hasText: new RegExp(`^${name}$`) }) });
+
+// The reviewed examples of an operation by tabs (EP-001-S22): « +N » opened, then each tab chosen in turn, its name and the
+// chips of its facts, by their class.
+type ShownExample = { tab: string; facts: Record<string, string> };
+async function reviewedExamples(examples: Locator): Promise<ShownExample[]> {
+  const more = examples.locator('.example-tabs button.more');
+  if (await more.count() > 0) {
+    await more.click();
+  }
+  const shown: ShownExample[] = [];
+  for (const tab of await examples.getByRole('tab').all()) {
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    const chips = await examples.locator('.example-tabs ul.facts li').evaluateAll(items => items.map(item => [item.className, item.textContent ?? '']));
+    shown.push({ tab: await tab.innerText(), facts: Object.fromEntries(chips) });
+  }
+  return shown;
+}
 const scope = (page: Page, name: string) => catalogue(page).getByRole('radio', { name, exact: true });
 const protocols = (page: Page) => catalogue(page).getByRole('group', { name: 'Protocol', exact: true }).getByRole('button');
 const protocol = (page: Page, name: string) => protocols(page).filter({ hasText: new RegExp(`^${name}$`) });
@@ -219,7 +237,8 @@ test.describe('the page of an operation', () => {
       /currency\s*string\s*required · one of EUR, USD, GBP/,
       /reason\s*string\s*optional · at most 140 characters/
     ]);
-    await expect(operations.locator('.operation')).not.toContainText('pay_31Fz9c');
+    // FR-103: the fields of the request carry no value of an example; the examples show theirs in their tabs (EP-001-S22).
+    await expect(operations.locator('.operation .fields')).not.toContainText('pay_31Fz9c');
 
     await operations.locator('.mock').getByRole('button', { name: 'Copy' }).click();
     await expect(operations.locator('.mock .copied')).toHaveText('Copied');
@@ -352,13 +371,14 @@ test.describe('the reviewed and delivered examples of an operation and their cou
     await operations.locator('.sidebar').getByRole('button', { name: 'POST /orders' }).click();
 
     const examples = operations.locator('section.examples');
-    await expect(examples.locator('ul.reviewed li .name')).toHaveText(
-      ['commande-standard', 'quantite-nulle', 'commande-express', 'article-inconnu', 'commande-multiple']);
-    await expect(examples.locator('ul.reviewed li .kind')).toHaveText(['nominal', 'error 422', 'nominal', 'error 422', 'nominal']);
-    await expect(examples.locator('ul.reviewed li .provenance')).toHaveText(
+    await expect(examples.getByRole('tab').first()).toBeVisible();
+    const reviewed = await reviewedExamples(examples);
+    expect(reviewed.map(example => example.tab)).toEqual(['commande-standard', 'quantite-nulle · 422', 'commande-express', 'article-inconnu · 422', 'commande-multiple']);
+    expect(reviewed.map(example => example.facts.kind)).toEqual(['nominal', 'error 422', 'nominal', 'error 422', 'nominal']);
+    expect(reviewed.map(example => example.facts.provenance)).toEqual(
       ['provenance: dictionary', 'provenance: technique', 'provenance: dictionary', 'provenance: technique', 'provenance: dictionary']);
-    await expect(examples.locator('ul.reviewed li .standing')).toHaveText(Array(5).fill('reviewed and delivered'));
-    await expect(examples.locator('ul.reviewed li .by')).toHaveText(Array(5).fill('reviewed by Inès Garnier on 2026-12-07'));
+    expect(reviewed.map(example => example.facts.standing)).toEqual(Array(5).fill('reviewed and delivered'));
+    expect(reviewed.map(example => example.facts.by)).toEqual(Array(5).fill('reviewed by Inès Garnier on 2026-12-07'));
     await expect(examples.locator('ul.automatic li .name')).toHaveText(['commande-partielle']);
     await expect(examples.locator('ul.automatic li .standing')).toHaveText(['accepted by the automatic rule, not reviewed']);
     await expect(examples.locator('ul.automatic li')).not.toContainText('reviewed by');
@@ -396,12 +416,16 @@ test.describe('the examples verified in Microcks, on the card of the API then on
     await expect(examples.locator('h4')).toHaveText('Reviewed and delivered examples');
     await expect(examples.locator('.subtitle')).toHaveText('3 of 5 verified in Microcks');
     // AC-01, AC-03, AC-04: verified with its badge and the day of its last test; reviewed, its last test failed; never replayed.
-    await expect(examples.locator('ul.reviewed li .standing')).toHaveText(
+    await expect(examples.getByRole('tab').first()).toBeVisible();
+    const reviewed = await reviewedExamples(examples);
+    expect(reviewed.map(example => example.facts.standing)).toEqual(
       ['verified', 'reviewed and delivered · last test failed on 2026-12-09', 'verified', 'reviewed and delivered', 'verified']);
-    await expect(examples.locator('ul.reviewed li.verified .name')).toHaveText(['remboursement-total', 'remboursement-nominal', 'remboursement-en-dollars']);
-    await expect(examples.locator('ul.reviewed li.verified .badge')).toHaveText(Array(3).fill('✓ Replayed in Microcks'));
-    await expect(examples.locator('ul.reviewed li.verified .replayed')).toHaveText(Array(3).fill('Replayed in Microcks on 2026-12-09'));
-    await expect(examples.locator('ul.reviewed li:not(.verified) :is(.badge, .replayed)')).toHaveCount(0);
+    const verified = reviewed.filter(example => example.facts.standing === 'verified');
+    expect(verified.map(example => example.tab)).toEqual(['remboursement-total', 'remboursement-nominal', 'remboursement-en-dollars']);
+    expect(verified.map(example => example.facts.badge)).toEqual(Array(3).fill('✓ Replayed in Microcks'));
+    expect(verified.map(example => example.facts.replayed)).toEqual(Array(3).fill('Replayed in Microcks on 2026-12-09'));
+    expect(reviewed.filter(example => example.facts.standing !== 'verified').flatMap(example => [example.facts.badge, example.facts.replayed]))
+      .toEqual([undefined, undefined, undefined, undefined]);
     // AC-05: the example of the team's rule replayed with success, never verified.
     await expect(examples.locator('ul.automatic li .standing')).toHaveText(['accepted by the automatic rule, not reviewed · replayed in Microcks']);
     await expect(examples.locator('ul.automatic li .badge')).toHaveCount(0);
@@ -410,8 +434,10 @@ test.describe('the examples verified in Microcks, on the card of the API then on
     await operations.locator('.sidebar').getByRole('button', { name: 'POST /payments/{paymentId}/capture' }).click();
     await expect(examples.locator('h4')).toHaveText('Verified examples');
     await expect(examples.locator('.subtitle')).toHaveText('2 examples · each replayed in Microcks');
-    await expect(examples.locator('ul.reviewed li .badge')).toHaveText(['✓ Replayed in Microcks', '✓ Replayed in Microcks']);
-    await expect(examples.locator('ul.reviewed li .replayed')).toHaveText(['Replayed in Microcks on 2026-12-08', 'Replayed in Microcks on 2026-12-07']);
+    await expect(examples.getByRole('tab').first()).toBeVisible();
+    const capture = await reviewedExamples(examples);
+    expect(capture.map(example => example.facts.badge)).toEqual(['✓ Replayed in Microcks', '✓ Replayed in Microcks']);
+    expect(capture.map(example => example.facts.replayed)).toEqual(['Replayed in Microcks on 2026-12-08', 'Replayed in Microcks on 2026-12-07']);
     await page.screenshot({ path: 'e2e-captures/verified-examples-light.png', fullPage: true });
   });
 });

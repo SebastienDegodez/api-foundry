@@ -689,7 +689,11 @@ export type OperationExample = {
   deliveredAt: string;
   verified: boolean;
   lastTest: ExampleLastTest | null;
+  // Its request and its response as Microcks imported them from the example delivered, bodies as text (EP-001-S22); none
+  // for one of the team's rule, or whose request the last pass did not keep.
+  exchange?: ExampleExchange | null;
 };
+export type ExampleExchange = { request: string; status: string | null; response: string | null };
 // Those a person reviewed, then apart those the team's rule accepted; never one whose pull request did not merge. Whether
 // the operation has reviewed examples and every one of them is verified, as Foundry decides it (EP-001-S13).
 export type OperationExamples = { reviewed: OperationExample[]; automatic: OperationExample[]; allVerified: boolean };

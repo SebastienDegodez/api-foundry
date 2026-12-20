@@ -1,0 +1,89 @@
+/* The reviewed examples of an operation by tabs, as the mock-up draws them (EP-001-S22): the tabs underlined in the primary
+   colour, « +2 » beside them; under the tab chosen, its request and its response side by side in code blocks in the ink of
+   the theme, then its facts in chips. Theme tokens only: the blocks invert the page, AA in Paper and Deep Ink. */
+.operation .examples .example-tabs .tab-row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  margin: 0.4em 0 1em;
+  border-bottom: 1px solid var(--line);
+}
+.operation .examples .example-tabs [role='tablist'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em;
+}
+.operation .examples .example-tabs [role='tab'],
+.operation .examples .example-tabs .more {
+  padding: 0.55em 0.9em;
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+}
+.operation .examples .example-tabs [role='tab']:hover,
+.operation .examples .example-tabs .more:hover {
+  color: var(--ink);
+}
+.operation .examples .example-tabs [role='tab'][aria-selected='true'] {
+  font-weight: 600;
+  color: var(--ink);
+  border-bottom-color: var(--primary);
+}
+.operation .examples .example-tabs .exchange {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));
+  gap: 1em;
+}
+.operation .examples .example-tabs figure {
+  margin: 0;
+  min-width: 0;
+}
+.operation .examples .example-tabs figcaption {
+  margin-bottom: 0.5em;
+  font-weight: 600;
+  color: var(--muted);
+}
+.operation .examples .example-tabs pre {
+  margin: 0;
+  padding: 1em 1.2em;
+  border-radius: 10px;
+  font-size: 0.9em;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--surface);
+  background: var(--ink);
+}
+.operation .examples .example-tabs .no-exchange {
+  color: var(--muted);
+}
+.operation .examples .example-tabs ul.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-top: 1em;
+}
+.operation .examples .example-tabs ul.facts li {
+  display: inline-block;
+  padding: 0.25em 0.75em;
+  border: none;
+  border-radius: 999px;
+  font-size: 0.85em;
+  color: var(--muted);
+  background: var(--soft);
+}
+.operation .examples .example-tabs ul.facts .kind,
+.operation .examples .example-tabs ul.facts .standing {
+  font-weight: 600;
+  color: var(--ink);
+}
+.operation .examples .example-tabs ul.facts .badge {
+  font-weight: 600;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--foundry-accepted, #2e7d4f) 22%, transparent);
+}

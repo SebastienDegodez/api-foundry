@@ -102,6 +102,27 @@ describe('useOperationPageViewModel', () => {
     hook.unmount();
   });
 
+  // EP-001-S22 (AC-01): the reviewed examples by tabs, the first four then « +2 », the first shown until another is chosen;
+  // another operation starts again from its first example.
+  it('shows the reviewed examples by tabs, four then the others on demand, the first until another is chosen', async () => {
+    const six = ['a', 'b', 'c', 'd', 'e', 'f'].map(example => ({ ...delivered, example, reviewedBy: 'Inès Garnier' }));
+    const page: ApiPage = { ...apiPage, operation: { operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements', fields: [amount],
+      examples: { reviewed: six, automatic: [], allVerified: false } } };
+    const hook = setup({ operationPage: vi.fn(async () => page) });
+    await waitFor(() => expect(hook.result.current.card).not.toBeNull());
+    act(() => hook.result.current.choose('refunds.create'));
+    await waitFor(() => expect(hook.result.current.exampleTabs).not.toBeNull());
+    expect([hook.result.current.exampleTabs?.tabs.map(line => line.key), hook.result.current.exampleTabs?.more, hook.result.current.exampleTabs?.shown?.key])
+      .toEqual([['a', 'b', 'c', 'd'], 2, 'a']);
+    act(() => hook.result.current.showExample('c'));
+    expect(hook.result.current.exampleTabs?.shown?.key).toBe('c');
+    act(() => hook.result.current.showAllExamples());
+    expect([hook.result.current.exampleTabs?.tabs.length, hook.result.current.exampleTabs?.more, hook.result.current.exampleTabs?.shown?.key]).toEqual([6, 0, 'c']);
+    act(() => hook.result.current.backToApi());
+    await waitFor(() => expect(hook.result.current.exampleTabs).toBeNull());
+    hook.unmount();
+  });
+
   it('dates a stale page « ancienne »', async () => {
     const hook = setup({ apiPage: async () => ({ ...apiPage, stale: true }) });
     await waitFor(() => expect(hook.result.current.verified).toBe('vérifié le 2026-12-09 10:40 · ancienne'));
@@ -123,9 +144,11 @@ describe('useOperationPageViewModel', () => {
         title: 'Exemples relus et livrés',
         subtitle: null,
         reviewed: [{ key: 'remboursement-total', name: 'remboursement-total', kind: 'nominal', technique: 'technique : Nominal',
-          provenance: 'provenance : dictionnaire', standing: 'relu et livré', by: 'relu par Inès Garnier', verified: false, badge: null, replayed: null }],
+          provenance: 'provenance : dictionnaire', standing: 'relu et livré', by: 'relu par Inès Garnier', verified: false, badge: null, replayed: null,
+          tab: 'remboursement-total', exchange: null }],
         automatic: [{ key: 'remboursement-partiel', name: 'remboursement-partiel', kind: 'nominal', technique: 'technique : Nominal',
-          provenance: 'provenance : dictionnaire', standing: 'accepté par la règle automatique, non relu', by: 'livré le ', verified: false, badge: null, replayed: null }] },
+          provenance: 'provenance : dictionnaire', standing: 'accepté par la règle automatique, non relu', by: 'livré le ', verified: false, badge: null, replayed: null,
+          tab: 'remboursement-partiel', exchange: null }] },
       traffic: null, trafficStale: false, seenColumn: false, consumers: null });
     act(() => hook.result.current.backToApi());
     await waitFor(() => expect(hook.result.current.chosen).toBeNull());

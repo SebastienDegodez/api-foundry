@@ -57,6 +57,29 @@ public sealed class OperationTrialApiTest(SharedInfrastructure infrastructure) :
         Assert.DoesNotContain("remboursement-partiel", offered);
     }
 
+    // Walking skeleton of S1_Claire lit la requête et la réponse 201 de l'exemple « remboursement-partiel » de refunds.create
+    // (EP-001-S22): each reviewed example of the page carries its request and its response as Microcks imported them; one
+    // the team's rule accepted carries none.
+    [Fact]
+    public async Task Each_reviewed_example_of_refunds_create_carries_its_request_and_its_response()
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var host = await StartedAsync(null, token);
+        using var client = host.CreateClient();
+
+        var page = await OnceReviewed(client, token);
+
+        var examples = page.Operation.GetProperty("examples");
+        var nominal = examples.GetProperty("reviewed").EnumerateArray().Single(example => example.GetProperty("example").GetString() == "remboursement-nominal");
+        var exchange = nominal.GetProperty("exchange");
+        Assert.Equal(["request", "response", "status"], exchange.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
+        Assert.Equal("EUR", JsonDocument.Parse(exchange.GetProperty("request").GetString()!).RootElement.GetProperty("currency").GetString());
+        Assert.Equal("201", exchange.GetProperty("status").GetString());
+        Assert.Equal("rf_1042", JsonDocument.Parse(exchange.GetProperty("response").GetString()!).RootElement.GetProperty("id").GetString());
+        var automatic = examples.GetProperty("automatic").EnumerateArray().Single(example => example.GetProperty("example").GetString() == "remboursement-partiel");
+        Assert.False(automatic.TryGetProperty("exchange", out var none) && none.ValueKind != JsonValueKind.Null, "an example of the team's rule carries no request nor response");
+    }
+
     // The relay of the trial by the server to the mock of acme-payments in the shared Microcks: its answer as it is, whatever its status.
     [Theory]
     [InlineData("remboursement-nominal", 201, "id", "rf_1042")]

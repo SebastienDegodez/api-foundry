@@ -107,6 +107,20 @@ public sealed class StoredOperationsShapeTest : IDisposable
     }
 
     [Fact]
+    public async Task The_response_of_a_reviewed_example_is_kept_after_its_request_and_read_back()
+    {
+        var store = new FileApiOperationsStore(directory, skipped.Add);
+        IReadOnlyList<ImportedExampleRequest> answered = [Requested[0] with { Response = new ImportedExampleResponse("201", """{"id":"rf_1042"}""") }];
+
+        await store.WriteAsync(Payments, Described, Counted, answered, TestContext.Current.CancellationToken);
+
+        var written = File.ReadAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), Encoding.UTF8);
+        Assert.EndsWith(",\"body\":\"{\\u0022amount\\u0022:4990}\",\"response\":{\"status\":\"201\",\"body\":\"{\\u0022id\\u0022:\\u0022rf_1042\\u0022}\"}}]}", written, StringComparison.Ordinal);
+        Assert.Equal(new ImportedExampleResponse("201", """{"id":"rf_1042"}"""),
+            Assert.Single(await store.ExampleRequestsOfAsync(Payments, TestContext.Current.CancellationToken)).Response);
+    }
+
+    [Fact]
     public async Task A_document_written_before_the_callers_were_counted_reads_every_call_as_of_no_named_caller()
     {
         var folder = Path.Combine(directory, ".catalogue", "operations");
