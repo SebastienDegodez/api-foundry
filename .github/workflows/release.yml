@@ -67,10 +67,21 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Put the Kiota Foundry pins in the PATH
+        # The tests of `foundry client generate` run the kiota of the PATH, at the version .config/dotnet-tools.json pins.
+        run: |
+          version=$(jq -r '.tools["microsoft.openapi.kiota"].version' .config/dotnet-tools.json)
+          dotnet tool install --global Microsoft.OpenApi.Kiota --version "$version"
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
       - name: Build and test
         run: |
           dotnet build Foundry.slnx --configuration Release
           dotnet test --solution Foundry.slnx --configuration Release --no-build
+
+      - name: Put the last proof of Kiota in the build (memory branch)
+        # EP-004-S03 Q3: the record the job « Kiota proof » keeps after each success on main; the « SDK » tab shows it.
+        run: bash scripts/mutation/memory.sh load src/Foundry.Infrastructure/Resources/kiota/proof kiota-proof
 
       - name: Build the Native AOT executables
         env:

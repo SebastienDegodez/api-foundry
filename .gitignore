@@ -434,3 +434,6 @@ skraft-config.local.json
 # Reqnroll telemetry id, written by a test run
 **/Reqnroll/userid
 .copilot-tracking/
+
+# The last proof of Kiota, put there from the branch memory by the build of the image (EP-004-S03)
+src/Foundry.Infrastructure/Resources/kiota/proof/

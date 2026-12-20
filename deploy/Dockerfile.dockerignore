@@ -2,6 +2,7 @@
 !global.json
 !Directory.Build.props
 !Directory.Packages.props
+!.config/dotnet-tools.json
 !.editorconfig
 !src/**
 !schemas/**

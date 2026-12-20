@@ -46,7 +46,7 @@ public static class CatalogueModule
     internal static TimeSpan ProjectionIntervalOf(IConfiguration configuration) =>
         FoundryDurations.Parse(FoundrySettings.Text(configuration, ProjectionInterval) is { Length: > 0 } text ? text : "PT10M");
 
-    private static readonly TimeSpan StandardStaleAfter = TimeSpan.FromDays(7);
+    internal static readonly TimeSpan StandardStaleAfter = TimeSpan.FromDays(7);
 
     private static readonly string[] MockSettings = ["foundry.microcks.console-url", "foundry.microcks.url"];
 
@@ -152,6 +152,12 @@ public static class CatalogueModule
         services.TryAddSingleton<WriteChangesContextUseCase>();
         services.TryAddSingleton<WriteCatalogueIndexUseCase>();
         services.TryAddSingleton<ReadProposedContractUseCase>();
+        // EP-004-S02: the contract in force served to a typed client's generator, its only server the mock of the API as the
+        // browser reaches it (Q2), so that the client aims at the mock by default.
+        services.TryAddSingleton<IMockServedContracts, YamlMockServedContracts>();
+        services.TryAddSingleton(provider => new ReadClientContractUseCase(
+            provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IApiContractTextsGateway>(),
+            provider.GetRequiredService<IMockServedContracts>(), MocksOf(configuration)));
         // EP-001-S07: the examples reviewed and delivered of each API, through the delivered examples journal of every team space;
         // EP-001-S13: each with its last test, in the last reading of Microcks kept (AddMicrocksReading below).
         services.TryAddSingleton<IProposedApis, ProposedApiList>();
