@@ -184,5 +184,8 @@ public sealed class ApiClientGenerationSteps
 
         public ValueTask<CatalogueOperationDescription?> OperationsAsync(string content, CancellationToken cancellationToken) =>
             ValueTask.FromResult<CatalogueOperationDescription?>(null);
+
+        public ValueTask<CatalogueOperationDescription?> EventOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<CatalogueOperationDescription?>(null);
     }
 }
