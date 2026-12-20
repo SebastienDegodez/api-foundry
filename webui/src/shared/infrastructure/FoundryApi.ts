@@ -49,6 +49,9 @@ import type {
   MigrationGuidesReview,
   ApiCalendar,
   TeamMigrations,
+  PartnerApi,
+  PartnerCatalogue,
+  PartnerOpenings,
   PublishedMigrationGuides,
   OpenProposals,
   OpenedPullRequest,
@@ -190,6 +193,15 @@ export interface FoundryApi {
   announceServiceEnd(name: string, version: string, servedUntil: string): Promise<ApiCalendar>;
   // The teams migrated to the new version (EP-003-S11): the count for everyone, the teams remaining for the owner team only.
   teamMigrations(name: string): Promise<TeamMigrations>;
+  // The « Partenaires » tab of the page of an API (FR-601): who it is open to outside, its owner team opening or closing it to
+  // a named partner company, each answering the tab as it now is.
+  partnerOpenings(name: string): Promise<PartnerOpenings>;
+  openToPartner(name: string, company: string): Promise<PartnerOpenings>;
+  closeToPartner(name: string, company: string): Promise<PartnerOpenings>;
+  // The « Portail partenaires » (FR-601): the APIs open to the company of the person, refused to anyone else (NotAPartner).
+  partnerCatalogue(): Promise<PartnerCatalogue>;
+  // One API open to that company; an API not open answers PageNotFound exactly as one that exists nowhere.
+  partnerApi(name: string): Promise<PartnerApi>;
   // The client generator Foundry pins and the packages of its client in each language, the same for every API (EP-004-S02).
   clientGenerator(): Promise<ClientGenerator>;
   // The page of an API, and of one of its operations, as the last pass of the projection kept them (FR-103, FR-105, NFR-03).

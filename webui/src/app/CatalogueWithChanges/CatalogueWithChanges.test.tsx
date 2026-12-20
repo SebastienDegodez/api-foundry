@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { aMigrationGuide, anApiPage, aVersionComparison, fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { CatalogueWithChanges } from './CatalogueWithChanges';
@@ -85,6 +85,17 @@ describe('CatalogueWithChanges', () => {
     expect(apiChanges).toHaveBeenCalledWith('acme-payments');
     fireEvent.click(container.querySelector('#changes nav.crumbs button')!);
     await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
+  });
+
+  it('shows under « Partenaires » who the API is open to outside (FR-601)', async () => {
+    const partnerOpenings = vi.fn(async (name: string) => ({ api: name, changeable: false, companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: true }], decisions: [] }));
+    const api = fakeFoundryApi({ partnerOpenings });
+    render(<CatalogueWithChanges api={api} labels={{ ...labels, 'ui.api.tab.partners': 'Partenaires', 'ui.partners.title': 'Ouverture aux partenaires' }}
+      onRefusal={() => {}} opening={{ name: 'acme-payments', operation: null }} />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Partenaires' }));
+    expect(await screen.findByRole('region', { name: 'Ouverture aux partenaires' })).not.toBeNull();
+    expect(partnerOpenings).toHaveBeenCalledWith('acme-payments');
+    expect(screen.getByRole('row', { name: /Lumen Bank/ })).not.toBeNull();
   });
 
   it('opens the proposed contract of an API without contract from its card and comes back to the catalogue', async () => {

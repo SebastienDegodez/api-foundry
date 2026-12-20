@@ -27,9 +27,9 @@ import { ApiQualityTab } from '../ApiQualityTab/ApiQualityTab';
 // The panel « Essayer » of the operation chosen, once opened, which the screen builds (EP-001-S08).
 // The content of the tab « Changements », which app/ builds from the changes of the API (EP-001-S24), and of the tab « SDK »
 // (EP-004-S02).
-export type OperationPageViewProps = { viewModel: OperationPageViewModel; trialPanel?: ReactNode; changesPanel?: ReactNode; sdkPanel?: ReactNode };
+export type OperationPageViewProps = { viewModel: OperationPageViewModel; trialPanel?: ReactNode; changesPanel?: ReactNode; sdkPanel?: ReactNode; partnersPanel?: ReactNode };
 
-export const OperationPageView = ({ viewModel: vm, trialPanel = null, changesPanel = null, sdkPanel = null }: OperationPageViewProps) => {
+export const OperationPageView = ({ viewModel: vm, trialPanel = null, changesPanel = null, sdkPanel = null, partnersPanel = null }: OperationPageViewProps) => {
   const { label } = vm;
   const tabs = useRef<Record<string, HTMLButtonElement | null>>({});
   // The arrows move from tab to tab, Home and End to the first and the last, as the tabs pattern of WAI-ARIA asks.
@@ -81,6 +81,7 @@ export const OperationPageView = ({ viewModel: vm, trialPanel = null, changesPan
         {vm.tab === 'sdk' ? sdkPanel : null}
         {vm.tab === 'changes' ? changesPanel : null}
         {vm.tab === 'quality' ? <ApiQualityTab vm={vm} /> : null}
+        {vm.tab === 'partners' ? partnersPanel : null}
       </div>
     </section>
   );

@@ -352,6 +352,20 @@ describe('the Review resources of the HTTP adapter', () => {
       .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/subscriptions', method: 'DELETE' });
   });
 
+  it('reads the « Partenaires » tab of an API with a GET, opens it to a company with a PUT and closes it again with a DELETE', async () => {
+    expect(await asked(api => api.partnerOpenings('acme payments')))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/partners', method: undefined, body: undefined });
+    expect(await asked(api => api.openToPartner('acme payments', 'lumen-bank')))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/partners/lumen-bank', method: 'PUT' });
+    expect(await asked(api => api.closeToPartner('acme payments', 'lumen-bank')))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/partners/lumen-bank', method: 'DELETE', json: undefined });
+  });
+
+  it('reads the « Portail partenaires » of the company of the person, and one of its APIs, with a GET', async () => {
+    expect(await asked(api => api.partnerCatalogue())).toMatchObject({ url: 'http://foundry/api/partner/catalogue', method: undefined, body: undefined });
+    expect(await asked(api => api.partnerApi('acme payments'))).toMatchObject({ url: 'http://foundry/api/partner/apis/acme%20payments', method: undefined });
+  });
+
   it('reads the page « Pour les agents » with a GET sending nothing but the session, and gives the index of the catalogue for agents', async () => {
     const sent = await asked(api => api.agentConnection());
     expect(sent).toMatchObject({ url: 'http://foundry/api/portal/agents', method: undefined, body: undefined });

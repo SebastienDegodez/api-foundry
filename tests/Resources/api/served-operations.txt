@@ -45,6 +45,15 @@ GET /api/portal/apis/{name}/calendar
 POST /api/portal/apis/{name}/calendar/service-end
 # EP-003-S11 (FR-305, FR-303): the teams migrated to the new version of that API, none counted on the parity host.
 GET /api/portal/apis/{name}/calendar/migrations
+# FR-601: the « Partenaires » tab of that API, internal by default; its opening and its closing refused 403
+# PartnerOpeningReservedToOwnerTeam, payments-team not owning it; the « Portail partenaires » refused 403 NotAPartner to a
+# person of the company.
+GET /api/portal/apis/{name}/partners
+PUT /api/portal/apis/{name}/partners/{company}
+DELETE /api/portal/apis/{name}/partners/{company}
+GET /api/partner/catalogue
+GET /api/partner/apis/{name}
+GET /api/partner/search
 # EP-001-S04 (FR-103, FR-105): the page of an API the parity host's catalogue holds (the HTTP API contract itself), and of
 # one of its operations.
 GET /api/portal/apis/{name}/operations

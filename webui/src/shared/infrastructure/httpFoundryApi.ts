@@ -33,6 +33,9 @@ import {
   type MicrocksTestProposal,
   type MigrationGuidesReview,
   type ApiCalendar,
+  type PartnerApi,
+  type PartnerCatalogue,
+  type PartnerOpenings,
   type TeamMigrations,
   type ClientGenerator,
   type PublishedMigrationGuides,
@@ -273,6 +276,11 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     apiCalendar: name => ask<ApiCalendar>(calendarPath(name)),
     announceServiceEnd: (name, version, servedUntil) => ask<ApiCalendar>(`${calendarPath(name)}/service-end`, { json: { version, servedUntil } }),
     teamMigrations: name => ask<TeamMigrations>(`${calendarPath(name)}/migrations`),
+    partnerOpenings: name => ask<PartnerOpenings>(partnersPath(name)),
+    openToPartner: (name, company) => ask<PartnerOpenings>(`${partnersPath(name)}/${encodeURIComponent(company)}`, { json: {}, method: 'PUT' }),
+    closeToPartner: (name, company) => ask<PartnerOpenings>(`${partnersPath(name)}/${encodeURIComponent(company)}`, 'delete'),
+    partnerCatalogue: () => ask<PartnerCatalogue>('/api/partner/catalogue'),
+    partnerApi: name => ask<PartnerApi>(`/api/partner/apis/${encodeURIComponent(name)}`),
     clientGenerator: () => ask<ClientGenerator>('/api/portal/client-generator'),
     apiPage: name => ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations`),
     operationPage: (name, operation) =>
@@ -426,6 +434,7 @@ const proposedContractPath = (id: string) => `/api/proposed-contracts/${encodeUR
 const migrationGuidesPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/migration-guides`;
 const subscriptionsPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/subscriptions`;
 const calendarPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/calendar`;
+const partnersPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/partners`;
 
 // The chosen contract in a form: the API Microcks imported (name, version), else the file.
 export function withContract(form: FormData, contract: ContractSource): FormData {

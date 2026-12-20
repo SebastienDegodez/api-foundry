@@ -1,5 +1,6 @@
 import type { ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
+import { FoundryRefusal } from '../shared/kernel/foundry';
 
 // The page of an API as Foundry shows it, before any operation is asked, each part replaceable by a test.
 export function anApiPage(overrides: Partial<ApiPage> = {}): ApiPage {
@@ -324,6 +325,11 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     publishedMigrationGuides: async () => ({ guides: [] }),
     apiCalendar: async () => ({ team: null, newVersion: null, oldVersion: null, verifiedAt: null, stale: false }),
     announceServiceEnd: async () => ({ team: null, newVersion: null, oldVersion: null, verifiedAt: null, stale: false }),
+    partnerOpenings: async name => ({ api: name, changeable: false, companies: [], decisions: [] }),
+    openToPartner: async name => ({ api: name, changeable: false, companies: [], decisions: [] }),
+    closeToPartner: async name => ({ api: name, changeable: false, companies: [], decisions: [] }),
+    partnerCatalogue: async () => { throw new FoundryRefusal('Réservé aux personnes d\'une entreprise partenaire', 'NotAPartner'); },
+    partnerApi: async () => { throw new FoundryRefusal('Page introuvable', 'PageNotFound'); },
     teamMigrations: async () => ({ oldVersion: null, newVersion: null, migrated: 0, total: 0, verifiedAt: null, silent: 0, remaining: null, silentTeams: null }),
     clientGenerator: async () => ({ generator: 'Kiota', version: '1.40.0', languages: [{ language: 'csharp', packages: [{ name: 'Microsoft.Kiota.Bundle', version: '2.2.0' }] }] }),
     apiPage: async name => anApiPage({ name }),
