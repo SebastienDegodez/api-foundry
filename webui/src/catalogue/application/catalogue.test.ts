@@ -327,7 +327,7 @@ describe('catalogue', () => {
   it('writes the three counts of the « Fiabilité du catalogue » panel, and none before the first pass', () => {
     expect(reliabilityLines(label, { trafficConfronted: { count: 21, of: 24 }, replayedExamples: 1312, owned: { count: 19, of: 24 } })).toEqual([
       { key: 'trafficConfronted', label: 'ui.catalogue.reliability.trafficConfronted', value: 'ui.catalogue.reliability.share|21|24' },
-      { key: 'replayedExamples', label: 'ui.catalogue.reliability.replayedExamples', value: '1312' },
+      { key: 'replayedExamples', label: 'ui.catalogue.reliability.replayedExamples', value: '1\u202F312' },
       { key: 'owned', label: 'ui.catalogue.reliability.owned', value: 'ui.catalogue.reliability.share|19|24' }]);
     expect([reliabilityLines(label, null), reliabilityLines(label, undefined)]).toEqual([null, null]);
   });

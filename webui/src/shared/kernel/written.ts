@@ -6,6 +6,11 @@ export function versionText(version: string): string {
   return /^\d/.test(version) ? `v${version}` : version;
 }
 
+// 1240 as « 1 240 »: the thousands set apart by a narrow space, as the Markdown of the pages writes them.
+export function groupedText(count: number): string {
+  return String(count).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F');
+}
+
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 
 // The day and the time of an instant in the person's time zone, « 2026-12-09 » and « 10:12 »; none without a readable one.

@@ -209,7 +209,7 @@ describe('useCatalogueViewModel', () => {
     const hook = setup({ catalogue: async () => ({ ...catalogue, reliability: { trafficConfronted: { count: 21, of: 24 }, replayedExamples: 1312, owned: { count: 19, of: 24 } } }) });
     await waitFor(() => expect(hook.result.current.reliability).not.toBeNull());
     expect(hook.result.current.reliability?.map(line => `${line.label} ${line.value}`))
-      .toEqual(['Contrats confrontés au trafic 21 / 24', 'Exemples rejoués dans Microcks 1312', 'API avec propriétaire 19 / 24']);
+      .toEqual(['Contrats confrontés au trafic 21 / 24', 'Exemples rejoués dans Microcks 1\u202F312', 'API avec propriétaire 19 / 24']);
     hook.unmount();
     const before = setup();
     await waitFor(() => expect(before.result.current.rows).not.toBeNull());
