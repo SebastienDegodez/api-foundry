@@ -129,4 +129,17 @@
   .checked .unverified {
     color: var(--warning);
   }
+  .repositories ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    line-height: 1.5;
+  }
+  .repositories code {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.85em;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
 }

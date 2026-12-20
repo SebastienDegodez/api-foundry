@@ -10,6 +10,9 @@ const labels = {
   'ui.sdk.ready': 'prêt',
   'ui.sdk.origin.contractValue': 'v{0}, en vigueur',
   'ui.sdk.snippet.mock': 'Vise par défaut le mock de l\'API : {0}',
+  'ui.sdk.language.csharp': '.NET',
+  'ui.sdk.state.toInitialize': 'à initialiser',
+  'ui.sdk.repository.line': '{0} · {1}',
 };
 
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
@@ -102,5 +105,29 @@ describe('useSdkViewModel', () => {
     expect(hook.result.current.origin.map(row => row.value)).not.toContain('v9.9.9, en vigueur');
     await waitFor(() => expect(hook.result.current.lines?.command).toBe('foundry client generate acme-ledger --lang csharp'));
     hook.unmount();
+  });
+
+  it('shows the SDK repository given for the API, to initialise, and none when it cannot be read (EP-007 AC-01)', async () => {
+    const given = { api: 'acme-payments', language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'toInitialize' };
+    const hook = setup({ apiSdkRepositories: async name => ({ repositories: name === 'acme-payments' ? [given] : [] }) });
+    await waitFor(() => expect(hook.result.current.repositories).toEqual([
+      { key: 'github payments-team/acme-payments-sdk-dotnet', text: '.NET · à initialiser', repository: 'payments-team/acme-payments-sdk-dotnet' }]));
+    hook.rerender({ name: 'acme-orders' });
+    await waitFor(() => expect(hook.result.current.lines).not.toBeNull());
+    expect(hook.result.current.repositories).toEqual([]);
+    hook.unmount();
+    const refused = setup({ apiSdkRepositories: async () => Promise.reject(new FoundryRefusal('unavailable', 'SdkRepositoryForgeUnavailable')) });
+    await waitFor(() => expect(refused.result.current.lines).not.toBeNull());
+    expect(refused.result.current.repositories).toEqual([]);
+    expect(refused.onRefusal).not.toHaveBeenCalled();
+    refused.unmount();
+  });
+
+  it('drops the SDK repositories of an API read after the panel was left', async () => {
+    let answer!: (value: { repositories: never[] }) => void;
+    const hook = setup({ apiSdkRepositories: () => new Promise(resolve => { answer = resolve; }) });
+    hook.unmount();
+    await act(async () => answer({ repositories: [] }));
+    expect(hook.result.current.repositories).toEqual([]);
   });
 });

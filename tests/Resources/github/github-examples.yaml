@@ -50,7 +50,12 @@
 # contents:read and pull_requests:read (or contents:read alone), the open pull requests listed, the files of #42, and
 # acme-payments.yaml read at that head (the text of reference/api-changes/acme-payments-3.0.0.yaml, base64); read one
 # by one, #42 is open, #40 merged on 2026-12-10 at 14:05 UTC, #41 closed without a merge, #44 merged without a date and
-# #45 in a state GitHub does not give. Anything else on these operations is refused. The
+# #45 in a state GitHub does not give. The SDK repositories an administrator gives to Foundry (EP-007): the App is installed
+# on payments-team/acme-payments-sdk-dotnet (1005), acme-payments-sdk-filled (1007) and acme-payments-sdk-empty (1008)
+# with contents, pull requests and workflows writable, on acme-payments-sdk-java (1006) without workflows; a token only
+# for acme-payments-sdk-dotnet, acme-payments-sdk-filled or acme-payments-sdk-empty with contents:read; the root of their
+# default branch (HEAD) holds .gitignore, LICENSE and README.md, then Program.cs, README.md and the folder src, then
+# nothing (409, an empty repository). Anything else on these operations is refused. The
 # other operations of the official description answer with GitHub's own examples, which no test relies on.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
@@ -137,6 +142,77 @@ operations:
             contents: read
             pull_requests: read
             metadata: read
+    sdk-dotnet:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-dotnet
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1005
+          app_id: 123456
+          account:
+            login: payments-team
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            metadata: read
+    sdk-java:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-java
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1006
+          app_id: 123456
+          account:
+            login: payments-team
+          permissions:
+            contents: write
+            pull_requests: write
+            metadata: read
+    sdk-filled:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-filled
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1007
+          app_id: 123456
+          account:
+            login: payments-team
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            metadata: read
+    sdk-empty:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-empty
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1008
+          app_id: 123456
+          account:
+            login: payments-team
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            metadata: read
   POST /app/installations/{installation_id}/access_tokens:
     order-api-read:
       request:
@@ -196,6 +272,23 @@ operations:
             contents: write
             pull_requests: write
           repository_selection: selected
+    sdk-read:
+      request:
+        parameters:
+          installation_id: 1005
+        body:
+          repositories:
+          - acme-payments-sdk-dotnet
+          permissions:
+            contents: read
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          token: installation-token-sdk-read
+          expires_at: '2030-01-01T00:00:00Z'
+          permissions:
+            contents: read
     unexpected-token:
       request:
         parameters:
@@ -849,6 +942,68 @@ operations:
             type: blob
           - path: refunds/openapi-notes.md
             type: blob
+    sdk-dotnet-root:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-dotnet
+          tree_sha: HEAD
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          sha: 7c1e2d3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d
+          truncated: false
+          tree:
+          - path: .gitignore
+            mode: '100644'
+            type: blob
+            sha: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          - path: LICENSE
+            mode: '100644'
+            type: blob
+            sha: b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1
+          - path: README.md
+            mode: '100644'
+            type: blob
+            sha: c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2
+    sdk-filled-root:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-filled
+          tree_sha: HEAD
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          sha: 7c1e2d3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d
+          truncated: false
+          tree:
+          - path: Program.cs
+            mode: '100644'
+            type: blob
+            sha: d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3
+          - path: README.md
+            mode: '100644'
+            type: blob
+            sha: c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2
+          - path: src
+            mode: '040000'
+            type: tree
+            sha: e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4
+    sdk-empty-root:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-empty
+          tree_sha: HEAD
+      response:
+        status: '409'
+        mediaType: application/json
+        body:
+          message: Git Repository is empty.
+          documentation_url: https://docs.github.com/rest/git/trees#get-a-tree
   POST /repos/{owner}/{repo}/git/trees:
     acme-payments-replay-tree:
       request:

@@ -1,0 +1,42 @@
+using Foundry.Api.Security;
+using Foundry.Application.ClientGeneration;
+using Foundry.Domain.ClientGeneration;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Api.Catalogue;
+
+/// <summary>
+/// The SDK repositories the administrators give to Foundry (EP-007): in the Administration, for an administrator only
+/// (<c>NotAnAdministrator</c>, 403, the use cases checking it too), every repository given
+/// (<c>GET /api/admin/sdk-repositories</c>) and the gift of one, for an API and a language
+/// (<c>PUT /api/admin/sdk-repositories/{api}/{language}</c>, answered with every repository given); on the « SDK » tab of
+/// the page of an API, its repositories and their state (<c>GET /api/portal/apis/{name}/sdk-repositories</c>). Translates
+/// the request into the domain's values; the rules live in the use cases.
+/// </summary>
+internal static class SdkRepositoryEndpoints
+{
+    public static RouteGroupBuilder MapSdkRepositories(this RouteGroupBuilder api)
+    {
+        var administration = api.MapAdministration();
+        administration.MapGet("/sdk-repositories", async (ListSdkRepositoriesUseCase list, CancellationToken cancellationToken) =>
+            new SdkRepositoriesView(await list.HandleAsync(new ListSdkRepositoriesQuery(), cancellationToken)));
+        // The answer is a read after the write.
+        administration.MapPut("/sdk-repositories/{name}/{language}", async (HttpContext context, string name, string language, SdkRepositoryGift? gift,
+            GiveSdkRepositoryUseCase give, ListSdkRepositoriesUseCase list, IHostApplicationLifetime lifetime) =>
+        {
+            var target = new SdkTarget(new ApiName(name), ClientLanguage.Of(language));
+            var repository = new RepositoryName(Forge.Named(gift?.Forge ?? Forge.GitHub.Identifier), gift?.Repository!);
+            await give.HandleAsync(new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(target, repository)), lifetime.ApplicationStopping);
+            return new SdkRepositoriesView(await list.HandleAsync(new ListSdkRepositoriesQuery(), context.RequestAborted));
+        });
+        api.MapGet("/portal/apis/{name}/sdk-repositories", async (string name, ReadApiSdkRepositoriesUseCase read, CancellationToken cancellationToken) =>
+            new SdkRepositoriesView(await read.HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(name)), cancellationToken)));
+        return api;
+    }
+}
+
+/// <summary>The SDK repositories given to Foundry, in the order they were given.</summary>
+internal sealed record SdkRepositoriesView(IReadOnlyList<SdkRepositoryViewModel> Repositories);
+
+/// <summary>The repository an administrator gives: its forge (<c>github</c> when none) and its name on it (<c>owner/name</c>).</summary>
+internal sealed record SdkRepositoryGift(string? Forge, string? Repository);

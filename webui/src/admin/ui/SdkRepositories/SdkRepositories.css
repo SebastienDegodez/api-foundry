@@ -1,0 +1,74 @@
+@scope (#administration > section.card.sdk-repositories) {
+  h3 {
+    margin: 0 0 0.3em;
+    font-size: 1em;
+  }
+  .hint,
+  .empty {
+    color: var(--muted);
+    font-size: 0.85em;
+    margin: 0 0 0.75em;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9em;
+    margin-bottom: 1em;
+  }
+  th {
+    text-align: left;
+    font-size: 0.75em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0.4em 0.75em;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    padding: 0.6em 0.75em;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75em;
+    align-items: end;
+  }
+  label {
+    display: grid;
+    gap: 0.35em;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  select,
+  input {
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--ink);
+    padding: 0.4em 0.6em;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--soft);
+  }
+  input {
+    min-width: 22em;
+  }
+  .refusal {
+    color: var(--ink);
+    font-size: 0.85em;
+    border-left: 3px solid var(--rejected);
+    padding-left: 0.6em;
+    margin: 0.75em 0 0;
+  }
+}

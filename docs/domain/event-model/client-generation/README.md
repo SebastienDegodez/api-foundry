@@ -95,6 +95,27 @@ Rules:
 - **Where the code comes from.** The contract and its version in force, the dated summary of its audit and its contract / traffic divergences as the catalogue card writes them, never their detail; Kiota and its version pinned, « éprouvé le 2026-12-08 sur order-api-1.3 (12 exemples vérifiés) », « · ancienne » beyond the staleness threshold of the portal (`foundry.catalogue.stale-after`, seven days by default), or « pas encore éprouvé » when the record proves another version or there is none.
 - **Verified examples.** « Vérifié » counts the verified examples of the API (reviewed, their last test in Microcks passed): « 7 exemples vérifiés rejoués contre le mock »; with none, « 0 exemple vérifié rejoué contre le mock » flagged « non vérifié », never hidden.
 
+## Give an SDK repository
+
+Context: ClientGeneration, entry points (the Administration screen, the HTTP API). Trigger: the administrator, who created the repository on the forge and installed the Foundry GitHub App on it, gives it to Foundry for an API and a language.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `GiveSdkRepository` (`PUT /api/admin/sdk-repositories/{name}/{language}`) | the API, the language (`csharp`), the forge (GitHub by default), the repository `owner/name` |
+| Reads | Query | the installation of the App on the repository, the top level of its default branch | the rights the App holds in writing, the names at the root |
+| Outcome | Event | an SDK repository recorded | the API, the language, the forge, the repository |
+| Reads | Query | `ListSdkRepositories` (`GET /api/admin/sdk-repositories`), `ReadApiSdkRepositories` (`GET /api/portal/apis/{name}/sdk-repositories`) | each repository with its state « to initialise » |
+
+Rules:
+
+- **Foundry never creates a repository.** It only reads the installation of its App and the root of the repository the administrator created.
+- **Administrator only.** The use case checks the right; a person who is not an administrator is refused and the zone « SDK repositories » of the Administration screen is not shown to them.
+- **The rights initialisation needs.** `contents`, `pull_requests` and `workflows` in writing; every missing right is named (« Droit manquant pour l'application Foundry : workflows: write ») and nothing is recorded. The App not installed, or the repository not found, is refused naming the repository.
+- **A repository empty of code.** Only README, LICENSE (any extension) and `.gitignore` are accepted at the root; any other file or folder is refused, listing the names in excess.
+- **One repository, one API and one language.** A repository already given to another API or language is refused naming its holder; an API and language that already have another repository keep it; giving the same repository again changes nothing.
+- **Forges.** The port is forge-neutral and routed by forge; GitHub alone answers today, another forge is refused as not served.
+- **The « SDK » tab.** The page of an API lists its SDK repositories, « .NET · to initialise » with the repository, readable by anyone who reads the page.
+
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
@@ -103,3 +124,4 @@ Rules:
 | Plan and generate the client | #565 AC-01, AC-02 (Native AOT without warning), AC-03 (the mock answers without an address), AC-04 (no Kiota at the pinned version, nothing written), Q1, Q4, Q5 |
 | Prove the pinned Kiota on the reference contract | #566 AC-01 (12 verified examples answered on the mock), AC-02 (a changed answer fails naming the example; no record), Q1, Q3 |
 | Show the SDK panel | #565 AC-05; #566 AC-01, AC-02 (the proof of the version pinned only), AC-03 (audit, divergences, proof, dated), AC-04, AC-05 (verified examples, « non vérifié »), Q2 |
+| Give an SDK repository | #789 AC-01 (recorded, « .NET · à initialiser » in the « SDK » tab, no repository created), AC-02 (a missing right named, nothing recorded), AC-03 (one repository serves one API and one language), AC-04 (not offered to a person who is not an administrator), Q1 (README, LICENSE and .gitignore alone, the names in excess listed) |

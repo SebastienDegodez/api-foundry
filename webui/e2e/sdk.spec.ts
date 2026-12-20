@@ -58,6 +58,9 @@ test.describe('the SDK panel of an API', () => {
       ]);
       const checked = sdk(page).getByRole('region', { name: 'Checked before release' });
       await expect(checked.getByText('3 verified examples replayed against the mock')).toBeVisible();
+      // EP-007 AC-01: the .NET SDK repository an administrator gave to Foundry, to initialise.
+      const repository = sdk(page).getByRole('region', { name: 'SDK repository' });
+      await expect(repository.getByRole('listitem')).toHaveText('.NET · to initialise payments-team/acme-payments-sdk-dotnet');
       await expect(checked.getByText('not verified')).toHaveCount(0);
       await expect(checked.getByRole('listitem')).toHaveCount(3);
 

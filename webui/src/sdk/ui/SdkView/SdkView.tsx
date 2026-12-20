@@ -42,6 +42,18 @@ export const SdkView = ({ viewModel: vm }: { viewModel: SdkViewModel }) => {
           ) : null}
         </div>
         <aside>
+          {vm.repositories.length ? (
+            <section className="card repositories" aria-labelledby="sdk-repositories-title">
+              <h4 id="sdk-repositories-title">{label('ui.sdk.repository.title')}</h4>
+              <ul>
+                {vm.repositories.map(line => (
+                  <li key={line.key}>
+                    <strong>{line.text}</strong> <code>{line.repository}</code>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <section className="card origin" aria-labelledby="sdk-origin-title">
             <h4 id="sdk-origin-title">{label('ui.sdk.origin.title')}</h4>
             <dl>

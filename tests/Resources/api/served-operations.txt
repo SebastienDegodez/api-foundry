@@ -65,6 +65,10 @@ GET /api/portal/apis/{name}/proposed-contract
 # client's generator, and the generator Foundry pins with the packages of its client.
 GET /api/portal/apis/{name}/client-contract
 GET /api/portal/client-generator
+# EP-007: the SDK repositories given to Foundry (none on the parity host), and a gift refused there: no GitHub App.
+GET /api/admin/sdk-repositories
+PUT /api/admin/sdk-repositories/{name}/{language}
+GET /api/portal/apis/{name}/sdk-repositories
 # EP-001-S05 (FR-106): the search of the catalogue, among the names the parity host's catalogue holds.
 GET /api/portal/search
 # EP-002-S03 (FR-206): the page « Pour les agents »; no address of API Foundry MCP published by the parity host.

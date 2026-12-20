@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callTime, credentialText, enabledFor, providerRows } from './admin';
+import { callTime, credentialText, enabledFor, providerRows, SDK_LANGUAGE, sdkApis, sdkRows } from './admin';
 import { labelOf } from '../../shared/kernel/labels';
 
 const labels = {
@@ -41,5 +41,21 @@ describe('the Administration screen of the AI providers', () => {
   it('writes when a call was kept in the person\'s language', () => {
     expect(callTime('2026-12-04T09:00:00Z', 'en')).toMatch(/2026|26/);
     expect(callTime('not a time', 'en')).toBe('not a time');
+  });
+});
+
+describe('the SDK repositories of the Administration (EP-007)', () => {
+  const sdkLabel = (key: any, ...parameters: any[]) =>
+    labelOf({ 'ui.sdk.language.csharp': '.NET', 'ui.sdk.state.toInitialize': 'to initialise' }, key, ...parameters);
+
+  it('writes each repository given with its language and its state as the person reads them', () => {
+    expect(sdkRows(sdkLabel, [{ api: 'acme-payments', language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'toInitialize' }]))
+      .toEqual([{ key: 'github payments-team/acme-payments-sdk-dotnet', api: 'acme-payments', language: '.NET', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'to initialise' }]);
+  });
+
+  it('offers each API of the catalogue once, by name', () => {
+    const api = (name: string) => ({ name } as never);
+    expect(sdkApis({ apis: [api('acme-payments'), api('acme-orders'), api('acme-payments')] } as never)).toEqual(['acme-orders', 'acme-payments']);
+    expect(SDK_LANGUAGE).toBe('csharp');
   });
 });

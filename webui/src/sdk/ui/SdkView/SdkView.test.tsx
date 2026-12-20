@@ -16,6 +16,7 @@ const viewModel = (overrides: Partial<SdkViewModel> = {}): SdkViewModel => ({
   origin: [{ name: 'Contrat', value: 'v2.3.0, en vigueur' }, { name: 'Générateur', value: 'Kiota 1.40.0' }],
   verified: null,
   checked: ['Publié en Native AOT sans avertissement'],
+  repositories: [],
   copied: false,
   copy: vi.fn(),
   ...overrides,
@@ -66,5 +67,13 @@ describe('SdkView', () => {
     const checked = screen.getByRole('region', { name: '[ui.sdk.checked.title]' });
     expect(within(checked).getByText('0 exemple vérifié rejoué contre le mock', { exact: false })).toBeTruthy();
     expect(within(checked).getByText('non vérifié').tagName).toBe('STRONG');
+  });
+
+  it('shows the SDK repository an administrator gave to Foundry, to initialise (EP-007 AC-01), and none before', () => {
+    const { rerender } = render(<SdkView viewModel={viewModel()} />);
+    expect(screen.queryByRole('region', { name: '[ui.sdk.repository.title]' })).toBeNull();
+    rerender(<SdkView viewModel={viewModel({ repositories: [{ key: 'github payments-team/acme-payments-sdk-dotnet', text: '.NET · à initialiser', repository: 'payments-team/acme-payments-sdk-dotnet' }] })} />);
+    const region = screen.getByRole('region', { name: '[ui.sdk.repository.title]' });
+    expect(within(region).getByRole('listitem').textContent).toBe('.NET · à initialiser payments-team/acme-payments-sdk-dotnet');
   });
 });

@@ -48,6 +48,126 @@ paths:
           description: "Error answered by the host"
       tags:
         - "design"
+  /api/admin/sdk-repositories:
+    get:
+      operationId: "SdkRepositoryResource_list"
+      description: "EP-007: every SDK repository the administrators gave to Foundry, in the order they were given, each with its state (toInitialize). 403 NotAnAdministrator for anyone else."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["repositories"]
+                properties:
+                  repositories:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["api", "language", "forge", "repository", "state"]
+                      properties:
+                        api:
+                          type: "string"
+                        language:
+                          type: "string"
+                        forge:
+                          type: "string"
+                        repository:
+                          type: "string"
+                        state:
+                          type: "string"
+        "403":
+          description: "The caller does not administer the instance"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      tags:
+        - "client-generation"
+  /api/admin/sdk-repositories/{name}/{language}:
+    put:
+      operationId: "SdkRepositoryResource_give"
+      description: "EP-007: an administrator gives Foundry the repository they created on their forge (forge github when none), to hold the SDK of the API in the language; answered with every SDK repository given. Foundry never creates a repository: 422 SdkRepositoryNotReachable when its application is not installed there, SdkRepositoryRightMissing naming each right missing in writing (contents, pull_requests, workflows), SdkRepositoryNotEmpty naming what the repository holds beyond README, LICENSE and .gitignore, SdkRepositoryForgeNotServed on a forge Foundry does not read SDK repositories on; 409 SdkRepositoryAlreadyGiven, SdkTargetAlreadyServed; 400 ClientLanguageNotAvailable, RepositoryLocationInvalid; 403 NotAnAdministrator; 503 SdkRepositoryForgeUnavailable."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "language"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["repository"]
+              properties:
+                forge:
+                  type: "string"
+                repository:
+                  type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["repositories"]
+                properties:
+                  repositories:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["api", "language", "forge", "repository", "state"]
+                      properties:
+                        api:
+                          type: "string"
+                        language:
+                          type: "string"
+                        forge:
+                          type: "string"
+                        repository:
+                          type: "string"
+                        state:
+                          type: "string"
+        "400":
+          description: "A language not delivered, or not a repository"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "The caller does not administer the instance"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "The repository serves another API or language, or the API has another repository in that language"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "The repository cannot hold the SDK: the application is not installed there, lacks a right, the repository holds other files, or its forge is not served"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: "The forge did not answer"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      tags:
+        - "client-generation"
   /api/ai-engines:
     get:
       operationId: "AiEngineResource_engines"
@@ -1166,6 +1286,41 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /api/portal/apis/{name}/sdk-repositories:
+    get:
+      operationId: "SdkRepositoryResource_ofApi"
+      description: "EP-007: the SDK repositories of an API, one per language, each with its state (toInitialize), for its tab « SDK »; none before an administrator gives one."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["repositories"]
+                properties:
+                  repositories:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["api", "language", "forge", "repository", "state"]
+                      properties:
+                        api:
+                          type: "string"
+                        language:
+                          type: "string"
+                        forge:
+                          type: "string"
+                        repository:
+                          type: "string"
+                        state:
+                          type: "string"
   /api/portal/client-generator:
     get:
       operationId: "CatalogueResource_clientGenerator"

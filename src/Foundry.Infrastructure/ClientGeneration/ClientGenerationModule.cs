@@ -1,7 +1,9 @@
 using Foundry.Application.ClientGeneration;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.FoundryInstances;
 using Foundry.Infrastructure.Settings;
+using Foundry.Infrastructure.Stores;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -12,7 +14,8 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// Composition of the generation of typed clients by Kiota (FR-401, FR-410, FR-411, EP-004-S02): for the HTTP host, the
 /// generator Foundry pins and the packages of its client (<see cref="ReadClientGeneratorUseCase"/>, the « SDK » tab); for
 /// the command line, the plan of a client (<see cref="PlanApiClientUseCase"/>: Kiota found in the PATH, the contract the
-/// catalogue of the Foundry instance serves to the person) and its writing by Kiota.
+/// catalogue of the Foundry instance serves to the person) and its writing by Kiota; the SDK repositories the administrators
+/// give to Foundry (EP-007).
 /// </summary>
 public static class ClientGenerationModule
 {
@@ -25,6 +28,19 @@ public static class ClientGenerationModule
             provider.GetRequiredService<IGeneratorProofs>(),
             FoundrySettings.Duration(configuration, CatalogueModule.StaleAfter, CatalogueModule.StandardStaleAfter),
             provider.GetRequiredService<TimeProvider>()));
+        // EP-007: the SDK repositories the administrators give to Foundry, kept in the files of the instance or its database,
+        // their rights and content read on their forge as Foundry's application.
+        services.AddForgesModule(configuration);
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<ISdkRepositoryWriterGateway>(provider => new DatabaseSdkRepositories(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        services.TryAddSingleton<ISdkRepositoryWriterGateway>(_ => new FileSdkRepositories(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<ISdkRepositoriesGateway>(provider => provider.GetRequiredService<ISdkRepositoryWriterGateway>());
+        services.TryAddSingleton<GiveSdkRepositoryUseCase>();
+        services.TryAddSingleton<ListSdkRepositoriesUseCase>();
+        services.TryAddSingleton<ReadApiSdkRepositoriesUseCase>();
         return services;
     }
 

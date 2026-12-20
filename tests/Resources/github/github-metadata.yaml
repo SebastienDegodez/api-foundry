@@ -25,6 +25,8 @@ operations:
       const onPaymentsContracts = repositories.length === 1 && repositories[0] === "payments-contracts";
       const reads = Object.keys(permissions).every((permission) => permissions[permission] === "read");
       if (onPaymentsContracts && reads && (granted === "contents,pull_requests" || granted === "contents")) { return "payments-contracts-read"; }
+      const sdk = ["acme-payments-sdk-dotnet", "acme-payments-sdk-filled", "acme-payments-sdk-empty"];
+      if (repositories.length === 1 && sdk.indexOf(repositories[0]) >= 0 && granted === "contents" && permissions.contents === "read") { return "sdk-read"; }
       return "unexpected-token";
   GET /repos/{owner}/{repo}/contents/{path}:
     dispatcher: JS
@@ -60,6 +62,9 @@ operations:
           "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b": "main-foundry", "9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b": "outdated-root",
           "2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c": "outdated-foundry", "3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d": "main-memory", "4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f": "main-dictionaries", "0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c": "bare-root",
           "main": "order-api-files"};
+      const sdkRoots = {"acme-payments-sdk-dotnet": "sdk-dotnet-root", "acme-payments-sdk-filled": "sdk-filled-root", "acme-payments-sdk-empty": "sdk-empty-root"};
+      const onSdk = mockRequest.getURIParameter("owner") === "payments-team" && sha === "HEAD" && sdkRoots[mockRequest.getURIParameter("repo")];
+      if (onSdk) { return sdkRoots[mockRequest.getURIParameter("repo")]; }
       return onOrderApi && trees[sha] ? trees[sha] : "unexpected-tree-read";
   POST /repos/{owner}/{repo}/git/trees:
     dispatcher: JS
