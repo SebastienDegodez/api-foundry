@@ -18,6 +18,9 @@ public sealed record ImportedExampleRequest(
     IReadOnlyDictionary<string, string> Headers,
     string Body)
 {
+    /// <summary>The response of the example, kept beside its request (EP-001-S22); none in a document written before responses were kept.</summary>
+    public ImportedExampleResponse? Response { get; init; }
+
     /// <summary>Which example of which operation it is the request of.</summary>
     public ExampleOfOperation ExampleOf() => new(new OperationKey(Operation), Example);
 }

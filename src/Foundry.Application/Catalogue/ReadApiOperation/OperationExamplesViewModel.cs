@@ -45,6 +45,12 @@ public sealed record OperationExampleViewModel(
     /// <summary>Its last test in Microcks, passed or failed, and when it was launched; none when no test replayed it.</summary>
     public ExampleLastTestViewModel? LastTest { get; init; }
 
+    /// <summary>
+    /// Its request and its response as Microcks imported them from the example delivered (EP-001-S22, FR-104); none for an
+    /// example the team's rule accepted, or whose request the last pass did not keep.
+    /// </summary>
+    public ExampleExchangeViewModel? Exchange { get; init; }
+
     /// <summary>This example as the page shows it.</summary>
     public static OperationExampleViewModel Of(DeliveredApiExample delivered)
     {
@@ -61,3 +67,6 @@ public sealed record OperationExampleViewModel(
 
 /// <summary>The last test of an example in Microcks (EP-001-S13): its outcome (<c>passed</c>, <c>failed</c>) and when it was launched.</summary>
 public sealed record ExampleLastTestViewModel(string Outcome, DateTimeOffset At);
+
+/// <summary>The request and the response of an example: the body of its request, the status of its response and its body, as text.</summary>
+public sealed record ExampleExchangeViewModel(string Request, string Status, string Response);
