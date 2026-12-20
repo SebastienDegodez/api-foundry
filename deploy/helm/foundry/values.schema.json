@@ -171,6 +171,30 @@
             "cookieKeyKey": {
               "type": "string",
               "minLength": 1
+            },
+            "provider": {
+              "type": "string",
+              "enum": ["oidc", "github"]
+            },
+            "secretKey": {
+              "type": "string",
+              "minLength": 1
+            },
+            "github": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "url": {
+                  "type": "string"
+                },
+                "organizations": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
             }
           }
         }

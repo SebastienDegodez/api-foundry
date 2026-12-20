@@ -23,12 +23,16 @@ internal static class BrowserSessionEndpoints
     public static WebApplication MapBrowserSession(this WebApplication app)
     {
         var bff = app.MapGroup("/bff");
+        // GitHub has no OpenID Connect session: signing out ends Foundry's only, and no back channel ends it.
+        var github = app.Services.GetService<GitHubSettings>() is not null;
+        var provider = github ? GitHubSignIn.Kind : "oidc";
+        string[] signedOutOf = github ? [BrowserSession.CookieScheme] : [BrowserSession.CookieScheme, BrowserSession.SignInScheme];
         bff.MapGet("/login", (string? returnUrl) => Results.Challenge(
             new AuthenticationProperties { RedirectUri = LocalPathOf(returnUrl) }, [BrowserSession.SignInScheme])).AllowAnonymous();
         bff.MapGet("/user", async (HttpContext context) =>
         {
             var session = await context.AuthenticateAsync(BrowserSession.CookieScheme);
-            return SignedInPerson.Of(session.Principal!, session.Properties!);
+            return SignedInPerson.Of(session.Principal!, session.Properties!, provider);
         }).RequireAuthorization(SignedInByCookie);
         bff.MapPost("/logout", async (string? sid, HttpContext context) =>
         {
@@ -43,9 +47,13 @@ internal static class BrowserSessionEndpoints
                 throw new MalformedRequestException("sid");
             }
 
-            return Results.SignOut(new AuthenticationProperties { RedirectUri = "/" }, [BrowserSession.CookieScheme, BrowserSession.SignInScheme]);
+            return Results.SignOut(new AuthenticationProperties { RedirectUri = "/" }, signedOutOf);
         }).AllowAnonymous();
-        bff.MapPost("/backchannel-logout", BackChannelLogout.EndAsync).AllowAnonymous().DisableAntiforgery();
+        if (!github)
+        {
+            bff.MapPost("/backchannel-logout", BackChannelLogout.EndAsync).AllowAnonymous().DisableAntiforgery();
+        }
+
         return app;
     }
 
@@ -73,12 +81,12 @@ internal static class BrowserSessionEndpoints
 internal sealed record SignedInPerson(
     string Id, string? Name, string? Email, IReadOnlyList<string> Groups, string Provider, DateTimeOffset? SessionExpiresAt, string LogoutUrl)
 {
-    public static SignedInPerson Of(System.Security.Claims.ClaimsPrincipal person, AuthenticationProperties session) => new(
+    public static SignedInPerson Of(System.Security.Claims.ClaimsPrincipal person, AuthenticationProperties session, string provider) => new(
         person.FindFirst("sub")?.Value ?? string.Empty,
         person.FindFirst("name")?.Value ?? person.FindFirst(CallerName.Claim)?.Value,
         person.FindFirst("email")?.Value,
         [.. person.FindAll(FoundrySecurity.RoleClaim).Select(group => group.Value)],
-        "oidc",
+        provider,
         session.ExpiresUtc,
         $"/bff/logout?sid={session.Items[BrowserSession.SessionItem]}");
 }

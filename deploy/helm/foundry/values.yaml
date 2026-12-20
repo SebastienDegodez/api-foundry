@@ -128,9 +128,12 @@ oidc:
   # it with a signed assertion (private_key_jwt), its RSA private key read from an
   # existing Secret; register the public key on that client. Empty clientId: the
   # page signs in by itself, as before.
-  # The keys that protect the sign-in and the cookie are kept in Foundry's storage
-  # (storage.mode), shared by every replica: a restart signs no one out.
+  # With provider github, people sign in with GitHub instead (an OAuth app or a
+  # GitHub App of the instance, its client secret read from the Secret); bearer
+  # tokens of the CLI and the agents still need the provider above.
   browserSession:
+    # oidc (the provider above, private_key_jwt) or github.
+    provider: oidc
     # Id of Foundry's confidential client at the provider, for instance foundry-bff.
     clientId: ""
     # Name of the existing Secret holding the PEM RSA private key, for instance
@@ -143,6 +146,14 @@ oidc:
     # one, so the cookie one gives opens the others. Read outside storage.mode
     # postgresql only: there the keys are kept in the database.
     cookieKeyKey: cookie.key
+    # provider github: key of the Secret holding the client secret.
+    secretKey: client-secret
+    github:
+      # github.com when empty; the address of a GitHub Enterprise Server otherwise.
+      url: ""
+      # The organisations whose members may sign in (required); their teams
+      # become the groups, as organisation/team (team spaces, adminGroup).
+      organizations: []
 
 # The OIDC group of the instance's administrators (E4.5): only they open the
 # Administration screen; never a team space.

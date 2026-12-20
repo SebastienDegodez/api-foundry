@@ -15,7 +15,8 @@ namespace Foundry.Api.Security;
 /// (default <c>microcks-foundry</c>); the token's <c>groups</c> claim lists the caller's team spaces, read as roles. Without
 /// an issuer, no token is valid and every API call answers 401: tests give their own identities. The web page signs in
 /// itself (Authorization Code with PKCE) and sends the bearer token, unless <c>FOUNDRY_BFF_CLIENT_ID</c> turns on the
-/// server-side sign-in and its session cookie (<see cref="BrowserSession"/>); bearer tokens stay accepted beside it.
+/// server-side sign-in and its session cookie (<see cref="BrowserSession"/>), or <c>FOUNDRY_BFF_PROVIDER=github</c> the
+/// sign-in with GitHub (<see cref="GitHubSignIn"/>); bearer tokens stay accepted beside it.
 /// The probes stay open. Cross origin calls are allowed from <c>FOUNDRY_HOST_ORIGINS</c> only (the page that embeds the
 /// element), without credentials, <c>Content-Disposition</c> exposed.
 /// </summary>
@@ -31,8 +32,10 @@ internal static class FoundrySecurity
     {
         var issuer = Setting(configuration, "FOUNDRY_OIDC_AUTH_SERVER_URL");
         var audience = Setting(configuration, "FOUNDRY_OIDC_AUDIENCE") ?? StandardAudience;
-        var session = BrowserSession.SettingsOf(name => Setting(configuration, name), issuer);
-        var authentication = services.AddAuthentication(session is null ? JwtBearerDefaults.AuthenticationScheme : BrowserSession.Scheme);
+        var github = GitHubSignIn.SettingsOf(name => Setting(configuration, name));
+        var session = github is null ? BrowserSession.SettingsOf(name => Setting(configuration, name), issuer) : null;
+        var signsIn = session is not null || github is not null;
+        var authentication = services.AddAuthentication(signsIn ? BrowserSession.Scheme : JwtBearerDefaults.AuthenticationScheme);
         authentication.AddJwtBearer(options =>
         {
             options.MapInboundClaims = false;
@@ -48,13 +51,23 @@ internal static class FoundrySecurity
         if (session is not null)
         {
             authentication.AddBrowserSession(issuer!, session);
+            services.AddSingleton(session);
+        }
+
+        if (github is not null)
+        {
+            authentication.AddGitHubSignIn(github);
+            services.AddSingleton(github);
+        }
+
+        if (signsIn)
+        {
             services.AddBrowserSessionModule(configuration);
             // The cookie names the session; the session itself stays in the storage every replica shares.
             services.TryAddSingleton(TimeProvider.System);
             services.AddSingleton<BrowserSessionTickets>();
             services.AddOptions<CookieAuthenticationOptions>(BrowserSession.CookieScheme)
                 .Configure<BrowserSessionTickets>((options, tickets) => options.SessionStore = tickets);
-            services.AddSingleton(session);
         }
 
         // Closed by default, everything but the probes: a route mapped outside /api is never anonymous by mistake.
@@ -75,7 +88,7 @@ internal static class FoundrySecurity
         app.UseCors(HostOrigins);
         app.UseAuthentication();
         app.UseAuthorization();
-        if (app.Services.GetService<BrowserSessionSettings>() is not null)
+        if (app.Services.GetService<BrowserSessionSettings>() is not null || app.Services.GetService<GitHubSettings>() is not null)
         {
             app.MapBrowserSession();
         }

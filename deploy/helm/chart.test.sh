@@ -150,6 +150,20 @@ if grep -A1 'FOUNDRY_BFF_COOKIE_KEY_FILE' <<<"$output" | grep -q 'value: "/var/r
 else
   fail "outside PostgreSQL, a browser session does not read the key of its cookie from the Secret"
 fi
+github=("${session[@]}" --set oidc.browserSession.existingSecret=foundry-github --set oidc.browserSession.provider=github)
+refuses "a sign-in with GitHub without its admitted organisations" "oidc.browserSession.github.organizations is required" "${github[@]}"
+output="$(render "${github[@]}" --set 'oidc.browserSession.github.organizations={acme,partners}' \
+  --set oidc.browserSession.github.url=https://git.acme.example)" || fail "a sign-in with GitHub: $output"
+if grep -A1 'FOUNDRY_BFF_PROVIDER' <<<"$output" | grep -q 'value: "github"' \
+  && grep -A1 'FOUNDRY_BFF_CLIENT_SECRET_FILE' <<<"$output" | grep -q 'value: "/var/run/secrets/foundry/browser-session/client-secret"' \
+  && grep -A1 'FOUNDRY_BFF_GITHUB_ORGANIZATIONS' <<<"$output" | grep -q 'value: "acme,partners"' \
+  && grep -A1 'FOUNDRY_BFF_GITHUB_URL' <<<"$output" | grep -q 'value: "https://git.acme.example"' \
+  && grep -B1 'path: client-secret' <<<"$output" | grep -q 'key: client-secret' \
+  && ! grep -q 'FOUNDRY_BFF_CLIENT_KEY_FILE' <<<"$output"; then
+  pass "a sign-in with GitHub gives Foundry its client, the file of its secret, the admitted organisations and the server"
+else
+  fail "a sign-in with GitHub does not give Foundry its client, its secret, the organisations and the server"
+fi
 output="$(render "${withSecret[@]}" --set oidc.browserSession.clientId=foundry-bff --set oidc.browserSession.existingSecret=foundry-bff)" \
   || fail "a browser session on PostgreSQL: $output"
 if ! grep -q 'FOUNDRY_BFF_COOKIE_KEY_FILE' <<<"$output" && ! grep -q 'path: cookie.key' <<<"$output"; then

@@ -62,24 +62,7 @@ internal static class BrowserSession
     /// <summary>Adds the choice of the scheme, the session cookie and the sign-in at <paramref name="issuer"/>.</summary>
     public static AuthenticationBuilder AddBrowserSession(this AuthenticationBuilder authentication, string issuer, BrowserSessionSettings settings)
     {
-        authentication.AddPolicyScheme(Scheme, Scheme, options => options.ForwardDefaultSelector = context =>
-            context.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-                ? JwtBearerDefaults.AuthenticationScheme
-                : CookieScheme);
-        authentication.AddCookie(CookieScheme, options =>
-        {
-            options.Cookie.Name = CookieName;
-            options.Cookie.HttpOnly = true;
-            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-            options.Cookie.SameSite = SameSiteMode.Lax;
-            options.Cookie.Path = "/";
-            options.ExpireTimeSpan = IdleSession;
-            options.SlidingExpiration = true;
-            // An API answers 401 and 403, never a redirection: the page decides when to sign in.
-            options.Events.OnRedirectToLogin = Answer(StatusCodes.Status401Unauthorized);
-            options.Events.OnRedirectToAccessDenied = Answer(StatusCodes.Status403Forbidden);
-            options.Events.OnValidatePrincipal = context => ValidateAsync(context, settings);
-        });
+        authentication.AddSessionCookie(context => SessionRenewal.RenewWhenDueAsync(context, settings));
         authentication.AddOpenIdConnect(SignInScheme, options =>
         {
             options.SignInScheme = CookieScheme;
@@ -112,6 +95,33 @@ internal static class BrowserSession
         return authentication;
     }
 
+    /// <summary>
+    /// Adds the choice of the scheme (a bearer token, or the session cookie) and the session cookie, whatever the
+    /// provider; <paramref name="renew"/> keeps the session in step with the provider's.
+    /// </summary>
+    public static AuthenticationBuilder AddSessionCookie(this AuthenticationBuilder authentication, Func<CookieValidatePrincipalContext, Task> renew)
+    {
+        authentication.AddPolicyScheme(Scheme, Scheme, options => options.ForwardDefaultSelector = context =>
+            context.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                ? JwtBearerDefaults.AuthenticationScheme
+                : CookieScheme);
+        authentication.AddCookie(CookieScheme, options =>
+        {
+            options.Cookie.Name = CookieName;
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Lax;
+            options.Cookie.Path = "/";
+            options.ExpireTimeSpan = IdleSession;
+            options.SlidingExpiration = true;
+            // An API answers 401 and 403, never a redirection: the page decides when to sign in.
+            options.Events.OnRedirectToLogin = Answer(StatusCodes.Status401Unauthorized);
+            options.Events.OnRedirectToAccessDenied = Answer(StatusCodes.Status403Forbidden);
+            options.Events.OnValidatePrincipal = context => ValidateAsync(context, renew);
+        });
+        return authentication;
+    }
+
     /// <summary>The issuer of the provider's discovery document, read through the handler's own cache.</summary>
     private static async Task<string> AnnouncedIssuerAsync(OpenIdConnectOptions options, CancellationToken cancellation)
     {
@@ -129,9 +139,10 @@ internal static class BrowserSession
     /// <summary>
     /// A session cookie alone signs nothing in: a page of another origin sends it but cannot add <c>X-CSRF</c>. The
     /// sign-out, a form post, names the session instead (<see cref="BrowserSessionEndpoints"/>). A session the cookie
-    /// signs in is renewed when its access token is about to expire (<see cref="SessionRenewal"/>).
+    /// signs in is then kept in step with the provider's by <paramref name="renew"/> (<see cref="SessionRenewal"/>,
+    /// <see cref="GitHubSignIn"/>).
     /// </summary>
-    private static Task ValidateAsync(CookieValidatePrincipalContext context, BrowserSessionSettings settings)
+    private static Task ValidateAsync(CookieValidatePrincipalContext context, Func<CookieValidatePrincipalContext, Task> renew)
     {
         if (!BrowserSessionEndpoints.IsSignOut(context.Request) && context.Request.Headers[CsrfHeader] != "1")
         {
@@ -139,7 +150,7 @@ internal static class BrowserSession
             return Task.CompletedTask;
         }
 
-        return SessionRenewal.RenewWhenDueAsync(context, settings);
+        return renew(context);
     }
 
     private static Func<RedirectContext<CookieAuthenticationOptions>, Task> Answer(int status) => context =>

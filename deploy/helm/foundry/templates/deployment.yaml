@@ -87,13 +87,30 @@ spec:
               value: {{ .Values.oidc.audience | quote }}
             {{- with .Values.oidc.browserSession.clientId }}
             {{- if not $.Values.oidc.browserSession.existingSecret }}
-            {{- fail "oidc.browserSession.existingSecret is required when oidc.browserSession.clientId is set: Foundry signs its assertion with the private key of that Secret" }}
+            {{- fail "oidc.browserSession.existingSecret is required when oidc.browserSession.clientId is set: Foundry signs in with the key or the secret of that Secret" }}
             {{- end }}
-            # The session Foundry holds itself for its web page: a confidential client signing in with private_key_jwt.
+            # The session Foundry holds itself for its web page: a confidential client signing in with private_key_jwt,
+            # or Foundry's OAuth client at GitHub with its secret.
             - name: FOUNDRY_BFF_CLIENT_ID
               value: {{ . | quote }}
+            {{- if eq $.Values.oidc.browserSession.provider "github" }}
+            {{- if not $.Values.oidc.browserSession.github.organizations }}
+            {{- fail "oidc.browserSession.github.organizations is required with provider github: name the organisations whose members may sign in" }}
+            {{- end }}
+            - name: FOUNDRY_BFF_PROVIDER
+              value: "github"
+            - name: FOUNDRY_BFF_CLIENT_SECRET_FILE
+              value: {{ printf "%s/client-secret" (include "foundry.browserSessionKeyDir" $) | quote }}
+            - name: FOUNDRY_BFF_GITHUB_ORGANIZATIONS
+              value: {{ join "," $.Values.oidc.browserSession.github.organizations | quote }}
+            {{- with $.Values.oidc.browserSession.github.url }}
+            - name: FOUNDRY_BFF_GITHUB_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- else }}
             - name: FOUNDRY_BFF_CLIENT_KEY_FILE
               value: {{ printf "%s/client-key.pem" (include "foundry.browserSessionKeyDir" $) | quote }}
+            {{- end }}
             {{- if ne $.Values.storage.mode "postgresql" }}
             # Outside PostgreSQL, the key of the session cookie comes from the Secret, the same for every replica.
             - name: FOUNDRY_BFF_COOKIE_KEY_FILE
@@ -399,8 +416,13 @@ spec:
             secretName: {{ .Values.oidc.browserSession.existingSecret }}
             defaultMode: 0440
             items:
+              {{- if eq .Values.oidc.browserSession.provider "github" }}
+              - key: {{ .Values.oidc.browserSession.secretKey }}
+                path: client-secret
+              {{- else }}
               - key: {{ .Values.oidc.browserSession.keyKey }}
                 path: client-key.pem
+              {{- end }}
               {{- if ne .Values.storage.mode "postgresql" }}
               - key: {{ .Values.oidc.browserSession.cookieKeyKey }}
                 path: cookie.key
