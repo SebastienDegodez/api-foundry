@@ -2,9 +2,10 @@
 // at the use-case level (EP-001-S22, FR-104, NFR-02). A pass of the projection (ProjectCatalogueUseCase, then
 // ProjectApiExamplesUseCase and ProjectApiOperationsUseCase) lists acme-payments, keeps on its entry the examples a merged
 // pull request delivered (the delivered examples journal of payments-team, written by the Given steps) and, beside its
-// operations, the request and the response of each reviewed example Microcks imported (IExampleRequestsGateway); Claire
-// reads the page of refunds.create (ReadApiOperationUseCase). Microcks and the stores of the catalogue are in-memory
-// doubles (AGENTS.md: Foundry.UnitTest runs no container); the real Microcks is read by the integration tests. The clock
+// operations, the request and the response of each reviewed example Microcks imported, read from its messages by Test
+// design (ImportedExampleRequestsOfDesign) and translated by the catalogue's adapter (TestDesignExampleRequests); Claire
+// reads the page of refunds.create (ReadApiOperationUseCase). Microcks' messages and the stores of the catalogue are
+// in-memory doubles (AGENTS.md: Foundry.UnitTest runs no container); the real Microcks is read by the integration tests. The clock
 // is fixed at 2027-01-06 10:00 UTC.
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
@@ -25,6 +26,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.DeliveredExamples;
+using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.Authorization;
 using Reqnroll;
@@ -44,7 +46,7 @@ public sealed class OperationExampleExchangesSteps : IDisposable
 
     private readonly DirectoryInfo shared = Directory.CreateTempSubdirectory("foundry-example-exchanges-");
     private readonly CatalogueSources sources = new();
-    private readonly ImportedExampleRequests requests = new();
+    private readonly MicrocksExampleMessages microcks = new();
     private readonly InstanceClock clock = new() { Now = new DateTimeOffset(2027, 1, 6, 10, 0, 0, TimeSpan.Zero) };
     private readonly StalenessThreshold threshold = new(TimeSpan.FromDays(7));
     private readonly ProjectCatalogueUseCase project;
@@ -76,7 +78,7 @@ public sealed class OperationExampleExchangesSteps : IDisposable
             sources, new ProposalMergedExamples(new MergedExampleList(new FileDeliveredExamplesJournal(shared.FullName), new InMemoryMicrocksReadings())));
         projectOperations = new ProjectApiOperationsUseCase(
             sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance), sources, sources,
-            requests);
+            new TestDesignExampleRequests(new ImportedExampleRequestsOfDesign(microcks)));
     }
 
     public void Dispose() => shared.Delete(recursive: true);
@@ -113,10 +115,11 @@ public sealed class OperationExampleExchangesSteps : IDisposable
 
     [Given(@"^Microcks a importé de « (\S+) » la requête (\{.*\}) et la réponse (\d{3}) (\{.*\})$")]
     public void MicrocksImportedTheExchangeOf(string example, string request, string status, string response) =>
-        requests.Import(api, new ImportedExampleRequest(
-            "POST /refunds", example, "POST", "/refunds", string.Empty, new Dictionary<string, string> { ["Content-Type"] = "application/json" }, request)
+        microcks.Import(api, new ImportedExampleMessage(
+            "POST /refunds", example, ExampleRequestParameters.Of([]), new Dictionary<string, string> { ["Content-Type"] = "application/json" }, request)
         {
-            Response = new ImportedExampleResponse(status, response),
+            ResponseStatus = status,
+            ResponseBody = response,
         });
 
     [When(@"^Claire ouvre la page de refunds\.create$")]
@@ -164,8 +167,8 @@ public sealed class OperationExampleExchangesSteps : IDisposable
         var reviewed = Shown("remboursement-partiel").Exchange;
         Assert.NotNull(reviewed);
         var shared = Values(reviewed.Request).Concat(Values(reviewed.Response!)).ToHashSet();
-        var imported = requests.Of(api, example);
-        var own = Values(imported.Body).Concat(Values(imported.Response!.Body)).Where(value => !shared.Contains(value)).ToList();
+        var imported = microcks.Of(api, example);
+        var own = Values(imported.Body).Concat(Values(imported.ResponseBody)).Where(value => !shared.Contains(value)).ToList();
         Assert.NotEmpty(own);
         Assert.All(own, value => Assert.DoesNotContain(value, written, StringComparison.Ordinal));
     }

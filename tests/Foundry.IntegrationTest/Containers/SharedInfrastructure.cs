@@ -28,7 +28,7 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     public const string MicrocksCollection = "Shared Microcks";
 
     /// <summary>Microcks' JVM image (the native image crashes on JS dispatchers).</summary>
-    private const string MicrocksImage = "microcks/microcks-uber:1.16.0";
+    internal const string MicrocksImage = "microcks/microcks-uber:1.16.0";
 
     private const string KeycloakImage = "keycloak/keycloak:26.2.5";
 

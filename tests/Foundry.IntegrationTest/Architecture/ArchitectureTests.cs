@@ -180,6 +180,7 @@ public sealed class ArchitectureTests
         ["HarImport"] = "Traffic",
         ["ContractCorrection"] = "ContractAudits",
         ["ContractCompatibility"] = "ContractAudits",
+        ["ClientGeneration"] = "ClientGeneration",
     };
 
     /// <summary>

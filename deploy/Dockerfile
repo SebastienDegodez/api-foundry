@@ -16,6 +16,8 @@ WORKDIR /src
 COPY global.json ./
 COPY Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY src/ src/
+# The version of Kiota Foundry pins, embedded in the command line and the host (EP-004-S02).
+COPY .config/dotnet-tools.json .config/
 # The schema of the report of foundry generate, embedded in the command line.
 COPY schemas/ schemas/
 RUN case "$TARGETARCH" in amd64) echo linux-x64 ;; arm64) echo linux-arm64 ;; *) echo "unsupported $TARGETARCH" >&2; exit 1 ;; esac > /rid

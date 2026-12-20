@@ -1,0 +1,38 @@
+using Foundry.Application.ClientGeneration;
+using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.FoundryInstances;
+using Foundry.Infrastructure.Settings;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Foundry.Infrastructure.ClientGeneration;
+
+/// <summary>
+/// Composition of the generation of typed clients by Kiota (FR-401, FR-410, FR-411, EP-004-S02): for the HTTP host, the
+/// generator Foundry pins and the packages of its client (<see cref="ReadClientGeneratorUseCase"/>, the « SDK » tab); for
+/// the command line, the plan of a client (<see cref="PlanApiClientUseCase"/>: Kiota found in the PATH, the contract the
+/// catalogue of the Foundry instance serves to the person) and its writing by Kiota.
+/// </summary>
+public static class ClientGenerationModule
+{
+    public static IServiceCollection AddClientGenerationModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.TryAddSingleton<IPinnedClientGenerator, PinnedKiota>();
+        services.TryAddSingleton<IGeneratorProofs, PublishedKiotaProof>();
+        services.TryAddSingleton(provider => new ReadClientGeneratorUseCase(
+            provider.GetRequiredService<IPinnedClientGenerator>(),
+            provider.GetRequiredService<IGeneratorProofs>(),
+            FoundrySettings.Duration(configuration, CatalogueModule.StaleAfter, CatalogueModule.StandardStaleAfter),
+            provider.GetRequiredService<TimeProvider>()));
+        return services;
+    }
+
+    /// <summary>The plan of a client for <c>foundry client generate</c>: Kiota looked for in this PATH, the contract asked of this instance.</summary>
+    public static PlanApiClientUseCase Planning(FoundryInstance foundry, string? path) =>
+        new(new PinnedKiota(), new KiotaOnPath(path), new PortalClientContracts(foundry));
+
+    /// <summary>Has the Kiota of this PATH write the client of the plan in the repository at <paramref name="repository"/>.</summary>
+    public static Task GenerateAsync(ApiClientPlanViewModel plan, string? path, string repository, CancellationToken cancellationToken) =>
+        new KiotaOnPath(path).GenerateAsync(plan, repository, cancellationToken);
+}
