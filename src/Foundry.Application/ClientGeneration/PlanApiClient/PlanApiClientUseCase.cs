@@ -3,17 +3,23 @@ using Foundry.Domain.ClientGeneration;
 namespace Foundry.Application.ClientGeneration;
 
 /// <summary>
-/// Handles <see cref="PlanApiClientQuery"/> (FR-401, FR-410, EP-004-S02): checks the language asked is delivered (only
-/// <c>csharp</c>, Q1), then that Kiota is installed at the version Foundry pins (AC-04, Q4), then reads the contract in force
-/// of the API as the catalogue serves it to the person (AC-01, Q6), and names the client after the API (Q5). It writes
-/// nothing: the command line hands the plan to Kiota, which writes the client. Refused with
-/// <see cref="ClientLanguageNotAvailableException"/>, <see cref="ClientGeneratorMissingException"/>, or the refusal of the
-/// Foundry instance for an API it does not serve to the person.
+/// Handles <see cref="PlanApiClientQuery"/> (FR-401, FR-405, FR-410, EP-004-S02, EP-004-S04): checks the language asked is
+/// delivered (only <c>csharp</c>), then that Kiota is installed at the version Foundry pins, then reads the lock Kiota wrote
+/// beside the client, if any, and the contract the catalogue serves to the person: the version of the lock unless there is
+/// none or <c>--update</c> asks for the one in force. The operations asked with <c>--ops</c> become the filters of Kiota, else
+/// those of the lock are passed again; an operation the contract does not name refuses the plan. A lock written by another
+/// version of Kiota than the pinned one is named in the plan, for the command line to warn, never refused. It writes
+/// nothing: the command line hands the plan to Kiota, which writes the client and its lock. Refused with
+/// <see cref="ClientLanguageNotAvailableException"/>, <see cref="ClientGeneratorMissingException"/>,
+/// <see cref="ClientLockNotFromFoundryException"/>, <see cref="LockedVersionNotServedException"/>,
+/// <see cref="OperationsNotInContractException"/>, <see cref="ContractVersionUnnamableException"/>, or the refusal of the Foundry instance for an API it does not serve to
+/// the person.
 /// </summary>
 public sealed class PlanApiClientUseCase(
     IPinnedClientGenerator pinned,
     IInstalledClientGeneratorGateway installed,
-    IClientContractsGateway contracts)
+    IClientContractsGateway contracts,
+    IClientLocksGateway locks)
 {
     public async Task<ApiClientPlanViewModel> HandleAsync(PlanApiClientQuery query, CancellationToken cancellationToken)
     {
@@ -21,7 +27,16 @@ public sealed class PlanApiClientUseCase(
         var name = ClientName.Of(query.Api);
         var generator = pinned.Generator();
         generator.Require(await installed.VersionAsync(cancellationToken));
-        var contract = await contracts.ServedAsync(query.Api, cancellationToken);
-        return new ApiClientPlanViewModel(contract.Api, contract.Content, language.Value, name.ClassName, name.Value, name.Folder, generator.Version.Value);
+        var request = new GenerationRequest(OperationSelection.Of(query.Operations), query.Update);
+        var locked = await locks.LockOfAsync(name, cancellationToken);
+        var contract = await contracts.ServedAsync(query.Api, request.VersionFrom(locked, name), cancellationToken);
+        var filters = request.FiltersFrom(contract.Operations, locked);
+        return new ApiClientPlanViewModel(contract.Api, contract.Content, language.Value, name.ClassName, name.Value, name.Folder, generator.Version.Value)
+        {
+            ContractFile = new ContractFile(name, contract.Api.Version).RepositoryPath,
+            IncludePaths = filters.Included.Patterns(),
+            ExcludePaths = filters.Excluded.Patterns(),
+            LockedGeneratorVersion = locked?.WrittenByOtherThan(generator)?.Value,
+        };
     }
 }

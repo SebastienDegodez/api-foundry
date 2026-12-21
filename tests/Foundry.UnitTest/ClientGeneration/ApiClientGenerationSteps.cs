@@ -145,7 +145,7 @@ public sealed class ApiClientGenerationSteps
         Assert.Equal((className, space, "src/Generated/" + space), (name.ClassName, name.Value, name.Folder));
     }
 
-    private PlanApiClientUseCase Planning() => new(new PinnedKiota(), installed, instance);
+    private PlanApiClientUseCase Planning() => new(new PinnedKiota(), installed, instance, new NoLock());
 
     private ApiClientPlanViewModel Plan() => plan ?? throw new InvalidOperationException("no plan: " + refusal);
 
@@ -162,12 +162,18 @@ public sealed class ApiClientGenerationSteps
     {
         public int Asked { get; private set; }
 
-        public async Task<ServedClientContract> ServedAsync(ApiName api, CancellationToken cancellationToken)
+        public async Task<ServedClientContract> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken)
         {
             Asked++;
-            var served = await read().HandleAsync(new ReadClientContractQuery(api), cancellationToken);
-            return new ServedClientContract(served.Api, served.Content);
+            var served = await read().HandleAsync(new ReadClientContractQuery(api) { Version = version }, cancellationToken);
+            return new ServedClientContract(served.Api, served.Content, new ClientOperations([]));
         }
+    }
+
+    /// <summary>A repository whose client has no lock of Kiota yet.</summary>
+    private sealed class NoLock : IClientLocksGateway
+    {
+        public Task<ClientLock?> LockOfAsync(ClientName client, CancellationToken cancellationToken) => Task.FromResult<ClientLock?>(null);
     }
 
     private sealed class KeptCatalogue(InternalCatalogue catalogue) : IKeptCatalogueGateway

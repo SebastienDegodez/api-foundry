@@ -1,7 +1,9 @@
 // The « SDK » panel of an API (FR-401, FR-410, FR-411, EP-004-S02), as the mock-up draws it (docs/portal/maquettes/portal-sdk.png),
 // with the decision in force: no package of the API is published, Kiota generates the code in the person's repository. On
 // the left, one card per language, .NET « prêt », the chosen one outlined; under the cards, « Appeler acme-payments en C# »:
-// the command to copy, the packages of Kiota to add, then a call of the generated client aimed at the mock. On the right,
+// the command to copy, beside it the one of the operations used with what to replace in it (EP-004-S04), each a group named
+// by what it is, the hint describing the second; the packages of Kiota to add, then a call of the generated client aimed at
+// the mock. On the right,
 // « D'où vient ce client » (the contract, its dated audit and divergences, Kiota and its last proof) and « Vérifié avant
 // publication » (how many verified examples were replayed against the mock, « non vérifié » when none). Read only; every
 // expression is a row of the ViewModel.
@@ -27,10 +29,21 @@ export const SdkView = ({ viewModel: vm }: { viewModel: SdkViewModel }) => {
               </ul>
               <article className="card snippet" aria-labelledby="sdk-snippet-title">
                 <h4 id="sdk-snippet-title">{lines.snippetTitle}</h4>
-                <p className="command">
-                  <code aria-label={label('ui.sdk.command')}>{lines.command}</code>
-                  <button type="button" className="secondary small" onClick={vm.copy}>{label('ui.sdk.copy')}</button>
-                </p>
+                <div className="command" role="group" aria-labelledby="sdk-command-name">
+                  <span id="sdk-command-name" className="visually-hidden">{label('ui.sdk.command')}</span>
+                  <code>{lines.command}</code>
+                  <button type="button" className="secondary small" onClick={() => vm.copy(lines.command)}>{label('ui.sdk.copy')}</button>
+                </div>
+                {lines.operations ? (
+                  <>
+                    <div className="command" role="group" aria-labelledby="sdk-ops-command-name" aria-describedby="sdk-ops-hint">
+                      <span id="sdk-ops-command-name" className="visually-hidden">{label('ui.sdk.opsCommand')}</span>
+                      <code>{lines.operations.command}</code>
+                      <button type="button" className="secondary small" onClick={() => vm.copy(lines.operations!.command)}>{label('ui.sdk.copyOps')}</button>
+                    </div>
+                    <p id="sdk-ops-hint" className="hint">{lines.operations.hint}</p>
+                  </>
+                ) : null}
                 {vm.copied ? <p className="copied" role="status">{label('ui.sdk.copied')}</p> : null}
                 <h5>{label('ui.sdk.packages')}</h5>
                 <ul className="packages">

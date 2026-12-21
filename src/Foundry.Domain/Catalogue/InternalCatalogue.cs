@@ -38,6 +38,18 @@ public sealed class InternalCatalogue
     /// <summary>Since when the version this comparison proposes is available on the mock; none while Microcks does not hold it (FR-305).</summary>
     public DateTimeOffset? AvailableSince(VersionComparison comparison) => Availabilities.Since(comparison.Replayed());
 
+    /// <summary>
+    /// Whether this version of an API the catalogue holds was in force, so that it is served to a typed client's generator
+    /// (FR-405, EP-004-S04 Q1): the version in force, or one before it. Never a version ranked after the one in force, nor
+    /// one a pull request proposes that no merged pull request proposed: such a version was only proposed.
+    /// </summary>
+    public bool HasBeenInForce(ApiIdentity version)
+    {
+        ArgumentNullException.ThrowIfNull(version);
+        return Entries.Named(version.Name) is { } entry
+            && (entry.Version() == version.Version || (!entry.PrecedesVersion(version.Version) && !Comparisons.OnlyPropose(version)));
+    }
+
     /// <summary>The first team owning the API of this name that is among <paramref name="teams"/>; none for an API it does not hold, a common API, an unknown owner, or none among them.</summary>
     public TeamSpaceId? OwnerTeamOf(ApiName api, IReadOnlyCollection<TeamSpaceId> teams) => Entries.Named(api)?.OwnerTeamAmong(teams);
 

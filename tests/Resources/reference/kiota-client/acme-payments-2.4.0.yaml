@@ -1,0 +1,328 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.4.0"
+  description: >-
+    acme-payments 2.4.0, the version after 2.3.0 (EP-004-S04): refunds.create takes the optional refundReference of the
+    merchant, nothing else changes. As Kiota generates its typed .NET client: 14 operations in three groups, « paiements »,
+    « remboursements » and « moyens de paiement ». The mock answers the nominal example of refunds.create,
+    « remboursement-nominal », with an accepted refund; the description holds none of its values, which the traffic tests
+    look for in what Foundry keeps. Its only server is an address the catalogue replaces with the one of the mock of the API.
+servers:
+  - url: https://payments.acme.internal/v2
+tags:
+  - name: paiements
+  - name: remboursements
+  - name: moyens de paiement
+paths:
+  /payments:
+    get:
+      operationId: payments.list
+      tags: [paiements]
+      responses:
+        '200':
+          description: The payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Payment'
+    post:
+      operationId: payments.create
+      tags: [paiements]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentRequest'
+      responses:
+        '201':
+          description: The payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+  /payments/{paymentId}:
+    parameters:
+      - $ref: '#/components/parameters/PaymentId'
+    get:
+      operationId: payments.get
+      tags: [paiements]
+      responses:
+        '200':
+          description: The payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /payments/{paymentId}/capture:
+    parameters:
+      - $ref: '#/components/parameters/PaymentId'
+    post:
+      operationId: payments.capture
+      tags: [paiements]
+      responses:
+        '200':
+          description: The captured payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+  /payments/{paymentId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/PaymentId'
+    post:
+      operationId: payments.cancel
+      tags: [paiements]
+      responses:
+        '200':
+          description: The cancelled payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+  /payments/{paymentId}/refunds:
+    parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          remboursement-nominal:
+            value: pay_31Fz9c
+    get:
+      operationId: refunds.list
+      tags: [remboursements]
+      responses:
+        '200':
+          description: The refunds of the payment
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Refund'
+    post:
+      operationId: refunds.create
+      tags: [remboursements]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+            examples:
+              remboursement-nominal:
+                value:
+                  amount: 2500
+                  currency: EUR
+                  reason: CUSTOMER_REQUEST
+      responses:
+        '201':
+          description: The refund
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+              examples:
+                remboursement-nominal:
+                  value:
+                    refundId: rf_7Hk2Qa
+                    status: ACCEPTED
+        '422':
+          description: The refund is refused
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /refunds/{refundId}:
+    parameters:
+      - $ref: '#/components/parameters/RefundId'
+    get:
+      operationId: refunds.get
+      tags: [remboursements]
+      responses:
+        '200':
+          description: The refund
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /refunds/{refundId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/RefundId'
+    post:
+      operationId: refunds.cancel
+      tags: [remboursements]
+      responses:
+        '200':
+          description: The cancelled refund
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+  /payment-methods:
+    get:
+      operationId: paymentMethods.list
+      tags: [moyens de paiement]
+      responses:
+        '200':
+          description: The payment methods
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PaymentMethod'
+    post:
+      operationId: paymentMethods.create
+      tags: [moyens de paiement]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentMethod'
+      responses:
+        '201':
+          description: The payment method
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMethod'
+  /payment-methods/{methodId}:
+    parameters:
+      - name: methodId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: paymentMethods.get
+      tags: [moyens de paiement]
+      responses:
+        '200':
+          description: The payment method
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMethod'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: paymentMethods.update
+      tags: [moyens de paiement]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentMethod'
+      responses:
+        '200':
+          description: The payment method
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMethod'
+    delete:
+      operationId: paymentMethods.delete
+      tags: [moyens de paiement]
+      responses:
+        '204':
+          description: The payment method is removed
+components:
+  parameters:
+    PaymentId:
+      name: paymentId
+      in: path
+      required: true
+      schema:
+        type: string
+    RefundId:
+      name: refundId
+      in: path
+      required: true
+      schema:
+        type: string
+  responses:
+    NotFound:
+      description: Nothing of this identifier
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    PaymentRequest:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: integer
+          format: int64
+          x-unit: centimes
+        currency:
+          type: string
+    Payment:
+      type: object
+      required: [paymentId, amount, currency, status]
+      properties:
+        paymentId:
+          type: string
+        amount:
+          type: integer
+          format: int64
+        currency:
+          type: string
+        status:
+          type: string
+          enum: [AUTHORIZED, CAPTURED, CANCELLED]
+    RefundRequest:
+      type: object
+      required: [amount, currency, reason]
+      properties:
+        amount:
+          type: integer
+          format: int64
+          x-unit: centimes
+          minimum: 1
+        currency:
+          type: string
+        reason:
+          type: string
+          enum: [CUSTOMER_REQUEST, DUPLICATE, FRAUD]
+        refundReference:
+          type: string
+    Refund:
+      type: object
+      required: [refundId, status]
+      properties:
+        refundId:
+          type: string
+        status:
+          type: string
+          enum: [ACCEPTED, REFUSED, CANCELLED]
+    PaymentMethod:
+      type: object
+      required: [methodId, kind]
+      properties:
+        methodId:
+          type: string
+        kind:
+          type: string
+          enum: [CARD, SEPA_DEBIT]
+        label:
+          type: string
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
