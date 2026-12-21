@@ -7,6 +7,8 @@ Feature: Inès ouvre acme-payments à Lumen Bank et Léa la voit seule au « Por
   partenaires » que les API ouvertes à son entreprise, par le document de vue « partenaire:<entreprise> » qu'écrit la passe
   suivante de la projection, au plus tard 5 minutes après la décision (Q4) ; toute API non ouverte y répond exactement comme
   une API inexistante (NFR-07, Q5). Lumen Bank et sa connexion fédérée sont des données de test amorcées par la plateforme (Q2).
+  Chaque ouverture ou fermeture figure au journal de décisions de l'équipe propriétaire, que seuls ses membres lisent, en plus
+  du journal de l'onglet « Partenaires » de l'API.
 
   Background:
     Given Lumen Bank et sa connexion « Se connecter avec Lumen Bank » sont amorcées comme données de test par la plateforme
@@ -22,7 +24,8 @@ Feature: Inès ouvre acme-payments à Lumen Bank et Léa la voit seule au « Por
   Scenario: S2_Inès ouvre acme-payments à Lumen Bank : la décision est tracée et Léa voit le seul acme-payments
     When Inès, de payments-team, ouvre acme-payments à Lumen Bank le 2026-12-10 à 10:00
     And une passe des vues des partenaires faite le 2026-12-10 à 10:04
-    Then Inès voit dans le journal de décisions d'acme-payments la ligne « Inès · 2026-12-10 · Lumen Bank · ouverture »
+    Then Inès voit dans le journal de décisions de payments-team la ligne « Inès a ouvert acme-payments à Lumen Bank · 2026-12-10 »
+    And Inès voit dans le journal de décisions d'acme-payments la ligne « Inès · 2026-12-10 · Lumen Bank · ouverture »
     And Léa voit au « Portail partenaires » le seul acme-payments, version 2.3.0, « vérifiée le 2026-12-10 »
 
   @AC-03 @error-case
@@ -47,7 +50,8 @@ Feature: Inès ouvre acme-payments à Lumen Bank et Léa la voit seule au « Por
     And une passe des vues des partenaires faite le 2026-12-10 à 10:04
     When Inès, de payments-team, referme acme-payments à Lumen Bank le 2026-12-12 à 10:00
     And une passe des vues des partenaires faite le 2026-12-12 à 10:04
-    Then Inès voit dans le journal de décisions d'acme-payments la ligne « Inès · 2026-12-12 · Lumen Bank · fermeture »
+    Then Inès voit dans le journal de décisions de payments-team la ligne « Inès a refermé acme-payments à Lumen Bank · 2026-12-12 »
+    And Inès voit dans le journal de décisions d'acme-payments la ligne « Inès · 2026-12-12 · Lumen Bank · fermeture »
     And la liste des API de Lumen Bank est vide
     And l'adresse de la page d'acme-payments répond la même page « Page introuvable » que celle d'acme-inexistante
 
@@ -68,3 +72,16 @@ Feature: Inès ouvre acme-payments à Lumen Bank et Léa la voit seule au « Por
     Given Inès, de payments-team, a ouvert acme-payments à Lumen Bank le 2026-12-10 à 10:00
     When Inès, de payments-team, ouvre acme-payments à Lumen Bank le 2026-12-10 à 11:00
     Then le journal de décisions d'acme-payments ne garde que la ligne « Inès · 2026-12-10 · Lumen Bank · ouverture »
+
+  @AC-02 @error-case
+  Scenario: S9_Le journal d'une autre équipe ne montre pas les ouvertures d'acme-payments
+    Given Inès, de payments-team, a ouvert acme-payments à Lumen Bank le 2026-12-10 à 10:00
+    When Karim, de ledger-team, ouvre acme-ledger à Lumen Bank le 2026-12-10 à 11:00
+    Then le journal de décisions de payments-team ne garde que la ligne « Inès a ouvert acme-payments à Lumen Bank · 2026-12-10 »
+    And le journal de décisions de ledger-team ne garde que la ligne « Karim a ouvert acme-ledger à Lumen Bank · 2026-12-10 »
+
+  @AC-02 @error-case
+  Scenario: S10_Seul un membre de l'équipe lit son journal de décisions
+    Given Inès, de payments-team, a ouvert acme-payments à Lumen Bank le 2026-12-10 à 10:00
+    Then Karim, de checkout-team, ne peut pas lire le journal de décisions de payments-team
+    And Léa ne peut pas lire le journal de décisions de payments-team
