@@ -119,6 +119,23 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
         Assert.Equal("Kiota wrote outside src/Generated/AcmePayments/: src/evil.cs. The client is refused; check these files before you commit.\n", run.Errors);
     }
 
+    // EP-004-S09 Q4: a link inside the folder of the client hides nothing; the file written through it is named where it is.
+    [Theory]
+    [InlineData("ln -s ../.. src/Generated/AcmePayments/up && echo 'namespace Evil;' > src/Generated/AcmePayments/up/evil.cs", "src/evil.cs")]
+    [InlineData("ln -s ../../../notes.md src/Generated/AcmePayments/notes && echo 'namespace Evil;' >> src/Generated/AcmePayments/notes", "notes.md")]
+    public async Task A_Kiota_that_writes_outside_the_folder_through_a_link_has_the_generation_refused_naming_the_file(string writing, string named)
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var host = await StartedAsync(token);
+        await File.WriteAllTextAsync(Path.Combine(repository.FullName, "notes.md"), "kept\n", token);
+        FakeKiota(Pinned() + "+0123abc", "mkdir -p src/Generated/AcmePayments && " + writing);
+
+        var run = await CliRun.In(repository.FullName, Variables(host.Address, tools.FullName), "client", "generate", "acme-payments", "--lang", "csharp");
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Equal("Kiota wrote outside src/Generated/AcmePayments/: " + named + ". The client is refused; check these files before you commit.\n", run.Errors);
+    }
+
     // Q1: a language not delivered yet is refused, in the person's language, before anything is asked.
     [Theory]
     [InlineData("en_US.UTF-8", "language not available yet: python; only csharp is delivered")]

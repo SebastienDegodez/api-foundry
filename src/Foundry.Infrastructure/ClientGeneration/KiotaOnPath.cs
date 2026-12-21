@@ -91,9 +91,7 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
             {
                 await stream.WriteAsync(new UTF8Encoding(false).GetBytes(plan.Contract), cancellationToken);
             }
-            var before = RepositoryFiles.FootprintOf(repository);
-            var run = await RunAsync(kiota, Arguments(plan), repository, GenerationTimeout, cancellationToken);
-            before.RequireUnchangedOutside(RepositoryFiles.FootprintOf(repository), plan.Folder);
+            var run = await RunWatchedAsync(kiota, plan, repository, cancellationToken);
             if (run.ExitCode != 0)
             {
                 throw new ClientGenerationFailedException(run.ExitCode, run.Output);
@@ -102,6 +100,26 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
         finally
         {
             File.Delete(contract);
+        }
+    }
+
+    /// <summary>
+    /// Runs Kiota between two footprints of the repository: a file created, changed or removed outside the folder of the
+    /// client refuses the run, named, even when Kiota then failed or was stopped at the end of its time.
+    /// </summary>
+    private static async Task<Run> RunWatchedAsync(string kiota, ApiClientPlanViewModel plan, string repository, CancellationToken cancellationToken)
+    {
+        var before = RepositoryFiles.FootprintOf(repository);
+        try
+        {
+            var run = await RunAsync(kiota, Arguments(plan), repository, GenerationTimeout, cancellationToken);
+            before.RequireUnchangedOutside(RepositoryFiles.FootprintOf(repository), plan.Folder);
+            return run;
+        }
+        catch (ClientGenerationFailedException)
+        {
+            before.RequireUnchangedOutside(RepositoryFiles.FootprintOf(repository), plan.Folder);
+            throw;
         }
     }
 
