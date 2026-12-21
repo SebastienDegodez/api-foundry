@@ -32,12 +32,23 @@ public sealed class KiotaOnPathTests : IDisposable
         await GenerateAsync(Plan(["/payments/{paymentId}/refunds#POST", "/payments/**"], ["/payments/{paymentId}/refunds#GET"]));
 
         Assert.Equal(
-            ["generate", "-l", "csharp", "-d", ContractFile, "-o", "src/Generated/AcmePayments", "-c", "AcmePaymentsClient", "-n", "AcmePayments", "--clean-output",
+            ["generate", "-l", "csharp", "-d", ContractFile, "-o", "src/Generated/AcmePayments", "-c", "AcmePaymentsClient", "-n", "AcmePayments", "--clean-output", "--exclude-backward-compatible",
                 "--include-path=/payments/{paymentId}/refunds#POST", "--include-path=/payments/**", "--exclude-path=/payments/{paymentId}/refunds#GET"],
             await File.ReadAllLinesAsync(Path.Combine(tools.FullName, "arguments"), TestContext.Current.CancellationToken));
         Assert.Equal("openapi: 3.0.3 # acme-payments 2.3.0", await File.ReadAllTextAsync(Path.Combine(tools.FullName, "contract"), TestContext.Current.CancellationToken));
         Assert.False(File.Exists(Path.Combine(repository.FullName, ContractFile)));
         Assert.True(File.Exists(Path.Combine(repository.FullName, "src", "Generated", "AcmePayments", "kiota-lock.json")));
+    }
+
+    [Fact]
+    public async Task Kiota_runs_in_the_invariant_culture_whatever_the_language_of_the_machine()
+    {
+        SkipOnWindows();
+        FakeKiota(exitCode: 0);
+
+        await GenerateAsync(Plan([], []));
+
+        Assert.Equal("1", (await File.ReadAllTextAsync(Path.Combine(tools.FullName, "invariant"), TestContext.Current.CancellationToken)).Trim());
     }
 
     [Fact]
@@ -117,8 +128,8 @@ public sealed class KiotaOnPathTests : IDisposable
         };
 
     /// <summary>
-    /// A <c>kiota</c> of the PATH that writes down its arguments, one per line, and the contract it finds; on success, it writes
-    /// the lock of the client as Kiota would, then ends with that exit code.
+    /// A <c>kiota</c> of the PATH that writes down its arguments, one per line, whether it runs in the invariant culture, and the
+    /// contract it finds; on success, it writes the lock of the client as Kiota would, then ends with that exit code.
     /// </summary>
     private void FakeKiota(int exitCode)
     {
@@ -127,6 +138,7 @@ public sealed class KiotaOnPathTests : IDisposable
         File.WriteAllText(kiota, $$"""
             #!/bin/sh
             for argument in "$@"; do printf '%s\n' "$argument"; done > '{{notes}}/arguments'
+            echo "$DOTNET_SYSTEM_GLOBALIZATION_INVARIANT" > '{{notes}}/invariant'
             cat '{{ContractFile}}' > '{{notes}}/contract'
             if [ {{exitCode}} -eq 0 ]; then mkdir -p src/Generated/AcmePayments && echo '{}' > src/Generated/AcmePayments/kiota-lock.json; fi
             exit {{exitCode}}

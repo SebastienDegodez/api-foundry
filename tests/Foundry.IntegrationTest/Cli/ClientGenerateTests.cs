@@ -207,7 +207,7 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
     internal static string MachinePath() => Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
 
     /// <summary>The Kiota of the PATH of the machine.</summary>
-    private static string Kiota() =>
+    internal static string Kiota() =>
         MachinePath().Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries).Select(directory => Path.Combine(directory, "kiota")).FirstOrDefault(File.Exists)
             ?? throw new InvalidOperationException("Kiota " + Pinned() + " must be in the PATH: dotnet tool install --global Microsoft.OpenApi.Kiota --version " + Pinned());
 

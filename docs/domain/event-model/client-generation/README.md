@@ -46,7 +46,7 @@ Context: ClientGeneration, entry point (the command line). Trigger: `foundry cli
 | Trigger | Query | `PlanApiClient` | the name of the API, the language typed, the operations of `--ops`, `--update` |
 | Reads | Port | `IPinnedClientGenerator`, `IInstalledClientGeneratorGateway`, `IClientLocksGateway`, `IClientContractsGateway` | the pinned Kiota, the version of the `kiota` of the PATH, the lock beside the client, the contract served and its operations |
 | Outcome | Read Model | `ApiClientPlanViewModel` | the contract, the language, the class `AcmePaymentsClient`, the namespace `AcmePayments`, the folder `src/Generated/AcmePayments`, the version of Kiota, the contract file, the paths included and excluded |
-| Then | Adapter | `kiota generate … --clean-output` | the client in the folder and `kiota-lock.json` |
+| Then | Adapter | `kiota generate … --clean-output --exclude-backward-compatible` | the client in the folder and `kiota-lock.json` |
 
 Rules:
 
@@ -54,6 +54,8 @@ Rules:
 - **The name of the client.** Each run of letters and digits of the name of the API starts with a capital, the rest is dropped, « Api » before a leading digit: `acme-payments` gives the namespace `AcmePayments` and the class `AcmePaymentsClient`. A name without a letter or digit is refused (`ClientNameUnderivable`).
 - **The pinned Kiota, else nothing is written.** The version is the one of `.config/dotnet-tools.json`. Without `kiota` in the PATH, or at another version, the command refuses before reading the contract and gives the install command.
 - **The contract passed as a file.** Downloaded with the identity of the person, written beside the folders of the clients under a name that holds the client and the version (`src/Generated/AcmePayments-2.3.0.openapi.yaml`), removed after the run; Kiota writes the client and its lock in the repository, the lock naming the contract by `../AcmePayments-2.3.0.openapi.yaml`, the same on every machine, and the command line never changes the code produced nor the lock.
+- **The same code on every machine.** Kiota sorts the code it writes in the culture it runs in; Foundry always runs it in the invariant culture, so that the same contract gives the same code whatever the language of the machine, and in the image of Foundry.
+- **No obsolete code.** Kiota leaves out what it writes only for older clients (`--exclude-backward-compatible`): a path parameter that is not a text has one indexer, of its own type.
 - **Never a file of the repository.** The contract file is created only where nothing is: a file, a folder or a link already at its place is refused (`ContractFileTaken`), left as it is, Kiota not run. The folders created for it and left empty when Kiota fails are removed. A version served that holds a separator of paths names no file and is refused (`ContractVersionUnnamable`).
 - **The packages of the client.** The ones `kiota info -l csharp` lists at the pinned version, kept in `Resources/kiota/csharp.json` of Infrastructure; an integration test compares them with the live answer.
 
