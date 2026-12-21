@@ -48,7 +48,7 @@ public sealed class LockedClientGenerateTests(SharedInfrastructure infrastructur
         Assert.Contains("Kiota " + ClientGenerateTests.Pinned() + " wrote the client of acme-payments 2.3.0 in src/Generated/AcmePayments/ (AcmePaymentsClient).", run.Output, StringComparison.Ordinal);
         Assert.Equal(1, ClientGenerateTests.Operations(generated));
         Assert.Contains("public async Task<global::AcmePayments.Models.Refund> PostAsync(", await File.ReadAllTextAsync(Path.Combine(generated, "Payments", "Item", "Refunds", "RefundsRequestBuilder.cs"), token), StringComparison.Ordinal);
-        Assert.Equal(("../AcmePayments-2.3.0.openapi.yaml", ["/payments/{paymentId}/refunds#POST"], ClientGenerateTests.Pinned()), await LockOf(generated, token));
+        Assert.Equal(("../AcmePayments-2.3.0.openapi.yaml", "/payments/{paymentId}/refunds#POST", ClientGenerateTests.Pinned()), await LockOf(generated, token));
         Assert.Equal(["src/Generated/AcmePayments"], Directory.EnumerateFileSystemEntries(Path.Combine(karim.FullName, "src", "Generated")).Select(entry => Relative(karim, entry)));
     }
 
@@ -101,7 +101,7 @@ public sealed class LockedClientGenerateTests(SharedInfrastructure infrastructur
         Assert.True(updated.ExitCode == 0, updated.Described);
         Assert.Contains("wrote the client of acme-payments-lock 2.4.0 in", updated.Output, StringComparison.Ordinal);
         Assert.Contains("RefundReference", await File.ReadAllTextAsync(Path.Combine(karim.FullName, generated, "Models", "RefundRequest.cs"), token), StringComparison.Ordinal);
-        Assert.Equal(("../AcmePaymentsLock-2.4.0.openapi.yaml", ["/payments/{paymentId}/refunds#POST"], ClientGenerateTests.Pinned()), await LockOf(Path.Combine(karim.FullName, generated), token));
+        Assert.Equal(("../AcmePaymentsLock-2.4.0.openapi.yaml", "/payments/{paymentId}/refunds#POST", ClientGenerateTests.Pinned()), await LockOf(Path.Combine(karim.FullName, generated), token));
         Assert.Equal(1, ClientGenerateTests.Operations(Path.Combine(karim.FullName, generated)));
         Assert.Equal(pullRequest.Keys, Checksums(karim).Keys);
     }
@@ -160,13 +160,13 @@ public sealed class LockedClientGenerateTests(SharedInfrastructure infrastructur
         return host;
     }
 
-    /// <summary>What the lock of Kiota says: the place of the contract, the paths included, the version of Kiota.</summary>
-    private static async Task<(string?, string?[], string?)> LockOf(string generated, CancellationToken token)
+    /// <summary>What the lock of Kiota says: the place of the contract, the paths included (one per line), the version of Kiota.</summary>
+    private static async Task<(string?, string, string?)> LockOf(string generated, CancellationToken token)
     {
         using var read = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(generated, "kiota-lock.json"), token));
         var root = read.RootElement;
         return (root.GetProperty("descriptionLocation").GetString(),
-            [.. root.GetProperty("includePatterns").EnumerateArray().Select(pattern => pattern.GetString())],
+            string.Join("\n", root.GetProperty("includePatterns").EnumerateArray().Select(pattern => pattern.GetString())),
             root.GetProperty("kiotaVersion").GetString());
     }
 
