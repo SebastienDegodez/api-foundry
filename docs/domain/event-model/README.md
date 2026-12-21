@@ -74,5 +74,6 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Typed client generation](client-generation/README.md) | Catalogue, ClientGeneration, entry points |
 | [API visibility](api-visibility/README.md) | Catalogue, entry point |
 | [Openings of an API to partner companies](partner-openings/README.md) | Catalogue, Shared (security), entry point |
+| [Open part of an API at the partner portal](partner-content/README.md) | Catalogue, entry point |
 
 A story that extends a feature edits that feature's folder; a story that brings a new feature adds a folder and a row here and in the index of each context it touches. Slices are named by what they do, never numbered.
