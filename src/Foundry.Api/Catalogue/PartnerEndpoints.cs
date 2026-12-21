@@ -47,13 +47,14 @@ internal static class PartnerEndpoints
             await read.HandleAsync(new ReadPartnerApiQuery(name), cancellationToken));
         // EP-006-S02 (FR-607, FR-104, FR-201, FR-202, Q1): the page of an operation open to the company, its Markdown at
         // « {operation}.md » (a segment with a literal wins over a bare one), and the index of the portal, all read from the
-        // document of the company alone; the Markdown and the index in the language of the request.
+        // document of the company alone; the Markdown and the index in the language of the request. An operation without
+        // operationId is named by its verb and path (« GET /refunds »), read back by OperationSegment as on the internal portal.
         partner.MapGet("/apis/{name}/operations/{operation}", async (string name, string operation, ReadPartnerOperationUseCase read, CancellationToken cancellationToken) =>
-            await read.HandleAsync(new ReadPartnerOperationQuery(name, operation), cancellationToken));
+            await read.HandleAsync(new ReadPartnerOperationQuery(name, OperationSegment.Of(operation)), cancellationToken));
         partner.MapGet("/apis/{name}/operations/{operation}.md", async (string name, string operation, HttpRequest request, ReadPartnerOperationUseCase read,
             WritePartnerOperationContextUseCase write, CancellationToken cancellationToken) =>
             Results.Text(
-                write.Handle(new WritePartnerOperationContextQuery(await read.HandleAsync(new ReadPartnerOperationQuery(name, operation), cancellationToken), RequestLanguage.Of(request))),
+                write.Handle(new WritePartnerOperationContextQuery(await read.HandleAsync(new ReadPartnerOperationQuery(name, OperationSegment.Of(operation)), cancellationToken), RequestLanguage.Of(request))),
                 "text/markdown; charset=utf-8"));
         partner.MapGet("/llms.txt", async (HttpRequest request, WritePartnerIndexUseCase write, CancellationToken cancellationToken) =>
             Results.Text(await write.HandleAsync(new WritePartnerIndexQuery(RequestLanguage.Of(request)), cancellationToken), "text/plain; charset=utf-8"));

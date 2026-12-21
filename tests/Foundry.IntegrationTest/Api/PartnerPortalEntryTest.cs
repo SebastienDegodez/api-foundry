@@ -186,7 +186,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
 
         using var api = await lea.GetAsync("/api/partner/apis/acme-payments", Token);
         Assert.Equal(
-            """{"name":"acme-payments","version":"2.3.0","verifiedAt":"2026-12-10T09:00:00+00:00","operations":[{"operation":"refunds.create","key":"POST /refunds","group":"remboursements"}],"description":null}""",
+            """{"name":"acme-payments","version":"2.3.0","verifiedAt":"2026-12-10T09:00:00+00:00","operations":[{"operation":"refunds.create","key":"POST /refunds","group":"remboursements"},{"operation":"GET /refunds","key":"GET /refunds","group":"remboursements"}],"description":null}""",
             await api.Content.ReadAsStringAsync(Token));
         using var page = await lea.GetAsync("/api/partner/apis/acme-payments/operations/refunds.create", Token);
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
@@ -208,6 +208,30 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
         using var nowhere = await lea.GetAsync("/api/partner/apis/acme-payments/operations/refunds.cancel", Token);
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (notOpen.StatusCode, nowhere.StatusCode));
         Assert.Equal(await notOpen.Content.ReadAsStringAsync(Token), await nowhere.Content.ReadAsStringAsync(Token));
+    }
+
+    // FR-202, Q1: an operation without operationId is named by its verb and path (« GET /refunds »), its « / » escaped in one
+    // segment (« %2F »): the link of the index leads to its Markdown, and its page answers under the same name.
+    [Fact]
+    public async Task Lea_follows_the_link_of_the_index_to_an_operation_without_operationId()
+    {
+        using var host = await StartedHost();
+        using var lucas = await SignedIn(host, "foundry", "lucas");
+        using var lea = await SignedIn(host, "lumen-bank", "lea");
+        lea.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
+        (await lucas.PutAsync(LumenBank, null, Token)).Dispose();
+        await Eventually(() => ApisOf(lea), ["acme-payments"]);
+
+        var indexed = await (await lea.GetAsync("/api/partner/llms.txt", Token)).Content.ReadAsStringAsync(Token);
+        const string Link = "/api/partner/apis/acme-payments/operations/GET%20%2Frefunds.md";
+        Assert.Contains("- [GET /refunds](" + Link + "): GET /refunds", indexed, StringComparison.Ordinal);
+        using var markdown = await lea.GetAsync(new Uri(Link, UriKind.Relative), Token);
+        Assert.Equal(HttpStatusCode.OK, markdown.StatusCode);
+        Assert.Contains("GET /refunds", await markdown.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+        using var page = await lea.GetAsync(new Uri("/api/partner/apis/acme-payments/operations/GET%20%2Frefunds", UriKind.Relative), Token);
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        var shown = await ContractApiTest.Body(page);
+        Assert.Equal(("GET /refunds", "GET /refunds"), (shown.GetProperty("operation").GetString(), shown.GetProperty("key").GetString()));
     }
 
     // Q1: the page, the Markdown and the index of the partner portal need a person of the company: anyone else is refused,
@@ -295,7 +319,8 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
 
         /// <summary>
         /// The last pass of the catalogue: acme-payments of payments-team, from its repository payments-contracts, with a
-        /// verified example and one the team's rule accepted, the operations kept of it with the traffic counted; and acme-orders.
+        /// verified example and one the team's rule accepted, the operations kept of it (one without operationId) with the
+        /// traffic counted; and acme-orders.
         /// </summary>
         public async Task SeedAsync(CancellationToken cancellationToken)
         {
@@ -318,6 +343,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
                         new CatalogueField("amount", "body", new CatalogueFieldType("integer", null, null, "centimes"), true,
                             new CatalogueFieldRules([], new CatalogueBound("1", false), new CatalogueBound("99999999", false), null, null, null, null, null)),
                     ]),
+                    new CatalogueOperation("GET /refunds", null, "remboursements", []),
                 ]),
                 new OperationsTraffic(LastPass, [new OperationTraffic("POST /refunds", 1240, [new FieldTraffic("amount", 1240)])]), [], cancellationToken);
         }
