@@ -9,7 +9,11 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -19,7 +23,7 @@ namespace Foundry.IntegrationTest.Api;
 /// for Lumen Bank, whose account also carries the groups <c>payments-team</c> and <c>foundry-admins</c>, so that a partner naming
 /// internal groups gains nothing) and <c>norda-bank</c> (Ana). No company is seeded: each is declared through the API and signs
 /// its people in without a restart, by the browser session, client <c>foundry-bff</c> authenticated by <c>private_key_jwt</c>.
-/// The access tokens live twenty seconds, less than the renewal waits: every request of a session renews it at its provider.
+/// The access tokens live twenty seconds, held for a minute: a session is renewed at its provider once that minute is over.
 /// </summary>
 public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
@@ -34,7 +38,8 @@ public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) :
     [Fact]
     public async Task Marc_signs_in_at_the_issuer_declared_for_Lumen_Bank_and_arrives_administrator_on_its_portal_without_a_restart()
     {
-        using var host = await HostAsync();
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        using var host = await HostAsync(clock: clock);
         using var administrator = await BearerOf(host, "foundry", "administrator");
         using var marc = Browser(host);
         using var before = await marc.GetAsync(Portals + "lumen-bank", Token);
@@ -43,6 +48,7 @@ public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) :
         var address = await ReadAsync(marc, Portals + "lumen-bank");
         var (back, _) = await SignInAsync(marc, "lumen-bank", "marc");
         var portal = await ReadAsync(marc, Portals + "lumen-bank");
+        clock.Advance(TimeSpan.FromMinutes(1));
         var catalogue = await ReadAsync(marc, "/api/partner/catalogue");
 
         Assert.Equal(HttpStatusCode.NotFound, before.StatusCode);
@@ -266,7 +272,7 @@ public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) :
         return impostor;
     }
 
-    private async Task<PartnerFederationHost> HostAsync(string? decisions = null, string? seeded = null, bool testNetwork = true)
+    private async Task<PartnerFederationHost> HostAsync(string? decisions = null, string? seeded = null, bool testNetwork = true, TimeProvider? clock = null)
     {
         await KeycloakSignIn.RegisterAsync(infrastructure, "lumen-bank", Key);
         await KeycloakSignIn.RegisterAsync(infrastructure, "norda-bank", Key);
@@ -275,11 +281,11 @@ public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) :
         await File.WriteAllTextAsync(file, Key.ExportPkcs8PrivateKeyPem(), Token);
         var cookieKey = Path.Combine(folder, "cookie.key");
         await File.WriteAllTextAsync(cookieKey, CookieKey, Token);
-        return new PartnerFederationHost(Realm("foundry"), file, cookieKey, decisions ?? Path.Combine(folder, "decisions"), seeded, testNetwork);
+        return new PartnerFederationHost(Realm("foundry"), file, cookieKey, decisions ?? Path.Combine(folder, "decisions"), seeded, testNetwork, clock);
     }
 
     /// <summary>The host with the browser session on, on a test network; Lumen Bank seeded by its settings when an issuer is given.</summary>
-    private sealed class PartnerFederationHost(string realm, string keyFile, string cookieKeyFile, string decisions, string? seeded, bool testNetwork)
+    private sealed class PartnerFederationHost(string realm, string keyFile, string cookieKeyFile, string decisions, string? seeded, bool testNetwork, TimeProvider? clock)
         : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -294,6 +300,11 @@ public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) :
             builder.UseSetting("FOUNDRY_BFF_CLIENT_ID", KeycloakSignIn.Client);
             builder.UseSetting("FOUNDRY_BFF_CLIENT_KEY_FILE", keyFile);
             builder.UseSetting("FOUNDRY_BFF_COOKIE_KEY_FILE", cookieKeyFile);
+            if (clock is not null)
+            {
+                builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton(clock)));
+            }
+
             if (seeded is not null)
             {
                 builder.UseSetting("foundry:partners", "lumen-bank");

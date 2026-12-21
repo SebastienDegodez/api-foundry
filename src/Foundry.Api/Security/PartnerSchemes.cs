@@ -127,8 +127,8 @@ internal sealed class PartnerSignInOptions(PartnerProviders partners, BrowserSes
         BrowserSession.SignsIn(options, session);
         options.ConfigurationManager = provider.Configuration;
         options.Backchannel = provider.Channel;
-        options.CallbackPath = PartnerSession.PathOf(company, "callback");
-        options.SignedOutCallbackPath = PartnerSession.PathOf(company, "signed-out");
+        options.CallbackPath = PartnerSession.SignedInAt(company);
+        options.SignedOutCallbackPath = PartnerSession.SignedOutAt(company);
         options.RemoteSignOutPath = PathString.Empty;
         var named = options.Events.OnTicketReceived;
         options.Events.OnTicketReceived = context =>

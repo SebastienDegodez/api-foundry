@@ -1,6 +1,7 @@
 import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { labelOf, refusalText } from '../../shared/kernel/labels';
 import { pageNotFound } from '../../partners/application/partners';
+import { PartnerNotFoundView } from '../../partners/ui/PartnerNotFoundView/PartnerNotFoundView';
 import { PartnerSignInView } from '../../partners/ui/PartnerSignInView/PartnerSignInView';
 import { TopBar } from '../TopBar/TopBar';
 import { useMessages } from '../useMessages';
@@ -25,7 +26,7 @@ export const PartnerGate = ({ api, language, portal }: PartnerGateProps) => {
         portal={<span className="partner-portal"><span className="title">{label('ui.partnerPortal.title')}</span></span>} />
       <main>
         {portal.kind === 'signIn' ? <PartnerSignInView label={label} name={portal.portal.name} signIn={portal.portal.signIn} refused={cameBackRefused} /> : null}
-        {portal.kind === 'refused' && pageNotFound(portal.refusal) ? <h2>{label('ui.partnerPortal.notFound')}</h2> : null}
+        {portal.kind === 'refused' && pageNotFound(portal.refusal) ? <PartnerNotFoundView label={label} /> : null}
         {portal.kind === 'refused' && !pageNotFound(portal.refusal) ? <p className="refusal" role="alert">{refusalText(speech.labels, portal.refusal)}</p> : null}
       </main>
     </div>

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
 
 // A partner company welcomed by its federated identity (FR-603, #604), against the mock of e2e/foundry-api.yaml: Nadia declares
@@ -57,6 +57,22 @@ async function answeringFor(page: Page, signedIn: () => Person | null) {
   });
 }
 
+// The contrast of the example a field shows while it is empty (WCAG AA), which the RGAA check of the page does not read.
+const contrastOfExample = (field: Locator) => field.evaluate(input => {
+  const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+  const luminance = (color: string) => {
+    canvas.fillStyle = color;
+    canvas.fillRect(0, 0, 1, 1);
+    const [red, green, blue] = [...canvas.getImageData(0, 0, 1, 1).data].map(channel => {
+      const part = channel / 255;
+      return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+    }) as [number, number, number];
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const [dark, light] = [luminance(getComputedStyle(input, '::placeholder').color), luminance(getComputedStyle(input).backgroundColor)].sort((a, b) => a - b) as [number, number];
+  return (light + 0.05) / (dark + 0.05);
+});
+
 const THEMES = [
   { theme: 'paper', name: 'light' },
   { theme: 'deep-ink', name: 'dark' }
@@ -74,6 +90,9 @@ test.describe('a partner company welcomed by its federated identity', () => {
       const table = companies(page).getByRole('table', { name: 'Partner companies' });
       await expect(table.getByRole('row', { name: /Norda Bank/ })).toContainText('seeded by the settings of the platform');
       await expect(companies(page).getByRole('button', { name: 'Declare the company' })).toBeDisabled();
+      for (const field of await companies(page).getByRole('textbox').all()) {
+        expect(await contrastOfExample(field)).toBeGreaterThanOrEqual(4.5);
+      }
       await fillTheDeclaration(page, 'https://login.lumenbank.example');
       await companies(page).screenshot({ path: `e2e-captures/partner-federation-declare-${name}.png` });
 
@@ -91,13 +110,13 @@ test.describe('a partner company welcomed by its federated identity', () => {
       await page.route('**/api/admin/partner-companies', route => route.request().method() === 'POST'
         ? route.fulfill({
             status: 422, contentType: 'application/problem+json',
-            json: { title: 'Unprocessable Entity', status: 422, detail: 'this issuer is reserved to the company itself', reason: 'PartnerIssuerReserved', parameters: [] }
+            json: { title: 'Unprocessable Entity', status: 422, detail: 'this issuer is reserved for internal use', reason: 'PartnerIssuerReserved', parameters: [] }
           })
         : route.fallback());
       await page.goto('/#admin');
       await fillTheDeclaration(page, 'https://login.acme.example');
       await companies(page).getByRole('button', { name: 'Declare the company' }).click();
-      await expect(companies(page).getByRole('alert')).toHaveText('This issuer is reserved to the company itself');
+      await expect(companies(page).getByRole('alert')).toHaveText('This issuer is reserved for internal use');
       await expect(companies(page).getByRole('row', { name: /Lumen Bank/ })).toHaveCount(0);
       await expect(companies(page).getByRole('textbox', { name: 'Address of the issuer' })).toHaveValue('https://login.acme.example');
       await companies(page).screenshot({ path: `e2e-captures/partner-federation-refused-${name}.png` });
@@ -138,8 +157,11 @@ test.describe('a partner company welcomed by its federated identity', () => {
       await page.reload();
       await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
       expect(await page.getByRole('main').innerText()).toBe(nowhere);
+      await expect(page.getByRole('region', { name: 'Page not found' }).getByRole('link', { name: 'Back to the partner portal' })).toBeVisible();
       await expect(page.getByText(/Lumen|Norda/)).toHaveCount(0);
       await page.screenshot({ path: `e2e-captures/partner-federation-not-found-${name}.png`, fullPage: true });
+      await page.getByRole('link', { name: 'Back to the partner portal' }).click();
+      await expect(page.getByRole('banner').getByText('Partner · Norda Bank')).toBeVisible();
     });
   }
 

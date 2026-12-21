@@ -248,7 +248,7 @@ public sealed class PartnerCompaniesSteps : IDisposable
         (await new ReadPartnerCatalogueUseCase(views, Companies(), Rights(Partner(Marc, LumenIssuer, null))).HandleAsync(new ReadPartnerCatalogueQuery(), Token)).Apis.Select(api => api.Name);
 
     /// <summary>The companies the settings seed and those declared, read anew: no memory between two steps.</summary>
-    private KnownPartnerCompanies Companies() => new(SeededPartners.Of(Configuration()), new FilePartnerCompanyJournal(directory));
+    private KnownPartnerCompanies Companies() => new(SeededPartners.Of(Configuration()), new FilePartnerCompanyJournal(directory), clock);
 
     private IUserAuthorization Rights(ClaimsPrincipal person) => Services(person).GetRequiredService<IUserAuthorization>();
 

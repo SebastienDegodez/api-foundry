@@ -172,12 +172,14 @@ public static class CatalogueModule
         var seeded = SeededPartners.Of(configuration);
         if (services.TryAddDatabaseOfState(configuration))
         {
-            services.TryAddSingleton<IPartnerCompanyJournalGateway>(provider =>
-                new KnownPartnerCompanies(seeded, new DatabasePartnerCompanyJournal(provider.GetRequiredService<IStateDatabase>())));
+            services.TryAddSingleton(provider => new KnownPartnerCompanies(
+                seeded, new DatabasePartnerCompanyJournal(provider.GetRequiredService<IStateDatabase>()), provider.GetRequiredService<TimeProvider>()));
         }
 
-        services.TryAddSingleton<IPartnerCompanyJournalGateway>(_ =>
-            new KnownPartnerCompanies(seeded, new FilePartnerCompanyJournal(StoresModule.DecisionsDirectoryOf(configuration))));
+        services.TryAddSingleton(provider => new KnownPartnerCompanies(
+            seeded, new FilePartnerCompanyJournal(StoresModule.DecisionsDirectoryOf(configuration)), provider.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<IPartnerCompanyJournalGateway>(provider => provider.GetRequiredService<KnownPartnerCompanies>());
+        services.TryAddSingleton<IRecentPartnerCompaniesGateway>(provider => provider.GetRequiredService<KnownPartnerCompanies>());
         services.TryAddSingleton<IPartnerCompaniesGateway>(provider => provider.GetRequiredService<IPartnerCompanyJournalGateway>());
         services.TryAddSingleton<DeclarePartnerCompanyUseCase>();
         services.TryAddSingleton<ListPartnerCompaniesUseCase>();

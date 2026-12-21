@@ -23,8 +23,14 @@ internal static class SessionRenewal
     /// <summary>How long before the access token expires the session renews it.</summary>
     private static readonly TimeSpan Ahead = TimeSpan.FromSeconds(30);
 
-    /// <summary>How long an access token is held to live when the provider does not say (<c>expires_in</c> is only recommended, RFC 6749).</summary>
-    private static readonly TimeSpan UnsaidLifetime = TimeSpan.FromMinutes(5);
+    /// <summary>
+    /// How long an access token is held to live, in seconds, whatever its provider says: long enough for a provider not to be
+    /// asked at each request, short enough for what it takes away to apply within the hour; five minutes when it does not say
+    /// (<c>expires_in</c> is only recommended, RFC 6749).
+    /// </summary>
+    private const int ShortestLifetime = 60;
+    private const int LongestLifetime = 3600;
+    private const int UnsaidLifetime = 300;
 
     private static readonly JsonWebTokenHandler IdTokens = new();
 
@@ -82,7 +88,7 @@ internal static class SessionRenewal
             new AuthenticationToken
             {
                 Name = "expires_at",
-                Value = (now + LifetimeOf(renewed.ExpiresIn)).ToString("o", CultureInfo.InvariantCulture),
+                Value = now.AddSeconds(LifetimeOf(renewed.ExpiresIn)).ToString("o", CultureInfo.InvariantCulture),
             },
         ]);
         context.ShouldRenew = true;
@@ -94,8 +100,9 @@ internal static class SessionRenewal
         return context.HttpContext.SignOutAsync(BrowserSession.CookieScheme);
     }
 
-    private static TimeSpan LifetimeOf(string? expiresIn) =>
-        int.TryParse(expiresIn, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ? TimeSpan.FromSeconds(seconds) : UnsaidLifetime;
+    /// <summary>The seconds an access token is held to live, given what its provider announces (<c>expires_in</c>).</summary>
+    public static int LifetimeOf(string? expiresIn) =>
+        int.TryParse(expiresIn, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ? Math.Clamp(seconds, ShortestLifetime, LongestLifetime) : UnsaidLifetime;
 
     private static bool IsDue(string? expiresAt, DateTimeOffset now) =>
         expiresAt is null || DateTimeOffset.Parse(expiresAt, CultureInfo.InvariantCulture) - now <= Ahead;

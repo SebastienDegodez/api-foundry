@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// (<see cref="PartnerCompanyLines"/>), appended under the exclusive lock of the file after the declarations it holds admitted
 /// it under the same lock, so that two administrators never both declare one company or one issuer; never rewritten, never
 /// through a link. No file is no company until this replica has read or written it once; gone after that, its volume is gone
-/// with it, and reading it fails rather than telling that no company is declared.
+/// with it, and reading it fails rather than telling that no company is declared, as it does when the file cannot be opened.
 /// </summary>
 internal sealed class FilePartnerCompanyJournal(string directory, Action<string>? skipped = null) : IPartnerCompanyJournalGateway
 {
@@ -21,16 +21,17 @@ internal sealed class FilePartnerCompanyJournal(string directory, Action<string>
 
     public async Task<PartnerCompanies> ReadAsync(CancellationToken cancellationToken)
     {
-        if (!File.Exists(file))
+        try
         {
-            // Stryker disable once String : exception message, read by no behaviour
-            return held ? throw new FileNotFoundException("The declarations of the partner companies are gone", file) : PartnerCompanies.None;
+            await using var stream = await StoreFiles.OpenAsync(file, FileMode.Open, FileAccess.Read, FileShare.Read, cancellationToken);
+            held = true;
+            return PartnerCompanyLines.CompaniesOf(await LinesAsync(stream, cancellationToken), skipped);
         }
-
-        StoreFiles.RefuseLinks(file);
-        await using var stream = await StoreFiles.OpenAsync(file, FileMode.Open, FileAccess.Read, FileShare.Read, cancellationToken);
-        held = true;
-        return PartnerCompanyLines.CompaniesOf(await LinesAsync(stream, cancellationToken), skipped);
+        catch (Exception absent) when (!held && absent is (FileNotFoundException or DirectoryNotFoundException))
+        {
+            // Neither the file nor, on a new instance, its folder: no company was ever declared.
+            return PartnerCompanies.None;
+        }
     }
 
     public async Task RecordAsync(PartnerDeclarationId id, PartnerDeclaration declaration, CancellationToken cancellationToken)

@@ -87,6 +87,11 @@ internal static class Refusals
             return Answer(StatusCodes.Status429TooManyRequests, TooManyRequestsException.Reason, [], language) with { RetryAfterSeconds = tooMany.RetryAfterSeconds };
         }
 
+        if (exception is PartnerCompaniesUnavailableException)
+        {
+            return Answer(StatusCodes.Status503ServiceUnavailable, PartnerCompaniesUnavailableException.Reason, [], language) with { RetryAfterSeconds = 1 };
+        }
+
         if (exception is SdkRepositoryRightMissingException rights)
         {
             return Listing(StatusCodes.Status422UnprocessableEntity, SdkRepositoryRightMissingException.Reason, [], rights.Missing, Listed, language);

@@ -12,6 +12,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -208,7 +210,8 @@ public sealed class BrowserSessionTest(SharedInfrastructure infrastructure) : IC
     [Fact]
     public async Task A_group_taken_away_at_the_provider_applies_to_the_page_at_the_next_renewal_of_its_session()
     {
-        using var host = await HostAsync();
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        using var host = await HostAsync(clock: clock);
         using var browser = Browser(host);
         var rita = await NewPersonAsync("payments-team");
         await SignInAsync(browser, rita.Name, "/");
@@ -217,6 +220,7 @@ public sealed class BrowserSessionTest(SharedInfrastructure infrastructure) : IC
         using var admin = await AdminAsync();
         var group = (await admin.GetFromJsonAsync<JsonArray>(new Uri("admin/realms/foundry/groups?search=payments-team", UriKind.Relative), TestContext.Current.CancellationToken))![0]!["id"];
         (await admin.DeleteAsync(new Uri($"admin/realms/foundry/users/{rita.Id}/groups/{group}", UriKind.Relative), TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
+        clock.Advance(TimeSpan.FromMinutes(1));
         var after = await GroupsAsync(browser);
 
         Assert.Equal(["payments-team"], before);
@@ -226,13 +230,15 @@ public sealed class BrowserSessionTest(SharedInfrastructure infrastructure) : IC
     [Fact]
     public async Task A_session_ended_at_the_provider_ends_the_page_s_session_at_its_next_renewal()
     {
-        using var host = await HostAsync();
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        using var host = await HostAsync(clock: clock);
         using var browser = Browser(host);
         var rita = await NewPersonAsync("payments-team");
         await SignInAsync(browser, rita.Name, "/");
 
         using var admin = await AdminAsync();
         (await admin.PostAsync(new Uri($"admin/realms/foundry/users/{rita.Id}/logout", UriKind.Relative), null, TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
+        clock.Advance(TimeSpan.FromMinutes(1));
         using var traffic = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/api/traffic"), TestContext.Current.CancellationToken);
         using var user = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
 
@@ -328,7 +334,7 @@ public sealed class BrowserSessionTest(SharedInfrastructure infrastructure) : IC
 
     /// <summary>The host as the Helm chart starts it with the web page's client, its key written where the setting points.</summary>
     /// <summary>A replica, its state kept in <paramref name="decisions"/> (a folder of its own when none is given).</summary>
-    private async Task<BrowserSessionHost> HostAsync(string? decisions = null, string? realm = null, HttpMessageHandler? providerChannel = null)
+    private async Task<BrowserSessionHost> HostAsync(string? decisions = null, string? realm = null, HttpMessageHandler? providerChannel = null, TimeProvider? clock = null)
     {
         await KeycloakSignIn.RegisterAsync(infrastructure, "foundry", Key);
         var folder = Directory.CreateTempSubdirectory("foundry-bff-").FullName;
@@ -336,7 +342,7 @@ public sealed class BrowserSessionTest(SharedInfrastructure infrastructure) : IC
         await File.WriteAllTextAsync(file, Key.ExportPkcs8PrivateKeyPem(), TestContext.Current.CancellationToken);
         var cookieKey = Path.Combine(folder, "cookie.key");
         await File.WriteAllTextAsync(cookieKey, CookieKey, TestContext.Current.CancellationToken);
-        return new BrowserSessionHost(realm ?? Realm(), file, cookieKey, decisions ?? Path.Combine(folder, "decisions"), providerChannel);
+        return new BrowserSessionHost(realm ?? Realm(), file, cookieKey, decisions ?? Path.Combine(folder, "decisions"), providerChannel, clock);
     }
 
     private static async Task<string[]> GroupsAsync(HttpClient browser)
@@ -442,7 +448,7 @@ public sealed class BrowserSessionTest(SharedInfrastructure infrastructure) : IC
     }
 
     /// <summary>The host with the web page's client on: the realm, the client and the file of its key.</summary>
-    private sealed class BrowserSessionHost(string realm, string keyFile, string cookieKeyFile, string decisions, HttpMessageHandler? providerChannel)
+    private sealed class BrowserSessionHost(string realm, string keyFile, string cookieKeyFile, string decisions, HttpMessageHandler? providerChannel, TimeProvider? clock)
         : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -461,6 +467,11 @@ public sealed class BrowserSessionTest(SharedInfrastructure infrastructure) : IC
             {
                 builder.ConfigureTestServices(services => services.Configure<OpenIdConnectOptions>(
                     BrowserSession.SignInScheme, options => options.BackchannelHttpHandler = providerChannel));
+            }
+
+            if (clock is not null)
+            {
+                builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton(clock)));
             }
         }
     }

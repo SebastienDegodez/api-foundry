@@ -7,13 +7,13 @@ namespace Foundry.Application.Catalogue;
 /// address, so that its people choose « Se connecter avec Lumen Bank ». It never lists the companies: only the exact address
 /// of a portal names its company; any other one answers <see cref="PartnerPageNotFoundException"/>.
 /// </summary>
-public sealed class ReadPartnerSignInUseCase(IPartnerCompaniesGateway companies)
+public sealed class ReadPartnerSignInUseCase(IRecentPartnerCompaniesGateway companies)
 {
     public async Task<PartnerPortalViewModel> HandleAsync(ReadPartnerSignInQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        var known = await companies.ReadAsync(cancellationToken);
-        return PartnerCompanyId.IsPartnerCompany(query.Company) && known.Find(new PartnerCompanyId(query.Company)) is { Declared.Company: var company }
+        return PartnerCompanyId.IsPartnerCompany(query.Company)
+            && (await companies.ReadRecentAsync(cancellationToken)).Find(new PartnerCompanyId(query.Company)) is { Declared.Company: var company }
             ? new PartnerPortalViewModel(company.Id.Value, company.Name)
             : throw new PartnerPageNotFoundException();
     }

@@ -4,6 +4,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Stores;
 using Foundry.UnitTest.ProposalAdapters;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Foundry.UnitTest.DeclaredPartners;
 
@@ -111,6 +112,81 @@ public sealed class PartnerCompanyStoresTest : IDisposable
         Assert.Empty(await journal.ReadAsync(Token));
     }
 
+    // Only a file that is not there holds no company: one that cannot be opened (a folder in its place, an access refused) is an
+    // error, even for a replica that never read it.
+    [Fact]
+    public async Task A_file_that_cannot_be_opened_is_an_error_never_an_empty_list()
+    {
+        Directory.CreateDirectory(Path.Combine(folder, ".catalogue", "partner-companies.jsonl"));
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => JournalOf("file").ReadAsync(Token));
+    }
+
+    // The addresses anyone may ask have the storage read once a second at most, one reading serving all those who ask meanwhile.
+    [Fact]
+    public async Task The_companies_read_a_moment_ago_are_read_again_after_a_second_or_a_declaration()
+    {
+        var lumen = Declaration("Lumen Bank", "https://login.lumenbank.example");
+        var norda = Declaration("Norda Bank", "https://id.nordabank.example");
+        var clock = new FakeTimeProvider();
+        var elsewhere = JournalOf("file");
+        using var known = new KnownPartnerCompanies([], JournalOf("file"), clock);
+        Assert.Empty(await known.ReadRecentAsync(Token));
+
+        await elsewhere.RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), lumen, Token);
+        clock.Advance(TimeSpan.FromMilliseconds(999));
+        var recent = await known.ReadRecentAsync(Token);
+        var anew = await known.ReadAsync(Token);
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+
+        Assert.Empty(recent);
+        Assert.Equal([lumen], anew);
+        Assert.Equal([lumen], await known.ReadRecentAsync(Token));
+        await known.RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), norda, Token);
+        Assert.Equal([lumen, norda], await known.ReadRecentAsync(Token));
+    }
+
+    // However long it lasts, one reading serves all those who wait for it; the one who leaves takes no one along: the next reads.
+    [Fact]
+    public async Task One_reading_serves_all_those_who_wait_and_the_one_who_leaves_leaves_it_to_the_next()
+    {
+        var clock = new FakeTimeProvider();
+        var slow = new SlowJournal();
+        using var known = new KnownPartnerCompanies([], slow, clock);
+        using var leaving = new CancellationTokenSource();
+
+        var left = known.ReadRecentAsync(leaving.Token);
+        var others = Enumerable.Range(0, 20).Select(_ => known.ReadRecentAsync(Token)).ToList();
+        await leaving.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => left);
+        clock.Advance(TimeSpan.FromSeconds(5));
+        slow.Answer.SetResult(PartnerCompanies.None);
+
+        Assert.All(await Task.WhenAll(others), Assert.Empty);
+        Assert.Equal(2, slow.Reads);
+    }
+
+    [Fact]
+    public async Task A_reading_that_fails_fails_all_those_who_wait_and_is_made_again_a_second_later()
+    {
+        var clock = new FakeTimeProvider();
+        var failing = new SlowJournal();
+        using var known = new KnownPartnerCompanies([], failing, clock);
+
+        var asked = Enumerable.Range(0, 20).Select(_ => known.ReadRecentAsync(Token)).ToList();
+        failing.Answer.SetException(new IOException("The disk is gone"));
+
+        foreach (var one in asked)
+        {
+            await Assert.ThrowsAsync<IOException>(() => one);
+        }
+
+        Assert.Equal(1, failing.Reads);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await Assert.ThrowsAsync<IOException>(() => known.ReadRecentAsync(Token));
+        Assert.Equal(2, failing.Reads);
+    }
+
     // A replica that declared the first company never read the file: gone, it is gone all the same.
     [Fact]
     public async Task A_file_gone_after_it_was_written_is_an_error_too()
@@ -132,7 +208,7 @@ public sealed class PartnerCompanyStoresTest : IDisposable
         await journal.RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), Declaration("Lumen Bank", "https://login.lumenbank.example"), Token);
         var norda = Declaration("Norda Bank", "https://id.nordabank.example");
         var seeded = Declaration(seededName, seededIssuer) with { Trace = null };
-        var known = new KnownPartnerCompanies([seeded], journal);
+        using var known = new KnownPartnerCompanies([seeded], journal, TimeProvider.System);
 
         await known.RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), norda, Token);
 
@@ -154,4 +230,20 @@ public sealed class PartnerCompanyStoresTest : IDisposable
         new PartnerDecisionTrace(new PartnerDecider("Nadia"), Declared));
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    /// <summary>A journal whose readings last until the test answers them, counted.</summary>
+    private sealed class SlowJournal : IPartnerCompanyJournalGateway
+    {
+        public TaskCompletionSource<PartnerCompanies> Answer { get; } = new();
+
+        public int Reads { get; private set; }
+
+        public Task<PartnerCompanies> ReadAsync(CancellationToken cancellationToken)
+        {
+            Reads++;
+            return Answer.Task.WaitAsync(cancellationToken);
+        }
+
+        public Task RecordAsync(PartnerDeclarationId id, PartnerDeclaration declaration, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
 }

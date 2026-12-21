@@ -20,6 +20,10 @@ internal static partial class PartnerSession
 
     private const string Routes = "/bff/partners";
 
+    /// <summary>The steps a provider sends the people of a company back to, once signed in and once signed out.</summary>
+    private const string SignedInStep = "callback";
+    private const string SignedOutStep = "signed-out";
+
     /// <summary>The address of the page of a company's portal.</summary>
     public static string PortalOf(PartnerCompanyId company) => "/#portal/" + company.Value;
 
@@ -29,8 +33,16 @@ internal static partial class PartnerSession
     /// <summary>The address that starts the sign-in at the provider of a company.</summary>
     public static string SignInAt(string company) => $"{Routes}/{company}/login";
 
-    /// <summary>One of the addresses the provider of a company sends its people back to.</summary>
-    public static PathString PathOf(PartnerCompanyId company, string step) => $"{Routes}/{company.Value}/{step}";
+    /// <summary>The address the provider of a company sends its people back to, once signed in.</summary>
+    public static PathString SignedInAt(PartnerCompanyId company) => $"{Routes}/{company.Value}/{SignedInStep}";
+
+    /// <summary>The address the provider of a company sends its people back to, once signed out.</summary>
+    public static PathString SignedOutAt(PartnerCompanyId company) => $"{Routes}/{company.Value}/{SignedOutStep}";
+
+    /// <summary>Whether this path is one a provider sends people back to, <c>/bff/partners/{company}/callback</c> or <c>/signed-out</c>.</summary>
+    public static bool IsWayBack(PathString path) =>
+        path.StartsWithSegments(Routes, StringComparison.OrdinalIgnoreCase, out var rest) && rest.Value?.Split('/') is [_, _, var step]
+        && (step.Equals(SignedInStep, StringComparison.OrdinalIgnoreCase) || step.Equals(SignedOutStep, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The company the path of a sign-in names, <c>/bff/partners/{company}/…</c>; none for any other path.</summary>
     public static string? CompanyOf(PathString path) =>

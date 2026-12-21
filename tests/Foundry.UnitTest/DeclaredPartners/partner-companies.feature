@@ -127,6 +127,7 @@ Feature: Nadia déclare Lumen Bank par son identité fédérée et Marc y arrive
       | Lumen Bank | http://login.lumenbank.example        | marc.roy@lumenbank.example | l'émetteur est une adresse https, sans identifiant, paramètre ni fragment    |
       | Lumen Bank | login.lumenbank.example               | marc.roy@lumenbank.example | l'émetteur est une adresse https, sans identifiant, paramètre ni fragment    |
       | Lumen Bank | https://login.lumenbank.example?x=1   | marc.roy@lumenbank.example | l'émetteur est une adresse https, sans identifiant, paramètre ni fragment    |
+      | Lumen Bank | https://xn--é/                        | marc.roy@lumenbank.example | l'émetteur est une adresse https, sans identifiant, paramètre ni fragment    |
       | Lumen Bank | https://login.lumenbank.example       | marc.roy                   | l'administrateur est nommé par son adresse e-mail                           |
       | …          | https://login.lumenbank.example       | marc.roy@lumenbank.example | le nom de l'entreprise contient au moins une lettre ou un chiffre           |
 

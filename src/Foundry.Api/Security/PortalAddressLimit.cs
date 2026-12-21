@@ -11,10 +11,12 @@ namespace Foundry.Api.Security;
 /// <summary>
 /// How often one client may ask the addresses open to anyone that name a partner company (NFR-07): that of a portal
 /// (<c>/api/partner/portals/{company}</c>) and those of its sign-in (<c>/bff/partners/{company}/…</c>), so that the companies are
-/// not guessed name after name. Past it, <c>TooManyRequests</c> (429) says when to ask again; every other route is unlimited.
-/// The client is the address of the connection, as the host knows it: never what a header says, unless the platform declares
-/// its proxy to ASP.NET Core (<c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c>). Behind a proxy that is not declared, every client is
-/// the proxy, and they share the measure.
+/// not guessed name after name. The way back from the provider (<c>callback</c>, <c>signed-out</c>) has a measure of its own, so
+/// that guesses never keep out the people who are signing in. Past it, <c>TooManyRequests</c> (429) says when to ask again; every
+/// other route is unlimited. The client is the address of the connection, as the host knows it: never what a header says, unless
+/// the platform declares its proxy to ASP.NET Core (<c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c>), which then reads the last
+/// address of <c>X-Forwarded-For</c> alone (its <c>ForwardLimit</c> is 1), the one that proxy wrote. Behind a proxy that is not
+/// declared, every client is the proxy, and they share the measure.
 /// </summary>
 internal static class PortalAddressLimit
 {
@@ -24,8 +26,8 @@ internal static class PortalAddressLimit
 
     public static IServiceCollection AddPortalAddressLimit(this IServiceCollection services) => services.AddRateLimiter(options =>
     {
-        options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context => NamesACompany(context.Request.Path)
-            ? RateLimitPartition.GetFixedWindowLimiter(ClientOf(context.Connection.RemoteIpAddress), _ => new FixedWindowRateLimiterOptions { PermitLimit = Requests, Window = Window })
+        options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context => MeasureOf(context.Request.Path) is { } measure
+            ? RateLimitPartition.GetFixedWindowLimiter(measure + " " + ClientOf(context.Connection.RemoteIpAddress), _ => new FixedWindowRateLimiterOptions { PermitLimit = Requests, Window = Window })
             : RateLimitPartition.GetNoLimiter(string.Empty));
         options.OnRejected = async (rejected, cancellationToken) =>
         {
@@ -35,8 +37,16 @@ internal static class PortalAddressLimit
         };
     });
 
-    private static bool NamesACompany(PathString path) =>
-        path.StartsWithSegments(Portals, StringComparison.OrdinalIgnoreCase) || PartnerSession.CompanyOf(path) is not null;
+    /// <summary>What an address is measured with: the way back from a provider, or the other ones that name a company; nothing for any other address.</summary>
+    private static string? MeasureOf(PathString path)
+    {
+        if (PartnerSession.CompanyOf(path) is not null)
+        {
+            return PartnerSession.IsWayBack(path) ? "back" : "name";
+        }
+
+        return path.StartsWithSegments(Portals, StringComparison.OrdinalIgnoreCase) ? "name" : null;
+    }
 
     /// <summary>The client at this address: an IPv6 one by its network of 64 bits, any address of which one client takes at will.</summary>
     private static string ClientOf(IPAddress? address) => address switch

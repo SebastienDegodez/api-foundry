@@ -66,13 +66,13 @@ internal static class BrowserSessionEndpoints
 
     /// <summary>
     /// The page to come back to: a path of this host, <paramref name="home"/> when none is given; an address of another host, or one a
-    /// browser reads as such (<c>//host</c>, <c>/\host</c>), is refused; so is any control character, a browser dropping the tabs
-    /// and the line ends of an address before it reads it.
+    /// browser reads as such (<c>//host</c>, <c>/\host</c>), is refused; so is any character but the visible ones of ASCII, as an
+    /// address is written: a browser drops the tabs and the line ends before it reads it, and a header carries no other one.
     /// </summary>
     public static string LocalPathOf(string? returnUrl, string home) => returnUrl switch
     {
         null or "" => home,
-        _ when returnUrl.Any(char.IsControl) => throw new MalformedRequestException("returnUrl"),
+        _ when returnUrl.Any(character => character is < '!' or > '~') => throw new MalformedRequestException("returnUrl"),
         ['/', '/' or '\\', ..] => throw new MalformedRequestException("returnUrl"),
         ['/', ..] => returnUrl,
         _ => throw new MalformedRequestException("returnUrl"),

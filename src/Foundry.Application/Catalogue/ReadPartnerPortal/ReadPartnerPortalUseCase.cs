@@ -7,14 +7,13 @@ namespace Foundry.Application.Catalogue;
 /// own address. The address of another company, that of a company that does not exist, and any address for a person of no
 /// partner company all answer <see cref="PartnerPageNotFoundException"/>, the same refusal with nothing in it.
 /// </summary>
-public sealed class ReadPartnerPortalUseCase(IPartnerCompaniesGateway companies, IUserAuthorization authorization)
+public sealed class ReadPartnerPortalUseCase(IRecentPartnerCompaniesGateway companies, IUserAuthorization authorization)
 {
     public async Task<PartnerPortalViewModel> HandleAsync(ReadPartnerPortalQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        var known = await companies.ReadAsync(cancellationToken);
         return authorization.PartnerCompany() is { } own && own.Value == query.Company
-            ? new PartnerPortalViewModel(own.Value, known.NameOf(own))
+            ? new PartnerPortalViewModel(own.Value, (await companies.ReadRecentAsync(cancellationToken)).NameOf(own))
             : throw new PartnerPageNotFoundException();
     }
 }

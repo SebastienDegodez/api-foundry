@@ -87,6 +87,27 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(marc, LumenLogin));
     }
 
+    // Nobody asks for a company this host does not know: the list is read again once it is a minute old, and the company taken
+    // off it on another replica has neither session nor token any more.
+    [Fact]
+    public async Task A_company_that_left_the_list_is_refused_within_a_minute_without_anything_else_being_asked()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        using var host = Host(clock);
+        await DeclareAsync(host, "Lumen Bank", lumen.Issuer);
+        using var marc = await SignedInAsync(host);
+        using var agent = Bearer(host, lumen.Bearer());
+        await File.WriteAllTextAsync(Journal, string.Empty, Token);
+
+        clock.Advance(TimeSpan.FromSeconds(59));
+        var before = (await StatusAsync(agent, Catalogue), await StatusAsync(marc, Catalogue));
+        clock.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), before);
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(agent, Catalogue));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(marc, Catalogue));
+    }
+
     // The same company declared again by another issuer is welcomed at that one, never at the provider it left.
     [Fact]
     public async Task A_company_declared_again_by_another_issuer_signs_in_at_the_new_one_and_the_former_sessions_are_over()
@@ -122,9 +143,10 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.OK), (meanwhile, await StatusAsync(marc, Catalogue)));
     }
 
-    // A replica that cannot read the declarations does not know whether the company exists: it fails, and ends no session.
+    // A replica that cannot read the declarations does not know whether the company exists: it says so (503), refuses no one as
+    // a stranger (401) and ends no session.
     [Fact]
-    public async Task A_replica_whose_storage_fails_for_a_while_ends_no_session()
+    public async Task A_replica_whose_storage_fails_for_a_while_answers_503_and_ends_no_session()
     {
         using var first = Host();
         await DeclareAsync(first, "Lumen Bank", lumen.Issuer);
@@ -135,11 +157,17 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         using var marc = second.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = false });
         marc.DefaultRequestHeaders.Add("Cookie", cookie);
 
-        var meanwhile = await StatusAsync(marc, Catalogue);
+        using var agent = Bearer(second, lumen.Bearer());
+
+        var meanwhile = (await StatusAsync(marc, Catalogue), await StatusAsync(agent, Catalogue));
+        using var request = Asked(LumenLogin, null);
+        using var unavailable = await agent.SendAsync(request, Token);
         File.Delete(Journal);
         File.Move(Journal + ".away", Journal);
 
-        Assert.Equal((HttpStatusCode.InternalServerError, HttpStatusCode.OK), (meanwhile, await StatusAsync(marc, Catalogue)));
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, HttpStatusCode.ServiceUnavailable), meanwhile);
+        await AssertUnavailableAsync(unavailable);
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (await StatusAsync(marc, Catalogue), await StatusAsync(agent, Catalogue)));
     }
 
     // The mark of a partner is Foundry's alone: one a token carries is dropped, the internal one's and the partner's.
@@ -162,13 +190,14 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
     [Fact]
     public async Task A_session_renewed_at_the_provider_of_the_partner_stays_a_partners()
     {
-        await using var brief = await PartnerIdentityProvider.StartAsync(Marc, expiresIn: 1);
-        using var host = Host();
-        await DeclareAsync(host, "Lumen Bank", brief.Issuer);
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        using var host = Host(clock);
+        await DeclareAsync(host, "Lumen Bank", lumen.Issuer);
         using var marc = await SignedInAsync(host);
+        clock.Advance(TimeSpan.FromHours(1));
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Forbidden), (await StatusAsync(marc, Catalogue), await StatusAsync(marc, "/api/traffic")));
-        Assert.Equal(3, brief.Exchanges);
+        Assert.Equal(2, lumen.Exchanges);
     }
 
     [Theory]
@@ -179,6 +208,7 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
     [InlineData("eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOjV9.eA")]
     [InlineData("eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOlsieCJdfQ.eA")]
     [InlineData("eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiJodHRwOi8vYS4uYi8ifQ.eA")]
+    [InlineData("eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiJodHRwczovL3huLS1cdTAwZTkvIn0.eA")]
     [InlineData("a.b.c.d.e")]
     public async Task A_bearer_token_that_cannot_be_read_answers_401(string token)
     {
@@ -229,6 +259,9 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
     [InlineData("//evil.example/")]
     [InlineData("/%5Cevil.example/")]
     [InlineData("https://evil.example/")]
+    [InlineData("/caf%C3%A9")]
+    [InlineData("/a%20b")]
+    [InlineData("/a%7F")]
     public async Task A_sign_in_comes_back_to_no_address_a_browser_reads_as_another_hosts(string returnUrl)
     {
         using var host = Host(("foundry:partners", "lumen-bank"), ("foundry:partner:lumen-bank:name", "Lumen Bank"), ("foundry:partner:lumen-bank:issuer", lumen.Issuer));
@@ -255,20 +288,29 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Unauthorized), (before, await StatusAsync(marc, Catalogue)));
     }
 
-    [Fact]
-    public async Task A_provider_that_does_not_say_how_long_its_token_lives_is_asked_again_five_minutes_later()
+    // However long a provider says its token lives, it is asked again half a minute before the end of a minute at the earliest
+    // and of an hour at the latest, of five minutes when it does not say: from the sign-in on, then at each renewal.
+    [Theory]
+    [InlineData(null, 5)]
+    [InlineData(0, 1)]
+    [InlineData(1, 1)]
+    [InlineData(600, 10)]
+    [InlineData(int.MaxValue, 60)]
+    public async Task A_provider_is_asked_again_within_a_minute_and_an_hour_whatever_lifetime_it_announces(int? announced, int minutes)
     {
-        await using var silent = await PartnerIdentityProvider.StartAsync(Marc, expiresIn: null);
+        await using var provider = await PartnerIdentityProvider.StartAsync(Marc, expiresIn: announced);
         var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
         using var host = Host(clock);
-        await DeclareAsync(host, "Lumen Bank", silent.Issuer);
+        await DeclareAsync(host, "Lumen Bank", provider.Issuer);
         using var marc = await SignedInAsync(host);
 
-        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (await StatusAsync(marc, Catalogue), await StatusAsync(marc, Catalogue)));
-        Assert.Equal(2, silent.Exchanges);
-        clock.Advance(TimeSpan.FromMinutes(5));
-        Assert.Equal(HttpStatusCode.OK, await StatusAsync(marc, Catalogue));
-        Assert.Equal(3, silent.Exchanges);
+        for (var asked = 1; asked <= 2; asked++)
+        {
+            clock.Advance(TimeSpan.FromMinutes(minutes) - TimeSpan.FromSeconds(31));
+            Assert.Equal((HttpStatusCode.OK, asked), (await StatusAsync(marc, Catalogue), provider.Exchanges));
+            clock.Advance(TimeSpan.FromSeconds(1));
+            Assert.Equal((HttpStatusCode.OK, asked + 1), (await StatusAsync(marc, Catalogue), provider.Exchanges));
+        }
     }
 
     // The two addresses anyone may ask name the companies one guess at a time: at most 120 guesses a minute for one client,
@@ -298,7 +340,52 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, await StatusAsync(nadia, "/api/traffic"));
     }
 
-    // Behind a proxy the platform declares (the setting of ASP.NET Core), the client is the one the proxy names.
+    // The address anyone may ask has the list read once a second at most, and a company just declared here is there at once.
+    [Fact]
+    public async Task The_address_of_a_portal_answers_on_a_list_read_a_second_ago_at_most()
+    {
+        const string Portal = "/api/partner/portals/lumen-bank";
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        using var host = Host(clock);
+        using var stranger = Browser(host);
+        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(stranger, Portal));
+
+        await DeclareAsync(host, "Lumen Bank", lumen.Issuer);
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(stranger, Portal));
+        await File.WriteAllTextAsync(Journal, string.Empty, Token);
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(stranger, Portal));
+        clock.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(stranger, Portal));
+    }
+
+    // The way back from the provider has its own measure: a flood of guesses never keeps out the people who are signing in, and
+    // the way back is no other list of guesses.
+    [Theory]
+    [InlineData("callback")]
+    [InlineData("signed-out")]
+    public async Task The_way_back_from_the_provider_is_measured_apart_from_the_addresses_that_name_a_company(string step)
+    {
+        using var host = Host(("foundry:partners", "lumen-bank"), ("foundry:partner:lumen-bank:name", "Lumen Bank"), ("foundry:partner:lumen-bank:issuer", lumen.Issuer));
+        using var browser = Browser(host);
+        var wayBack = "/bff/partners/lumen-bank/" + step;
+        for (var asked = 0; asked < 120; asked++)
+        {
+            await StatusAsync(browser, LumenLogin);
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, await StatusAsync(browser, LumenLogin));
+        for (var asked = 0; asked < 120; asked++)
+        {
+            Assert.NotEqual(HttpStatusCode.TooManyRequests, await StatusAsync(browser, wayBack));
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, await StatusAsync(browser, wayBack));
+    }
+
+    // Behind a proxy the platform declares (the setting of ASP.NET Core), the client is the one the proxy names, the last one of
+    // the header: what the client wrote before it counts for nothing.
     [Fact]
     public async Task Each_client_a_declared_proxy_names_has_its_own_measure()
     {
@@ -310,6 +397,7 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         }
 
         Assert.Equal(HttpStatusCode.TooManyRequests, await StatusAsync(browser, "/api/partner/portals/lumen-bank", "203.0.113.7"));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await StatusAsync(browser, "/api/partner/portals/lumen-bank", "198.51.100.1, 203.0.113.7"));
         Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(browser, "/api/partner/portals/lumen-bank", "203.0.113.8"));
     }
 
@@ -330,6 +418,68 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         Assert.Equal(norda.Issuer, found?.Company.Issuer.Value);
         Assert.InRange(companies.Reads.Count, 2, 3);
         Assert.All(companies.Reads.Zip(companies.Reads.Skip(1)), pair => Assert.InRange(pair.Second - pair.First, TimeSpan.FromMilliseconds(950), TimeSpan.MaxValue));
+    }
+
+    // The names that wait for the next reading hold nothing back: a token of an issuer nobody knows, an internal one under another
+    // name among them, is answered at once, and so it is while a reading lasts.
+    [Fact]
+    public async Task A_token_never_waits_behind_the_names_that_wait_nor_behind_a_reading()
+    {
+        var companies = new CountedCompanies();
+        using var host = Host(companies);
+        var partners = host.Services.GetRequiredService<PartnerProviders>();
+        var internalOne = PartnerIssuer.Of("https://sso.acme.example");
+        Assert.Null(await partners.FindAsync("entreprise-inexistante", Token));
+        companies.Held = new TaskCompletionSource();
+        var waiting = partners.FindAsync("entreprise-inexistante", Token);
+
+        var beforeTheReading = partners.LookForAsync(internalOne, Token);
+        while (companies.Reads.Count < 2)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20), Token);
+        }
+
+        await Task.Delay(TimeSpan.FromSeconds(1.1), Token);
+        var whileItLasts = partners.LookForAsync(internalOne, Token);
+
+        Assert.Equal((true, true, false), (beforeTheReading.IsCompletedSuccessfully, whileItLasts.IsCompletedSuccessfully, waiting.IsCompleted));
+        companies.Held.SetResult();
+        Assert.Null(await waiting);
+    }
+
+    // At most a hundred requests wait for the companies at once, whoever asks: past it, a request is told to come back, a company
+    // known here being answered still.
+    [Fact]
+    public async Task Past_a_hundred_requests_that_wait_for_the_companies_the_next_ones_are_told_to_come_back()
+    {
+        var companies = new CountedCompanies { Declared = [Company("lumen-bank", lumen.Issuer, seeded: true)] };
+        using var host = Host(companies);
+        using var browser = Browser(host);
+        await StatusAsync(browser, "/bff/partners/entreprise-inexistante/login");
+        companies.Held = new TaskCompletionSource();
+        var partners = host.Services.GetRequiredService<PartnerProviders>();
+        var waiting = Enumerable.Range(0, 100).Select(number => partners.FindAsync("entreprise-" + number, Token)).ToList();
+
+        using var refused = await browser.GetAsync("/bff/partners/entreprise-de-trop/login", Token);
+        var known = await StatusAsync(browser, LumenLogin);
+        companies.Held.SetResult();
+
+        await AssertUnavailableAsync(refused);
+        Assert.Equal(HttpStatusCode.Redirect, known);
+        Assert.All(await Task.WhenAll(waiting), Assert.Null);
+        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(browser, "/bff/partners/entreprise-de-trop/login"));
+    }
+
+    // A reading that gives up by itself (a database that does not answer in time) failed: its caller did not leave.
+    [Fact]
+    public async Task A_reading_that_times_out_is_a_failure_that_answers_those_who_wait()
+    {
+        var companies = new CountedCompanies { Held = new TaskCompletionSource() };
+        companies.Held.SetCanceled(Token);
+        using var host = Host(companies);
+        using var agent = Bearer(host, lumen.Bearer());
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, await StatusAsync(agent, Catalogue));
     }
 
     // A reading its caller left halfway answered no one: those who wait behind it have the companies read again.
@@ -399,6 +549,15 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    /// <summary>The partner companies cannot be read for now: a problem that says when to ask again, and names no company.</summary>
+    private static async Task AssertUnavailableAsync(HttpResponseMessage response)
+    {
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Token);
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "application/problem+json", "PartnerCompaniesUnavailable", 0),
+            (response.StatusCode, response.Content.Headers.ContentType!.MediaType, problem.GetProperty("reason").GetString(), problem.GetProperty("parameters").GetArrayLength()));
+        Assert.Equal(TimeSpan.FromSeconds(1), response.Headers.RetryAfter!.Delta);
+    }
 
     private string Journal => Path.Combine(folder, "decisions", ".catalogue", "partner-companies.jsonl");
 

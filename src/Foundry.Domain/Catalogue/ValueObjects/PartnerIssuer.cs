@@ -21,19 +21,34 @@ public sealed record PartnerIssuer
 
     /// <summary>
     /// The issuer this text names; refused with <see cref="PartnerIssuerUnreadableException"/> when it is no address of an
-    /// issuer: an absolute <c>http</c> or <c>https</c> address, without credentials, query nor fragment.
+    /// issuer: an absolute <c>http</c> or <c>https</c> address, its host a name, without credentials, query nor fragment.
     /// </summary>
     public static PartnerIssuer Of(string? text) => Read(text) ?? throw new PartnerIssuerUnreadableException();
 
     /// <summary>The issuer this text names, as the claim <c>iss</c> of an identity does; none when it is no address of an issuer.</summary>
     public static PartnerIssuer? Read(string? text) =>
-        Uri.TryCreate(text?.Trim(), UriKind.Absolute, out var address) && IsIssuer(address) ? new PartnerIssuer(Written(address)) : null;
+        Uri.TryCreate(text?.Trim(), UriKind.Absolute, out var address) && IsIssuer(address) && HostOf(address) is { } host
+            ? new PartnerIssuer(Written(address, host))
+            : null;
 
     private static bool IsIssuer(Uri address) =>
         (address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp)
         && address.UserInfo.Length == 0
         && address.OriginalString.IndexOfAny(['?', '#']) < 0;
 
-    private static string Written(Uri address) =>
-        new UriBuilder(address.Scheme, address.IdnHost.TrimEnd('.'), address.IsDefaultPort ? -1 : address.Port, address.AbsolutePath).ToString().TrimEnd('/');
+    /// <summary>The host in its international form; none for one that has none (<c>xn--é</c>), which an address accepts all the same.</summary>
+    private static string? HostOf(Uri address)
+    {
+        try
+        {
+            return address.IdnHost.TrimEnd('.');
+        }
+        catch (UriFormatException)
+        {
+            return null;
+        }
+    }
+
+    private static string Written(Uri address, string host) =>
+        new UriBuilder(address.Scheme, host, address.IsDefaultPort ? -1 : address.Port, address.AbsolutePath).ToString().TrimEnd('/');
 }

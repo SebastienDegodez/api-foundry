@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using Foundry.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
@@ -100,6 +101,12 @@ internal static class BrowserSession
             SignAs(settings, context.ProtocolMessage, await AnnouncedIssuerAsync(context.Options, context.HttpContext.RequestAborted));
         options.Events.OnAuthorizationCodeReceived = async context =>
             SignAs(settings, context.TokenEndpointRequest!, await AnnouncedIssuerAsync(context.Options, context.HttpContext.RequestAborted));
+        // The first access token is held to live as long as the next ones (SessionRenewal).
+        options.Events.OnTokenResponseReceived = context =>
+        {
+            context.TokenEndpointResponse.ExpiresIn = SessionRenewal.LifetimeOf(context.TokenEndpointResponse.ExpiresIn).ToString(CultureInfo.InvariantCulture);
+            return Task.CompletedTask;
+        };
         options.Events.OnTicketReceived = context =>
         {
             UserAuthorizationModule.MarkPartner(context.Principal!, PartnerSession.CompanyOf(context.Properties!));

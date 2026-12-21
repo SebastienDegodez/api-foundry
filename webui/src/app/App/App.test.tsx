@@ -1041,7 +1041,7 @@ describe('App', () => {
         expect(within(screen.getByRole('banner')).getByText('role: administrator')).not.toBeNull();
       });
 
-      it('AC-03: the address of another company shows the page of one that does not exist, without any name, and the logo leads home', async () => {
+      it('AC-03: the address of another company shows the page of one that does not exist, without any name, and « Back to the partner portal » or the logo leads home', async () => {
         partner = () => ({ status: 200, body: { ...catalogue, company: 'norda-bank', name: 'Norda Bank' } });
         portal = () => ({ status: 404, body: { title: 'Refused', status: 404, detail: 'Page introuvable', reason: 'PageNotFound', parameters: [] } });
         await mount();
@@ -1052,6 +1052,8 @@ describe('App', () => {
         await screen.findByRole('heading', { name: 'Page not found' });
         expect(document.body.textContent).toBe(nowhere);
         expect(nowhere).not.toMatch(/lumen|norda/i);
+        const card = screen.getByRole('region', { name: 'Page not found' });
+        expect(within(card).getByRole('link', { name: 'Back to the partner portal' }).getAttribute('href')).toBe('#partners');
         await act(async () => {
           fireEvent.click(screen.getByRole('button', { name: 'API Foundry' }));
           window.dispatchEvent(new HashChangeEvent('hashchange'));

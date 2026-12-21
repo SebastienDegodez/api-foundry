@@ -82,10 +82,11 @@ Context: Shared (security), entry point. Trigger: a person opens the address of 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ReadPartnerSignIn` (new) | `Company: text`, as the address names it |
-| Reads | Gateway | `IPartnerCompaniesGateway.Read` | the companies |
+| Reads | Gateway | `IRecentPartnerCompaniesGateway.ReadRecent` (new) | the companies, read a second ago at most |
 | Outcome | Read Model | `PartnerPortalViewModel` (new) | `Company`, `Name`; the entry point adds the address of the sign-in |
 | Refusal | Exception | `PageNotFound` (404) | no parameter: no company has its portal at this address, or no sign-in is held by the server |
 | Refusal | Entry point | `TooManyRequests` (429, new) | no parameter: the same client asked these addresses too often, `Retry-After` says when to ask again |
+| Refusal | Entry point | `PartnerCompaniesUnavailable` (503, new) | no parameter: the companies cannot be read for now, or too many requests wait for them, `Retry-After` says when to ask again |
 
 Rules:
 
@@ -105,10 +106,14 @@ Rules:
   no longer knows the company or its issuer.
 - **A partner is never internal, even gone.** Foundry marks the identity of a partner when it validates it, a mark no token can
   carry: once the company is no longer known, the person is nobody's, never a member of an internal team.
-- **Not knowing is not « none ».** A list of the companies that cannot be read ends no session and forgets no company.
-- **A session its provider cannot renew** ends eight hours after the sign-in, however used.
+- **Not knowing is not « none ».** A list of the companies that cannot be read ends no session and forgets no company: a
+  replica that never read it answers `PartnerCompaniesUnavailable` (503), never as to a stranger (401).
+- **A company taken off the list** is refused within a minute, on every replica.
+- **A session its provider cannot renew** ends eight hours after the sign-in, however used. The others are renewed at their
+  provider after a minute at the earliest and an hour at the latest, whatever lifetime it announces.
 - **No guessing at will (NFR-07).** The open addresses that name a company answer one client 120 times a minute, then
-  `TooManyRequests` (429).
+  `TooManyRequests` (429); the way back from a provider is counted apart. The requests that wait for the companies are bounded for
+  all clients together.
 - **A sign-in not completed** brings the person back to the address of the portal, which says so.
 
 ## Open the portal at its address
@@ -119,7 +124,7 @@ Context: Catalogue. Trigger: a person signed in opens the address of a portal (`
 | --- | --- | --- | --- |
 | Trigger | Query | `ReadPartnerPortal` (new) | `Company: text`, as the address names it |
 | Reads | Port | `IUserAuthorization.PartnerCompany` | the company of the caller |
-| Reads | Gateway | `IPartnerCompaniesGateway.Read` | the name of the company |
+| Reads | Gateway | `IRecentPartnerCompaniesGateway.ReadRecent` | the name of the company, for a person of it alone |
 | Outcome | Read Model | `PartnerPortalViewModel` | `Company`, `Name` |
 | Refusal | Exception | `PageNotFound` (404) | no parameter: any address but the one of the caller's own company |
 

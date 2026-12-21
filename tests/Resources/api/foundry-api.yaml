@@ -2747,6 +2747,22 @@ paths:
                     properties:
                       reason:
                         enum: ["TooManyRequests"]
+        "503":
+          description: "PartnerCompaniesUnavailable: the partner companies cannot be read for now, or too many requests wait for them; Retry-After says when to ask again. Any address that needs them may answer it"
+          headers:
+            Retry-After:
+              description: "The seconds to wait"
+              schema:
+                type: "integer"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerCompaniesUnavailable"]
         default:
           description: "Error answered by the host"
       tags:

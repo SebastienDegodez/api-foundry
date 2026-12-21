@@ -45,6 +45,7 @@ public sealed class PartnerIssuerTest
     [InlineData("https://marc:secret@login.lumenbank.example")]
     [InlineData("https://login.lumenbank.example?tenant=a")]
     [InlineData("https://login.lumenbank.example/#a")]
+    [InlineData("https://xn--\u00e9/")]
     public void An_address_of_no_issuer_is_refused_when_declared_and_none_when_read(string? text)
     {
         Assert.Throws<PartnerIssuerUnreadableException>(() => PartnerIssuer.Of(text));
