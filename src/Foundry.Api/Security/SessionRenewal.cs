@@ -14,7 +14,8 @@ namespace Foundry.Api.Security;
 /// Keeps the web page's session in step with the provider's (PRD-access A1.6): when the access token is about to expire,
 /// the server renews it with the refresh token, the client signed in with its key, and reads the identity again from the
 /// new ID token, so a group taken away applies at the next renewal at the latest. A renewal the provider refuses (its
-/// session ended, the person disabled) ends the session in Foundry too: the request answers 401.
+/// session ended, the person disabled) ends the session in Foundry too: the request answers 401. The provider is the one the
+/// session was signed in at, that of the instance or that of a partner company.
 /// </summary>
 internal static class SessionRenewal
 {
@@ -23,7 +24,20 @@ internal static class SessionRenewal
 
     private static readonly JsonWebTokenHandler IdTokens = new();
 
-    public static async Task RenewWhenDueAsync(CookieValidatePrincipalContext context, BrowserSessionSettings settings)
+    /// <summary>Ends a session of a partner company that is no longer one (<see cref="PartnerSession"/>), then renews the session when it is due.</summary>
+    public static async Task KeepInStepAsync(CookieValidatePrincipalContext context, BrowserSessionSettings settings)
+    {
+        if (await PartnerSession.HoldsAsync(context))
+        {
+            await RenewWhenDueAsync(context, settings);
+        }
+        else
+        {
+            await EndAsync(context);
+        }
+    }
+
+    private static async Task RenewWhenDueAsync(CookieValidatePrincipalContext context, BrowserSessionSettings settings)
     {
         var now = (context.HttpContext.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
         var refreshToken = context.Properties.GetTokenValue("refresh_token");
@@ -33,7 +47,7 @@ internal static class SessionRenewal
         }
 
         var cancellationToken = context.HttpContext.RequestAborted;
-        var oidc = context.HttpContext.RequestServices.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(BrowserSession.SignInScheme);
+        var oidc = context.HttpContext.RequestServices.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(PartnerSession.SignInSchemeOf(context.Properties));
         var provider = await oidc.ConfigurationManager!.GetConfigurationAsync(cancellationToken);
         var request = new OpenIdConnectMessage
         {
@@ -48,8 +62,7 @@ internal static class SessionRenewal
         var identity = renewed?.IdToken is { } idToken ? await IdentityOfAsync(idToken, provider, settings) : null;
         if (identity is null)
         {
-            context.RejectPrincipal();
-            await context.HttpContext.SignOutAsync(BrowserSession.CookieScheme);
+            await EndAsync(context);
             return;
         }
 
@@ -67,6 +80,12 @@ internal static class SessionRenewal
             },
         ]);
         context.ShouldRenew = true;
+    }
+
+    private static Task EndAsync(CookieValidatePrincipalContext context)
+    {
+        context.RejectPrincipal();
+        return context.HttpContext.SignOutAsync(BrowserSession.CookieScheme);
     }
 
     private static bool IsDue(string? expiresAt, DateTimeOffset now) =>

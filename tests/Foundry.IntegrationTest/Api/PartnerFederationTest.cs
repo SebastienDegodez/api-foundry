@@ -1,0 +1,305 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Foundry.Api.Security;
+using Foundry.IntegrationTest.Containers;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Logging;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// A partner company welcomed by its federated identity (FR-603, NFR-07, #604), with three realms of the shared Keycloak:
+/// <c>foundry</c>, the internal issuer (<c>administrator</c>, who declares), <c>lumen-bank</c> (Marc, the administrator declared
+/// for Lumen Bank, whose account also carries the groups <c>payments-team</c> and <c>foundry-admins</c>, so that a partner naming
+/// internal groups gains nothing) and <c>norda-bank</c> (Ana). No company is seeded: each is declared through the API and signs
+/// its people in without a restart, by the browser session, client <c>foundry-bff</c> authenticated by <c>private_key_jwt</c>.
+/// The access tokens live twenty seconds, less than the renewal waits: every request of a session renews it at its provider.
+/// </summary>
+public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
+{
+    private const string Companies = "/api/admin/partner-companies";
+    private const string Portals = "/api/partner/portals/";
+
+    private static readonly RSA Key = RSA.Create(2048);
+    private static readonly string CookieKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+
+    // AC-01, AC-02: the administrator declares Lumen Bank; Marc signs in at his issuer, without a restart, and arrives
+    // administrator on his portal; he stays there when his session is renewed, and leaves it at his own provider.
+    [Fact]
+    public async Task Marc_signs_in_at_the_issuer_declared_for_Lumen_Bank_and_arrives_administrator_on_its_portal_without_a_restart()
+    {
+        using var host = await HostAsync();
+        using var administrator = await BearerOf(host, "foundry", "administrator");
+        using var marc = Browser(host);
+        using var before = await marc.GetAsync(Portals + "lumen-bank", Token);
+
+        using var declared = await DeclareAsync(administrator, "Lumen Bank", Realm("lumen-bank"), "Marc.Roy@LumenBank.example");
+        var address = await ReadAsync(marc, Portals + "lumen-bank");
+        var (back, _) = await SignInAsync(marc, "lumen-bank", "marc");
+        var portal = await ReadAsync(marc, Portals + "lumen-bank");
+        var catalogue = await ReadAsync(marc, "/api/partner/catalogue");
+
+        Assert.Equal(HttpStatusCode.NotFound, before.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, declared.StatusCode);
+        var listed = Assert.Single((await declared.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("companies").EnumerateArray());
+        Assert.Equal(("lumen-bank", "Lumen Bank", Realm("lumen-bank"), "Marc.Roy@LumenBank.example", "administrator"),
+            (Text(listed, "company"), Text(listed, "name"), Text(listed, "issuer"), Text(listed, "administrator"), Text(listed, "declaredBy")));
+        Assert.Equal(DateTime.UtcNow, listed.GetProperty("declaredAt").GetDateTimeOffset().UtcDateTime, TimeSpan.FromMinutes(1));
+        Assert.Equal("""{"company":"lumen-bank","name":"Lumen Bank","signIn":"/bff/partners/lumen-bank/login"}""", address);
+        Assert.Equal("/#portal/lumen-bank", back);
+        Assert.Equal("""{"company":"lumen-bank","name":"Lumen Bank","signIn":null}""", portal);
+        Assert.Equal("""{"company":"lumen-bank","name":"Lumen Bank","apis":[],"administrator":true}""", catalogue);
+
+        using var person = await marc.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), Token);
+        var logout = (await person.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("logoutUrl").GetString()!;
+        using var signedOut = await marc.PostAsync(logout, null, Token);
+        using var after = await marc.SendAsync(WithCsrf(HttpMethod.Get, "/api/partner/catalogue"), Token);
+        Assert.StartsWith(Realm("lumen-bank") + "/protocol/openid-connect/logout?", signedOut.Headers.Location!.ToString(), StringComparison.Ordinal);
+        Assert.Contains(Uri.EscapeDataString("https://localhost/bff/partners/lumen-bank/signed-out"), signedOut.Headers.Location!.Query, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Unauthorized, after.StatusCode);
+    }
+
+    // AC-03, NFR-07: the portal of another company answers Ana as that of a company that does not exist, byte for byte.
+    [Fact]
+    public async Task Ana_of_Norda_Bank_reads_at_the_portal_of_Lumen_Bank_the_answer_of_a_company_that_does_not_exist()
+    {
+        using var host = await HostAsync();
+        using var administrator = await BearerOf(host, "foundry", "administrator");
+        (await DeclareAsync(administrator, "Lumen Bank", Realm("lumen-bank"), "marc.roy@lumenbank.example")).Dispose();
+        (await DeclareAsync(administrator, "Norda Bank", Realm("norda-bank"), "ana.silva@nordabank.example")).Dispose();
+        using var ana = Browser(host);
+        await SignInAsync(ana, "norda-bank", "ana");
+
+        using var nowhere = await ana.SendAsync(WithCsrf(HttpMethod.Get, Portals + "entreprise-inexistante"), Token);
+        using var lumen = await ana.SendAsync(WithCsrf(HttpMethod.Get, Portals + "lumen-bank"), Token);
+        using var signInNowhere = await ana.GetAsync("/bff/partners/entreprise-inexistante/login", Token);
+
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (nowhere.StatusCode, lumen.StatusCode, signInNowhere.StatusCode));
+        var body = await lumen.Content.ReadAsByteArrayAsync(Token);
+        Assert.Equal(await nowhere.Content.ReadAsByteArrayAsync(Token), body);
+        Assert.Equal(HeadersOf(nowhere), HeadersOf(lumen));
+        Assert.Equal("Page introuvable", JsonDocument.Parse(body).RootElement.GetProperty("detail").GetString());
+        Assert.DoesNotContain("Lumen", System.Text.Encoding.UTF8.GetString(body), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("\"name\":\"Norda Bank\"", await ReadAsync(ana, Portals + "norda-bank"), StringComparison.Ordinal);
+    }
+
+    // AC-04, Q2: the internal issuer never federates a partner, however it is written; nothing is kept.
+    [Theory]
+    [InlineData("")]
+    [InlineData("/")]
+    public async Task The_internal_issuer_is_refused_for_a_partner_company_and_nothing_is_listed(string end)
+    {
+        using var host = await HostAsync();
+        using var administrator = await BearerOf(host, "foundry", "administrator");
+        administrator.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
+
+        using var refused = await DeclareAsync(administrator, "Lumen Bank", Realm("foundry") + end, "marc.roy@lumenbank.example");
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+        var problem = await refused.Content.ReadFromJsonAsync<JsonElement>(Token);
+        Assert.Equal(("PartnerIssuerReserved", "cet émetteur est réservé à l'interne"), (Text(problem, "reason"), Text(problem, "detail")));
+        Assert.Equal("""{"companies":[]}""", await administrator.GetStringAsync(new Uri(Companies, UriKind.Relative), Token));
+    }
+
+    // Q1, principle 7: neither a partner, whatever its groups, nor an internal person declares or lists the companies.
+    [Fact]
+    public async Task Neither_Marc_whose_groups_name_the_administrators_nor_an_internal_person_reaches_the_declarations()
+    {
+        using var host = await HostAsync();
+        using var administrator = await BearerOf(host, "foundry", "administrator");
+        (await DeclareAsync(administrator, "Lumen Bank", Realm("lumen-bank"), "marc.roy@lumenbank.example")).Dispose();
+        using var marc = Browser(host);
+        await SignInAsync(marc, "lumen-bank", "marc");
+        using var nadia = await BearerOf(host, "foundry", "nadia");
+
+        using var listed = await marc.SendAsync(WithCsrf(HttpMethod.Get, Companies), Token);
+        using var traffic = await marc.SendAsync(WithCsrf(HttpMethod.Get, "/api/traffic"), Token);
+        using var refused = await DeclareAsync(nadia, "Norda Bank", Realm("norda-bank"), "ana.silva@nordabank.example");
+        using var internalPerson = await nadia.GetAsync(Portals + "lumen-bank", Token);
+
+        Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.Forbidden), (listed.StatusCode, traffic.StatusCode));
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Equal("NotAnAdministrator", Text(await refused.Content.ReadFromJsonAsync<JsonElement>(Token), "reason"));
+        Assert.Equal(HttpStatusCode.NotFound, internalPerson.StatusCode);
+    }
+
+    // Q5: the company one replica declares signs its people in on the other one, and its bearer tokens are read there; before,
+    // a token of its issuer is no token.
+    [Fact]
+    public async Task A_company_one_replica_declares_is_known_of_the_other_one_without_a_restart()
+    {
+        var shared = Directory.CreateTempSubdirectory("foundry-partner-federation-shared-").FullName;
+        using var first = await HostAsync(shared);
+        using var second = await HostAsync(shared);
+        using var administrator = await BearerOf(first, "foundry", "administrator");
+        using var agent = await BearerOf(second, "lumen-bank", "marc");
+        using var before = await agent.GetAsync("/api/partner/catalogue", Token);
+
+        (await DeclareAsync(administrator, "Lumen Bank", Realm("lumen-bank"), "marc.roy@lumenbank.example")).Dispose();
+        using var marc = Browser(second);
+        var (back, _) = await SignInAsync(marc, "lumen-bank", "marc");
+        using var after = await agent.GetAsync("/api/partner/catalogue", Token);
+        using var insider = await agent.GetAsync("/api/traffic", Token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, before.StatusCode);
+        Assert.Equal("/#portal/lumen-bank", back);
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Forbidden), (after.StatusCode, insider.StatusCode));
+    }
+
+    // Principle 7: a session outlives neither its company nor its issuer: once the platform no longer seeds the company, the
+    // session of its person is over, never read as an internal one.
+    [Fact]
+    public async Task A_session_of_a_company_the_platform_no_longer_knows_is_over()
+    {
+        var shared = Directory.CreateTempSubdirectory("foundry-partner-federation-gone-").FullName;
+        using var seeding = await HostAsync(shared, seeded: Realm("lumen-bank"));
+        using var marc = Browser(seeding);
+        var (_, cookie) = await SignInAsync(marc, "lumen-bank", "marc");
+        using var without = await HostAsync(shared);
+        using var browser = Browser(without);
+        using var request = WithCsrf(HttpMethod.Get, "/api/traffic");
+        request.Headers.Add("Cookie", cookie);
+
+        using var refused = await browser.SendAsync(request, Token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+    }
+
+    // Security: the provider of a partner speaks for its own issuer alone. One that announces the internal issuer signs no one in.
+    [Fact]
+    public async Task A_provider_that_announces_another_issuer_than_the_one_declared_signs_no_one_in()
+    {
+        await using var impostor = await ImpostorAsync();
+        using var host = await HostAsync();
+        using var administrator = await BearerOf(host, "foundry", "administrator");
+        (await DeclareAsync(administrator, "Lumen Bank", impostor.Urls.First(), "marc.roy@lumenbank.example")).Dispose();
+        using var marc = Browser(host);
+
+        using var login = await marc.GetAsync("/bff/partners/lumen-bank/login", Token);
+
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        Assert.Equal("/?login_error=access_denied#portal/lumen-bank", login.Headers.Location!.OriginalString);
+    }
+
+    // Security: outside a test network, an issuer is only declared by its https address, which Foundry never looks up then.
+    [Fact]
+    public async Task An_issuer_without_https_is_refused_on_an_instance_that_is_no_test_one()
+    {
+        using var host = await HostAsync(testNetwork: false);
+        using var administrator = await BearerOf(host, "foundry", "administrator");
+
+        using var refused = await DeclareAsync(administrator, "Lumen Bank", Realm("lumen-bank"), "marc.roy@lumenbank.example");
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+        Assert.Equal("PartnerIssuerUnreadable", Text(await refused.Content.ReadFromJsonAsync<JsonElement>(Token), "reason"));
+    }
+
+    [Fact]
+    public async Task The_sign_in_of_a_partner_comes_back_only_to_a_page_of_foundry()
+    {
+        using var host = await HostAsync(seeded: Realm("lumen-bank"));
+        using var browser = Browser(host);
+
+        using var login = await browser.GetAsync("/bff/partners/lumen-bank/login?returnUrl=" + Uri.EscapeDataString("https://elsewhere.example/"), Token);
+
+        Assert.Equal(HttpStatusCode.BadRequest, login.StatusCode);
+    }
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private string Realm(string realm) => KeycloakSignIn.RealmOf(infrastructure, realm);
+
+    private static string? Text(JsonElement of, string property) => of.GetProperty(property).GetString();
+
+    /// <summary>The headers of an answer, but its date and the cookie of the session, encrypted anew each time it is renewed.</summary>
+    private static string HeadersOf(HttpResponseMessage response) => string.Join('\n', response.Headers.Concat(response.Content.Headers)
+        .Where(header => header.Key is not ("Date" or "Set-Cookie")).Select(header => header.Key + ": " + string.Join(',', header.Value)));
+
+    private static Task<HttpResponseMessage> DeclareAsync(HttpClient caller, string name, string issuer, string administrator) =>
+        caller.PostAsJsonAsync(Companies, new { name, issuer, administrator }, Token);
+
+    private static Task<(string Back, string Cookie)> SignInAsync(HttpClient browser, string company, string user) =>
+        KeycloakSignIn.AsAsync(browser, $"/bff/partners/{company}/login", user, $"/bff/partners/{company}/callback");
+
+    private static async Task<string> ReadAsync(HttpClient browser, string path)
+    {
+        using var response = await browser.SendAsync(WithCsrf(HttpMethod.Get, path), Token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadAsStringAsync(Token);
+    }
+
+    private static HttpRequestMessage WithCsrf(HttpMethod method, string path)
+    {
+        var request = new HttpRequestMessage(method, path);
+        request.Headers.Add(BrowserSession.CsrfHeader, "1");
+        request.Headers.AcceptLanguage.ParseAdd("fr");
+        return request;
+    }
+
+    private static HttpClient Browser(PartnerFederationHost host) =>
+        host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = true });
+
+    private async Task<HttpClient> BearerOf(PartnerFederationHost host, string realm, string user)
+    {
+        var client = host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await KeycloakSignIn.BearerAsync(infrastructure, realm, user));
+        return client;
+    }
+
+    /// <summary>A provider whose discovery document is the one of the internal issuer.</summary>
+    private async Task<WebApplication> ImpostorAsync()
+    {
+        using var client = new HttpClient();
+        var announced = await client.GetStringAsync(new Uri(Realm("foundry") + "/.well-known/openid-configuration"), Token);
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        var impostor = builder.Build();
+        impostor.MapGet("/.well-known/openid-configuration", () => Results.Text(announced, "application/json"));
+        await impostor.StartAsync(Token);
+        return impostor;
+    }
+
+    private async Task<PartnerFederationHost> HostAsync(string? decisions = null, string? seeded = null, bool testNetwork = true)
+    {
+        await KeycloakSignIn.RegisterAsync(infrastructure, "lumen-bank", Key);
+        await KeycloakSignIn.RegisterAsync(infrastructure, "norda-bank", Key);
+        var folder = Directory.CreateTempSubdirectory("foundry-partner-federation-").FullName;
+        var file = Path.Combine(folder, "client.pem");
+        await File.WriteAllTextAsync(file, Key.ExportPkcs8PrivateKeyPem(), Token);
+        var cookieKey = Path.Combine(folder, "cookie.key");
+        await File.WriteAllTextAsync(cookieKey, CookieKey, Token);
+        return new PartnerFederationHost(Realm("foundry"), file, cookieKey, decisions ?? Path.Combine(folder, "decisions"), seeded, testNetwork);
+    }
+
+    /// <summary>The host with the browser session on, on a test network; Lumen Bank seeded by its settings when an issuer is given.</summary>
+    private sealed class PartnerFederationHost(string realm, string keyFile, string cookieKeyFile, string decisions, string? seeded, bool testNetwork)
+        : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseSetting("foundry:otlp:http:port", "0");
+            builder.UseSetting("foundry:otlp:grpc:port", "0");
+            builder.UseSetting("foundry:traffic:tokens-path", Path.Combine(AppContext.BaseDirectory, "Simulations", "traffic", "tokens.properties"));
+            builder.UseSetting("foundry:team-spaces:directory", Path.Combine(AppContext.BaseDirectory, "Simulations", "team-spaces"));
+            builder.UseSetting("foundry:decisions:directory", decisions);
+            builder.UseSetting("foundry:partner-issuers:test-network", testNetwork ? "true" : "false");
+            builder.UseSetting("FOUNDRY_OIDC_AUTH_SERVER_URL", realm);
+            builder.UseSetting("FOUNDRY_BFF_CLIENT_ID", KeycloakSignIn.Client);
+            builder.UseSetting("FOUNDRY_BFF_CLIENT_KEY_FILE", keyFile);
+            builder.UseSetting("FOUNDRY_BFF_COOKIE_KEY_FILE", cookieKeyFile);
+            if (seeded is not null)
+            {
+                builder.UseSetting("foundry:partners", "lumen-bank");
+                builder.UseSetting("foundry:partner:lumen-bank:name", "Lumen Bank");
+                builder.UseSetting("foundry:partner:lumen-bank:issuer", seeded);
+            }
+        }
+    }
+}

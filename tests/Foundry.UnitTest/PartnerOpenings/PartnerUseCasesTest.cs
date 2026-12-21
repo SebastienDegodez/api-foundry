@@ -252,12 +252,7 @@ public sealed class PartnerUseCasesTest
         new VisibilityDecision(new VisibilityChange(ApiVisibility.Internal, ApiVisibility.Private), new VisibilityTrace(new VisibilityDecider("Inès", new TeamSpaceId("payments-team")), Pass)),
     ]))]);
 
-    private static DeclaredCompanies Companies(params PartnerCompany[] companies) => new DeclaredCompanies(companies);
-
-    private sealed class DeclaredCompanies(IReadOnlyList<PartnerCompany> companies) : IPartnerCompanySettings
-    {
-        public IReadOnlyList<PartnerCompany> Companies() => companies;
-    }
+    private static PartnersOf Companies(params PartnerCompany[] companies) => new(companies);
 
     /// <summary>The documents a pass kept and the journal of the openings, in memory.</summary>
     private sealed class Kept : IKeptCatalogueGateway, IPartnerDecisionJournalGateway, IPartnerCatalogueStoreGateway

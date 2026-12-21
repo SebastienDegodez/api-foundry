@@ -62,37 +62,48 @@ internal static class BrowserSession
     /// <summary>Adds the choice of the scheme, the session cookie and the sign-in at <paramref name="issuer"/>.</summary>
     public static AuthenticationBuilder AddBrowserSession(this AuthenticationBuilder authentication, string issuer, BrowserSessionSettings settings)
     {
-        authentication.AddSessionCookie(context => SessionRenewal.RenewWhenDueAsync(context, settings));
+        authentication.AddSessionCookie(context => SessionRenewal.KeepInStepAsync(context, settings));
         authentication.AddOpenIdConnect(SignInScheme, options =>
         {
-            options.SignInScheme = CookieScheme;
+            SignsIn(options, settings);
             options.Authority = issuer;
             options.RequireHttpsMetadata = issuer.StartsWith("https:", StringComparison.OrdinalIgnoreCase);
-            options.ClientId = settings.ClientId;
-            options.ResponseType = OpenIdConnectResponseType.Code;
-            options.UsePkce = true;
-            options.SaveTokens = true;
-            options.MapInboundClaims = false;
-            options.Scope.Add("email");
             options.CallbackPath = "/bff/callback";
             options.SignedOutCallbackPath = "/bff/signed-out";
-            options.TokenValidationParameters.NameClaimType = CallerName.Claim;
-            options.TokenValidationParameters.RoleClaimType = FoundrySecurity.RoleClaim;
-            // The client signs in with its key at both calls the flow makes to the provider: the pushed authorization
-            // request (RFC 9126, used when the provider offers it) and the exchange of the code. The audience is the
-            // issuer the provider announces, which may differ from the address Foundry reaches it at (a provider behind
-            // another host name for the browser).
-            options.Events.OnPushAuthorization = async context =>
-                SignAs(settings, context.ProtocolMessage, await AnnouncedIssuerAsync(context.Options, context.HttpContext.RequestAborted));
-            options.Events.OnAuthorizationCodeReceived = async context =>
-                SignAs(settings, context.TokenEndpointRequest!, await AnnouncedIssuerAsync(context.Options, context.HttpContext.RequestAborted));
-            options.Events.OnTicketReceived = context =>
-            {
-                context.Properties!.Items[SessionItem] = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-                return Task.CompletedTask;
-            };
         });
         return authentication;
+    }
+
+    /// <summary>
+    /// The sign-in of the web page at an OpenID Connect provider, that of the instance or that of a partner company
+    /// (<see cref="PartnerSignInOptions"/>): the code flow with PKCE, the client signed in with its key, the session cookie.
+    /// </summary>
+    public static void SignsIn(OpenIdConnectOptions options, BrowserSessionSettings settings)
+    {
+        options.SignInScheme = CookieScheme;
+        options.ClientId = settings.ClientId;
+        options.ResponseType = OpenIdConnectResponseType.Code;
+        options.UsePkce = true;
+        options.SaveTokens = true;
+        options.MapInboundClaims = false;
+        options.Scope.Add("email");
+        // The session keeps who issued the identity, which tells a partner's from an internal one (FR-603).
+        options.ClaimActions.Remove(JwtRegisteredClaimNames.Iss);
+        options.TokenValidationParameters.NameClaimType = CallerName.Claim;
+        options.TokenValidationParameters.RoleClaimType = FoundrySecurity.RoleClaim;
+        // The client signs in with its key at both calls the flow makes to the provider: the pushed authorization
+        // request (RFC 9126, used when the provider offers it) and the exchange of the code. The audience is the
+        // issuer the provider announces, which may differ from the address Foundry reaches it at (a provider behind
+        // another host name for the browser).
+        options.Events.OnPushAuthorization = async context =>
+            SignAs(settings, context.ProtocolMessage, await AnnouncedIssuerAsync(context.Options, context.HttpContext.RequestAborted));
+        options.Events.OnAuthorizationCodeReceived = async context =>
+            SignAs(settings, context.TokenEndpointRequest!, await AnnouncedIssuerAsync(context.Options, context.HttpContext.RequestAborted));
+        options.Events.OnTicketReceived = context =>
+        {
+            context.Properties!.Items[SessionItem] = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+            return Task.CompletedTask;
+        };
     }
 
     /// <summary>

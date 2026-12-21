@@ -49,10 +49,13 @@ let teamSpace: () => { status: number; body: unknown } = () => ({ status: 200, b
 let setup: () => { status: number; body: unknown } = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, forge: 'github', repository: 'acme/payments' } });
 let generation: () => { status: number; body: unknown } = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
 
+let portal: (company: string) => { status: number; body: unknown } = () => ({ status: 404, body: { title: 'Refused', status: 404, detail: 'Page introuvable', reason: 'PageNotFound', parameters: [] } });
 let partner: () => { status: number; body: unknown } = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Réservé', reason: 'NotAPartner', parameters: [] } });
 
 function answer(url: string, method: string): { status: number; body: unknown } {
   if (url.endsWith('/api/partner/catalogue')) return partner();
+  if (url.includes('/api/partner/portals/')) return portal(url.split('/').pop()!);
+  if (url.endsWith('/api/admin/partner-companies')) return { status: 200, body: { companies: [] } };
   if (url.endsWith('/api/partner/apis/acme-payments')) {
     return { status: 200, body: { name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T09:00:00Z', description: null, operations: [{ operation: 'refunds.create', key: 'POST /refunds', group: null }] } };
   }
@@ -1003,6 +1006,67 @@ describe('App', () => {
         window.dispatchEvent(new HashChangeEvent('hashchange'));
       });
       expect(await screen.findByRole('list', { name: 'APIs open to Lumen Bank' })).not.toBeNull();
+    });
+
+    // FR-603, NFR-07: the address of the portal of a company, « #portal/<company> ».
+    describe('at the address of a portal', () => {
+      Object.assign(labels, {
+        'ui.partnerPortal.signIn': 'Sign in with {0}', 'ui.partnerPortal.signIn.refused': 'The sign-in with {0} did not complete. Try again.',
+        'ui.partnerPortal.role.administrator': 'role: administrator', 'ui.refusal.NotYours': 'Not yours: {0}'
+      });
+      const followed = (hash: string) => act(async () => {
+        window.location.hash = hash;
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+      });
+
+      it('AC-02: a person signed out is offered « Sign in with Lumen Bank », told when it did not complete, and asked for nothing else', async () => {
+        portal = company => ({ status: 200, body: { company, name: 'Lumen Bank', signIn: '/bff/partners/lumen-bank/login' } });
+        window.history.replaceState(null, '', '/#portal/lumen-bank');
+        await mount();
+        expect((await screen.findByRole('link', { name: 'Sign in with Lumen Bank' })).getAttribute('href')).toBe('/bff/partners/lumen-bank/login');
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(asked.map(call => new URL(call.url).pathname).sort()).toEqual(['/api/messages', '/api/partner/portals/lumen-bank']);
+        cleanup();
+        window.history.replaceState(null, '', '/?login_error=access_denied#portal/lumen-bank');
+        await mount();
+        expect((await screen.findByRole('alert')).textContent).toBe('The sign-in with Lumen Bank did not complete. Try again.');
+      });
+
+      it('AC-02: Marc, signed in, sees the portal of Lumen Bank with « role: administrator »', async () => {
+        portal = company => ({ status: 200, body: { company, name: 'Lumen Bank', signIn: null } });
+        partner = () => ({ status: 200, body: { ...catalogue, administrator: true } });
+        window.history.replaceState(null, '', '/#portal/lumen-bank');
+        await mount();
+        expect(await screen.findByRole('list', { name: 'APIs open to Lumen Bank' })).not.toBeNull();
+        expect(within(screen.getByRole('banner')).getByText('role: administrator')).not.toBeNull();
+      });
+
+      it('AC-03: the address of another company shows the page of one that does not exist, without any name, and the logo leads home', async () => {
+        partner = () => ({ status: 200, body: { ...catalogue, company: 'norda-bank', name: 'Norda Bank' } });
+        portal = () => ({ status: 404, body: { title: 'Refused', status: 404, detail: 'Page introuvable', reason: 'PageNotFound', parameters: [] } });
+        await mount();
+        await followed('#portal/entreprise-inexistante');
+        await screen.findByRole('heading', { name: 'Page not found' });
+        const nowhere = document.body.textContent;
+        await followed('#portal/lumen-bank');
+        await screen.findByRole('heading', { name: 'Page not found' });
+        expect(document.body.textContent).toBe(nowhere);
+        expect(nowhere).not.toMatch(/lumen|norda/i);
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: 'API Foundry' }));
+          window.dispatchEvent(new HashChangeEvent('hashchange'));
+        });
+        expect(await screen.findByRole('list', { name: 'APIs open to Norda Bank' })).not.toBeNull();
+        expect(screen.queryByText('role: administrator')).toBeNull();
+      });
+
+      it('writes any other refusal as Foundry words it', async () => {
+        portal = () => ({ status: 503, body: { title: 'Refused', status: 503, detail: 'Later', reason: 'NotYours', parameters: ['now'] } });
+        window.history.replaceState(null, '', '/#portal/lumen-bank');
+        await mount();
+        expect((await screen.findByRole('alert')).textContent).toBe('Not yours: now');
+        expect(screen.queryByRole('heading', { name: 'Page not found' })).toBeNull();
+      });
     });
 
     it('is never asked for inside Microcks nor for the Administration, and shows nothing until Foundry answers', async () => {

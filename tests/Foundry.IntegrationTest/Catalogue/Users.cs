@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Foundry.Application.Shared;
+using Foundry.Domain.Catalogue;
 using Foundry.Infrastructure.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,6 +12,6 @@ internal static class Users
 {
     /// <summary>A signed-in user of no team space, who does not administer the instance.</summary>
     public static IUserAuthorization Anonymous() =>
-        new ServiceCollection().AddUserAuthorizationModule(new ConfigurationBuilder().Build(), _ => new ClaimsPrincipal(new ClaimsIdentity()))
+        new ServiceCollection().AddUserAuthorizationModule(new ConfigurationBuilder().Build(), _ => new ClaimsPrincipal(new ClaimsIdentity()), _ => PartnerCompanies.None)
             .BuildServiceProvider().GetRequiredService<IUserAuthorization>();
 }

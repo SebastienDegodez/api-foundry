@@ -32,11 +32,13 @@ timeline
 
 Context: Shared (security), read by every use case below.
 
-- **The issuer decides.** The platform seeds the partner companies by settings (`foundry.partners`, a list of slugs, and
-  for each `foundry.partner.<slug>.name` and `foundry.partner.<slug>.issuer`); each company has its own OIDC issuer,
-  distinct from the internal one (`FOUNDRY_OIDC_AUTH_SERVER_URL`), and the same issuer named twice stops the start.
-- **Then the group.** A token of that issuer is a person of the company only when its groups name `partner:<slug>`; a
-  token of that issuer without the group is nobody's: no team, no company.
+- **The issuer decides.** An administrator of the instance declares the partner companies
+  ([Partner companies](../partner-companies/README.md)), and the platform may seed some by settings (`foundry.partners`, a
+  list of slugs, and for each `foundry.partner.<slug>.name` and `foundry.partner.<slug>.issuer`); each company has its own
+  OIDC issuer, distinct from the internal one (`FOUNDRY_OIDC_AUTH_SERVER_URL`), and the same issuer seeded twice stops the
+  start.
+- **Then the group.** A token of that issuer is a person of the company only when its groups name `partner:<slug>`, or when
+  it is the administrator declared for the company; any other token of that issuer is nobody's: no team, no company.
 - **Never an internal team (AC-04).** Every other group of a partner identity (`payments-team`, the administrators'
   group) is never read as a team: `TeamSpaces()` is empty, no consented team space, never an administrator.
 - **Refused inside (NFR-07).** Every internal route refuses a partner (`NotAnInternalUser`, 403): the default and the
@@ -53,12 +55,12 @@ the « Partenaires » tab of the page of an API (`PUT` or `DELETE /api/portal/ap
 | Trigger | Command | `DecidePartnerOpening` (new) | `Id: PartnerDecisionId` (new, given by the entry point), `Move: PartnerMove` (new: `Opening: PartnerOpening` (`Api: ApiName`, `Company: PartnerCompanyId`), `Kind: PartnerDecisionKind`, opening or closing), `By: PartnerDecider` (new, the name of the caller, `preferred_username`) |
 | Reads | Port | `IUserAuthorization.TeamSpaces` | the teams of the caller |
 | Reads | Gateway | `IKeptCatalogueGateway.Read` | the owner of the API |
-| Reads | Setting | `IPartnerCompanySettings.Companies` (new) | the partner companies the platform declares |
+| Reads | Gateway | `IPartnerCompaniesGateway.Read` | the partner companies of the platform, seeded or declared |
 | Reads | Gateway | `IPartnerDecisionJournalGateway.Read` (new) | `PartnerDecisions` (new): the journal of the openings |
 | Reads | Clock | `TimeProvider` | the instant of the decision |
 | State change | Journal | `IPartnerDecisionJournalGateway.Record` (new) | `PartnerDecision` (new): the move and its `PartnerDecisionTrace` (who, when). `<foundry.decisions.directory>/.catalogue/partner-decisions.jsonl`, one line per decision, appended; or one row of `partner_decisions` in the database of the state (SQLite or PostgreSQL); never rewritten |
 | Refusal | Exception | `PartnerOpeningReservedToOwnerTeam` (403) | `[api]`: « réservé à l'équipe propriétaire »; the caller belongs to no team that owns the API, or the API has none, or the catalogue does not hold it |
-| Refusal | Exception | `PartnerCompanyUnknown` (404) | `[company]`: the platform declares no such company |
+| Refusal | Exception | `PartnerCompanyUnknown` (404) | `[company]`: the platform knows no such company |
 | Refusal | Exception | `NotAnInternalUser` (403) | a person of a partner company, at the route; the use case refuses them anyway, a partner having no team |
 
 Rules:
@@ -81,7 +83,7 @@ env `FOUNDRY_CATALOGUE_PARTNER_PROJECTION_INTERVAL`, five minutes at most, zero 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `ProjectPartnerCatalogues` (new) | `Pass: PassId` |
-| Reads | Setting | `IPartnerCompanySettings.Companies` | the companies declared; none, the pass writes nothing |
+| Reads | Gateway | `IPartnerCompaniesGateway.Read` | the partner companies of the platform; none, the pass writes nothing |
 | Reads | Gateway | `IKeptCatalogueGateway.Read` | what the last pass of the catalogue kept, never Microcks |
 | Reads | Gateway | `IPartnerDecisionJournalGateway.Read` | the journal of the openings |
 | State change | Read Model | `PartnerCatalogue` (new) | `Company: PartnerCompanyId`, `Apis: list of PartnerApi` (new: `Api: ApiIdentity`, `VerifiedAt: date`), by name |
@@ -107,7 +109,7 @@ Context: Catalogue. Trigger: `GET /api/portal/apis/{name}/partners`, a person of
 | --- | --- | --- | --- |
 | Trigger | Query | `ReadPartnerOpenings` (new) | `Api: ApiName` |
 | Reads | Port | `IUserAuthorization.RequireInternalUser`, `TeamSpaces` | refused to a partner; the teams of the caller |
-| Reads | Gateway | `IKeptCatalogueGateway.Read`, `IPartnerDecisionJournalGateway.Read`; Setting `IPartnerCompanySettings` | the owner, the journal, the companies |
+| Reads | Gateway | `IKeptCatalogueGateway.Read`, `IPartnerDecisionJournalGateway.Read`, `IPartnerCompaniesGateway.Read` | the owner, the journal, the companies |
 | Outcome | Read Model | `PartnerOpeningsViewModel` (new) | `Api`, `Changeable: bool` (the caller is of the owner team), `Companies` (`Company`, `Name`, `Open`), `Decisions` (`By`, `At`, `Company`, `CompanyName`, `Kind`), the most recent first |
 
 An API the caller does not see in the catalogue, private to another team (A5.2) or absent from it, answers as one that
@@ -124,7 +126,7 @@ space being the one of the request (`Foundry-Team-Space`).
 | Trigger | Query | `ListTeamPartnerDecisions` (new) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Port | `IUserAuthorization.RequireInternalUser`, `RequireTeamMember` | a partner refused first (`NotAnInternalUser`, 403), then anyone outside the team space (`NotATeamSpaceMember`, 403) |
 | Reads | Gateway | `IKeptCatalogueGateway.Read` | `CatalogueEntries.OwnedBy` (new): the APIs the team owns, alone or with others, private ones included; none before the first pass |
-| Reads | Gateway | `IKeptPartnerDecisionsGateway.Read`; Setting `IPartnerCompanySettings` | `PartnerDecisions.About` (a set of APIs, new): their decisions, the most recent first; the names of the companies |
+| Reads | Gateway | `IKeptPartnerDecisionsGateway.Read`, `IPartnerCompaniesGateway.Read` | `PartnerDecisions.About` (a set of APIs, new): their decisions, the most recent first; the names of the companies |
 | Outcome | Read Model | `TeamPartnerDecisionsViewModel` (new) | `Decisions` (`Api`, `By`, `At`, `Company`, `CompanyName`, `Kind`), the most recent first |
 
 Rules:

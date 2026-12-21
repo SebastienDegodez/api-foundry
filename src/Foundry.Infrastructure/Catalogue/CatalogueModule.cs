@@ -167,9 +167,24 @@ public static class CatalogueModule
         services.TryAddSingleton<ReadPublicApiUseCase>();
         services.TryAddSingleton<WritePublicCatalogueIndexUseCase>();
         services.TryAddSingleton<WritePublicApiContextUseCase>();
+        // EP-006-S16 (FR-603): the partner companies, those the settings seed (foundry.partners, one that cannot be read stops
+        // the start) and those an administrator declares, each traced in a journal.
+        var seeded = SeededPartners.Of(configuration);
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IPartnerCompanyJournalGateway>(provider =>
+                new KnownPartnerCompanies(seeded, new DatabasePartnerCompanyJournal(provider.GetRequiredService<IStateDatabase>())));
+        }
+
+        services.TryAddSingleton<IPartnerCompanyJournalGateway>(_ =>
+            new KnownPartnerCompanies(seeded, new FilePartnerCompanyJournal(StoresModule.DecisionsDirectoryOf(configuration))));
+        services.TryAddSingleton<IPartnerCompaniesGateway>(provider => provider.GetRequiredService<IPartnerCompanyJournalGateway>());
+        services.TryAddSingleton<DeclarePartnerCompanyUseCase>();
+        services.TryAddSingleton<ListPartnerCompaniesUseCase>();
+        services.TryAddSingleton<ReadPartnerPortalUseCase>();
+        services.TryAddSingleton<ReadPartnerSignInUseCase>();
         // EP-006-S01: the APIs an owner team opens to a named partner company, traced in a journal (FR-601), and the view of
-        // the catalogue of each company the platform seeds (foundry.partners, FR-603), written by its own pass.
-        services.TryAddSingleton<IPartnerCompanySettings>(_ => new ConfiguredPartnerCompanies(SeededPartners.Of(configuration).Select(partner => partner.Company)));
+        // the catalogue of each partner company, written by its own pass.
         if (services.TryAddDatabaseOfState(configuration))
         {
             services.TryAddSingleton<IPartnerDecisionJournalGateway>(provider => new DatabasePartnerDecisionJournal(provider.GetRequiredService<IStateDatabase>()));

@@ -12,13 +12,13 @@ namespace Foundry.Application.Catalogue;
 /// nothing of a team is. Every name that comes from a contract is written inline, escaped (<see cref="MarkdownInline"/>).
 /// </summary>
 public sealed class WritePartnerIndexUseCase(
-    IKeptPartnerCataloguesGateway catalogues, IPartnerCompanySettings companies, IUserAuthorization authorization, IOperationContextWording wording)
+    IKeptPartnerCataloguesGateway catalogues, IPartnerCompaniesGateway companies, IUserAuthorization authorization, IOperationContextWording wording)
 {
     public async Task<string> HandleAsync(WritePartnerIndexQuery query, CancellationToken cancellationToken)
     {
         var company = authorization.PartnerCompany() ?? throw new NotAPartnerException();
         var view = await catalogues.ReadAsync(company, cancellationToken);
-        var name = MarkdownInline.Of(PartnerCompanyNames.Of(companies, company));
+        var name = MarkdownInline.Of((await companies.ReadAsync(cancellationToken)).NameOf(company));
         string Say(Phrase phrase) => wording.Said(phrase, query.Language);
         var index = new OperationContextMarkdown(string.Empty);
         index.Heading(1, Say(Phrase.Label("partner.index.title", name)));

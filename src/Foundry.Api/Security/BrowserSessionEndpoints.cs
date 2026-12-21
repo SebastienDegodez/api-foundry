@@ -10,6 +10,7 @@ namespace Foundry.Api.Security;
 /// back to <c>returnUrl</c>, a local path only (400 otherwise). <c>GET /bff/user</c> answers who is signed in, the same
 /// shape whatever the provider, 401 without a session (never a redirection). <c>POST /bff/logout?sid=</c>, a form post
 /// that names the session <c>/bff/user</c> gave, ends it in Foundry and at the provider; without a session it goes home.
+/// <c>GET /bff/partners/{company}/login</c> starts the sign-in at the provider of a partner company (<see cref="PartnerSession"/>).
 /// <c>POST /bff/backchannel-logout</c> ends, at the provider's word, a session it ended (<see cref="BackChannelLogout"/>).
 /// </summary>
 internal static class BrowserSessionEndpoints
@@ -26,9 +27,8 @@ internal static class BrowserSessionEndpoints
         // GitHub has no OpenID Connect session: signing out ends Foundry's only, and no back channel ends it.
         var github = app.Services.GetService<GitHubSettings>() is not null;
         var provider = github ? GitHubSignIn.Kind : "oidc";
-        string[] signedOutOf = github ? [BrowserSession.CookieScheme] : [BrowserSession.CookieScheme, BrowserSession.SignInScheme];
         bff.MapGet("/login", (string? returnUrl) => Results.Challenge(
-            new AuthenticationProperties { RedirectUri = LocalPathOf(returnUrl) }, [BrowserSession.SignInScheme])).AllowAnonymous();
+            new AuthenticationProperties { RedirectUri = LocalPathOf(returnUrl, "/") }, [BrowserSession.SignInScheme])).AllowAnonymous();
         bff.MapGet("/user", async (HttpContext context) =>
         {
             var session = await context.AuthenticateAsync(BrowserSession.CookieScheme);
@@ -47,10 +47,13 @@ internal static class BrowserSessionEndpoints
                 throw new MalformedRequestException("sid");
             }
 
-            return Results.SignOut(new AuthenticationProperties { RedirectUri = "/" }, signedOutOf);
+            string[] signedOutOf = github ? [BrowserSession.CookieScheme] : [BrowserSession.CookieScheme, PartnerSession.SignInSchemeOf(session.Properties)];
+            var home = PartnerSession.CompanyOf(session.Properties) is { } company ? PartnerSession.PortalOf(company) : "/";
+            return Results.SignOut(new AuthenticationProperties { RedirectUri = home }, signedOutOf);
         }).AllowAnonymous();
         if (!github)
         {
+            bff.MapGet("/partners/{company}/login", PartnerSession.SignInAsync).AllowAnonymous();
             bff.MapPost("/backchannel-logout", BackChannelLogout.EndAsync).AllowAnonymous().DisableAntiforgery();
         }
 
@@ -62,12 +65,12 @@ internal static class BrowserSessionEndpoints
         HttpMethods.IsPost(request.Method) && request.Path.Equals(SignOutPath, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The page to come back to: a path of this host, <c>/</c> when none is given; an address of another host, or one a
+    /// The page to come back to: a path of this host, <paramref name="home"/> when none is given; an address of another host, or one a
     /// browser reads as such (<c>//host</c>, <c>/\host</c>), is refused.
     /// </summary>
-    private static string LocalPathOf(string? returnUrl) => returnUrl switch
+    public static string LocalPathOf(string? returnUrl, string home) => returnUrl switch
     {
-        null or "" => "/",
+        null or "" => home,
         ['/', '/' or '\\', ..] => throw new MalformedRequestException("returnUrl"),
         ['/', ..] => returnUrl,
         _ => throw new MalformedRequestException("returnUrl"),

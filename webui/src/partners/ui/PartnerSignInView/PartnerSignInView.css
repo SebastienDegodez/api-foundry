@@ -1,0 +1,23 @@
+@scope (#partner-sign-in) {
+  :scope {
+    max-width: 32em;
+    margin: 3em auto 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.4em 1.8em 1.8em;
+  }
+  h2 {
+    margin: 0 0 0.3em;
+    font-size: 1.4em;
+  }
+  p {
+    margin: 0 0 1.2em;
+    color: var(--muted);
+  }
+  .refused {
+    color: var(--ink);
+    border-left: 3px solid var(--rejected);
+    padding-left: 0.6em;
+  }
+}

@@ -19,4 +19,9 @@
     font-size: 0.85em;
     font-weight: 600;
   }
+  /* « rôle : administrateur » (FR-603), beside the company. */
+  .role {
+    color: var(--muted);
+    font-size: 0.85em;
+  }
 }

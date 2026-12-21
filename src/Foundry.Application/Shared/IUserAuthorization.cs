@@ -31,9 +31,16 @@ public interface IUserAuthorization
 
     /// <summary>
     /// The partner company the user belongs to (FR-603): the company whose federated issuer issued their identity, when it
-    /// names the company in its groups (<c>partner:&lt;company&gt;</c>); none for an internal identity.
+    /// names the company in its groups (<c>partner:&lt;company&gt;</c>) or is that of the administrator declared for it; none
+    /// for an internal identity.
     /// </summary>
     PartnerCompanyId? PartnerCompany();
+
+    /// <summary>
+    /// Whether the user is the administrator declared for their partner company (FR-603): the issuer of the company issued
+    /// their identity, with the e-mail address declared. Never a right on the instance.
+    /// </summary>
+    bool AdministersPartnerCompany();
 
     /// <summary>
     /// Refuses, with <see cref="NotAnInternalUserException"/>, an identity issued for a partner company: it is never taken

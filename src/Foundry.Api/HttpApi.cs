@@ -108,11 +108,12 @@ internal static class HttpApi
             .MapCalendar()
             .MapVisibility()
             .MapPartnerOpenings()
+            .MapPartnerCompanies()
             .MapApiContext()
             .MapAgentConnection(app.Configuration);
         // EP-006-S01 (FR-601, FR-603): the « Portail partenaires », for the people of a partner company alone, outside the
         // internal routes, which refuse them.
-        app.MapGroup("/api/partner").RequireAuthorization(FoundrySecurity.PartnerPolicy).MapPartnerPortal();
+        app.MapGroup("/api/partner").RequireAuthorization(FoundrySecurity.PartnerPolicy).MapPartnerPortal().MapPartnerPortalAddresses();
         // EP-002-S02 (FR-202): the index of the catalogue for an agent, at the root of the portal.
         app.MapCatalogueIndex();
         api.MapGroup("/proposals")

@@ -4,7 +4,6 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using DotNet.Testcontainers.Builders;
 using Foundry.Api.Security;
 using Foundry.IntegrationTest.Containers;
@@ -22,9 +21,9 @@ namespace Foundry.IntegrationTest.Api;
 /// registers; the browser keeps only the session cookie, which signs a request in with <c>X-CSRF: 1</c> only. Bearer
 /// tokens stay accepted beside it. Nadia belongs to payments-team.
 /// </summary>
-public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
+public sealed class BrowserSessionTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
-    private const string Client = "foundry-bff";
+    private const string Client = KeycloakSignIn.Client;
 
     /// <summary>The origin of the Microcks that embeds the element (<c>FOUNDRY_HOST_ORIGINS</c>).</summary>
     private const string MicrocksOrigin = "https://microcks.example";
@@ -33,8 +32,6 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
 
     /// <summary>The key of the session cookie every replica of a test is given (outside PostgreSQL it comes from the configuration).</summary>
     private static readonly string CookieKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
-    private static readonly SemaphoreSlim Registration = new(1, 1);
-    private static bool registered;
 
     [Fact]
     public async Task Nadia_signs_in_on_the_server_comes_back_to_her_page_and_her_cookie_opens_the_api_of_her_team_space()
@@ -302,7 +299,7 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
         Assert.Null(BrowserSession.SettingsOf(_ => null, Realm()));
     }
 
-    private string Realm() => new Uri(new Uri(infrastructure.Keycloak.GetBaseAddress()), "realms/foundry").ToString();
+    private string Realm() => KeycloakSignIn.RealmOf(infrastructure, "foundry");
 
     private static HttpClient Browser(BrowserSessionHost host) =>
         host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = true });
@@ -322,90 +319,24 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
         (await SignedInAsync(browser, user, returnUrl)).Back;
 
     /// <summary>Signs in as <see cref="SignInAsync"/> does: the page to come back to, and the session cookie as a browser sends it.</summary>
-    private static async Task<(string Back, string Cookie)> SignedInAsync(HttpClient browser, string user, string returnUrl)
-    {
-        var cancellation = TestContext.Current.CancellationToken;
-        using var login = await browser.GetAsync("/bff/login?returnUrl=" + Uri.EscapeDataString(returnUrl), cancellation);
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
-        // Keycloak marks its cookies Secure, and the test reaches it over http: they are sent back by hand, as is.
-        using var keycloak = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
-        using var page = await keycloak.GetAsync(login.Headers.Location, cancellation);
-        var form = await page.Content.ReadAsStringAsync(cancellation);
-        var action = WebUtility.HtmlDecode(FormAction().Match(form).Groups[1].Value);
-        keycloak.DefaultRequestHeaders.Add("Cookie", string.Join("; ", page.Headers.GetValues("Set-Cookie").Select(cookie => cookie.Split(';')[0])));
-        using var credentials = new FormUrlEncodedContent(new Dictionary<string, string>
-        {
-            ["username"] = user,
-            ["password"] = user + "-password",
-            ["credentialId"] = string.Empty,
-        });
-        using var signedIn = await keycloak.PostAsync(new Uri(action), credentials, cancellation);
-        // Keycloak answers with a page that posts the code back to Foundry (form_post): the code never shows in an address.
-        var answer = await signedIn.Content.ReadAsStringAsync(cancellation);
-        var callback = new Uri(WebUtility.HtmlDecode(PostedForm().Match(answer).Groups[1].Value));
-        Assert.Equal("/bff/callback", callback.AbsolutePath);
-        using var fields = new FormUrlEncodedContent(HiddenField().Matches(answer)
-            .ToDictionary(field => field.Groups[1].Value, field => WebUtility.HtmlDecode(field.Groups[2].Value)));
-        using var back = await browser.PostAsync(callback.PathAndQuery, fields, cancellation);
-        Assert.Equal(HttpStatusCode.Redirect, back.StatusCode);
-        var cookie = string.Join("; ", back.Headers.GetValues("Set-Cookie").Select(set => set.Split(';')[0]));
-        return (back.Headers.Location!.OriginalString, cookie);
-    }
+    private static Task<(string Back, string Cookie)> SignedInAsync(HttpClient browser, string user, string returnUrl) =>
+        KeycloakSignIn.AsAsync(browser, "/bff/login?returnUrl=" + Uri.EscapeDataString(returnUrl), user, "/bff/callback");
 
-    private async Task<string> BearerOfAsync(string user)
-    {
-        using var keycloak = new HttpClient();
-        using var form = new FormUrlEncodedContent(new Dictionary<string, string>
-        {
-            ["grant_type"] = "password",
-            ["client_id"] = "microcks-foundry",
-            ["client_secret"] = "foundry-test-secret",
-            ["username"] = user,
-            ["password"] = user + "-password",
-        });
-        using var response = await keycloak.PostAsync(new Uri(Realm() + "/protocol/openid-connect/token"), form, TestContext.Current.CancellationToken);
-        response.EnsureSuccessStatusCode();
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        return body.RootElement.GetProperty("access_token").GetString()!;
-    }
+    private Task<HttpClient> AdminAsync() => KeycloakSignIn.AdminAsync(infrastructure);
+
+    private Task<string> BearerOfAsync(string user) => KeycloakSignIn.BearerAsync(infrastructure, "foundry", user);
 
     /// <summary>The host as the Helm chart starts it with the web page's client, its key written where the setting points.</summary>
     /// <summary>A replica, its state kept in <paramref name="decisions"/> (a folder of its own when none is given).</summary>
     private async Task<BrowserSessionHost> HostAsync(string? decisions = null, string? realm = null, HttpMessageHandler? providerChannel = null)
     {
-        await RegisterTheKeyAsync();
+        await KeycloakSignIn.RegisterAsync(infrastructure, "foundry", Key);
         var folder = Directory.CreateTempSubdirectory("foundry-bff-").FullName;
         var file = Path.Combine(folder, "client.pem");
         await File.WriteAllTextAsync(file, Key.ExportPkcs8PrivateKeyPem(), TestContext.Current.CancellationToken);
         var cookieKey = Path.Combine(folder, "cookie.key");
         await File.WriteAllTextAsync(cookieKey, CookieKey, TestContext.Current.CancellationToken);
         return new BrowserSessionHost(realm ?? Realm(), file, cookieKey, decisions ?? Path.Combine(folder, "decisions"), providerChannel);
-    }
-
-    /// <summary>Gives the public half of <see cref="Key"/> to client <c>foundry-bff</c>, once per run, through the admin API.</summary>
-    private async Task RegisterTheKeyAsync()
-    {
-        await Registration.WaitAsync(TestContext.Current.CancellationToken);
-        try
-        {
-            if (registered)
-            {
-                return;
-            }
-
-            var cancellation = TestContext.Current.CancellationToken;
-            using var admin = await AdminAsync();
-            var clients = await admin.GetFromJsonAsync<JsonArray>(new Uri($"admin/realms/foundry/clients?clientId={Client}", UriKind.Relative), cancellation);
-            var client = clients![0]!.AsObject();
-            client["attributes"]!["jwks.string"] = Jwks();
-            using var update = await admin.PutAsJsonAsync(new Uri($"admin/realms/foundry/clients/{client["id"]}", UriKind.Relative), client, cancellation);
-            update.EnsureSuccessStatusCode();
-            registered = true;
-        }
-        finally
-        {
-            Registration.Release();
-        }
     }
 
     private static async Task<string[]> GroupsAsync(HttpClient browser)
@@ -509,53 +440,6 @@ public sealed partial class BrowserSessionTest(SharedInfrastructure infrastructu
         created.EnsureSuccessStatusCode();
         return (name, created.Headers.Location!.Segments[^1]);
     }
-
-    /// <summary>The admin API of the shared Keycloak, signed in as its administrator.</summary>
-    private async Task<HttpClient> AdminAsync()
-    {
-        var admin = new HttpClient { BaseAddress = new Uri(infrastructure.Keycloak.GetBaseAddress()) };
-        using var login = new FormUrlEncodedContent(new Dictionary<string, string>
-        {
-            ["grant_type"] = "password",
-            ["client_id"] = "admin-cli",
-            ["username"] = "admin",
-            ["password"] = "admin",
-        });
-        using var token = await admin.PostAsync(new Uri("realms/master/protocol/openid-connect/token", UriKind.Relative), login, TestContext.Current.CancellationToken);
-        token.EnsureSuccessStatusCode();
-        var bearer = (await token.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("access_token").GetString();
-        admin.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
-        return admin;
-    }
-
-    /// <summary>The public key as a JWK set, under the identifier Foundry signs its assertions with.</summary>
-    private static string Jwks()
-    {
-        var parameters = Key.ExportParameters(includePrivateParameters: false);
-        return new JsonObject
-        {
-            ["keys"] = new JsonArray(new JsonObject
-            {
-                ["kty"] = "RSA",
-                ["use"] = "sig",
-                ["alg"] = "RS256",
-                ["kid"] = ClientKey.Of(Key).Id,
-                ["n"] = Base64Url(parameters.Modulus!),
-                ["e"] = Base64Url(parameters.Exponent!),
-            }),
-        }.ToJsonString();
-    }
-
-    private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-
-    [GeneratedRegex("<form[^>]*action=\"([^\"]+)\"", RegexOptions.IgnoreCase)]
-    private static partial Regex PostedForm();
-
-    [GeneratedRegex("<input type=\"hidden\" name=\"([^\"]+)\" value=\"([^\"]*)\"", RegexOptions.IgnoreCase)]
-    private static partial Regex HiddenField();
-
-    [GeneratedRegex("<form[^>]*id=\"kc-form-login\"[^>]*action=\"([^\"]+)\"", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
-    private static partial Regex FormAction();
 
     /// <summary>The host with the web page's client on: the realm, the client and the file of its key.</summary>
     private sealed class BrowserSessionHost(string realm, string keyFile, string cookieKeyFile, string decisions, HttpMessageHandler? providerChannel)

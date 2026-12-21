@@ -9,6 +9,7 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Security;
 using Foundry.UnitTest.ApiChanges;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 using Reqnroll;
 
@@ -36,7 +37,7 @@ public sealed class PartnerOpeningsSteps : IDisposable
     private readonly FileCatalogueStore catalogue;
     private readonly FilePartnerDecisionJournal journal;
     private readonly FilePartnerCatalogueStore views;
-    private IPartnerCompanySettings companies = new ConfiguredPartnerCompanies([]);
+    private PartnersOf companies = new();
     private ClaimsPrincipal lea = Partner();
     private string? refusal;
     private readonly List<Exception> answers = [];
@@ -57,7 +58,7 @@ public sealed class PartnerOpeningsSteps : IDisposable
     }
 
     [Given(@"^Lumen Bank et sa connexion « Se connecter avec Lumen Bank » sont amorcées comme données de test par la plateforme$")]
-    public void LumenBankIsSeeded() => companies = new ConfiguredPartnerCompanies([LumenBank]);
+    public void LumenBankIsSeeded() => companies = new PartnersOf(LumenBank);
 
     [Given(@"^une passe du catalogue faite le (\S+) à (\S+) garde (\S+) v(\S+) de (\S+) et (\S+) v(\S+) de (\S+)$")]
     public async Task APassOfTheCatalogueKeeps(string day, string time, string first, string firstVersion, string firstTeam, string second, string secondVersion, string secondTeam) =>
@@ -260,7 +261,7 @@ public sealed class PartnerOpeningsSteps : IDisposable
 
     /// <summary>The rights of this identity as the real adapter reads them, Lumen Bank's issuer federated.</summary>
     private static ClaimsUserAuthorization Rights(ClaimsPrincipal person) =>
-        new ClaimsUserAuthorization(() => person, "foundry-admins", new Dictionary<string, PartnerCompanyId> { [LumenIssuer] = LumenBank.Id });
+        new ClaimsUserAuthorization(() => person, "foundry-admins", () => PartnersOf.Federated(LumenBank, LumenIssuer));
 
     /// <summary>A person of an internal team, signed in through the internal issuer.</summary>
     private static ClaimsPrincipal Internal(string name, string team) =>
