@@ -1,8 +1,9 @@
 // The openings of an API to named partner companies (FR-601, principle 7) and the « Portail partenaires » of a person of
 // such a company, as use cases and pure functions. Foundry decides who may open an API and what a partner sees; the page
 // only writes what it answers.
-import type { PartnerApi, PartnerCatalogue, PartnerOpenings } from '../../shared/kernel/foundry';
-import { labelOf, type Labels, type Refusal } from '../../shared/kernel/labels';
+import type { PartnerApi, PartnerApiPage, PartnerCatalogue, PartnerExample, PartnerOpenings, PartnerOperation } from '../../shared/kernel/foundry';
+import { fieldTypeText, ruleText } from '../../shared/kernel/fields';
+import { labelOf, type Label, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { dayAndTime } from '../../shared/kernel/written';
 import type { PartnerOpeningsGateway, PartnerPortalGateway } from './PartnersGateway';
 
@@ -36,8 +37,13 @@ export function decidePartnerOpening(gateway: PartnerOpeningsGateway, name: stri
 }
 
 // One API of the portal of the person's company.
-export function readPartnerApi(gateway: PartnerPortalGateway, name: string): Promise<PartnerApi> {
+export function readPartnerApi(gateway: PartnerPortalGateway, name: string): Promise<PartnerApiPage> {
   return gateway.partnerApi(name);
+}
+
+// One operation of an API of that portal.
+export function readPartnerOperation(gateway: PartnerPortalGateway, name: string, operation: string): Promise<PartnerOperation> {
+  return gateway.partnerOperation(name, operation);
 }
 
 // Each company the platform declares, whether the API is open to it, and what the owner team may do.
@@ -81,25 +87,119 @@ export function partnerApiLines(labels: Labels, catalogue: PartnerCatalogue): Pa
   return catalogue.apis.map(api => partnerApiLine(labels, api));
 }
 
+// An operation of the page of an API: the name the page gives it, a link to its page, then its key and its group.
+export type PartnerOperationLink = {
+  name: string;
+  href: string;
+  // « POST /refunds ».
+  key: string;
+  group: string | null;
+};
+
+export function partnerOperationLinks(api: PartnerApiPage): PartnerOperationLink[] {
+  return api.operations.map(operation => ({ name: operation.operation, href: operationHash(api.name, operation.operation), key: operation.key, group: operation.group }));
+}
+
+// A field of the request as the partner reads it: its name, where a parameter is sent, its type and its rules; never
+// what the traffic says of it.
+export type PartnerFieldRow = { key: string; name: string; place: string | null; type: string; rule: string };
+
+export function partnerFieldRows(label: Label, operation: PartnerOperation): PartnerFieldRow[] {
+  return operation.fields.map(field => ({
+    key: `${field.place} ${field.name}`,
+    name: field.name,
+    place: field.place === 'body' ? null : label(`ui.operations.place.${field.place}`),
+    type: fieldTypeText(label, field.type),
+    rule: ruleText(label, field)
+  }));
+}
+
+// A verified example as the partner reads it: « remboursement-partiel-25-eur · nominal · technique : valeurs limites ·
+// relu par l'équipe propriétaire le 2027-01-05 », the review attributed to the owner team, never to a person.
+export type PartnerExampleLine = { name: string; kind: string; technique: string; reviewed: string };
+
+function exampleKindText(label: Label, example: PartnerExample): string {
+  if (example.kind === 'nominal') {
+    return label('ui.operations.examples.nominal');
+  }
+  return example.status ? label('ui.operations.examples.error', example.status) : label('ui.operations.examples.errorUnknown');
+}
+
+export function partnerExampleLines(labels: Labels, operation: PartnerOperation): PartnerExampleLine[] {
+  const label: Label = (key, ...parameters) => labelOf(labels, key, ...parameters);
+  return operation.examples.map(example => {
+    const day = dayAndTime(example.reviewedAt)?.[0];
+    return {
+      name: example.example,
+      kind: exampleKindText(label, example),
+      technique: label('ui.operations.examples.technique', labels[`ui.partnerPortal.technique.${example.technique}`] ?? example.technique),
+      reviewed: day ? label('ui.partnerPortal.example.reviewed', day) : label('ui.partnerPortal.example.reviewedUndated')
+    };
+  });
+}
+
+// The page of an operation as the partner reads it: the operation, its API with « version 2.3.0 » and « vérifiée le
+// 2026-12-10 », its key, its group and what the contract says of it, the fields of its request and its verified examples.
+export type PartnerOperationPage = {
+  name: string;
+  api: PartnerApiLine;
+  key: string;
+  group: string | null;
+  description: string | null;
+  fields: PartnerFieldRow[];
+  examples: PartnerExampleLine[];
+};
+
+export function partnerOperationPage(labels: Labels, operation: PartnerOperation): PartnerOperationPage {
+  const label: Label = (key, ...parameters) => labelOf(labels, key, ...parameters);
+  return {
+    name: operation.operation,
+    api: partnerApiLine(labels, { name: operation.api, version: operation.version, verifiedAt: operation.verifiedAt }),
+    key: operation.key,
+    group: operation.group,
+    description: operation.description,
+    fields: partnerFieldRows(label, operation),
+    examples: partnerExampleLines(labels, operation)
+  };
+}
+
+// The address of the same page written in Markdown for an agent (FR-607, FR-201): the operation, its fields and its
+// verified examples, behind the same sign-in.
+export function partnerContextUrl(gateway: Pick<PartnerPortalGateway, 'url'>, name: string, operation: string): string {
+  return gateway.url(`/api/partner/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}.md`);
+}
+
 // Whether a refusal says that the page does not exist for the person: an API not open, or one that exists nowhere.
 export function pageNotFound(refusal: Refusal): boolean {
   return refusal.reason === 'PageNotFound';
 }
 
-// The API a hash of the portal opens, « #partners/acme-payments », none on the portal itself.
-export function openedApi(hash: string): string | null {
-  const name = /^#partners\/(.+)$/.exec(hash)?.[1];
-  if (!name) {
+// The page a hash of the portal opens: an API, « #partners/acme-payments », or one of its operations,
+// « #partners/acme-payments/refunds.create »; none on the portal itself.
+export type PartnerPage = { api: string; operation: string | null };
+
+function decoded(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+}
+
+export function openedPage(hash: string): PartnerPage | null {
+  const parts = /^#partners\/([^/]+)(?:\/(.+))?$/.exec(hash);
+  if (!parts?.[1]) {
     return null;
   }
-  try {
-    return decodeURIComponent(name);
-  } catch {
-    return name;
-  }
+  return { api: decoded(parts[1]), operation: parts[2] ? decoded(parts[2]) : null };
 }
 
 // The hash of the page of an API of the portal.
 export function apiHash(name: string): string {
   return `#partners/${encodeURIComponent(name)}`;
+}
+
+// The hash of the page of one of its operations.
+export function operationHash(name: string, operation: string): string {
+  return `${apiHash(name)}/${encodeURIComponent(operation)}`;
 }

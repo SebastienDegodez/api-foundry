@@ -1,13 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { PartnerOpenings } from '../../shared/kernel/foundry';
+import type { PartnerApiPage, PartnerOpenings, PartnerOperation } from '../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
-import { apiHash, decidePartnerOpening, decisionLines, openedApi, pageNotFound, partnerApiLine, partnerApiLines, partnerRows, readPartnerApi, readPartnerOpenings } from './partners';
+import {
+  apiHash, decidePartnerOpening, decisionLines, openedPage, operationHash, pageNotFound, partnerApiLine, partnerApiLines, partnerContextUrl,
+  partnerOperationLinks, partnerOperationPage, partnerRows, readPartnerApi, readPartnerOpenings, readPartnerOperation
+} from './partners';
 
 const labels = {
   'ui.partners.state.open': 'ouverte', 'ui.partners.state.internal': 'non ouverte',
   'ui.partners.open': 'Ouvrir à {0}', 'ui.partners.close': 'Refermer à {0}',
   'ui.partners.decision': '{0} · {1} · {2} · {3}', 'ui.partners.decision.opening': 'ouverture', 'ui.partners.decision.closing': 'fermeture',
-  'ui.partnerPortal.version': 'version {0}', 'ui.partnerPortal.verified': 'vérifiée le {0}'
+  'ui.partnerPortal.version': 'version {0}', 'ui.partnerPortal.verified': 'vérifiée le {0}',
+  'ui.operations.place.query': 'requête', 'ui.operations.type.integer': 'entier', 'ui.operations.type.string': 'chaîne',
+  'ui.operations.type.unit': '{0} en {1}', 'ui.operations.required': 'requis', 'ui.operations.optional': 'facultatif', 'ui.operations.separator': ' · ', 'ui.operations.rule.values': 'valeurs : {0}',
+  'ui.operations.examples.nominal': 'nominal', 'ui.operations.examples.error': 'erreur {0}', 'ui.operations.examples.errorUnknown': 'erreur',
+  'ui.operations.examples.technique': 'technique : {0}', 'ui.partnerPortal.technique.boundary-values': 'valeurs limites',
+  'ui.partnerPortal.example.reviewed': 'relu par l\'équipe propriétaire le {0}', 'ui.partnerPortal.example.reviewedUndated': 'relu par l\'équipe propriétaire'
 };
 
 const openings: PartnerOpenings = {
@@ -77,7 +85,7 @@ describe('the « Portail partenaires »', () => {
   });
 
   it('reads one API from its gateway', async () => {
-    const partnerApi = vi.fn(async () => ({ name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T09:00:00Z' }));
+    const partnerApi = vi.fn(async () => ({ name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T09:00:00Z', description: null, operations: [] }));
     expect((await readPartnerApi(fakeFoundryApi({ partnerApi }), 'acme-payments')).version).toBe('2.3.0');
     expect(partnerApi).toHaveBeenCalledWith('acme-payments');
   });
@@ -88,12 +96,77 @@ describe('the « Portail partenaires »', () => {
     expect(pageNotFound({ message: 'Down' })).toBe(false);
   });
 
-  it('reads the API a hash opens, and writes the hash of an API', () => {
-    expect(openedApi('#partners/acme%20payments')).toBe('acme payments');
-    expect(openedApi('#partners/%E0%A4%A')).toBe('%E0%A4%A');
-    expect(openedApi('#partners/')).toBeNull();
-    expect(openedApi('')).toBeNull();
-    expect(openedApi('#catalogue')).toBeNull();
+  it('reads the page a hash opens, an API or one of its operations, and writes the hash of each', () => {
+    expect(openedPage('#partners/acme%20payments')).toEqual({ api: 'acme payments', operation: null });
+    expect(openedPage('#partners/acme-payments/refunds.create')).toEqual({ api: 'acme-payments', operation: 'refunds.create' });
+    expect(openedPage('#partners/acme-payments/refunds%2Fcreate')).toEqual({ api: 'acme-payments', operation: 'refunds/create' });
+    expect(openedPage('#partners/%E0%A4%A/%E0%A4%A')).toEqual({ api: '%E0%A4%A', operation: '%E0%A4%A' });
+    expect(openedPage('#partners/')).toBeNull();
+    expect(openedPage('#partners//refunds.create')).toBeNull();
+    expect(openedPage('')).toBeNull();
+    expect(openedPage('#catalogue')).toBeNull();
+    expect(openedPage('#catalogue/partners/acme-payments')).toBeNull();
     expect(apiHash('acme payments')).toBe('#partners/acme%20payments');
+    expect(operationHash('acme payments', 'refunds/create')).toBe('#partners/acme%20payments/refunds%2Fcreate');
+  });
+});
+
+const refunds: PartnerOperation = {
+  api: 'acme-payments', version: '2.3.0', verifiedAt: '2027-01-06T09:05:00Z', operation: 'refunds.create', key: 'POST /refunds',
+  group: 'remboursements', description: 'Rembourse un paiement.',
+  fields: [
+    { name: 'dryRun', place: 'query', type: { kind: 'string', items: null, format: null, unit: null }, required: false,
+      rules: { values: ['oui', 'non'], minimum: null, maximum: null, minLength: null, maxLength: null, pattern: null, minItems: null, maxItems: null } },
+    { name: 'amount', place: 'body', type: { kind: 'integer', items: null, format: null, unit: 'centimes' }, required: true,
+      rules: { values: [], minimum: null, maximum: null, minLength: null, maxLength: null, pattern: null, minItems: null, maxItems: null } }
+  ],
+  examples: [
+    { example: 'remboursement-partiel-25-eur', kind: 'nominal', status: null, technique: 'boundary-values', reviewedAt: '2027-01-05T10:00:00Z' },
+    { example: 'devise-inconnue', kind: 'error', status: '422', technique: 'declared-error', reviewedAt: null },
+    { example: 'sans-statut', kind: 'error', status: null, technique: 'boundary-values', reviewedAt: 'unreadable' }
+  ]
+};
+
+describe('the open part of an API at the « Portail partenaires »', () => {
+  it('lists the operations of an API, each a link to its page, with its key and its group', () => {
+    const page: PartnerApiPage = {
+      name: 'acme payments', version: '2.3.0', verifiedAt: '2027-01-06T09:05:00Z', description: null,
+      operations: [{ operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements' }, { operation: 'ping', key: 'GET /ping', group: null }]
+    };
+    expect(partnerOperationLinks(page)).toEqual([
+      { name: 'refunds.create', href: '#partners/acme%20payments/refunds.create', key: 'POST /refunds', group: 'remboursements' },
+      { name: 'ping', href: '#partners/acme%20payments/ping', key: 'GET /ping', group: null }
+    ]);
+  });
+
+  it('reads one operation from its gateway, and writes the address of its Markdown', async () => {
+    const partnerOperation = vi.fn(async () => refunds);
+    const api = fakeFoundryApi({ partnerOperation });
+    expect(await readPartnerOperation(api, 'acme-payments', 'refunds.create')).toBe(refunds);
+    expect(partnerOperation).toHaveBeenCalledWith('acme-payments', 'refunds.create');
+    expect(partnerContextUrl(api, 'acme payments', 'refunds/create')).toBe('http://foundry/api/partner/apis/acme%20payments/operations/refunds%2Fcreate.md');
+  });
+
+  it('writes the operation, its API, its fields and its verified examples, the review attributed to the owner team', () => {
+    const zone = process.env.TZ;
+    process.env.TZ = 'UTC';
+    try {
+      expect(partnerOperationPage(labels, refunds)).toEqual({
+        name: 'refunds.create',
+        api: { name: 'acme-payments', version: 'version 2.3.0', verified: 'vérifiée le 2027-01-06' },
+        key: 'POST /refunds', group: 'remboursements', description: 'Rembourse un paiement.',
+        fields: [
+          { key: 'query dryRun', name: 'dryRun', place: 'requête', type: 'chaîne', rule: 'facultatif · valeurs : oui, non' },
+          { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis' }
+        ],
+        examples: [
+          { name: 'remboursement-partiel-25-eur', kind: 'nominal', technique: 'technique : valeurs limites', reviewed: 'relu par l\'équipe propriétaire le 2027-01-05' },
+          { name: 'devise-inconnue', kind: 'erreur 422', technique: 'technique : declared-error', reviewed: 'relu par l\'équipe propriétaire' },
+          { name: 'sans-statut', kind: 'erreur', technique: 'technique : valeurs limites', reviewed: 'relu par l\'équipe propriétaire' }
+        ]
+      });
+    } finally {
+      process.env.TZ = zone;
+    }
   });
 });

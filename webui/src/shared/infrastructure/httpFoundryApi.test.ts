@@ -375,6 +375,8 @@ describe('the Review resources of the HTTP adapter', () => {
   it('reads the « Portail partenaires » of the company of the person, and one of its APIs, with a GET', async () => {
     expect(await asked(api => api.partnerCatalogue())).toMatchObject({ url: 'http://foundry/api/partner/catalogue', method: undefined, body: undefined });
     expect(await asked(api => api.partnerApi('acme payments'))).toMatchObject({ url: 'http://foundry/api/partner/apis/acme%20payments', method: undefined });
+    expect(await asked(api => api.partnerOperation('acme payments', 'refunds create')))
+      .toMatchObject({ url: 'http://foundry/api/partner/apis/acme%20payments/operations/refunds%20create', method: undefined });
   });
 
   it('reads the page « Pour les agents » with a GET sending nothing but the session, and gives the index of the catalogue for agents', async () => {

@@ -1,4 +1,4 @@
-import type { PartnerApi, PartnerOpenings } from '../../shared/kernel/foundry';
+import type { PartnerApiPage, PartnerOpenings, PartnerOperation } from '../../shared/kernel/foundry';
 
 // What the « Partenaires » tab of an API and the « Portail partenaires » ask of Foundry, and nothing more: app/ hands them
 // the HTTP adapter.
@@ -12,5 +12,10 @@ export interface PartnerOpeningsGateway {
 
 export interface PartnerPortalGateway {
   // One API open to the company of the person; PageNotFound for an API not open as for one that exists nowhere.
-  partnerApi(name: string): Promise<PartnerApi>;
+  partnerApi(name: string): Promise<PartnerApiPage>;
+  // One operation of such an API, its fields and its verified examples; PageNotFound for an operation unknown or of an API
+  // not open, exactly as for one that exists nowhere.
+  partnerOperation(name: string, operation: string): Promise<PartnerOperation>;
+  // The address of a path of Foundry, for a link the person follows.
+  url(path: string): string;
 }

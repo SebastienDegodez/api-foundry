@@ -1316,10 +1316,28 @@ paths:
                       "ui.ownership.unknownWarning": "{0} has no known owner: the last import of its Microcks importer failed. You can read it; no team changes it until the importer imports it again.",
                       "ui.partnerPortal.apis": "APIs open to {0}",
                       "ui.partnerPortal.back": "Back to the partner portal",
+                      "ui.partnerPortal.backToApi": "Back to {0}",
                       "ui.partnerPortal.badge": "Partner · {0}",
                       "ui.partnerPortal.empty": "No API is open to {0} yet.",
+                      "ui.partnerPortal.example.reviewed": "reviewed by the owner team on {0}",
+                      "ui.partnerPortal.example.reviewedUndated": "reviewed by the owner team",
+                      "ui.partnerPortal.examples": "Verified examples",
+                      "ui.partnerPortal.examples.none": "No verified example for this operation.",
+                      "ui.partnerPortal.fields": "Fields of the request",
                       "ui.partnerPortal.intro": "You only see the APIs open to {0}.",
+                      "ui.partnerPortal.markdown": "Markdown for an agent",
                       "ui.partnerPortal.notFound": "Page not found",
+                      "ui.partnerPortal.operations": "Operations",
+                      "ui.partnerPortal.operations.none": "No operation open for this version.",
+                      "ui.partnerPortal.technique.arazzo": "Arazzo workflow",
+                      "ui.partnerPortal.technique.boundary-values": "boundary values",
+                      "ui.partnerPortal.technique.constraint-negative": "constraint negative",
+                      "ui.partnerPortal.technique.declared-error": "declared error",
+                      "ui.partnerPortal.technique.equivalence-partitions": "equivalence partitions",
+                      "ui.partnerPortal.technique.gherkin": "Gherkin scenario",
+                      "ui.partnerPortal.technique.nominal": "nominal",
+                      "ui.partnerPortal.technique.state-transitions": "state transitions",
+                      "ui.partnerPortal.technique.traffic": "observed traffic",
                       "ui.partnerPortal.title": "Partner portal",
                       "ui.partnerPortal.verified": "verified on {0}",
                       "ui.partnerPortal.version": "version {0}",
@@ -6111,7 +6129,7 @@ paths:
   /api/partner/apis/{name}:
     get:
       operationId: partnerApi
-      summary: 'One API open to the company of a partner (FR-601). One example: acme-payments v2.3.0, open to Lumen Bank, verified on 2026-12-10 at 10:01.'
+      summary: 'One API open to the company of a partner (FR-601, FR-607). One example: acme-payments v2.3.0, open to Lumen Bank, verified on 2026-12-10 at 10:01, with its operation refunds.create.'
       parameters:
         - name: name
           in: path
@@ -6125,10 +6143,37 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PartnerApi'
+                $ref: '#/components/schemas/PartnerApiPage'
               examples:
                 payments:
-                  value: {"name": "acme-payments", "version": "2.3.0", "verifiedAt": "2026-12-10T10:01:00Z"}
+                  value: {"name": "acme-payments", "version": "2.3.0", "verifiedAt": "2026-12-10T10:01:00Z", "description": "Payments and refunds of the cards of Acme.", "operations": [{"operation": "refunds.create", "key": "POST /refunds", "group": "refunds"}]}
+  /api/partner/apis/{name}/operations/{operation}:
+    get:
+      operationId: partnerOperation
+      summary: 'One operation of an API open to the company of a partner (FR-607, FR-104): its fields and its verified examples, each reviewed by the owner team, never who. One example: refunds.create of acme-payments.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: acme-payments}
+        - name: operation
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: refunds.create}
+      responses:
+        '200':
+          description: The operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerOperation'
+              examples:
+                payments:
+                  value: {"api": "acme-payments", "version": "2.3.0", "verifiedAt": "2026-12-10T10:01:00Z", "operation": "refunds.create", "key": "POST /refunds", "group": "refunds", "description": "Refunds all or part of a payment.", "fields": [{"name": "amount", "place": "body", "type": {"kind": "integer", "items": null, "format": null, "unit": "cents"}, "required": true, "rules": {"values": [], "minimum": {"value": "1", "exclusive": false}, "maximum": {"value": "99999999", "exclusive": false}, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}}, {"name": "currency", "place": "body", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true, "rules": {"values": ["EUR", "USD"], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}}], "examples": [{"example": "remboursement-partiel-25-eur", "kind": "nominal", "status": null, "technique": "boundary-values", "reviewedAt": "2027-01-05T10:00:00Z"}, {"example": "devise-inconnue", "kind": "error", "status": "422", "technique": "declared-error", "reviewedAt": "2027-01-05T10:00:00Z"}]}
   /api/portal/apis/{name}/visibility:
     get:
       operationId: apiVisibility
@@ -7952,13 +7997,46 @@ components:
               company: {type: string}
               companyName: {type: string}
               kind: {type: string, enum: [opening, closing]}
-    PartnerApi:
+    PartnerApiPage:
       type: object
-      required: [name, version, verifiedAt]
+      required: [name, version, verifiedAt, description, operations]
       properties:
         name: {type: string}
         version: {type: string}
         verifiedAt: {type: string, format: date-time}
+        description: {type: [string, "null"]}
+        operations:
+          type: array
+          items:
+            type: object
+            required: [operation, key, group]
+            properties:
+              operation: {type: string}
+              key: {type: string}
+              group: {type: [string, "null"]}
+    PartnerOperation:
+      type: object
+      required: [api, version, verifiedAt, operation, key, group, description, fields, examples]
+      properties:
+        api: {type: string}
+        version: {type: string}
+        verifiedAt: {type: string, format: date-time}
+        operation: {type: string}
+        key: {type: string}
+        group: {type: [string, "null"]}
+        description: {type: [string, "null"]}
+        fields: {type: array, items: {type: object}}
+        examples:
+          type: array
+          items:
+            type: object
+            required: [example, kind, status, technique, reviewedAt]
+            properties:
+              example: {type: string}
+              kind: {type: string, enum: [nominal, error]}
+              status: {type: [string, "null"]}
+              technique: {type: string}
+              reviewedAt: {type: [string, "null"], format: date-time}
     ApiVisibility:
       type: object
       required: [visibility, team, decisions]

@@ -1,19 +1,28 @@
 import type { PartnerCatalogue } from '../../../shared/kernel/foundry';
 import type { Labels, Refusal } from '../../../shared/kernel/labels';
 import type { PartnerPortalGateway } from '../../application/PartnersGateway';
+import type { PartnerPage } from '../../application/partners';
 import { PartnerApiScreen } from '../PartnerApiScreen/PartnerApiScreen';
 import { PartnerCatalogueScreen } from '../PartnerCatalogueScreen/PartnerCatalogueScreen';
+import { PartnerOperationScreen } from '../PartnerOperationScreen/PartnerOperationScreen';
 
 export type PartnerPortalScreenProps = {
   api: PartnerPortalGateway;
   catalogue: PartnerCatalogue;
   labels: Labels;
-  // The API whose page is open, « #partners/<name> »; none on the portal itself.
-  opened: string | null;
+  // The page open, an API « #partners/<name> » or one of its operations « #partners/<name>/<operation> »; none on the
+  // portal itself.
+  opened: PartnerPage | null;
   onRefusal: (refusal: Refusal | null) => void;
 };
 
-// The « Portail partenaires »: the page of the API opened, a new screen for each, or the APIs open to the company.
-export const PartnerPortalScreen = ({ api, catalogue, labels, opened, onRefusal }: PartnerPortalScreenProps) => opened === null
-  ? <PartnerCatalogueScreen catalogue={catalogue} labels={labels} />
-  : <PartnerApiScreen key={opened} api={api} name={opened} labels={labels} onRefusal={onRefusal} />;
+// The « Portail partenaires »: the page of the operation or of the API opened, a new screen for each, or the APIs open to
+// the company.
+export const PartnerPortalScreen = ({ api, catalogue, labels, opened, onRefusal }: PartnerPortalScreenProps) => {
+  if (opened === null) {
+    return <PartnerCatalogueScreen catalogue={catalogue} labels={labels} />;
+  }
+  return opened.operation === null
+    ? <PartnerApiScreen key={opened.api} api={api} name={opened.api} labels={labels} onRefusal={onRefusal} />
+    : <PartnerOperationScreen key={`${opened.api}/${opened.operation}`} api={api} name={opened.api} operation={opened.operation} labels={labels} onRefusal={onRefusal} />;
+};
