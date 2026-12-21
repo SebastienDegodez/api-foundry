@@ -22,7 +22,7 @@ namespace Foundry.Application.Catalogue;
 /// says whether a version proposed of its API breaks a consumer, and the « Changements récents » panel says what each version
 /// proposed changes and lists the divergences no team accepted, the most recently seen first, whatever the filters (EP-001-S21).
 /// The internal catalogue is read by an internal person alone: an identity of a partner company is refused, whatever groups
-/// it carries (<see cref="IUserAuthorization.RequireInternalUser"/>, FR-603, NFR-07).
+/// it carries (<see cref="IUserAuthorization.RequireInternalUser"/>, by <see cref="SeenCatalogue"/>, FR-603, NFR-07).
 /// </summary>
 public sealed class ReadCatalogueUseCase
 {
@@ -43,8 +43,7 @@ public sealed class ReadCatalogueUseCase
 
     public async Task<CatalogueViewModel> HandleAsync(ReadCatalogueQuery query, CancellationToken cancellationToken)
     {
-        authorization.RequireInternalUser();
-        var catalogue = await SeenCatalogue.ReadAsync(store, authorization.TeamSpaces(), cancellationToken);
+        var catalogue = await SeenCatalogue.ReadAsync(store, authorization, cancellationToken);
         var now = clock.GetUtcNow();
         var verification = catalogue?.VerificationAt(now) ?? CatalogueVerification.None;
         var mine = CatalogueScope.Mine(authorization.TeamSpaces());

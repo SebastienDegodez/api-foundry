@@ -89,7 +89,7 @@ Rules:
 - **One document per audience.** The view of a company is written for it alone, never an internal document filtered at
   the reading.
 - **Only what is open, with a contract.** An API is in the view of a company while it is open to it and the catalogue
-  holds its contract; an API without contract never is.
+  holds its contract; an API without contract never is, nor an API private to its owner team (A5.2), opened or not.
 - **Name, version, date.** The view keeps the name and the version in force of each API and the date of the pass of the
   catalogue that verified it; no owner team, no traffic, no internal name.
 - **Within five minutes (Q4).** The pass runs at least every five minutes; a longer interval stops the start. It takes
@@ -105,6 +105,9 @@ Context: Catalogue. Trigger: `GET /api/portal/apis/{name}/partners`, a person of
 | Reads | Port | `IUserAuthorization.RequireInternalUser`, `TeamSpaces` | refused to a partner; the teams of the caller |
 | Reads | Gateway | `IKeptCatalogueGateway.Read`, `IPartnerDecisionJournalGateway.Read`; Setting `IPartnerCompanySettings` | the owner, the journal, the companies |
 | Outcome | Read Model | `PartnerOpeningsViewModel` (new) | `Api`, `Changeable: bool` (the caller is of the owner team), `Companies` (`Company`, `Name`, `Open`), `Decisions` (`By`, `At`, `Company`, `CompanyName`, `Kind`), the most recent first |
+
+An API the caller does not see in the catalogue, private to another team (A5.2) or absent from it, answers as one that
+does not exist: every company closed, no decision.
 
 ## Read the « Portail partenaires »
 

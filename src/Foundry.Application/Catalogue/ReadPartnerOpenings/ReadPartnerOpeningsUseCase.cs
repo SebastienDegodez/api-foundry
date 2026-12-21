@@ -7,7 +7,8 @@ namespace Foundry.Application.Catalogue;
 /// Handles <see cref="ReadPartnerOpeningsQuery"/> (FR-601, Q1): for an internal person alone
 /// (<see cref="IUserAuthorization.RequireInternalUser"/>), each company the platform declares and whether the journal opens
 /// the API to it, the decisions about the API, the most recent first, and whether the caller belongs to a team that owns it
-/// in the catalogue the last pass kept, the one condition to open or close it.
+/// in the catalogue the last pass kept, the one condition to open or close it. An API the caller does not see in that
+/// catalogue, private to another team (A5.2) or absent from it, answers as one that does not exist: no opening, no decision.
 /// </summary>
 public sealed class ReadPartnerOpeningsUseCase(
     IKeptCatalogueGateway catalogue, IPartnerCompanySettings companies, IKeptPartnerDecisionsGateway journal, IUserAuthorization authorization)
@@ -16,10 +17,12 @@ public sealed class ReadPartnerOpeningsUseCase(
     {
         authorization.RequireInternalUser();
         var api = query.Api;
-        var kept = await catalogue.ReadAsync(cancellationToken);
-        var decisions = await journal.ReadAsync(cancellationToken);
+        var teams = authorization.TeamSpaces();
+        var seen = await SeenCatalogue.ReadAsync(catalogue, teams, cancellationToken);
+        // An API the caller does not see, private to another team (A5.2) or absent, has neither opening nor decision for them.
+        var decisions = seen?.Entries.Holds(api) == true ? await journal.ReadAsync(cancellationToken) : PartnerDecisions.None;
         var declared = companies.Companies();
-        return new(api, kept?.OwnerTeamOf(api, authorization.TeamSpaces()) is not null,
+        return new(api, seen?.OwnerTeamOf(api, teams) is not null,
             [.. declared.Select(company => new PartnerCompanyOpeningViewModel(company.Id.Value, company.Name, decisions.IsOpen(new PartnerOpening(api, company.Id))))])
         {
             Decisions = [.. decisions.About(api).Select(decision => new PartnerDecisionViewModel(

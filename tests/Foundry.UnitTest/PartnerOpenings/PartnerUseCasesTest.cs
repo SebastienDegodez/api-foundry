@@ -93,6 +93,39 @@ public sealed class PartnerUseCasesTest
     }
 
     [Fact]
+    public async Task An_API_private_to_its_owner_team_enters_no_partner_view_even_opened()
+    {
+        kept.Catalogue = InternalCatalogue.Of([Owned("acme-payments", "payments-team"), Owned("acme-ledger", "payments-team")], Pass);
+        kept.Decisions = PartnerDecisions.Of([Opened("acme-payments"), Opened("acme-ledger")]);
+        kept.Privates = Private("acme-ledger");
+
+        await new ProjectPartnerCataloguesUseCase(kept, kept, Companies(Lumen), kept).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
+
+        Assert.Equal(["acme-payments"], kept.Views[Lumen.Id].Apis.Select(api => api.Name.Value));
+    }
+
+    [Fact]
+    public async Task The_partners_tab_of_an_API_private_to_another_team_answers_as_one_that_does_not_exist()
+    {
+        var ledger = new ApiName("acme-ledger");
+        kept.Catalogue = InternalCatalogue.Of([Owned("acme-ledger", "payments-team")], Pass);
+        kept.Decisions = PartnerDecisions.Of([Opened("acme-ledger")]);
+        kept.Privates = Private("acme-ledger");
+
+        var karim = await new ReadPartnerOpeningsUseCase(kept, Companies(Lumen), kept, SignedInUser.MemberOf("checkout-team")).HandleAsync(new ReadPartnerOpeningsQuery(ledger), Token);
+        var missing = await new ReadPartnerOpeningsUseCase(kept, Companies(Lumen), kept, SignedInUser.MemberOf("checkout-team")).HandleAsync(new ReadPartnerOpeningsQuery(new ApiName("acme-inexistante")), Token);
+        var ines = await new ReadPartnerOpeningsUseCase(kept, Companies(Lumen), kept, SignedInUser.MemberOf("payments-team")).HandleAsync(new ReadPartnerOpeningsQuery(ledger), Token);
+
+        Assert.False(karim.Changeable);
+        Assert.Equal(missing.Companies, karim.Companies);
+        Assert.Equal([new PartnerCompanyOpeningViewModel("lumen-bank", "Lumen Bank", false)], karim.Companies);
+        Assert.Empty(karim.Decisions);
+        Assert.True(ines.Changeable);
+        Assert.Equal([new PartnerCompanyOpeningViewModel("lumen-bank", "Lumen Bank", true)], ines.Companies);
+        Assert.Single(ines.Decisions);
+    }
+
+    [Fact]
     public async Task Before_the_first_pass_no_API_can_be_opened()
     {
         var move = new PartnerMove(new PartnerOpening(Payments, Lumen.Id), PartnerDecisionKind.Opening);
@@ -106,6 +139,16 @@ public sealed class PartnerUseCasesTest
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private static CatalogueEntry Owned(string name, string team) => new(new ServedApi(ApiIdentity.Of(name, "1.0.0"), ApiProtocol.Rest),
+        new ApiImport(ApiOwner.Of([new TeamSpaceId(team)]), new ImportDate(null)));
+
+    private static PartnerDecision Opened(string name) => new(new PartnerMove(new PartnerOpening(new ApiName(name), Lumen.Id), PartnerDecisionKind.Opening),
+        new PartnerDecisionTrace(new PartnerDecider("Inès"), Pass));
+
+    private static PrivateApis Private(string name) => PrivateApis.Of([new KeyValuePair<ApiName, VisibilityDecisions>(new ApiName(name), VisibilityDecisions.Of([
+        new VisibilityDecision(new VisibilityChange(ApiVisibility.Internal, ApiVisibility.Private), new VisibilityTrace(new VisibilityDecider("Inès", new TeamSpaceId("payments-team")), Pass)),
+    ]))]);
 
     private static DeclaredCompanies Companies(params PartnerCompany[] companies) => new DeclaredCompanies(companies);
 
@@ -122,6 +165,10 @@ public sealed class PartnerUseCasesTest
         public PartnerDecisions Decisions { get; set; } = PartnerDecisions.None;
 
         public Dictionary<PartnerCompanyId, PartnerCatalogue> Views { get; } = [];
+
+        public PrivateApis Privates { get; set; } = PrivateApis.None;
+
+        public Task<PrivateApis> PrivateApisAsync(CancellationToken cancellationToken) => Task.FromResult(Privates);
 
         public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(Catalogue);
 
