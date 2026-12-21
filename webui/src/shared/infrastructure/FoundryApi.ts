@@ -215,6 +215,8 @@ export interface FoundryApi {
   clientGenerator(): Promise<ClientGenerator>;
   // The SDK repositories of an API (EP-007), for its tab « SDK ».
   apiSdkRepositories(name: string): Promise<SdkRepositories>;
+  // Its initialisation in a language by its owner team (EP-007): one pull request; answered with its repositories.
+  initialiseSdkRepository(name: string, language: string): Promise<SdkRepositories>;
   // The page of an API, and of one of its operations, as the last pass of the projection kept them (FR-103, FR-105, NFR-03).
   apiPage(name: string): Promise<ApiPage>;
   operationPage(name: string, operation: string): Promise<ApiPage>;

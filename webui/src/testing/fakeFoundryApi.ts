@@ -345,6 +345,8 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     sdkRepositories: async () => ({ repositories: [] }),
     giveSdkRepository: async (api, language, repository) => ({ repositories: [{ api, language, forge: 'github', repository, state: 'toInitialize' }] }),
     apiSdkRepositories: async () => ({ repositories: [] }),
+    initialiseSdkRepository: async (api, language) => ({ repositories: [{ api, language, forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet',
+      state: 'initializing', pullRequest: 'https://github.com/payments-team/acme-payments-sdk-dotnet/pull/1', contract: null, initializable: false }] }),
     aiUsage: async () => ({ days: 30, providers: [], latest: [], unreadable: [], listed: true }),
     teamMemory: async () => ({ proposed: [], promoted: [], threshold: 3 }),
     discardLearnedValue: async () => ({ proposed: [], promoted: [], threshold: 3 }),

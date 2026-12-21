@@ -10,4 +10,6 @@ export interface SdkGateway {
   catalogue(filter: CatalogueFilter): Promise<Catalogue>;
   // The SDK repositories an administrator gave to Foundry for the API (EP-007), one per language.
   apiSdkRepositories(name: string): Promise<SdkRepositories>;
+  // Its initialisation by its owner team: one pull request of the first code, answered with the repositories of the API.
+  initialiseSdkRepository(name: string, language: string): Promise<SdkRepositories>;
 }

@@ -3,10 +3,19 @@
 // the left, one card per language, .NET « prêt », the chosen one outlined; under the cards, « Appeler acme-payments en C# »:
 // the command to copy, the packages of Kiota to add, then a call of the generated client aimed at the mock. On the right,
 // « D'où vient ce client » (the contract, its dated audit and divergences, Kiota and its last proof) and « Vérifié avant
-// publication » (how many verified examples were replayed against the mock, « non vérifié » when none). Read only; every
-// expression is a row of the ViewModel.
+// publication » (how many verified examples were replayed against the mock, « non vérifié » when none). Above them, the SDK
+// repositories of the API (EP-007): to its owner team, « Initialiser le dépôt » with the logo of .NET; while the pull request
+// of the initialisation is open, its link. Every expression is a row of the ViewModel.
 import type { SdkViewModel } from '../useSdkViewModel/useSdkViewModel';
 import './SdkView.css';
+
+// The logo of .NET on the button that initialises its repository: decorative, the button says what it does.
+const dotnetLogo = (
+  <svg className="logo" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+    <rect width="24" height="24" rx="4" fill="#512BD4" />
+    <text x="12" y="15.5" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#FFFFFF" fontFamily="system-ui, sans-serif">.NET</text>
+  </svg>
+);
 
 export const SdkView = ({ viewModel: vm }: { viewModel: SdkViewModel }) => {
   const { label, lines } = vm;
@@ -49,6 +58,15 @@ export const SdkView = ({ viewModel: vm }: { viewModel: SdkViewModel }) => {
                 {vm.repositories.map(line => (
                   <li key={line.key}>
                     <strong>{line.text}</strong> <code>{line.repository}</code>
+                    {line.pullRequest ? (
+                      <a className="pull-request" href={line.pullRequest} target="_blank" rel="noreferrer">{label('ui.sdk.repository.pullRequest')}</a>
+                    ) : null}
+                    {line.initialise ? (
+                      <button type="button" className="primary small initialise" disabled={vm.initialising}
+                        onClick={() => vm.initialise(line.initialise!)}>
+                        {dotnetLogo}{label('ui.sdk.repository.initialise')}
+                      </button>
+                    ) : null}
                   </li>
                 ))}
               </ul>

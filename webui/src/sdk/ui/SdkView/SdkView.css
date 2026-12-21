@@ -142,4 +142,17 @@
     color: var(--muted);
     overflow-wrap: anywhere;
   }
+  .repositories .pull-request {
+    display: inline-block;
+    margin-top: 6px;
+  }
+  .repositories .initialise {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .repositories .logo {
+    flex: none;
+  }
 }

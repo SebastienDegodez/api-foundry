@@ -795,7 +795,10 @@ export type GeneratorProof = { provedAt: string; contract: string; examples: num
 // GET /api/admin/sdk-repositories, GET /api/portal/apis/{name}/sdk-repositories (EP-007): the repositories the
 // administrators created and gave to Foundry to hold the SDK of an API in a language (csharp), each « toInitialize » until
 // its owner team initialises it.
-export type SdkRepository = { api: string; language: string; forge: string; repository: string; state: string };
+// Its state (EP-007): toInitialize, initializing with the link to the pull request of its initialisation, autonomous with
+// the version of the contract it was initialised on; initializable when the caller may initialise it now (owner team).
+export type SdkRepository = { api: string; language: string; forge: string; repository: string; state: string;
+  pullRequest?: string | null; contract?: string | null; initializable?: boolean };
 export type SdkRepositories = { repositories: SdkRepository[] };
 export type ClientGenerator = { generator: string; version: string; languages: { language: string; packages: ClientPackage[] }[]; proof?: GeneratorProof | null };
 export type ApiPage = {

@@ -17,6 +17,8 @@ const viewModel = (overrides: Partial<SdkViewModel> = {}): SdkViewModel => ({
   verified: null,
   checked: ['Publié en Native AOT sans avertissement'],
   repositories: [],
+  initialising: false,
+  initialise: vi.fn(),
   copied: false,
   copy: vi.fn(),
   ...overrides,
@@ -72,8 +74,34 @@ describe('SdkView', () => {
   it('shows the SDK repository an administrator gave to Foundry, to initialise (EP-007 AC-01), and none before', () => {
     const { rerender } = render(<SdkView viewModel={viewModel()} />);
     expect(screen.queryByRole('region', { name: '[ui.sdk.repository.title]' })).toBeNull();
-    rerender(<SdkView viewModel={viewModel({ repositories: [{ key: 'github payments-team/acme-payments-sdk-dotnet', text: '.NET · à initialiser', repository: 'payments-team/acme-payments-sdk-dotnet' }] })} />);
+    rerender(<SdkView viewModel={viewModel({ repositories: [{ key: 'github payments-team/acme-payments-sdk-dotnet', text: '.NET · à initialiser',
+      repository: 'payments-team/acme-payments-sdk-dotnet', pullRequest: null, initialise: null }] })} />);
     const region = screen.getByRole('region', { name: '[ui.sdk.repository.title]' });
     expect(within(region).getByRole('listitem').textContent).toBe('.NET · à initialiser payments-team/acme-payments-sdk-dotnet');
+    expect(within(region).queryByRole('button')).toBeNull();
+    expect(within(region).queryByRole('link')).toBeNull();
+  });
+
+  it('offers the owner team to initialise the repository, with the logo of .NET, disabled while Foundry opens its pull request (EP-007 AC-01, AC-05)', () => {
+    const line = { key: 'github payments-team/acme-payments-sdk-dotnet', text: '.NET · à initialiser', repository: 'payments-team/acme-payments-sdk-dotnet',
+      pullRequest: null, initialise: 'csharp' };
+    const vm = viewModel({ repositories: [line] });
+    const { rerender } = render(<SdkView viewModel={vm} />);
+    const region = screen.getByRole('region', { name: '[ui.sdk.repository.title]' });
+
+    fireEvent.click(within(region).getByRole('button', { name: '[ui.sdk.repository.initialise]' }));
+
+    expect(vm.initialise).toHaveBeenCalledWith('csharp');
+    rerender(<SdkView viewModel={viewModel({ repositories: [line], initialising: true })} />);
+    expect((within(screen.getByRole('region', { name: '[ui.sdk.repository.title]' })).getByRole('button', { name: '[ui.sdk.repository.initialise]' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('links the pull request of the initialisation while it is open, and offers no second one (EP-007 AC-01, AC-03)', () => {
+    render(<SdkView viewModel={viewModel({ repositories: [{ key: 'github payments-team/acme-payments-sdk-dotnet', text: '.NET · initialisation en cours',
+      repository: 'payments-team/acme-payments-sdk-dotnet', pullRequest: 'https://github.com/payments-team/acme-payments-sdk-dotnet/pull/1', initialise: null }] })} />);
+    const region = screen.getByRole('region', { name: '[ui.sdk.repository.title]' });
+
+    expect(within(region).getByRole('link', { name: '[ui.sdk.repository.pullRequest]' }).getAttribute('href')).toBe('https://github.com/payments-team/acme-payments-sdk-dotnet/pull/1');
+    expect(within(region).queryByRole('button')).toBeNull();
   });
 });

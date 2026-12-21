@@ -10,7 +10,9 @@ import { expect, test } from './a11ylint';
 // ClientGenerateTests.cs; this journey checks that the panel shows what Foundry answers, as the mock-up draws it, and
 // copies the command as it is. Since EP-004-S03 it also says where the code comes from (the dated audit and divergences
 // of the API, Kiota proved on order-api-1.3 with its 12 verified examples) and how many verified examples of the API were
-// replayed against the mock. The mock serves English labels only.
+// replayed against the mock. Since EP-007 it lists the SDK repository of the API: offered to its owner team, whose click
+// opens the pull request of its initialisation, then linked; autonomous once merged, naming its contract. The mock serves
+// English labels only.
 
 const sdk = (page: Page) => page.getByRole('region', { name: 'SDK', exact: true });
 
@@ -58,9 +60,9 @@ test.describe('the SDK panel of an API', () => {
       ]);
       const checked = sdk(page).getByRole('region', { name: 'Checked before release' });
       await expect(checked.getByText('3 verified examples replayed against the mock')).toBeVisible();
-      // EP-007 AC-01: the .NET SDK repository an administrator gave to Foundry, to initialise.
+      // EP-007 AC-01: the .NET SDK repository an administrator gave to Foundry, to initialise, offered to its owner team.
       const repository = sdk(page).getByRole('region', { name: 'SDK repository' });
-      await expect(repository.getByRole('listitem')).toHaveText('.NET · to initialise payments-team/acme-payments-sdk-dotnet');
+      await expect(repository.getByRole('listitem')).toHaveText('.NET · to initialise payments-team/acme-payments-sdk-dotnet.NETInitialise the repository');
       await expect(checked.getByText('not verified')).toHaveCount(0);
       await expect(checked.getByRole('listitem')).toHaveCount(3);
 
@@ -99,5 +101,48 @@ test.describe('the SDK panel of an API', () => {
 
     await expect(sdk(page).getByRole('status')).toHaveText('Command copied');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('foundry client generate acme-payments --lang csharp');
+  });
+
+  for (const { theme, name } of THEMES) {
+    test(`Lina de payments-team initialise le dépôt SDK .NET d'acme-payments : l'onglet lie la pull request ouverte (EP-007 AC-01, AC-03) (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await openPageOfPayments(page);
+      const repository = sdk(page).getByRole('region', { name: 'SDK repository' });
+      await repository.scrollIntoViewIfNeeded();
+      await repository.screenshot({ path: `e2e-captures/sdk-repository-to-initialise-${name}.png` });
+
+      await repository.getByRole('button', { name: 'Initialise the repository' }).click();
+
+      await expect(repository.getByRole('listitem')).toHaveText('.NET · initialising payments-team/acme-payments-sdk-dotnetSee the pull request');
+      await expect(repository.getByRole('link', { name: 'See the pull request' })).toHaveAttribute('href', 'https://github.com/payments-team/acme-payments-sdk-dotnet/pull/1');
+      await expect(repository.getByRole('button', { name: 'Initialise the repository' })).toHaveCount(0);
+      await repository.screenshot({ path: `e2e-captures/sdk-repository-initializing-${name}.png` });
+    });
+  }
+
+  for (const { theme, name } of THEMES) {
+    test(`Le dépôt autonome nomme le contrat sur lequel il a été initialisé, sans bouton (EP-007 AC-04) (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await page.route('**/api/portal/apis/acme-payments/sdk-repositories', route => route.fulfill({ json: { repositories: [{ api: 'acme-payments',
+        language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'autonomous', pullRequest: null, contract: '2.3.0',
+        initializable: false }] } }));
+      await openPageOfPayments(page);
+      const repository = sdk(page).getByRole('region', { name: 'SDK repository' });
+
+      await expect(repository.getByRole('listitem')).toHaveText('.NET · autonomous · contract 2.3.0 payments-team/acme-payments-sdk-dotnet');
+      await expect(repository.getByRole('button')).toHaveCount(0);
+      await repository.screenshot({ path: `e2e-captures/sdk-repository-autonomous-${name}.png` });
+    });
+  }
+
+  test('Karim de checkout-team voit le dépôt à initialiser, sans bouton pour l’initialiser (EP-007 AC-05)', async ({ page }) => {
+    await page.route('**/api/portal/apis/acme-payments/sdk-repositories', route => route.fulfill({ json: { repositories: [{ api: 'acme-payments',
+      language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'toInitialize', pullRequest: null, contract: null,
+      initializable: false }] } }));
+    await openPageOfPayments(page);
+    const repository = sdk(page).getByRole('region', { name: 'SDK repository' });
+
+    await expect(repository.getByRole('listitem')).toHaveText('.NET · to initialise payments-team/acme-payments-sdk-dotnet');
+    await expect(repository.getByRole('button')).toHaveCount(0);
   });
 });

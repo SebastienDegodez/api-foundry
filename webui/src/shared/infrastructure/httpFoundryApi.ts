@@ -290,6 +290,8 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     partnerApi: name => ask<PartnerApi>(`/api/partner/apis/${encodeURIComponent(name)}`),
     clientGenerator: () => ask<ClientGenerator>('/api/portal/client-generator'),
     apiSdkRepositories: name => ask<SdkRepositories>(`/api/portal/apis/${encodeURIComponent(name)}/sdk-repositories`),
+    initialiseSdkRepository: (name, language) =>
+      ask<SdkRepositories>(`/api/portal/apis/${encodeURIComponent(name)}/sdk-repositories/${encodeURIComponent(language)}/initialisation`, 'post'),
     apiPage: name => ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations`),
     operationPage: (name, operation) =>
       ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`),
