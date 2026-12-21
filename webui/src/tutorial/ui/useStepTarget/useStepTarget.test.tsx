@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Act } from '../../application/tutorial';
 import { useStepTarget } from './useStepTarget';
 
-const Probe = ({ target, action, onAct }: { target: string | null; action: Act | null; onAct: () => void }) => {
+const Probe = ({ target, action, onAct, reveal = null }: { target: string | null; action: Act | null; onAct: () => void; reveal?: string | null }) => {
   const host = useRef<HTMLDivElement>(null);
-  useStepTarget(host, target, action, onAct);
+  useStepTarget(host, target, action, onAct, reveal);
   return <div ref={host} />;
 };
 
@@ -68,5 +68,22 @@ describe('useStepTarget', () => {
     render(<Probe target="generate" action={null} onAct={onAct} />);
     button.click();
     expect(onAct).not.toHaveBeenCalled();
+  });
+
+  it('clicks the control that reveals the element of the step when the element is not in the page', () => {
+    const tab = element('button', 'api-tab-changes');
+    const clicked = vi.fn();
+    tab.addEventListener('click', clicked);
+    render(<Probe target="changes-impact-0" action={null} onAct={vi.fn()} reveal="api-tab-changes" />);
+    expect(clicked).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the control alone once the element of the step is in the page', () => {
+    const tab = element('button', 'api-tab-changes');
+    element('th', 'changes-impact-0');
+    const clicked = vi.fn();
+    tab.addEventListener('click', clicked);
+    render(<Probe target="changes-impact-0" action={null} onAct={vi.fn()} reveal="api-tab-changes" />);
+    expect(clicked).not.toHaveBeenCalled();
   });
 });

@@ -14,16 +14,23 @@ export type TutorialStep = Explanation & {
   // The element the step points at, by id; null for a step about the whole screen.
   target: string | null;
   action: Act | null;
+  // The control the tutorial clicks when the element is not in the page: the tab of the page of an API that holds it.
+  reveal: string | null;
   // The Review and its Preview open on a proposal, which Generate creates.
   needsProposal: boolean;
 };
 
 export type Tour = { id: string; kind: 'page' | 'journey'; title: string; summary: string; steps: TutorialStep[] };
 
-type Zone = { key: string; target: string | null; action?: Act };
+type Zone = { key: string; target: string | null; action?: Act; reveal?: string };
 
 // The step about the whole screen: it points at no zone, and blurs nothing.
 const ABOUT: Zone = { key: 'about', target: null };
+
+// A zone of a tab of the page of an API: the tutorial opens the tab when another one is shown.
+const inTab = (tab: string, key: string, target: string): Zone => ({ key, target, reveal: `api-tab-${tab}` });
+// The step that asks the person to open a tab of the page of an API.
+const tab = (key: string, name: string): Zone => ({ key, target: `api-tab-${name}`, action: 'click' });
 
 // The zones of each screen, in the order of its mock-up (PRD §19).
 const ZONES: Record<string, Zone[]> = {
@@ -31,7 +38,29 @@ const ZONES: Record<string, Zone[]> = {
     { key: 'coverage', target: 'coverage-title' }, { key: 'operationsCoverage', target: 'operations-coverage-title' },
     { key: 'contractTraffic', target: 'contract-traffic-title' }, { key: 'deliveries', target: 'deliveries-title' },
     { key: 'log', target: 'log-title' }],
-  catalogue: [ABOUT, { key: 'changes', target: 'recent-changes-title' }],
+  catalogue: [ABOUT, { key: 'search', target: 'search' }, { key: 'sort', target: 'catalogue-sort' },
+    { key: 'agentsIndex', target: 'catalogue-agents-index' }, { key: 'filters', target: 'catalogue-filters' },
+    { key: 'apis', target: 'catalogue-apis' }, { key: 'changes', target: 'recent-changes-title' },
+    { key: 'reliability', target: 'catalogue-reliability-title' }],
+  changes: [ABOUT, { key: 'list', target: 'recent-changes-title' }],
+  agents: [ABOUT, { key: 'server', target: 'agents-server' }, { key: 'connect', target: 'agents-connect' },
+    { key: 'access', target: 'agents-access' }, { key: 'also', target: 'agents-also' }, { key: 'tools', target: 'agents-tools' }],
+  // The page of an API, opened from the catalogue: its header, then its tabs in their order, each zone in its tab.
+  api: [ABOUT, { key: 'header', target: 'api-header' }, { key: 'visibility', target: 'api-visibility' },
+    { key: 'tabs', target: 'api-tabs' }, { key: 'menu', target: 'api-operations-menu', action: 'click', reveal: 'api-tab-operations' },
+    inTab('operations', 'fields', 'fields-title'), inTab('operations', 'consumers', 'consumers-title'),
+    inTab('operations', 'examples', 'examples-title'), inTab('operations', 'card', 'api-card-title'),
+    inTab('operations', 'mock', 'api-mock-title'), inTab('operations', 'agent', 'api-agent-title'),
+    tab('examplesTab', 'examples'), inTab('examples', 'allExamples', 'examples-of-0'),
+    tab('sdkTab', 'sdk'), inTab('sdk', 'sdk', 'sdk-title'), inTab('sdk', 'sdkOrigin', 'sdk-origin-title'),
+    inTab('sdk', 'sdkChecked', 'sdk-checked-title'),
+    tab('changesTab', 'changes'), inTab('changes', 'subscription', 'subscription-title'),
+    inTab('changes', 'comparison', 'changes-comparison-0'), inTab('changes', 'impact', 'changes-impact-0'),
+    inTab('changes', 'calendar', 'api-calendar-title'), inTab('changes', 'migrations', 'api-calendar-migrations'),
+    inTab('changes', 'guides', 'migration-guides-title'),
+    tab('qualityTab', 'quality'), inTab('quality', 'audit', 'quality-audit'), inTab('quality', 'divergences', 'quality-divergences'),
+    tab('partnersTab', 'partners'), inTab('partners', 'partners', 'api-partners-title'),
+    inTab('partners', 'journal', 'api-partners-journal')],
   generate: [ABOUT, { key: 'contract', target: 'step-contract' }, { key: 'filter', target: 'microcks-filter', action: 'change' },
     { key: 'api', target: 'microcks-api', action: 'change' }, { key: 'needs', target: 'generation-needs-title' },
     { key: 'protocols', target: 'protocols-title' }, { key: 'techniques', target: 'techniques', action: 'change' },
@@ -82,6 +111,9 @@ const ZONES: Record<string, Zone[]> = {
 const JOURNEYS: Record<string, string[]> = {
   discover: ['overview.about', 'catalogue.about', 'generate.about', 'review.about', 'workflows.about', 'divergences.about',
     'audit.about', 'sources.about', 'context.about', 'settings.about'],
+  portal: ['catalogue.about', 'catalogue.search', 'catalogue.filters', 'catalogue.apis', 'api.about', 'api.header', 'api.tabs',
+    'api.menu', 'api.fields', 'api.mock', 'api.agent', 'api.changesTab', 'api.comparison', 'api.impact', 'api.calendar',
+    'api.migrations', 'api.guides', 'agents.about', 'agents.connect', 'agents.tools'],
   deliver: ['generate.contract', 'generate.api', 'generate.needs', 'generate.techniques', 'generate.scenarios', 'generate.output',
     'generate.run', 'review.items', 'review.why', 'review.confidence', 'review.notices', 'review.pending', 'review.previewOpen',
     'preview.files', 'preview.diff', 'preview.checks', 'preview.title', 'preview.target', 'preview.open'],
@@ -96,8 +128,15 @@ const JOURNEYS: Record<string, string[]> = {
 };
 
 const NEEDS_PROPOSAL = ['review', 'preview'];
-// The catalogue is an entry of standalone Foundry only.
-const STANDALONE_ONLY = ['catalogue'];
+// The pages of the portal are pages of standalone Foundry only.
+const STANDALONE_ONLY = ['catalogue', 'changes', 'agents', 'api'];
+// A page shown inside another screen: the page of an API opens from the catalogue.
+const HOLDERS: Record<string, string> = { api: 'catalogue' };
+
+// The screen of the page that shows a step's screen: the catalogue for the page of an API, else the screen itself.
+export function holderOf(screen: string): string {
+  return HOLDERS[screen] ?? screen;
+}
 
 // The labels of a zone: ui.tutorial.step.<screen>.<zone>.title and .text.
 function explanationOf(screen: string, key: string): Explanation {
@@ -108,7 +147,7 @@ function explanationOf(screen: string, key: string): Explanation {
 function stepOf(screen: string, zone: Zone): TutorialStep {
   return {
     ...explanationOf(screen, zone.key),
-    screen, key: zone.key, target: zone.target, action: zone.action ?? null, needsProposal: NEEDS_PROPOSAL.includes(screen)
+    screen, key: zone.key, target: zone.target, action: zone.action ?? null, reveal: zone.reveal ?? null, needsProposal: NEEDS_PROPOSAL.includes(screen)
   };
 }
 
@@ -132,12 +171,12 @@ export function pageTour(screen: string): Tour | null {
   } : null;
 }
 
-// The main journeys, without the screens a host page does not show.
+// The main journeys, without the screens a host page does not show, nor a journey left without step.
 export function journeys(standalone: boolean): Tour[] {
   return Object.entries(JOURNEYS).map(([id, references]) => ({
     id, kind: 'journey' as const, title: `ui.tutorial.journey.${id}.title`, summary: `ui.tutorial.journey.${id}.summary`,
     steps: references.map(zoneStep).filter(shown(standalone))
-  }));
+  })).filter(tour => tour.steps.length > 0);
 }
 
 // A tour by its id: « page:<screen> » or a journey.

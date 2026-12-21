@@ -5,8 +5,10 @@ import { BLOCK_SHARE } from '../useAnchors/useAnchors';
 
 // The element of a step, by its id, in the document or the shadow root the tutorial lives in: brought into view once
 // it is there, and, for an interactive step, listened to: the tutorial goes on when the person clicks it or changes
-// its value (a change inside it counts too).
-export const useStepTarget = (host: RefObject<HTMLElement | null>, target: string | null, action: Act | null, onAct: () => void) => {
+// its value (a change inside it counts too). When the element is not in the page, the control that reveals it (the tab
+// of the page of an API that holds it) is clicked, once for the step.
+export const useStepTarget = (host: RefObject<HTMLElement | null>, target: string | null, action: Act | null, onAct: () => void,
+  reveal: string | null = null) => {
   // The latest handler, read at the event: a new handler at each render does not look for the element again.
   const acting = useRef(onAct);
   useLayoutEffect(() => {
@@ -37,11 +39,14 @@ export const useStepTarget = (host: RefObject<HTMLElement | null>, target: strin
       if (action) element.addEventListener(action, act);
     };
     find();
+    if (!element && reveal) {
+      root.querySelector<HTMLElement>(`#${CSS.escape(reveal)}`)?.click();
+    }
     const observer = new MutationObserver(find);
     observer.observe(root, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
       if (element && action) element.removeEventListener(action, act);
     };
-  }, [host, target, action]);
+  }, [host, target, action, reveal]);
 };

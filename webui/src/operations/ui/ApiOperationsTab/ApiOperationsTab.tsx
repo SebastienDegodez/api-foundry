@@ -11,7 +11,7 @@ export const ApiOperationsTab = ({ vm, trialPanel }: { vm: OperationPageViewMode
   const { label } = vm;
   return (
     <div className="columns">
-      <nav className="sidebar" aria-label={label('ui.operations.of', vm.name)}>
+      <nav id="api-operations-menu" className="sidebar" aria-label={label('ui.operations.of', vm.name)}>
         <header>
           <p className="api">{vm.name}</p>
           {vm.card ? <p className="line">{vm.card}</p> : null}
@@ -124,7 +124,7 @@ export const ApiOperationsTab = ({ vm, trialPanel }: { vm: OperationPageViewMode
         </section>
         {vm.card ? (
           <section className="card mock">
-            <h4>{label('ui.operations.mock')}</h4>
+            <h4 id="api-mock-title">{label('ui.operations.mock')}</h4>
             {vm.mockUrl ? (
               <>
                 <p className="address">
@@ -141,7 +141,7 @@ export const ApiOperationsTab = ({ vm, trialPanel }: { vm: OperationPageViewMode
         ) : null}
         {vm.operation ? (
           <section className="card agent">
-            <h4>{label('ui.operations.agent.title')}</h4>
+            <h4 id="api-agent-title">{label('ui.operations.agent.title')}</h4>
             <p className="what">{label('ui.operations.agent.text')}</p>
             <button type="button" className="primary" onClick={vm.copyContext}>{label('ui.operations.context.copy')}</button>
             {vm.contextCopied ? <p className="copied" role="status">{label('ui.operations.context.copied')}</p> : null}

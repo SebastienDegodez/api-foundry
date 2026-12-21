@@ -1,12 +1,12 @@
 import { useCallback } from 'react';
-import { clamped, reachable, type Act, type Tour } from '../../application/tutorial';
+import { clamped, holderOf, reachable, type Act, type Tour } from '../../application/tutorial';
 import { labelOf, type Labels } from '../../../shared/kernel/labels';
 
 export type TutorialViewModelInput = {
   labels: Labels;
   tour: Tour;
   index: number;
-  // The screen shown now, and whether a proposal is open (the Review and its Preview need one).
+  // The screen shown now (« api » while the page of an API is open), and whether a proposal is open (the Review and its Preview need one).
   screen: string;
   hasProposal: boolean;
   // Moves to a step; the page shows its screen when it can.
@@ -28,6 +28,8 @@ export type TutorialViewModel = {
   position: string;
   // The id of the element to show, null when the step is about the whole screen or its screen is not shown.
   target: string | null;
+  // The control that opens the part of the screen holding the element, when it is not shown: a tab of the page of an API.
+  reveal: string | null;
   // What the person does on an interactive step, null otherwise; and what the card asks them.
   action: Act | null;
   yourTurn: string | null;
@@ -48,11 +50,25 @@ export type TutorialViewModel = {
   onClose: () => void;
 };
 
-function hintOf(label: Label, waiting: boolean, elsewhere: string | undefined): string | null {
+// Where the step stands from the screen shown: there, inside a page this screen opens (the page of an API from the
+// catalogue), or on another screen.
+type Where = 'here' | 'inside' | 'elsewhere';
+
+function whereOf(stepScreen: string, screen: string): Where {
+  if (stepScreen === screen) {
+    return 'here';
+  }
+  return holderOf(stepScreen) === screen ? 'inside' : 'elsewhere';
+}
+
+function hintOf(label: Label, waiting: boolean, where: Where, stepScreen: string): string | null {
   if (waiting) {
     return label('ui.tutorial.needsProposal');
   }
-  return elsewhere ? label('ui.tutorial.elsewhere', label(`ui.tab.${elsewhere}`)) : null;
+  if (where === 'inside') {
+    return label(`ui.tutorial.inside.${stepScreen}`);
+  }
+  return where === 'elsewhere' ? label('ui.tutorial.elsewhere', label(`ui.tab.${holderOf(stepScreen)}`)) : null;
 }
 
 function primaryKey(last: boolean, action: Act | null): string {
@@ -67,8 +83,9 @@ export const useTutorialViewModel = ({ labels, tour, index, screen, hasProposal,
   const at = clamped(index, tour.steps.length);
   const step = tour.steps[at];
   const waiting = step ? !reachable(step, hasProposal) : false;
-  const elsewhere = !waiting && step !== undefined && step.screen !== screen;
-  const shown = !waiting && !elsewhere;
+  const where = step ? whereOf(step.screen, screen) : 'here';
+  const elsewhere = !waiting && where === 'elsewhere';
+  const shown = !waiting && where === 'here';
   const action = shown ? step?.action ?? null : null;
   const last = at === tour.steps.length - 1;
   const onNext = () => onStep(clamped(at + 1, tour.steps.length));
@@ -79,9 +96,10 @@ export const useTutorialViewModel = ({ labels, tour, index, screen, hasProposal,
     text: label(step?.text ?? ''),
     position: label('ui.tutorial.position', at + 1, tour.steps.length),
     target: shown ? step?.target ?? null : null,
+    reveal: shown ? step?.reveal ?? null : null,
     action,
     yourTurn: action ? label(`ui.tutorial.yourTurn.${action}`) : null,
-    hint: hintOf(label, waiting, elsewhere ? step?.screen : undefined),
+    hint: hintOf(label, waiting, waiting ? 'here' : where, step?.screen ?? ''),
     elsewhere,
     marks: tour.kind === 'page' && shown ? tour.steps.flatMap((candidate, position) => (candidate.target ? [{
       target: candidate.target, number: position + 1, title: label(candidate.title), current: position === at, index: position

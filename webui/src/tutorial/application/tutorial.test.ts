@@ -1,5 +1,7 @@
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { allSteps, clamped, journeys, pageTour, reachable, tourOf } from './tutorial';
+import { messageFile } from '../../testing/messageFile';
+import { allSteps, clamped, holderOf, journeys, pageTour, reachable, tourOf } from './tutorial';
 
 describe('pageTour', () => {
   it('walks the screen, then each of its zones down to its controls', () => {
@@ -15,6 +17,26 @@ describe('pageTour', () => {
     expect(steps.find(step => step.key === 'needs')?.action).toBeNull();
   });
 
+  it('walks each page of the portal in the order of its mock-up', () => {
+    expect(pageTour('catalogue')?.steps.map(step => step.key)).toEqual(['about', 'search', 'sort', 'agentsIndex', 'filters', 'apis', 'changes', 'reliability']);
+    expect(pageTour('changes')?.steps.map(step => step.key)).toEqual(['about', 'list']);
+    expect(pageTour('agents')?.steps.map(step => step.key)).toEqual(['about', 'server', 'connect', 'access', 'also', 'tools']);
+    expect(pageTour('api')?.steps.map(step => step.key)).toEqual(['about', 'header', 'visibility', 'tabs', 'menu', 'fields', 'consumers',
+      'examples', 'card', 'mock', 'agent', 'examplesTab', 'allExamples', 'sdkTab', 'sdk', 'sdkOrigin', 'sdkChecked', 'changesTab',
+      'subscription', 'comparison', 'impact', 'calendar', 'migrations', 'guides', 'qualityTab', 'audit', 'divergences', 'partnersTab',
+      'partners', 'journal']);
+  });
+
+  it('asks the person to open each tab of the page of an API, and opens it for a zone of a tab not shown', () => {
+    const steps = pageTour('api')?.steps ?? [];
+    expect(steps.find(step => step.key === 'changesTab')).toMatchObject({ target: 'api-tab-changes', action: 'click', reveal: null });
+    expect(steps.find(step => step.key === 'impact')).toMatchObject({ target: 'changes-impact-0', action: null, reveal: 'api-tab-changes' });
+    expect(steps.find(step => step.key === 'migrations')).toMatchObject({ target: 'api-calendar-migrations', reveal: 'api-tab-changes' });
+    expect(steps.find(step => step.key === 'fields')?.reveal).toBe('api-tab-operations');
+    expect(steps.find(step => step.key === 'menu')).toMatchObject({ target: 'api-operations-menu', action: 'click' });
+    expect(pageTour('audit')?.steps.every(step => step.reveal === null)).toBe(true);
+  });
+
   it('has no tour for a screen it does not know', () => {
     expect(pageTour('admin')).toBeNull();
   });
@@ -22,7 +44,18 @@ describe('pageTour', () => {
 
 describe('journeys', () => {
   it('offers the main journeys, discovery first', () => {
-    expect(journeys(true).map(tour => tour.id)).toEqual(['discover', 'deliver', 'traffic', 'fromTraffic', 'audit', 'workflows', 'setup']);
+    expect(journeys(true).map(tour => tour.id)).toEqual(['discover', 'portal', 'deliver', 'traffic', 'fromTraffic', 'audit', 'workflows', 'setup']);
+  });
+
+  it('follows a consumer through the portal: the catalogue, the page of an API, then the page for agents', () => {
+    const portal = journeys(true).find(tour => tour.id === 'portal');
+    expect([...new Set(portal?.steps.map(step => step.screen))]).toEqual(['catalogue', 'api', 'agents']);
+    expect(portal?.steps.map(step => `${step.screen}.${step.key}`)).toEqual(expect.arrayContaining(['api.menu', 'api.changesTab', 'api.impact', 'api.migrations', 'agents.connect']));
+  });
+
+  it('offers no journey of the portal inside a host page, which shows none of its pages', () => {
+    expect(journeys(false).map(tour => tour.id)).not.toContain('portal');
+    expect(journeys(false).every(tour => tour.steps.length > 0)).toBe(true);
   });
 
   it('crosses several screens: generating, then reviewing, then delivering', () => {
@@ -41,6 +74,14 @@ describe('tourOf', () => {
     expect(tourOf('page:audit', true)?.steps[0]?.screen).toBe('audit');
     expect(tourOf('traffic', true)?.title).toBe('ui.tutorial.journey.traffic.title');
     expect(tourOf('nothing', true)).toBeNull();
+  });
+});
+
+describe('holderOf', () => {
+  it('names the screen that holds the page of an API, and every other screen as itself', () => {
+    expect(holderOf('api')).toBe('catalogue');
+    expect(holderOf('agents')).toBe('agents');
+    expect(holderOf('audit')).toBe('audit');
   });
 });
 
@@ -74,5 +115,20 @@ describe('allSteps', () => {
       if (step.target) byScreen.set(step.screen, [...(byScreen.get(step.screen) ?? []), step.target]);
     }
     for (const targets of byScreen.values()) expect(new Set(targets).size).toBe(targets.length);
+  });
+});
+
+describe('the labels of the tutorial', () => {
+  const file = (name: string) => messageFile(resolve(process.cwd(), '..', `src/Foundry.Infrastructure/Resources/i18n/${name}`));
+  const keys = [
+    ...allSteps().flatMap(step => [step.title, step.text]),
+    ...['catalogue', 'changes', 'agents', 'api'].map(screen => pageTour(screen)?.title ?? ''),
+    ...journeys(true).flatMap(tour => [tour.title, tour.summary]),
+    'ui.tutorial.inside.api'
+  ];
+
+  it.each(['messages.properties', 'messages_fr.properties'])('are all written in %s', name => {
+    const labels = file(name);
+    expect(keys.filter(key => !labels[key])).toEqual([]);
   });
 });

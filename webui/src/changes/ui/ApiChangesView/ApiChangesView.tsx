@@ -52,10 +52,10 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
         </section>
       ) : null}
       {vm.empty ? <p className="empty">{vm.empty}</p> : null}
-      {vm.comparisons?.map(comparison => (
+      {vm.comparisons?.map((comparison, index) => (
         <article key={comparison.key} className="comparison">
           <header>
-            <h3>{comparison.versions}</h3>
+            <h3 id={`changes-comparison-${index}`}>{comparison.versions}</h3>
             <p className={comparison.merged ? 'state merged' : 'state'}>
               <a href={comparison.address} target="_blank" rel="noreferrer">{comparison.stateText}</a>
             </p>
@@ -78,7 +78,7 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
                   <th scope="col">{label('ui.changes.change')}</th>
                   <th scope="col">{label('ui.changes.verdict')}</th>
                   <th scope="col">{label('ui.changes.consumers.column')}</th>
-                  <th scope="col">{label('ui.changes.impact.column')}</th>
+                  <th scope="col" id={`changes-impact-${index}`}>{label('ui.changes.impact.column')}</th>
                 </tr>
               </thead>
               {comparison.operations.map(operation => (

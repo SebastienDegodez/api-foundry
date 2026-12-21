@@ -7,7 +7,8 @@ const labels = {
   'ui.tutorial.journey.deliver.title': 'Deliver examples', 'ui.tutorial.step.generate.contract.title': 'The contract',
   'ui.tutorial.step.generate.contract.text': 'Everything starts from a contract: pick Order API 1.3.',
   'ui.tutorial.position': 'Step {0} of {1}', 'ui.tutorial.needsProposal': 'Generate first', 'ui.tutorial.elsewhere': 'Open {0}',
-  'ui.tutorial.yourTurn.change': 'Choose in the field', 'ui.tutorial.yourTurn.click': 'Click it', 'ui.tab.generate': 'Generate'
+  'ui.tutorial.yourTurn.change': 'Choose in the field', 'ui.tutorial.yourTurn.click': 'Click it', 'ui.tab.generate': 'Generate',
+  'ui.tab.catalogue': 'Catalogue', 'ui.tutorial.inside.api': 'Open an API of the catalogue'
 };
 const deliver = tourOf('deliver', true) as Tour;
 const indexOf = (screen: string, key: string) => deliver.steps.findIndex(step => step.screen === screen && step.key === key);
@@ -42,6 +43,27 @@ describe('useTutorialViewModel', () => {
     expect(result.current).toMatchObject({ hint: 'Open Generate', target: null, action: null, elsewhere: true });
     result.current.onShow();
     expect(onStep).toHaveBeenCalledWith(indexOf('generate', 'run'));
+  });
+
+  it('asks to open an API on the catalogue for a step of the page of an API, without offering to show it', () => {
+    const portal = tourOf('portal', true) as Tour;
+    const at = portal.steps.findIndex(step => step.screen === 'api' && step.key === 'impact');
+    const { result } = renderHook(() => useTutorialViewModel(input({ tour: portal, index: at, screen: 'catalogue' })));
+    expect(result.current).toMatchObject({ hint: 'Open an API of the catalogue', target: null, reveal: null, elsewhere: false });
+  });
+
+  it('offers to open the catalogue for a step of the page of an API from another screen', () => {
+    const portal = tourOf('portal', true) as Tour;
+    const at = portal.steps.findIndex(step => step.screen === 'api');
+    const { result } = renderHook(() => useTutorialViewModel(input({ tour: portal, index: at, screen: 'agents' })));
+    expect(result.current).toMatchObject({ hint: 'Open Catalogue', elsewhere: true });
+  });
+
+  it('points at a zone of a tab of the page of an API, and names the tab to open when it is not shown', () => {
+    const api = tourOf('page:api', true) as Tour;
+    const at = api.steps.findIndex(step => step.key === 'impact');
+    const { result } = renderHook(() => useTutorialViewModel(input({ tour: api, index: at, screen: 'api' })));
+    expect(result.current).toMatchObject({ target: 'changes-impact-0', reveal: 'api-tab-changes', hint: null });
   });
 
   it('goes on with the main button, and finishes the tour on its last step', () => {
