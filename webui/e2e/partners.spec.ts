@@ -14,6 +14,7 @@ import { expect, test } from './a11ylint';
 //   @AC-04 Scenario: S4_Léa arrive au portail partenaires par l'adresse du catalogue interne
 //   @AC-03 Scenario: S3_Une API non ouverte répond « Page introuvable » comme une API inexistante
 //   @AC-05 Scenario: S5_Inès referme acme-payments à Lumen Bank et Léa ne la voit plus
+//   @AC-02 @AC-05 the opening and the closing in the decision log of the team, on the Overview
 
 const partners = (page: Page) => page.getByRole('region', { name: 'Partner openings' });
 
@@ -89,6 +90,24 @@ test.describe('the openings of an API to partner companies', () => {
       await apis.getByRole('link', { name: 'acme-payments' }).click();
       await expect(page.getByRole('heading', { name: 'acme-payments' })).toBeVisible();
       await page.screenshot({ path: `e2e-captures/partners-api-${name}.png`, fullPage: true });
+    });
+
+    test(`S2_S5_Inès voit l'ouverture puis la fermeture dans le journal de décisions de payments-team (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      // Foundry's answer once Inès opened acme-payments to Lumen Bank on 2026-12-10, then closed it on 2026-12-12.
+      await page.route('**/api/partner-decisions', route => route.fulfill({ json: { decisions: [
+        { api: 'acme-payments', by: 'Inès', at: '2026-12-12T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'closing' },
+        { api: 'acme-payments', by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' }
+      ] } }));
+      await page.goto('/');
+      const log = page.getByRole('region', { name: 'Decision log', exact: true });
+      const lines = log.getByRole('listitem');
+      await expect(lines).toHaveCount(4);
+      await expect(lines.nth(0)).toHaveText('Inès closed acme-payments to Lumen Bank · 2026-12-12');
+      await expect(lines.nth(1)).toHaveText('Inès opened acme-payments to Lumen Bank · 2026-12-10');
+      await expect(lines.nth(2)).toContainText('auto-merged the pull request of 201 created');
+      await log.screenshot({ path: `e2e-captures/partners-team-journal-${name}.png` });
+      await page.screenshot({ path: `e2e-captures/partners-team-journal-page-${name}.png`, fullPage: true });
     });
 
     test(`S4_Léa, dont le compte porte aussi payments-team, arrive au portail partenaires par l'adresse du catalogue interne (${name})`, async ({ page }) => {

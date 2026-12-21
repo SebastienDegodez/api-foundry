@@ -1268,6 +1268,8 @@ paths:
                       "ui.overview.log.mergeRuleOn": "auto-merge on for this space",
                       "ui.overview.log.mergeRuleSummary": "auto-merged {0} pull requests",
                       "ui.overview.log.none": "No decision yet",
+                      "ui.overview.log.partner_closing": "closed {0} to {1}",
+                      "ui.overview.log.partner_opening": "opened {0} to {1}",
                       "ui.overview.log.pull_request_opened": "opened the pull request of {0}",
                       "ui.overview.log.rejected": "rejected {0}",
                       "ui.overview.log.teamRule": "Team rule",
@@ -2268,6 +2270,35 @@ paths:
                         address: https://github.com/acme-payments/payments-api-contracts/pull/38
                         reviewer: payments-team
                         openedAt: '2026-11-12T08:30:00Z'
+  /api/partner-decisions:
+    get:
+      operationId: partnerDecisions
+      summary: 'The openings and the closings of the APIs of the team space to partner companies, most recent first, for the decision log of the Overview (FR-601). One example, none: the journeys keep the log of the other decisions; overview.spec.ts rewrites it in the browser.'
+      responses:
+        '200':
+          description: The openings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [decisions]
+                properties:
+                  decisions:
+                    type: array
+                    items:
+                      type: object
+                      required: [api, by, at, company, companyName, kind]
+                      properties:
+                        api: {type: string}
+                        by: {type: string}
+                        at: {type: string, format: date-time}
+                        company: {type: string}
+                        companyName: {type: string}
+                        kind: {type: string, enum: [opening, closing]}
+              examples:
+                none:
+                  value:
+                    decisions: []
   /api/consumer-notices:
     get:
       operationId: consumerNotices

@@ -47,6 +47,32 @@ describe('useOverviewViewModel', () => {
     expect(vm.noDelivery).toBe(false);
   });
 
+  it("writes the openings and closings of the team's APIs to partner companies in its journal, by day (FR-601)", async () => {
+    const api = fakeFoundryApi({
+      decisions: async () => ({
+        entries: [{ decision: 'accepted', reviewer: 'Ada', itemName: 'getOrder', operation: 'GET /orders', decidedAt: '2026-12-11T10:00:00Z' }]
+      }),
+      partnerDecisions: async () => ({
+        decisions: [
+          { api: 'acme-payments', by: 'Inès', at: '2026-12-12T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'closing' },
+          { api: 'acme-payments', by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' }
+        ]
+      })
+    });
+    const { result, unmount } = renderHook(() => useOverviewViewModel({
+      api, language: 'en',
+      labels: { ...labels, 'ui.overview.log.partner_opening': 'opened {0} to {1}', 'ui.overview.log.partner_closing': 'closed {0} to {1}' }
+    }));
+    await waitFor(() => expect(result.current.log).toHaveLength(3));
+    expect(result.current.log.map(row => `${row.who} ${row.what} · ${row.when}`)).toEqual([
+      'Inès closed acme-payments to Lumen Bank · 2026-12-12',
+      `Ada accepted getOrder · GET /orders · ${new Date('2026-12-11T10:00:00Z').toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`,
+      'Inès opened acme-payments to Lumen Bank · 2026-12-10'
+    ]);
+    expect(result.current.log.map(row => row.day)).toEqual(['2026-12-12', undefined, '2026-12-10']);
+    unmount();
+  });
+
   it('offers the heading actions the page gave a screen to, each opening it', async () => {
     const opened: string[] = [];
     const api = fakeFoundryApi({});

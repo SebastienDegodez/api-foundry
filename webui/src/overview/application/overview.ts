@@ -11,6 +11,7 @@ import type {
   DivergenceFollowUps,
   OpenProposals,
   ProposedContractEntry,
+  TeamPartnerDecision,
   TrafficCoverage
 } from '../../shared/kernel/foundry';
 import type { OverviewGateway } from './OverviewGateway';
@@ -104,6 +105,24 @@ export function latestEntries<T>(entries: T[], count = 4): T[] {
   return entries.slice(0, count);
 }
 
+// Zone 9: the journal of the team, its decisions on proposals and the openings and closings of its APIs to partner
+// companies (FR-601), the most recent first. Both lists come the most recent first: they are merged, a decision on a
+// proposal whose instant is unknown keeping its place.
+export type JournalEntry = { kind: 'decision'; entry: DecisionEntry } | { kind: 'partner'; decision: TeamPartnerDecision };
+
+export function teamJournal(entries: DecisionEntry[], partners: TeamPartnerDecision[]): JournalEntry[] {
+  const journal: JournalEntry[] = [];
+  let pending = partners;
+  for (const entry of entries) {
+    const decidedAt = Date.parse(entry.decidedAt ?? '');
+    const notLater = pending.findIndex(decision => !(Date.parse(decision.at) > decidedAt));
+    const later = notLater < 0 ? pending : pending.slice(0, notLater);
+    journal.push(...later.map(decision => ({ kind: 'partner' as const, decision })), { kind: 'decision', entry });
+    pending = pending.slice(later.length);
+  }
+  return [...journal, ...pending.map(decision => ({ kind: 'partner' as const, decision }))];
+}
+
 // Zone 9: how many examples the team's rule accepted on its own (E4.3), as the journal keeps them.
 export function automaticallyAccepted(entries: DecisionEntry[]): number {
   return entries.filter(entry => entry.decision === 'automatically_accepted').length;
@@ -193,6 +212,8 @@ export function microcksReading(journal: Pick<DeliveredExamples, 'microcksReadAt
 
 export type OverviewData = {
   entries: DecisionEntry[];
+  // The openings and the closings of the team space's APIs to partner companies (FR-601); none when the resource did not answer.
+  partnerDecisions: TeamPartnerDecision[];
   teamRule: boolean;
   mergeRule: boolean;
   changes: ContractChange[];
@@ -212,8 +233,9 @@ export type OverviewData = {
 // The resources the overview reads, asked together. A resource that does not answer leaves its zone in its empty
 // state, never an invented figure.
 export async function loadOverview(api: OverviewGateway): Promise<OverviewData> {
-  const [decisions, changes, delivered, proposed, apis, open, traffic, followUps, notices] = await Promise.all([
+  const [decisions, partners, changes, delivered, proposed, apis, open, traffic, followUps, notices] = await Promise.all([
     api.decisions().catch(() => null),
+    api.partnerDecisions().catch(() => null),
     api.contractChanges().catch(() => null),
     api.deliveredExamples().catch(() => null),
     api.proposedContracts().catch(() => null),
@@ -225,6 +247,7 @@ export async function loadOverview(api: OverviewGateway): Promise<OverviewData> 
   ]);
   return {
     entries: decisions?.entries ?? [],
+    partnerDecisions: partners?.decisions ?? [],
     teamRule: decisions?.automaticAcceptance === true,
     mergeRule: decisions?.automaticMerge === true,
     changes: changes?.changes ?? [],
