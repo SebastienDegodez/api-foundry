@@ -26,7 +26,7 @@
   "devDependencies": {
     "@a11ylint/core": "1.0.0-alpha.7",
     "@babel/core": "8.1.7",
-    "@babel/eslint-parser": "8.1.5",
+    "@babel/eslint-parser": "8.1.8",
     "@eslint/compat": "2.1.1",
     "@microcks/microcks-testcontainers": "0.3.5",
     "@playwright/test": "1.66.0",
