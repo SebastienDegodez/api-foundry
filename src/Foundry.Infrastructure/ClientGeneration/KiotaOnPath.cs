@@ -9,9 +9,10 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// The official binary of Kiota found in the PATH of the person's machine (EP-004-S02 Q4), run as an external process whose
 /// exit code is read: Foundry embeds no part of Kiota. <see cref="VersionAsync"/> asks <c>kiota --version</c>, none when no
 /// <c>kiota</c> is in the PATH or it does not answer a version; <see cref="GenerateAsync"/> writes the contract the catalogue
-/// served into a folder of its own outside the repository, runs
-/// <c>kiota generate -l &lt;language&gt; -d &lt;contract&gt; -o &lt;folder&gt; -c &lt;class&gt; -n &lt;namespace&gt;</c> from the
-/// root of the repository, with no other option, and removes that folder; what Kiota writes is left as it wrote it.
+/// served in the file the plan names (<c>src/Generated/acme-payments-2.3.0.openapi.yaml</c>), runs
+/// <c>kiota generate -l &lt;language&gt; -d &lt;contract&gt; -o &lt;folder&gt; -c &lt;class&gt; -n &lt;namespace&gt; --clean-output</c>
+/// with the filters of the plan from the root of the repository, and removes that file; what Kiota writes, its lock
+/// included, is left as it wrote it (FR-405, EP-004-S04).
 /// </summary>
 internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGateway
 {
@@ -29,21 +30,22 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
         return run.ExitCode == 0 && !string.IsNullOrWhiteSpace(line) ? GeneratorVersion.Of(line) : null;
     }
 
-    /// <summary>Has Kiota write the client of this plan in the repository at <paramref name="repository"/>.</summary>
+    /// <summary>
+    /// Has Kiota write the client of this plan in the repository at <paramref name="repository"/>: the contract is written in
+    /// the file of the plan, beside the folders of the clients, so that the lock names it by a path relative to the client
+    /// that is the same on every machine, and removed once Kiota has run.
+    /// </summary>
     public async Task GenerateAsync(ApiClientPlanViewModel plan, string repository, CancellationToken cancellationToken)
     {
         var kiota = Executable() ?? throw new ClientGeneratorMissingException(GeneratorVersion.Of(plan.GeneratorVersion), null);
-        var folder = Directory.CreateTempSubdirectory("foundry-client-");
+        var contract = Path.Combine(repository, plan.ContractFile);
+        var folder = Path.GetDirectoryName(contract)!;
+        var created = !Directory.Exists(folder);
+        Directory.CreateDirectory(folder);
         try
         {
-            var contract = Path.Combine(folder.FullName, "openapi.yaml");
             await File.WriteAllTextAsync(contract, plan.Contract, new UTF8Encoding(false), cancellationToken);
-            var run = await RunAsync(
-                kiota,
-                ["generate", "-l", plan.Language, "-d", contract, "-o", plan.Folder, "-c", plan.ClassName, "-n", plan.Namespace],
-                repository,
-                GenerationTimeout,
-                cancellationToken);
+            var run = await RunAsync(kiota, Arguments(plan), repository, GenerationTimeout, cancellationToken);
             if (run.ExitCode != 0)
             {
                 throw new ClientGenerationFailedException(run.ExitCode, run.Output);
@@ -51,9 +53,25 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
         }
         finally
         {
-            folder.Delete(true);
+            File.Delete(contract);
+            if (created && !Directory.EnumerateFileSystemEntries(folder).Any())
+            {
+                Directory.Delete(folder);
+            }
         }
     }
+
+    /// <summary>
+    /// <c>kiota generate</c> with the options of the plan alone: the language, the contract file, the folder, the class and
+    /// namespace, <c>--clean-output</c> so that Kiota writes again even when its lock says nothing changed (the code may have
+    /// been removed), and one <c>--include-path</c> / <c>--exclude-path</c> per filter.
+    /// </summary>
+    private static string[] Arguments(ApiClientPlanViewModel plan) =>
+    [
+        "generate", "-l", plan.Language, "-d", plan.ContractFile, "-o", plan.Folder, "-c", plan.ClassName, "-n", plan.Namespace, "--clean-output",
+        .. plan.IncludePaths.SelectMany(path => new[] { "--include-path", path }),
+        .. plan.ExcludePaths.SelectMany(path => new[] { "--exclude-path", path }),
+    ];
 
     /// <summary>The first <c>kiota</c> (<c>kiota.exe</c> on Windows) of the PATH; none when the PATH holds none.</summary>
     private string? Executable()

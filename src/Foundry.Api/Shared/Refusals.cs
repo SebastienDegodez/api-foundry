@@ -172,6 +172,7 @@ internal static class Refusals
         MockAddressUnknownException => (404, MockAddressUnknownException.Reason, []),
         ContractOnlyProposedException refusal => (409, ContractOnlyProposedException.Reason, [refusal.Api.Value]),
         CatalogueContractUnavailableException => (503, CatalogueContractUnavailableException.Reason, []),
+        ContractVersionNotServedException refusal => (404, ContractVersionNotServedException.Reason, [refusal.Api.Value, refusal.Version.Value]),
 
         // SDK repositories (EP-007): the language, then the gift of a repository.
         ClientLanguageNotAvailableException refusal => (400, ClientLanguageNotAvailableException.Reason, [refusal.Language]),

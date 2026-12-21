@@ -79,9 +79,11 @@ internal static class CatalogueEndpoints
         api.MapGet("/portal/apis/{name}/proposed-contract", async (string name, ReadProposedContractUseCase read, CancellationToken cancellationToken) =>
             ProposedContractPageView.Of(await read.HandleAsync(new ReadProposedContractQuery(new ApiName(name)), cancellationToken)));
         // EP-004-S02: the contract in force of an API as the catalogue serves it to a typed client's generator, its only server
-        // the mock of the API (FR-401, Q2): what foundry client generate hands to Kiota, no more than the page shows.
-        api.MapGet("/portal/apis/{name}/client-contract", async (string name, ReadClientContractUseCase read, CancellationToken cancellationToken) =>
-            ClientContractView.Of(await read.HandleAsync(new ReadClientContractQuery(new ApiName(name)), cancellationToken)));
+        // the mock of the API (FR-401, Q2): what foundry client generate hands to Kiota, no more than the page shows. EP-004-S04:
+        // ?version= asks for the version a lock of Kiota fixes (FR-405, Q1).
+        api.MapGet("/portal/apis/{name}/client-contract", async (string name, string? version, ReadClientContractUseCase read, CancellationToken cancellationToken) =>
+            ClientContractView.Of(await read.HandleAsync(
+                new ReadClientContractQuery(new ApiName(name)) { Version = string.IsNullOrWhiteSpace(version) ? null : new ApiVersion(version) }, cancellationToken)));
         // EP-004-S02: the generator Foundry pins and the packages of its client, the same for every API (FR-411, AC-05).
         api.MapGet("/portal/client-generator", (ReadClientGeneratorUseCase read) => read.Handle(new ReadClientGeneratorQuery()));
         // EP-003-S06: the notices to the consumers kept for the team space of the caller (FR-303, Q3).
