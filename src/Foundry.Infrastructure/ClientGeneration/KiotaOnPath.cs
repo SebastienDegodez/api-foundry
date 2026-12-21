@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// exit code is read: Foundry embeds no part of Kiota. <see cref="VersionAsync"/> asks <c>kiota --version</c>, none when no
 /// <c>kiota</c> is in the PATH or it does not answer a version; <see cref="GenerateAsync"/> writes the contract the catalogue
 /// served in the file the plan names (<c>src/Generated/AcmePayments-2.3.0.openapi.yaml</c>), runs
-/// <c>kiota generate -l &lt;language&gt; -d &lt;contract&gt; -o &lt;folder&gt; -c &lt;class&gt; -n &lt;namespace&gt; --clean-output</c>
+/// <c>kiota generate -l &lt;language&gt; -d &lt;contract&gt; -o &lt;folder&gt; -c &lt;class&gt; -n &lt;namespace&gt; --clean-output --exclude-backward-compatible</c>
 /// with the filters of the plan from the root of the repository, and removes that file; what Kiota writes, its lock
 /// included, is left as it wrote it (FR-405, EP-004-S04).
 /// </summary>
@@ -118,12 +118,12 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
     /// <summary>
     /// <c>kiota generate</c> with the options of the plan alone: the language, the contract file, the folder, the class and
     /// namespace, <c>--clean-output</c> so that Kiota writes again even when its lock says nothing changed (the code may have
-    /// been removed), and one <c>--include-path=&lt;pattern&gt;</c> / <c>--exclude-path=&lt;pattern&gt;</c> per filter, the
+    /// been removed), <c>--exclude-backward-compatible</c> so that no code Kiota marks obsolete is written, and one <c>--include-path=&lt;pattern&gt;</c> / <c>--exclude-path=&lt;pattern&gt;</c> per filter, the
     /// option and its value one argument, so that a pattern is never read as an option nor a response file.
     /// </summary>
     private static string[] Arguments(ApiClientPlanViewModel plan) =>
     [
-        "generate", "-l", plan.Language, "-d", plan.ContractFile, "-o", plan.Folder, "-c", plan.ClassName, "-n", plan.Namespace, "--clean-output",
+        "generate", "-l", plan.Language, "-d", plan.ContractFile, "-o", plan.Folder, "-c", plan.ClassName, "-n", plan.Namespace, "--clean-output", "--exclude-backward-compatible",
         .. plan.IncludePaths.Select(pattern => "--include-path=" + pattern),
         .. plan.ExcludePaths.Select(pattern => "--exclude-path=" + pattern),
     ];
@@ -137,6 +137,10 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
             .FirstOrDefault(File.Exists);
     }
 
+    /// <summary>
+    /// Runs Kiota in the invariant culture: it sorts the code it writes in the culture it runs in, and the same contract must
+    /// give the same code on every machine (FR-405), in the image, which has no ICU, as on the person's.
+    /// </summary>
     private static async Task<Run> RunAsync(string kiota, string[] arguments, string directory, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var start = new ProcessStartInfo(kiota)
@@ -146,6 +150,7 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
             RedirectStandardError = true,
             UseShellExecute = false,
         };
+        start.Environment["DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"] = "1";
         arguments.ToList().ForEach(start.ArgumentList.Add);
         using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         bounded.CancelAfter(timeout);
