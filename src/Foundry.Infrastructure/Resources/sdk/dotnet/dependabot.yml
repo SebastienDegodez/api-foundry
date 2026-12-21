@@ -5,6 +5,20 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Kiota, the tool pinned in .config/dotnet-tools.json: another version writes other code. Only a regeneration by API
+      # Foundry changes it.
+      - dependency-name: microsoft.openapi.kiota
+      # The packages the generated code runs on: a regeneration never touches the project that names them, so that Dependabot
+      # alone brings their fixes. The code goes on working with a later minor or patch version; a major one goes with a
+      # regeneration, by hand.
+      - dependency-name: "Microsoft.Kiota.*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      # Microsoft.Kiota.Bundle needs the others at its own version at least: one pull request for all.
+      kiota-runtime:
+        patterns:
+          - "Microsoft.Kiota.*"
   - package-ecosystem: github-actions
     directory: /
     schedule:

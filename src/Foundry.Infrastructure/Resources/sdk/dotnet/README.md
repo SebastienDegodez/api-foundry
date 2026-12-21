@@ -30,5 +30,7 @@ dotnet test --project tests/{{Project}}.Tests -c Release            # against a 
 ```
 
 The CI (`.github/workflows/ci.yml`) runs both on every pull request. Publishing the package is left to the team.
-.NET (`global.json`) and Kiota (`.config/dotnet-tools.json`) are pinned to the versions API Foundry used; Dependabot
-proposes the next ones.
+.NET (`global.json`) and Kiota (`.config/dotnet-tools.json`) are pinned to the versions API Foundry used. Only a
+regeneration by API Foundry changes the version of Kiota: Dependabot never proposes it. Dependabot proposes the next versions
+of the packages and of the actions, the packages `Microsoft.Kiota.*` together and never to a new major version, which goes with
+a regeneration.

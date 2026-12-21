@@ -153,6 +153,31 @@ public sealed class SdkInitialisationSteps : IDisposable
         Assert.Equal(("acme-payments", "2.3.0"), (manifest.RootElement.GetProperty("api").GetString(), manifest.RootElement.GetProperty("contract").GetString()));
     }
 
+    [Then(@"^Dependabot, dans le dépôt, ne propose aucune version de l'outil Kiota de \.config/dotnet-tools\.json$")]
+    public void DependabotNeverProposesTheKiotaTool()
+    {
+        using var tools = JsonDocument.Parse(File(".config/dotnet-tools.json"));
+        var tool = Assert.Single(tools.RootElement.GetProperty("tools").EnumerateObject()).Name;
+
+        Assert.Empty(NuGetUpdates().ProposedOf(tool));
+    }
+
+    [Then(@"^il propose ensemble les versions mineures et correctives des paquets Microsoft\.Kiota du client, jamais une majeure$")]
+    public void DependabotProposesTheRuntimeOfKiotaTogether()
+    {
+        var packages = System.Xml.Linq.XDocument.Parse(File("src/AcmePayments.Client/AcmePayments.Client.csproj"))
+            .Descendants("PackageReference").Select(package => package.Attribute("Include")!.Value).ToList();
+        var updates = NuGetUpdates();
+
+        Assert.NotEmpty(packages);
+        Assert.All(packages, package => Assert.Equal(["minor", "patch"], updates.ProposedOf(package)));
+        Assert.Single(packages.Select(updates.GroupOf).Distinct(), group => group is not null);
+    }
+
+    [Then(@"^il propose toute version des autres paquets NuGet$")]
+    public void DependabotProposesTheOtherPackages() =>
+        Assert.All(["xunit.v3", "Microcks.Testcontainers"], package => Assert.Equal(["major", "minor", "patch"], NuGetUpdates().ProposedOf(package)));
+
     [Then(@"^l'onglet « SDK » d'([\w-]+) montre \.NET en cours d'initialisation avec le lien vers la PR$")]
     public async Task TheTabShowsThePullRequest(string api)
     {
@@ -252,6 +277,8 @@ public sealed class SdkInitialisationSteps : IDisposable
     private List<string> Paths() => [.. Assert.Single(forge.Opened).PullRequest.Files.Select(file => file.Path)];
 
     private string File(string path) => Assert.Single(Assert.Single(forge.Opened).PullRequest.Files, file => file.Path == path).Content;
+
+    private DependabotUpdates NuGetUpdates() => DependabotUpdates.Of(File(".github/dependabot.yml"), "nuget");
 
     private static SdkTarget Target(string api) => new(new ApiName(api), ClientLanguage.CSharp);
 

@@ -97,3 +97,10 @@ Feature: Initialiser le dépôt SDK .NET d'une API par un bouton
     When Inès, membre de payments-team, initialise le dépôt SDK .NET d'acme-ledger
     Then Foundry refuse : acme-ledger n'a pas de contrat en vigueur dont initialiser son SDK
     And aucune nouvelle PR n'est ouverte
+
+  @Q3 @edge-case
+  Scenario: S12_Dependabot ne monte jamais Kiota : seule la régénération par Foundry change sa version
+    When Inès, membre de payments-team, initialise le dépôt SDK .NET d'acme-payments
+    Then Dependabot, dans le dépôt, ne propose aucune version de l'outil Kiota de .config/dotnet-tools.json
+    And il propose ensemble les versions mineures et correctives des paquets Microsoft.Kiota du client, jamais une majeure
+    And il propose toute version des autres paquets NuGet
