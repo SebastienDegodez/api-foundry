@@ -106,3 +106,9 @@ Feature: Générer seulement les opérations utilisées, fixées par le verrou k
     When Karim met à jour le client « acme-payments » en « csharp »
     Then Kiota reçoit le contrat 2.3.0 d'acme-payments
     And Kiota ne génère que « /payments/{paymentId}/refunds#POST »
+
+  @Q4 @happy-path
+  Scenario: S13_Les chemins que le verrou exclut sont repassés à Kiota tels quels
+    Given le verrou du dépôt checkout désigne « ../AcmePayments-2.3.0.openapi.yaml » avec le filtre « /payments/** » et l'exclusion « /payments/{paymentId}/refunds#GET »
+    When Sofia prépare le client « acme-payments » en « csharp »
+    Then Kiota inclut « /payments/** » et exclut « /payments/{paymentId}/refunds#GET »

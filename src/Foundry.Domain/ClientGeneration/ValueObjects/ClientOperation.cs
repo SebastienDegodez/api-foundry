@@ -5,16 +5,8 @@ namespace Foundry.Domain.ClientGeneration;
 /// <c>--ops</c> and <c>foundry call</c> take (<c>refunds.create</c>), and the filter of Kiota that keeps it alone, its path
 /// then its method (<c>/payments/{paymentId}/refunds#POST</c>).
 /// </summary>
-public sealed record ClientOperation
+public sealed record ClientOperation(string Name, string Filter)
 {
-    public ClientOperation(string name, string path, string method)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        Name = name;
-        Filter = path + "#" + method.ToUpperInvariant();
-    }
-
-    public string Name { get; }
-
-    public string Filter { get; }
+    /// <summary>The operation of that <c>operationId</c>, at that path, by that method as the contract writes it (<c>POST</c>).</summary>
+    public static ClientOperation Of(string name, string path, string method) => new(name, path + "#" + method);
 }

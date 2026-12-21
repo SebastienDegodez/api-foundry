@@ -57,7 +57,10 @@ public sealed class LockedClientGenerationSteps : IDisposable
     public void NoLock() => Assert.False(File.Exists(LockPath()));
 
     [Given(@"^le verrou du dépôt checkout désigne « ([^»]+) » avec le filtre « ([^»]+) »$")]
-    public void TheLockNames(string location, string filter)
+    public void TheLockNames(string location, string filter) => TheLockNamesAndExcludes(location, filter, null);
+
+    [Given(@"^le verrou du dépôt checkout désigne « ([^»]+) » avec le filtre « ([^»]+) » et l'exclusion « ([^»]+) »$")]
+    public void TheLockNamesAndExcludes(string location, string filter, string? excluded)
     {
         // The lock as Kiota writes it: Foundry reads its contract location and its filters, nothing else.
         Directory.CreateDirectory(Path.GetDirectoryName(LockPath())!);
@@ -73,7 +76,7 @@ public sealed class LockedClientGenerationSteps : IDisposable
               "includePatterns": [
                 "{{filter}}"
               ],
-              "excludePatterns": []
+              "excludePatterns": [{{(excluded is null ? string.Empty : "\"" + excluded + "\"")}}]
             }
             """);
     }
@@ -119,6 +122,13 @@ public sealed class LockedClientGenerationSteps : IDisposable
 
     [Then(@"^Kiota ne génère que « ([^»]+) » et « ([^»]+) »$")]
     public void KiotaGeneratesOnlyThese(string first, string second) => Assert.Equal([first, second], Plan().IncludePaths);
+
+    [Then(@"^Kiota inclut « ([^»]+) » et exclut « ([^»]+) »$")]
+    public void KiotaIncludesAndExcludes(string included, string excluded)
+    {
+        Assert.Equal([included], Plan().IncludePaths);
+        Assert.Equal([excluded], Plan().ExcludePaths);
+    }
 
     [Then(@"^Kiota génère toutes les opérations$")]
     public void KiotaGeneratesEverything()

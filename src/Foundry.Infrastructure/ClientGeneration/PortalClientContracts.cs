@@ -43,7 +43,6 @@ internal sealed class PortalClientContracts(FoundryInstance foundry, IContractOp
     internal static ClientOperations OperationsOf(IContractOperations reader, string content) =>
         new((reader.Operations(content)?.Operations ?? [])
             .Where(operation => operation.Id is not null)
-            .Select(operation => (operation.Id!, Key: operation.Key.Split(' ', 2)))
-            .Where(operation => operation.Key.Length == 2)
-            .Select(operation => new ClientOperation(operation.Item1, operation.Key[1], operation.Key[0])));
+            .Select(operation => (Id: operation.Id!, Key: operation.Key.Split(' ', 2)))
+            .Select(operation => ClientOperation.Of(operation.Id, operation.Key[1], operation.Key[0])));
 }
