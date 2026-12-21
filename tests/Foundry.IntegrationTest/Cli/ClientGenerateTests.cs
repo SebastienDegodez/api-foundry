@@ -191,7 +191,7 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
             """, token);
 
     /// <summary>The operations of the client: each request builder's methods that send a request, counted once whatever the target framework.</summary>
-    private static int Operations(string generated) =>
+    internal static int Operations(string generated) =>
         Directory.EnumerateFiles(generated, "*RequestBuilder.cs", SearchOption.AllDirectories)
             .SelectMany(file => File.ReadAllLines(file)
                 .Select(line => line.Trim())
@@ -202,9 +202,9 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
 
     private string MockHost() => infrastructure.Microcks.GetHttpEndpoint().Authority;
 
-    private static string Pinned() => new PinnedKiota().Generator().Version.Value;
+    internal static string Pinned() => new PinnedKiota().Generator().Version.Value;
 
-    private static string MachinePath() => Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+    internal static string MachinePath() => Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
 
     /// <summary>The Kiota of the PATH of the machine.</summary>
     private static string Kiota() =>
@@ -222,10 +222,10 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
         }
     }
 
-    private static Dictionary<string, string> Variables(string foundry, string path) =>
+    internal static Dictionary<string, string> Variables(string foundry, string path) =>
         new() { ["LANG"] = "en_US.UTF-8", ["FOUNDRY_URL"] = foundry, ["PATH"] = path };
 
-    private static int FreePort()
+    internal static int FreePort()
     {
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -235,7 +235,7 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
     }
 
     /// <summary>The host Karim's command line asks, signed in as checkout-team, reading the shared Microcks.</summary>
-    private sealed class ClientHost(string microcks) : FoundryHost
+    internal sealed class ClientHost(string microcks) : FoundryHost
     {
         public required string Address { get; init; }
 

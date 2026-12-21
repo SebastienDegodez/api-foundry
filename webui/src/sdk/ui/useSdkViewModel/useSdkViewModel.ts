@@ -1,18 +1,19 @@
 // The ViewModel of the « SDK » panel of an API (FR-401, FR-410, FR-411, EP-004-S02): the .NET card, the command that has
-// Kiota generate the typed client in the person's repository, copied as it is with one click, the packages of Kiota to add
-// to the .NET project, the call of the client aimed at the mock, where the client comes from and what is checked before
-// release, with the date of the last proof of Kiota, the dated audit and divergences of the API and how many of its verified
-// examples were replayed against the mock (EP-004-S03). The SDK repositories of the API with their state, and the
-// initialisation of one by its owner team (EP-007), whose answer links the pull request; a refusal of it is shown and the
-// repositories are read again, so that the tab says where they stand now (already initialised, forge silent). The generator, the page of the API and its entry in the
-// catalogue are read each on its own: the generator failing is a refusal
-// the shell shows, the page or the catalogue failing only leaves their facts out. An answer is dropped when it is no longer
-// the one asked for (another API, a new gateway, or the end of the screen).
+// Kiota generate the typed client in the person's repository and, beside it, the one of the operations used, an operation of
+// the API as example (EP-004-S04), each copied as it is with one click, the packages of Kiota to add to the .NET project, the
+// call of the client aimed at the mock, where the client comes from and what is checked before release, with the date of the
+// last proof of Kiota, the dated audit and divergences of the API and how many of its verified examples were replayed against
+// the mock (EP-004-S03). The SDK repositories of the API with their state, and the initialisation of one by its owner team
+// (EP-007), whose answer links the pull request; a refusal of it is shown and the repositories are read again, so that the tab
+// says where they stand now (already initialised, forge silent). The generator, the page of the API and its entry in the
+// catalogue are read each on its own: the generator failing is a refusal the shell shows, the page or the catalogue failing
+// only leaves their facts out. An answer is dropped when it is no longer the one asked for (another API, a new gateway, or
+// the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { ApiPage, CatalogueApi, ClientGenerator, SdkRepository } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { SdkGateway } from '../../application/SdkGateway';
-import { checkedLines, initialiseSdkRepository, originRows, readApiPage, readCatalogueEntry, readClientGenerator, readSdkRepositories, sdkLines, sdkRepositoryLines, verifiedLine, type OriginRow, type SdkLines, type SdkRepositoryLine, type VerifiedLine } from '../../application/sdk';
+import { checkedLines, exampleOperation, initialiseSdkRepository, originRows, readApiPage, readCatalogueEntry, readClientGenerator, readSdkRepositories, sdkLines, sdkRepositoryLines, verifiedLine, type OriginRow, type SdkLines, type SdkRepositoryLine, type VerifiedLine } from '../../application/sdk';
 
 export type SdkViewModelInput = {
   api: SdkGateway;
@@ -39,7 +40,8 @@ export type SdkViewModel = {
   // Initialises the repository of this language (owner team only): its line then links the pull request; a refusal is shown.
   initialise: (language: string) => void;
   copied: boolean;
-  copy: () => void;
+  // Copies one of the commands of the panel, as it is.
+  copy: (command: string) => void;
 };
 
 const clipboard = (text: string) => navigator.clipboard.writeText(text);
@@ -89,7 +91,7 @@ export function useSdkViewModel({ api, name, labels, onRefusal, copyText = clipb
     };
   }, [api, name]);
 
-  const lines = generator && sdkLines(label, name, page?.mockUrl ?? null, generator);
+  const lines = generator && sdkLines(label, name, page?.mockUrl ?? null, generator, exampleOperation(page));
   return {
     label,
     lines,
@@ -116,10 +118,10 @@ export function useSdkViewModel({ api, name, labels, onRefusal, copyText = clipb
       });
     },
     copied,
-    copy: () => {
+    copy: command => {
       if (lines) {
         const thisReading = reading.current;
-        copyText(lines.command).then(() => thisReading === reading.current && setCopied(true), error => onRefusal(refusalOf(error)));
+        copyText(command).then(() => thisReading === reading.current && setCopied(true), error => onRefusal(refusalOf(error)));
       }
     },
   };

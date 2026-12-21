@@ -10,7 +10,7 @@ namespace Foundry.Application.ClientGeneration;
 /// </summary>
 public interface ISdkInitialisationSources : ISdkApiOwners
 {
-    Task<ServedClientContract> ContractOfAsync(ApiName api, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken);
+    Task<SdkContract> ContractOfAsync(ApiName api, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken);
 
     PinnedGenerator Generator();
 

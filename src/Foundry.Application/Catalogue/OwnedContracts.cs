@@ -19,7 +19,7 @@ public sealed class OwnedContracts(IKeptCatalogueGateway catalogue, IApiContract
     {
         try
         {
-            var contract = await ClientContracts.InForceAsync(await SeenCatalogue.ReadAsync(catalogue, teams, cancellationToken), api, texts, served, mocks, cancellationToken);
+            var contract = await ClientContracts.ServedAsync(await SeenCatalogue.ReadAsync(catalogue, teams, cancellationToken), new ReadClientContractQuery(api), texts, served, mocks, cancellationToken);
             return new ContractInForce(contract.Api, contract.Content);
         }
         catch (Exception refused) when (refused is ApiNotInCatalogueException or ContractOnlyProposedException)

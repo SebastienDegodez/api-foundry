@@ -237,11 +237,11 @@ public sealed class FoundryInstance : IDisposable
         Json(await SendAsync(Post("/api/audits/correction/pull-request?contract=" + Encoded(contract) + "&digest=" + Encoded(digest), null), cancellation));
 
     /// <summary>
-    /// The contract in force of an API as the catalogue serves it to the person, its only server the mock of the API
-    /// (FR-401, EP-004-S02): <c>{ name, version, content }</c>.
+    /// The contract of an API as the catalogue serves it to the person, in force or at the version given, its only server
+    /// the mock of the API (FR-401, EP-004-S02, EP-004-S04): <c>{ name, version, content }</c>.
     /// </summary>
-    public async Task<JsonTree> ClientContractAsync(string api, CancellationToken cancellation) =>
-        Json(await SendAsync(Get("/api/portal/apis/" + Encoded(api) + "/client-contract"), cancellation));
+    public async Task<JsonTree> ClientContractAsync(string api, string? version, CancellationToken cancellation) =>
+        Json(await SendAsync(Get("/api/portal/apis/" + Encoded(api) + "/client-contract" + (version is null ? string.Empty : "?version=" + Encoded(version))), cancellation));
 
     public void Dispose() => client.Dispose();
 

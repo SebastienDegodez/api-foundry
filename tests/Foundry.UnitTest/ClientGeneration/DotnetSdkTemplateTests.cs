@@ -116,7 +116,7 @@ public sealed class DotnetSdkTemplateTests
 
     private static SdkFiles Created(string api, string version, string contract) =>
         DotnetSdkTemplate.CreatedOnce(SdkProject.Of(new ApiName(api)),
-            new ServedClientContract(ApiIdentity.Of(api, version), System.IO.File.ReadAllText(Path.Combine(Contracts, contract))), new PinnedKiota());
+            new SdkContract(ApiIdentity.Of(api, version), System.IO.File.ReadAllText(Path.Combine(Contracts, contract))), new PinnedKiota());
 
     private static string File(SdkFiles files, string path) => Assert.Single(files.All, file => file.Path == path).Content;
 }

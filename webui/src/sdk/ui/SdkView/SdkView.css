@@ -51,7 +51,8 @@
     font-size: 0.85em;
   }
   .language .line,
-  .copied {
+  .copied,
+  .hint {
     margin-top: 0.3em;
     color: var(--muted);
     font-size: 0.9em;
@@ -73,9 +74,20 @@
     background: var(--soft);
     border-radius: 8px;
   }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
   .command code {
     flex: 1;
     overflow-wrap: anywhere;
+  }
+  .command + .command {
+    margin-top: 0.6em;
   }
   .packages {
     margin: 0;

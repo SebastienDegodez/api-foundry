@@ -72,6 +72,13 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
     /// <summary>When its contract / traffic divergences were last checked; none when no traffic was observed (EP-001-S19).</summary>
     internal DateTimeOffset? LastVerifiedAt() => Divergences.CheckedAt();
 
+    /// <summary>
+    /// Whether <paramref name="version"/> comes after the version of this entry, both written as dotted numbers: the entry is
+    /// the most recent version of its API, so such a version was never in force (FR-405).
+    /// </summary>
+    internal bool PrecedesVersion(ApiVersion version) =>
+        NumberedVersion.Of(Version()) is { } held && NumberedVersion.Of(version) is { } other && held.CompareTo(other) < 0;
+
     /// <summary>The order of the ordinal texts of the two versions: above zero when this one comes after.</summary>
     internal int OrdinalOrder(CatalogueEntry other) => Api.OrdinalOrder(other.Api);
 }

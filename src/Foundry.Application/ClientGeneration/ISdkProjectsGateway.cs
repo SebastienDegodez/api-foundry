@@ -9,7 +9,7 @@ namespace Foundry.Application.ClientGeneration;
 /// </summary>
 public interface ISdkProjectsGateway
 {
-    Task<SdkFiles> GeneratedAsync(SdkProject project, ServedClientContract contract, CancellationToken cancellationToken);
+    Task<SdkFiles> GeneratedAsync(SdkProject project, SdkContract contract, CancellationToken cancellationToken);
 
-    SdkFiles CreatedOnce(SdkProject project, ServedClientContract contract);
+    SdkFiles CreatedOnce(SdkProject project, SdkContract contract);
 }

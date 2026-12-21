@@ -1,0 +1,30 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Domain.ClientGeneration;
+
+/// <summary>
+/// What Foundry reads of the lock Kiota writes beside a client, <c>kiota-lock.json</c> (FR-405, EP-004-S04 Q4): where the
+/// code comes from, the contract and the Kiota that wrote it, and the filters of the generation. Foundry never writes it.
+/// </summary>
+public sealed record ClientLock(LockedOrigin Origin, GenerationFilters Filters)
+{
+    /// <summary>
+    /// The version of the API the lock of <paramref name="client"/> fixes; refused with
+    /// <see cref="ClientLockNotFromFoundryException"/> when its contract is not one Foundry served.
+    /// </summary>
+    public ApiVersion VersionOf(ClientName client)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        return ContractFile.VersionIn(client, Origin.Contract) ?? throw new ClientLockNotFromFoundryException(client.LockFile);
+    }
+
+    /// <summary>
+    /// The version of Kiota that wrote the lock when it is not the one Foundry pins: the pinned one writes the client and the
+    /// lock again, which the person is warned of; none when the lock was written by the pinned one or does not say.
+    /// </summary>
+    public GeneratorVersion? WrittenByOtherThan(PinnedGenerator pinned)
+    {
+        ArgumentNullException.ThrowIfNull(pinned);
+        return Origin.Generator is { } written && written != pinned.Version ? written : null;
+    }
+}

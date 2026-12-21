@@ -112,7 +112,8 @@ public sealed class KiotaProof : IAsyncLifetime
             await File.ReadAllTextAsync(SharedInfrastructure.Simulation("reference/order-api-1.3.yaml"), token),
             MockAddress.Of(new Uri(mock.GetLeftPart(UriPartial.Authority)), ApiIdentity.Of("Order API", "1.3")));
         var plan = new ApiClientPlanViewModel(ApiIdentity.Of(Contract, "1.3"), contract, ClientLanguage.CSharp.Value, name.ClassName, name.Value, name.Folder,
-            new PinnedKiota().Generator().Version.Value);
+            new PinnedKiota().Generator().Version.Value)
+        { ContractFile = new ContractFile(name, new ApiVersion("1.3")).RepositoryPath };
         await ClientGenerationModule.GenerateAsync(plan, Environment.GetEnvironmentVariable("PATH"), repository.FullName, token);
 
         await File.WriteAllTextAsync(Path.Combine(repository.FullName, "examples.json"), new JsonArray([.. Examples.Select(example =>

@@ -35,6 +35,8 @@ public sealed class SdkRepositoryProofTests : IDisposable
     {
         var token = TestContext.Current.CancellationToken;
         var files = await InitialisedAsync(api, version, contract, token);
+        Assert.Contains($"\"descriptionLocation\": \"../../../contract/{contract.Replace("-" + version, string.Empty, StringComparison.Ordinal)}\"",
+            Assert.Single(files.All, file => file.Path == $"src/{client}.Client/Generated/kiota-lock.json").Content, StringComparison.Ordinal);
 
         var steps = Steps(Assert.Single(files.All, file => file.Path == ".github/workflows/ci.yml").Content);
         Assert.Equal([$"dotnet publish tests/{client}.Client.AotCheck -c Release -r linux-x64 -o out/aot", $"dotnet test --project tests/{client}.Client.Tests -c Release"], steps);
@@ -65,7 +67,7 @@ public sealed class SdkRepositoryProofTests : IDisposable
     private async Task<SdkFiles> InitialisedAsync(string api, string version, string contract, CancellationToken token)
     {
         var project = SdkProject.Of(new ApiName(api));
-        var served = new ServedClientContract(ApiIdentity.Of(api, version),
+        var served = new SdkContract(ApiIdentity.Of(api, version),
             await File.ReadAllTextAsync(SharedInfrastructure.Simulation("reference/kiota-client/" + contract), token));
         var projects = new KiotaSdkProjects((plan, folder, cancellation) => ClientGenerationModule.GenerateAsync(plan, Environment.GetEnvironmentVariable("PATH"), folder, cancellation),
             new PinnedKiota());

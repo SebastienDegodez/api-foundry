@@ -65,21 +65,29 @@ describe('useSdkViewModel', () => {
     const hook = setup();
     await waitFor(() => expect(hook.result.current.lines).not.toBeNull());
     expect(hook.result.current.copied).toBe(false);
-    await act(async () => hook.result.current.copy());
+    await act(async () => hook.result.current.copy('foundry client generate acme-payments --lang csharp'));
     expect(hook.copyText).toHaveBeenCalledWith('foundry client generate acme-payments --lang csharp');
     expect(hook.result.current.copied).toBe(true);
     hook.unmount();
   });
 
+  it('gives the command of the operations used, an operation of the API as example, once its page is read (EP-004-S04 AC-05)', async () => {
+    const hook = setup({ apiPage: async name => anApiPage({ name, operations: [{ operation: 'refunds.create', key: 'POST /refunds', group: null }] }) });
+    await waitFor(() => expect(hook.result.current.lines?.operations?.command).toBe('foundry client generate acme-payments --ops refunds.create --lang csharp'));
+    await act(async () => hook.result.current.copy(hook.result.current.lines!.operations!.command));
+    expect(hook.copyText).toHaveBeenCalledWith('foundry client generate acme-payments --ops refunds.create --lang csharp');
+    hook.unmount();
+  });
+
   it('copies nothing before the generator is read, and tells a clipboard that refuses', async () => {
     const waiting = setup({ clientGenerator: () => new Promise(() => {}) });
-    act(() => waiting.result.current.copy());
+    act(() => waiting.result.current.copy('foundry client generate acme-payments --lang csharp'));
     expect(waiting.copyText).not.toHaveBeenCalled();
     waiting.unmount();
     const refused = setup();
     refused.copyText.mockRejectedValueOnce(new FoundryRefusal('presse-papiers refusé'));
     await waitFor(() => expect(refused.result.current.lines).not.toBeNull());
-    await act(async () => refused.result.current.copy());
+    await act(async () => refused.result.current.copy('foundry client generate acme-payments --lang csharp'));
     expect(refused.onRefusal).toHaveBeenCalledWith(expect.objectContaining({ message: 'presse-papiers refusé' }));
     expect(refused.result.current.copied).toBe(false);
     refused.unmount();
@@ -92,7 +100,7 @@ describe('useSdkViewModel', () => {
     });
     await waitFor(() => expect(hook.onRefusal).toHaveBeenCalledWith(expect.objectContaining({ message: 'injoignable' })));
     expect(hook.onRefusal).toHaveBeenCalledTimes(1);
-    expect([hook.result.current.lines, hook.result.current.origin.map(row => row.name)]).toEqual([null, ['ui.sdk.origin.generated', 'ui.sdk.origin.version']]);
+    expect([hook.result.current.lines, hook.result.current.origin.map(row => row.name)]).toEqual([null, ['ui.sdk.origin.operations', 'ui.sdk.origin.generated', 'ui.sdk.origin.version']]);
     hook.unmount();
   });
 

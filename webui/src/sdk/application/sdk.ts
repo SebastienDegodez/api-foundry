@@ -30,6 +30,22 @@ export function generateCommand(api: string, language: string): string {
   return `foundry client generate ${api} --lang ${language}`;
 }
 
+// The command that generates only the operations the person calls (EP-004-S04): each named by its operationId, Kiota
+// keeping them alone and locking them in kiota-lock.json.
+export function operationsCommand(api: string, language: string, operation: string): string {
+  return `foundry client generate ${api} --ops ${operation} --lang ${language}`;
+}
+
+// The operation the command of the operations used shows as example (EP-004-S04 AC-05): one the API names by an operationId
+// (Q3: the only names --ops takes), the one with the most reviewed examples, the first of the page on a tie or when the page
+// gives no examples; none when no operation of the API has an operationId.
+export function exampleOperation(page: ApiPage | null): string | null {
+  const named = (page?.operations ?? []).filter(operation => operation.operation !== operation.key);
+  const reviewed = (name: string) => page?.examples?.find(examples => examples.operation === name)?.examples.reviewed.length ?? 0;
+  return named.reduce<string | null>((best, operation) =>
+    best === null || reviewed(operation.operation) > reviewed(best) ? operation.operation : best, null);
+}
+
 // The name of the client of an API, as Foundry derives it for Kiota (EP-004-S02 Q5): each run of letters and digits starts
 // with a capital, the rest is dropped, « Api » before a leading digit (« acme-payments » gives « AcmePayments »).
 export function clientName(api: string): string {
@@ -45,6 +61,9 @@ export type SdkLines = {
   chosen: string | null;
   snippetTitle: string;
   command: string;
+  // The command of the operations used, an operation of the API as example, and what to replace in it; none when the API
+  // names no operation by an operationId.
+  operations: { command: string; hint: string } | null;
   packages: string[];
   // The call of the generated client, its comments in the person's language.
   snippet: string;
@@ -58,9 +77,10 @@ function packageLine(found: ClientPackage): string {
   return `${found.name} ${found.version}`;
 }
 
-// The panel of the API of that name: its cards, the command of the language chosen, the packages and the call of its client.
-export function sdkLines(label: Label, api: string, mockUrl: string | null, generator: ClientGenerator): SdkLines {
+// The panel of the API of that name: its cards, the commands of the language chosen, the packages and the call of its client.
+export function sdkLines(label: Label, api: string, mockUrl: string | null, generator: ClientGenerator, operation: string | null = null): SdkLines {
   const chosen = generator.languages[0] ?? null;
+  const language = chosen?.language ?? 'csharp';
   const name = clientName(api);
   const folder = `src/Generated/${name}`;
   return {
@@ -72,7 +92,8 @@ export function sdkLines(label: Label, api: string, mockUrl: string | null, gene
     })),
     chosen: chosen?.language ?? null,
     snippetTitle: label('ui.sdk.snippet.title', api),
-    command: generateCommand(api, chosen?.language ?? 'csharp'),
+    command: generateCommand(api, language),
+    operations: operation ? { command: operationsCommand(api, language, operation), hint: label('ui.sdk.ops.replace', operation) } : null,
     packages: (chosen?.packages ?? []).map(packageLine),
     snippet: [
       `// ${label('ui.sdk.snippet.generated', folder)}`,
@@ -88,8 +109,8 @@ export type OriginRow = { name: string; value: string };
 // « D'où vient ce code » (EP-004-S02, EP-004-S03, FR-404): the contract and its version in force, the dated summary of its
 // audit and its contract / traffic divergences as the catalogue keeps them, never their detail; the generator and its
 // version pinned, with the date of its last successful proof, the reference contract and its verified examples, « ancienne »
-// beyond the staleness threshold of the portal, or « pas encore éprouvé »; generated on demand in the repository, its
-// version following the contract's.
+// beyond the staleness threshold of the portal, or « pas encore éprouvé »; the operations generated, those the person uses
+// (EP-004-S04); generated on demand in the repository, its version following the contract's.
 export function originRows(label: Label, version: string | null, generator: ClientGenerator | null, entry: CatalogueApi | null = null): OriginRow[] {
   return [
     ...(version ? [{ name: label('ui.sdk.origin.contract'), value: label('ui.sdk.origin.contractValue', version) }] : []),
@@ -101,6 +122,7 @@ export function originRows(label: Label, version: string | null, generator: Clie
       { name: label('ui.sdk.origin.generator'), value: `${generator.generator} ${generator.version}` },
       { name: label('ui.sdk.origin.proof'), value: proofText(label, generator) },
     ] : []),
+    { name: label('ui.sdk.origin.operations'), value: label('ui.sdk.origin.operationsValue') },
     { name: label('ui.sdk.origin.generated'), value: label('ui.sdk.origin.generatedValue') },
     { name: label('ui.sdk.origin.version'), value: label('ui.sdk.origin.versionValue') },
   ];

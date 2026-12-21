@@ -17,12 +17,12 @@ internal sealed class CatalogueSdkSources(IOwnedContracts contracts, IPinnedClie
     public Task<TeamSpaceId?> OwnerTeamOfAsync(ApiName api, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken) =>
         contracts.OwnerTeamOfAsync(api, teams, cancellationToken);
 
-    public async Task<ServedClientContract> ContractOfAsync(ApiName api, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken)
+    public async Task<SdkContract> ContractOfAsync(ApiName api, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken)
     {
         try
         {
             var contract = await contracts.ContractInForceAsync(api, teams, cancellationToken).ConfigureAwait(false);
-            return new ServedClientContract(contract.Api, contract.Content);
+            return new SdkContract(contract.Api, contract.Content);
         }
         catch (NoContractInForceException refused)
         {

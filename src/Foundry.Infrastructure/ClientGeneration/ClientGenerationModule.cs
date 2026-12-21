@@ -1,6 +1,8 @@
 using Foundry.Application.Catalogue.Published;
 using Foundry.Application.ClientGeneration;
+using Foundry.Application.ContractAudits;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Forges;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Infrastructure.FoundryInstances;
@@ -61,9 +63,13 @@ public static class ClientGenerationModule
         return services;
     }
 
-    /// <summary>The plan of a client for <c>foundry client generate</c>: Kiota looked for in this PATH, the contract asked of this instance.</summary>
-    public static PlanApiClientUseCase Planning(FoundryInstance foundry, string? path) =>
-        new(new PinnedKiota(), new KiotaOnPath(path), new PortalClientContracts(foundry));
+    /// <summary>
+    /// The plan of a client for <c>foundry client generate</c>: Kiota looked for in this PATH, the contract asked of this
+    /// instance, its operations read by the published reader of Contract governance, the lock of Kiota read in the
+    /// repository at <paramref name="repository"/>.
+    /// </summary>
+    public static PlanApiClientUseCase Planning(FoundryInstance foundry, string? path, string repository) =>
+        new(new PinnedKiota(), new KiotaOnPath(path), new PortalClientContracts(foundry, new ContractOperationsDescriptions(new YamlContractDescriptions())), new KiotaLockFiles(repository));
 
     /// <summary>Has the Kiota of this PATH write the client of the plan in the repository at <paramref name="repository"/>.</summary>
     public static Task GenerateAsync(ApiClientPlanViewModel plan, string? path, string repository, CancellationToken cancellationToken) =>

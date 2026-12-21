@@ -28,7 +28,7 @@ internal static class DotnetSdkTemplate
     private const string KiotaTool = "microsoft.openapi.kiota";
 
     /// <summary>The files created once of the project of the SDK of this contract.</summary>
-    public static SdkFiles CreatedOnce(SdkProject project, ServedClientContract contract, IPinnedClientGenerator pinned)
+    public static SdkFiles CreatedOnce(SdkProject project, SdkContract contract, IPinnedClientGenerator pinned)
     {
         var values = ValuesOf(project, contract, pinned);
         var tests = project.Tests;
@@ -51,7 +51,7 @@ internal static class DotnetSdkTemplate
         ]);
     }
 
-    private static TemplateValues ValuesOf(SdkProject project, ServedClientContract contract, IPinnedClientGenerator pinned)
+    private static TemplateValues ValuesOf(SdkProject project, SdkContract contract, IPinnedClientGenerator pinned)
     {
         var packages = Directory();
         var trusted = new Dictionary<string, string>(StringComparer.Ordinal)

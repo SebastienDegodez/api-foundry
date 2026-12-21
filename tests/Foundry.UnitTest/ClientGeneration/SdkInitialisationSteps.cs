@@ -129,6 +129,8 @@ public sealed class SdkInitialisationSteps : IDisposable
         var paths = Paths();
         Assert.Contains(generated + "/AcmePaymentsClient.cs", paths);
         Assert.Contains(generated + "/kiota-lock.json", paths);
+        // The lock names the contract the repository holds, so that the team generates again from it.
+        Assert.Equal("contract/acme-payments.yaml", plan.ContractFile);
         Assert.DoesNotContain(generated + "/.kiota.log", paths);
     }
 
@@ -277,7 +279,7 @@ public sealed class SdkInitialisationSteps : IDisposable
             await System.IO.File.WriteAllTextAsync(Path.Combine(generated, plan.ClassName + ".cs"), "namespace " + plan.Namespace + ";\n", cancellationToken);
             await System.IO.File.WriteAllTextAsync(Path.Combine(generated, "Models", "Refund.cs"), "namespace " + plan.Namespace + ".Models;\n", cancellationToken);
             await System.IO.File.WriteAllTextAsync(Path.Combine(generated, "kiota-lock.json"),
-                $$"""{"descriptionLocation": "../../../../tmp/foundry-client-1/openapi.yaml", "kiotaVersion": "{{plan.GeneratorVersion}}", "clientClassName": "{{plan.ClassName}}"}""", cancellationToken);
+                $$"""{"descriptionLocation": "{{Path.GetRelativePath(plan.Folder, plan.ContractFile)}}", "kiotaVersion": "{{plan.GeneratorVersion}}", "clientClassName": "{{plan.ClassName}}"}""", cancellationToken);
             await System.IO.File.WriteAllTextAsync(Path.Combine(generated, ".kiota.log"), "Warning: KiotaBuilder Unable to check for updates\n", cancellationToken);
         }
     }
