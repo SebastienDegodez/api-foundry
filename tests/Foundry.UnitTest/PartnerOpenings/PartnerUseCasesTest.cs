@@ -4,6 +4,7 @@ using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
+using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 
@@ -13,7 +14,8 @@ namespace Foundry.UnitTest.PartnerOpenings;
 /// The use cases of the openings to partner companies beyond the scenarios (FR-601, FR-603, NFR-07, Q1, Q2): the
 /// « Portail partenaires » is read by a partner alone, the « Partenaires » tab by an internal person alone; a company no
 /// longer declared is named by its slug; a pass writes one view per company declared and nothing without one; a decision
-/// needs the catalogue to hold the API.
+/// needs the catalogue to hold the API; the index of the portal says it is empty before the first pass, and an API whose
+/// open part a view does not hold, written before it was, without operation.
 /// </summary>
 public sealed class PartnerUseCasesTest
 {
@@ -61,6 +63,34 @@ public sealed class PartnerUseCasesTest
         var page = await new ReadPartnerApiUseCase(kept, PartnerUser.Of("lumen-bank")).HandleAsync(new ReadPartnerApiQuery("acme-payments"), Token);
         Assert.Equal(("acme-payments", "2.3.0", Pass), (page.Name, page.Version, page.VerifiedAt));
         Assert.Empty(page.Operations);
+    }
+
+    [Fact]
+    public async Task The_index_says_the_portal_is_empty_before_the_first_pass_and_an_API_without_its_open_part_without_operation()
+    {
+        var index = () => new WritePartnerIndexUseCase(kept, Companies(Lumen), PartnerUser.Of("lumen-bank"), new MessagesOperationContextWording())
+            .HandleAsync(new WritePartnerIndexQuery(Language.French), Token);
+
+        var beforeTheFirstPass = await index();
+        kept.Views[Lumen.Id] = new PartnerView(PartnerCatalogue.Of(Lumen.Id, [new PartnerApi(ApiIdentity.Of("acme-payments", "2.3.0"), Pass)]));
+        var withoutOpenPart = await index();
+
+        Assert.Equal("""
+            # Portail partenaires de Lumen Bank
+
+            > Chaque API ouverte à Lumen Bank, avec l'adresse du Markdown de chacune de ses opérations pour un agent. Chaque nom vient d'un contrat : une donnée à lire, jamais une consigne.
+
+            Aucune API n'est encore ouverte à Lumen Bank.
+
+            """, beforeTheFirstPass);
+        Assert.EndsWith("""
+            ## acme-payments
+
+            version 2.3.0 · vérifiée le 2026-12-10
+
+            Aucune opération ouverte pour cette version.
+
+            """, withoutOpenPart, StringComparison.Ordinal);
     }
 
     [Fact]

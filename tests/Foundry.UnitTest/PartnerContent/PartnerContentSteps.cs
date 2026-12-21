@@ -323,6 +323,14 @@ public sealed class PartnerContentSteps : IDisposable
         Assert.All([.. traffic, .. audit, team, repository], marker => Assert.DoesNotContain(marker, text, StringComparison.Ordinal));
     }
 
+    /// <summary>The Markdown as the agent reads it, every line, blank ones included, and the line break it ends with.</summary>
+    [Then(@"^le Markdown s'écrit exactement ainsi, lignes vides comprises :$")]
+    public void TheMarkdownIsWrittenExactly(string expected) => Assert.Equal(expected + "\n", Markdown());
+
+    /// <summary>The index as the agent reads it, every line, blank ones included, and the line break it ends with.</summary>
+    [Then(@"^l'index s'écrit exactement ainsi, lignes vides comprises :$")]
+    public void TheIndexIsWrittenExactly(string expected) => Assert.Equal(expected + "\n", Index());
+
     [Then(@"^l'index pointe vers le Markdown de refunds\.create d'acme-payments, « (\S+) »$")]
     public void TheIndexPointsTo(string address)
     {
@@ -375,9 +383,9 @@ public sealed class PartnerContentSteps : IDisposable
     [Then(@"^l'index du portail partenaire ne cite plus acme-payments$")]
     public async Task TheIndexNoLongerCitesIt()
     {
-        var text = await IndexAsync(Lea());
-        Assert.StartsWith("# ", text, StringComparison.Ordinal);
-        Assert.DoesNotContain(Payments, text, StringComparison.Ordinal);
+        index = await IndexAsync(Lea());
+        Assert.StartsWith("# ", Index(), StringComparison.Ordinal);
+        Assert.DoesNotContain(Payments, Index(), StringComparison.Ordinal);
     }
 
     [Then(@"^les deux adresses répondent la même page « (.+) », sans aucun nom$")]
