@@ -53,3 +53,12 @@ Feature: Une API privée ne se montre qu'à son équipe propriétaire
     Given Inès, de payments-team, rend acme-ledger interne le 2026-12-21
     When Karim, de checkout-team, ouvre le catalogue
     Then le catalogue liste acme-ledger
+
+  @AC-03 @error-case
+  Scenario: S8_Le dépôt SDK d'acme-ledger ne se montre qu'à son équipe propriétaire
+    Given payments-team/acme-ledger-sdk-dotnet, dépôt SDK .NET d'acme-ledger donné par l'administrateur
+    And payments-team/acme-payments-sdk-dotnet, dépôt SDK .NET d'acme-payments donné par l'administrateur
+    When Karim, de checkout-team, ouvre l'onglet « SDK » d'acme-ledger
+    Then l'onglet ne montre aucun dépôt SDK, comme pour une API inexistante
+    And Karim, de checkout-team, lit payments-team/acme-payments-sdk-dotnet dans l'onglet « SDK » d'acme-payments
+    And Inès, de payments-team, lit payments-team/acme-ledger-sdk-dotnet dans l'onglet « SDK » d'acme-ledger

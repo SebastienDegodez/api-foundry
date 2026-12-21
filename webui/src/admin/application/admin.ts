@@ -1,4 +1,4 @@
-import type { AiProvider, AiProviders } from '../../shared/kernel/foundry';
+import type { AiProvider, AiProviders, Catalogue, SdkRepository } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 // The Administration screen of the AI providers (PRD §19, Administration :
 // fournisseurs IA; E4.5, §11 Audit) as pure functions: what the administrator
@@ -44,4 +44,25 @@ export function credentialText(label: Label, row: Pick<AiProvider, 'provider' | 
 export function callTime(at: string, language: string): string {
   const time = new Date(at);
   return Number.isNaN(time.getTime()) ? at : time.toLocaleString(language, { dateStyle: 'short', timeStyle: 'short' });
+}
+
+// The SDK repositories (EP-007): the language an administrator gives a repository for, .NET only, as Kiota names it.
+export const SDK_LANGUAGE = 'csharp';
+
+export type SdkRow = { key: string; api: string; language: string; repository: string; state: string };
+
+// Each repository given, its language and state as the person reads them (« .NET », « à initialiser »).
+export function sdkRows(label: Label, repositories: SdkRepository[]): SdkRow[] {
+  return repositories.map(row => ({
+    key: `${row.forge} ${row.repository}`,
+    api: row.api,
+    language: label(`ui.sdk.language.${row.language}`),
+    repository: row.repository,
+    state: label(`ui.sdk.state.${row.state}`)
+  }));
+}
+
+// The APIs of the catalogue an administrator may give an SDK repository for, by name.
+export function sdkApis(catalogue: Catalogue): string[] {
+  return [...new Set(catalogue.apis.map(api => api.name))].sort((left, right) => left.localeCompare(right));
 }

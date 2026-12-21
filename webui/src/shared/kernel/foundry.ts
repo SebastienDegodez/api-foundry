@@ -792,6 +792,11 @@ export type ClientPackage = { name: string; version: string };
 // The last successful proof of the version of Kiota pinned (EP-004-S03, FR-404): when, on which reference contract, with how
 // many verified examples, and whether it is older than the staleness threshold of the portal; null before the first one.
 export type GeneratorProof = { provedAt: string; contract: string; examples: number; stale: boolean };
+// GET /api/admin/sdk-repositories, GET /api/portal/apis/{name}/sdk-repositories (EP-007): the repositories the
+// administrators created and gave to Foundry to hold the SDK of an API in a language (csharp), each « toInitialize » until
+// its owner team initialises it.
+export type SdkRepository = { api: string; language: string; forge: string; repository: string; state: string };
+export type SdkRepositories = { repositories: SdkRepository[] };
 export type ClientGenerator = { generator: string; version: string; languages: { language: string; packages: ClientPackage[] }[]; proof?: GeneratorProof | null };
 export type ApiPage = {
   name: string;

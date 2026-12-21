@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 11
+  version bigint NOT NULL DEFAULT 12
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -259,4 +259,19 @@ CREATE TABLE browser_sessions (
   id text NOT NULL PRIMARY KEY,
   ticket bytea NOT NULL,
   expires_at bigint NOT NULL
+);
+
+-- The repositories the administrators gave to Foundry to hold the SDK of an API in a language (EP-007): one per row, in the
+-- order they were given, the JSON line the file mode appends (the identifier, the API, the language, the forge and the
+-- repository), never rewritten; one repository per API and language, and one API and language per repository.
+CREATE TABLE sdk_repositories (
+  position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id text NOT NULL UNIQUE,
+  api text NOT NULL,
+  language text NOT NULL,
+  forge text NOT NULL,
+  repository text NOT NULL,
+  line text NOT NULL,
+  UNIQUE (api, language),
+  UNIQUE (forge, repository)
 );

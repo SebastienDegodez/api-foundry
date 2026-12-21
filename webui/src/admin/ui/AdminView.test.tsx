@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdminView } from './AdminView';
 import type { AdminViewModel } from './useAdminViewModel';
@@ -13,6 +13,7 @@ const viewModel = (overrides: Partial<AdminViewModel> = {}): AdminViewModel => (
   calls: { empty: null, rows: [
     { key: '0', teamSpace: 'acme-payments', when: '12/4/26, 9:00 AM', name: 'OpenAI', model: 'gpt-4o-mini', skill: 'examples', score: '0.92', input: 'POST /payments' },
     { key: '1', teamSpace: 'acme-payments', when: '12/4/26, 9:00 AM', name: 'OpenAI', model: 'gpt-4o-mini', skill: 'examples', score: '0.92', input: 'POST /payments' }] },
+  sdk: null,
   ...overrides
 });
 
@@ -82,5 +83,45 @@ describe('AdminView', () => {
     expect(container.querySelector('#ai-calls')).toBeNull();
     expect(container.querySelector('.rules')).not.toBeNull();
     expect(container.querySelector('h3#usage-heading')?.textContent).toBe('[ui.admin.usage]');
+  });
+
+  const sdk = (overrides: Partial<NonNullable<AdminViewModel['sdk']>> = {}): NonNullable<AdminViewModel['sdk']> => ({
+    rows: [{ key: 'github payments-team/acme-payments-sdk-dotnet', api: 'acme-payments', language: '.NET', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'à initialiser' }],
+    empty: null, apis: ['acme-orders', 'acme-payments'], api: 'acme-payments', repository: 'payments-team/acme-payments-sdk-java', giving: false, refusal: null,
+    chooseApi: vi.fn(), typeRepository: vi.fn(), give: vi.fn(event => event.preventDefault()), ...overrides
+  });
+
+  it('offers no SDK repository setting until Foundry lets the person read them (EP-007 AC-04)', () => {
+    render(<AdminView viewModel={viewModel()} />);
+    expect(screen.queryByRole('region', { name: '[ui.admin.sdk.title]' })).toBeNull();
+    expect(screen.queryByLabelText('[ui.admin.sdk.field.csharp]')).toBeNull();
+  });
+
+  it('lists the SDK repositories given and gives one for the API chosen (EP-007 AC-01)', () => {
+    const zone = sdk();
+    render(<AdminView viewModel={viewModel({ sdk: zone })} />);
+    const region = screen.getByRole('region', { name: '[ui.admin.sdk.title]' });
+    expect(within(region).getAllByRole('row').slice(1).map(row => row.textContent)).toEqual(['acme-payments.NETpayments-team/acme-payments-sdk-dotnetà initialiser']);
+    fireEvent.change(within(region).getByRole('combobox', { name: '[ui.admin.sdk.api]' }), { target: { value: 'acme-orders' } });
+    expect(zone.chooseApi).toHaveBeenCalledWith('acme-orders');
+    fireEvent.change(within(region).getByRole('textbox', { name: '[ui.admin.sdk.field.csharp]' }), { target: { value: 'payments-team/x' } });
+    expect(zone.typeRepository).toHaveBeenCalledWith('payments-team/x');
+    fireEvent.click(within(region).getByRole('button', { name: '[ui.admin.sdk.give]' }));
+    expect(zone.give).toHaveBeenCalledTimes(1);
+    expect(within(region).queryByRole('alert')).toBeNull();
+  });
+
+  it('writes the refusal of a gift, says when none is given, and gives nothing without a repository or while giving', () => {
+    const { rerender } = render(<AdminView viewModel={viewModel({ sdk: sdk({ empty: '[none]', rows: [], refusal: 'Droit manquant pour l\'application Foundry : workflows: write' }) })} />);
+    const region = screen.getByRole('region', { name: '[ui.admin.sdk.title]' });
+    expect(within(region).getByRole('alert').textContent).toBe('Droit manquant pour l\'application Foundry : workflows: write');
+    expect(within(region).getByText('[none]')).toBeTruthy();
+    expect(within(region).queryByRole('table')).toBeNull();
+    rerender(<AdminView viewModel={viewModel({ sdk: sdk({ repository: '  ' }) })} />);
+    expect(screen.getByRole('button', { name: '[ui.admin.sdk.give]' }).hasAttribute('disabled')).toBe(true);
+    rerender(<AdminView viewModel={viewModel({ sdk: sdk({ giving: true }) })} />);
+    expect(screen.getByRole('button', { name: '[ui.admin.sdk.give]' }).hasAttribute('disabled')).toBe(true);
+    rerender(<AdminView viewModel={viewModel({ sdk: sdk({ api: '' }) })} />);
+    expect(screen.getByRole('button', { name: '[ui.admin.sdk.give]' }).hasAttribute('disabled')).toBe(true);
   });
 });

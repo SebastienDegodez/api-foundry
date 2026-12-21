@@ -18,6 +18,7 @@ import type {
   Cancellation,
   Catalogue,
   ClientGenerator,
+  SdkRepositories,
   CatalogueFilter,
   CatalogueSearch,
   Conformance,
@@ -198,6 +199,8 @@ export interface FoundryApi {
   chooseVisibility(name: string, visibility: Visibility): Promise<ApiVisibility>;
   // The client generator Foundry pins and the packages of its client in each language, the same for every API (EP-004-S02).
   clientGenerator(): Promise<ClientGenerator>;
+  // The SDK repositories of an API (EP-007), for its tab « SDK ».
+  apiSdkRepositories(name: string): Promise<SdkRepositories>;
   // The page of an API, and of one of its operations, as the last pass of the projection kept them (FR-103, FR-105, NFR-03).
   apiPage(name: string): Promise<ApiPage>;
   operationPage(name: string, operation: string): Promise<ApiPage>;
@@ -212,6 +215,9 @@ export interface FoundryApi {
   searchCatalogue(text: string): Promise<CatalogueSearch>;
   // Only an administrator reads them.
   aiProviders(): Promise<AiProviders>;
+  // Every SDK repository given to Foundry, and the gift of one for an API in a language (EP-007): an administrator only.
+  sdkRepositories(): Promise<SdkRepositories>;
+  giveSdkRepository(name: string, language: string, repository: string): Promise<SdkRepositories>;
   aiUsage(): Promise<AiUsage>;
   teamMemory(): Promise<TeamMemory>;
   // Discards a learned value for good; answers the memory as it now reads.

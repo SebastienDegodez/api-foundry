@@ -1,0 +1,65 @@
+@sdk-repository
+Feature: Donner à Foundry le dépôt SDK .NET d'une API, créé par l'administrateur
+
+  Thomas, administrateur d'API Foundry, crée lui-même sur sa forge le dépôt qui accueillera le SDK d'une API, y installe
+  l'application GitHub de Foundry, puis le donne à Foundry pour cette API et ce langage. Foundry ne crée jamais de dépôt :
+  il vérifie que son application y est installée avec contents, pull_requests et workflows en écriture, et que le dépôt ne
+  contient rien d'autre qu'un README, une LICENSE et un .gitignore, et le refuse sinon en nommant ce qui manque ou ce qui
+  est en trop. Un dépôt ne sert qu'à une API et un langage.
+
+  @AC-01 @walking-skeleton @happy-path
+  Scenario: S1_Thomas donne un dépôt vide qu'il a créé, Foundry l'enregistre pour acme-payments et .NET
+    Given le dépôt vide payments-team/acme-payments-sdk-dotnet, où l'application de Foundry est installée avec contents, pull_requests et workflows en écriture
+    And l'API acme-payments sans dépôt SDK
+    When Thomas donne payments-team/acme-payments-sdk-dotnet comme dépôt SDK .NET d'acme-payments
+    Then le dépôt payments-team/acme-payments-sdk-dotnet est enregistré pour acme-payments et .NET
+    And l'onglet « SDK » d'acme-payments montre .NET à initialiser dans payments-team/acme-payments-sdk-dotnet
+    And aucun dépôt n'a été créé par Foundry
+
+  @AC-02 @error-case
+  Scenario: S2_Un dépôt où l'application n'a pas workflows en écriture est refusé en nommant le droit manquant
+    Given le dépôt payments-team/acme-payments-sdk-java, où l'application de Foundry est installée avec contents et pull_requests en écriture
+    When Thomas donne payments-team/acme-payments-sdk-java comme dépôt SDK .NET d'acme-payments
+    Then Foundry refuse avec le message « Droit manquant pour l'application Foundry : workflows: write »
+    And rien n'est enregistré
+
+  @AC-03 @error-case
+  Scenario: S3_Un dépôt déjà donné pour une API ne sert pas une autre API
+    Given le dépôt vide payments-team/acme-payments-sdk-dotnet, où l'application de Foundry est installée avec contents, pull_requests et workflows en écriture
+    And payments-team/acme-payments-sdk-dotnet enregistré comme dépôt SDK .NET d'acme-payments
+    When Thomas donne payments-team/acme-payments-sdk-dotnet comme dépôt SDK .NET d'acme-orders
+    Then Foundry refuse en indiquant que ce dépôt est déjà le dépôt SDK .NET d'acme-payments
+    And rien n'est enregistré pour acme-orders
+
+  @AC-04 @error-case
+  Scenario: S4_Inès, qui n'est pas administratrice, ne donne pas de dépôt SDK
+    Given le dépôt vide payments-team/acme-payments-sdk-dotnet, où l'application de Foundry est installée avec contents, pull_requests et workflows en écriture
+    When Inès, membre de payments-team sans rôle d'administrateur, donne payments-team/acme-payments-sdk-dotnet comme dépôt SDK .NET d'acme-payments
+    Then Foundry la refuse : seul un administrateur de l'instance peut le faire
+    And rien n'est enregistré
+    And elle ne lit pas les dépôts SDK de l'administration
+
+  @Q1 @edge-case
+  Scenario Outline: S5_Un dépôt est accepté s'il ne contient qu'un README, une LICENSE et un .gitignore
+    Given le dépôt payments-team/acme-payments-sdk-dotnet contenant <contenu>, où l'application de Foundry est installée avec contents, pull_requests et workflows en écriture
+    When Thomas donne payments-team/acme-payments-sdk-dotnet comme dépôt SDK .NET d'acme-payments
+    Then <verdict>
+
+    Examples:
+      | contenu                                        | verdict                                                                                                              |
+      | README.md, LICENSE, .gitignore                 | le dépôt payments-team/acme-payments-sdk-dotnet est enregistré pour acme-payments et .NET                              |
+      | README.md, LICENSE, .gitignore, Program.cs, src/ | Foundry refuse avec le message « le dépôt contient plus que README, LICENSE et .gitignore : Program.cs, src »         |
+
+  @edge-case
+  Scenario: S6_Un dépôt où l'application n'est pas installée est refusé, Foundry ne le crée pas
+    Given le dépôt payments-team/acme-payments-sdk-absent, où l'application de Foundry n'est pas installée
+    When Thomas donne payments-team/acme-payments-sdk-absent comme dépôt SDK .NET d'acme-payments
+    Then Foundry refuse avec le message « l'application Foundry n'est pas installée sur payments-team/acme-payments-sdk-absent, ou ce dépôt n'existe pas : créez-le, puis installez-y l'application »
+    And aucun dépôt n'a été créé par Foundry
+
+  @edge-case
+  Scenario: S7_Le même dépôt donné deux fois pour la même API et le même langage n'est enregistré qu'une fois
+    Given le dépôt vide payments-team/acme-payments-sdk-dotnet, où l'application de Foundry est installée avec contents, pull_requests et workflows en écriture
+    And payments-team/acme-payments-sdk-dotnet enregistré comme dépôt SDK .NET d'acme-payments
+    When Thomas donne payments-team/acme-payments-sdk-dotnet comme dépôt SDK .NET d'acme-payments
+    Then le dépôt payments-team/acme-payments-sdk-dotnet est enregistré pour acme-payments et .NET, une seule fois

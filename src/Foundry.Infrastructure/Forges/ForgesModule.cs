@@ -1,4 +1,5 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.ClientGeneration;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -35,8 +36,13 @@ public static class ForgesModule
             [Forge.GitHub] = provider.GetRequiredService<GitHubAccess>().Updates,
             [Forge.AzureDevOps] = provider.GetRequiredService<AzureDevOpsAccess>().Updates,
         }));
+        // EP-007: the SDK repositories are read on GitHub only for now; Azure DevOps comes with its own story.
+        services.TryAddSingleton<ISdkRepositoryForgesGateway>(provider => SdkRepositoriesOf(provider.GetRequiredService<GitHubAccess>()));
         return services;
     }
+
+    private static SdkRepositoryForgeRoutes SdkRepositoriesOf(GitHubAccess gitHub) =>
+        new(gitHub.SdkRepositories is { } reader ? new Dictionary<Forge, ISdkRepositoryForgesGateway> { [Forge.GitHub] = reader } : []);
 
     private static GitHubAccess GitHubOf(IConfiguration configuration)
     {

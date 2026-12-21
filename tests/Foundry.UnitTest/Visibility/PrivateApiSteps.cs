@@ -1,9 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ClientGeneration;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
@@ -14,7 +17,8 @@ using Reqnroll;
 // are kept in the real file journal, in a temporary directory, and the use cases read the catalogue through the adapter the
 // host wires (VisibleKeptCatalogue): each one hides the private APIs by the rule of the domain. Karim and Inès read the
 // catalogue (ReadCatalogueUseCase), the page of an API (ReadApiOperationUseCase), the search (SearchCatalogueUseCase), the
-// index /llms.txt signed in (ReadCatalogueUseCase, then WriteCatalogueIndexUseCase) and the visibility (ReadApiVisibilityUseCase).
+// index /llms.txt signed in (ReadCatalogueUseCase, then WriteCatalogueIndexUseCase), the visibility (ReadApiVisibilityUseCase)
+// and the SDK repositories of an API (ReadApiSdkRepositoriesUseCase, kept in the real FileSdkRepositories of the same directory).
 namespace Foundry.UnitTest.Visibility;
 
 [Binding]
@@ -31,6 +35,7 @@ public sealed class PrivateApiSteps : IDisposable
     private KeptCatalogue catalogue = new();
     private CatalogueViewModel? listed;
     private CatalogueSearchViewModel? found;
+    private IReadOnlyList<SdkRepositoryViewModel>? sdkRepositories;
     private string? index;
     private readonly List<string> refusals = [];
 
@@ -96,6 +101,26 @@ public sealed class PrivateApiSteps : IDisposable
         index = new WriteCatalogueIndexUseCase(new MessagesOperationContextWording())
             .Handle(new WriteCatalogueIndexQuery(await CatalogueOf(team), Language.French));
 
+    [Given(@"^(\S+), dépôt SDK \.NET d'(\S+) donné par l'administrateur$")]
+    public Task AnSdkRepositoryIsGiven(string repository, string name) =>
+        SdkRepositoryStore().RecordAsync(new SdkRepositoryId(Guid.NewGuid()),
+            new SdkRepository(new SdkTarget(new ApiName(name), ClientLanguage.CSharp), new RepositoryName(Forge.GitHub, repository)),
+            TestContext.Current.CancellationToken);
+
+    [When(@"^Karim, de (\S+), ouvre l'onglet « SDK » d'(\S+)$")]
+    public async Task KarimOpensTheSdkTab(string team, string name) => sdkRepositories = await SdkRepositoriesOf(name, team);
+
+    [Then(@"^l'onglet ne montre aucun dépôt SDK, comme pour une API inexistante$")]
+    public async Task TheSdkTabShowsNone()
+    {
+        Assert.Empty(sdkRepositories ?? throw new InvalidOperationException("no SDK tab was opened"));
+        Assert.Empty(await SdkRepositoriesOf("acme-inexistante", "checkout-team"));
+    }
+
+    [Then(@"^(?:Karim|Inès), de (\S+), lit (\S+) dans l'onglet « SDK » d'(\S+)$")]
+    public async Task SomeoneReadsTheSdkRepository(string team, string repository, string name) =>
+        Assert.Equal(repository, Assert.Single(await SdkRepositoriesOf(name, team)).Repository);
+
     [Then(@"^le catalogue liste (\S+)$")]
     public void TheCatalogueLists(string name) => Assert.Contains(Listed(), api => api.Api.Name.Value == name);
 
@@ -147,6 +172,12 @@ public sealed class PrivateApiSteps : IDisposable
     private Task<ApiVisibilityViewModel> VisibilityOf(string name, string team) =>
         new ReadApiVisibilityUseCase(Visible(), Journal(), SignedInUser.MemberOf(team))
             .HandleAsync(new ReadApiVisibilityQuery(new ApiName(name)), TestContext.Current.CancellationToken);
+
+    private Task<IReadOnlyList<SdkRepositoryViewModel>> SdkRepositoriesOf(string name, string team) =>
+        new ReadApiSdkRepositoriesUseCase(SdkRepositoryStore(), new CatalogueSdkApiSightings(new SeenApis(Visible())), SignedInUser.MemberOf(team))
+            .HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(name)), TestContext.Current.CancellationToken);
+
+    private FileSdkRepositories SdkRepositoryStore() => new(directory);
 
     /// <summary>The refusal, with the name asked replaced: the answer must not tell an API hidden from one that does not exist.</summary>
     private static async Task<string> RefusalOf<T>(Func<Task<T>> read)

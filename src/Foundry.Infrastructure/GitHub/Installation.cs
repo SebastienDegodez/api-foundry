@@ -15,4 +15,8 @@ internal sealed record Installation(long Id, JsonTree Permissions)
         needed.Where(permission => Permissions.Path(permission).AsText() != Write)
             .Select(permission => permission + ":" + Write)
             .FirstOrDefault();
+
+    /// <summary>Every permission the installation may write, named as GitHub names it (<c>workflows</c>).</summary>
+    public IEnumerable<string> Writes() =>
+        Permissions.Properties().Where(permission => permission.Value.AsText(string.Empty) == Write).Select(permission => permission.Key);
 }

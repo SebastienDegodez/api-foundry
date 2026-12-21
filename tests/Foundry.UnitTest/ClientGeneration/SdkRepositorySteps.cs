@@ -1,0 +1,148 @@
+using System.Diagnostics.CodeAnalysis;
+using Foundry.Application.Catalogue;
+using Foundry.Application.ClientGeneration;
+using Foundry.Application.Shared;
+using Foundry.Domain.ClientGeneration;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ClientGeneration;
+using Foundry.Infrastructure.Messages;
+using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.Catalogue;
+using Reqnroll;
+
+// Bindings of sdk-repository.feature: the gift of an SDK repository to Foundry (EP-007), at the use-case level.
+// GiveSdkRepositoryUseCase keeps the repositories in the real FileSdkRepositories of a folder of its own; the forge is a
+// double that answers the rights of the application's installation and the root of the repository, and only reads. The
+// GitHub reader itself, against GitHub simulated by Microcks, and the refusal as ProblemDetails, are Foundry.IntegrationTest.
+
+namespace Foundry.UnitTest.ClientGeneration;
+
+[Binding]
+[Scope(Tag = "sdk-repository")]
+[SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
+public sealed class SdkRepositorySteps : IDisposable
+{
+    private readonly string folder = Directory.CreateTempSubdirectory("foundry-sdk-repositories-").FullName;
+    private readonly ReadingForge forge = new();
+    private Exception? refusal;
+    private Exception? listing;
+
+    private FileSdkRepositories Store => new(folder);
+
+    public void Dispose() => Directory.Delete(folder, recursive: true);
+
+    [Given(@"^le dépôt vide ([\w/.-]+), où l'application de Foundry est installée avec contents, pull_requests et workflows en écriture$")]
+    public void AnEmptyRepository(string repository) => forge.Install(repository, ["contents", "pull_requests", "workflows"], []);
+
+    [Given(@"^le dépôt ([\w/.-]+), où l'application de Foundry est installée avec contents et pull_requests en écriture$")]
+    public void ARepositoryWithoutWorkflows(string repository) => forge.Install(repository, ["contents", "pull_requests"], []);
+
+    [Given(@"^le dépôt ([\w/.-]+) contenant (.+), où l'application de Foundry est installée avec contents, pull_requests et workflows en écriture$")]
+    public void ARepositoryHolding(string repository, string content) => forge.Install(repository, ["contents", "pull_requests", "workflows"],
+        [.. content.Split(", ").Select(name => name.EndsWith('/') ? new RootEntry(name.TrimEnd('/'), true) : new RootEntry(name, false))]);
+
+    [Given(@"^le dépôt ([\w/.-]+), où l'application de Foundry n'est pas installée$")]
+    public void ARepositoryWithoutTheApplication(string repository) => _ = repository;
+
+    [Given(@"^l'API ([\w-]+) sans dépôt SDK$")]
+    public async Task AnApiWithoutSdkRepository(string api) => Assert.Empty(await ReadAsync(api));
+
+    [Given(@"^([\w/.-]+) enregistré comme dépôt SDK \.NET d'([\w-]+)$")]
+    public Task AlreadyGiven(string repository, string api) => GiveAsync(SignedInUser.Administrator(), repository, api);
+
+    [When(@"^Thomas donne ([\w/.-]+) comme dépôt SDK \.NET d'([\w-]+)$")]
+    public async Task ThomasGives(string repository, string api) => refusal = await Record.ExceptionAsync(() => GiveAsync(SignedInUser.Administrator(), repository, api));
+
+    [When(@"^Inès, membre de payments-team sans rôle d'administrateur, donne ([\w/.-]+) comme dépôt SDK \.NET d'([\w-]+)$")]
+    public async Task InesGives(string repository, string api)
+    {
+        var ines = SignedInUser.MemberOf("payments-team");
+        refusal = await Record.ExceptionAsync(() => GiveAsync(ines, repository, api));
+        listing = await Record.ExceptionAsync(() => new ListSdkRepositoriesUseCase(ines, Store).HandleAsync(new ListSdkRepositoriesQuery(), TestContext.Current.CancellationToken));
+    }
+
+    [Then(@"^le dépôt ([\w/.-]+) est enregistré pour ([\w-]+) et \.NET$")]
+    public async Task IsRecorded(string repository, string api)
+    {
+        Assert.Null(refusal);
+        Assert.Equal([new SdkRepositoryViewModel(api, "csharp", "github", repository, "toInitialize")],
+            await new ListSdkRepositoriesUseCase(SignedInUser.Administrator(), Store).HandleAsync(new ListSdkRepositoriesQuery(), TestContext.Current.CancellationToken));
+    }
+
+    [Then(@"^le dépôt ([\w/.-]+) est enregistré pour ([\w-]+) et \.NET, une seule fois$")]
+    public Task IsRecordedOnce(string repository, string api) => IsRecorded(repository, api);
+
+    [Then(@"^l'onglet « SDK » d'([\w-]+) montre \.NET à initialiser dans ([\w/.-]+)$")]
+    public async Task TheSdkTabShows(string api, string repository) =>
+        Assert.Equal([new SdkRepositoryViewModel(api, "csharp", "github", repository, SdkRepositoryViewModel.ToInitialize)], await ReadAsync(api));
+
+    [Then(@"^aucun dépôt n'a été créé par Foundry$")]
+    public void NoRepositoryWasCreated() => Assert.All(forge.Calls, call => Assert.StartsWith("read ", call, StringComparison.Ordinal));
+
+    [Then(@"^Foundry refuse avec le message « (.+) »$")]
+    public void RefusedWith(string message) => Assert.Equal(message, MessageOf(refusal));
+
+    [Then(@"^Foundry refuse en indiquant que ce dépôt est déjà le dépôt SDK \.NET d'([\w-]+)$")]
+    public void RefusedAsGiven(string api)
+    {
+        var given = Assert.IsType<SdkRepositoryAlreadyGivenException>(refusal);
+        Assert.Equal(new SdkTarget(new ApiName(api), ClientLanguage.CSharp), given.Holder);
+    }
+
+    [Then(@"^Foundry la refuse : seul un administrateur de l'instance peut le faire$")]
+    public void RefusedAsNoAdministrator() => Assert.IsType<NotAnAdministratorException>(refusal);
+
+    [Then(@"^elle ne lit pas les dépôts SDK de l'administration$")]
+    public void CannotListThem() => Assert.IsType<NotAnAdministratorException>(listing);
+
+    [Then(@"^rien n'est enregistré$")]
+    public async Task NothingIsRecorded() => Assert.Empty((await Store.ReadAsync(TestContext.Current.CancellationToken)).All);
+
+    [Then(@"^rien n'est enregistré pour ([\w-]+)$")]
+    public async Task NothingIsRecordedFor(string api) => Assert.Empty(await ReadAsync(api));
+
+    private Task GiveAsync(IUserAuthorization user, string repository, string api) =>
+        new GiveSdkRepositoryUseCase(user, forge, Store).HandleAsync(
+            new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(new SdkTarget(new ApiName(api), ClientLanguage.CSharp), Named(repository))),
+            TestContext.Current.CancellationToken);
+
+    private Task<IReadOnlyList<SdkRepositoryViewModel>> ReadAsync(string api) =>
+        new ReadApiSdkRepositoriesUseCase(Store, new CatalogueSdkApiSightings(new SeenApis(new KeptCatalogue())), SignedInUser.MemberOf("payments-team")).HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(api)), TestContext.Current.CancellationToken);
+
+    private static RepositoryName Named(string repository) => new(Forge.GitHub, repository);
+
+    /// <summary>The refusal as the HTTP API writes it in French: its reason, with its parameters, the items of a list joined.</summary>
+    private static string MessageOf(Exception? refused)
+    {
+        var messages = MessageBundle.For(Language.French);
+        return refused switch
+        {
+            SdkRepositoryRightMissingException missing => messages.Text(SdkRepositoryRightMissingException.Reason, string.Join(", ", missing.Missing)),
+            SdkRepositoryNotEmptyException filled => messages.Text(SdkRepositoryNotEmptyException.Reason, string.Join(", ", filled.Extra)),
+            SdkRepositoryNotReachableException absent => messages.Text(SdkRepositoryNotReachableException.Reason, absent.Repository.Value),
+            _ => refused?.ToString() ?? "(accepted)",
+        };
+    }
+
+    /// <summary>A forge that only answers what the application's installations hold, and records each read.</summary>
+    private sealed class ReadingForge : ISdkRepositoryForgesGateway
+    {
+        private readonly Dictionary<RepositoryName, (string[] Writes, RootEntry[] Root)> installed = [];
+
+        public List<string> Calls { get; } = [];
+
+        public void Install(string repository, string[] writes, RootEntry[] root) => installed[Named(repository)] = (writes, root);
+
+        public Task<ForgeRights?> RightsOnAsync(RepositoryName repository, CancellationToken cancellationToken)
+        {
+            Calls.Add("read rights " + repository.Value);
+            return Task.FromResult(installed.TryGetValue(repository, out var found) ? new ForgeRights(found.Writes) : null);
+        }
+
+        public Task<RepositoryRoot> RootOfAsync(RepositoryName repository, CancellationToken cancellationToken)
+        {
+            Calls.Add("read root " + repository.Value);
+            return Task.FromResult(new RepositoryRoot(installed[repository].Root));
+        }
+    }
+}

@@ -1,5 +1,6 @@
 using Foundry.Application.Shared;
 using Foundry.Application.Catalogue;
+using Foundry.Application.Catalogue.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
@@ -85,6 +86,8 @@ public static class CatalogueModule
         services.TryAddSingleton<IKeptCatalogueGateway>(provider =>
             new VisibleKeptCatalogue(provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IKeptVisibilitiesGateway>()));
         services.TryAddSingleton<IKeptApiOperationsGateway>(provider => provider.GetRequiredService<IApiOperationsStoreGateway>());
+        // A5.2: whether a person of some teams sees an API, published for the other contexts (the SDK repositories, EP-007).
+        services.TryAddSingleton<ISeenApis>(provider => new SeenApis(provider.GetRequiredService<IKeptCatalogueGateway>()));
         services.TryAddSingleton(provider => new CatalogueFreshness(provider.GetRequiredService<StalenessThreshold>(), provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<ReadCatalogueUseCase>();
         services.TryAddSingleton<ReadApiChangesUseCase>();

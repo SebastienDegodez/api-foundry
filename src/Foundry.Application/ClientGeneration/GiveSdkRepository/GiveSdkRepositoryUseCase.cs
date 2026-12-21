@@ -1,0 +1,32 @@
+using Foundry.Application.Shared;
+
+namespace Foundry.Application.ClientGeneration;
+
+/// <summary>
+/// Handles <see cref="GiveSdkRepositoryCommand"/> (EP-007 AC-01 to AC-04, Q1): only an administrator gives a repository
+/// (<see cref="IUserAuthorization.RequireAdministrator"/>). The repositories already given decide first
+/// (<c>SdkRepositories.Admits</c>): one repository serves one API in one language, the same gift made again records nothing.
+/// Then the forge, as Foundry's application: refused when the application is not installed on the repository
+/// (<see cref="SdkRepositoryNotReachableException"/>), when it lacks a right in writing the initialisation needs
+/// (<c>ForgeRights.RequireSdkWrites</c>), when the repository holds more than a README, a LICENSE and a <c>.gitignore</c>
+/// (<c>RepositoryRoot.RequireOnlyStarterFiles</c>). Nothing is recorded on a refusal. Foundry never creates a repository.
+/// </summary>
+public sealed class GiveSdkRepositoryUseCase(IUserAuthorization authorization, ISdkRepositoryForgesGateway forges, ISdkRepositoryWriterGateway repositories)
+{
+    public async Task HandleAsync(GiveSdkRepositoryCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        authorization.RequireAdministrator();
+        var gift = command.Repository;
+        if (!(await repositories.ReadAsync(cancellationToken)).Admits(gift))
+        {
+            return;
+        }
+
+        var rights = await forges.RightsOnAsync(gift.Repository, cancellationToken) ?? throw new SdkRepositoryNotReachableException(gift.Repository);
+        rights.RequireSdkWrites();
+        (await forges.RootOfAsync(gift.Repository, cancellationToken)).RequireOnlyStarterFiles();
+        using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
+        await repositories.RecordAsync(command.Id, gift, budget.Token);
+    }
+}

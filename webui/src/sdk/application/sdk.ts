@@ -3,7 +3,7 @@
 // typed client in the person's repository, copied as it is; the packages of Kiota to add to the .NET project, the same for
 // every API; a call of the generated client, aimed at the mock by default; where the client comes from and what is checked
 // before release. No package of an API is published: the code is generated in the person's repository and reviewed there.
-import type { ApiPage, CatalogueApi, ClientGenerator, ClientPackage } from '../../shared/kernel/foundry';
+import type { ApiPage, CatalogueApi, ClientGenerator, ClientPackage, SdkRepository } from '../../shared/kernel/foundry';
 import { auditText, countText, divergencesText } from '../../shared/kernel/apiFacts';
 import { dayAndTime } from '../../shared/kernel/written';
 import type { Label } from '../../shared/kernel/labels';
@@ -127,4 +127,20 @@ export function verifiedLine(label: Label, entry: CatalogueApi): VerifiedLine {
 
 export function checkedLines(label: Label): string[] {
   return [label('ui.sdk.checked.aot'), label('ui.sdk.checked.breaking'), label('ui.sdk.checked.review')];
+}
+
+// The SDK repositories of the API (EP-007), read on their own: a failure leaves the rest of the panel.
+export async function readSdkRepositories(gateway: Pick<SdkGateway, 'apiSdkRepositories'>, name: string): Promise<SdkRepository[]> {
+  return (await gateway.apiSdkRepositories(name)).repositories;
+}
+
+export type SdkRepositoryLine = { key: string; text: string; repository: string };
+
+// Each SDK repository of the API as « .NET · à initialiser », with the repository it is.
+export function sdkRepositoryLines(label: Label, repositories: SdkRepository[]): SdkRepositoryLine[] {
+  return repositories.map(row => ({
+    key: `${row.forge} ${row.repository}`,
+    text: label('ui.sdk.repository.line', languageTitle(label, row.language), label(`ui.sdk.state.${row.state}`)),
+    repository: row.repository,
+  }));
 }
