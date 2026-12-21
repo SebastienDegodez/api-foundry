@@ -4,9 +4,9 @@ info:
   version: "2.3.0"
   description: >-
     acme-payments as Kiota generates its typed .NET client (EP-004-S02): 14 operations in three groups, « paiements »,
-    « remboursements » and « moyens de paiement ». The mock answers the nominal example of refunds.create
-    (« remboursement-nominal »: payment pay_31Fz9c, amount 2500 centimes, currency EUR, reason CUSTOMER_REQUEST) with the
-    refund rf_7Hk2Qa, ACCEPTED. Its only server is an address the catalogue replaces with the one of the mock of the API.
+    « remboursements » and « moyens de paiement ». The mock answers the nominal example of refunds.create,
+    « remboursement-nominal », with an accepted refund; the description holds none of its values, which the traffic tests
+    look for in what Foundry keeps. Its only server is an address the catalogue replaces with the one of the mock of the API.
 servers:
   - url: https://payments.acme.internal/v2
 tags:
