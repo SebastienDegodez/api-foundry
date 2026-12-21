@@ -16,17 +16,17 @@ internal sealed class FilePartnerCatalogueStore(string directory, Action<string>
     private readonly string folder = Path.Combine(Path.GetFullPath(directory), FileCatalogueStore.Folder, "partners");
     private readonly Action<string> skipped = skipped ?? StoreFiles.Warn;
 
-    public async Task WriteAsync(PartnerCatalogue catalogue, CancellationToken cancellationToken)
+    public async Task WriteAsync(PartnerView view, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(catalogue);
+        ArgumentNullException.ThrowIfNull(view);
         Directory.CreateDirectory(folder);
-        var file = FileOf(catalogue.Company);
+        var file = FileOf(view.Catalogue.Company);
         var gate = StoreFiles.InProcess(file);
         await gate.WaitAsync(cancellationToken);
         try
         {
             StoreFiles.RefuseLinks(file);
-            await StoreFiles.ReplaceAsync(file, PartnerCatalogueDocuments.DocumentOf(catalogue), cancellationToken);
+            await StoreFiles.ReplaceAsync(file, PartnerCatalogueDocuments.DocumentOf(view), cancellationToken);
         }
         finally
         {
@@ -34,7 +34,7 @@ internal sealed class FilePartnerCatalogueStore(string directory, Action<string>
         }
     }
 
-    public async Task<PartnerCatalogue?> ReadAsync(PartnerCompanyId company, CancellationToken cancellationToken)
+    public async Task<PartnerView?> ReadAsync(PartnerCompanyId company, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(company);
         var file = FileOf(company);
@@ -44,7 +44,7 @@ internal sealed class FilePartnerCatalogueStore(string directory, Action<string>
         }
 
         StoreFiles.RefuseLinks(file);
-        return PartnerCatalogueDocuments.CatalogueOf(await File.ReadAllBytesAsync(file, cancellationToken), company, skipped);
+        return PartnerCatalogueDocuments.ViewOf(await File.ReadAllBytesAsync(file, cancellationToken), company, skipped);
     }
 
     /// <summary>The file of the view of this company: its slug names it, which holds neither a separator nor a dot.</summary>

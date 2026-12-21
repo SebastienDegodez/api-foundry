@@ -94,7 +94,8 @@ Rules:
 - **Only what is open, with a contract.** An API is in the view of a company while it is open to it and the catalogue
   holds its contract; an API without contract never is, nor an API private to its owner team (A5.2), opened or not.
 - **Name, version, date.** The view keeps the name and the version in force of each API and the date of the pass of the
-  catalogue that verified it; no owner team, no traffic, no internal name.
+  catalogue that verified it, then its open part ([Open part of an API at the partner portal](../partner-content/README.md));
+  no owner team, no traffic, no internal name.
 - **Within five minutes (Q4).** The pass runs at least every five minutes; a longer interval stops the start. It takes
   no lock: two replicas write the same views from the same documents.
 

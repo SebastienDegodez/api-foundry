@@ -123,6 +123,64 @@ test.describe('the openings of an API to partner companies', () => {
     });
   }
 
+  // #594, tests/Foundry.UnitTest/PartnerContent/partner-content.feature: from the catalogue of her company, Léa reads the
+  // open part of acme-payments, the operation refunds.create with its fields and its verified examples, each reviewed by
+  // the owner team, never who.
+  for (const { theme, name } of THEMES) {
+    test(`S1_Léa lit refunds.create avec ses champs et ses exemples vérifiés, rien d'une équipe (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await signInAsLea(page, [PAYMENTS]);
+      await page.goto('/');
+      await page.getByRole('list', { name: 'APIs open to Lumen Bank' }).getByRole('link', { name: 'acme-payments' }).click();
+      await expect(page.getByText('Payments and refunds of the cards of Acme.')).toBeVisible();
+      const operations = page.getByRole('list', { name: 'Operations' });
+      await expect(operations.getByRole('listitem')).toHaveCount(1);
+      await page.screenshot({ path: `e2e-captures/partners-api-operations-${name}.png`, fullPage: true });
+
+      await operations.getByRole('link', { name: 'refunds.create' }).click();
+      await expect(page.getByRole('heading', { level: 2, name: 'refunds.create' })).toBeVisible();
+      await expect(page.getByText('POST /refunds')).toBeVisible();
+      const fields = page.getByRole('table', { name: 'Fields of the request' });
+      await expect(fields.getByRole('row', { name: /amount/ }).getByRole('cell')).toHaveText(['integer in cents', /required · from 1 to 99,999,999/]);
+      await expect(fields.getByRole('row', { name: /currency/ }).getByRole('cell')).toHaveText(['string', /one of EUR, USD/]);
+      const examples = page.getByRole('list', { name: 'Verified examples' }).getByRole('listitem');
+      await expect(examples).toHaveCount(2);
+      await expect(examples.first()).toContainText('remboursement-partiel-25-eur');
+      await expect(examples.first()).toContainText('technique: boundary values');
+      await expect(examples.first()).toContainText('reviewed by the owner team on 2026-12-09');
+      await expect(examples.nth(1)).toContainText('error 422');
+      await expect(page.getByText(/payments-team|payments-contracts|Inès/)).toHaveCount(0);
+      await page.screenshot({ path: `e2e-captures/partners-operation-${name}.png`, fullPage: true });
+
+      // The Markdown for an agent, read with the session of the page (a plain link would carry neither the bearer nor X-CSRF).
+      await page.route('**/api/partner/apis/acme-payments/operations/refunds.create.md', route => route.fulfill({
+        contentType: 'text/markdown; charset=utf-8', body: '# refunds.create\n\n- remboursement-partiel-25-eur: technique: boundary values, reviewed by the owner team on 2026-12-09\n'
+      }));
+      await page.getByRole('button', { name: 'Markdown for an agent' }).click();
+      const markdown = page.getByRole('region', { name: 'Markdown for an agent' });
+      await expect(markdown).toContainText('reviewed by the owner team on 2026-12-09');
+      await expect(markdown.getByRole('link', { name: 'Download refunds.create.md' })).toHaveAttribute('download', 'refunds.create.md');
+      await page.screenshot({ path: `e2e-captures/partners-operation-markdown-${name}.png`, fullPage: true });
+
+      await page.getByRole('link', { name: 'Back to acme-payments' }).click();
+      await expect(page.getByRole('heading', { level: 2, name: 'acme-payments' })).toBeVisible();
+    });
+  }
+
+  test('S9_Une opération inconnue ou d\'une API non ouverte répond « Page not found », sans son nom', async ({ page }) => {
+    await signInAsLea(page, [PAYMENTS]);
+    await page.route('**/api/partner/apis/acme-ledger/operations/entries.list', route => route.fulfill({
+      status: 404, contentType: 'application/problem+json',
+      json: { title: 'Not Found', status: 404, detail: 'Page not found', reason: 'PageNotFound', parameters: [] }
+    }));
+    await page.goto('/#partners/acme-ledger/entries.list');
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+    await expect(page.getByText(/acme-ledger|entries\.list/)).toHaveCount(0);
+    await page.screenshot({ path: 'e2e-captures/partners-operation-not-found.png', fullPage: true });
+    await page.getByRole('link', { name: 'Back to the partner portal' }).click();
+    await expect(page.getByRole('list', { name: 'APIs open to Lumen Bank' })).toBeVisible();
+  });
+
   test('S3_Une API non ouverte à Lumen Bank répond « Page not found »', async ({ page }) => {
     await signInAsLea(page, [PAYMENTS]);
     await page.goto('/#partners/acme-orders');

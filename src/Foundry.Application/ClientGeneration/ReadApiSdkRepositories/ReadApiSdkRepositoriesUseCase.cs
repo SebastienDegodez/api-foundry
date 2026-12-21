@@ -22,7 +22,6 @@ public sealed class ReadApiSdkRepositoriesUseCase(
 {
     public async Task<IReadOnlyList<SdkRepositoryViewModel>> HandleAsync(ReadApiSdkRepositoriesQuery query, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(query);
         authorization.RequireInternalUser();
         var teams = authorization.TeamSpaces();
         if (!await apis.SeesAsync(query.Api, teams, cancellationToken))

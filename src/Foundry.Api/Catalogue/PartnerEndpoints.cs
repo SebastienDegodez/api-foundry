@@ -1,4 +1,5 @@
 using Foundry.Api.Security;
+using Foundry.Api.Shared;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -15,7 +16,11 @@ namespace Foundry.Api.Catalogue;
 /// <c>/api/partner</c>, for a person of a partner company alone (<c>NotAPartner</c>, 403): <c>GET /api/partner/catalogue</c>,
 /// the view of their company; <c>GET /api/partner/apis/{name}</c>, the page of an API open to it, an API not open answering
 /// <c>PageNotFound</c> (404) exactly as one that exists nowhere; <c>GET /api/partner/search?q=</c>, the APIs of that view whose
-/// name each word typed starts. <c>GET /api/partner-decisions</c>, for a member of the team space of the request: the
+/// name each word typed starts; <c>GET /api/partner/apis/{name}/operations/{operation}</c>, the page of an operation of an API
+/// open to it, its fields and its verified examples, <c>PageNotFound</c> as above for an operation its contract does not
+/// describe; <c>GET …/operations/{operation}.md</c>, that page in Markdown (<c>text/markdown</c>); <c>GET /api/partner/llms.txt</c>,
+/// the index of the portal for an agent (<c>text/plain</c>). Nothing of a team in any of them (FR-607, NFR-02).
+/// <c>GET /api/partner-decisions</c>, for a member of the team space of the request: the
 /// openings and the closings of the APIs it owns, for its decision journal.
 /// </summary>
 internal static class PartnerEndpoints
@@ -40,6 +45,19 @@ internal static class PartnerEndpoints
             await read.HandleAsync(new ReadPartnerCatalogueQuery(), cancellationToken));
         partner.MapGet("/apis/{name}", async (string name, ReadPartnerApiUseCase read, CancellationToken cancellationToken) =>
             await read.HandleAsync(new ReadPartnerApiQuery(name), cancellationToken));
+        // EP-006-S02 (FR-607, FR-104, FR-201, FR-202, Q1): the page of an operation open to the company, its Markdown at
+        // « {operation}.md » (a segment with a literal wins over a bare one), and the index of the portal, all read from the
+        // document of the company alone; the Markdown and the index in the language of the request. An operation without
+        // operationId is named by its verb and path (« GET /refunds »), read back by OperationSegment as on the internal portal.
+        partner.MapGet("/apis/{name}/operations/{operation}", async (string name, string operation, ReadPartnerOperationUseCase read, CancellationToken cancellationToken) =>
+            await read.HandleAsync(new ReadPartnerOperationQuery(name, OperationSegment.Of(operation)), cancellationToken));
+        partner.MapGet("/apis/{name}/operations/{operation}.md", async (string name, string operation, HttpRequest request, ReadPartnerOperationUseCase read,
+            WritePartnerOperationContextUseCase write, CancellationToken cancellationToken) =>
+            Results.Text(
+                write.Handle(new WritePartnerOperationContextQuery(await read.HandleAsync(new ReadPartnerOperationQuery(name, OperationSegment.Of(operation)), cancellationToken), RequestLanguage.Of(request))),
+                "text/markdown; charset=utf-8"));
+        partner.MapGet("/llms.txt", async (HttpRequest request, WritePartnerIndexUseCase write, CancellationToken cancellationToken) =>
+            Results.Text(await write.HandleAsync(new WritePartnerIndexQuery(RequestLanguage.Of(request)), cancellationToken), "text/plain; charset=utf-8"));
         partner.MapGet("/search", async (string? q, SearchPartnerCatalogueUseCase search, CancellationToken cancellationToken) =>
             await search.HandleAsync(new SearchPartnerCatalogueQuery(q ?? string.Empty), cancellationToken));
         return partner;

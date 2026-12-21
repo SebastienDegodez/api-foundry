@@ -1193,3 +1193,24 @@ export type TeamPartnerDecisions = { decisions: TeamPartnerDecision[] };
 // company and the APIs open to it, by name, each with its version and the date the projection verified it; nothing else.
 export type PartnerApi = { name: string; version: string; verifiedAt: string };
 export type PartnerCatalogue = { company: string; name: string; apis: PartnerApi[] };
+
+// The page of an API of the portal (FR-607), GET /api/partner/apis/{name}: what the contract says of it and its operations,
+// each by the name the page gives it, its key and its group; nothing of a team.
+export type PartnerOperationEntry = { operation: string; key: string; group: string | null };
+export type PartnerApiPage = PartnerApi & { description: string | null; operations: PartnerOperationEntry[] };
+
+// The page of an operation of the portal (FR-607, FR-104), GET /api/partner/apis/{name}/operations/{operation}: the API, the
+// operation, the fields of its request with their type and rules, and its verified examples, each with the day the owner
+// team last reviewed it (null for an older review), never who; no traffic, no divergence, no audit, no provenance.
+export type PartnerExample = { example: string; kind: 'nominal' | 'error'; status: string | null; technique: string; reviewedAt: string | null };
+export type PartnerOperation = {
+  api: string;
+  version: string;
+  verifiedAt: string;
+  operation: string;
+  key: string;
+  group: string | null;
+  description: string | null;
+  fields: OperationField[];
+  examples: PartnerExample[];
+};

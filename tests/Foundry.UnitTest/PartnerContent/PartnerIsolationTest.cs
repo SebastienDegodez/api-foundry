@@ -1,0 +1,192 @@
+using System.Text;
+using System.Text.Json;
+using Foundry.Application.Catalogue;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.Messages;
+using Foundry.Infrastructure.Stores;
+using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.ProposalAdapters;
+
+namespace Foundry.UnitTest.PartnerContent;
+
+/// <summary>
+/// The isolation of a partner company from the internal view (FR-607, NFR-02, Q4). The internal view of a test company is
+/// filled with landmark values (counts of traffic, divergences, an audit, the owner team, the repository, the reviewer, the
+/// kinds of origin of the values and a value of a team dictionary in the body of an example); a pass writes the document of
+/// the company, in a file and in SQLite. The document is compared with a white list of members: any member outside it
+/// fails, whatever its value. Then its page, its Markdown and its index are read as a partner reads them: none holds a
+/// landmark. The document read back also answers the same page as the one written.
+/// </summary>
+public sealed class PartnerIsolationTest : IDisposable
+{
+    private static readonly PartnerCompany Lumen = new(new PartnerCompanyId("lumen-bank"), "Lumen Bank");
+    private static readonly ApiIdentity Payments = ApiIdentity.Of("acme-payments", "2.3.0");
+    private static readonly DateTimeOffset Pass = new(2027, 1, 6, 9, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Reviewed = new(2027, 1, 5, 9, 0, 0, TimeSpan.Zero);
+
+    /// <summary>Every member a document of a partner company may hold, by its path; an array is read through <c>[]</c>.</summary>
+    private static readonly HashSet<string> WhiteList =
+    [
+        "company", "apis", "apis[]", "apis[].operations", "apis[].operations[].fields", "apis[].operations[].examples", "apis[].name", "apis[].version", "apis[].verifiedAt", "apis[].description", "apis[].operations[]",
+        "apis[].operations[].key", "apis[].operations[].id", "apis[].operations[].group", "apis[].operations[].description",
+        "apis[].operations[].fields[]", "apis[].operations[].fields[].name", "apis[].operations[].fields[].place",
+        "apis[].operations[].fields[].required", "apis[].operations[].fields[].type", "apis[].operations[].fields[].type.kind",
+        "apis[].operations[].fields[].type.items", "apis[].operations[].fields[].type.format", "apis[].operations[].fields[].type.unit",
+        "apis[].operations[].fields[].rules", "apis[].operations[].fields[].rules.values", "apis[].operations[].fields[].rules.values[]",
+        "apis[].operations[].fields[].rules.minimum", "apis[].operations[].fields[].rules.minimum.value",
+        "apis[].operations[].fields[].rules.minimum.exclusive", "apis[].operations[].fields[].rules.maximum",
+        "apis[].operations[].fields[].rules.maximum.value", "apis[].operations[].fields[].rules.maximum.exclusive",
+        "apis[].operations[].fields[].rules.minLength", "apis[].operations[].fields[].rules.maxLength",
+        "apis[].operations[].fields[].rules.pattern", "apis[].operations[].fields[].rules.minItems",
+        "apis[].operations[].fields[].rules.maxItems", "apis[].operations[].examples[]", "apis[].operations[].examples[].name",
+        "apis[].operations[].examples[].technique", "apis[].operations[].examples[].status", "apis[].operations[].examples[].reviewedAt",
+    ];
+
+    /// <summary>What the internal view knows and a partner never reads.</summary>
+    private static readonly string[] Landmarks =
+    [
+        "1240", "1 240", "1\u202F240", "3170", "payments-team", "payments-contracts", "Inès", "dictionary", "motif métier interne",
+        "refundReason", "sha256", "checkout-service", "2025",
+    ];
+
+    private readonly string folder = Directory.CreateTempSubdirectory("foundry-partner-isolation-").FullName;
+    private readonly List<string> skipped = [];
+    private readonly Lazy<SqliteStateDatabase> database;
+
+    public PartnerIsolationTest()
+    {
+        database = new(() => new SqliteStateDatabase(SqliteSchema.AppliedIn(folder)));
+    }
+
+    public static TheoryData<string> Modes => ["file", "sqlite"];
+
+    public void Dispose()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        Directory.Delete(folder, recursive: true);
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task The_document_of_a_partner_holds_only_white_listed_members_and_no_landmark(string mode)
+    {
+        var store = StoreOf(mode);
+        await ProjectAsync(store);
+
+        var document = await DocumentAsync(mode);
+        var members = Members(JsonDocument.Parse(document).RootElement, string.Empty).ToHashSet();
+        Assert.Empty(members.Except(WhiteList));
+        Assert.Contains("apis[].operations[].examples[].reviewedAt", members);
+        Assert.All(Landmarks, landmark => Assert.DoesNotContain(landmark, document, StringComparison.Ordinal));
+        Assert.Empty(skipped);
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task The_page_the_Markdown_and_the_index_of_a_partner_hold_no_landmark(string mode)
+    {
+        var store = StoreOf(mode);
+        await ProjectAsync(store);
+        var lea = PartnerUser.Of("lumen-bank");
+
+        var page = await new ReadPartnerOperationUseCase(store, lea).HandleAsync(new ReadPartnerOperationQuery("acme-payments", "refunds.create"), Token);
+        var api = await new ReadPartnerApiUseCase(store, lea).HandleAsync(new ReadPartnerApiQuery("acme-payments"), Token);
+        var wording = new MessagesOperationContextWording();
+        foreach (var language in new[] { Language.French, Language.English })
+        {
+            var markdown = new WritePartnerOperationContextUseCase(wording).Handle(new WritePartnerOperationContextQuery(page, language));
+            var index = await new WritePartnerIndexUseCase(store, new ConfiguredPartnerCompanies([Lumen]), lea, wording).HandleAsync(new WritePartnerIndexQuery(language), Token);
+            Assert.All(Landmarks, landmark => Assert.DoesNotContain(landmark, markdown + index, StringComparison.Ordinal));
+        }
+
+        var shown = JsonSerializer.Serialize(page) + JsonSerializer.Serialize(api);
+        Assert.All(Landmarks, landmark => Assert.DoesNotContain(landmark, shown, StringComparison.Ordinal));
+        Assert.Equal(["remboursement-partiel-25-eur", "devise-inconnue"], page.Examples.Select(example => example.Example));
+        Assert.Equal(new PartnerExampleViewModel("devise-inconnue", "error", "422", "declared-error", Reviewed), page.Examples[1]);
+        Assert.Equal(("acme-payments", "2.3.0", Pass, "Remboursements d'un paiement."), (api.Name, api.Version, api.VerifiedAt, api.Description));
+        Assert.Equal([new OperationSummaryViewModel("refunds.create", "POST /refunds", "remboursements")], api.Operations);
+        Assert.Equal(("POST /refunds", "remboursements", "Rembourse un paiement."), (page.Key, page.Group, page.Description));
+    }
+
+    /// <summary>A pass of the views of the partner companies over an internal view full of landmarks.</summary>
+    private async Task ProjectAsync(IPartnerCatalogueStoreGateway store)
+    {
+        var catalogue = new FileCatalogueStore(folder);
+        var operations = new FileApiOperationsStore(folder);
+        var journal = new FilePartnerDecisionJournal(folder);
+        await catalogue.WriteAsync(InternalCatalogue.Of([Entry()], Pass), Token);
+        await operations.WriteAsync(Payments, Described(),
+            new OperationsTraffic(Pass, [new OperationTraffic("POST /refunds", 3170, [new FieldTraffic("amount", 1240)]) { Consumers = [new ConsumerTraffic("checkout-service", 3170)] }]),
+            [new ImportedExampleRequest("POST /refunds", "remboursement-partiel-25-eur", "POST", "/refunds", string.Empty, new Dictionary<string, string>(),
+                """{"amount":2500,"reason":"motif métier interne"}""")], Token);
+        await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), new PartnerDecision(
+            new PartnerMove(new PartnerOpening(Payments.Name, Lumen.Id), PartnerDecisionKind.Opening), new PartnerDecisionTrace(new PartnerDecider("Inès"), Pass.AddHours(-1))), Token);
+        await new ProjectPartnerCataloguesUseCase(new VisibleKeptCatalogue(catalogue, new FileVisibilityJournal(folder)), operations, journal, new ConfiguredPartnerCompanies([Lumen]), store)
+            .HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
+    }
+
+    private static CatalogueEntry Entry() =>
+        new CatalogueEntry(new ServedApi(Payments, ApiProtocol.Rest),
+                new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportOrigin(new ImportDate(new DateTimeOffset(2025, 3, 1, 0, 0, 0, TimeSpan.Zero)), new RepositoryName(Forge.GitHub, "acme/payments-contracts"))))
+            .AuditedAs(CatalogueAudit.Succeeded(new AuditedPrint("sha256:payments"), new FindingCounts(2, 1), Pass))
+            .ObservedAs(TrafficDivergences.Of(new DivergenceCounts(0, 0, 0), Pass))
+            .ExaminedAs(ApiExamples.Of(
+            [
+                Example("remboursement-partiel-25-eur", new ExampleAnswer("boundary-values", "201"), new ExampleReviewer("Inès", Reviewed), ReplayOutcome.Passed),
+                Example("devise-inconnue", new ExampleAnswer("declared-error", "422"), new ExampleReviewer("Inès", Reviewed), ReplayOutcome.Passed),
+                Example("remboursement-automatique", new ExampleAnswer("nominal", "201"), null, ReplayOutcome.Passed),
+                Example("remboursement-rejoue-en-echec", new ExampleAnswer("nominal", "201"), new ExampleReviewer("Inès", Reviewed), ReplayOutcome.Failed),
+            ]));
+
+    private static DeliveredApiExample Example(string name, ExampleAnswer answer, ExampleReviewer? reviewer, ReplayOutcome outcome) =>
+        new(new ExampleOfOperation(new OperationKey("POST /refunds"), name),
+            new ExampleTrace(new ExampleMaking(answer, new ValueList<string>(["dictionary", "traffic"])),
+                new ExampleProof(new ExampleEndorsement(reviewer, Pass.AddDays(-1)), new ExampleReplay(outcome, Pass.AddHours(-2)))));
+
+    private static CatalogueOperationDescription Described() => new(
+    [
+        new CatalogueOperation("POST /refunds", "refunds.create", "remboursements",
+        [
+            new CatalogueField("amount", "body", new CatalogueFieldType("integer", null, "int64", "centimes"), true,
+                new CatalogueFieldRules([], new CatalogueBound("1", false), new CatalogueBound("99999999", false), null, null, null, null, null)),
+            new CatalogueField("currency", "body", new CatalogueFieldType("string", null, null, null), true,
+                new CatalogueFieldRules(["EUR", "USD"], null, null, 3, 3, "^[A-Z]{3}$", null, null)),
+            new CatalogueField("lines[].sku", "body", new CatalogueFieldType("array", "string", null, null), false,
+                new CatalogueFieldRules([], null, new CatalogueBound("10", true), null, null, null, 1, 5)),
+        ])
+        {
+            Description = "Rembourse un paiement.",
+        },
+    ])
+    {
+        Description = "Remboursements d'un paiement.",
+    };
+
+    /// <summary>The paths of every member of this element, an array read through <c>[]</c>.</summary>
+    private static IEnumerable<string> Members(JsonElement element, string path) => element.ValueKind switch
+    {
+        JsonValueKind.Object => element.EnumerateObject().SelectMany(member =>
+            Members(member.Value, path.Length == 0 ? member.Name : path + "." + member.Name).Prepend(path.Length == 0 ? member.Name : path + "." + member.Name)),
+        JsonValueKind.Array => element.EnumerateArray().SelectMany(item => Members(item, path + "[]").Prepend(path + "[]")),
+        _ => [],
+    };
+
+    private async Task<string> DocumentAsync(string mode)
+    {
+        if (mode == "file")
+        {
+            return await File.ReadAllTextAsync(Path.Combine(folder, ".catalogue", "partners", "lumen-bank.json"), Encoding.UTF8, Token);
+        }
+
+        await using var connection = await ((IStateDatabase)database.Value).OpenConnectionAsync(Token);
+        return (await StateCommands.TextsAsync(connection, null, "SELECT document FROM partner_catalogues WHERE company = @company", Token, ("@company", (object)"lumen-bank")))[0];
+    }
+
+    private IPartnerCatalogueStoreGateway StoreOf(string mode) => mode == "file"
+        ? new FilePartnerCatalogueStore(folder, skipped.Add)
+        : new DatabasePartnerCatalogueStore(database.Value, skipped.Add);
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+}

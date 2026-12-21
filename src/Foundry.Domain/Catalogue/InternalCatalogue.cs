@@ -96,7 +96,7 @@ public sealed class InternalCatalogue
     public InternalCatalogue SeenBy(IReadOnlyCollection<TeamSpaceId> teams, PrivateApis privates)
     {
         var hidden = Entries.Where(entry => privates.Hides(entry, teams)).Select(entry => entry.Name()).ToHashSet();
-        return hidden.Count == 0 ? this : new(Entries.Except(hidden), pass with { Proposed = pass.Proposed.Except(hidden) });
+        return new(Entries.Except(hidden), pass with { Proposed = pass.Proposed.Except(hidden) });
     }
 
     /// <summary>The same catalogue, of the same pass, with these replays.</summary>

@@ -20,6 +20,9 @@ public sealed record DeliveredApiExample(ExampleOfOperation Example, ExampleTrac
     /// <summary>Whether it is an example of this operation.</summary>
     public bool Of(OperationKey operation) => Example.Operation == operation;
 
+    /// <summary>Whether the traffic observed gave it (<see cref="ExampleAnswer.Observed"/>).</summary>
+    public bool Observed() => Trace.Making.Answer.Observed();
+
     /// <summary>Whether its last test in Microcks passed (EP-001-S13); not when no test replayed it.</summary>
     public bool ReplayedWithSuccess() => Trace.Replay?.Passed() ?? false;
 

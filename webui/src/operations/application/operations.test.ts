@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FieldRules, FieldType, OperationExample, OperationField, OperationTraffic } from '../../shared/kernel/foundry';
-import { apiTrafficText, cardFacts, cardLine, consumerLines, exampleLines, examplesByOperation, fieldRows, fieldTypeText, numberText, operationDivergencesText, operationGroups, operationTrafficText, qualityFacts, ruleText, verbAndPath, verifiedText } from './operations';
+import { apiTrafficText, cardFacts, cardLine, consumerLines, exampleLines, examplesByOperation, fieldRows, operationDivergencesText, operationGroups, operationTrafficText, qualityFacts, verbAndPath, verifiedText } from './operations';
+import { fieldTypeText, numberText, ruleText } from '../../shared/kernel/fields';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 const french = (key: string, ...parameters: unknown[]) => {
