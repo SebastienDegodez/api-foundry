@@ -63,4 +63,4 @@ Feature: Inès choisit qui peut consulter acme-payments, par une décision trac�
   @error-case
   Scenario: S9_La visibilité d'une API que le catalogue ne connaît pas est refusée
     When Karim, de checkout-team, ouvre la visibilité d'acme-inexistante
-    Then la lecture est refusée avec « aucune API acme-inexistante dans le catalogue »
+    Then la lecture est refusée avec « aucune API de ce nom dans le catalogue »

@@ -81,7 +81,7 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
 
         Assert.True(ledger.ExitCode == 1, ledger.Described);
         Assert.Equal(nonexistent.ExitCode, ledger.ExitCode);
-        Assert.Equal("no API acme-ledger in the catalogue\n", ledger.Errors);
+        Assert.Equal("no API of this name in the catalogue\n", ledger.Errors);
         Assert.Equal(nonexistent.Errors.Replace("acme-inexistante", "acme-ledger", StringComparison.Ordinal), ledger.Errors);
         Assert.Empty(repository.EnumerateFileSystemInfos());
     }
