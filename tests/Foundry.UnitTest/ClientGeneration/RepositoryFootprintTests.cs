@@ -8,7 +8,7 @@ namespace Foundry.UnitTest.ClientGeneration;
 /// </summary>
 public sealed class RepositoryFootprintTests
 {
-    private const string Folder = "src/Generated/HostileApi";
+    private static readonly RepositoryPath Folder = new("src/Generated/HostileApi");
 
     private static readonly string[] Touched = [".git/hooks/pre-commit", "README.md", "src/Generated/HostileApiV2/Evil.cs"];
 
@@ -29,10 +29,29 @@ public sealed class RepositoryFootprintTests
             Footprint(("README.md", "2"), ("src/Generated/HostileApiV2/Evil.cs", "1"), ("src/Generated/HostileApi.cs", "1"), (".git/hooks/pre-commit", "1")), Folder));
 
         Assert.Equal(Folder, refusal.Folder);
-        Assert.Equal(Touched, refusal.Files);
+        Assert.Equal(Touched, refusal.Files.Select(file => file.Value));
         Assert.Equal(ClientWrittenOutsideItsFolderException.Reason, refusal.Message);
     }
 
+    [Fact]
+    public void A_path_is_in_a_folder_only_below_it()
+    {
+        Assert.True(new RepositoryPath("src/Generated/HostileApi/Models/Note.cs").IsIn(Folder));
+        Assert.False(Folder.IsIn(Folder));
+        Assert.False(new RepositoryPath("lib/src/Generated/HostileApi/Note.cs").IsIn(Folder));
+    }
+
+    [Fact]
+    public void Nothing_is_missing_from_a_footprint()
+    {
+        Assert.Throws<ArgumentNullException>(() => new RepositoryPath(null!));
+        Assert.Throws<ArgumentNullException>(() => new FileMark(null!));
+        Assert.Throws<ArgumentNullException>(() => Folder.IsIn(null!));
+        Assert.Throws<ArgumentNullException>(() => new RepositoryFootprint(null!));
+        Assert.Throws<ArgumentNullException>(() => Footprint().RequireUnchangedOutside(null!, Folder));
+        Assert.Throws<ArgumentNullException>(() => Footprint().RequireUnchangedOutside(Footprint(), null!));
+    }
+
     private static RepositoryFootprint Footprint(params (string Path, string Mark)[] files) =>
-        new(files.ToDictionary(file => file.Path, file => file.Mark, StringComparer.Ordinal));
+        new(files.ToDictionary(file => new RepositoryPath(file.Path), file => new FileMark(file.Mark)));
 }

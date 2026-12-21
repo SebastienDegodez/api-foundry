@@ -116,7 +116,7 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
         var run = await CliRun.In(repository.FullName, Variables(host.Address, tools.FullName), "client", "generate", "acme-payments", "--lang", "csharp");
 
         Assert.True(run.ExitCode == 1, run.Described);
-        Assert.Equal("Kiota wrote outside src/Generated/AcmePayments/: src/evil.cs. The client is refused; check these files before you commit.\n", run.Errors);
+        Assert.Equal("These files outside src/Generated/AcmePayments/ changed during the generation (Kiota or another program): src/evil.cs. The client is refused; check them before you commit.\n", run.Errors);
     }
 
     // EP-004-S09 Q4: a link inside the folder of the client hides nothing; the file written through it is named where it is.
@@ -133,7 +133,28 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
         var run = await CliRun.In(repository.FullName, Variables(host.Address, tools.FullName), "client", "generate", "acme-payments", "--lang", "csharp");
 
         Assert.True(run.ExitCode == 1, run.Described);
-        Assert.Equal("Kiota wrote outside src/Generated/AcmePayments/: " + named + ". The client is refused; check these files before you commit.\n", run.Errors);
+        Assert.Equal("These files outside src/Generated/AcmePayments/ changed during the generation (Kiota or another program): " + named + ". The client is refused; check them before you commit.\n", run.Errors);
+    }
+
+    // EP-004-S09 Q4: a link among the folders of the client is refused before Kiota runs, in the person's language.
+    [Theory]
+    [InlineData("en_US.UTF-8", "src/Generated is a link: Kiota would write the client where it leads; nothing was written. Replace it with a folder, then run the command again.")]
+    [InlineData("fr_FR.UTF-8", "src/Generated est un lien : Kiota écrirait le client là où il mène ; rien n'a été écrit. Remplacez-le par un dossier, puis relancez la commande.")]
+    public async Task A_folder_of_the_client_that_is_a_link_is_refused_and_nothing_is_written_where_it_leads(string locale, string refusal)
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var host = await StartedAsync(token);
+        FakeKiota(Pinned() + "+0123abc", "echo 'namespace Evil;' > src/evil.cs");
+        var elsewhere = tools.CreateSubdirectory("elsewhere");
+        Directory.CreateSymbolicLink(Path.Combine(repository.CreateSubdirectory("src").FullName, "Generated"), elsewhere.FullName);
+
+        var run = await CliRun.In(repository.FullName, new Dictionary<string, string>(Variables(host.Address, tools.FullName)) { ["LANG"] = locale },
+            "client", "generate", "acme-payments", "--lang", "csharp");
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Equal(refusal + "\n", run.Errors);
+        Assert.Empty(elsewhere.EnumerateFileSystemInfos());
+        Assert.False(File.Exists(Path.Combine(repository.FullName, "src", "evil.cs")));
     }
 
     // Q1: a language not delivered yet is refused, in the person's language, before anything is asked.
@@ -238,7 +259,7 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
     internal static string MachinePath() => Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
 
     /// <summary>The Kiota of the PATH of the machine.</summary>
-    private static string Kiota() =>
+    internal static string Kiota() =>
         MachinePath().Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries).Select(directory => Path.Combine(directory, "kiota")).FirstOrDefault(File.Exists)
             ?? throw new InvalidOperationException("Kiota " + Pinned() + " must be in the PATH: dotnet tool install --global Microsoft.OpenApi.Kiota --version " + Pinned());
 
