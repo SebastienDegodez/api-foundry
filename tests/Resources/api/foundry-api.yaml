@@ -5311,6 +5311,7 @@ components:
       type: "object"
       description: "FR-601, FR-607: the page of an API at the « Portail partenaires »: its name, its version, the date it was verified, what its contract says of it, and the operations of its open part; nothing of a team."
       required: ["name", "version", "verifiedAt", "operations", "description"]
+      additionalProperties: false
       properties:
         name:
           type: "string"
@@ -5327,6 +5328,7 @@ components:
           items:
             type: "object"
             required: ["operation", "key", "group"]
+            additionalProperties: false
             properties:
               operation:
                 type: "string"
@@ -5339,6 +5341,7 @@ components:
       type: "object"
       description: "FR-607, FR-104: the page of an operation at the « Portail partenaires »: the API, the operation, the fields of its request with their type and rules, and its verified examples; nothing of a team."
       required: ["api", "version", "verifiedAt", "operation", "key", "group", "fields", "examples", "description"]
+      additionalProperties: false
       properties:
         api:
           type: "string"
@@ -5359,13 +5362,91 @@ components:
           nullable: true
         fields:
           type: "array"
+          description: "The fields of the request: the name, where it is sent, the type and the rules the contract gives it; never what the traffic says of it."
           items:
             type: "object"
+            required: ["name", "place", "type", "required", "rules"]
+            additionalProperties: false
+            properties:
+              name:
+                type: "string"
+              place:
+                type: "string"
+                enum: ["path", "query", "header", "cookie", "body"]
+              type:
+                type: "object"
+                required: ["kind", "items", "format", "unit"]
+                additionalProperties: false
+                properties:
+                  kind:
+                    type: "string"
+                    nullable: true
+                  items:
+                    type: "string"
+                    nullable: true
+                  format:
+                    type: "string"
+                    nullable: true
+                  unit:
+                    type: "string"
+                    nullable: true
+              required:
+                type: "boolean"
+              rules:
+                type: "object"
+                required: ["values", "minimum", "maximum", "minLength", "maxLength", "pattern", "minItems", "maxItems"]
+                additionalProperties: false
+                properties:
+                  values:
+                    type: "array"
+                    items:
+                      type: "string"
+                  minimum:
+                    type: "object"
+                    nullable: true
+                    required: ["value", "exclusive"]
+                    additionalProperties: false
+                    properties:
+                      value:
+                        type: "string"
+                      exclusive:
+                        type: "boolean"
+                  maximum:
+                    type: "object"
+                    nullable: true
+                    required: ["value", "exclusive"]
+                    additionalProperties: false
+                    properties:
+                      value:
+                        type: "string"
+                      exclusive:
+                        type: "boolean"
+                  minLength:
+                    type: "integer"
+                    format: "int32"
+                    nullable: true
+                  maxLength:
+                    type: "integer"
+                    format: "int32"
+                    nullable: true
+                  pattern:
+                    type: "string"
+                    nullable: true
+                  minItems:
+                    type: "integer"
+                    format: "int32"
+                    nullable: true
+                  maxItems:
+                    type: "integer"
+                    format: "int32"
+                    nullable: true
         examples:
           type: "array"
+          description: "The verified examples, reviewed by the owner team and replayed with success in Microcks, never one the observed traffic gave."
           items:
             type: "object"
             required: ["example", "kind", "status", "technique", "reviewedAt"]
+            additionalProperties: false
             properties:
               example:
                 type: "string"
