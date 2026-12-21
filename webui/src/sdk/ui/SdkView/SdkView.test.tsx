@@ -10,6 +10,7 @@ const viewModel = (overrides: Partial<SdkViewModel> = {}): SdkViewModel => ({
     chosen: 'csharp',
     snippetTitle: 'Appeler acme-payments en C#',
     command: 'foundry client generate acme-payments --lang csharp',
+    operations: { command: 'foundry client generate acme-payments --ops refunds.create --lang csharp', hint: 'Remplacez refunds.create par les opérations que vous appelez' },
     packages: ['Microsoft.Kiota.Abstractions 2.2.0', 'Microsoft.Kiota.Bundle 2.2.0'],
     snippet: 'var client = new AcmePaymentsClient(adapter);',
   },
@@ -37,8 +38,25 @@ describe('SdkView', () => {
     expect(within(snippet).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Microsoft.Kiota.Abstractions 2.2.0', 'Microsoft.Kiota.Bundle 2.2.0']);
     expect(within(snippet).getByText('var client = new AcmePaymentsClient(adapter);')).toBeTruthy();
     fireEvent.click(within(snippet).getByRole('button', { name: '[ui.sdk.copy]' }));
-    expect(vm.copy).toHaveBeenCalledTimes(1);
+    expect(vm.copy).toHaveBeenCalledWith('foundry client generate acme-payments --lang csharp');
     expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('shows beside it the command of the operations used, with its own button and what to replace (EP-004-S04 AC-05)', () => {
+    const vm = viewModel();
+    render(<SdkView viewModel={vm} />);
+    const snippet = screen.getByRole('article', { name: 'Appeler acme-payments en C#' });
+    expect(within(snippet).getByLabelText('[ui.sdk.opsCommand]').textContent).toBe('foundry client generate acme-payments --ops refunds.create --lang csharp');
+    expect(within(snippet).getByText('Remplacez refunds.create par les opérations que vous appelez')).toBeTruthy();
+    fireEvent.click(within(snippet).getByRole('button', { name: '[ui.sdk.copyOps]' }));
+    expect(vm.copy).toHaveBeenCalledWith('foundry client generate acme-payments --ops refunds.create --lang csharp');
+  });
+
+  it('shows no command of the operations used when the API names none by an operationId', () => {
+    const vm = viewModel();
+    render(<SdkView viewModel={viewModel({ lines: { ...vm.lines!, operations: null } })} />);
+    expect(screen.queryByLabelText('[ui.sdk.opsCommand]')).toBeNull();
+    expect(screen.queryByRole('button', { name: '[ui.sdk.copyOps]' })).toBeNull();
   });
 
   it('says the command is copied', () => {

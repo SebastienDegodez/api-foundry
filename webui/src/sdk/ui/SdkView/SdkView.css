@@ -51,7 +51,8 @@
     font-size: 0.85em;
   }
   .language .line,
-  .copied {
+  .copied,
+  .hint {
     margin-top: 0.3em;
     color: var(--muted);
     font-size: 0.9em;
@@ -76,6 +77,9 @@
   .command code {
     flex: 1;
     overflow-wrap: anywhere;
+  }
+  .command + .command {
+    margin-top: 0.6em;
   }
   .packages {
     margin: 0;
