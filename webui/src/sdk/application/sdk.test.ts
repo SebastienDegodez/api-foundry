@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ClientGenerator } from '../../shared/kernel/foundry';
+import type { ApiPage, ClientGenerator } from '../../shared/kernel/foundry';
 import type { CatalogueApi } from '../../shared/kernel/foundry';
-import { checkedLines, clientName, generateCommand, originRows, readApiPage, readCatalogueEntry, readClientGenerator, readSdkRepositories, sdkLines, sdkRepositoryLines, verifiedLine } from './sdk';
+import { checkedLines, clientName, exampleOperation, generateCommand, operationsCommand, originRows, readApiPage, readCatalogueEntry, readClientGenerator, readSdkRepositories, sdkLines, sdkRepositoryLines, verifiedLine } from './sdk';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 
@@ -14,6 +14,37 @@ const kiota: ClientGenerator = {
 describe('the SDK panel of an API', () => {
   it('gives the command that generates the client, as the person types it', () => {
     expect(generateCommand('acme-payments', 'csharp')).toBe('foundry client generate acme-payments --lang csharp');
+  });
+
+  it('gives the command that generates only the operations the person calls (EP-004-S04 AC-05)', () => {
+    expect(operationsCommand('acme-payments', 'csharp', 'refunds.create')).toBe('foundry client generate acme-payments --ops refunds.create --lang csharp');
+  });
+
+  it('takes as example the operation with an operationId that has the most reviewed examples, the first in the page on a tie (EP-004-S04 AC-05, Q3)', () => {
+    const reviewed = (count: number) => ({ reviewed: Array.from({ length: count }, (_, index) => ({ example: `e${index}` })), automatic: [], allVerified: true });
+    const page = {
+      operations: [
+        { operation: 'GET /health', key: 'GET /health', group: null },
+        { operation: 'payments.capture', key: 'POST /payments/{paymentId}/capture', group: 'paiements' },
+        { operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements' },
+      ],
+      examples: [
+        { operation: 'GET /health', key: 'GET /health', group: null, examples: reviewed(5) },
+        { operation: 'payments.capture', key: 'POST /payments/{paymentId}/capture', group: 'paiements', examples: reviewed(1) },
+        { operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements', examples: reviewed(2) },
+      ],
+    } as unknown as ApiPage;
+    expect(exampleOperation(page)).toBe('refunds.create');
+    expect(exampleOperation({ ...page, examples: undefined })).toBe('payments.capture');
+    expect(exampleOperation({ ...page, operations: [page.operations[0]!] })).toBeNull();
+    expect(exampleOperation(null)).toBeNull();
+  });
+
+  it('adds the command of the operations used beside the one of the whole client, with what to replace (EP-004-S04 AC-05)', () => {
+    const lines = sdkLines(label, 'acme-payments', null, kiota, 'refunds.create');
+    expect(lines.command).toBe('foundry client generate acme-payments --lang csharp');
+    expect(lines.operations).toEqual({ command: 'foundry client generate acme-payments --ops refunds.create --lang csharp', hint: 'ui.sdk.ops.replace|refunds.create' });
+    expect(sdkLines(label, 'acme-payments', null, kiota, null).operations).toBeNull();
   });
 
   it.each([
@@ -51,10 +82,11 @@ describe('the SDK panel of an API', () => {
       { name: 'ui.sdk.origin.contract', value: 'ui.sdk.origin.contractValue|2.3.0' },
       { name: 'ui.sdk.origin.generator', value: 'Kiota 1.40.0' },
       { name: 'ui.sdk.origin.proof', value: 'ui.sdk.origin.notProved' },
+      { name: 'ui.sdk.origin.operations', value: 'ui.sdk.origin.operationsValue' },
       { name: 'ui.sdk.origin.generated', value: 'ui.sdk.origin.generatedValue' },
       { name: 'ui.sdk.origin.version', value: 'ui.sdk.origin.versionValue' },
     ]);
-    expect(originRows(label, null, null).map(row => row.name)).toEqual(['ui.sdk.origin.generated', 'ui.sdk.origin.version']);
+    expect(originRows(label, null, null).map(row => row.name)).toEqual(['ui.sdk.origin.operations', 'ui.sdk.origin.generated', 'ui.sdk.origin.version']);
     expect(checkedLines(label)).toEqual(['ui.sdk.checked.aot', 'ui.sdk.checked.breaking', 'ui.sdk.checked.review']);
   });
 

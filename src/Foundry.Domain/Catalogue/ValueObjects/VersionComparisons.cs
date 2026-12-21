@@ -93,6 +93,16 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
             .Select(comparison => comparison.EndedBy(endOf))
             .OfType<VersionComparison>());
 
+    /// <summary>
+    /// Whether this version of the API is only proposed (FR-405): a pull request proposes it and none of those that proposed
+    /// it was merged.
+    /// </summary>
+    public bool OnlyPropose(ApiIdentity version)
+    {
+        IReadOnlyList<VersionComparison> proposing = [.. comparisons.Where(comparison => comparison.Replayed() == version)];
+        return proposing.Count != 0 && !proposing.Any(comparison => comparison.IsMerged());
+    }
+
     public IEnumerator<VersionComparison> GetEnumerator() => comparisons.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

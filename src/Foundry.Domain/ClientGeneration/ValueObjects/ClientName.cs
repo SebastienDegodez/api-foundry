@@ -12,6 +12,9 @@ namespace Foundry.Domain.ClientGeneration;
 /// </summary>
 public sealed partial record ClientName
 {
+    /// <summary>The folder of the clients in the repository, relative to its root.</summary>
+    public const string GeneratedFolder = "src/Generated";
+
     private ClientName(string value)
     {
         Value = value;
@@ -24,7 +27,10 @@ public sealed partial record ClientName
     public string ClassName => Value + "Client";
 
     /// <summary>The folder of the client in the repository, relative to its root, with forward slashes.</summary>
-    public string Folder => "src/Generated/" + Value;
+    public string Folder => GeneratedFolder + "/" + Value;
+
+    /// <summary>The lock Kiota writes beside the client, relative to the root of the repository (EP-004-S04).</summary>
+    public string LockFile => Folder + "/kiota-lock.json";
 
     /// <summary>The name of the client of this API; refused when the name of the API holds no letter nor digit.</summary>
     public static ClientName Of(ApiName api)

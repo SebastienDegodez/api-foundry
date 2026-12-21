@@ -1252,11 +1252,16 @@ paths:
   /api/portal/apis/{name}/client-contract:
     get:
       operationId: "CatalogueResource_clientContract"
-      description: "EP-004-S02 (FR-401): the contract in force of an API the catalogue holds, as the catalogue serves it to a typed client's generator (foundry client generate): its text, YAML, whose only server is the mock of the API. 404 ApiNotInCatalogue for an API the catalogue does not hold, 409 ContractOnlyProposed for an API whose contract is only proposed, 404 MockAddressUnknown when Foundry knows no Microcks."
+      description: "EP-004-S02 (FR-401): the contract in force of an API the catalogue holds, as the catalogue serves it to a typed client's generator (foundry client generate): its text, YAML, whose only server is the mock of the API. EP-004-S04 (FR-405): with version, the contract of that version, the one a lock of Kiota fixes. 404 ApiNotInCatalogue for an API the catalogue does not hold, 409 ContractOnlyProposed for an API whose contract is only proposed, 404 MockAddressUnknown when Foundry knows no Microcks, 404 ContractVersionNotServed when Microcks holds no text of the version asked."
       parameters:
         - name: "name"
           in: "path"
           required: true
+          schema:
+            type: "string"
+        - name: "version"
+          in: "query"
+          required: false
           schema:
             type: "string"
       responses:
@@ -1275,7 +1280,7 @@ paths:
                   content:
                     type: "string"
         "404":
-          description: "No API of that name in the catalogue, or no Microcks known"
+          description: "No API of that name in the catalogue, no Microcks known, or no text of the version asked"
           content:
             application/problem+json:
               schema:
