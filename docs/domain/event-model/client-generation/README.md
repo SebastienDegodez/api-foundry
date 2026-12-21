@@ -25,7 +25,7 @@ Context: Catalogue. Trigger: the command line asks the instance for the contract
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ReadClientContract` | the name of the API, the version asked (none: the one in force) |
-| Reads | Port | `IKeptCatalogueGateway`, `IApiContractTextsGateway` | the entry the last pass kept, the text Microcks holds of the version in force or asked |
+| Reads | Port | `IKeptCatalogueGateway`, `IApiContractTextsGateway` | the entry and the versions proposed the last pass kept, the text Microcks holds of the version in force or asked |
 | Outcome | Read Model | `ClientContractViewModel` | `name`, `version`, `content`: the contract whose only server is the mock of the API |
 
 Rules:
@@ -34,7 +34,7 @@ Rules:
 - **Never a contract only proposed.** An entry of the catalogue that is a proposal is refused (`ContractOnlyProposed`, 409).
 - **Aimed at the mock.** Every `servers` of the contract (root, paths, operations) is replaced by one: the mock of the API on the Microcks of the instance. The generated client calls the mock unless the person sets another `BaseUrl`.
 - **Unavailable.** Without a Microcks address the refusal is `MockAddressUnknown`; without the text of the contract, `CatalogueContractUnavailable` (503).
-- **A version asked.** The API must still be one the catalogue serves to the person, its contract not only proposed; Microcks holding no text of that version is `ContractVersionNotServed` (404), naming the API and the version. The mock of that version is the only server.
+- **A version asked.** The API must still be one the catalogue serves to the person, its contract not only proposed. The version must have been in force: the one in force, or one before it. A version ranked after the one in force, or one a pull request proposes that no merged pull request proposed, was only proposed, even when Microcks holds it for the replays: it is `ContractVersionNotServed` (404), naming the API and the version, as is a version of which Microcks holds no text. The mock of that version is the only server.
 
 Observed: `GET /api/portal/apis/acme-payments/client-contract` answers `acme-payments`, `2.3.0` and the contract whose `servers` is `https://microcks.acme.internal/rest/acme-payments/2.3.0`.
 
@@ -55,8 +55,8 @@ Rules:
 - **The name of the client.** Each run of letters and digits of the name of the API starts with a capital, the rest is dropped, « Api » before a leading digit: `acme-payments` gives the namespace `AcmePayments` and the class `AcmePaymentsClient`. A name without a letter or digit is refused (`ClientNameUnderivable`).
 - **The pinned Kiota, else nothing is written.** The version is the one of `.config/dotnet-tools.json`. Without `kiota` in the PATH, or at another version, the command refuses before reading the contract and gives the install command.
 - **The contract passed as a file.** Downloaded with the identity of the person, written beside the folders of the clients under a name that holds the client and the version (`src/Generated/AcmePayments-2.3.0.openapi.yaml`), removed after the run; Kiota writes the client and its lock in the repository, the lock naming the contract by `../AcmePayments-2.3.0.openapi.yaml`, the same on every machine, and the command line never changes the code produced nor the lock.
+- **Never a file of the repository.** The contract file is created only where nothing is: a file, a folder or a link already at its place is refused (`ContractFileTaken`), left as it is, Kiota not run. The folders created for it and left empty when Kiota fails are removed. A version served that holds a separator of paths names no file and is refused (`ContractVersionUnnamable`).
 - **The packages of the client.** The ones `kiota info -l csharp` lists at the pinned version, kept in `Resources/kiota/csharp.json` of Infrastructure; an integration test compares them with the live answer.
-
 - **Only the folder of the client changes.** Foundry takes the footprint of every file of the repository (hidden ones and `.git/` included: size and time of last writing) just before Kiota runs and just after: a file created, changed or removed outside `src/Generated/<Api>/` refuses the generation, naming each one, « Kiota wrote outside src/Generated/AcmePayments/: src/evil.cs. The client is refused; check these files before you commit. », exit code 1. Foundry passes its own class, namespace and folder whatever the contract's `x-ms-kiota-info` imposes.
 
 Observed: in a repository, `foundry client generate acme-payments --lang csharp` writes `src/Generated/AcmePayments/` with `kiota-lock.json` and prints « Kiota … wrote the client of acme-payments 2.3.0 in src/Generated/AcmePayments/ (AcmePaymentsClient). ». A project referencing it and the Kiota packages publishes in Native AOT with `TreatWarningsAsErrors` and `IlcTreatWarningsAsErrors` and, without an address, its call of `refunds.create` with the nominal example receives `201 rf_7Hk2Qa ACCEPTED` from the mock.
@@ -68,10 +68,10 @@ Context: ClientGeneration, Catalogue, entry point (the command line). Trigger: `
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `PlanApiClient` | the API, the language, the operations asked (`refunds.create,refunds.get`), `--update` |
-| Reads | Port | `IClientLocksGateway` | the place of the contract the lock names (`../AcmePayments-2.3.0.openapi.yaml`), its `includePatterns` and `excludePatterns` |
+| Reads | Port | `IClientLocksGateway` | the place of the contract the lock names (`../AcmePayments-2.3.0.openapi.yaml`), its `kiotaVersion`, `includePatterns` and `excludePatterns` |
 | Reads | Query | `ReadClientContract` | the contract at the version of the lock, or the one in force |
-| Outcome | Read Model | `ApiClientPlanViewModel` | the contract and its version, one `--include-path` per operation (`/payments/{paymentId}/refunds#POST`) |
-| Then | Adapter | `kiota generate … --include-path … --clean-output` | only the operations kept, and the lock Kiota writes again |
+| Outcome | Read Model | `ApiClientPlanViewModel` | the contract and its version, one `--include-path` per operation (`/payments/{paymentId}/refunds#POST`), the Kiota of the lock when it is not the pinned one |
+| Then | Adapter | `kiota generate … --include-path=… --clean-output` | only the operations kept, and the lock Kiota writes again |
 
 Rules:
 
@@ -81,6 +81,8 @@ Rules:
 - **`--ops` replaces the operations.** With a lock and without `--update`, the operations asked replace those of the lock at the version of the lock.
 - **A version no longer served.** The catalogue no longer serving the version of the lock is refused naming it, nothing written, `--update` proposed. A lock that names no contract Foundry served is refused the same way without `--update`; with it, its filters are kept.
 - **Foundry never writes the lock.** It only reads it; Kiota writes it, `--clean-output` making Kiota generate again even when the code was removed.
+- **A filter is never an option.** Each filter goes to Kiota as one argument with its option, `--include-path=<pattern>`; a lock whose pattern is blank, or starts with `-` or `@` (an option or a response file of Kiota), is refused as one that names no contract Foundry served.
+- **Another Kiota wrote the lock.** A lock whose `kiotaVersion` is not the pinned version is not refused: the command warns « the lock of Kiota was written by Kiota <version of the lock>; Kiota <pinned version>, the version Foundry pins, writes the client and its lock again », then Kiota writes them.
 
 Observed: `foundry client generate acme-payments --ops refunds.create --lang csharp` writes only `client.Payments["…"].Refunds.PostAsync`, the lock naming `../AcmePayments-2.3.0.openapi.yaml` and `/payments/{paymentId}/refunds#POST`; with 2.4.0 in force, a clone holding the lock alone gets the same files without `refundReference`; `--update` regenerates refunds.create with `refundReference`, the lock naming 2.4.0 and the same filter.
 
@@ -169,9 +171,9 @@ Rules:
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
-| Read the contract of a client | #565 AC-01 (an API not in the catalogue refused as one that does not exist), Q2 (aimed at the mock), Q3 (a contract only proposed refused), Q6; #567 Q1 (the version a lock fixes) |
+| Read the contract of a client | #565 AC-01 (an API not in the catalogue refused as one that does not exist), Q2 (aimed at the mock), Q3 (a contract only proposed refused), Q6; #567 Q1 (the version a lock fixes, never one only proposed) |
 | Plan and generate the client | #565 AC-01, AC-02 (Native AOT without warning), AC-03 (the mock answers without an address), AC-04 (no Kiota at the pinned version, nothing written), Q1, Q4, Q5; #573 AC-03 (the names and the folder Foundry's, nothing outside the folder), Q4 (the footprint in each generation) |
-| Generate only the operations used, fixed by the lock | #567 AC-01 (only the operations asked, the lock of Kiota), AC-02 (the lock gives the same code again), AC-03 (`--update`), AC-04 (an operation not in the contract refused, nothing written), Q1 (a version no longer served refused), Q2 (`--ops` replaces the operations of the lock), Q3 (`operationId` names), Q4 (Foundry reads the lock, never writes it) |
+| Generate only the operations used, fixed by the lock | #567 AC-01 (only the operations asked, the lock of Kiota), AC-02 (the lock gives the same code again), AC-03 (`--update`), AC-04 (an operation not in the contract refused, nothing written), Q1 (a version no longer served, or only proposed, refused), Q2 (`--ops` replaces the operations of the lock), Q3 (`operationId` names), Q4 (Foundry reads the lock, never writes it; its filters never read as options; another Kiota warned of) |
 | Prove the pinned Kiota on the hostile contract | #573 AC-01 (the description stays a comment, Native AOT, nothing runs), AC-02 (the hostile value a string, the call answers, exit code 0), AC-04 (a case let through fails naming it), Q1 (a second category in the job « Kiota proof »), Q2 (the witness file), Q3 (`hostile/codegen/`) |
 | Prove the pinned Kiota on the reference contract | #566 AC-01 (12 verified examples answered on the mock), AC-02 (a changed answer fails naming the example; no record), Q1, Q3 |
 | Show the SDK panel | #565 AC-05; #567 AC-05 (the command of the operations used); #566 AC-01, AC-02 (the proof of the version pinned only), AC-03 (audit, divergences, proof, dated), AC-04, AC-05 (verified examples, « non vérifié »), Q2 |

@@ -9,7 +9,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// The official binary of Kiota found in the PATH of the person's machine (EP-004-S02 Q4), run as an external process whose
 /// exit code is read: Foundry embeds no part of Kiota. <see cref="VersionAsync"/> asks <c>kiota --version</c>, none when no
 /// <c>kiota</c> is in the PATH or it does not answer a version; <see cref="GenerateAsync"/> writes the contract the catalogue
-/// served in the file the plan names (<c>src/Generated/acme-payments-2.3.0.openapi.yaml</c>), runs
+/// served in the file the plan names (<c>src/Generated/AcmePayments-2.3.0.openapi.yaml</c>), runs
 /// <c>kiota generate -l &lt;language&gt; -d &lt;contract&gt; -o &lt;folder&gt; -c &lt;class&gt; -n &lt;namespace&gt; --clean-output</c>
 /// with the filters of the plan from the root of the repository, and removes that file; what Kiota writes, its lock
 /// included, is left as it wrote it (FR-405, EP-004-S04). The footprint of the repository, taken before Kiota runs and after,
@@ -34,18 +34,63 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
     /// <summary>
     /// Has Kiota write the client of this plan in the repository at <paramref name="repository"/>: the contract is written in
     /// the file of the plan, beside the folders of the clients, so that the lock names it by a path relative to the client
-    /// that is the same on every machine, and removed once Kiota has run.
+    /// that is the same on every machine, and removed once Kiota has run. That file never replaces one of the repository:
+    /// one already there, or a link, is refused with <see cref="ContractFileTakenException"/> before anything is written,
+    /// and the file is created only if it does not exist. The folders created for it and left empty are removed again.
     /// </summary>
     public async Task GenerateAsync(ApiClientPlanViewModel plan, string repository, CancellationToken cancellationToken)
     {
         var kiota = Executable() ?? throw new ClientGeneratorMissingException(GeneratorVersion.Of(plan.GeneratorVersion), null);
         var contract = Path.Combine(repository, plan.ContractFile);
-        var folder = Path.GetDirectoryName(contract)!;
-        var created = !Directory.Exists(folder);
-        Directory.CreateDirectory(folder);
+        if (Taken(contract))
+        {
+            throw new ContractFileTakenException(plan.ContractFile);
+        }
+        var created = Missing(Path.GetDirectoryName(contract)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(contract)!);
         try
         {
-            await File.WriteAllTextAsync(contract, plan.Contract, new UTF8Encoding(false), cancellationToken);
+            await GenerateFromAsync(kiota, plan, repository, contract, cancellationToken);
+        }
+        finally
+        {
+            RemoveEmpty(created);
+        }
+    }
+
+    /// <summary>Removes each of these folders left empty, the deepest first, so that a parent emptied by it goes too.</summary>
+    private static void RemoveEmpty(List<string> folders)
+    {
+        foreach (var folder in folders.TakeWhile(folder => !Directory.EnumerateFileSystemEntries(folder).Any()))
+        {
+            Directory.Delete(folder);
+        }
+    }
+
+    /// <summary>Whether something is already at that place: a file, a folder, or a link, even one to nothing.</summary>
+    private static bool Taken(string file) => Path.Exists(file) || new FileInfo(file).LinkTarget is not null;
+
+    /// <summary>The folders of that path that do not exist yet, the deepest first.</summary>
+    private static List<string> Missing(string folder)
+    {
+        var missing = new List<string>();
+        for (var current = folder; current is not null && !Directory.Exists(current); current = Path.GetDirectoryName(current))
+        {
+            missing.Add(current);
+        }
+        return missing;
+    }
+
+    /// <summary>Writes the contract in the file it creates, runs Kiota, then removes that file, its own.</summary>
+    private static async Task GenerateFromAsync(string kiota, ApiClientPlanViewModel plan, string repository, string contract, CancellationToken cancellationToken)
+    {
+        var stream = Created(contract, plan.ContractFile);
+        try
+        {
+            await using (stream)
+            {
+                await stream.WriteAsync(new UTF8Encoding(false).GetBytes(plan.Contract), cancellationToken);
+            }
             var before = RepositoryFiles.FootprintOf(repository);
             var run = await RunAsync(kiota, Arguments(plan), repository, GenerationTimeout, cancellationToken);
             before.RequireUnchangedOutside(RepositoryFiles.FootprintOf(repository), plan.Folder);
@@ -57,23 +102,33 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
         finally
         {
             File.Delete(contract);
-            if (created && !Directory.EnumerateFileSystemEntries(folder).Any())
-            {
-                Directory.Delete(folder);
-            }
+        }
+    }
+
+    /// <summary>The file, created for the contract; refused when something appeared at its place meanwhile.</summary>
+    private static FileStream Created(string file, string named)
+    {
+        try
+        {
+            return new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        }
+        catch (IOException) when (Taken(file))
+        {
+            throw new ContractFileTakenException(named);
         }
     }
 
     /// <summary>
     /// <c>kiota generate</c> with the options of the plan alone: the language, the contract file, the folder, the class and
     /// namespace, <c>--clean-output</c> so that Kiota writes again even when its lock says nothing changed (the code may have
-    /// been removed), and one <c>--include-path</c> / <c>--exclude-path</c> per filter.
+    /// been removed), and one <c>--include-path=&lt;pattern&gt;</c> / <c>--exclude-path=&lt;pattern&gt;</c> per filter, the
+    /// option and its value one argument, so that a pattern is never read as an option nor a response file.
     /// </summary>
     private static string[] Arguments(ApiClientPlanViewModel plan) =>
     [
         "generate", "-l", plan.Language, "-d", plan.ContractFile, "-o", plan.Folder, "-c", plan.ClassName, "-n", plan.Namespace, "--clean-output",
-        .. plan.IncludePaths.SelectMany(path => new[] { "--include-path", path }),
-        .. plan.ExcludePaths.SelectMany(path => new[] { "--exclude-path", path }),
+        .. plan.IncludePaths.Select(pattern => "--include-path=" + pattern),
+        .. plan.ExcludePaths.Select(pattern => "--exclude-path=" + pattern),
     ];
 
     /// <summary>The first <c>kiota</c> (<c>kiota.exe</c> on Windows) of the PATH; none when the PATH holds none.</summary>

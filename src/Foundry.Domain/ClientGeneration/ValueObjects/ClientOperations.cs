@@ -20,10 +20,10 @@ public sealed class ClientOperations
     public GenerationFilters FiltersOf(OperationSelection selection)
     {
         ArgumentNullException.ThrowIfNull(selection);
-        var found = selection.Names.Select(name => (Name: name, Operation: operations.FirstOrDefault(operation => operation.Name == name))).ToList();
-        IReadOnlyList<string> unknown = [.. found.Where(pair => pair.Operation is null).Select(pair => pair.Name)];
+        var found = selection.Names.Select(name => (Name: name, Operation: operations.FirstOrDefault(operation => operation.Id == name))).ToList();
+        IReadOnlyList<string> unknown = [.. found.Where(pair => pair.Operation is null).Select(pair => pair.Name.Value)];
         return unknown.Count == 0
-            ? new GenerationFilters([.. found.Select(pair => pair.Operation!.Filter)], [])
+            ? new GenerationFilters(new OperationFilters(found.Select(pair => pair.Operation!.Filter)), OperationFilters.None)
             : throw new OperationsNotInContractException(unknown);
     }
 }

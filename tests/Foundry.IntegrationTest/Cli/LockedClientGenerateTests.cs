@@ -17,7 +17,8 @@ namespace Foundry.IntegrationTest.Cli;
 /// name no other test imports, so that its version in force can move without changing the acme-payments the other tests
 /// read: with 2.4.0 in force, the lock alone gives the code of 2.3.0 again, byte for byte, in another repository (AC-02);
 /// <c>--update</c> moves the same operation to 2.4.0 (AC-03). A lock fixing a version the catalogue no longer serves is
-/// refused, naming it and proposing <c>--update</c> (Q1). The Kiota the PATH holds must be the one Foundry pins.
+/// refused, naming it and proposing <c>--update</c> (Q1); a lock written by another Kiota is warned of, then written again
+/// (Q4). The Kiota the PATH holds must be the one Foundry pins.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class LockedClientGenerateTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>, IDisposable
@@ -84,11 +85,16 @@ public sealed class LockedClientGenerateTests(SharedInfrastructure infrastructur
         ImportLocked("2.4.0");
         await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(PassId.New()), token);
 
-        // AC-02: Sofia's clone holds the lock alone; without --update the code of 2.3.0 comes back, byte for byte.
+        // AC-02: Sofia's clone holds the lock alone; without --update the code of 2.3.0 comes back, byte for byte. Her lock
+        // says it was written by an older Kiota: she is warned, and the pinned Kiota writes it again as Karim's.
         Directory.CreateDirectory(Path.Combine(sofia.FullName, generated));
-        File.Copy(Path.Combine(karim.FullName, generated, "kiota-lock.json"), Path.Combine(sofia.FullName, generated, "kiota-lock.json"));
+        var karimsLock = await File.ReadAllTextAsync(Path.Combine(karim.FullName, generated, "kiota-lock.json"), token);
+        await File.WriteAllTextAsync(Path.Combine(sofia.FullName, generated, "kiota-lock.json"),
+            karimsLock.Replace("\"kiotaVersion\": \"" + ClientGenerateTests.Pinned() + "\"", "\"kiotaVersion\": \"1.39.0\"", StringComparison.Ordinal), token);
         var reproduced = await Generate(sofia, host, Locked);
         Assert.True(reproduced.ExitCode == 0, reproduced.Described);
+        Assert.StartsWith("Warning: the lock of Kiota was written by Kiota 1.39.0; Kiota " + ClientGenerateTests.Pinned() + ", the version Foundry pins, writes the client and its lock again.\n",
+            reproduced.Output, StringComparison.Ordinal);
         Assert.Contains("wrote the client of acme-payments-lock 2.3.0 in", reproduced.Output, StringComparison.Ordinal);
         Assert.Equal(pullRequest, Checksums(sofia));
         Assert.DoesNotContain(Directory.EnumerateFiles(sofia.FullName, "*.cs", SearchOption.AllDirectories), file => File.ReadAllText(file).Contains("RefundReference", StringComparison.Ordinal));
