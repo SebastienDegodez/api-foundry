@@ -81,6 +81,13 @@ class MutationSummaryTest(unittest.TestCase):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
             mutation_summary.main(["/etc/passwd"])
 
+    def test_accepts_a_run_without_mutant_only_when_asked(self):
+        with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
+            path = Path(folder) / "r.json"
+            path.write_text(json.dumps(report([{"status": "Ignored"}], [{"id": "1", "name": "UseCaseTest.Works"}])))
+            self.assertEqual(1, mutation_summary.main([str(path)]))
+            self.assertEqual(0, mutation_summary.main(["--allow-empty", str(path)]))
+
     def test_refuses_a_run_where_stryker_mapped_no_test(self):
         with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
             path = Path(folder) / "r.json"

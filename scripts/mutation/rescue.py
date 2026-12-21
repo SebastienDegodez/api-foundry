@@ -7,8 +7,9 @@ kills is "rescued", and `summary.py --rescued` counts it as detected in the scor
     python3 scripts/mutation/rescue.py mutate --report <unit report> --changed <file> [--project <name>] [--root <repository>]
         the --mutate options of the survivors, one per line: each a span of characters around one mutant
         (`**/src/.../File.cs{start..end}`), so Stryker builds only those mutants (and any other inside the same span).
-    python3 scripts/mutation/rescue.py rescued --report <unit report> --changed <file> --output <json> <API report> ...
-        the survivors of the unit report that the API reports detected, as a JSON list of identities.
+    python3 scripts/mutation/rescue.py rescued --report <unit report> --changed <file> --output <json> [--before <json>] <API report> ...
+        the survivors of the unit report that the API reports detected, as a JSON list of identities. --before, the list of
+        the last run, keeps those that this run, limited to what changed, did not test again.
 
 A survivor is kept only when its file is unchanged since the unit report (`--changed` lists the paths changed since
 then, one per line): elsewhere its location no longer matches the source.
@@ -81,15 +82,17 @@ def key(path, mutant):
     return [path, *identity(mutant)]
 
 
-def rescued(report, changed, api_reports):
+def rescued(report, changed, api_reports, before=()):
     wanted = {tuple(key(path, mutant)) for path, mutants in survivors(report, changed).items() for mutant in mutants}
-    found = set()
+    found = {tuple(item) for item in before} & wanted
     for api in api_reports:
         for path, content in files_of(api).items():
             for mutant in content.get("mutants", []):
                 candidate = tuple(key(path, mutant))
                 if mutant.get("status") in DETECTED and candidate in wanted:
                     found.add(candidate)
+                elif mutant.get("status") in UNDETECTED:
+                    found.discard(candidate)
     return [list(item) for item in sorted(found, key=lambda item: tuple("" if part is None else str(part) for part in item))]
 
 
@@ -103,7 +106,8 @@ def main(argv=None):
     commands.choices["mutate"].add_argument("--root", default=".", type=repository_path, help="the repository, to read the sources")
     commands.choices["mutate"].add_argument("--project", help="only the survivors of this project (Foundry.Domain…)")
     commands.choices["rescued"].add_argument("--output", required=True, type=repository_path)
-    commands.choices["rescued"].add_argument("reports", nargs="+", type=repository_path, help="JSON reports of the API run on the survivors")
+    commands.choices["rescued"].add_argument("--before", type=repository_path, help="JSON list of the last run")
+    commands.choices["rescued"].add_argument("reports", nargs="*", type=repository_path, help="JSON reports of the API run on the survivors")
     arguments = parser.parse_args(argv)
     with open(arguments.report, encoding="utf-8") as source:
         report = json.load(source)
@@ -116,7 +120,11 @@ def main(argv=None):
     for path in arguments.reports:
         with open(path, encoding="utf-8") as source:
             api_reports.append(json.load(source))
-    found = rescued(report, changed, api_reports)
+    before = []
+    if arguments.before:
+        with open(arguments.before, encoding="utf-8") as source:
+            before = json.load(source)
+    found = rescued(report, changed, api_reports, before)
     with open(arguments.output, "w", encoding="utf-8") as target:
         json.dump(found, target)
     print(f"Survivors of the unit run detected by the API tests: {len(found)}")

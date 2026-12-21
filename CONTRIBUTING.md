@@ -55,7 +55,8 @@ bash scripts/mutation/mutation.sh full
 
 In CI (`.github/workflows/mutation.yml`), the report of `main` is kept on the `memory` branch with the commit it was
 made on (`scripts/mutation/memory.sh`). Dependabot pull requests skip mutation testing. Other pull requests mutate the
-files changed since that commit (`--since`, gate 90 %) and merge the result with the report
+files changed since that commit (`--since`, gate 90 %), with only the tests that cover the change
+(`scripts/mutation/useful_tests.py`), and merge the result with the report
 (`scripts/mutation/merge.py`): the complete score of Domain + Application must stay at 80 % or more. On `main`, the
 same incremental run saves the merged report as the new one. The complete run, which rebuilds it from scratch, runs
 every Sunday night or by hand.

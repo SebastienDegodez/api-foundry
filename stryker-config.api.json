@@ -4,6 +4,14 @@
     "configuration": "Release",
     "test-case-filter": "(FullyQualifiedName~Foundry.IntegrationTest.Api.|FullyQualifiedName~Foundry.IntegrationTest.Traffic.|FullyQualifiedName~WalkingSkeleton)&FullyQualifiedName!~Foundry.IntegrationTest.Api.OidcTest&FullyQualifiedName!~Foundry.IntegrationTest.Traffic.ReceptionInnocuityTest&FullyQualifiedName!~Foundry.IntegrationTest.Traffic.TrafficQueueFullTest",
     "additional-timeout": 120000,
+    "since": {
+      "enabled": false,
+      "ignore-changes-in": [
+        "**/*.md", "**/*.feature", "**/.gitignore", "**/webui/**", "**/docs/**", "**/.github/**", "**/deploy/**", "**/samples/**", "**/scripts/**",
+        "**/tests/Foundry.AotCheck/**", "**/tests/Foundry.UnitTest/**", "**/src/Foundry.Cli/**", "**/src/Foundry.Infrastructure/**",
+        "**/src/Foundry.Analyzers/**", "**/*.slnx", "**/stryker-config.json", "**/stryker-config.api.json", "**/tests/Resources/**", "**/*.csproj"
+      ]
+    },
     "reporters": [
       "cleartext",
       "json",

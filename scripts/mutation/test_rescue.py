@@ -51,6 +51,14 @@ class RescueTest(unittest.TestCase):
         self.assertEqual([["src/Foundry.Domain/B.cs", "Equality mutation", "<", 2, 28, 2, 33]],
                          rescue.rescued(report, set(), [api]))
 
+    def test_keeps_the_rescued_of_the_last_run_that_this_one_did_not_test_again(self):
+        report = unit_report({"src/Foundry.Domain/B.cs": [mutant("Survived"), mutant("Survived", ">")]})
+        rescued_before = [["src/Foundry.Domain/B.cs", "Equality mutation", replacement, 2, 28, 2, 33]
+                          for replacement in ("<", ">", "gone")]
+        api = unit_report({"src/Foundry.Domain/B.cs": [mutant("Ignored"), mutant("Survived", ">")]})
+
+        self.assertEqual([rescued_before[0]], rescue.rescued(report, set(), [api], rescued_before))
+
     def test_the_command_writes_the_rescued_list(self):
         report = unit_report({"src/Foundry.Domain/B.cs": [mutant("Survived")]})
         api = unit_report({"src/Foundry.Domain/B.cs": [mutant("Timeout")]})

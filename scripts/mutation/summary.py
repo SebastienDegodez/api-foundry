@@ -77,6 +77,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--threshold", type=float, default=90.0)
     parser.add_argument("--label", default="Domain + Application", help="what the reports mutate, printed with the score")
+    parser.add_argument("--allow-empty", action="store_true", help="a run without mutant passes (nightly --since run)")
     parser.add_argument("--rescued", type=repository_path, help="JSON list of the undetected mutants the API tests killed (rescue.py)")
     parser.add_argument("reports", nargs="*")
     arguments = parser.parse_args(argv)
@@ -98,8 +99,8 @@ def main(argv=None):
     detected, undetected, by_gherkin, by_api = summarise(reports, rescued)
     tested = detected + undetected
     if tested == 0:
-        print("No mutant tested: an empty run fails.")
-        return 1
+        print("No mutant tested." if arguments.allow_empty else "No mutant tested: an empty run fails.")
+        return 0 if arguments.allow_empty else 1
     survivors = undetected_mutants(reports, rescued)
     if survivors:
         print("Undetected mutants:")

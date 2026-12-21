@@ -3,6 +3,8 @@ name: Mutation from the API
 # Nightly Stryker.NET run from the API tests of Foundry.IntegrationTest (walking skeletons through Foundry.Api), beside
 # the unit run (mutation.yml: unit tests + Gherkin on Domain + Application). It runs only when code changed since its
 # last report on the `memory` branch (mutation-api/sha.txt), and never slows a pull request:
+# - it mutates only what changed since that report (--since), merged with it (scripts/mutation/merge.py); without a usable
+#   report, everything.
 # - it mutates Foundry.Api, in two shards (scripts/mutation/shards.py). Its score does not block: under WARN (80 %) the
 #   run raises a warning. The blocking gate is Domain + Application at 90 %, in mutation.yml.
 # - it tests again the survivors of the unit run in Domain and Application (scripts/mutation/rescue.py): those the API
@@ -37,6 +39,8 @@ permissions:
 env:
   WARN: 80 # a warning under this score of Foundry.Api, never a failure
   LABEL: Foundry.Api, from the API tests
+  # The test hosts of a long run fill the memory of the runner, which then shuts down: 0x14 (hexadecimal) = 20 % per .NET process.
+  DOTNET_GCHeapHardLimitPercent: '0x14'
 
 defaults:
   run:
@@ -54,6 +58,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       run: ${{ steps.plan.outputs.run }}
+      base: ${{ steps.plan.outputs.base }}
       shards: ${{ steps.plan.outputs.shards }}
     steps:
       - name: Checkout
@@ -65,15 +70,19 @@ jobs:
         run: |
           bash scripts/mutation/memory.sh load StrykerOutput/main mutation-api
           base="$(cat StrykerOutput/main/sha.txt 2>/dev/null || true)"
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$(cat StrykerOutput/main/target.txt 2>/dev/null)" != api ] \
+          if [ "$(cat StrykerOutput/main/target.txt 2>/dev/null)" != api ] || [ ! -f StrykerOutput/main/mutation-report.json.gz ] \
             || ! git merge-base --is-ancestor "$base" HEAD 2>/dev/null; then
+            base=""
+            run=true
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             run=true
           elif git diff --quiet "$base" HEAD -- src tests/Foundry.IntegrationTest Directory.Packages.props; then
             run=false
           else
             run=true
           fi
-          echo "Run: $run (last report: ${base:-none})"
+          echo "Run: $run (last report: ${base:-none, everything is mutated})"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "shards=$(python3 scripts/mutation/shards.py names)" >> "$GITHUB_OUTPUT"
 
@@ -90,6 +99,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # --since compares with the commit of the last report
       - name: Set up .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -103,6 +114,7 @@ jobs:
       - name: Shard run
         env:
           SHARD: ${{ matrix.shard }}
+          SINCE: ${{ needs.plan.outputs.base }}
           THRESHOLD: 0 # the gate is on the combined report
           DOTNET_hostBuilder__reloadConfigOnChange: "false"
           FOUNDRY_KEEP_TEST_CONTAINERS: "true" # one Microcks and Keycloak per process, not per mutant (SharedInfrastructure)
@@ -159,6 +171,7 @@ jobs:
         if: steps.survivors.outputs.any == 'true'
         env:
           PROJECT: ${{ matrix.project }}
+          SINCE: ${{ needs.plan.outputs.base }}
           THRESHOLD: 0 # no gate: this run only rescues survivors of the unit run
           LABEL: Survivors of the unit run in ${{ matrix.project }}, from the API tests
           DOTNET_hostBuilder__reloadConfigOnChange: "false"
@@ -200,15 +213,25 @@ jobs:
             pairs+=("$shard=StrykerOutput/shards/mutation-api-$shard/mutation-report.json")
           done
           python3 scripts/mutation/shards.py combine --output StrykerOutput/report.json "${pairs[@]}"
+      - name: Merge with the last report
+        if: needs.plan.outputs.base != ''
+        run: |
+          bash scripts/mutation/memory.sh load StrykerOutput/main mutation-api
+          bash .github/scripts/mutation-unit-changes.sh StrykerOutput/main # same layout: its report, and the paths changed since
+          mv StrykerOutput/report.json StrykerOutput/since-report.json
+          python3 scripts/mutation/merge.py --main StrykerOutput/main/mutation-report.json --changed StrykerOutput/main/changed.txt \
+            --output StrykerOutput/report.json StrykerOutput/since-report.json
       - name: Survivors of the unit run that the API tests killed
         run: |
           mkdir -p StrykerOutput/rescued && echo '[]' > StrykerOutput/rescued/rescued.json
           bash scripts/mutation/memory.sh load StrykerOutput/unit mutation
+          before=()
+          if [ -f StrykerOutput/main/rescued.json ]; then before=(--before StrykerOutput/main/rescued.json); fi
           reports=()
           for report in StrykerOutput/shards/mutation-rescue-*/mutation-report.json; do [ ! -f "$report" ] || reports+=("$report"); done
-          if [ ${#reports[@]} -gt 0 ] && bash .github/scripts/mutation-unit-changes.sh StrykerOutput/unit; then
+          if [ $((${#reports[@]} + ${#before[@]})) -gt 0 ] && bash .github/scripts/mutation-unit-changes.sh StrykerOutput/unit; then
             python3 scripts/mutation/rescue.py rescued --report StrykerOutput/unit/mutation-report.json \
-              --changed StrykerOutput/unit/changed.txt --output StrykerOutput/rescued/rescued.json "${reports[@]}"
+              --changed StrykerOutput/unit/changed.txt --output StrykerOutput/rescued/rescued.json "${before[@]}" "${reports[@]}"
             python3 scripts/mutation/summary.py --threshold 0 --label "Unit run (Domain + Application) with the rescued" \
               --rescued StrykerOutput/rescued/rescued.json StrykerOutput/unit/mutation-report.json | tail -n 2 \
               | tee -a "$GITHUB_STEP_SUMMARY"
