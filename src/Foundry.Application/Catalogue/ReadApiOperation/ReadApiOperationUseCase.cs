@@ -33,7 +33,7 @@ public sealed class ReadApiOperationUseCase(
 
     public async Task<ApiOperationViewModel> HandleAsync(ReadApiOperationQuery query, CancellationToken cancellationToken)
     {
-        var last = await SeenCatalogue.ReadAsync(catalogue, authorization.TeamSpaces(), cancellationToken);
+        var last = await SeenCatalogue.ReadAsync(catalogue, authorization, cancellationToken);
         var entry = last?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
         var described = (await operations.ReadAsync(entry.Api.Identity, cancellationToken))?.Operations ?? [];
         var traffic = await operations.TrafficOfAsync(entry.Api.Identity, cancellationToken);

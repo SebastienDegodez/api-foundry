@@ -66,7 +66,6 @@ export default [
   // Screens, Views, ViewModels and the app's hooks still sit flat in their folder.
   notYet('clean-architecture/component-folder', ['src/*/ui/*.{ts,tsx}', 'src/app/*.ts']),
   notYet('no-nested-ternary', [
-    'src/app/App/App.tsx',
     'src/correction/application/correction.ts',
     'src/divergences/ui/DivergencesView.tsx',
     'src/divergences/ui/FieldDivergences/FieldDivergences.tsx',

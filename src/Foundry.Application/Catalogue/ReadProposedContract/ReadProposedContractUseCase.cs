@@ -14,7 +14,7 @@ public sealed class ReadProposedContractUseCase(IKeptCatalogueGateway store, IUs
 
     public async Task<ProposedApiContractViewModel> HandleAsync(ReadProposedContractQuery query, CancellationToken cancellationToken)
     {
-        var entry = (await SeenCatalogue.ReadAsync(store, authorization.TeamSpaces(), cancellationToken))?.Entries.Named(query.Api);
+        var entry = (await SeenCatalogue.ReadAsync(store, authorization, cancellationToken))?.Entries.Named(query.Api);
         return entry?.Proposal is { } proposal
             ? new(entry.Api.Identity, entry.Import.Owner, CatalogueProposalViewModel.Of(proposal), [.. proposal.Shape.Select(Operation)])
             : None;

@@ -1,0 +1,95 @@
+{
+  "realm": "lumen-bank",
+  "enabled": true,
+  "groups": [
+    {
+      "name": "partner:lumen-bank"
+    },
+    {
+      "name": "payments-team"
+    },
+    {
+      "name": "foundry-admins"
+    }
+  ],
+  "users": [
+    {
+      "username": "lea",
+      "enabled": true,
+      "email": "lea@lumen-bank.example",
+      "emailVerified": true,
+      "firstName": "Léa",
+      "lastName": "Lumen",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "lea-password",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/partner:lumen-bank",
+        "/payments-team",
+        "/foundry-admins"
+      ]
+    },
+    {
+      "username": "tom",
+      "enabled": true,
+      "email": "tom@lumen-bank.example",
+      "emailVerified": true,
+      "firstName": "Tom",
+      "lastName": "Lumen",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "tom-password",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/payments-team"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "microcks-foundry",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "foundry-test-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://localhost:*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "microcks-foundry",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ]
+}

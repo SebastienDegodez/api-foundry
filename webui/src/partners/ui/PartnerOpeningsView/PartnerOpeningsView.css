@@ -1,0 +1,55 @@
+@scope (#api-partners) {
+  :scope {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.9em 1.2em;
+  }
+  h2 {
+    margin: 0 0 0.3em;
+    font-size: 1.3em;
+  }
+  .intro,
+  .none,
+  .delay,
+  .empty {
+    margin: 0 0 0.8em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  table {
+    border-collapse: collapse;
+    margin-bottom: 0.6em;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 0.45em 1.2em 0.45em 0;
+    border-bottom: 1px solid var(--line);
+  }
+  thead th {
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+  tbody th {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  /* Internal by default: the state stays muted until the API is open, then takes the colour of what is accepted. */
+  .state {
+    color: var(--muted);
+  }
+  .state.open {
+    color: var(--accepted);
+    font-weight: 600;
+  }
+  h3 {
+    margin: 1em 0 0.3em;
+    font-size: 1em;
+  }
+  ul {
+    margin: 0;
+    padding-left: 1.2em;
+    color: var(--ink);
+  }
+}

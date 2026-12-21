@@ -22,7 +22,7 @@ public sealed class ReadClientContractUseCase(
 {
     public async Task<ClientContractViewModel> HandleAsync(ReadClientContractQuery query, CancellationToken cancellationToken)
     {
-        var entry = (await SeenCatalogue.ReadAsync(catalogue, authorization.TeamSpaces(), cancellationToken))?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
+        var entry = (await SeenCatalogue.ReadAsync(catalogue, authorization, cancellationToken))?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
         if (entry.Proposal is not null)
         {
             throw new ContractOnlyProposedException(query.Api);

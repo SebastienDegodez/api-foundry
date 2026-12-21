@@ -46,7 +46,7 @@ test.describe('the page of an API by tabs', () => {
       await expect(apiPage(page).getByText(chip, { exact: true }).first()).toBeVisible();
     }
     const tabs = page.getByRole('tablist', { name: 'Tabs of acme-payments' });
-    await expect(tabs.getByRole('tab')).toHaveText(['Operations', 'Examples', 'SDK', 'Changes', 'Quality']);
+    await expect(tabs.getByRole('tab')).toHaveText(['Operations', 'Examples', 'SDK', 'Changes', 'Quality', 'Partners']);
     await expect(tabs.getByRole('tab', { name: 'Operations' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('tabpanel', { name: 'Operations' }).getByRole('navigation', { name: /acme-payments/ })).toBeVisible();
     await capture(page, 'api-page-operations');
@@ -72,6 +72,8 @@ test.describe('the page of an API by tabs', () => {
     await page.keyboard.press('ArrowRight');
     await expect(page.getByRole('tab', { name: 'SDK' })).toBeFocused();
     await page.keyboard.press('End');
+    await expect(page.getByRole('tab', { name: 'Partners' })).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ArrowLeft');
     await expect(page.getByRole('tab', { name: 'Quality' })).toHaveAttribute('aria-selected', 'true');
 
     const panel = page.getByRole('tabpanel', { name: 'Quality' });

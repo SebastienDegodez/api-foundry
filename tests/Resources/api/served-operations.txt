@@ -48,6 +48,15 @@ GET /api/portal/apis/{name}/calendar/migrations
 # A5.2: the visibility of an API, and its choice by the owner team.
 GET /api/portal/apis/{name}/visibility
 PUT /api/portal/apis/{name}/visibility
+# FR-601: the « Partenaires » tab of that API, internal by default; its opening and its closing refused 403
+# PartnerOpeningReservedToOwnerTeam, payments-team not owning it; the « Portail partenaires » refused 403 NotAPartner to a
+# person of the company.
+GET /api/portal/apis/{name}/partners
+PUT /api/portal/apis/{name}/partners/{company}
+DELETE /api/portal/apis/{name}/partners/{company}
+GET /api/partner/catalogue
+GET /api/partner/apis/{name}
+GET /api/partner/search
 # EP-001-S04 (FR-103, FR-105): the page of an API the parity host's catalogue holds (the HTTP API contract itself), and of
 # one of its operations.
 GET /api/portal/apis/{name}/operations

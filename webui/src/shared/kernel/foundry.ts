@@ -1173,3 +1173,16 @@ export type AgentConnection = {
   tools: { name: string; use: AgentToolUse }[];
   alsoAvailable: string[];
 };
+
+// The « Partenaires » tab of the page of an API (FR-601), GET /api/portal/apis/{name}/partners, and what PUT and DELETE
+// …/partners/{company} answer once they opened or closed it: each partner company the platform declares, whether the API is
+// open to it, whether the person, of its owner team, may change it, and the journal of its decisions, the most recent first.
+export type PartnerCompanyOpening = { company: string; name: string; open: boolean };
+export type PartnerDecisionKind = 'opening' | 'closing';
+export type PartnerDecision = { by: string; at: string; company: string; companyName: string; kind: PartnerDecisionKind };
+export type PartnerOpenings = { api: string; changeable: boolean; companies: PartnerCompanyOpening[]; decisions: PartnerDecision[] };
+
+// The « Portail partenaires » (FR-601, principle 7), GET /api/partner/catalogue, for a person of a partner company alone: their
+// company and the APIs open to it, by name, each with its version and the date the projection verified it; nothing else.
+export type PartnerApi = { name: string; version: string; verifiedAt: string };
+export type PartnerCatalogue = { company: string; name: string; apis: PartnerApi[] };

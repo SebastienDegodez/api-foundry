@@ -13,7 +13,9 @@ namespace Foundry.Api.Catalogue;
 /// the address of its Markdown (<c>text/plain</c>), and <c>GET /api/portal/apis/{name}/context.md</c>, the context of an API
 /// for an agent, its card in the catalogue and its page written in Markdown (<c>text/markdown</c>), with the address of the
 /// Markdown of each of its operations; both in the language of the request. Neither reads Microcks: the entry point reads
-/// the catalogue and the page as the last pass kept them, then hands them to the use case that writes them.
+/// the catalogue and the page as the last pass kept them, then hands them to the use case that writes them. The catalogue is
+/// read first: it refuses a partner (<c>NotAnInternalUser</c>, 403) before the page could tell an API that exists from one
+/// that does not.
 /// </summary>
 internal static class AgentContextEndpoints
 {
@@ -39,8 +41,8 @@ internal static class AgentContextEndpoints
                 return Results.Text(services.GetRequiredService<WritePublicApiContextUseCase>().Handle(new WritePublicApiContextQuery(published, RequestLanguage.Of(request))), Markdown);
             }
 
-            var read = await services.GetRequiredService<ReadApiOperationUseCase>().HandleAsync(new ReadApiOperationQuery(new ApiName(name), null), cancellationToken);
             var card = await services.GetRequiredService<ReadCatalogueUseCase>().HandleAsync(Indexed, cancellationToken);
+            var read = await services.GetRequiredService<ReadApiOperationUseCase>().HandleAsync(new ReadApiOperationQuery(new ApiName(name), null), cancellationToken);
             return Results.Text(services.GetRequiredService<WriteApiContextUseCase>().Handle(new WriteApiContextQuery(card, read, RequestLanguage.Of(request))), Markdown);
         }).AllowAnonymous();
         return api;

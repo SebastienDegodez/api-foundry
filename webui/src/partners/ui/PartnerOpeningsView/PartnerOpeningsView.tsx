@@ -1,0 +1,53 @@
+// The « Partenaires » tab of the page of an API (FR-601, principle 7): « Interne par défaut », each partner company the
+// platform declares and whether the API is open to it, for a member of its owner team « Ouvrir à Lumen Bank » or
+// « Refermer à Lumen Bank » and the delay of the partner's portal, then the « Journal des décisions ». Every expression is a
+// field of the ViewModel.
+import type { PartnerOpeningsViewModel } from '../usePartnerOpeningsViewModel/usePartnerOpeningsViewModel';
+import './PartnerOpeningsView.css';
+
+export type PartnerOpeningsViewProps = { viewModel: PartnerOpeningsViewModel };
+
+export const PartnerOpeningsView = ({ viewModel: vm }: PartnerOpeningsViewProps) => {
+  const { label } = vm;
+  if (!vm.shown) {
+    return null;
+  }
+  return (
+    <section id="api-partners" aria-labelledby="api-partners-title">
+      <h2 id="api-partners-title">{label('ui.partners.title')}</h2>
+      <p className="intro">{label('ui.partners.intro')}</p>
+      {vm.rows.length === 0 ? <p className="none">{label('ui.partners.none')}</p> : (
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{label('ui.partners.company')}</th>
+              <th scope="col">{label('ui.partners.state')}</th>
+              {vm.changeable ? <td /> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {vm.rows.map(row => (
+              <tr key={row.company}>
+                <th scope="row">{row.name}</th>
+                <td className={row.open ? 'state open' : 'state'}>{row.state}</td>
+                {vm.changeable ? (
+                  <td>
+                    <button type="button" className={row.open ? 'secondary small' : 'primary small'} disabled={vm.busy}
+                      onClick={() => vm.decide(row.company, !row.open)}>{row.action}</button>
+                  </td>
+                ) : null}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {vm.changeable && vm.rows.length > 0 ? <p className="delay">{label('ui.partners.delay')}</p> : null}
+      <h3 id="api-partners-journal">{label('ui.partners.journal')}</h3>
+      {vm.journal.length === 0 ? <p className="empty">{label('ui.partners.journal.empty')}</p> : (
+        <ul aria-labelledby="api-partners-journal">
+          {vm.journal.map(line => <li key={line.key}>{line.text}</li>)}
+        </ul>
+      )}
+    </section>
+  );
+};

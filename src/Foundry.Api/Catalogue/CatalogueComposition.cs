@@ -14,7 +14,8 @@ namespace Foundry.Api.Catalogue;
 /// catalogue keeps carry the last tests of the same pass (EP-001-S13); then, even when Microcks failed, the catalogue, its
 /// examples and the operations of each API it listed (FR-103); then it sums the traffic counts of every replica (FR-102,
 /// FR-103), even when the catalogue failed: each step runs whatever the steps before it did, and every failure of the pass is
-/// thrown at its end, together.
+/// thrown at its end, together. The views of the partner companies are written by a pass of their own, every
+/// <c>foundry.catalogue.partner-projection-interval</c> (<c>PT1M</c> by default, at most <c>PT5M</c>, Q4).
 /// </summary>
 internal static class CatalogueComposition
 {
@@ -33,6 +34,13 @@ internal static class CatalogueComposition
                 : (_, _) => Task.CompletedTask;
             return new CatalogueProjection(pass, interval, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<CatalogueProjection>>());
         });
+        // EP-006-S01 (FR-601, Q4): the views of the partner companies, written again at most five minutes apart from what the
+        // last pass of the catalogue kept and the journal of the openings; an interval beyond five minutes stops the start.
+        // Added as such: AddHostedService would drop a second CatalogueProjection (TryAddEnumerable on its type).
+        var partners = CatalogueModule.PartnerProjectionIntervalOf(configuration);
+        services.AddSingleton<IHostedService>(provider => new CatalogueProjection(
+            partners > TimeSpan.Zero ? CatalogueModule.PartnerProjectionPassOf(provider) : (_, _) => Task.CompletedTask,
+            partners, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<CatalogueProjection>>()));
         return services;
     }
 }

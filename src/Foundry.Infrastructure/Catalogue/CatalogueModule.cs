@@ -18,6 +18,7 @@ using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.Proposals;
+using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
@@ -43,6 +44,36 @@ public static class CatalogueModule
 
     /// <summary>The setting of the interval between two passes of the projection (<c>PT10M</c> unless set; zero or less switches it off).</summary>
     public const string ProjectionInterval = "foundry.catalogue.projection-interval";
+
+    /// <summary>
+    /// The setting of the interval between two passes of the projection of the views of the partner companies (<c>PT1M</c>
+    /// unless set; at most <c>PT5M</c>, so that a decision reaches the « Portail partenaires » within five minutes, Q4; zero or
+    /// less switches it off).
+    /// </summary>
+    public const string PartnerProjectionInterval = "foundry.catalogue.partner-projection-interval";
+
+    /// <summary>The longest interval between two passes of the views of the partner companies (Q4).</summary>
+    internal static readonly TimeSpan PartnerDelay = TimeSpan.FromMinutes(5);
+
+    /// <summary>The interval of <see cref="PartnerProjectionInterval"/>, one minute unless set; one longer than five minutes stops the start, naming it.</summary>
+    public static TimeSpan PartnerProjectionIntervalOf(IConfiguration configuration)
+    {
+        var interval = FoundryDurations.Parse(FoundrySettings.Text(configuration, PartnerProjectionInterval) is { Length: > 0 } text ? text : "PT1M");
+        return interval <= PartnerDelay
+            ? interval
+            : throw new ArgumentException($"{PartnerProjectionInterval} is {interval}, longer than {PartnerDelay}: a partner would wait longer than five minutes", nameof(configuration));
+    }
+
+    /// <summary>
+    /// The pass of the views of the partner companies the host runs (FR-601, Q4): reads what the last pass of the catalogue
+    /// kept and the journal of the openings, never Microcks, and writes one view per company; it takes no projection lock, two
+    /// replicas writing the same views from the same documents.
+    /// </summary>
+    public static Func<PassId, CancellationToken, Task> PartnerProjectionPassOf(IServiceProvider provider)
+    {
+        var project = provider.GetRequiredService<ProjectPartnerCataloguesUseCase>();
+        return async (pass, stopping) => await project.HandleAsync(new ProjectPartnerCataloguesCommand(pass), stopping);
+    }
 
     /// <summary>The interval of <see cref="ProjectionInterval"/>, ten minutes unless set: the host refuses at start one it cannot run.</summary>
     internal static TimeSpan ProjectionIntervalOf(IConfiguration configuration) =>
@@ -136,6 +167,25 @@ public static class CatalogueModule
         services.TryAddSingleton<ReadPublicApiUseCase>();
         services.TryAddSingleton<WritePublicCatalogueIndexUseCase>();
         services.TryAddSingleton<WritePublicApiContextUseCase>();
+        // EP-006-S01: the APIs an owner team opens to a named partner company, traced in a journal (FR-601), and the view of
+        // the catalogue of each company the platform seeds (foundry.partners, FR-603), written by its own pass.
+        services.TryAddSingleton<IPartnerCompanySettings>(_ => new ConfiguredPartnerCompanies(SeededPartners.Of(configuration).Select(partner => partner.Company)));
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IPartnerDecisionJournalGateway>(provider => new DatabasePartnerDecisionJournal(provider.GetRequiredService<IStateDatabase>()));
+            services.TryAddSingleton<IPartnerCatalogueStoreGateway>(provider => new DatabasePartnerCatalogueStore(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        services.TryAddSingleton<IPartnerDecisionJournalGateway>(_ => new FilePartnerDecisionJournal(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IKeptPartnerDecisionsGateway>(provider => provider.GetRequiredService<IPartnerDecisionJournalGateway>());
+        services.TryAddSingleton<IPartnerCatalogueStoreGateway>(_ => new FilePartnerCatalogueStore(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IKeptPartnerCataloguesGateway>(provider => provider.GetRequiredService<IPartnerCatalogueStoreGateway>());
+        services.TryAddSingleton<DecidePartnerOpeningUseCase>();
+        services.TryAddSingleton<ReadPartnerOpeningsUseCase>();
+        services.TryAddSingleton<ProjectPartnerCataloguesUseCase>();
+        services.TryAddSingleton<ReadPartnerCatalogueUseCase>();
+        services.TryAddSingleton<ReadPartnerApiUseCase>();
+        services.TryAddSingleton<SearchPartnerCatalogueUseCase>();
         // EP-003-S11: the calls of each version by calling service, counted at each pass, and the teams migrated.
         services.TryAddSingleton<ProjectVersionCallsUseCase>();
         services.TryAddSingleton<ReadTeamMigrationsUseCase>();

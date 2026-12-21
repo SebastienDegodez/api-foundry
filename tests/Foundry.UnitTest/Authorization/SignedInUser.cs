@@ -37,4 +37,12 @@ internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool a
             throw new NotAnAdministratorException();
         }
     }
+
+    /// <summary>An internal person belongs to no partner company.</summary>
+    public PartnerCompanyId? PartnerCompany() => null;
+
+    /// <summary>An internal person is never refused as a partner.</summary>
+    public void RequireInternalUser()
+    {
+    }
 }

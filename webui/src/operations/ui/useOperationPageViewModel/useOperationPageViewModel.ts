@@ -34,11 +34,14 @@ export type OperationPageViewModelInput = {
   changes?: boolean;
   // Whether the page has the tab « SDK », whose content app/ builds (EP-004-S02).
   sdk?: boolean;
+  // Whether the page has the tab « Partenaires », whose content app/ builds (FR-601): who the API is open to outside.
+  partners?: boolean;
 };
 
 // The tabs of the page of an API, in the order of the mock-up (docs/portal/maquettes/portal-sdk.png); « SDK » since the
-// typed .NET client is delivered (EP-004-S02), shown when app/ gives its content.
-export type ApiTab = 'operations' | 'examples' | 'sdk' | 'changes' | 'quality';
+// typed .NET client is delivered (EP-004-S02), shown when app/ gives its content; « Partenaires » last (FR-601), the
+// mock-up drawing no such tab, shown when app/ gives its content.
+export type ApiTab = 'operations' | 'examples' | 'sdk' | 'changes' | 'quality' | 'partners';
 export type TabView = { key: ApiTab; label: string };
 
 // The operation chosen: its fields, and its examples reviewed and delivered, then apart those of the team's rule (EP-001-S07);
@@ -112,7 +115,7 @@ const NOT_FOUND = 'OperationNotFound';
 
 const clipboard = (text: string) => navigator.clipboard.writeText(text);
 
-const TABS: ApiTab[] = ['operations', 'examples', 'sdk', 'changes', 'quality'];
+const TABS: ApiTab[] = ['operations', 'examples', 'sdk', 'changes', 'quality', 'partners'];
 
 // How many example tabs the card shows before « +2 », as the mock-up draws it.
 const EXAMPLE_TABS = 4;
@@ -126,7 +129,7 @@ function exampleTabs(reviewed: ExampleLine[], shownKey: string | null, all: bool
 }
 
 export function useOperationPageViewModel({
-  api, name, operation: opening = null, labels, onRefusal, onBack, copyText = clipboard, tab: openingTab = 'operations', changes = false, sdk = false
+  api, name, operation: opening = null, labels, onRefusal, onBack, copyText = clipboard, tab: openingTab = 'operations', changes = false, sdk = false, partners = false
 }: OperationPageViewModelInput): OperationPageViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
@@ -185,7 +188,7 @@ export function useOperationPageViewModel({
       owner: ownerText(label, shown.owner),
       version: versionText(shown.version)
     },
-    tabs: TABS.filter(key => (key !== 'changes' || changes) && (key !== 'sdk' || sdk)).map(key => ({ key, label: label(`ui.api.tab.${key}`) })),
+    tabs: TABS.filter(key => (key !== 'changes' || changes) && (key !== 'sdk' || sdk) && (key !== 'partners' || partners)).map(key => ({ key, label: label(`ui.api.tab.${key}`) })),
     tab,
     chooseTab: setTab,
     examples: shown ? examplesByOperation(label, technique, shown.examples) : [],

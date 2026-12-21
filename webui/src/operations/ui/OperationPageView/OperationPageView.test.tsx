@@ -391,6 +391,11 @@ describe('OperationPageView', () => {
     expect(screen.getByRole('tabpanel', { name: 'SDK' }).textContent).toBe('sdk of acme-payments');
   });
 
+  it('shows the openings app/ builds under « Partenaires » (FR-601)', () => {
+    render(<OperationPageView viewModel={viewModel({ tab: 'partners', tabs: [{ key: 'partners', label: 'Partenaires' }] })} partnersPanel={<p>partners of acme-payments</p>} sdkPanel={<p>sdk</p>} />);
+    expect(screen.getByRole('tabpanel', { name: 'Partenaires' }).textContent).toBe('partners of acme-payments');
+  });
+
   it('shows the visibility app/ builds beside the name of the API, whatever the tab (A5.2)', () => {
     const { container } = render(<OperationPageView viewModel={viewModel({ tab: 'sdk', tabs: [{ key: 'sdk', label: 'SDK' }] })} visibilityPanel={<p>Visibilité : Interne</p>} />);
     expect(container.querySelector('header.api-header')?.textContent).toContain('Visibilité : Interne');

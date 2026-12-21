@@ -1,0 +1,45 @@
+import { useEffect, useState } from 'react';
+import type { PartnerCatalogue } from '../../shared/kernel/foundry';
+import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
+import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
+import { openedApi } from '../../partners/application/partners';
+import { PartnerPortalScreen } from '../../partners/ui/PartnerPortalScreen/PartnerPortalScreen';
+import { TopBar } from '../TopBar/TopBar';
+import { useMessages } from '../useMessages';
+import './PartnerShell.css';
+
+export type PartnerShellProps = {
+  api: FoundryApi;
+  language: string;
+  catalogue: PartnerCatalogue;
+};
+
+// The page of a person of a partner company (FR-601, principle 7): the top bar names the « Portail partenaires » and their
+// company, and the page shows the APIs open to it, or one of them at « #partners/<name> ». No navigation, no search, no
+// team space: nothing of the workspace nor of the internal portal.
+export const PartnerShell = ({ api, language, catalogue }: PartnerShellProps) => {
+  const speech = useMessages(api, language);
+  const label = (key: string, ...parameters: unknown[]) => labelOf(speech.labels, key, ...parameters);
+  const [hash, setHash] = useState(() => window.location.hash);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  useEffect(() => {
+    const followed = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', followed);
+    return () => window.removeEventListener('hashchange', followed);
+  }, []);
+  return (
+    <div className="foundry standalone without-navigation portal partner" lang={speech.language}>
+      <TopBar standalone label={label} teamSpace={undefined} onHome={() => { window.location.hash = '#partners'; }}
+        portal={(
+          <span className="partner-portal">
+            <span className="title">{label('ui.partnerPortal.title')}</span>
+            <span className="badge">{label('ui.partnerPortal.badge', catalogue.name)}</span>
+          </span>
+        )} />
+      <main>
+        <PartnerPortalScreen api={api} catalogue={catalogue} labels={speech.labels} opened={openedApi(hash)} onRefusal={setRefusal} />
+        <p id="refusal" className="refusal" role="alert">{refusalText(speech.labels, refusal ?? speech.refusal)}</p>
+      </main>
+    </div>
+  );
+};

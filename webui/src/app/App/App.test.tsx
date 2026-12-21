@@ -47,7 +47,12 @@ let teamSpace: () => { status: number; body: unknown } = () => ({ status: 200, b
 let setup: () => { status: number; body: unknown } = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, forge: 'github', repository: 'acme/payments' } });
 let generation: () => { status: number; body: unknown } = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
 
+let partner: () => { status: number; body: unknown } = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Réservé', reason: 'NotAPartner', parameters: [] } });
+
 function answer(url: string, method: string): { status: number; body: unknown } {
+  if (url.endsWith('/api/partner/catalogue')) return partner();
+  if (url.endsWith('/api/partner/apis/acme-payments')) return { status: 200, body: { name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T09:00:00Z' } };
+  if (url.includes('/api/partner/apis/')) return { status: 404, body: { title: 'Refused', status: 404, detail: 'Page introuvable', reason: 'PageNotFound', parameters: [] } };
   if (url.endsWith('/api/messages')) return { status: 200, body: { language: 'en', messages: labels } };
   if (url.endsWith('/api/team-space')) return teamSpace();
   if (method === 'GET' && url.endsWith('/api/team-space/setup')) return setup();
@@ -128,6 +133,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
 
 beforeEach(() => {
   asked = [];
+  partner = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Réservé', reason: 'NotAPartner', parameters: [] } });
   decided = false;
   audits = () => ({ status: 200, body: anAuditOverview() });
   auditsGate = null;
@@ -903,5 +909,61 @@ describe('App', () => {
     fireEvent.click(container.querySelector('#generate') as HTMLElement);
     await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: Order API 1.3'));
     expect(container.querySelector('#generate-heading')?.closest('div[hidden]')).toBeNull();
+  });
+
+  // FR-601, principle 7: a person of a partner company sees their portal alone, and never asks what the workspace reads.
+  describe('a person of a partner company', () => {
+    const catalogue = { company: 'lumen-bank', name: 'Lumen Bank', apis: [{ name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T09:00:00Z' }] };
+    Object.assign(labels, {
+      'ui.partnerPortal.title': 'Partner portal', 'ui.partnerPortal.badge': 'Partner · {0}', 'ui.partnerPortal.apis': 'APIs open to {0}',
+      'ui.partnerPortal.notFound': 'Page not found', 'ui.partnerPortal.back': 'Back to the partner portal'
+    });
+
+    it('sees the portal of their company in the top bar and the APIs open to it, nothing of the workspace', async () => {
+      partner = () => ({ status: 200, body: catalogue });
+      await mount();
+      const bar = screen.getByRole('banner');
+      expect(within(bar).getByText('Partner portal')).not.toBeNull();
+      expect(within(bar).getByText('Partner · Lumen Bank')).not.toBeNull();
+      expect(within(screen.getByRole('list', { name: 'APIs open to Lumen Bank' })).getByRole('link', { name: 'acme-payments' })).not.toBeNull();
+      expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
+      expect(screen.queryByRole('search')).toBeNull();
+      expect(asked.map(call => new URL(call.url).pathname).sort()).toEqual(['/api/messages', '/api/partner/catalogue']);
+    });
+
+    it('opens the page of an API from its link, says « Page not found » for one not open, and comes back with the logo', async () => {
+      partner = () => ({ status: 200, body: catalogue });
+      window.history.replaceState(null, '', '/#partners/acme-orders');
+      await mount();
+      expect(await screen.findByRole('heading', { name: 'Page not found' })).not.toBeNull();
+      await act(async () => {
+        window.location.hash = '#partners/acme-payments';
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+      });
+      expect(await screen.findByRole('heading', { name: 'acme-payments' })).not.toBeNull();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'API Foundry' }));
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+      });
+      expect(await screen.findByRole('list', { name: 'APIs open to Lumen Bank' })).not.toBeNull();
+    });
+
+    it('is never asked for inside Microcks nor for the Administration, and shows nothing until Foundry answers', async () => {
+      await mount('microcks');
+      expect(asked.some(call => call.url.includes('/api/partner/'))).toBe(false);
+      window.history.replaceState(null, '', '/#admin');
+      cleanup();
+      asked = [];
+      await mount();
+      expect(asked.some(call => call.url.includes('/api/partner/'))).toBe(false);
+      cleanup();
+      window.history.replaceState(null, '', '/');
+      asked = [];
+      partner = () => ({ status: 200, body: catalogue });
+      const view = render(<App base="http://foundry" host="" language="en" />);
+      expect(view.container.childElementCount).toBe(0);
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+      expect(view.container.childElementCount).toBe(1);
+    });
   });
 });

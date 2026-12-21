@@ -385,6 +385,15 @@ describe('useOperationPageViewModel', () => {
     hook.unmount();
   });
 
+  it('places « Partenaires » last, once app/ gives its content (FR-601)', async () => {
+    const hook = setup({}, { changes: true, sdk: true, partners: true });
+    await waitFor(() => expect(hook.result.current.header).not.toBeNull());
+    expect(hook.result.current.tabs.map(tab => tab.key)).toEqual(['operations', 'examples', 'sdk', 'changes', 'quality', 'partners']);
+    act(() => hook.result.current.chooseTab('partners'));
+    expect(hook.result.current.tab).toBe('partners');
+    hook.unmount();
+  });
+
   it('opens on the tab asked, with « Changements », and comes back to « Opérations » once an operation is chosen', async () => {
     const hook = setup({ apiPage: async () => ({ ...apiPage, protocol: undefined }) }, { tab: 'changes', changes: true });
     await waitFor(() => expect(hook.result.current.header).not.toBeNull());

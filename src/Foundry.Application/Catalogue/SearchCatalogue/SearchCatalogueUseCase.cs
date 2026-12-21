@@ -1,5 +1,5 @@
-using Foundry.Application.Shared;
 using Foundry.Application.ContractAudits;
+using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -15,7 +15,9 @@ namespace Foundry.Application.Catalogue;
 /// pass of the projector, which reads every import into Microcks (Q3); or once an API whose operations the pass had not
 /// described yet when the index was built has them (a search between the write of the catalogue and that of its
 /// operations). An API without contract is found by its name alone: no operation is described for it. Two searches at the
-/// very moment a pass changes may both build the index of that pass: they build the same, and the last one is kept.
+/// very moment a pass changes may both build the index of that pass: they build the same, and the last one is kept. The
+/// internal catalogue is searched by an internal person alone: an identity of a partner company is refused
+/// (<see cref="IUserAuthorization.RequireInternalUser"/>, FR-603, NFR-07); it searches the view of its company instead.
 /// </summary>
 public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKeptApiOperationsGateway operations, IUserAuthorization authorization)
 {
@@ -23,6 +25,7 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKep
 
     public async Task<CatalogueSearchViewModel> HandleAsync(SearchCatalogueQuery query, CancellationToken cancellationToken)
     {
+        authorization.RequireInternalUser();
         var typed = SearchWords.Of(query.Text);
         var last = await catalogue.ReadAsync(cancellationToken);
         if (typed.IsBlank() || last is null)

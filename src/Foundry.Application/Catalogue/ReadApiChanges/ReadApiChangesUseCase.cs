@@ -21,7 +21,7 @@ public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, IKeptApiO
     public async Task<ApiChangesViewModel> HandleAsync(ReadApiChangesQuery query, CancellationToken cancellationToken)
     {
         var now = freshness.Clock.GetUtcNow();
-        var catalogue = await SeenCatalogue.ReadAsync(store, authorization.TeamSpaces(), cancellationToken);
+        var catalogue = await SeenCatalogue.ReadAsync(store, authorization, cancellationToken);
         var comparisons = (catalogue?.Comparisons ?? VersionComparisons.None).Of(query.Api);
         var entries = catalogue?.Entries ?? CatalogueEntries.None;
         var replays = catalogue?.Replays ?? VersionReplays.None;

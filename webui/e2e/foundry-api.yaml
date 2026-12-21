@@ -113,6 +113,7 @@ paths:
                       "ui.api.tab.changes": "Changes",
                       "ui.api.tab.examples": "Examples",
                       "ui.api.tab.operations": "Operations",
+                      "ui.api.tab.partners": "Partners",
                       "ui.api.tab.quality": "Quality",
                       "ui.api.tab.sdk": "SDK",
                       "ui.api.tabs": "Tabs of {0}",
@@ -1313,6 +1314,30 @@ paths:
                       "ui.ownership.none": "No API in this filter: choose All APIs to see every API.",
                       "ui.ownership.unknownChip": "owner unknown",
                       "ui.ownership.unknownWarning": "{0} has no known owner: the last import of its Microcks importer failed. You can read it; no team changes it until the importer imports it again.",
+                      "ui.partnerPortal.apis": "APIs open to {0}",
+                      "ui.partnerPortal.back": "Back to the partner portal",
+                      "ui.partnerPortal.badge": "Partner · {0}",
+                      "ui.partnerPortal.empty": "No API is open to {0} yet.",
+                      "ui.partnerPortal.intro": "You only see the APIs open to {0}.",
+                      "ui.partnerPortal.notFound": "Page not found",
+                      "ui.partnerPortal.title": "Partner portal",
+                      "ui.partnerPortal.verified": "verified on {0}",
+                      "ui.partnerPortal.version": "version {0}",
+                      "ui.partners.close": "Close to {0}",
+                      "ui.partners.company": "Company",
+                      "ui.partners.decision": "{0} · {1} · {2} · {3}",
+                      "ui.partners.decision.closing": "closing",
+                      "ui.partners.decision.opening": "opening",
+                      "ui.partners.delay": "The partner portal shows the change within 5 minutes.",
+                      "ui.partners.intro": "Internal by default: only the owner team opens this API to a named partner company, by a traced decision.",
+                      "ui.partners.journal": "Decision journal",
+                      "ui.partners.journal.empty": "No decision yet: the API is internal.",
+                      "ui.partners.none": "No partner company is declared.",
+                      "ui.partners.open": "Open to {0}",
+                      "ui.partners.state": "State",
+                      "ui.partners.state.internal": "not open",
+                      "ui.partners.state.open": "open",
+                      "ui.partners.title": "Partner openings",
                       "ui.preview": "Preview before delivery",
                       "ui.preview.base": "Base",
                       "ui.preview.blocked": "Not opened while a check fails: {0}",
@@ -1389,7 +1414,12 @@ paths:
                       "ui.refusal.MigrationGuideNotFound": "No migration guide {1} to review for {0}",
                       "ui.refusal.MockAddressUnknown": "Foundry knows no address of Microcks: no mock to try",
                       "ui.refusal.NotAnAdministrator": "Only an administrator of the instance may do this",
+                      "ui.refusal.NotAnInternalUser": "Reserved to the people of the company: an identity of a partner company is never a member of an internal team",
+                      "ui.refusal.NotAPartner": "Reserved to the people of a partner company",
                       "ui.refusal.OperationNotFound": "Operation not found in the version in force",
+                      "ui.refusal.PageNotFound": "Page not found",
+                      "ui.refusal.PartnerCompanyUnknown": "No partner company {0} is declared",
+                      "ui.refusal.PartnerOpeningReservedToOwnerTeam": "Reserved to the owner team: only a member of the team that owns {0} opens it to a partner company or closes it",
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
                       "ui.refusal.SdkRepositoryAlreadyGiven": "The repository {0} is already the {2} SDK repository of {1}: a repository serves one API in one language",
                       "ui.refusal.SdkRepositoryForgeNotServed": "Foundry does not read SDK repositories on {0}",
@@ -5991,6 +6021,114 @@ paths:
               examples:
                 rejected:
                   value: {"team": "payments-team", "guides": [{"id": "3f9c2a71b04e8d15", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "operation": "refunds.create", "key": "POST /payments/{paymentId}/refunds", "change": {"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}, "calls": {"example": "remboursement partiel", "before": "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n});", "after": "await client.Payments[\"pay-7731\"].Refunds.PostAsync(new()\n{\n    Amount = 1250,\n    Currency = \"EUR\",\n    MerchantReference = \"CHK-20931\",\n    Reason = \"duplicate\",\n});"}, "state": "proposed", "explanation": null, "reviewedBy": null, "reviewedAt": null}, {"id": "9d41e07a6c2b53f8", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "operation": "refunds.cancel", "key": "POST /payments/{paymentId}/refunds/{refundId}/cancel", "change": {"part": "operation", "location": [], "kind": "operation", "value": "", "sign": "removed", "verdict": "breaking"}, "calls": null, "state": "rejected", "explanation": null, "reviewedBy": "payments-team", "reviewedAt": "2026-12-10T09:05:00Z"}]}
+  /api/portal/apis/{name}/partners:
+    get:
+      operationId: partnerOpenings
+      summary: 'The « Partenaires » tab of the page of an API (FR-601). One example: acme-payments as Inès of payments-team, its owner, reads it, internal by default: Lumen Bank and Orion Credit declared, open to neither, no decision yet.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            internal: {value: acme-payments}
+      responses:
+        '200':
+          description: The tab
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerOpenings'
+              examples:
+                internal:
+                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": []}
+  /api/portal/apis/{name}/partners/{company}:
+    put:
+      operationId: openToPartner
+      summary: 'Opens an API to a partner company, by its owner team (FR-601), answering the tab as it now is. One example: Inès opens acme-payments to Lumen Bank on 2026-12-10 at 10:00.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            lumen: {value: acme-payments}
+        - name: company
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            lumen: {value: lumen-bank}
+      responses:
+        '200':
+          description: The tab as it now is
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerOpenings'
+              examples:
+                lumen:
+                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": true}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}]}
+    delete:
+      operationId: closeToPartner
+      summary: 'Closes an API again to a partner company, by its owner team (FR-601), answering the tab as it now is. One example: Inès closes acme-payments to Lumen Bank on 2026-12-10 at 10:05.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            lumen: {value: acme-payments}
+        - name: company
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            lumen: {value: lumen-bank}
+      responses:
+        '200':
+          description: The tab as it now is
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerOpenings'
+              examples:
+                lumen:
+                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:05:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "closing"}, {"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}]}
+  /api/partner/catalogue:
+    get:
+      operationId: partnerCatalogue
+      summary: 'The « Portail partenaires » of a person of a partner company (FR-601). One example: the person signed in is of the company, refused 403 NotAPartner, so the page shows the workspace; partners.spec.ts rewrites it in the browser for Léa of Lumen Bank.'
+      responses:
+        '403':
+          description: Refused to a person of the company
+          content:
+            application/problem+json:
+              schema: {type: object}
+              examples:
+                internal:
+                  value: {"title": "Forbidden", "status": 403, "detail": "reserved to the people of a partner company: the partner portal shows the APIs open to their company", "reason": "NotAPartner", "parameters": []}
+  /api/partner/apis/{name}:
+    get:
+      operationId: partnerApi
+      summary: 'One API open to the company of a partner (FR-601). One example: acme-payments v2.3.0, open to Lumen Bank, verified on 2026-12-10 at 10:01.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: acme-payments}
+      responses:
+        '200':
+          description: The API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerApi'
+              examples:
+                payments:
+                  value: {"name": "acme-payments", "version": "2.3.0", "verifiedAt": "2026-12-10T10:01:00Z"}
   /api/portal/apis/{name}/visibility:
     get:
       operationId: apiVisibility
@@ -7788,6 +7926,39 @@ components:
               name: {type: string}
               use: {type: string, enum: [read, review]}
         alsoAvailable: {type: array, items: {type: string}}
+    PartnerOpenings:
+      type: object
+      required: [api, changeable, companies, decisions]
+      properties:
+        api: {type: string}
+        changeable: {type: boolean}
+        companies:
+          type: array
+          items:
+            type: object
+            required: [company, name, open]
+            properties:
+              company: {type: string}
+              name: {type: string}
+              open: {type: boolean}
+        decisions:
+          type: array
+          items:
+            type: object
+            required: [by, at, company, companyName, kind]
+            properties:
+              by: {type: string}
+              at: {type: string, format: date-time}
+              company: {type: string}
+              companyName: {type: string}
+              kind: {type: string, enum: [opening, closing]}
+    PartnerApi:
+      type: object
+      required: [name, version, verifiedAt]
+      properties:
+        name: {type: string}
+        version: {type: string}
+        verifiedAt: {type: string, format: date-time}
     ApiVisibility:
       type: object
       required: [visibility, team, decisions]

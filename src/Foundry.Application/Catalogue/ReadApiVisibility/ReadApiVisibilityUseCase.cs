@@ -12,7 +12,7 @@ public sealed class ReadApiVisibilityUseCase(IKeptCatalogueGateway catalogue, IK
 {
     public async Task<ApiVisibilityViewModel> HandleAsync(ReadApiVisibilityQuery query, CancellationToken cancellationToken)
     {
-        var kept = await SeenCatalogue.ReadAsync(catalogue, authorization.TeamSpaces(), cancellationToken);
+        var kept = await SeenCatalogue.ReadAsync(catalogue, authorization, cancellationToken);
         if (kept?.Entries.Named(query.Api) is null)
         {
             throw new ApiNotInCatalogueException(query.Api);

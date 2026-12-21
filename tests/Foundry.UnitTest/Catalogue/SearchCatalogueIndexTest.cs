@@ -1,9 +1,9 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
-using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.Catalogue;
 

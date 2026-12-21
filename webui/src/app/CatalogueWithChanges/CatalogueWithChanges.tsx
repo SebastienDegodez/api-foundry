@@ -10,6 +10,8 @@ import { MigrationGuidesScreen } from '../../migrationGuides/ui/MigrationGuidesS
 import type { MigrationGuidesViewModelInput } from '../../migrationGuides/ui/useMigrationGuidesViewModel/useMigrationGuidesViewModel';
 import { OperationPageScreen } from '../../operations/ui/OperationPageScreen/OperationPageScreen';
 import type { OperationPageViewModelInput } from '../../operations/ui/useOperationPageViewModel/useOperationPageViewModel';
+import { PartnerOpeningsScreen } from '../../partners/ui/PartnerOpeningsScreen/PartnerOpeningsScreen';
+import type { PartnerOpeningsViewModelInput } from '../../partners/ui/usePartnerOpeningsViewModel/usePartnerOpeningsViewModel';
 import { ProposedContractScreen } from '../../proposedContract/ui/ProposedContractScreen/ProposedContractScreen';
 import type { ProposedContractViewModelInput } from '../../proposedContract/ui/useProposedContractViewModel/useProposedContractViewModel';
 import { SdkScreen } from '../../sdk/ui/SdkScreen/SdkScreen';
@@ -19,7 +21,8 @@ import type { ApiVisibilityViewModelInput } from '../../visibility/ui/useApiVisi
 
 export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges' | 'onOperations' | 'onProposed' | 'api'> & {
   api: CatalogueViewModelInput['api'] & ApiChangesViewModelInput['api'] & MigrationGuidesViewModelInput['api'] & OperationPageViewModelInput['api']
-    & ProposedContractViewModelInput['api'] & ApiCalendarViewModelInput['api'] & SdkViewModelInput['api'] & ApiVisibilityViewModelInput['api'];
+    & ProposedContractViewModelInput['api'] & ApiCalendarViewModelInput['api'] & SdkViewModelInput['api'] & PartnerOpeningsViewModelInput['api']
+    & ApiVisibilityViewModelInput['api'];
   // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it;
   // or the « Changements » page of an API a notice to the consumers points to (FR-303).
   opening?: { page?: 'operations' | 'changes'; name: string; operation: string | null } | null;
@@ -30,8 +33,8 @@ export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges
 
 // The page of one API opened from the catalogue, by tabs (EP-001-S24): on its « Changements » (FR-301) with the
 // « Calendrier » of its new version (EP-003-S10) and the migration guides of its breaking changes (FR-304), or on its
-// operations (FR-103), on one of them when the search found it; or the proposed contract of an API without contract
-// (EP-001-S15, FR-107).
+// operations (FR-103), on one of them when the search found it, with who it is open to outside under « Partenaires »
+// (FR-601); or the proposed contract of an API without contract (EP-001-S15, FR-107).
 type Opened = { page: 'changes' | 'operations' | 'proposed'; name: string; operation?: string | null };
 
 // The catalogue of the portal, or its recent changes, and the page of an API that replaces it while it is open, a new
@@ -65,6 +68,7 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
     <OperationPageScreen key={opened.name} api={api} name={opened.name} operation={opened.operation ?? null} labels={labels} onRefusal={onRefusal}
       onBack={back} tab={opened.page} changesPanel={changes}
       sdkPanel={<SdkScreen key={`sdk-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
+      partnersPanel={<PartnerOpeningsScreen key={`partners-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
       visibilityPanel={<ApiVisibilityScreen key={`visibility-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />} />
   );
 };

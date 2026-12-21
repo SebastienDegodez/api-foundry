@@ -6,14 +6,17 @@ import { useOperationPageViewModel, type OperationPageViewModelInput } from '../
 // Joins the ViewModels to the Views; the only place that knows both. The panel « Essayer » is built for the operation
 // chosen once its trial is open, keyed by the operation, so that another operation starts it again. The content of the tab
 // « Changements » comes from app/, which joins the changes of the API to its page (EP-001-S24), and so does the content of
-// the tab « SDK » (EP-004-S02), and the visibility of the API beside its name (A5.2).
-export type OperationPageScreenProps = Omit<OperationPageViewModelInput, 'changes' | 'sdk'> & { changesPanel?: ReactNode; sdkPanel?: ReactNode; visibilityPanel?: ReactNode };
+// the tab « SDK » (EP-004-S02), of the tab « Partenaires » (FR-601), and the visibility of the API beside its name (A5.2).
+export type OperationPageScreenProps = Omit<OperationPageViewModelInput, 'changes' | 'sdk' | 'partners'> & {
+  changesPanel?: ReactNode; sdkPanel?: ReactNode; partnersPanel?: ReactNode; visibilityPanel?: ReactNode;
+};
 
-export const OperationPageScreen = ({ changesPanel = null, sdkPanel = null, visibilityPanel = null, ...input }: OperationPageScreenProps) => {
-  const viewModel = useOperationPageViewModel({ ...input, changes: changesPanel !== null, sdk: sdkPanel !== null });
+export const OperationPageScreen = ({ changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, ...input }: OperationPageScreenProps) => {
+  const viewModel = useOperationPageViewModel({ ...input, changes: changesPanel !== null, sdk: sdkPanel !== null, partners: partnersPanel !== null });
   const trialPanel = viewModel.trial && viewModel.operation ? (
     <TryOnMockScreen key={viewModel.operation.name} api={input.api} name={input.name} operation={viewModel.operation.name}
       trial={viewModel.trial} labels={input.labels} onClose={viewModel.closeTrial} />
   ) : null;
-  return <OperationPageView viewModel={viewModel} trialPanel={trialPanel} changesPanel={changesPanel} sdkPanel={sdkPanel} visibilityPanel={visibilityPanel} />;
+  return <OperationPageView viewModel={viewModel} trialPanel={trialPanel} changesPanel={changesPanel} sdkPanel={sdkPanel} partnersPanel={partnersPanel}
+    visibilityPanel={visibilityPanel} />;
 };

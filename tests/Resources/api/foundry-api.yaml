@@ -2450,6 +2450,223 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/partners:
+    get:
+      operationId: "CatalogueResource_partners"
+      description: "FR-601 (P6.1, principle 7): the « Partenaires » tab of the page of an API, for a person of the company: each partner company the platform declares and whether the API is open to it (internal by default), whether the caller, of its owner team, may open or close it, and the journal of its decisions, the most recent first: who, when, which company (its name, its slug when no longer declared), opening or closing. 403 NotAnInternalUser for a person of a partner company."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerOpenings"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/partners/{company}:
+    put:
+      operationId: "CatalogueResource_openToPartner"
+      description: "FR-601 (P6.1, principle 7): a member of the team that owns the API opens it to the partner company the platform declares, by a decision traced with the name of the caller, who and when (Q1); a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire », also for an API the catalogue does not hold), 403 NotAnInternalUser for a person of a partner company, 404 PartnerCompanyUnknown."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "company"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK: the tab as it now is"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerOpenings"
+        "403":
+          description: "PartnerOpeningReservedToOwnerTeam"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerOpeningReservedToOwnerTeam"]
+        "404":
+          description: "PartnerCompanyUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerCompanyUnknown"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+    delete:
+      operationId: "CatalogueResource_closeToPartner"
+      description: "FR-601 (P6.1, principle 7): a member of the team that owns the API closes it again to the partner company the platform declares, by a decision traced with the name of the caller, who and when (Q1); a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire », also for an API the catalogue does not hold), 403 NotAnInternalUser for a person of a partner company, 404 PartnerCompanyUnknown."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "company"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK: the tab as it now is"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerOpenings"
+        "403":
+          description: "PartnerOpeningReservedToOwnerTeam"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerOpeningReservedToOwnerTeam"]
+        "404":
+          description: "PartnerCompanyUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerCompanyUnknown"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/partner/catalogue:
+    get:
+      operationId: "PartnerResource_catalogue"
+      description: "FR-601 (principle 7): the « Portail partenaires » of a person of a partner company (the issuer of their token federated for that company and the group partner:<company>): their company and the APIs open to it, by name, each with its version in force and the date of the pass that verified it, as the last partner pass kept them (within 5 minutes of a decision, Q4); nothing else of the portal. 403 NotAPartner for anyone else."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerCatalogue"
+        "403":
+          description: "NotAPartner"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAPartner"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "partner"
+  /api/partner/apis/{name}:
+    get:
+      operationId: "PartnerResource_api"
+      description: "FR-601 (principle 7, Q5): one API open to the company of the caller: its name, its version and the date it was verified. 404 PageNotFound, without parameter, for an API not open to it exactly as for one that exists nowhere. 403 NotAPartner for anyone else."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerApi"
+        "403":
+          description: "NotAPartner"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAPartner"]
+        "404":
+          description: "PageNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PageNotFound"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "partner"
+  /api/partner/search:
+    get:
+      operationId: "PartnerResource_search"
+      description: "FR-601 (principle 7): the APIs of the view of the caller's company whose name each word typed starts, by name; nothing found for an API not open to it as for one that exists nowhere. 403 NotAPartner for anyone else."
+      parameters:
+        - name: "q"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerSearch"
+        "403":
+          description: "NotAPartner"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAPartner"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "partner"
   /api/portal/apis/{name}/operations:
     get:
       operationId: "CatalogueResource_operations"
@@ -4877,6 +5094,79 @@ components:
           nullable: true
         stale:
           type: "boolean"
+    PartnerOpenings:
+      type: "object"
+      description: "FR-601: the « Partenaires » tab of an API: the companies the platform declares and whether the API is open to each, whether the caller may change it, and the journal of its decisions, the most recent first."
+      required: ["api", "changeable", "companies", "decisions"]
+      properties:
+        api:
+          type: "string"
+        changeable:
+          type: "boolean"
+        companies:
+          type: "array"
+          items:
+            type: "object"
+            required: ["company", "name", "open"]
+            properties:
+              company:
+                type: "string"
+              name:
+                type: "string"
+              open:
+                type: "boolean"
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["by", "at", "company", "companyName", "kind"]
+            properties:
+              by:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              company:
+                type: "string"
+              companyName:
+                type: "string"
+              kind:
+                type: "string"
+                enum: ["opening", "closing"]
+    PartnerApi:
+      type: "object"
+      description: "FR-601 (principle 7): an API as the « Portail partenaires » shows it: its name, its version and the date it was verified, nothing else."
+      required: ["name", "version", "verifiedAt"]
+      properties:
+        name:
+          type: "string"
+        version:
+          type: "string"
+        verifiedAt:
+          type: "string"
+          format: "date-time"
+    PartnerCatalogue:
+      type: "object"
+      description: "FR-601: the company of the caller, its slug and its name, and the APIs open to it, by name."
+      required: ["company", "name", "apis"]
+      properties:
+        company:
+          type: "string"
+        name:
+          type: "string"
+        apis:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/PartnerApi"
+    PartnerSearch:
+      type: "object"
+      description: "FR-601: the APIs of the view of the caller's company that the words typed find, by name."
+      required: ["results"]
+      properties:
+        results:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/PartnerApi"
     TeamMigrations:
       type: "object"
       description: "EP-003-S11: the teams migrated to the new version of an API over the teams seen calling either version, dated by the pass that counted the calls; the teams remaining and the teams subscribed without traffic named for the owner team only (null for anyone else)."
