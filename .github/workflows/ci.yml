@@ -287,8 +287,9 @@ jobs:
     # request, so a new version of Kiota is not adopted. On main it runs at each push and keeps the record of the proof
     # (version, date, contract, examples) on the memory branch, which the image of a release embeds for the « SDK » tab.
     # EP-004-S09 (FR-408): the same Kiota generates the client of the hostile contract (tests/Resources/openapi/hostile/
-    # codegen) through foundry client generate, published in Native AOT with every warning an error and called against
-    # Microcks: nothing of the contract runs, no file outside src/Generated/HostileApi/ changes, a failure names the case.
+    # codegen) through the adapter foundry client generate runs, with its options but not the command itself, published in
+    # Native AOT with every warning an error and called against Microcks: nothing of the contract runs, no file outside
+    # src/Generated/HostileApi/ changes, a failure names the case.
     if: needs.changes.outputs.kiota == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 30
