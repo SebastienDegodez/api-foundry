@@ -16,7 +16,7 @@ public sealed class ReadPartnerApiUseCase(IKeptPartnerCataloguesGateway catalogu
     {
         var company = authorization.PartnerCompany() ?? throw new NotAPartnerException();
         var view = await catalogues.ReadAsync(company, cancellationToken);
-        var found = string.IsNullOrWhiteSpace(query.Api) ? null : view?.Catalogue.Find(new ApiName(query.Api));
+        var found = view?.Catalogue.Find(new ApiName(query.Api));
         if (found is null)
         {
             throw new PartnerPageNotFoundException();

@@ -14,8 +14,6 @@ public sealed record ExampleAnswer(string Technique, string? Status)
 
     private const string ObservedTechnique = "traffic";
 
-    private static readonly string[] ErrorTechniques = ["declared-error", "constraint-negative"];
-
     /// <summary>Whether the traffic observed gave it: its values come from the calls of the teams (principle 7).</summary>
     public bool Observed() => Technique == ObservedTechnique;
 
@@ -27,6 +25,6 @@ public sealed record ExampleAnswer(string Technique, string? Status)
             return status >= FirstErrorStatus ? ExampleKind.Error : ExampleKind.Nominal;
         }
 
-        return ErrorTechniques.Contains(Technique) ? ExampleKind.Error : ExampleKind.Nominal;
+        return Technique is "declared-error" or "constraint-negative" ? ExampleKind.Error : ExampleKind.Nominal;
     }
 }

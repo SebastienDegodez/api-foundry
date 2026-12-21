@@ -12,7 +12,6 @@ public sealed class SdkRepositories
 
     public SdkRepositories(IEnumerable<SdkRepository> given)
     {
-        ArgumentNullException.ThrowIfNull(given);
         this.given = [.. given];
     }
 

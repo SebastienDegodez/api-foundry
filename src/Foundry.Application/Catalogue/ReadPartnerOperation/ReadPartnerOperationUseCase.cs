@@ -18,7 +18,7 @@ public sealed class ReadPartnerOperationUseCase(IKeptPartnerCataloguesGateway ca
     {
         var company = authorization.PartnerCompany() ?? throw new NotAPartnerException();
         var view = await catalogues.ReadAsync(company, cancellationToken);
-        var api = string.IsNullOrWhiteSpace(query.Api) ? null : view?.Catalogue.Find(new ApiName(query.Api));
+        var api = view?.Catalogue.Find(new ApiName(query.Api));
         var content = api is null ? null : view!.Content(api.Name);
         var operation = content?.Operation(query.Operation);
         return operation is null ? throw new PartnerPageNotFoundException() : PartnerOperationViewModel.Of(api!, operation, content!.Examples);

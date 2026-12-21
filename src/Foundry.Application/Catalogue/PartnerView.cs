@@ -17,9 +17,11 @@ public sealed record PartnerView(PartnerCatalogue Catalogue, IReadOnlyList<Partn
     {
     }
 
-    /// <summary>The open part of the API of this name, when it is open to the company; none otherwise.</summary>
-    public PartnerApiContent? Content(ApiName api) =>
-        Catalogue.Find(api) is null ? null : Contents.FirstOrDefault(content => content.Api == api);
+    /// <summary>
+    /// The open part of the API of this name; none otherwise, as for a view written before the open part was. A pass keeps
+    /// the open part of the APIs of the view alone, so an API not open to the company has none.
+    /// </summary>
+    public PartnerApiContent? Content(ApiName api) => Contents.FirstOrDefault(content => content.Api == api);
 }
 
 /// <summary>

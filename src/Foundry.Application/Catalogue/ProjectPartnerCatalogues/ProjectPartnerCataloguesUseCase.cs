@@ -22,11 +22,6 @@ public sealed class ProjectPartnerCataloguesUseCase(
     public async Task HandleAsync(ProjectPartnerCataloguesCommand command, CancellationToken cancellationToken)
     {
         var declared = companies.Companies();
-        if (declared.Count == 0)
-        {
-            return;
-        }
-
         // A partner belongs to no team: an API private to its owner team (A5.2) exists for no partner, opened or not.
         var kept = await SeenCatalogue.ReadAsync(catalogue, [], cancellationToken);
         var decisions = await journal.ReadAsync(cancellationToken);
