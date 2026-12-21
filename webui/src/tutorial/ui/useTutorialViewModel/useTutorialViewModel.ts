@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { clamped, holderOf, reachable, type Act, type Tour } from '../../application/tutorial';
+import { clamped, entryOf, holderOf, reachable, type Act, type Tour, type TutorialStep } from '../../application/tutorial';
 import { labelOf, type Labels } from '../../../shared/kernel/labels';
 
 export type TutorialViewModelInput = {
@@ -71,6 +71,16 @@ function hintOf(label: Label, waiting: boolean, where: Where, stepScreen: string
   return where === 'elsewhere' ? label('ui.tutorial.elsewhere', label(`ui.tab.${holderOf(stepScreen)}`)) : null;
 }
 
+function targetOf(shown: boolean, inside: boolean, step: TutorialStep | undefined): string | null {
+  if (!step) {
+    return null;
+  }
+  if (shown) {
+    return step.target;
+  }
+  return inside ? entryOf(step.screen) : null;
+}
+
 function primaryKey(last: boolean, action: Act | null): string {
   if (last) {
     return 'ui.tutorial.finish';
@@ -95,7 +105,8 @@ export const useTutorialViewModel = ({ labels, tour, index, screen, hasProposal,
     title: label(step?.title ?? ''),
     text: label(step?.text ?? ''),
     position: label('ui.tutorial.position', at + 1, tour.steps.length),
-    target: shown ? step?.target ?? null : null,
+    // Inside the screen that holds the page of the step, the place where the person opens it stays sharp and usable.
+    target: targetOf(shown, !waiting && where === 'inside', step),
     reveal: shown ? step?.reveal ?? null : null,
     action,
     yourTurn: action ? label(`ui.tutorial.yourTurn.${action}`) : null,

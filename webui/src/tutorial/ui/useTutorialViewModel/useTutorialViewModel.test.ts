@@ -45,11 +45,11 @@ describe('useTutorialViewModel', () => {
     expect(onStep).toHaveBeenCalledWith(indexOf('generate', 'run'));
   });
 
-  it('asks to open an API on the catalogue for a step of the page of an API, without offering to show it', () => {
+  it('asks to open an API on the catalogue for a step of the page of an API, its cards left usable, without offering to show it', () => {
     const portal = tourOf('portal', true) as Tour;
     const at = portal.steps.findIndex(step => step.screen === 'api' && step.key === 'impact');
     const { result } = renderHook(() => useTutorialViewModel(input({ tour: portal, index: at, screen: 'catalogue' })));
-    expect(result.current).toMatchObject({ hint: 'Open an API of the catalogue', target: null, reveal: null, elsewhere: false });
+    expect(result.current).toMatchObject({ hint: 'Open an API of the catalogue', target: 'catalogue-apis', action: null, reveal: null, elsewhere: false });
   });
 
   it('offers to open the catalogue for a step of the page of an API from another screen', () => {

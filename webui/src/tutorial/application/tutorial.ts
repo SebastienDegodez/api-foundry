@@ -132,10 +132,17 @@ const NEEDS_PROPOSAL = ['review', 'preview'];
 const STANDALONE_ONLY = ['catalogue', 'changes', 'agents', 'api'];
 // A page shown inside another screen: the page of an API opens from the catalogue.
 const HOLDERS: Record<string, string> = { api: 'catalogue' };
+// Where the person opens such a page on the screen that holds it: the cards of the APIs of the catalogue.
+const ENTRIES: Record<string, string> = { api: 'catalogue-apis' };
 
 // The screen of the page that shows a step's screen: the catalogue for the page of an API, else the screen itself.
 export function holderOf(screen: string): string {
   return HOLDERS[screen] ?? screen;
+}
+
+// The element of the holding screen that opens a page shown inside it, null for a screen of its own.
+export function entryOf(screen: string): string | null {
+  return ENTRIES[screen] ?? null;
 }
 
 // The labels of a zone: ui.tutorial.step.<screen>.<zone>.title and .text.

@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { messageFile } from '../../testing/messageFile';
-import { allSteps, clamped, holderOf, journeys, pageTour, reachable, tourOf } from './tutorial';
+import { allSteps, clamped, entryOf, holderOf, journeys, pageTour, reachable, tourOf } from './tutorial';
 
 describe('pageTour', () => {
   it('walks the screen, then each of its zones down to its controls', () => {
@@ -82,6 +82,11 @@ describe('holderOf', () => {
     expect(holderOf('api')).toBe('catalogue');
     expect(holderOf('agents')).toBe('agents');
     expect(holderOf('audit')).toBe('audit');
+  });
+
+  it('names where the person opens the page of an API: the cards of the catalogue', () => {
+    expect(entryOf('api')).toBe('catalogue-apis');
+    expect(entryOf('audit')).toBeNull();
   });
 });
 

@@ -62,7 +62,7 @@ test.describe('the tutorial on the pages of the portal', () => {
     await expect(page.getByRole('columnheader', { name: 'Replayed impact' })).toBeInViewport();
     await zones(page).getByRole('button', { name: /Team migrations$/ }).click();
     await expect(heading(page)).toHaveText('Team migrations');
-    await expect(page.getByText('2 / 5 teams migrated')).toBeInViewport();
+    await expect(page.getByText('2 / 5 teams migrated · verified on 2026-12-09 at 10:20')).toBeInViewport();
   });
 
   test('follows a consumer from the catalogue to the page for agents', async ({ page }) => {
