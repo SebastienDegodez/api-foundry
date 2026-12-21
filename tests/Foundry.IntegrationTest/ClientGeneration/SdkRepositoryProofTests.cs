@@ -16,7 +16,8 @@ namespace Foundry.IntegrationTest.ClientGeneration;
 /// Microcks that Testcontainers starts with the contract of the repository, never another one. So for acme-payments 2.3.0,
 /// whose test calls its nominal example, and for acme-ledger 1.0.0, whose contract has no example of a 2xx answer; a hostile
 /// contract (quotes, line breaks, XML and a placeholder in its title and version, an operation named with a leading digit, an
-/// integer in its path) builds its client and its tests, every warning an error. Run with the proof of Kiota (trait
+/// integer in its path) builds its client and its tests, every warning an error. The tests of a contract whose path takes a
+/// parameter of each type Kiota writes a typed indexer for call it on its mock with typed values. Run with the proof of Kiota (trait
 /// <c>Category=KiotaProof</c>): it needs the pinned Kiota and the network of NuGet.
 /// </summary>
 [Trait("Category", "KiotaProof")]
@@ -59,6 +60,21 @@ public sealed class SdkRepositoryProofTests : IDisposable
 
         Assert.True(built.ExitCode == 0, built.Output);
         Assert.DoesNotContain(": warning ", built.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_tests_of_the_repository_call_the_mock_with_a_typed_value_for_each_parameter_of_the_path()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var files = await InitialisedAsync("acme-settlements", "1.0", "sdk-typed-path-1.0.yaml", token);
+        Assert.Contains(".Branches[Guid.Parse(\"7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a\")].Accounts[5000000000]",
+            Assert.Single(files.All, file => file.Path.EndsWith("/MockTests.cs", StringComparison.Ordinal)).Content, StringComparison.Ordinal);
+
+        var tested = await RunAsync("dotnet test --project tests/AcmeSettlements.Client.Tests -c Release", token);
+
+        Assert.True(tested.ExitCode == 0, tested.Output);
+        Assert.DoesNotContain(": warning ", tested.Output, StringComparison.Ordinal);
+        Assert.Contains("succeeded: 1", tested.Output, StringComparison.Ordinal);
     }
 
     public void Dispose() => repository.Delete(recursive: true);

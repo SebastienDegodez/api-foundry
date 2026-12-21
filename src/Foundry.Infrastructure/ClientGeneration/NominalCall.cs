@@ -39,16 +39,20 @@ internal sealed record NominalCall(string Operation, string Example, string Buil
             return null;
         }
 
-        return paths.Children
-            .Where(path => path.Key is YamlScalarNode && path.Value is YamlMappingNode)
-            .SelectMany(path => Calls(root, ((YamlScalarNode)path.Key).Value!, (YamlMappingNode)path.Value))
+        return Items(paths)
+            .SelectMany(path => Operations(path.Item).SelectMany(operation => Calls(root, path.Path, path.Item, operation.Method, operation.Operation)))
             .FirstOrDefault();
     }
 
-    private static IEnumerable<NominalCall> Calls(YamlMappingNode root, string path, YamlMappingNode item) =>
+    private static IEnumerable<(string Path, YamlMappingNode Item)> Items(YamlMappingNode paths) =>
+        paths.Children
+            .Where(path => path.Key is YamlScalarNode && path.Value is YamlMappingNode)
+            .Select(path => (((YamlScalarNode)path.Key).Value!, (YamlMappingNode)path.Value));
+
+    private static IEnumerable<(string Method, YamlMappingNode Operation)> Operations(YamlMappingNode item) =>
         item.Children
             .Where(operation => operation.Key is YamlScalarNode { Value: { } method } && Methods.Contains(method) && operation.Value is YamlMappingNode)
-            .SelectMany(operation => Calls(root, path, item, ((YamlScalarNode)operation.Key).Value!, (YamlMappingNode)operation.Value));
+            .Select(operation => (((YamlScalarNode)operation.Key).Value!, (YamlMappingNode)operation.Value));
 
     private static IEnumerable<NominalCall> Calls(YamlMappingNode root, string path, YamlMappingNode item, string method, YamlMappingNode operation)
     {
@@ -78,19 +82,19 @@ internal sealed record NominalCall(string Operation, string Example, string Buil
     /// <summary>The request builders of the path, from the client: each literal segment a property, each parameter an indexer given its example.</summary>
     private static string? BuilderOf(YamlMappingNode root, string path, YamlMappingNode item, YamlMappingNode operation, string example)
     {
-        var parameters = Parameters(root, item).Concat(Parameters(root, operation)).ToList();
         var builder = new StringBuilder();
-        foreach (var segment in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        var segments = Segments(path);
+        for (var position = 0; position < segments.Length; position++)
         {
-            if (!segment.StartsWith('{'))
+            if (!IsParameter(segments[position]))
             {
-                builder.Append('.').Append(Symbol(segment));
+                builder.Append('.').Append(Symbol(segments[position]));
                 continue;
             }
 
-            var parameter = parameters.FirstOrDefault(parameter => Text(Member(parameter, "name")) == segment.Trim('{', '}') && Text(Member(parameter, "in")) == "path");
-            var value = Member(Member(Member(parameter, "examples") as YamlMappingNode, example) as YamlMappingNode, "value") as YamlScalarNode;
-            if (value?.Value is null || Index(root, parameter!, value) is not { } index)
+            var examples = Member(Parameter(root, item, operation, segments[position]), "examples") as YamlMappingNode;
+            var value = Text(Member(Member(examples, example) as YamlMappingNode, "value"));
+            if (value is null || IndexerAt(root, segments, position)?.Value(value) is not { } index)
             {
                 return null;
             }
@@ -102,20 +106,41 @@ internal sealed record NominalCall(string Operation, string Example, string Buil
     }
 
     /// <summary>
-    /// The index of a parameter of the path as the indexer Kiota generates for it takes it: a number for an integer, so that the
-    /// indexer of a text Kiota marks obsolete is not called; a C# string otherwise. None for an integer whose example is not one.
+    /// The indexer Kiota generates for the parameter at this position: one for every path that starts with the same segments,
+    /// whatever the name of their parameters. None when the operations of these paths do not all give it the same type.
     /// </summary>
-    private static string? Index(YamlMappingNode root, YamlMappingNode parameter, YamlScalarNode value)
+    private static KiotaIndexer? IndexerAt(YamlMappingNode root, string[] segments, int position)
     {
-        if (Text(Member(Resolved(root, Member(parameter, "schema")) as YamlMappingNode, "type")) != "integer")
-        {
-            return JsonValue.Create(value.Value!).ToJsonString();
-        }
-
-        return CoreSchemaScalar.TypeOf(value) == CoreSchemaType.Integer && CoreSchemaScalar.Integer(value.Value!) is { } number
-            ? number.ToString(CultureInfo.InvariantCulture)
-            : null;
+        var indexers = Items((YamlMappingNode)Member(root, "paths")!)
+            .Select(path => (Segments: Segments(path.Path), path.Item))
+            .Where(path => path.Segments.Length > position && path.Segments.Take(position + 1).Zip(segments).All(pair => SamePlace(pair.First, pair.Second)))
+            .SelectMany(path => Operations(path.Item).Select(operation => IndexerOf(root, Parameter(root, path.Item, operation.Operation, path.Segments[position]))))
+            .Distinct()
+            .ToList();
+        return indexers is [var indexer] ? indexer : null;
     }
+
+    private static KiotaIndexer? IndexerOf(YamlMappingNode root, YamlMappingNode? parameter)
+    {
+        var schema = Resolved(root, Member(parameter, "schema")) as YamlMappingNode;
+        var type = Member(schema, "type") switch
+        {
+            YamlSequenceNode types when types.Children.Where(type => Text(type) != "null").ToList() is [var single] => single,
+            var declared => declared,
+        };
+        return Member(schema, "$ref") is not null || type is YamlSequenceNode ? null : KiotaIndexers.Of(Text(type), Text(Member(schema, "format")));
+    }
+
+    /// <summary>The parameter of the path this segment names: the one of the operation, or the one its path gives every operation.</summary>
+    private static YamlMappingNode? Parameter(YamlMappingNode root, YamlMappingNode item, YamlMappingNode operation, string segment) =>
+        Parameters(root, operation).Concat(Parameters(root, item))
+            .FirstOrDefault(parameter => Text(Member(parameter, "name")) == segment.Trim('{', '}') && Text(Member(parameter, "in")) == "path");
+
+    private static string[] Segments(string path) => path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+    private static bool IsParameter(string segment) => segment.StartsWith('{');
+
+    private static bool SamePlace(string segment, string other) => segment == other || (IsParameter(segment) && IsParameter(other));
 
     /// <summary>The body of the request of this example: none for an operation without body, a model and its JSON otherwise; null when it names no such example.</summary>
     private static RequestBody? BodyOf(YamlMappingNode root, YamlMappingNode operation, string example)
