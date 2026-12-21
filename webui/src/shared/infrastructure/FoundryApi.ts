@@ -215,6 +215,8 @@ export interface FoundryApi {
   // One operation of an API open to that company, its fields and verified examples; PageNotFound for an operation unknown or
   // of an API not open, exactly as for one that exists nowhere.
   partnerOperation(name: string, operation: string): Promise<PartnerOperation>;
+  // Its Markdown for an agent (FR-201), as Foundry writes it, read with the session of the page.
+  partnerOperationContext(name: string, operation: string): Promise<string>;
   // The client generator Foundry pins and the packages of its client in each language, the same for every API (EP-004-S02).
   clientGenerator(): Promise<ClientGenerator>;
   // The SDK repositories of an API (EP-007), for its tab « SDK ».

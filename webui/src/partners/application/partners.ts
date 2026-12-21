@@ -46,6 +46,12 @@ export function readPartnerOperation(gateway: PartnerPortalGateway, name: string
   return gateway.partnerOperation(name, operation);
 }
 
+// The same page written in Markdown for an agent (FR-607, FR-201): the operation, its fields and its verified examples,
+// read with the session of the page, as a plain link could not (the session cookie asks for X-CSRF).
+export function readPartnerOperationContext(gateway: PartnerPortalGateway, name: string, operation: string): Promise<string> {
+  return gateway.partnerOperationContext(name, operation);
+}
+
 // Each company the platform declares, whether the API is open to it, and what the owner team may do.
 export function partnerRows(labels: Labels, openings: PartnerOpenings): PartnerRow[] {
   return openings.companies.map(company => ({
@@ -114,9 +120,9 @@ export function partnerFieldRows(label: Label, operation: PartnerOperation): Par
   }));
 }
 
-// A verified example as the partner reads it: « remboursement-partiel-25-eur · nominal · technique : valeurs limites ·
-// relu par l'équipe propriétaire le 2027-01-05 », the review attributed to the owner team, never to a person.
-export type PartnerExampleLine = { name: string; kind: string; technique: string; reviewed: string };
+// A verified example as the partner reads it: « remboursement-partiel-25-eur », then « nominal · technique : valeurs
+// limites · relu par l'équipe propriétaire le 2027-01-05 », the review attributed to the owner team, never to a person.
+export type PartnerExampleLine = { name: string; trace: string };
 
 function exampleKindText(label: Label, example: PartnerExample): string {
   if (example.kind === 'nominal') {
@@ -131,9 +137,11 @@ export function partnerExampleLines(labels: Labels, operation: PartnerOperation)
     const day = dayAndTime(example.reviewedAt)?.[0];
     return {
       name: example.example,
-      kind: exampleKindText(label, example),
-      technique: label('ui.operations.examples.technique', labels[`ui.partnerPortal.technique.${example.technique}`] ?? example.technique),
-      reviewed: day ? label('ui.partnerPortal.example.reviewed', day) : label('ui.partnerPortal.example.reviewedUndated')
+      trace: [
+        exampleKindText(label, example),
+        label('ui.operations.examples.technique', labels[`ui.partnerPortal.technique.${example.technique}`] ?? example.technique),
+        day ? label('ui.partnerPortal.example.reviewed', day) : label('ui.partnerPortal.example.reviewedUndated')
+      ].join(label('ui.operations.separator'))
     };
   });
 }
@@ -163,10 +171,13 @@ export function partnerOperationPage(labels: Labels, operation: PartnerOperation
   };
 }
 
-// The address of the same page written in Markdown for an agent (FR-607, FR-201): the operation, its fields and its
-// verified examples, behind the same sign-in.
-export function partnerContextUrl(gateway: Pick<PartnerPortalGateway, 'url'>, name: string, operation: string): string {
-  return gateway.url(`/api/partner/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}.md`);
+// The Markdown of an operation as a file to download: « refunds.create.md », a name without the spaces and slashes of an
+// operation without operationId (« GET-refunds.md »), its text in the address itself.
+export type PartnerContextFile = { name: string; text: string; href: string };
+
+export function partnerContextFile(labels: Labels, operation: string, markdown: string): PartnerContextFile {
+  const name = `${operation.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '')}.md`;
+  return { name, text: labelOf(labels, 'ui.partnerPortal.markdown.download', name), href: `data:text/markdown;charset=utf-8,${encodeURIComponent(markdown)}` };
 }
 
 // Whether a refusal says that the page does not exist for the person: an API not open, or one that exists nowhere.

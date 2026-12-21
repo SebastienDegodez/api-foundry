@@ -91,6 +91,30 @@
   .markdown {
     display: inline-block;
     margin-top: 1em;
+    padding: 0.35em 0.8em;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: inherit;
+    font-size: 0.9em;
+    cursor: pointer;
+  }
+  .context {
+    margin-top: 0.8em;
+  }
+  .context pre {
+    margin: 0 0 0.6em;
+    padding: 0.8em 1em;
+    background: var(--soft);
+    font-family: var(--mono);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 0.85em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .context a {
     font-weight: 400;
     font-size: 0.9em;
   }

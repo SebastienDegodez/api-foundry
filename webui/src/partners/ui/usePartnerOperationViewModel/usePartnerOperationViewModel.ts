@@ -1,13 +1,15 @@
 // The ViewModel of the page of an operation at the « Portail partenaires » (FR-607, FR-104, principle 7): the operation,
-// its API, the fields of its request and its verified examples, once Foundry answers, with the address of the same page in
-// Markdown for an agent; « Page introuvable » for an operation unknown or of an API not open exactly as for one that
-// exists nowhere, without its name. Any other refusal goes to the shell. An answer that arrives once another operation is
-// asked is dropped.
+// its API, the fields of its request and its verified examples, once Foundry answers; once asked, the same page in
+// Markdown for an agent, read with the session of the page, to read and to download. « Page introuvable » for an
+// operation unknown or of an API not open exactly as for one that exists nowhere, without its name. Any other refusal goes
+// to the shell. An answer, or a Markdown, that arrives once another operation is asked is dropped.
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import type { PartnerOperation } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { PartnerPortalGateway } from '../../application/PartnersGateway';
-import { apiHash, pageNotFound, partnerContextUrl, partnerOperationPage, readPartnerOperation, type PartnerOperationPage } from '../../application/partners';
+import {
+  apiHash, pageNotFound, partnerContextFile, partnerOperationPage, readPartnerOperation, readPartnerOperationContext, type PartnerContextFile, type PartnerOperationPage
+} from '../../application/partners';
 
 export type PartnerOperationViewModelInput = {
   api: PartnerPortalGateway;
@@ -23,16 +25,20 @@ export type PartnerOperationViewModel = {
   notFound: boolean;
   // Back to the page of the API, « Retour à acme-payments »; to the portal for a page that does not exist.
   back: { href: string; text: string };
-  // The address of the page in Markdown for an agent; none until Foundry answered the page.
-  markdown: string | null;
+  // The page in Markdown for an agent, « Markdown pour un agent », and the file to download it; none until asked.
+  context: { title: string; text: string; file: PartnerContextFile } | null;
+  // Asks Foundry the Markdown of the operation.
+  readContext: () => void;
 };
 
 type Read = { name: string; operation: string; found: PartnerOperation | null };
+type Context = { name: string; operation: string; text: string };
 
 export function usePartnerOperationViewModel({ api, name, operation, labels, onRefusal }: PartnerOperationViewModelInput): PartnerOperationViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
   const [read, setRead] = useState<Read | null>(null);
+  const [context, setContext] = useState<Context | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -58,11 +64,16 @@ export function usePartnerOperationViewModel({ api, name, operation, labels, onR
 
   const found = read?.name === name && read.operation === operation ? read.found : null;
   const notFound = read?.name === name && read.operation === operation && read.found === null;
+  const shown = found && context?.name === name && context.operation === operation ? context.text : null;
   return {
     label,
     page: found ? partnerOperationPage(labels, found) : null,
     notFound,
     back: found ? { href: apiHash(found.api), text: label('ui.partnerPortal.backToApi', found.api) } : { href: '#partners', text: label('ui.partnerPortal.back') },
-    markdown: found ? partnerContextUrl(api, found.api, found.operation) : null
+    context: found && shown !== null ? { title: label('ui.partnerPortal.markdown'), text: shown, file: partnerContextFile(labels, found.operation, shown) } : null,
+    // A Markdown kept for the operation it was asked for: shown only while that operation is.
+    readContext: () => {
+      readPartnerOperationContext(api, name, operation).then(text => setContext({ name, operation, text }), error => onRefusal(refusalOf(error)));
+    }
   };
 }

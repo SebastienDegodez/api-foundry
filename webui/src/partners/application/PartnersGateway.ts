@@ -16,6 +16,6 @@ export interface PartnerPortalGateway {
   // One operation of such an API, its fields and its verified examples; PageNotFound for an operation unknown or of an API
   // not open, exactly as for one that exists nowhere.
   partnerOperation(name: string, operation: string): Promise<PartnerOperation>;
-  // The address of a path of Foundry, for a link the person follows.
-  url(path: string): string;
+  // The same page written in Markdown for an agent, read with the session of the page, as Foundry writes it.
+  partnerOperationContext(name: string, operation: string): Promise<string>;
 }

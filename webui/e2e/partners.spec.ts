@@ -150,9 +150,17 @@ test.describe('the openings of an API to partner companies', () => {
       await expect(examples.first()).toContainText('reviewed by the owner team on 2026-12-09');
       await expect(examples.nth(1)).toContainText('error 422');
       await expect(page.getByText(/payments-team|payments-contracts|Inès/)).toHaveCount(0);
-      await expect(page.getByRole('link', { name: 'Markdown for an agent' }))
-        .toHaveAttribute('href', /\/api\/partner\/apis\/acme-payments\/operations\/refunds\.create\.md$/);
       await page.screenshot({ path: `e2e-captures/partners-operation-${name}.png`, fullPage: true });
+
+      // The Markdown for an agent, read with the session of the page (a plain link would carry neither the bearer nor X-CSRF).
+      await page.route('**/api/partner/apis/acme-payments/operations/refunds.create.md', route => route.fulfill({
+        contentType: 'text/markdown; charset=utf-8', body: '# refunds.create\n\n- remboursement-partiel-25-eur: technique: boundary values, reviewed by the owner team on 2026-12-09\n'
+      }));
+      await page.getByRole('button', { name: 'Markdown for an agent' }).click();
+      const markdown = page.getByRole('region', { name: 'Markdown for an agent' });
+      await expect(markdown).toContainText('reviewed by the owner team on 2026-12-09');
+      await expect(markdown.getByRole('link', { name: 'Download refunds.create.md' })).toHaveAttribute('download', 'refunds.create.md');
+      await page.screenshot({ path: `e2e-captures/partners-operation-markdown-${name}.png`, fullPage: true });
 
       await page.getByRole('link', { name: 'Back to acme-payments' }).click();
       await expect(page.getByRole('heading', { level: 2, name: 'acme-payments' })).toBeVisible();

@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PartnerApiPage, PartnerOpenings, PartnerOperation } from '../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import {
-  apiHash, decidePartnerOpening, decisionLines, openedPage, operationHash, pageNotFound, partnerApiLine, partnerApiLines, partnerContextUrl,
-  partnerOperationLinks, partnerOperationPage, partnerRows, readPartnerApi, readPartnerOpenings, readPartnerOperation
+  apiHash, decidePartnerOpening, decisionLines, openedPage, operationHash, pageNotFound, partnerApiLine, partnerApiLines, partnerContextFile,
+  partnerOperationLinks, partnerOperationPage, partnerRows, readPartnerApi, readPartnerOpenings, readPartnerOperation, readPartnerOperationContext
 } from './partners';
 
 const labels = {
@@ -15,7 +15,8 @@ const labels = {
   'ui.operations.type.unit': '{0} en {1}', 'ui.operations.required': 'requis', 'ui.operations.optional': 'facultatif', 'ui.operations.separator': ' · ', 'ui.operations.rule.values': 'valeurs : {0}',
   'ui.operations.examples.nominal': 'nominal', 'ui.operations.examples.error': 'erreur {0}', 'ui.operations.examples.errorUnknown': 'erreur',
   'ui.operations.examples.technique': 'technique : {0}', 'ui.partnerPortal.technique.boundary-values': 'valeurs limites',
-  'ui.partnerPortal.example.reviewed': 'relu par l\'équipe propriétaire le {0}', 'ui.partnerPortal.example.reviewedUndated': 'relu par l\'équipe propriétaire'
+  'ui.partnerPortal.example.reviewed': 'relu par l\'équipe propriétaire le {0}', 'ui.partnerPortal.example.reviewedUndated': 'relu par l\'équipe propriétaire',
+  'ui.partnerPortal.markdown.download': 'Télécharger {0}'
 };
 
 const openings: PartnerOpenings = {
@@ -139,12 +140,22 @@ describe('the open part of an API at the « Portail partenaires »', () => {
     ]);
   });
 
-  it('reads one operation from its gateway, and writes the address of its Markdown', async () => {
+  it('reads one operation from its gateway, and its Markdown for an agent', async () => {
     const partnerOperation = vi.fn(async () => refunds);
-    const api = fakeFoundryApi({ partnerOperation });
+    const partnerOperationContext = vi.fn(async () => '# refunds.create');
+    const api = fakeFoundryApi({ partnerOperation, partnerOperationContext });
     expect(await readPartnerOperation(api, 'acme-payments', 'refunds.create')).toBe(refunds);
     expect(partnerOperation).toHaveBeenCalledWith('acme-payments', 'refunds.create');
-    expect(partnerContextUrl(api, 'acme payments', 'refunds/create')).toBe('http://foundry/api/partner/apis/acme%20payments/operations/refunds%2Fcreate.md');
+    expect(await readPartnerOperationContext(api, 'acme-payments', 'GET /refunds')).toBe('# refunds.create');
+    expect(partnerOperationContext).toHaveBeenCalledWith('acme-payments', 'GET /refunds');
+  });
+
+  it('gives the Markdown of an operation as a file to download, named after the operation', () => {
+    expect(partnerContextFile(labels, 'refunds.create', '# refunds.create\n« relu »')).toEqual({
+      name: 'refunds.create.md', text: 'Télécharger refunds.create.md',
+      href: 'data:text/markdown;charset=utf-8,%23%20refunds.create%0A%C2%AB%20relu%20%C2%BB'
+    });
+    expect(partnerContextFile(labels, 'GET /refunds/{id}', '').name).toBe('GET-refunds-id.md');
   });
 
   it('writes the operation, its API, its fields and its verified examples, the review attributed to the owner team', () => {
@@ -160,9 +171,9 @@ describe('the open part of an API at the « Portail partenaires »', () => {
           { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis' }
         ],
         examples: [
-          { name: 'remboursement-partiel-25-eur', kind: 'nominal', technique: 'technique : valeurs limites', reviewed: 'relu par l\'équipe propriétaire le 2027-01-05' },
-          { name: 'devise-inconnue', kind: 'erreur 422', technique: 'technique : declared-error', reviewed: 'relu par l\'équipe propriétaire' },
-          { name: 'sans-statut', kind: 'erreur', technique: 'technique : valeurs limites', reviewed: 'relu par l\'équipe propriétaire' }
+          { name: 'remboursement-partiel-25-eur', trace: 'nominal · technique : valeurs limites · relu par l\'équipe propriétaire le 2027-01-05' },
+          { name: 'devise-inconnue', trace: 'erreur 422 · technique : declared-error · relu par l\'équipe propriétaire' },
+          { name: 'sans-statut', trace: 'erreur · technique : valeurs limites · relu par l\'équipe propriétaire' }
         ]
       });
     } finally {

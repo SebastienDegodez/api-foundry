@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FoundryRefusal, type PartnerOperation } from '../../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
@@ -13,7 +13,8 @@ const labels = {
   'ui.partnerPortal.operations': 'Opérations', 'ui.partnerPortal.operations.none': 'Aucune opération ouverte pour cette version.',
   'ui.partnerPortal.fields': 'Champs de la requête', 'ui.partnerPortal.examples': 'Exemples vérifiés',
   'ui.partnerPortal.examples.none': 'Aucun exemple vérifié pour cette opération.', 'ui.partnerPortal.backToApi': 'Retour à {0}',
-  'ui.partnerPortal.markdown': 'Markdown pour un agent', 'ui.partnerPortal.example.reviewed': 'relu par l\'équipe propriétaire le {0}',
+  'ui.partnerPortal.markdown': 'Markdown pour un agent', 'ui.partnerPortal.markdown.download': 'Télécharger {0}', 'ui.operations.separator': ' · ',
+  'ui.partnerPortal.example.reviewed': 'relu par l\'équipe propriétaire le {0}',
   'ui.partnerPortal.technique.boundary-values': 'valeurs limites', 'ui.operations.examples.technique': 'technique : {0}',
   'ui.operations.examples.nominal': 'nominal', 'ui.operations.field': 'Champ', 'ui.operations.type': 'Type', 'ui.operations.rule': 'Règle',
   'ui.operations.type.integer': 'entier', 'ui.operations.type.unit': '{0} en {1}', 'ui.operations.required': 'requis',
@@ -92,11 +93,24 @@ describe('PartnerPortalScreen', () => {
       const examples = screen.getByRole('list', { name: 'Exemples vérifiés' });
       expect(within(examples).getByRole('listitem').textContent)
         .toBe('remboursement-partiel-25-eurnominal · technique : valeurs limites · relu par l\'équipe propriétaire le 2027-01-05');
-      expect(screen.getByRole('link', { name: 'Markdown pour un agent' }).getAttribute('href'))
-        .toBe('http://foundry/api/partner/apis/acme-payments/operations/refunds.create.md');
     } finally {
       process.env.TZ = zone;
     }
+  });
+
+  it('shows the Markdown of the operation for an agent once asked, read with the session of the page, and gives it to download', async () => {
+    const partnerOperationContext = vi.fn(async () => '# refunds.create\n\nrelu par l\'équipe propriétaire le 2027-01-05');
+    render(<PartnerPortalScreen api={fakeFoundryApi({ partnerOperation: async () => refunds, partnerOperationContext })} catalogue={catalogue} labels={labels}
+      opened={{ api: 'acme-payments', operation: 'refunds.create' }} onRefusal={vi.fn()} />);
+    expect(screen.queryByRole('region', { name: 'Markdown pour un agent' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Markdown pour un agent' }));
+    const markdown = await screen.findByRole('region', { name: 'Markdown pour un agent' });
+    expect(partnerOperationContext).toHaveBeenCalledWith('acme-payments', 'refunds.create');
+    expect(within(markdown).getByText(/relu par l'équipe propriétaire le 2027-01-05/).textContent)
+      .toBe('# refunds.create\n\nrelu par l\'équipe propriétaire le 2027-01-05');
+    const download = within(markdown).getByRole('link', { name: 'Télécharger refunds.create.md' });
+    expect(download.getAttribute('download')).toBe('refunds.create.md');
+    expect(download.getAttribute('href')).toMatch(/^data:text\/markdown;charset=utf-8,%23%20refunds\.create/);
   });
 
   it('says when the operation has no field nor verified example', async () => {

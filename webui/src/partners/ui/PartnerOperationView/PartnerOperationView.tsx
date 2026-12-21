@@ -1,8 +1,9 @@
 // The page of an operation at the « Portail partenaires » (FR-607, FR-104): « Retour à acme-payments », the operation, its
 // API with « version 2.3.0 » and « vérifiée le 2026-12-10 », its key, its group and what the contract says of it; the
 // fields of its request (« Champ », « Type », « Règle »); its verified examples, each « relu par l'équipe propriétaire le
-// 2027-01-05 »; the link to the same page in Markdown for an agent. « Page introuvable » for an operation unknown or of an
-// API not open, without its name. Every expression is a field of the ViewModel.
+// 2027-01-05 »; « Markdown pour un agent », the same page in Markdown, shown once asked with the link to download it.
+// « Page introuvable » for an operation unknown or of an API not open, without its name. Every expression is a field of
+// the ViewModel.
 import type { PartnerOperationViewModel } from '../usePartnerOperationViewModel/usePartnerOperationViewModel';
 import '../PartnerPortalView/PartnerPortalView.css';
 
@@ -58,12 +59,18 @@ export const PartnerOperationView = ({ viewModel: vm }: PartnerOperationViewProp
               {vm.page.examples.map(example => (
                 <li key={example.name}>
                   <span className="name">{example.name}</span>
-                  <span className="trace">{[example.kind, example.technique, example.reviewed].join(' · ')}</span>
+                  <span className="trace">{example.trace}</span>
                 </li>
               ))}
             </ul>
           )}
-          {vm.markdown ? <a className="markdown" href={vm.markdown}>{vm.label('ui.partnerPortal.markdown')}</a> : null}
+          <button type="button" className="markdown" onClick={vm.readContext}>{vm.label('ui.partnerPortal.markdown')}</button>
+          {vm.context ? (
+            <section className="context" aria-label={vm.context.title}>
+              <pre>{vm.context.text}</pre>
+              <a href={vm.context.file.href} download={vm.context.file.name}>{vm.context.file.text}</a>
+            </section>
+          ) : null}
         </>
       ) : <h2 id="partner-operation-title">{vm.label('ui.partnerPortal.notFound')}</h2>}
     </section>
