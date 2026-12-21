@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Foundry.Infrastructure.Messages;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -31,8 +32,7 @@ public sealed class MessagesApiTest(FoundryHost host) : IClassFixture<FoundryHos
         Assert.Equal("en", labels.GetProperty("language").GetString());
         var messages = labels.GetProperty("messages");
         Assert.Equal("{0} {1}: {2} operation", messages.GetProperty("ui.generate.contract.one").GetString());
-        Assert.All(messages.EnumerateObject(), label => Assert.StartsWith("ui.", label.Name, StringComparison.Ordinal));
-        Assert.Equal(2275, messages.EnumerateObject().Count());
+        Assert.Equal(UiKeysOfTheEnglishFile(), messages.EnumerateObject().Select(label => label.Name).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -41,6 +41,19 @@ public sealed class MessagesApiTest(FoundryHost host) : IClassFixture<FoundryHos
         var labels = await Messages("en;q=0.4, fr;q=0.9");
 
         Assert.Equal("fr", labels.GetProperty("language").GetString());
+    }
+
+    /// <summary>The <c>ui.*</c> keys of the message file itself: a story that adds a label has no count to change here.</summary>
+    private static string[] UiKeysOfTheEnglishFile()
+    {
+        using var file = new StreamReader(typeof(MessageBundle).Assembly.GetManifestResourceStream("i18n/messages.properties")!);
+        var keys = file.ReadToEnd().Split('\n')
+            .Where(line => line.StartsWith("ui.", StringComparison.Ordinal))
+            .Select(line => line[..line.IndexOf('=', StringComparison.Ordinal)])
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        Assert.NotEmpty(keys);
+        return keys;
     }
 
     private async Task<JsonElement> Messages(string languages)
