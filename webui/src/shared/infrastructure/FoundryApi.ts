@@ -55,6 +55,7 @@ import type {
   PartnerApi,
   PartnerCatalogue,
   PartnerOpenings,
+  TeamPartnerDecisions,
   PublishedMigrationGuides,
   OpenProposals,
   OpenedPullRequest,
@@ -98,6 +99,7 @@ export interface FoundryApi {
   // The journal of the team space, or of one proposal.
   decisions(proposalId?: string): Promise<Decisions>;
   contractChanges(): Promise<{ changes: ContractChange[] }>;
+  partnerDecisions(): Promise<TeamPartnerDecisions>;
   // The notices to the consumers kept in the team space (FR-303).
   consumerNotices(): Promise<ConsumerNotices>;
   // The delivered examples journal of the team space (FR-104).

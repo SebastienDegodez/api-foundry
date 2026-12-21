@@ -245,6 +245,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     messages: async () => ({ messages: {}, language: 'en' }),
     decisions: async () => ({ entries: [] }),
     contractChanges: async () => ({ changes: [] }),
+    partnerDecisions: async () => ({ decisions: [] }),
     consumerNotices: async () => ({ notices: [] }),
     deliveredExamples: async () => ({ entries: [] }),
     proposedContracts: async () => ({ contracts: [] }),

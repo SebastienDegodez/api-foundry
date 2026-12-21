@@ -74,6 +74,7 @@ import {
   type TeamFolderChange,
   type TeamFolderEdit,
   type TeamMemory,
+  type TeamPartnerDecisions,
   type TeamSkills,
   type TeamSettings,
   type TeamSetup,
@@ -171,6 +172,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     decisions: proposalId =>
       ask<Decisions>(proposalId ? `/api/decisions?proposal=${encodeURIComponent(proposalId)}` : '/api/decisions'),
     contractChanges: () => ask<{ changes: ContractChange[] }>('/api/contract-changes'),
+    partnerDecisions: () => ask<TeamPartnerDecisions>('/api/partner-decisions'),
     consumerNotices: () => ask<ConsumerNotices>('/api/consumer-notices'),
     deliveredExamples: () => ask<DeliveredExamples>('/api/delivered-examples'),
     proposedContracts: () => ask<ProposedContracts>('/api/proposed-contracts'),

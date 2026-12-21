@@ -16,7 +16,8 @@ export const DecisionLog = ({ log, teamRule, mergeRule, label }: DecisionLogProp
       <ul className="log">
         {log.map(row => (
           <li key={row.key}>
-            <strong>{row.who}</strong> {row.what} <span className="muted">· {row.when}</span>
+            <strong>{row.who}</strong> {row.what}{' '}
+            <span className="muted">· {row.day ? <time dateTime={row.day}>{row.when}</time> : row.when}</span>
           </li>
         ))}
       </ul>

@@ -79,6 +79,15 @@ describe('OverviewView', () => {
     expect(proposed.textContent).toContain('[ui.overview.proposedContracts.empty]');
   });
 
+  it('writes an opening of an API to a partner company as a line of the decision log (FR-601)', () => {
+    const { container } = render(<OverviewView viewModel={{ ...viewModel,
+      log: [{ key: 0, who: 'Inès', what: 'opened acme-payments to Lumen Bank', when: '2026-12-10', day: '2026-12-10' }, ...viewModel.log] }} />);
+    const log = within(container).getByRole('region', { name: '[ui.overview.log]' });
+    expect(within(log).getAllByRole('listitem').map(item => item.textContent))
+      .toEqual(['Inès opened acme-payments to Lumen Bank · 2026-12-10', 'Ada accepted getOrder · GET /orders · 10:00']);
+    expect(within(log).getByText('2026-12-10').getAttribute('datetime')).toBe('2026-12-10');
+  });
+
   it('says so when nothing was delivered or decided', () => {
     const { container } = render(<OverviewView viewModel={{ ...viewModel, pullRequests: [], archives: [], noDelivery: true, log: [] }} />);
     expect(container.querySelector('#delivered-pull-requests')).toBeNull();

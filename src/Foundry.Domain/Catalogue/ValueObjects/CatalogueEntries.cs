@@ -96,6 +96,12 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
     /// <summary>Each entry as <paramref name="changed"/> makes it, in the same order, with the same first versions.</summary>
     public CatalogueEntries Each(Func<CatalogueEntry, CatalogueEntry> changed) => new(entries.Select(changed), firstVersions);
 
+    /// <summary>
+    /// The names of the APIs this team owns, alone or with others (FR-601): never a common API nor one of an unknown owner.
+    /// </summary>
+    public IReadOnlySet<ApiName> OwnedBy(TeamSpaceId team) =>
+        entries.Where(entry => entry.OwnerTeamAmong([team]) is not null).Select(entry => entry.Name()).ToHashSet();
+
     /// <summary>The entry of this name; none when the catalogue does not hold it.</summary>
     public CatalogueEntry? Named(ApiName name) => entries.FirstOrDefault(entry => entry.Name() == name);
 

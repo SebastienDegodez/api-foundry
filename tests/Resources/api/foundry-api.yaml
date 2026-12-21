@@ -2566,6 +2566,21 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/partner-decisions:
+    get:
+      operationId: "CatalogueResource_teamPartnerDecisions"
+      description: "FR-601 (P6.1, AC-02 and AC-05 of #593): the openings and the closings to partner companies of the APIs the team space of the request owns, the most recent first, for its decision journal: the API, who, when, which company (its name, its slug when no longer declared), opening or closing; an API of another team never shows. 403 NotATeamSpaceMember, 403 NotAnInternalUser for a person of a partner company."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamPartnerDecisions"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/partner/catalogue:
     get:
       operationId: "PartnerResource_catalogue"
@@ -5121,6 +5136,31 @@ components:
             type: "object"
             required: ["by", "at", "company", "companyName", "kind"]
             properties:
+              by:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              company:
+                type: "string"
+              companyName:
+                type: "string"
+              kind:
+                type: "string"
+                enum: ["opening", "closing"]
+    TeamPartnerDecisions:
+      type: "object"
+      description: "FR-601: the openings and the closings of the APIs of a team space to partner companies, the most recent first, as its decision journal shows them."
+      required: ["decisions"]
+      properties:
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["api", "by", "at", "company", "companyName", "kind"]
+            properties:
+              api:
+                type: "string"
               by:
                 type: "string"
               at:
