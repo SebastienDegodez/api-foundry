@@ -6,6 +6,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.Catalogue;
 using Reqnroll;
 
 // Bindings of sdk-repository.feature: the gift of an SDK repository to Foundry (EP-007), at the use-case level.
@@ -105,7 +106,7 @@ public sealed class SdkRepositorySteps : IDisposable
             TestContext.Current.CancellationToken);
 
     private Task<IReadOnlyList<SdkRepositoryViewModel>> ReadAsync(string api) =>
-        new ReadApiSdkRepositoriesUseCase(Store).HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(api)), TestContext.Current.CancellationToken);
+        new ReadApiSdkRepositoriesUseCase(Store, new KeptCatalogue(), SignedInUser.MemberOf("payments-team")).HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(api)), TestContext.Current.CancellationToken);
 
     private static RepositoryName Named(string repository) => new(Forge.GitHub, repository);
 

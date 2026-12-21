@@ -114,7 +114,7 @@ Rules:
 - **A repository empty of code.** Only README, LICENSE (any extension) and `.gitignore` are accepted at the root; any other file or folder is refused, listing the names in excess.
 - **One repository, one API and one language.** A repository already given to another API or language is refused naming its holder; an API and language that already have another repository keep it; giving the same repository again changes nothing.
 - **Forges.** The port is forge-neutral and routed by forge; GitHub alone answers today, another forge is refused as not served.
-- **The « SDK » tab.** The page of an API lists its SDK repositories, « .NET · to initialise » with the repository, readable by anyone who reads the page.
+- **The « SDK » tab.** The page of an API lists its SDK repositories, « .NET · to initialise » with the repository, readable by anyone who reads the page; an API private to another team (A5.2) shows none, as one that does not exist.
 
 ## Traceability
 
