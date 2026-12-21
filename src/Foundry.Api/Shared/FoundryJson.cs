@@ -51,6 +51,8 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(ProposedContractPageView))]
 [JsonSerializable(typeof(ClientContractView))]
 [JsonSerializable(typeof(ClientGeneratorViewModel))]
+[JsonSerializable(typeof(SdkRepositoriesView))]
+[JsonSerializable(typeof(SdkRepositoryGift))]
 [JsonSerializable(typeof(UiMessages))]
 [JsonSerializable(typeof(AlgorithmListViewModel))]
 [JsonSerializable(typeof(ContractView))]

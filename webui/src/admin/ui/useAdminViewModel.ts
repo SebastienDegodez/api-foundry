@@ -6,12 +6,12 @@
 // provider says where its secret comes from, not the secret).
 // The two readings are asked on their own, so that one that fails (a refusal is shown by the shell) leaves the other
 // zones shown; an answer is dropped when it is no longer the one asked for (a new API, or the end of the screen).
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { AiProviders, AiUsage } from '../../shared/kernel/foundry';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
+import type { AiProviders, AiUsage, SdkRepositories } from '../../shared/kernel/foundry';
 import type { AdminGateway } from '../application/AdminGateway';
-import { callTime, credentialText, enabledFor, providerRows } from '../application/admin';
+import { callTime, credentialText, enabledFor, providerRows, SDK_LANGUAGE, sdkApis, sdkRows, type SdkRow } from '../application/admin';
 import { engineName } from '../../shared/application/engine';
-import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
+import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 
 export type AdminViewModelInput = {
   api: AdminGateway;
@@ -45,6 +45,19 @@ export type AdminViewModel = {
     unlisted: boolean;
     unreadable: string | null;
   } | null;
+  // The SDK repositories (EP-007), once Foundry let the person read them: offered to an administrator only.
+  sdk: {
+    rows: SdkRow[];
+    empty: string | null;
+    apis: string[];
+    api: string;
+    repository: string;
+    giving: boolean;
+    refusal: string | null;
+    chooseApi: (api: string) => void;
+    typeRepository: (repository: string) => void;
+    give: (event: FormEvent) => void;
+  } | null;
   // The latest calls, once the usage is read.
   calls: {
     empty: string | null;
@@ -58,6 +71,12 @@ export function useAdminViewModel({ api, labels, language = 'en', teamSpace = ''
 
   const [providers, setProviders] = useState<AiProviders | null>(null);
   const [usage, setUsage] = useState<AiUsage | null>(null);
+  const [repositories, setRepositories] = useState<SdkRepositories | null>(null);
+  const [apis, setApis] = useState<string[]>([]);
+  const [chosenApi, setChosenApi] = useState('');
+  const [repository, setRepository] = useState('');
+  const [giving, setGiving] = useState(false);
+  const [sdkRefusal, setSdkRefusal] = useState<Refusal | null>(null);
   // The screen of one API: a new API, or the end of the screen, closes it.
   const scope = useRef(0);
 
@@ -68,11 +87,36 @@ export function useAdminViewModel({ api, labels, language = 'en', teamSpace = ''
     const refuse = (error: unknown) => mine === scope.current && reportRefusal(refusalOf(error));
     api.aiProviders().then(read => mine === scope.current && setProviders(read), refuse);
     api.aiUsage().then(read => mine === scope.current && setUsage(read), refuse);
+    setRepositories(null);
+    setApis([]);
+    // The SDK repositories are offered only once read: a person who does not administer the instance is refused, which
+    // the shell already shows for the providers.
+    api.sdkRepositories().then(read => mine === scope.current && setRepositories(read), () => undefined);
+    api.catalogue({ scope: 'all', protocol: null }).then(read => mine === scope.current && setApis(sdkApis(read)), () => undefined);
     return () => {
       scope.current++;
     };
   }, [api]);
 
+  const chosen = chosenApi || apis[0] || '';
+  const give = (event: FormEvent) => {
+    event.preventDefault();
+    const mine = scope.current;
+    setGiving(true);
+    setSdkRefusal(null);
+    api.giveSdkRepository(chosen, SDK_LANGUAGE, repository.trim()).then(read => {
+      if (mine === scope.current) {
+        setRepositories(read);
+        setRepository('');
+        setGiving(false);
+      }
+    }, error => {
+      if (mine === scope.current) {
+        setSdkRefusal(refusalOf(error));
+        setGiving(false);
+      }
+    });
+  };
   const none = usage ? label('ui.admin.usage.none', usage.days) : '';
   return {
     label,
@@ -101,6 +145,18 @@ export function useAdminViewModel({ api, labels, language = 'en', teamSpace = ''
       empty: usage.providers.length === 0 ? none : null,
       unlisted: usage.listed === false,
       unreadable: usage.unreadable?.length ? label('ui.admin.usage.unreadable', usage.unreadable.join(', ')) : null
+    },
+    sdk: repositories && {
+      rows: sdkRows(label, repositories.repositories),
+      empty: repositories.repositories.length === 0 ? label('ui.admin.sdk.none') : null,
+      apis,
+      api: chosen,
+      repository,
+      giving,
+      refusal: sdkRefusal && refusalText(labels, sdkRefusal),
+      chooseApi: setChosenApi,
+      typeRepository: setRepository,
+      give
     },
     calls: usage && {
       empty: usage.latest.length === 0 ? none : null,

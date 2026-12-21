@@ -110,6 +110,10 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (method === 'GET' && url.includes('/api/audits/correction')) return { status: 200, body: aCorrection() };
   if (url.endsWith('/api/audits/rules')) return { status: 200, body: { ruleset: 'acme v2', rules: [] } };
   if (url.endsWith('/api/admin/ai-providers')) return administrator();
+  if (url.endsWith('/api/admin/sdk-repositories')) {
+    const answer = administrator();
+    return answer.status === 200 ? { status: 200, body: { repositories: [] } } : answer;
+  }
   if (url.endsWith('/api/admin/ai-usage')) return { status: 200, body: { days: 30, providers: [{ provider: 'openai', calls: 12 }], latest: [], unreadable: [], listed: true } };
   if (url.endsWith('/api/ai-engines')) return { status: 200, body: { engines: [], chosen: null } };
   if (url.endsWith('/api/team-memory')) return { status: 200, body: { proposed: [], promoted: [], threshold: 3 } };

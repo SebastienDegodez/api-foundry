@@ -1,4 +1,5 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.ClientGeneration;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Infrastructure.Forges;
@@ -13,8 +14,9 @@ namespace Foundry.Infrastructure.GitHub;
 /// </summary>
 internal sealed class GitHubAccess
 {
-    private GitHubAccess(IRepositoryContractsGateway contracts, IRepositoryContractFilesGateway files, IForgePullRequests pullRequests, IPullRequestMergesGateway merges, IRepositoryPullRequestsGateway pullRequestReads)
+    private GitHubAccess(IRepositoryContractsGateway contracts, IRepositoryContractFilesGateway files, IForgePullRequests pullRequests, IPullRequestMergesGateway merges, IRepositoryPullRequestsGateway pullRequestReads, ISdkRepositoryForgesGateway? sdkRepositories)
     {
+        SdkRepositories = sdkRepositories;
         Contracts = contracts;
         Files = files;
         PullRequests = pullRequests;
@@ -39,11 +41,14 @@ internal sealed class GitHubAccess
     /// <summary>The gateway that reads the pull requests open on a bound repository and their contract files (FR-301).</summary>
     public IRepositoryPullRequestsGateway PullRequestReads { get; }
 
+    /// <summary>The reader of SDK repositories, as the App (EP-007); none without a GitHub App.</summary>
+    public ISdkRepositoryForgesGateway? SdkRepositories { get; }
+
     /// <summary>No GitHub App: every read and every pull request is unavailable.</summary>
     public static GitHubAccess None()
     {
         var none = new NoGitHub();
-        return new GitHubAccess(none, none, none, none, none);
+        return new GitHubAccess(none, none, none, none, none, null);
     }
 
     /// <summary>The GitHub App of this key, at this API URL (<c>https://api.github.com</c>), every exchange bounded by the timeout.</summary>
@@ -54,6 +59,6 @@ internal sealed class GitHubAccess
     {
         var app = new GitHubApp(new GitHubApi(api, timeout), key, TimeProvider.System);
         var contracts = new GitHubContracts(app);
-        return new GitHubAccess(contracts, contracts, new GitHubPullRequests(app), new GitHubPullRequestMerges(app, log), new GitHubOpenPullRequests(app));
+        return new GitHubAccess(contracts, contracts, new GitHubPullRequests(app), new GitHubPullRequestMerges(app, log), new GitHubOpenPullRequests(app), new GitHubSdkRepositories(app));
     }
 }

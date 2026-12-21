@@ -319,6 +319,17 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(urls.map(sent => sent.body)).toEqual([undefined, undefined]);
   });
 
+  it('reads the SDK repositories with a GET and gives one with a PUT of its repository (EP-007)', async () => {
+    const [all, ofApi, given] = await Promise.all([
+      asked(api => api.sdkRepositories()), asked(api => api.apiSdkRepositories('acme payments')),
+      asked(api => api.giveSdkRepository('acme payments', 'csharp', 'payments-team/acme-payments-sdk-dotnet'))
+    ]);
+    expect([all.url, all.method]).toEqual(['http://foundry/api/admin/sdk-repositories', undefined]);
+    expect([ofApi.url, ofApi.method]).toEqual(['http://foundry/api/portal/apis/acme%20payments/sdk-repositories', undefined]);
+    expect(given).toMatchObject({ url: 'http://foundry/api/admin/sdk-repositories/acme%20payments/csharp', method: 'PUT' });
+    expect(given.json).toEqual({ repository: 'payments-team/acme-payments-sdk-dotnet' });
+  });
+
   it.each([
     [{ scope: 'all' as const, protocol: null }, 'http://foundry/api/portal/catalogue?scope=all'],
     [{ scope: 'mine' as const, protocol: null }, 'http://foundry/api/portal/catalogue?scope=mine'],

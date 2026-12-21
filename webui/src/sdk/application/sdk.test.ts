@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ClientGenerator } from '../../shared/kernel/foundry';
 import type { CatalogueApi } from '../../shared/kernel/foundry';
-import { checkedLines, clientName, generateCommand, originRows, readApiPage, readCatalogueEntry, readClientGenerator, sdkLines, verifiedLine } from './sdk';
+import { checkedLines, clientName, generateCommand, originRows, readApiPage, readCatalogueEntry, readClientGenerator, readSdkRepositories, sdkLines, sdkRepositoryLines, verifiedLine } from './sdk';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 
@@ -95,5 +95,12 @@ describe('the SDK panel of an API', () => {
     const page = { name: 'acme-payments' } as never;
     await expect(readClientGenerator({ clientGenerator: async () => kiota })).resolves.toBe(kiota);
     await expect(readApiPage({ apiPage: async name => (name === 'acme-payments' ? page : Promise.reject(new Error(name))) }, 'acme-payments')).resolves.toBe(page);
+  });
+
+  it('writes each SDK repository of the API as its language and its state, with the repository (EP-007 AC-01)', async () => {
+    const given = { api: 'acme-payments', language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'toInitialize' };
+    await expect(readSdkRepositories({ apiSdkRepositories: async name => ({ repositories: name === 'acme-payments' ? [given] : [] }) }, 'acme-payments')).resolves.toEqual([given]);
+    expect(sdkRepositoryLines(label, [given])).toEqual([{ key: 'github payments-team/acme-payments-sdk-dotnet',
+      text: 'ui.sdk.repository.line|ui.sdk.language.csharp|ui.sdk.state.toInitialize', repository: 'payments-team/acme-payments-sdk-dotnet' }]);
   });
 });

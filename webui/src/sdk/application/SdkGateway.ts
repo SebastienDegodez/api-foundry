@@ -1,4 +1,4 @@
-import type { ApiPage, Catalogue, CatalogueFilter, ClientGenerator } from '../../shared/kernel/foundry';
+import type { ApiPage, Catalogue, CatalogueFilter, ClientGenerator, SdkRepositories } from '../../shared/kernel/foundry';
 
 // What the « SDK » panel of an API asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface SdkGateway {
@@ -8,4 +8,6 @@ export interface SdkGateway {
   apiPage(name: string): Promise<ApiPage>;
   // The catalogue the last pass kept, whose entry of the API carries its dated audit, divergences and verified examples.
   catalogue(filter: CatalogueFilter): Promise<Catalogue>;
+  // The SDK repositories an administrator gave to Foundry for the API (EP-007), one per language.
+  apiSdkRepositories(name: string): Promise<SdkRepositories>;
 }

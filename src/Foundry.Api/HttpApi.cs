@@ -102,6 +102,7 @@ internal static class HttpApi
             .MapContractCorrection()
             .MapContractChanges()
             .MapCatalogue()
+            .MapSdkRepositories()
             .MapSubscriptions()
             .MapMigrationGuides()
             .MapCalendar()

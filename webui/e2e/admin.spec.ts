@@ -131,4 +131,51 @@ test.describe('standalone Administration', () => {
       await context.close();
     }
   });
+
+  // EP-007: the SDK repositories. The mock gives none at first, and answers the gift of payments-team/acme-payments-sdk-dotnet
+  // for acme-payments in .NET with that repository, to initialise.
+  const sdkZone = (page: Page) => page.getByRole('region', { name: 'SDK repositories' });
+
+  for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
+    test(`Thomas gives Foundry the .NET SDK repository he created for acme-payments (${theme})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), picker);
+      await page.goto('/#admin');
+      const zone = sdkZone(page);
+      await expect(zone.getByText('No SDK repository given to Foundry yet')).toBeVisible();
+      await zone.getByRole('combobox', { name: 'API' }).selectOption('acme-payments');
+      await zone.getByRole('textbox', { name: '.NET SDK repository' }).fill('payments-team/acme-payments-sdk-dotnet');
+      await zone.getByRole('button', { name: 'Give to Foundry' }).click();
+      await expect(zone.getByRole('row').nth(1)).toHaveText('acme-payments.NETpayments-team/acme-payments-sdk-dotnetto initialise');
+      await expect(zone.getByRole('textbox', { name: '.NET SDK repository' })).toHaveValue('');
+      await expect(zone.getByRole('alert')).toHaveCount(0);
+      await zone.screenshot({ path: `e2e-captures/admin-sdk-repositories-${theme}.png` });
+    });
+  }
+
+  test('writes the refusal of a repository Foundry cannot take, naming the right missing', async ({ page }) => {
+    await page.route('**/api/admin/sdk-repositories/**', route => route.fulfill({
+      status: 422,
+      contentType: 'application/problem+json',
+      json: { title: 'Unprocessable Entity', status: 422, detail: 'Missing right for the Foundry application: workflows: write', reason: 'SdkRepositoryRightMissing', parameters: ['workflows: write'] }
+    }));
+    await page.goto('/#admin');
+    const zone = sdkZone(page);
+    await zone.getByRole('textbox', { name: '.NET SDK repository' }).fill('payments-team/acme-payments-sdk-java');
+    await zone.getByRole('button', { name: 'Give to Foundry' }).click();
+    await expect(zone.getByRole('alert')).toHaveText('Missing right for the Foundry application: workflows: write');
+    await expect(zone.getByRole('textbox', { name: '.NET SDK repository' })).toHaveValue('payments-team/acme-payments-sdk-java');
+  });
+
+  test('offers the setting « .NET SDK repository » to no one who does not administer the instance', async ({ page }) => {
+    await page.route('**/api/admin/sdk-repositories', route => route.fulfill({
+      status: 403,
+      contentType: 'application/problem+json',
+      json: { title: 'Forbidden', status: 403, detail: 'only an administrator of the instance can do it', reason: 'NotAnAdministrator', parameters: [] }
+    }));
+    await page.goto('/#admin');
+    await expect(page.locator('#ai-calls')).toBeVisible();
+    await expect(sdkZone(page)).toHaveCount(0);
+    await expect(page.getByLabel('.NET SDK repository')).toHaveCount(0);
+  });
 });
+

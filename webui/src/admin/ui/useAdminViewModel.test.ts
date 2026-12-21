@@ -17,7 +17,11 @@ const labels = {
   'ui.admin.usage.calls': 'Calls over {0} days',
   'ui.admin.usage.none': 'No call over {0} days',
   'ui.admin.usage.unreadable': 'Not read: {0}',
-  'ui.refusal.NotAdministrator': 'Administrators only'
+  'ui.refusal.NotAdministrator': 'Administrators only',
+  'ui.sdk.language.csharp': '.NET',
+  'ui.sdk.state.toInitialize': 'à initialiser',
+  'ui.admin.sdk.none': 'Aucun dépôt',
+  'ui.refusal.SdkRepositoryRightMissing': 'Droit manquant : {0}'
 };
 
 const openAi = { provider: 'openai', model: 'gpt-4o-mini', endpoint: 'https://api.openai.com/v1',
@@ -159,5 +163,75 @@ describe('useAdminViewModel', () => {
     hook.rerender({ api: fakeFoundryApi({ aiProviders: () => new Promise(() => {}), aiUsage: () => wait.promise }) });
     expect(hook.result.current.providers).toBeNull();
     expect(hook.result.current.usage).toBeNull();
+  });
+
+  describe('the SDK repositories (EP-007)', () => {
+    const given = { api: 'acme-payments', language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'toInitialize' };
+    const catalogue = async () => ({ apis: [{ name: 'acme-payments' }, { name: 'acme-orders' }], verifiedAt: null, ageMinutes: null, stale: false, protocols: [], recentChanges: [] } as never);
+    const submit = { preventDefault: vi.fn() } as never;
+
+    it('offers no setting to a person Foundry refuses them to (AC-04), without a second refusal', async () => {
+      const hook = setup({ sdkRepositories: async () => Promise.reject(new FoundryRefusal('no', 'NotAnAdministrator')), catalogue });
+      await ready(hook);
+      expect(hook.result.current.sdk).toBeNull();
+      expect(hook.onRefusal).not.toHaveBeenCalled();
+      hook.unmount();
+    });
+
+    it('lists the repositories given and offers the APIs of the catalogue, the first chosen (AC-01)', async () => {
+      const hook = setup({ sdkRepositories: async () => ({ repositories: [given] }), catalogue });
+      await waitFor(() => expect(hook.result.current.sdk?.apis).toEqual(['acme-orders', 'acme-payments']));
+      expect(hook.result.current.sdk).toMatchObject({ api: 'acme-orders', repository: '', giving: false, refusal: null, empty: null,
+        rows: [{ key: 'github payments-team/acme-payments-sdk-dotnet', api: 'acme-payments', language: '.NET', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'à initialiser' }] });
+      hook.unmount();
+    });
+
+    it('gives the repository typed for the API chosen, then shows what Foundry answers', async () => {
+      const giveSdkRepository = vi.fn(async () => ({ repositories: [given] }));
+      const hook = setup({ sdkRepositories: async () => ({ repositories: [] }), catalogue, giveSdkRepository });
+      await waitFor(() => expect(hook.result.current.sdk?.empty).toBe('Aucun dépôt'));
+      act(() => hook.result.current.sdk!.chooseApi('acme-payments'));
+      act(() => hook.result.current.sdk!.typeRepository(' payments-team/acme-payments-sdk-dotnet '));
+      act(() => hook.result.current.sdk!.give(submit));
+      expect(hook.result.current.sdk?.giving).toBe(true);
+      await waitFor(() => expect(hook.result.current.sdk?.giving).toBe(false));
+      expect(giveSdkRepository).toHaveBeenCalledWith('acme-payments', 'csharp', 'payments-team/acme-payments-sdk-dotnet');
+      expect(hook.result.current.sdk).toMatchObject({ repository: '', empty: null, refusal: null });
+      expect(hook.result.current.sdk?.rows.map(row => row.repository)).toEqual(['payments-team/acme-payments-sdk-dotnet']);
+      hook.unmount();
+    });
+
+    it('writes the refusal of a gift in the person\'s language and keeps what was typed (AC-02)', async () => {
+      const giveSdkRepository = vi.fn(async () => Promise.reject(new FoundryRefusal('Missing right', 'SdkRepositoryRightMissing', ['workflows: write'])));
+      const hook = setup({ sdkRepositories: async () => ({ repositories: [] }), catalogue, giveSdkRepository });
+      await waitFor(() => expect(hook.result.current.sdk?.apis.length).toBe(2));
+      act(() => hook.result.current.sdk!.typeRepository('payments-team/acme-payments-sdk-java'));
+      act(() => hook.result.current.sdk!.give(submit));
+      await waitFor(() => expect(hook.result.current.sdk?.refusal).toBe('Droit manquant : workflows: write'));
+      expect(hook.result.current.sdk).toMatchObject({ giving: false, repository: 'payments-team/acme-payments-sdk-java', rows: [] });
+      hook.unmount();
+    });
+
+    it('drops the answer of a gift that comes after the screen was left', async () => {
+      const answer = deferred<{ repositories: typeof given[] }>();
+      const failure = deferred<{ repositories: typeof given[] }>();
+      const giveSdkRepository = vi.fn().mockReturnValueOnce(answer.promise).mockReturnValueOnce(failure.promise);
+      const hook = setup({ sdkRepositories: async () => ({ repositories: [] }), catalogue, giveSdkRepository });
+      await waitFor(() => expect(hook.result.current.sdk?.apis.length).toBe(2));
+      act(() => hook.result.current.sdk!.typeRepository('payments-team/acme-payments-sdk-dotnet'));
+      act(() => hook.result.current.sdk!.give(submit));
+      act(() => hook.result.current.sdk!.give(submit));
+      hook.unmount();
+      await act(async () => { answer.resolve({ repositories: [given] }); failure.reject(new Error('late')); });
+      expect(hook.result.current.sdk?.rows).toEqual([]);
+      expect(hook.result.current.sdk?.giving).toBe(true);
+    });
+
+    it('offers no API while the catalogue cannot be read', async () => {
+      const hook = setup({ sdkRepositories: async () => ({ repositories: [] }), catalogue: async () => Promise.reject(new Error('down')) });
+      await waitFor(() => expect(hook.result.current.sdk).not.toBeNull());
+      expect(hook.result.current.sdk).toMatchObject({ apis: [], api: '' });
+      hook.unmount();
+    });
   });
 });

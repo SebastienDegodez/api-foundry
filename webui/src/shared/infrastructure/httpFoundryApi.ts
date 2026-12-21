@@ -39,6 +39,7 @@ import {
   type PartnerOpenings,
   type TeamMigrations,
   type ClientGenerator,
+  type SdkRepositories,
   type PublishedMigrationGuides,
   type DictionaryProposals,
   type Decisions,
@@ -286,6 +287,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     partnerCatalogue: () => ask<PartnerCatalogue>('/api/partner/catalogue'),
     partnerApi: name => ask<PartnerApi>(`/api/partner/apis/${encodeURIComponent(name)}`),
     clientGenerator: () => ask<ClientGenerator>('/api/portal/client-generator'),
+    apiSdkRepositories: name => ask<SdkRepositories>(`/api/portal/apis/${encodeURIComponent(name)}/sdk-repositories`),
     apiPage: name => ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations`),
     operationPage: (name, operation) =>
       ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`),
@@ -297,6 +299,9 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     searchCatalogue: text => ask<CatalogueSearch>(`/api/portal/search?q=${encodeURIComponent(text)}`),
     aiProviders: () => ask<AiProviders>('/api/admin/ai-providers'),
     aiUsage: () => ask<AiUsage>('/api/admin/ai-usage'),
+    sdkRepositories: () => ask<SdkRepositories>('/api/admin/sdk-repositories'),
+    giveSdkRepository: (name, language, repository) =>
+      ask<SdkRepositories>(`/api/admin/sdk-repositories/${encodeURIComponent(name)}/${encodeURIComponent(language)}`, { json: { repository }, method: 'PUT' }),
     teamMemory: () => ask<TeamMemory>('/api/team-memory'),
     discardLearnedValue: (field, value) => ask<TeamMemory>('/api/team-memory/discard', { json: { field, value } }),
     dictionaryProposals: () => ask<DictionaryProposals>('/api/dictionary-proposals'),

@@ -6,6 +6,7 @@ using Foundry.Api.Security;
 using Foundry.Api.Traffic;
 using Foundry.Api.Workflows;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ClientGeneration;
 using Foundry.Application.Shared;
 using Foundry.Application.Design;
 using Foundry.Application.ImportedApis;
@@ -14,6 +15,7 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Traffic;
+using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -79,6 +81,16 @@ internal static class Refusals
             return Answer(StatusCodes.Status429TooManyRequests, HarImportsBusyException.Reason, [], language) with { RetryAfterSeconds = 1 };
         }
 
+        if (exception is SdkRepositoryRightMissingException rights)
+        {
+            return Listing(StatusCodes.Status422UnprocessableEntity, SdkRepositoryRightMissingException.Reason, [], rights.Missing, Listed, language);
+        }
+
+        if (exception is SdkRepositoryNotEmptyException filled)
+        {
+            return Listing(StatusCodes.Status422UnprocessableEntity, SdkRepositoryNotEmptyException.Reason, [], filled.Extra, Listed, language);
+        }
+
         if (exception is ContractSourcesUnreachableException unreachable)
         {
             return Listing(StatusCodes.Status503ServiceUnavailable, "HarContractSourcesUnreachable", [], unreachable.Sources, Listed, language)
@@ -125,6 +137,9 @@ internal static class Refusals
         return location.Length == 0 ? text : text + " " + messages.Text("conformance.at", location);
     }
 
+    /// <summary>A language as a person names it: <c>csharp</c> is .NET.</summary>
+    private static string LanguageName(ClientLanguage language) => language == ClientLanguage.CSharp ? ".NET" : language.Value;
+
     private static RefusalAnswer Answer(int status, string reason, object[] parameters, Language language) =>
         new(Refusal.Of(status, reason, MessageBundle.For(language).Text(reason, parameters), [.. parameters.Select(Text)]));
 
@@ -157,6 +172,16 @@ internal static class Refusals
         MockAddressUnknownException => (404, MockAddressUnknownException.Reason, []),
         ContractOnlyProposedException refusal => (409, ContractOnlyProposedException.Reason, [refusal.Api.Value]),
         CatalogueContractUnavailableException => (503, CatalogueContractUnavailableException.Reason, []),
+
+        // SDK repositories (EP-007): the language, then the gift of a repository.
+        ClientLanguageNotAvailableException refusal => (400, ClientLanguageNotAvailableException.Reason, [refusal.Language]),
+        SdkRepositoryAlreadyGivenException refusal => (409, SdkRepositoryAlreadyGivenException.Reason,
+            [refusal.Repository.Value, refusal.Holder.Api.Value, LanguageName(refusal.Holder.Language)]),
+        SdkTargetAlreadyServedException refusal => (409, SdkTargetAlreadyServedException.Reason,
+            [refusal.Target.Api.Value, LanguageName(refusal.Target.Language), refusal.Repository.Value]),
+        SdkRepositoryNotReachableException refusal => (422, SdkRepositoryNotReachableException.Reason, [refusal.Repository.Value]),
+        SdkRepositoryForgeNotServedException refusal => (422, SdkRepositoryForgeNotServedException.Reason, [refusal.Forge.DisplayName]),
+        SdkRepositoryForgeUnavailableException refusal => (503, SdkRepositoryForgeUnavailableException.Reason, [refusal.Forge.DisplayName]),
 
         // The openings to partner companies (FR-601) and the « Portail partenaires »: an API not open answers as one that
         // exists nowhere, with nothing of the address asked (NFR-07, Q5).

@@ -7,10 +7,10 @@
 // the shell shows, the page or the catalogue failing only leaves their facts out. An answer is dropped when it is no longer
 // the one asked for (another API, a new gateway, or the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { ApiPage, CatalogueApi, ClientGenerator } from '../../../shared/kernel/foundry';
+import type { ApiPage, CatalogueApi, ClientGenerator, SdkRepository } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { SdkGateway } from '../../application/SdkGateway';
-import { checkedLines, originRows, readApiPage, readCatalogueEntry, readClientGenerator, sdkLines, verifiedLine, type OriginRow, type SdkLines, type VerifiedLine } from '../../application/sdk';
+import { checkedLines, originRows, readApiPage, readCatalogueEntry, readClientGenerator, readSdkRepositories, sdkLines, sdkRepositoryLines, verifiedLine, type OriginRow, type SdkLines, type SdkRepositoryLine, type VerifiedLine } from '../../application/sdk';
 
 export type SdkViewModelInput = {
   api: SdkGateway;
@@ -30,6 +30,8 @@ export type SdkViewModel = {
   // Once the entry of the API in the catalogue is read: how many verified examples were replayed against the mock.
   verified: VerifiedLine | null;
   checked: string[];
+  // The SDK repositories an administrator gave to Foundry for the API (EP-007): « .NET · à initialiser »; none before.
+  repositories: SdkRepositoryLine[];
   copied: boolean;
   copy: () => void;
 };
@@ -42,6 +44,7 @@ export function useSdkViewModel({ api, name, labels, onRefusal, copyText = clipb
   const [generator, setGenerator] = useState<ClientGenerator | null>(null);
   const [page, setPage] = useState<ApiPage | null>(null);
   const [entry, setEntry] = useState<CatalogueApi | null>(null);
+  const [repositories, setRepositories] = useState<SdkRepository[]>([]);
   const [copied, setCopied] = useState(false);
   // The reading of one API through one gateway: another API, a new gateway, or the end of the screen, closes it.
   const reading = useRef(0);
@@ -51,6 +54,7 @@ export function useSdkViewModel({ api, name, labels, onRefusal, copyText = clipb
     setGenerator(null);
     setPage(null);
     setEntry(null);
+    setRepositories([]);
     setCopied(false);
     readClientGenerator(api).then(read => {
       if (thisReading === reading.current) {
@@ -60,6 +64,11 @@ export function useSdkViewModel({ api, name, labels, onRefusal, copyText = clipb
     readApiPage(api, name).then(read => {
       if (thisReading === reading.current) {
         setPage(read);
+      }
+    }, () => undefined);
+    readSdkRepositories(api, name).then(read => {
+      if (thisReading === reading.current) {
+        setRepositories(read);
       }
     }, () => undefined);
     readCatalogueEntry(api, name).then(read => {
@@ -79,6 +88,7 @@ export function useSdkViewModel({ api, name, labels, onRefusal, copyText = clipb
     origin: originRows(label, page?.version ?? null, generator, entry),
     verified: entry && verifiedLine(label, entry),
     checked: checkedLines(label),
+    repositories: sdkRepositoryLines(label, repositories),
     copied,
     copy: () => {
       if (lines) {

@@ -867,6 +867,51 @@ operations:
           name: Foundry HTTP API
           version: reference
           content: "openapi: 3.0.3\nservers:\n- url: http://localhost:8585/rest/Foundry+HTTP+API/reference\n"
+  # EP-007: the SDK repositories, none given on the parity host, which has no GitHub App: a gift is refused, its forge not served.
+  GET /api/admin/sdk-repositories:
+    administrator:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          repositories: []
+  PUT /api/admin/sdk-repositories/{name}/{language}:
+    forgeNotServed:
+      request:
+        parameters:
+          name: acme-payments
+          language: csharp
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+        body:
+          repository: payments-team/acme-payments-sdk-dotnet
+      response:
+        status: 422
+        mediaType: application/problem+json
+        body:
+          title: Unprocessable Entity
+          status: 422
+          detail: "Foundry does not read SDK repositories on GitHub"
+          reason: SdkRepositoryForgeNotServed
+          parameters: [GitHub]
+  GET /api/portal/apis/{name}/sdk-repositories:
+    noneGiven:
+      request:
+        parameters:
+          name: acme-payments
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          repositories: []
   # EP-004-S02: Kiota, the version Foundry pins, and the packages of its .NET client.
   GET /api/portal/client-generator:
     kiota:
