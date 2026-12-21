@@ -35,7 +35,7 @@ export const ApiCalendarView = ({ viewModel: vm }: ApiCalendarViewProps) => {
         </div>
       </dl>
       {vm.migrations ? (
-        <div className="migrations">
+        <div id="api-calendar-migrations" className="migrations">
           <h3>{label('ui.calendar.migrations.title')}</h3>
           <p className="migrated">{vm.migrations.count}</p>
           {vm.migrations.remaining && vm.migrations.remaining.length > 0 ? (

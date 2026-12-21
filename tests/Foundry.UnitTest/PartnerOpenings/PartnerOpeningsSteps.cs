@@ -80,6 +80,10 @@ public sealed class PartnerOpeningsSteps : IDisposable
     public async Task InesCloses(string team, string api, string day, string time) =>
         await DecideAsync(Internal("Inès", team), api, LumenBank.Id.Value, PartnerDecisionKind.Closing, day, time);
 
+    [When(@"^Karim, de (\S+), ouvre (\S+) à Lumen Bank le (\S+) à (\S+)$")]
+    public async Task KarimOpens(string team, string api, string day, string time) =>
+        await DecideAsync(Internal("Karim", team), api, LumenBank.Id.Value, PartnerDecisionKind.Opening, day, time);
+
     [When(@"^Karim, de (\S+), tente d'ouvrir (\S+) à Lumen Bank le (\S+) à (\S+)$")]
     public async Task KarimTriesToOpen(string team, string api, string day, string time) =>
         await TryAsync(() => DecideAsync(Internal("Karim", team), api, LumenBank.Id.Value, PartnerDecisionKind.Opening, day, time));
@@ -126,6 +130,22 @@ public sealed class PartnerOpeningsSteps : IDisposable
     [Then(@"^le journal de décisions d'(\S+) ne garde que la ligne « (.+) »$")]
     public async Task TheJournalKeepsOnly(string api, string line) =>
         Assert.Equal([line], await LinesAsync(api, Internal("Inès", "payments-team")));
+
+    [Then(@"^Inès voit dans le journal de décisions de (\S+) la ligne « (.+) »$")]
+    public async Task InesSeesTheLineOfHerTeam(string team, string line) =>
+        Assert.Equal(line, (await TeamLinesAsync(team, Internal("Inès", team)))[0]);
+
+    [Then(@"^le journal de décisions de (\S+) ne garde que la ligne « (.+) »$")]
+    public async Task TheJournalOfTheTeamKeepsOnly(string team, string line) =>
+        Assert.Equal([line], await TeamLinesAsync(team, Internal("Inès", team)));
+
+    [Then(@"^Karim, de (\S+), ne peut pas lire le journal de décisions de (\S+)$")]
+    public async Task KarimCannotReadTheJournalOf(string own, string team) =>
+        await Assert.ThrowsAsync<NotATeamSpaceMemberException>(() => TeamLinesAsync(team, Internal("Karim", own)));
+
+    [Then(@"^Léa ne peut pas lire le journal de décisions de (\S+)$")]
+    public async Task LeaCannotReadTheJournalOf(string team) =>
+        await Assert.ThrowsAsync<NotAnInternalUserException>(() => TeamLinesAsync(team, Partner(team)));
 
     [Then(@"^le journal de décisions d'(\S+) est vide$")]
     public async Task TheJournalIsEmpty(string api) => Assert.Empty(await LinesAsync(api, Internal("Inès", "payments-team")));
@@ -224,6 +244,18 @@ public sealed class PartnerOpeningsSteps : IDisposable
         var openings = await new ReadPartnerOpeningsUseCase(catalogue, companies, journal, Rights(person)).HandleAsync(new ReadPartnerOpeningsQuery(new ApiName(api)), Token);
         return [.. openings.Decisions.Select(decision => French.Text("ui.partners.decision", decision.By, decision.At.ToString(Day, CultureInfo.InvariantCulture),
             decision.CompanyName, French.Text(decision.Kind == PartnerDecisionKind.Opening ? "ui.partners.decision.opening" : "ui.partners.decision.closing")))];
+    }
+
+    /// <summary>
+    /// The lines of the decision journal of the team, as its overview writes those of the openings: who, what, the day.
+    /// </summary>
+    private async Task<List<string>> TeamLinesAsync(string team, ClaimsPrincipal person)
+    {
+        var listed = await new ListTeamPartnerDecisionsUseCase(catalogue, companies, journal, Rights(person))
+            .HandleAsync(new ListTeamPartnerDecisionsQuery(new TeamSpaceId(team)), Token);
+        return [.. listed.Decisions.Select(decision => decision.By + " " + French.Text(
+            decision.Kind == PartnerDecisionKind.Opening ? "ui.overview.log.partner_opening" : "ui.overview.log.partner_closing", decision.Api.Value, decision.CompanyName)
+            + " · " + decision.At.ToString(Day, CultureInfo.InvariantCulture))];
     }
 
     /// <summary>The rights of this identity as the real adapter reads them, Lumen Bank's issuer federated.</summary>

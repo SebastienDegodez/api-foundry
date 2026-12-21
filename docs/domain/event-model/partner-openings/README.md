@@ -19,6 +19,7 @@ timeline
     ProjectPartnerCatalogues : a pass writes the view of each partner company from the last catalogue and the journal
   section Query
     ReadPartnerOpenings : the « Partenaires » tab of the page of an API and the journal of its decisions
+    ListTeamPartnerDecisions : the openings and closings of the APIs of a team space, in its decision journal
     ReadPartnerCatalogue : the « Portail partenaires » of the caller's company
     ReadPartnerApi : one API open to that company, PageNotFound otherwise
     SearchPartnerCatalogue : the APIs of that view whose name each word typed starts
@@ -69,6 +70,8 @@ Rules:
 - **Nothing that changes nothing.** Opening an API already open, or closing one that is not, records nothing.
 - **Recorded once.** An entry already recorded under its identifier is not recorded twice.
 - The answer is the tab as it now is (`ReadPartnerOpenings`).
+- **In the journal of the owner team.** The decision shows in the decision journal of each team that owns the API (the
+  Overview), besides the « Partenaires » tab of the API ([Read the openings in the journal of the team](#read-the-openings-in-the-journal-of-the-team)).
 
 ## Write the view of each partner company
 
@@ -110,6 +113,36 @@ Context: Catalogue. Trigger: `GET /api/portal/apis/{name}/partners`, a person of
 An API the caller does not see in the catalogue, private to another team (A5.2) or absent from it, answers as one that
 does not exist: every company closed, no decision.
 
+## Read the openings in the journal of the team
+
+Context: Catalogue. Trigger: a member of a team space opens the Overview, whose decision log reads
+`GET /api/partner-decisions` beside `GET /api/decisions` ([Decision journal](../decision-journal/README.md)), the team
+space being the one of the request (`Foundry-Team-Space`).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ListTeamPartnerDecisions` (new) | `TeamSpaceId: TeamSpaceId` |
+| Reads | Port | `IUserAuthorization.RequireInternalUser`, `RequireTeamMember` | a partner refused first (`NotAnInternalUser`, 403), then anyone outside the team space (`NotATeamSpaceMember`, 403) |
+| Reads | Gateway | `IKeptCatalogueGateway.Read` | `CatalogueEntries.OwnedBy` (new): the APIs the team owns, alone or with others, private ones included; none before the first pass |
+| Reads | Gateway | `IKeptPartnerDecisionsGateway.Read`; Setting `IPartnerCompanySettings` | `PartnerDecisions.About` (a set of APIs, new): their decisions, the most recent first; the names of the companies |
+| Outcome | Read Model | `TeamPartnerDecisionsViewModel` (new) | `Decisions` (`Api`, `By`, `At`, `Company`, `CompanyName`, `Kind`), the most recent first |
+
+Rules:
+
+- **One journal, no copy.** The decision is kept once, in the journal of the openings; the journal of the team reads it
+  there, so the tab of the API and the journal of the team never disagree. Nothing is written in the journal of the
+  proposals' decisions, whose entries are about an item of a proposal.
+- **The owner as the catalogue now keeps it.** The decisions shown are those about the APIs the team owns at the last
+  pass: an API handed to another team takes its journal of openings with it. A common API, or one of an unknown owner,
+  is in no team's journal (its decisions remain in its tab).
+- **Isolation (§11).** A team reads only its own journal: the openings of an API of another team, private or not, never
+  show in it.
+- **Merged by time.** The Overview merges both journals, the most recent first; a decision on a proposal whose time is
+  unknown keeps its place. The log keeps its four latest lines.
+
+Observed: in the « Journal des décisions » of the Overview, « **Inès** a ouvert acme-payments à Lumen Bank · 2026-12-10 »,
+then « **Inès** a refermé acme-payments à Lumen Bank · 2026-12-12 », the day in the person's time zone.
+
 ## Read the « Portail partenaires »
 
 Context: Catalogue. Trigger: `GET /api/partner/catalogue`, `GET /api/partner/apis/{name}`, `GET /api/partner/search?q=`,
@@ -144,4 +177,5 @@ address they open, never the workspace.
 | Open or close an API to a partner company | #593 AC-02, AC-05; Q1, Q3 (closing will revoke the keys, a rule for the later stories) |
 | Write the view of each partner company | #593 AC-01, AC-02, AC-05; Q4 |
 | Read the « Partenaires » tab | #593 AC-02, AC-05 |
+| Read the openings in the journal of the team | #593 AC-02, AC-05 (« journal de décisions de son équipe ») |
 | Read the « Portail partenaires » | #593 AC-01, AC-02, AC-03, AC-05; Q5 |

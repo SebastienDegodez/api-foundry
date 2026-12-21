@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { DecisionEntry, DeliveredExample } from '../../shared/kernel/foundry';
-import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, clockTime, deliveredExampleRows, deliveries, divergencesToJudge, forgeOf, latestEntries, loadOverview, microcksParts, microcksReading, pullRequests } from './overview';
+import type { DecisionEntry, DeliveredExample, TeamPartnerDecision } from '../../shared/kernel/foundry';
+import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, clockTime, deliveredExampleRows, deliveries, divergencesToJudge, forgeOf, latestEntries, loadOverview, microcksParts, microcksReading, pullRequests, teamJournal } from './overview';
 
 describe('the overview (PRD §19, Vue d\'ensemble)', () => {
   it('zone 5 gives every value of the open proposals to algorithms when no AI set one', () => {
@@ -37,6 +37,34 @@ describe('the overview (PRD §19, Vue d\'ensemble)', () => {
   it('zone 9 keeps the four latest decisions', () => {
     expect(latestEntries([1, 2, 3, 4, 5, 6])).toEqual([1, 2, 3, 4]);
     expect(latestEntries([1])).toEqual([1]);
+  });
+
+  describe('the journal of the team (zone 9) with the openings of its APIs to partner companies (FR-601)', () => {
+    const partner = (at: string, kind: TeamPartnerDecision['kind'] = 'opening'): TeamPartnerDecision =>
+      ({ api: 'acme-payments', by: 'Inès', at, company: 'lumen-bank', companyName: 'Lumen Bank', kind });
+    const decided = (decidedAt?: string): DecisionEntry => ({ decision: 'accepted', decidedAt });
+    const instants = (journal: ReturnType<typeof teamJournal>) =>
+      journal.map(line => (line.kind === 'partner' ? `partner ${line.decision.at}` : `decision ${line.entry.decidedAt}`));
+
+    it('merges both journals, the most recent first', () => {
+      expect(instants(teamJournal(
+        [decided('2026-12-12T09:00:00Z'), decided('2026-12-10T09:00:00Z')],
+        [partner('2026-12-13T10:00:00Z', 'closing'), partner('2026-12-11T10:00:00Z'), partner('2026-12-01T10:00:00Z')]
+      ))).toEqual(['partner 2026-12-13T10:00:00Z', 'decision 2026-12-12T09:00:00Z', 'partner 2026-12-11T10:00:00Z',
+        'decision 2026-12-10T09:00:00Z', 'partner 2026-12-01T10:00:00Z']);
+    });
+
+    it('puts a decision on a proposal before an opening of the same instant, and keeps one of unknown instant in its place', () => {
+      expect(instants(teamJournal([decided('2026-12-10T10:00:00Z')], [partner('2026-12-10T10:00:00Z')])))
+        .toEqual(['decision 2026-12-10T10:00:00Z', 'partner 2026-12-10T10:00:00Z']);
+      expect(instants(teamJournal([decided(), decided('2026-12-09T10:00:00Z')], [partner('2026-12-10T10:00:00Z')])))
+        .toEqual(['decision undefined', 'partner 2026-12-10T10:00:00Z', 'decision 2026-12-09T10:00:00Z']);
+    });
+
+    it('is either journal alone when the other is empty', () => {
+      expect(instants(teamJournal([decided('2026-12-10T10:00:00Z')], []))).toEqual(['decision 2026-12-10T10:00:00Z']);
+      expect(instants(teamJournal([], [partner('2026-12-10T10:00:00Z')]))).toEqual(['partner 2026-12-10T10:00:00Z']);
+    });
   });
 });
 
@@ -185,11 +213,13 @@ describe('loadOverview', () => {
   };
   const notice = { api: 'acme-payments', currentVersion: '2.4.1', proposedVersion: '3.0.0', noticedAt: '2026-12-09T11:05:00Z',
     operations: [{ operation: 'refunds.create', services: ['checkout-service'] }] };
+  const opening = { api: 'acme-payments', by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' as const };
   const answering = {
     url: (path: string) => path,
     messages: async () => ({ messages: {}, language: 'en' }),
     decisions: async () => ({ entries: [{ decision: 'accepted', decidedAt: 'x' }], automaticAcceptance: true, automaticMerge: false }),
     contractChanges: async () => ({ changes: [] }),
+    partnerDecisions: async () => ({ decisions: [opening] }),
     deliveredExamples: async () => ({ entries: [refund], microcksReadAt: '2027-01-07T08:00:00Z', stale: true }),
     proposedContracts: async () => ({ contracts: [proposed] }),
     proposedContract: async () => { throw new Error('not asked'); },
@@ -203,9 +233,9 @@ describe('loadOverview', () => {
     consumerNotices: async () => ({ notices: [notice] })
   };
 
-  it('reads the nine resources of the overview', async () => {
+  it('reads the ten resources of the overview', async () => {
     expect(await loadOverview(answering)).toEqual({
-      entries: [{ decision: 'accepted', decidedAt: 'x' }], teamRule: true, mergeRule: false, changes: [], delivered: [refund],
+      entries: [{ decision: 'accepted', decidedAt: 'x' }], partnerDecisions: [opening], teamRule: true, mergeRule: false, changes: [], delivered: [refund],
       reading: { readOn: '2027-01-07', stale: true }, proposed: [proposed], contracts: 3, open: { pendingItems: 4 }, traffic, followUps,
       notices: [notice]
     });
@@ -215,9 +245,9 @@ describe('loadOverview', () => {
     const refusing = async () => {
       throw new Error('down');
     };
-    expect(await loadOverview({ ...answering, decisions: refusing, microcksApis: refusing, openProposals: refusing,
+    expect(await loadOverview({ ...answering, decisions: refusing, partnerDecisions: refusing, microcksApis: refusing, openProposals: refusing,
       contractChanges: refusing, deliveredExamples: refusing, proposedContracts: refusing, trafficCoverage: refusing, divergenceFollowUps: refusing, consumerNotices: refusing })).toEqual({
-      entries: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: null, contracts: null, open: null, traffic: null, followUps: null,
+      entries: [], partnerDecisions: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: null, contracts: null, open: null, traffic: null, followUps: null,
       notices: null
     });
   });

@@ -22,7 +22,7 @@ import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import type { Regeneration } from '../../shared/application/aiRegeneration';
 import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
 import { HOME, openingScreen, portalEntries, portalPage } from '../../shared/application/navigation';
-import { clamped, reachable, tourOf } from '../../tutorial/application/tutorial';
+import { clamped, holderOf, reachable, tourOf } from '../../tutorial/application/tutorial';
 import { showsWithoutMicrocks } from '../../onboarding/application/setup';
 import { AuditWithCorrection } from '../AuditWithCorrection/AuditWithCorrection';
 import { CatalogueWithChanges } from '../CatalogueWithChanges/CatalogueWithChanges';
@@ -134,6 +134,10 @@ export const Workspace = ({ api, host, language, session, administration }: Work
   // is closed. Each step shows its screen, unless that screen waits for a proposal.
   const [tour, setTour] = useState<{ id: string; index: number } | null>(null);
   const touring = tour ? tourOf(tour.id, standalone) : null;
+  // The page of an API, open in place of the catalogue or of its recent changes, has its own tour: the screen the
+  // tutorial sees is then « api ».
+  const [apiPage, setApiPage] = useState(false);
+  const shown = apiPage && (screen === 'catalogue' || screen === 'changes') ? 'api' : screen;
   const goToStep = (id: string, index: number) => {
     const chosen = tourOf(id, standalone);
     if (!chosen) {
@@ -142,8 +146,18 @@ export const Workspace = ({ api, host, language, session, administration }: Work
     const at = clamped(index, chosen.steps.length);
     const step = chosen.steps[at];
     setTour({ id, index: at });
-    if (step && reachable(step, Boolean(proposalId))) {
-      setScreen(step.screen);
+    if (!step || !reachable(step, Boolean(proposalId)) || step.screen === shown) {
+      return;
+    }
+    // The screen that holds the step: the catalogue for the page of an API, where the person opens the API they choose.
+    const holder = holderOf(step.screen);
+    if (holder === screen && shown === screen) {
+      return;
+    }
+    if (portalPage(holder)) {
+      openPortalPage(holder);
+    } else {
+      setScreen(holder);
     }
   };
 
@@ -159,7 +173,7 @@ export const Workspace = ({ api, host, language, session, administration }: Work
       <TopBar standalone={standalone} label={label} teamSpace={settings?.teamSpace} onHome={() => setScreen(HOME)}
         portal={portal ? <PortalNavigation label={label} entries={portalEntries(label, screen)} onEntry={openPortalPage} /> : null}>
         {navigation ? (
-          <TutorialLauncherScreen labels={speech.labels} screen={screen} standalone={standalone} onStart={id => goToStep(id, 0)} />
+          <TutorialLauncherScreen labels={speech.labels} screen={shown} standalone={standalone} onStart={id => goToStep(id, 0)} />
         ) : null}
         {standalone && screen !== 'onboarding' && !administration ? (
           <SearchScreen api={api} labels={speech.labels} page={document} disabled={{ review: !proposalId }} slash={portal} onScreen={setScreen}
@@ -313,7 +327,7 @@ export const Workspace = ({ api, host, language, session, administration }: Work
         ) : null}
         {screen === 'catalogue' || screen === 'changes' ? (
           <CatalogueWithChanges key={`${screen} ${visit} ${found?.round ?? 0}`} api={api} labels={speech.labels} onRefusal={setRefusal}
-            opening={found} home={screen} />
+            opening={found} home={screen} onApiPage={setApiPage} />
         ) : null}
         {screen === 'agents' ? <AgentsScreen api={api} labels={speech.labels} onRefusal={setRefusal} /> : null}
         {screen === 'settings' ? (
@@ -338,7 +352,7 @@ export const Workspace = ({ api, host, language, session, administration }: Work
         <p id="refusal" className="refusal" role="alert">{refusalText(speech.labels, refusal ?? unreadable ?? speech.refusal)}</p>
       </main>
       {tour && touring && navigation ? (
-        <TutorialScreen labels={speech.labels} tour={touring} index={tour.index} screen={screen} hasProposal={Boolean(proposalId)}
+        <TutorialScreen labels={speech.labels} tour={touring} index={tour.index} screen={shown} hasProposal={Boolean(proposalId)}
           onStep={index => goToStep(tour.id, index)} onClose={() => setTour(null)} />
       ) : null}
     </div>

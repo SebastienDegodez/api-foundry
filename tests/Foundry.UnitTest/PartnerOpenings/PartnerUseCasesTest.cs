@@ -160,6 +160,56 @@ public sealed class PartnerUseCasesTest
         Assert.Empty(kept.Decisions);
     }
 
+    [Fact]
+    public async Task Before_the_first_pass_the_journal_of_a_team_shows_no_opening()
+    {
+        kept.Decisions = PartnerDecisions.Of([Opened("acme-payments")]);
+
+        var listed = await new ListTeamPartnerDecisionsUseCase(kept, Companies(Lumen), kept, SignedInUser.MemberOf("payments-team"))
+            .HandleAsync(new ListTeamPartnerDecisionsQuery(new TeamSpaceId("payments-team")), Token);
+
+        Assert.Empty(listed.Decisions);
+    }
+
+    [Fact]
+    public async Task The_journal_of_a_team_shows_the_openings_of_its_APIs_private_or_shared_the_most_recent_first_and_nothing_else()
+    {
+        var orion = new PartnerCompanyId("orion-credit");
+        kept.Catalogue = InternalCatalogue.Of([
+            Owned("acme-payments", "payments-team"), Owned("acme-ledger", "payments-team"), Owned("acme-orders", "checkout-team"),
+            new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-shared", "1.0.0"), ApiProtocol.Rest),
+                new ApiImport(ApiOwner.Of([new TeamSpaceId("checkout-team"), new TeamSpaceId("payments-team")]), new ImportDate(null))),
+        ], Pass);
+        kept.Privates = Private("acme-ledger");
+        kept.Decisions = PartnerDecisions.Of([
+            Opened("acme-payments"), Opened("acme-orders"), Opened("acme-ledger"),
+            new PartnerDecision(new PartnerMove(new PartnerOpening(new ApiName("acme-shared"), orion), PartnerDecisionKind.Opening),
+                new PartnerDecisionTrace(new PartnerDecider("Karim"), Pass.AddHours(1))),
+            new PartnerDecision(new PartnerMove(new PartnerOpening(Payments, Lumen.Id), PartnerDecisionKind.Closing),
+                new PartnerDecisionTrace(new PartnerDecider("Inès"), Pass.AddDays(2))),
+        ]);
+
+        var listed = await new ListTeamPartnerDecisionsUseCase(kept, Companies(Lumen), kept, SignedInUser.MemberOf("payments-team"))
+            .HandleAsync(new ListTeamPartnerDecisionsQuery(new TeamSpaceId("payments-team")), Token);
+
+        Assert.Equal([
+            new TeamPartnerDecisionViewModel(Payments, "Inès", Pass.AddDays(2), "lumen-bank", "Lumen Bank", PartnerDecisionKind.Closing),
+            new TeamPartnerDecisionViewModel(new ApiName("acme-shared"), "Karim", Pass.AddHours(1), "orion-credit", "orion-credit", PartnerDecisionKind.Opening),
+            new TeamPartnerDecisionViewModel(new ApiName("acme-ledger"), "Inès", Pass, "lumen-bank", "Lumen Bank", PartnerDecisionKind.Opening),
+            new TeamPartnerDecisionViewModel(Payments, "Inès", Pass, "lumen-bank", "Lumen Bank", PartnerDecisionKind.Opening),
+        ], listed.Decisions);
+    }
+
+    [Fact]
+    public async Task The_journal_of_a_team_is_read_by_its_members_alone()
+    {
+        var read = (IUserAuthorization user) => new ListTeamPartnerDecisionsUseCase(kept, Companies(Lumen), kept, user)
+            .HandleAsync(new ListTeamPartnerDecisionsQuery(new TeamSpaceId("payments-team")), Token);
+
+        await Assert.ThrowsAsync<NotATeamSpaceMemberException>(() => read(SignedInUser.MemberOf("checkout-team")));
+        await Assert.ThrowsAsync<NotAnInternalUserException>(() => read(PartnerUser.Of("lumen-bank")));
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static CatalogueEntry Owned(string name, string team) => new(new ServedApi(ApiIdentity.Of(name, "1.0.0"), ApiProtocol.Rest),

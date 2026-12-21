@@ -1603,6 +1603,16 @@ operations:
         mediaType: application/json
         body:
           contracts: []
+  GET /api/partner-decisions:
+    none:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          decisions: []
   GET /api/contract-changes:
     none:
       request:

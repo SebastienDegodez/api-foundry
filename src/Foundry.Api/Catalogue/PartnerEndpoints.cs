@@ -20,6 +20,8 @@ namespace Foundry.Api.Catalogue;
 /// open to it, its fields and its verified examples, <c>PageNotFound</c> as above for an operation its contract does not
 /// describe; <c>GET …/operations/{operation}.md</c>, that page in Markdown (<c>text/markdown</c>); <c>GET /api/partner/llms.txt</c>,
 /// the index of the portal for an agent (<c>text/plain</c>). Nothing of a team in any of them (FR-607, NFR-02).
+/// <c>GET /api/partner-decisions</c>, for a member of the team space of the request: the
+/// openings and the closings of the APIs it owns, for its decision journal.
 /// </summary>
 internal static class PartnerEndpoints
 {
@@ -32,6 +34,8 @@ internal static class PartnerEndpoints
             IHostApplicationLifetime lifetime) => DecideAsync(name, company, PartnerDecisionKind.Opening, context, decide, read, lifetime));
         partners.MapDelete("/{company}", (string name, string company, HttpContext context, DecidePartnerOpeningUseCase decide, ReadPartnerOpeningsUseCase read,
             IHostApplicationLifetime lifetime) => DecideAsync(name, company, PartnerDecisionKind.Closing, context, decide, read, lifetime));
+        api.MapGet("/partner-decisions", async (HttpContext context, CallerTeamSpace caller, ListTeamPartnerDecisionsUseCase list, CancellationToken cancellationToken) =>
+            TeamPartnerDecisionsView.Of(await list.HandleAsync(new ListTeamPartnerDecisionsQuery(caller.Of(context)), cancellationToken)));
         return api;
     }
 
@@ -81,3 +85,14 @@ internal sealed record PartnerOpeningsView(string Api, bool Changeable, IReadOnl
 
 /// <summary>One decision of the journal of an API: who, when, which company, <c>opening</c> or <c>closing</c>.</summary>
 internal sealed record PartnerDecisionView(string By, DateTimeOffset At, string Company, string CompanyName, string Kind);
+
+/// <summary>The openings and the closings of the APIs of a team space, for its decision journal, each kind written <c>opening</c> or <c>closing</c>.</summary>
+internal sealed record TeamPartnerDecisionsView(IReadOnlyList<TeamPartnerDecisionView> Decisions)
+{
+    public static TeamPartnerDecisionsView Of(TeamPartnerDecisionsViewModel decisions) =>
+        new([.. decisions.Decisions.Select(decision => new TeamPartnerDecisionView(decision.Api.Value, decision.By, decision.At, decision.Company, decision.CompanyName,
+            decision.Kind == PartnerDecisionKind.Opening ? "opening" : "closing"))]);
+}
+
+/// <summary>One of them: the API, who, when, which company, <c>opening</c> or <c>closing</c>.</summary>
+internal sealed record TeamPartnerDecisionView(string Api, string By, DateTimeOffset At, string Company, string CompanyName, string Kind);

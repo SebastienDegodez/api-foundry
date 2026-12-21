@@ -23,7 +23,7 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
           <h2 id="catalogue-title">{label('ui.catalogue.title')}</h2>
           <label className="sort">
             {label('ui.catalogue.sort')}
-            <select value={vm.sort} onChange={event => vm.chooseSort(event.currentTarget.value as CatalogueSort)}>
+            <select id="catalogue-sort" value={vm.sort} onChange={event => vm.chooseSort(event.currentTarget.value as CatalogueSort)}>
               {vm.sorts.map(sort => <option key={sort.value} value={sort.value}>{sort.label}</option>)}
             </select>
           </label>
@@ -35,14 +35,14 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
             <time dateTime={vm.verifiedAt ?? undefined} title={vm.verifiedOn ?? undefined}>{vm.verification}</time>
           </p>
         ) : null}
-        <p className="agents"><a className="agents-index" href={vm.indexUrl}>{label('ui.catalogue.agentsIndex')}</a></p>
+        <p className="agents"><a id="catalogue-agents-index" className="agents-index" href={vm.indexUrl}>{label('ui.catalogue.agentsIndex')}</a></p>
       </header>
       <div className="columns">
         <div className="apis">
           <CatalogueFilters viewModel={vm} />
           {vm.empty ? <p className="empty">{vm.empty}</p> : null}
           {vm.rows && vm.rows.length > 0 ? (
-            <ul className="cards">
+            <ul id="catalogue-apis" className="cards">
               {vm.rows.map(row => (
                 <li key={row.key}>
                   <ApiCard row={row} label={label} onChanges={vm.openChanges} onOperations={vm.openOperations} onProposed={vm.openProposed} />

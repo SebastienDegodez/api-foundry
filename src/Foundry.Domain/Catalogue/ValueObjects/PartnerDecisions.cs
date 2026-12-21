@@ -35,6 +35,12 @@ public sealed class PartnerDecisions : IEnumerable<PartnerDecision>
     public IReadOnlyList<PartnerDecision> About(ApiName api) => [.. decisions.Where(decision => decision.Api == api).Reverse()];
 
     /// <summary>
+    /// The decisions about any of these APIs, the most recent first: what the journal of the team that owns them shows
+    /// (FR-601, AC-02 of #593).
+    /// </summary>
+    public IReadOnlyList<PartnerDecision> About(IReadOnlySet<ApiName> apis) => [.. decisions.Where(decision => apis.Contains(decision.Api)).Reverse()];
+
+    /// <summary>
     /// The decision that makes this move, traced by <paramref name="trace"/>; none when it changes nothing, opening an API
     /// already open to the company or closing one that is not: nothing is traced again.
     /// </summary>

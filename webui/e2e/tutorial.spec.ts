@@ -22,7 +22,7 @@ test.describe('standalone tutorial', () => {
     await page.getByRole('button', { name: 'Tutorial', exact: true }).click();
     const menu = page.locator('#tutorial-menu');
     await expect(menu.getByRole('region', { name: 'This page' })).toContainText('Tour of the Audit');
-    await expect(menu.getByRole('region', { name: 'Main journeys' }).getByRole('button')).toHaveCount(7);
+    await expect(menu.getByRole('region', { name: 'Main journeys' }).getByRole('button')).toHaveCount(8);
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
   });

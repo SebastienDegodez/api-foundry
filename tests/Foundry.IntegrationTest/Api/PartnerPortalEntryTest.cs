@@ -73,6 +73,16 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
         await Eventually(() => ApisOf(lea), []);
         using var gone = await lea.GetAsync("/api/partner/apis/acme-payments", Token);
         Assert.Equal(HttpStatusCode.NotFound, gone.StatusCode);
+
+        // The decision journal of the owner team keeps both decisions; that of another team shows none.
+        using var ofPayments = new HttpRequestMessage(HttpMethod.Get, "/api/partner-decisions");
+        ofPayments.Headers.Add("Foundry-Team-Space", "payments-team");
+        var journal = await ContractApiTest.Body(await lucas.SendAsync(ofPayments, Token));
+        Assert.Equal([("acme-payments", "lucas", "Lumen Bank", "closing"), ("acme-payments", "lucas", "Lumen Bank", "opening")],
+            journal.GetProperty("decisions").EnumerateArray().Select(entry => (entry.GetProperty("api").GetString(), entry.GetProperty("by").GetString(),
+                entry.GetProperty("companyName").GetString(), entry.GetProperty("kind").GetString())));
+        using var karim = await SignedIn(host, "foundry", "karim");
+        Assert.Empty((await ContractApiTest.Body(await karim.GetAsync("/api/partner-decisions", Token))).GetProperty("decisions").EnumerateArray());
     }
 
     // AC-03, Q5: an API not open answers the same 404 as one that exists nowhere, byte for byte, and the search finds it no
@@ -112,6 +122,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
     [InlineData("GET", Openings)]
     [InlineData("PUT", LumenBank)]
     [InlineData("GET", "/api/team-space")]
+    [InlineData("GET", "/api/partner-decisions")]
     [InlineData("GET", "/api/admin/ai-providers")]
     [InlineData("GET", "/api/portal/apis/acme-payments/context.md")]
     [InlineData("GET", "/api/portal/apis/acme-nowhere/context.md")]

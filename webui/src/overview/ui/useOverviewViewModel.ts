@@ -16,8 +16,10 @@ import {
   latestEntries,
   loadOverview,
   pullRequests,
+  teamJournal,
   type OverviewData
 } from '../application/overview';
+import { dayAndTime } from '../../shared/kernel/written';
 import { forgeName } from '../../shared/application/forge';
 import { decidable, fieldText, operationCount, proposedOn, stateText, withDecided } from '../application/proposedContracts';
 import { consumerNoticeLines } from '../application/consumerNotices';
@@ -79,7 +81,8 @@ export type ConsumerNoticeRow = { key: string; text: string; changes: { text: st
 
 export type ConsumerNoticesZone = { intro: string; rows: ConsumerNoticeRow[]; empty: string | null };
 
-export type LogRow = { key: number; who: string; what: string; when: string };
+// A decision of the journal; `day`, the day it was taken (YYYY-MM-DD), when `when` writes that day alone.
+export type LogRow = { key: number; who: string; what: string; when: string; day?: string };
 
 // Zone 6, « Contract vs traffic »: the findings of the contracts some call counted for.
 export type TrafficRow = {
@@ -147,7 +150,7 @@ export type OverviewViewModel = {
 const quiet = (kind: string) => kind === 'unobserved' || kind === 'silent';
 
 const NOTHING_READ: OverviewData = {
-  entries: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: [], contracts: null, open: null, traffic: null, followUps: null,
+  entries: [], partnerDecisions: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: [], contracts: null, open: null, traffic: null, followUps: null,
   notices: []
 };
 
@@ -437,12 +440,22 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
       rows: notices,
       empty: notices.length === 0 ? label(noticesEmpty) : null
     },
-    log: latestEntries(data.entries).map((entry, key) => ({
-      key,
-      who: byTeamRule(entry) ? label('ui.overview.log.teamRule') : (entry.reviewer ?? ''),
-      what: label(`ui.overview.log.${entry.decision}`, entry.itemName),
-      when: `${entry.operation ?? ''} · ${clockTime(entry.decidedAt, language)}`
-    })),
+    log: latestEntries(teamJournal(data.entries, data.partnerDecisions)).map((line, key) =>
+      line.kind === 'partner'
+        ? {
+            key,
+            who: line.decision.by,
+            what: label(`ui.overview.log.partner_${line.decision.kind}`, line.decision.api, line.decision.companyName),
+            when: dayAndTime(line.decision.at)?.[0] ?? line.decision.at,
+            day: dayAndTime(line.decision.at)?.[0]
+          }
+        : {
+            key,
+            who: byTeamRule(line.entry) ? label('ui.overview.log.teamRule') : (line.entry.reviewer ?? ''),
+            what: label(`ui.overview.log.${line.entry.decision}`, line.entry.itemName),
+            when: `${line.entry.operation ?? ''} · ${clockTime(line.entry.decidedAt, language)}`
+          }
+    ),
     teamRule: rule('ui.overview.log.teamRuleSummary', automaticallyAccepted(data.entries), data.teamRule,
       'ui.overview.log.teamRuleOn', 'ui.overview.log.teamRuleOff'),
     mergeRule: rule('ui.overview.log.mergeRuleSummary', automaticallyMerged(data.entries), data.mergeRule,
