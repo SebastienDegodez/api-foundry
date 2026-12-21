@@ -30,6 +30,8 @@ const labels = {
   'ui.tutorial.close': 'Close', 'ui.tutorial.finish': 'Finish', 'ui.tutorial.skip': 'Skip', 'ui.tutorial.step.overview.about.title': 'The Overview',
   'ui.tutorial.step.generate.about.title': 'Generate step', 'ui.tutorial.page.overview': 'Tour of the Overview', 'ui.tutorial.journey.discover.title': 'Discover Foundry',
   'ui.tutorial.journey.deliver.title': 'Deliver examples', 'ui.tutorial.needsProposal': 'Generate first',
+  'ui.tutorial.page.catalogue': 'Tour of the Catalogue', 'ui.tutorial.page.api': 'Tour of the page of an API', 'ui.tutorial.journey.portal.title': 'Discover an API',
+  'ui.tutorial.inside.api': 'Open an API of the catalogue', 'ui.tutorial.step.catalogue.about.title': 'The catalogue',
   'ui.search.result.operation': '{0} · {1}', 'ui.search.kind.operation': 'Operation',
   'ui.nav.portal': 'Portal', 'ui.tab.catalogue': 'Catalogue', 'ui.tab.changes': 'Changes', 'ui.tab.agents': 'For agents', 'ui.agents.title': 'Connect an AI agent', 'ui.catalogue.title': 'API catalogue',
   'ui.catalogue.recent.title': 'Recent changes', 'ui.catalogue.recent.line': '{0} {1} → {2} · {3} breaking · {4}'
@@ -287,6 +289,50 @@ describe('App', () => {
       expect(currentEntries()).toEqual(['page', null, null]);
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'Catalogue' }));
+      await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
+      expect(container.querySelector('#operations')).toBeNull();
+    });
+
+    it('keep the tutorial in the bar of the portal: the tour of the page of an API while one is open, then the tour of the catalogue', async () => {
+      const { container } = await mount();
+      const field = screen.getByRole('combobox');
+      fireEvent.focus(field);
+      fireEvent.change(field, { target: { value: 'refund' } });
+      fireEvent.click(await screen.findByRole('option', { name: /refunds\.get/ }));
+      await waitFor(() => expect(container.querySelector('#operations')).not.toBeNull());
+      const bar = container.querySelector('header.top-bar') as HTMLElement;
+      fireEvent.click(within(bar).getByRole('button', { name: 'Tutorial' }));
+      fireEvent.click(screen.getByRole('button', { name: /Tour of the page of an API/ }));
+      expect(screen.getByRole('dialog')).toBeTruthy();
+      expect(container.querySelector('#operations')).not.toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Portal' })).getByRole('button', { name: 'Catalogue' }));
+      await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
+      fireEvent.click(within(bar).getByRole('button', { name: 'Tutorial' }));
+      expect(screen.getByRole('button', { name: /Tour of the Catalogue/ })).toBeTruthy();
+    });
+
+    it('ask, on the journey of the portal, to open an API of the catalogue for a step of its page', async () => {
+      window.history.replaceState(null, '', '/#catalogue');
+      const { container } = await mount();
+      fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
+      fireEvent.click(screen.getByRole('button', { name: /Discover an API/ }));
+      expect(screen.getByRole('dialog', { name: 'The catalogue' })).toBeTruthy();
+      for (let step = 0; step < 4; step += 1) fireEvent.click(screen.getByRole('button', { name: /^(Next|Skip)$/ }));
+      expect(screen.getByText('Open an API of the catalogue')).toBeTruthy();
+      await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
+    });
+
+    it('bring the catalogue back from the page of an API for a step of the catalogue', async () => {
+      const { container } = await mount();
+      const field = screen.getByRole('combobox');
+      fireEvent.focus(field);
+      fireEvent.change(field, { target: { value: 'refund' } });
+      fireEvent.click(await screen.findByRole('option', { name: /refunds\.get/ }));
+      await waitFor(() => expect(container.querySelector('#operations')).not.toBeNull());
+      fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
+      fireEvent.click(screen.getByRole('button', { name: /Discover an API/ }));
+      expect(screen.getByRole('dialog', { name: 'The catalogue' })).toBeTruthy();
       await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
       expect(container.querySelector('#operations')).toBeNull();
     });

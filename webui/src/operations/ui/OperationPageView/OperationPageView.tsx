@@ -53,7 +53,7 @@ export const OperationPageView = ({
   };
   return (
     <section id="operations" aria-labelledby="operations-title">
-      <header className="api-header">
+      <header id="api-header" className="api-header">
         <nav className="crumbs" aria-label={label('ui.operations.title')}>
           <button type="button" className="link" onClick={vm.back}>{label('ui.operations.catalogue')}</button>
           {' › '}
@@ -72,7 +72,7 @@ export const OperationPageView = ({
           {visibilityPanel}
         </div>
       </header>
-      <div className="tabs" role="tablist" aria-label={label('ui.api.tabs', vm.name)}>
+      <div id="api-tabs" className="tabs" role="tablist" aria-label={label('ui.api.tabs', vm.name)}>
         {vm.tabs.map(tab => (
           <button key={tab.key} type="button" role="tab" id={`api-tab-${tab.key}`} aria-controls={`api-panel-${tab.key}`}
             aria-selected={tab.key === vm.tab} tabIndex={tab.key === vm.tab ? 0 : -1}
