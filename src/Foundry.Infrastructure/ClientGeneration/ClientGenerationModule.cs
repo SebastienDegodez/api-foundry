@@ -1,3 +1,4 @@
+using Foundry.Application.Catalogue.Published;
 using Foundry.Application.ClientGeneration;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Forges;
@@ -38,6 +39,8 @@ public static class ClientGenerationModule
 
         services.TryAddSingleton<ISdkRepositoryWriterGateway>(_ => new FileSdkRepositories(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<ISdkRepositoriesGateway>(provider => provider.GetRequiredService<ISdkRepositoryWriterGateway>());
+        // A5.2: the SDK repositories of an API private to other teams are not read; the catalogue says who sees it.
+        services.TryAddSingleton<ISdkApiSightingsGateway>(provider => new CatalogueSdkApiSightings(provider.GetRequiredService<ISeenApis>()));
         services.TryAddSingleton<GiveSdkRepositoryUseCase>();
         services.TryAddSingleton<ListSdkRepositoriesUseCase>();
         services.TryAddSingleton<ReadApiSdkRepositoriesUseCase>();

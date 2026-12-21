@@ -174,7 +174,7 @@ public sealed class PrivateApiSteps : IDisposable
             .HandleAsync(new ReadApiVisibilityQuery(new ApiName(name)), TestContext.Current.CancellationToken);
 
     private Task<IReadOnlyList<SdkRepositoryViewModel>> SdkRepositoriesOf(string name, string team) =>
-        new ReadApiSdkRepositoriesUseCase(SdkRepositoryStore(), Visible(), SignedInUser.MemberOf(team))
+        new ReadApiSdkRepositoriesUseCase(SdkRepositoryStore(), new CatalogueSdkApiSightings(new SeenApis(Visible())), SignedInUser.MemberOf(team))
             .HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(name)), TestContext.Current.CancellationToken);
 
     private FileSdkRepositories SdkRepositoryStore() => new(directory);

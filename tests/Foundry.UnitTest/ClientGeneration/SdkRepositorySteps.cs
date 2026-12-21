@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Foundry.Application.Catalogue;
 using Foundry.Application.ClientGeneration;
 using Foundry.Application.Shared;
 using Foundry.Domain.ClientGeneration;
@@ -106,7 +107,7 @@ public sealed class SdkRepositorySteps : IDisposable
             TestContext.Current.CancellationToken);
 
     private Task<IReadOnlyList<SdkRepositoryViewModel>> ReadAsync(string api) =>
-        new ReadApiSdkRepositoriesUseCase(Store, new KeptCatalogue(), SignedInUser.MemberOf("payments-team")).HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(api)), TestContext.Current.CancellationToken);
+        new ReadApiSdkRepositoriesUseCase(Store, new CatalogueSdkApiSightings(new SeenApis(new KeptCatalogue())), SignedInUser.MemberOf("payments-team")).HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(api)), TestContext.Current.CancellationToken);
 
     private static RepositoryName Named(string repository) => new(Forge.GitHub, repository);
 
