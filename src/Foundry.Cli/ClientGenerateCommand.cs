@@ -13,7 +13,8 @@ namespace Foundry.Cli;
 /// Foundry pins, the lock Kiota wrote beside the client, the contract as the catalogue of the Foundry instance serves it to
 /// the person: at the version of the lock, or in force without a lock or with <c>--update</c>; the operations asked, else
 /// those of the lock), then has Kiota write it in <c>src/Generated/&lt;Api&gt;/</c> of the repository it runs in, with
-/// Kiota's <c>kiota-lock.json</c>. Nothing is written when a check refuses. Distinct from
+/// Kiota's <c>kiota-lock.json</c>; a lock written by another version of Kiota is warned of, then written again by the pinned
+/// one. Nothing is written when a check refuses. Distinct from
 /// <c>foundry generate --contract</c>, the generation of examples, which it leaves as it is.
 /// </summary>
 internal sealed class ClientGenerateCommand(TextWriter output, CliEnvironment environment, CommandFiles files, CommandModel model, ArgumentScan scan, string workingDirectory) : ICommandRun
@@ -28,6 +29,10 @@ internal sealed class ClientGenerateCommand(TextWriter output, CliEnvironment en
         using var foundry = FoundryConnection.Of(environment, model, scan, environment.Language(null), files);
         var query = new PlanApiClientQuery(new ApiName(scan.Argument!), language) { Operations = scan.Values(model.ClientOperations), Update = scan.Flag(model.ClientUpdate) };
         var plan = await ClientGenerationModule.Planning(foundry, path, workingDirectory).HandleAsync(query, cancellation);
+        if (plan.LockedGeneratorVersion is { } locked)
+        {
+            await output.WriteAsync(Messages.Text("client.lockedByOtherKiota", locked, plan.GeneratorVersion) + "\n");
+        }
         await ClientGenerationModule.GenerateAsync(plan, path, workingDirectory, cancellation);
         await output.WriteAsync(Messages.Text("client.generated", plan.GeneratorVersion, plan.Api.Name.Value, plan.Api.Version.Value, plan.Folder, plan.ClassName) + "\n");
         return ExitCode.Valid;

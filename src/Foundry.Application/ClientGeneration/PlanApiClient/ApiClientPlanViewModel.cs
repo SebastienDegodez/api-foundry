@@ -6,7 +6,8 @@ namespace Foundry.Application.ClientGeneration;
 /// The generation of a typed client, planned: the API and the text of its contract as the catalogue served it, the language
 /// as Kiota names it, the class, namespace and folder of the client, and the version of Kiota that writes it; the file,
 /// relative to the root of the repository, the contract is handed to Kiota in, and the paths Kiota includes and excludes
-/// (none of either: the complete client).
+/// (none of either: the complete client); the version of Kiota that wrote the lock when it is not the pinned one, which
+/// writes it again.
 /// </summary>
 public sealed record ApiClientPlanViewModel(
     ApiIdentity Api,
@@ -22,4 +23,7 @@ public sealed record ApiClientPlanViewModel(
     public IReadOnlyList<string> IncludePaths { get; init; } = [];
 
     public IReadOnlyList<string> ExcludePaths { get; init; } = [];
+
+    /// <summary>The version of Kiota that wrote the lock, when it is not <see cref="GeneratorVersion"/>; none otherwise.</summary>
+    public string? LockedGeneratorVersion { get; init; }
 }

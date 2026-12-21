@@ -6,19 +6,20 @@ namespace Foundry.Domain.ClientGeneration;
 /// </summary>
 public sealed record OperationSelection
 {
-    private OperationSelection(IReadOnlyList<string> names)
+    private OperationSelection(IReadOnlyList<ClientOperationId> names)
     {
         Names = names;
     }
 
-    public IReadOnlyList<string> Names { get; }
+    public IReadOnlyList<ClientOperationId> Names { get; }
 
     /// <summary>The operations these texts name; none when they name none, and the whole client is then asked.</summary>
     public static OperationSelection? Of(IEnumerable<string> texts)
     {
-        IReadOnlyList<string> names = [.. texts
+        IReadOnlyList<ClientOperationId> names = [.. texts
             .SelectMany(text => text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
-            .Distinct(StringComparer.Ordinal)];
+            .Distinct(StringComparer.Ordinal)
+            .Select(name => new ClientOperationId(name))];
         return names.Count == 0 ? null : new OperationSelection(names);
     }
 }

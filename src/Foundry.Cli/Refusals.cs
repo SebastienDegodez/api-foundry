@@ -70,6 +70,8 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         OperationsNotInContractException unknown => messages.Text("OperationsNotInContract", string.Join(", ", unknown.Operations)),
         LockedVersionNotServedException notServed => messages.Text("LockedVersionNotServed", notServed.Api.Name.Value, notServed.Api.Version.Value),
         ClientLockNotFromFoundryException foreign => messages.Text("ClientLockNotFromFoundry", foreign.Lock),
+        ContractFileTakenException taken => messages.Text("ContractFileTaken", taken.File),
+        ContractVersionUnnamableException unnamable => messages.Text("ContractVersionUnnamable", unnamable.Version.Value),
         FoundryRefusedException refused => string.IsNullOrWhiteSpace(refused.Message) ? messages.Text("FoundryRefused", refused.Status) : refused.Message,
         FoundryUnreachableException unreachable => messages.Text("FoundryUnreachable", unreachable.Address),
         MissingMessageException missing => messages.Text("GenerationImpossible", missing.Message),

@@ -3,7 +3,8 @@
 // PinnedKiota), the Kiota installed (a double), the lock of the repository through the real adapter over a temporary
 // checkout-service folder, and the contract the instance serves: the double of the instance answers through
 // ReadClientContractUseCase over the catalogue the last pass kept, the texts Microcks holds (acme-payments 2.3.0 and 2.4.0,
-// tests/Resources/reference/kiota-client) and the real adapters that aim the contract at the mock and read its operations.
+// tests/Resources/reference/kiota-client), the versions the pull requests propose, and the real adapters that aim the
+// contract at the mock and read its operations.
 // Kiota itself, the command line and the byte-for-byte reproduction are proven by Foundry.IntegrationTest
 // (Cli/LockedClientGenerateTests).
 using System.Diagnostics.CodeAnalysis;
@@ -35,6 +36,7 @@ public sealed class LockedClientGenerationSteps : IDisposable
     private readonly DirectoryInfo repository = Directory.CreateTempSubdirectory("checkout-service-");
     private readonly InstalledKiota installed = new();
     private readonly CatalogueInstance instance;
+    private readonly List<VersionComparison> proposals = [];
     private string inForce = "2.3.0";
     private ApiClientPlanViewModel? plan;
     private Exception? refusal;
@@ -42,12 +44,13 @@ public sealed class LockedClientGenerationSteps : IDisposable
     public LockedClientGenerationSteps()
     {
         instance = new CatalogueInstance(() => new ReadClientContractUseCase(
-            new KeptCatalogue(InternalCatalogue.Of([Entry(inForce)], PassedAt)), new MicrocksTexts(), new YamlMockServedContracts(), Mocks, SignedInUser.MemberOf()));
+            new KeptCatalogue(InternalCatalogue.Of(CatalogueEntries.Of([Entry(inForce)], []), new CataloguePass(PassedAt, VersionComparisons.Of(proposals)))),
+            new MicrocksTexts(), new YamlMockServedContracts(), Mocks, SignedInUser.MemberOf()));
     }
 
     public void Dispose() => repository.Delete(recursive: true);
 
-    [Given(@"^le catalogue tient acme-payments en vigueur en version 2\.3\.0 avec 14 opérations$")]
+    [Given(@"^le catalogue tient acme-payments en vigueur en version 2\.3\.0$")]
     public void TheCatalogueHoldsAcmePayments() => inForce = "2.3.0";
 
     [Given(@"^Kiota est installé à la version épinglée par Foundry$")]
@@ -59,8 +62,29 @@ public sealed class LockedClientGenerationSteps : IDisposable
     [Given(@"^le verrou du dépôt checkout désigne « ([^»]+) » avec le filtre « ([^»]+) »$")]
     public void TheLockNames(string location, string filter) => TheLockNamesAndExcludes(location, filter, null);
 
+    [Given(@"^le verrou du dépôt checkout, écrit par Kiota ([0-9.]+), désigne « ([^»]+) » avec le filtre « ([^»]+) »$")]
+    public void TheLockWrittenByKiotaNames(string kiota, string location, string filter) => WriteLock(location, filter, null, kiota);
+
     [Given(@"^le verrou du dépôt checkout désigne « ([^»]+) » avec le filtre « ([^»]+) » et l'exclusion « ([^»]+) »$")]
-    public void TheLockNamesAndExcludes(string location, string filter, string? excluded)
+    public void TheLockNamesAndExcludes(string location, string filter, string? excluded) =>
+        WriteLock(location, filter, excluded, new PinnedKiota().Generator().Version.Value);
+
+    [Given(@"^une pull request ouverte propose acme-payments en version 2\.4\.0, que Microcks tient$")]
+    public void APullRequestProposes240()
+    {
+        var repository = new RepositoryName(Forge.GitHub, "acme/payments-contracts");
+        proposals.Add(new VersionComparison(
+            new ComparisonSubject(new ApiName("acme-payments"), new ProposingPullRequest(
+                new PullRequestKey(repository, new PullRequestNumber(42)),
+                new PullRequestHead(new Uri("https://github.com/acme/payments-contracts/pull/42"), new CommitId("a1b2c3d")))),
+            new ComparisonOutcome(
+                new ComparisonBasis(new ComparedVersions(new ApiVersion("2.3.0"), new ApiVersion("2.4.0")),
+                    new ComparisonPrint(new OperationsPrint("print-2.3.0"), new OperationsPrint("print-2.4.0"))),
+                new ComparisonFindings(ComparisonState.ProposedAt(PassedAt), ChangedOperations.Of([])))));
+        Assert.True(File.Exists(Path.Combine(Contracts, "acme-payments-2.4.0.yaml")));
+    }
+
+    private void WriteLock(string location, string filter, string? excluded, string kiota)
     {
         // The lock as Kiota writes it: Foundry reads its contract location and its filters, nothing else.
         Directory.CreateDirectory(Path.GetDirectoryName(LockPath())!);
@@ -69,7 +93,7 @@ public sealed class LockedClientGenerationSteps : IDisposable
               "descriptionHash": "86E53860316EB628E2DFD1582A386604533B7A9D41F60B9D58DD61C6E44A29620BB9552B1A7A94DFDEF50606DC5DFD7BA307A08ECE5F97DDCA322D8C504FDAF7",
               "descriptionLocation": "{{location}}",
               "lockFileVersion": "1.0.0",
-              "kiotaVersion": "{{new PinnedKiota().Generator().Version.Value}}",
+              "kiotaVersion": "{{kiota}}",
               "clientClassName": "AcmePaymentsClient",
               "clientNamespaceName": "AcmePayments",
               "language": "CSharp",
@@ -150,6 +174,16 @@ public sealed class LockedClientGenerationSteps : IDisposable
     [Then(@"^la préparation est refusée : acme-payments ([0-9.]+) n'est plus servie$")]
     public void RefusedVersionNotServed(string version) =>
         Assert.Equal(ApiIdentity.Of("acme-payments", version), Assert.IsType<LockedVersionNotServedException>(refusal).Api);
+
+    [Then(@"^Sofia est avertie que le verrou a été écrit par Kiota ([0-9.]+), que la version épinglée réécrit$")]
+    public void WarnedOfTheKiotaOfTheLock(string kiota)
+    {
+        Assert.Equal(kiota, Plan().LockedGeneratorVersion);
+        Assert.NotEqual(kiota, Plan().GeneratorVersion);
+    }
+
+    [Then(@"^Sofia n'est avertie de rien sur la version de Kiota$")]
+    public void NotWarnedOfTheKiotaOfTheLock() => Assert.Null(Plan().LockedGeneratorVersion);
 
     [Then(@"^la préparation est refusée : le verrou « ([^»]+) » ne désigne pas un contrat servi par Foundry$")]
     public void RefusedLockNotFromFoundry(string lockFile) =>

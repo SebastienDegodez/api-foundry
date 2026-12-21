@@ -5,11 +5,12 @@ Feature: Générer seulement les opérations utilisées, fixées par le verrou k
   appelle (FR-401, FR-405). Chaque nom d'opération est l'operationId du contrat, que Foundry traduit en filtre de Kiota
   (chemin#MÉTHODE). Kiota écrit à côté du code son verrou kiota-lock.json : l'emplacement du contrat, nommé avec sa
   version, et les filtres. Dès que ce verrou existe, la commande sans --update redemande au catalogue le contrat à la
-  version du verrou et repasse les mêmes filtres ; seule --update passe au contrat en vigueur. Foundry relit le verrou,
-  ne l'écrit jamais.
+  version du verrou et repasse les mêmes filtres ; seule --update passe au contrat en vigueur. Le catalogue ne sert que la
+  version en vigueur ou une version antérieure qui l'a été, jamais une version seulement proposée par une pull request.
+  Foundry relit le verrou, ne l'écrit jamais.
 
   Background:
-    Given le catalogue tient acme-payments en vigueur en version 2.3.0 avec 14 opérations
+    Given le catalogue tient acme-payments en vigueur en version 2.3.0
     And Kiota est installé à la version épinglée par Foundry
 
   @AC-01 @walking-skeleton @happy-path
@@ -41,6 +42,7 @@ Feature: Générer seulement les opérations utilisées, fixées par le verrou k
     Then Kiota reçoit le contrat 2.3.0 d'acme-payments, sans refundReference
     And Kiota ne génère que « /payments/{paymentId}/refunds#POST »
     And Kiota lit le contrat dans « src/Generated/AcmePayments-2.3.0.openapi.yaml »
+    And Sofia n'est avertie de rien sur la version de Kiota
 
   @AC-03 @happy-path
   Scenario: S5_Avec --update, les opérations du verrou passent au contrat en vigueur
@@ -112,3 +114,18 @@ Feature: Générer seulement les opérations utilisées, fixées par le verrou k
     Given le verrou du dépôt checkout désigne « ../AcmePayments-2.3.0.openapi.yaml » avec le filtre « /payments/** » et l'exclusion « /payments/{paymentId}/refunds#GET »
     When Sofia prépare le client « acme-payments » en « csharp »
     Then Kiota inclut « /payments/** » et exclut « /payments/{paymentId}/refunds#GET »
+
+  @Q1 @error-path
+  Scenario: S14_Une version seulement proposée par une pull request n'est pas servie, même si Microcks la tient
+    Given une pull request ouverte propose acme-payments en version 2.4.0, que Microcks tient
+    And le verrou du dépôt checkout désigne « ../AcmePayments-2.4.0.openapi.yaml » avec le filtre « /payments/{paymentId}/refunds#POST »
+    When Sofia prépare le client « acme-payments » en « csharp »
+    Then la préparation est refusée : acme-payments 2.4.0 n'est plus servie
+    And rien n'est confié à Kiota
+
+  @Q4 @happy-path
+  Scenario: S15_Un verrou écrit par une autre version de Kiota est repris, avec un avertissement
+    Given le verrou du dépôt checkout, écrit par Kiota 1.39.0, désigne « ../AcmePayments-2.3.0.openapi.yaml » avec le filtre « /payments/{paymentId}/refunds#POST »
+    When Sofia prépare le client « acme-payments » en « csharp »
+    Then Kiota reçoit le contrat 2.3.0 d'acme-payments
+    And Sofia est avertie que le verrou a été écrit par Kiota 1.39.0, que la version épinglée réécrit

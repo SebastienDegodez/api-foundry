@@ -6,8 +6,9 @@ namespace Foundry.UnitTest.ClientGeneration;
 
 /// <summary>
 /// The rules of the generation fixed by the lock of Kiota (EP-004-S04) the scenarios of locked-client-generation.feature do
-/// not reach: how the names of --ops are read, which places of a lock name a version, what each value refuses, and the
-/// lock read from a file that is not one Kiota wrote.
+/// not reach: how the names of --ops are read, which places of a lock name a version, what each value refuses, the lock read
+/// from a file that is not one Kiota wrote or whose patterns would be read by Kiota as options, and the version of Kiota
+/// that wrote it.
 /// </summary>
 public sealed class ClientLockRulesTests : IDisposable
 {
@@ -20,7 +21,7 @@ public sealed class ClientLockRulesTests : IDisposable
     [Fact]
     public void The_operations_asked_are_read_once_each_in_the_order_typed_whether_listed_with_commas_or_option_after_option() =>
         Assert.Equal(["refunds.create", "refunds.get", "payments.list"],
-            OperationSelection.Of([" refunds.create, refunds.get ,", "refunds.create", "payments.list"])!.Names);
+            OperationSelection.Of([" refunds.create, refunds.get ,", "refunds.create", "payments.list"])!.Names.Select(name => name.Value));
 
     [Fact]
     public void No_operation_named_asks_for_the_whole_client()
@@ -37,14 +38,16 @@ public sealed class ClientLockRulesTests : IDisposable
     [InlineData("../AcmePayments-2.3.0.yaml", null)]
     [InlineData("../AcmeLedger-2.3.0.openapi.yaml", null)]
     [InlineData("../../../../tmp/foundry-client-x1/openapi.yaml", null)]
+    [InlineData("../AcmePayments-../../../etc/x.openapi.yaml", null)]
+    [InlineData("../AcmePayments-2.3.0\\..\\x.openapi.yaml", null)]
     public void Only_the_place_of_a_contract_Foundry_handed_to_Kiota_names_a_version(string location, string? version) =>
-        Assert.Equal(version, ContractFile.VersionIn(AcmePayments, location)?.Value);
+        Assert.Equal(version, ContractFile.VersionIn(AcmePayments, new ContractPlace(location))?.Value);
 
     [Theory]
     [InlineData("../2.3.0")]
     [InlineData("2.3.0\\..")]
     public void A_version_holding_a_separator_of_paths_names_no_file(string version) =>
-        Assert.Throws<ArgumentException>(() => new ContractFile(AcmePayments, new ApiVersion(version)));
+        Assert.Equal(version, Assert.Throws<ContractVersionUnnamableException>(() => new ContractFile(AcmePayments, new ApiVersion(version))).Version.Value);
 
     [Fact]
     public void The_file_of_a_contract_is_named_by_its_client_and_version_beside_the_folders_of_the_clients() =>
@@ -55,17 +58,39 @@ public sealed class ClientLockRulesTests : IDisposable
     {
         Assert.Throws<ArgumentNullException>(() => new ContractFile(null!, new ApiVersion("2.3.0")));
         Assert.Throws<ArgumentNullException>(() => new ContractFile(AcmePayments, null!));
-        Assert.Throws<ArgumentNullException>(() => ContractFile.VersionIn(null!, "../AcmePayments-2.3.0.openapi.yaml"));
+        Assert.Throws<ArgumentNullException>(() => ContractFile.VersionIn(null!, new ContractPlace("../AcmePayments-2.3.0.openapi.yaml")));
         Assert.Throws<ArgumentNullException>(() => ContractFile.VersionIn(AcmePayments, null!));
-        Assert.Throws<ArgumentNullException>(() => new ClientLock("../AcmePayments-2.3.0.openapi.yaml", GenerationFilters.None).VersionOf(null!));
+        Assert.Throws<ArgumentNullException>(() => new ContractPlace(null!));
+        Assert.Throws<ArgumentNullException>(() => new OperationFilter(null!));
+        Assert.Throws<ArgumentNullException>(() => Locked(null).VersionOf(null!));
+        Assert.Throws<ArgumentNullException>(() => Locked(null).WrittenByOtherThan(null!));
         Assert.Throws<ArgumentNullException>(() => new ClientOperations([]).FiltersOf(null!));
         Assert.Throws<ArgumentNullException>(() => new GenerationRequest(null, false).FiltersFrom(null!, null));
     }
 
     [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("-o")]
+    [InlineData("--output=/home/karim/.ssh")]
+    [InlineData("@/tmp/options.rsp")]
+    public void A_filter_of_Kiota_is_a_pattern_of_paths_never_an_option_nor_a_response_file(string pattern) =>
+        Assert.Throws<ArgumentException>(() => new OperationFilter(pattern));
+
+    [Fact]
+    public void A_filter_of_Kiota_keeps_its_pattern() =>
+        Assert.Equal("/payments/**", new OperationFilter("/payments/**").Pattern);
+
+    [Theory]
     [InlineData("not json")]
     [InlineData("[]")]
     [InlineData("""{ "includePatterns": [] }""")]
+    [InlineData("""{ "descriptionLocation": "../AcmePayments-2.3.0.openapi.yaml", "includePatterns": [""] }""")]
+    [InlineData("""{ "descriptionLocation": "../AcmePayments-2.3.0.openapi.yaml", "includePatterns": [null] }""")]
+    [InlineData("""{ "descriptionLocation": "../AcmePayments-2.3.0.openapi.yaml", "includePatterns": [42] }""")]
+    [InlineData("""{ "descriptionLocation": "../AcmePayments-2.3.0.openapi.yaml", "includePatterns": ["--output=/home/karim"] }""")]
+    [InlineData("""{ "descriptionLocation": "../AcmePayments-2.3.0.openapi.yaml", "excludePatterns": ["-o"] }""")]
+    [InlineData("""{ "descriptionLocation": "../AcmePayments-2.3.0.openapi.yaml", "excludePatterns": ["@/tmp/options.rsp"] }""")]
     public async Task A_lock_that_is_not_one_Kiota_wrote_names_no_contract_Foundry_served(string content)
     {
         WriteLock(content);
@@ -83,8 +108,32 @@ public sealed class ClientLockRulesTests : IDisposable
 
         var read = await new KiotaLockFiles(repository.FullName).LockOfAsync(AcmePayments, TestContext.Current.CancellationToken);
 
-        Assert.Equal(("../AcmePayments-2.3.0.openapi.yaml", 0, 0), (read!.ContractLocation, read.Filters.Included.Count, read.Filters.Excluded.Count));
+        Assert.Equal(("../AcmePayments-2.3.0.openapi.yaml", 0, 0), (read!.Origin.Contract.Value, read.Filters.Included.Patterns().Count, read.Filters.Excluded.Patterns().Count));
     }
+
+    [Theory]
+    [InlineData(", \"kiotaVersion\": \"1.39.0+0123abc\"", "1.39.0")]
+    [InlineData(", \"kiotaVersion\": \" \"", null)]
+    [InlineData(", \"kiotaVersion\": null", null)]
+    [InlineData("", null)]
+    public async Task The_lock_names_the_version_of_Kiota_that_wrote_it_when_it_says(string written, string? version)
+    {
+        WriteLock("{ \"descriptionLocation\": \"../AcmePayments-2.3.0.openapi.yaml\"" + written + " }");
+
+        var read = await new KiotaLockFiles(repository.FullName).LockOfAsync(AcmePayments, TestContext.Current.CancellationToken);
+
+        Assert.Equal(version, read!.Origin.Generator?.Value);
+    }
+
+    [Theory]
+    [InlineData("1.39.0", "1.39.0")]
+    [InlineData("1.40.0", null)]
+    [InlineData(null, null)]
+    public void A_lock_written_by_another_Kiota_than_the_pinned_one_names_it(string? written, string? warned) =>
+        Assert.Equal(warned, Locked(written).WrittenByOtherThan(new PinnedGenerator(GeneratorVersion.Of("1.40.0")))?.Value);
+
+    private static ClientLock Locked(string? generator) =>
+        new(new LockedOrigin(new ContractPlace("../AcmePayments-2.3.0.openapi.yaml"), generator is null ? null : GeneratorVersion.Of(generator)), GenerationFilters.None);
 
     private void WriteLock(string content)
     {

@@ -13,7 +13,8 @@ namespace Foundry.Application.Catalogue;
 /// which the caller is not (A5.2), with
 /// <see cref="ContractOnlyProposedException"/> for an API whose contract is only proposed (Q3), with
 /// <see cref="MockAddressUnknownException"/> when Foundry knows no address of Microcks, with
-/// <see cref="ContractVersionNotServedException"/> when Microcks holds no text of the version asked, and with
+/// <see cref="ContractVersionNotServedException"/> when the version asked was never in force (only proposed by a pull
+/// request, or after the one in force) or Microcks holds no text of it, and with
 /// <see cref="CatalogueContractUnavailableException"/> when Microcks holds no readable text of the version in force.
 /// </summary>
 public sealed class ReadClientContractUseCase(
@@ -25,13 +26,20 @@ public sealed class ReadClientContractUseCase(
 {
     public async Task<ClientContractViewModel> HandleAsync(ReadClientContractQuery query, CancellationToken cancellationToken)
     {
-        var entry = (await SeenCatalogue.ReadAsync(catalogue, authorization, cancellationToken))?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
+        if (await SeenCatalogue.ReadAsync(catalogue, authorization, cancellationToken) is not { } seen || seen.Entries.Named(query.Api) is not { } entry)
+        {
+            throw new ApiNotInCatalogueException(query.Api);
+        }
         if (entry.Proposal is not null)
         {
             throw new ContractOnlyProposedException(query.Api);
         }
         var microcks = mocks ?? throw new MockAddressUnknownException();
         var api = query.Version is null ? entry.Api.Identity : entry.Api.Identity with { Version = query.Version };
+        if (!seen.HasBeenInForce(api))
+        {
+            throw new ContractVersionNotServedException(query.Api, api.Version);
+        }
         var text = await texts.TextOfAsync(api, cancellationToken) ?? throw NotServed(query);
         return new ClientContractViewModel(api, served.PointedAt(text.Content, MockAddress.Of(microcks, api)));
     }
