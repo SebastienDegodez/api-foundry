@@ -108,7 +108,8 @@ public sealed class HostileContractGenerationSteps : IDisposable
     public void RefusedNaming(string file, string folder)
     {
         var outside = Assert.IsType<ClientWrittenOutsideItsFolderException>(refusal);
-        Assert.Equal((folder.TrimEnd('/'), new[] { file }), (outside.Folder, outside.Files.ToArray()));
+        Assert.Equal(folder.TrimEnd('/'), outside.Folder);
+        Assert.Equal([file], outside.Files);
     }
 
     /// <summary>

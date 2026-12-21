@@ -12,7 +12,8 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// served in the file the plan names (<c>src/Generated/acme-payments-2.3.0.openapi.yaml</c>), runs
 /// <c>kiota generate -l &lt;language&gt; -d &lt;contract&gt; -o &lt;folder&gt; -c &lt;class&gt; -n &lt;namespace&gt; --clean-output</c>
 /// with the filters of the plan from the root of the repository, and removes that file; what Kiota writes, its lock
-/// included, is left as it wrote it (FR-405, EP-004-S04).
+/// included, is left as it wrote it (FR-405, EP-004-S04). The footprint of the repository, taken before Kiota runs and after,
+/// refuses a run that created, changed or removed a file outside the folder of the client (FR-408, EP-004-S09 Q4).
 /// </summary>
 internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGateway
 {
@@ -45,7 +46,9 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
         try
         {
             await File.WriteAllTextAsync(contract, plan.Contract, new UTF8Encoding(false), cancellationToken);
+            var before = RepositoryFiles.FootprintOf(repository);
             var run = await RunAsync(kiota, Arguments(plan), repository, GenerationTimeout, cancellationToken);
+            before.RequireUnchangedOutside(RepositoryFiles.FootprintOf(repository), plan.Folder);
             if (run.ExitCode != 0)
             {
                 throw new ClientGenerationFailedException(run.ExitCode, run.Output);
