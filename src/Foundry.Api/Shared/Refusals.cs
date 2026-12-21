@@ -188,6 +188,10 @@ internal static class Refusals
         SdkRepositoryAlreadyInitialisedException refusal => (409, SdkRepositoryAlreadyInitialisedException.Reason,
             [refusal.Repository.Value, refusal.Contract.Value]),
         ClientGeneratorMissingException refusal => (503, ClientGeneratorMissingException.Reason, [refusal.Expected.Value]),
+        ClientGenerationFailedException refusal => (422, ClientGenerationFailedException.Reason, [refusal.ExitCode]),
+        SdkRepositoryStateUnknownException refusal => (503, SdkRepositoryStateUnknownException.Reason, [refusal.Repository.Forge.DisplayName]),
+        SdkContractNotInForceException refusal => (409, SdkContractNotInForceException.Reason, [refusal.Api.Value]),
+        SdkContractUnreadableException refusal => (503, SdkContractUnreadableException.Reason, [refusal.Api.Value]),
 
         // The openings to partner companies (FR-601) and the « Portail partenaires »: an API not open answers as one that
         // exists nowhere, with nothing of the address asked (NFR-07, Q5).

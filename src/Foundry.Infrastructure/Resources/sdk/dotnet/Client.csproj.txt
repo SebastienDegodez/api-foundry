@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The client of {{Api}}: the code Kiota writes in Generated/ and the team's own in Custom/. Native AOT compatible: the
+    The client of {{Api|xmlComment}}: the code Kiota writes in Generated/ and the team's own in Custom/. Native AOT compatible: the
     trimming and AOT analyzers are on and every warning is an error.
   -->
   <PropertyGroup>
@@ -11,7 +11,7 @@
     <IsAotCompatible>true</IsAotCompatible>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <PackageId>{{Project}}</PackageId>
-    <Description>The .NET client of {{Api}}, written by Kiota.</Description>
+    <Description>The .NET client of {{Api|xml}}, written by Kiota.</Description>
   </PropertyGroup>
   <ItemGroup>
 {{KiotaPackages}}  </ItemGroup>

@@ -51,7 +51,8 @@ public static class ClientGenerationModule
         services.TryAddSingleton<ISdkApiOwners>(provider => provider.GetRequiredService<ISdkInitialisationSources>());
         services.TryAddSingleton<ISdkProjectsGateway>(provider => new KiotaSdkProjects(kiota.GenerateAsync, provider.GetRequiredService<IPinnedClientGenerator>()));
         services.TryAddSingleton<ISdkInitialisationsGateway>(provider => new ForgeSdkInitialisations(
-            ForgesModule.SdkForgesOf(provider.GetRequiredService<GitHubAccess>()), provider.GetRequiredService<ITeamSpaceSettings>()));
+            ForgesModule.SdkForgesOf(provider.GetRequiredService<GitHubAccess>()), provider.GetRequiredService<ITeamSpaceSettings>(),
+            provider.GetRequiredService<GitHubAccess>().Web));
         services.TryAddSingleton<ISdkRepositoryStatesGateway>(provider => provider.GetRequiredService<ISdkInitialisationsGateway>());
         services.TryAddSingleton<InitialiseSdkRepositoryUseCase>();
         services.TryAddSingleton<GiveSdkRepositoryUseCase>();

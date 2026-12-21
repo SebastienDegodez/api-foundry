@@ -27,8 +27,11 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     /// </summary>
     public const string MicrocksCollection = "Shared Microcks";
 
-    /// <summary>Microcks' JVM image (the native image crashes on JS dispatchers).</summary>
-    internal const string MicrocksImage = "microcks/microcks-uber:1.16.0";
+    /// <summary>
+    /// Microcks' JVM image (the native image crashes on JS dispatchers): the one the tests of an SDK repository Foundry
+    /// initialises start (EP-007), from one source.
+    /// </summary>
+    internal const string MicrocksImage = global::Foundry.Infrastructure.ClientGeneration.DotnetSdkTemplate.MicrocksImage;
 
     private const string KeycloakImage = "keycloak/keycloak:26.2.5";
 

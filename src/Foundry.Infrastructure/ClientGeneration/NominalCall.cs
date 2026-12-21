@@ -87,19 +87,33 @@ internal sealed record NominalCall(string Operation, string Example, string Buil
                 continue;
             }
 
-            var value = parameters.Where(parameter => Text(Member(parameter, "name")) == segment.Trim('{', '}') && Text(Member(parameter, "in")) == "path")
-                .Select(parameter => Member(Member(parameter, "examples") as YamlMappingNode, example) as YamlMappingNode)
-                .Select(found => Member(found, "value") as YamlScalarNode)
-                .FirstOrDefault(found => found?.Value is not null);
-            if (value is null)
+            var parameter = parameters.FirstOrDefault(parameter => Text(Member(parameter, "name")) == segment.Trim('{', '}') && Text(Member(parameter, "in")) == "path");
+            var value = Member(Member(Member(parameter, "examples") as YamlMappingNode, example) as YamlMappingNode, "value") as YamlScalarNode;
+            if (value?.Value is null || Index(root, parameter!, value) is not { } index)
             {
                 return null;
             }
 
-            builder += "[" + JsonValue.Create(value.Value!).ToJsonString() + "]";
+            builder += "[" + index + "]";
         }
 
         return builder;
+    }
+
+    /// <summary>
+    /// The index of a parameter of the path as the indexer Kiota generates for it takes it: a number for an integer, so that the
+    /// indexer of a text Kiota marks obsolete is not called; a C# string otherwise. None for an integer whose example is not one.
+    /// </summary>
+    private static string? Index(YamlMappingNode root, YamlMappingNode parameter, YamlScalarNode value)
+    {
+        if (Text(Member(Resolved(root, Member(parameter, "schema")) as YamlMappingNode, "type")) != "integer")
+        {
+            return JsonValue.Create(value.Value!).ToJsonString();
+        }
+
+        return CoreSchemaScalar.TypeOf(value) == CoreSchemaType.Integer && CoreSchemaScalar.Integer(value.Value!) is { } number
+            ? number.ToString(CultureInfo.InvariantCulture)
+            : null;
     }
 
     /// <summary>The body of the request of this example: none for an operation without body, a model and its JSON otherwise; null when it names no such example.</summary>
@@ -157,6 +171,9 @@ internal sealed record NominalCall(string Operation, string Example, string Buil
     /// <summary>A name as Kiota writes it in C#: each run of letters and digits starting with a capital.</summary>
     internal static string Symbol(string name) =>
         string.Concat(name.Split(Separators(name), StringSplitOptions.RemoveEmptyEntries).Select(word => char.ToUpperInvariant(word[0]) + word[1..]));
+
+    /// <summary>A name as a C# identifier: its <see cref="Symbol"/>, after an underscore when it would start with a digit.</summary>
+    internal static string Identifier(string name) => Symbol(name) is { Length: > 0 } symbol && char.IsAsciiDigit(symbol[0]) ? "_" + symbol : Symbol(name);
 
     private static char[] Separators(string name) => [.. name.Where(character => !char.IsAsciiLetterOrDigit(character)).Distinct()];
 

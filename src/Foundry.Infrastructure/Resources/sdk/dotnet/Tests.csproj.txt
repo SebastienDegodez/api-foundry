@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The tests of the client against the mock of {{Api}}: a Microcks started by Testcontainers with contract/{{ContractFile}}. -->
+  <!-- The tests of the client against the mock of {{Api|xmlComment}}: a Microcks started by Testcontainers with contract/{{ContractFile}}. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>

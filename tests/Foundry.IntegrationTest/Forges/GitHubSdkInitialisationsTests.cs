@@ -9,58 +9,57 @@ namespace Foundry.IntegrationTest.Forges;
 
 /// <summary>
 /// The initialisation of an SDK repository on GitHub as the GitHub App (EP-007), against GitHub simulated by a real Microcks
-/// in a container (<see cref="GitHubSimulation"/>, PRD §11 Tests), whose dispatchers check every write: the manifest of the
-/// default branch read with a token limited to the repository and to <c>contents: read</c>, none before the initialisation is
-/// merged; the pull request open from the branch of the initialisation; the pull request opened with a token limited to
-/// <c>contents</c>, <c>pull_requests</c> and <c>workflows</c> in writing, as one tree on the head of the default branch, one
-/// commit titled as the pull request, the branch on it and the pull request onto the default branch. A repository without a
-/// commit gets a README of one line first; a branch left from a pull request closed without a merge is moved; a pull request
-/// already open from the branch is left as it is.
+/// in a container (<see cref="GitHubSimulation"/>, PRD §11 Tests), whose dispatchers check every write: one read of a
+/// repository with a token limited to it and to <c>contents: read</c> and <c>pull_requests: read</c>, the manifest of its
+/// default branch, else the pull request open from the branch of the initialisation; nothing where the App is not installed;
+/// the pull request opened with a token limited to <c>contents</c>, <c>pull_requests</c> and <c>workflows</c> in writing, as
+/// one tree on the head of the default branch, one commit titled as the pull request, the branch on it and the pull request
+/// onto the default branch. A repository without a commit gets a README of one line first; a branch already open in a pull
+/// request, which another click opened meanwhile, stops the writes; a branch left from a pull request closed without a merge
+/// is moved. The address of a repository is its page on GitHub, or on a GitHub Enterprise Server.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class GitHubSdkInitialisationsTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
     private const string Title = "Initialiser le SDK .NET d'acme-payments 2.3.0";
+    private const string Manifest = ".foundry/manifest.json";
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
     private static readonly BranchName Branch = new("foundry/init-sdk-dotnet");
 
     [Fact]
     public async Task The_manifest_of_a_repository_whose_initialisation_is_merged_is_read_on_its_default_branch()
     {
-        var manifest = await Forge().FileOnDefaultBranchAsync(Named("acme-payments-sdk-filled"), ".foundry/manifest.json", TestContext.Current.CancellationToken);
+        var reading = await Forge().ReadAsync(Named("acme-payments-sdk-filled"), Manifest, Branch, TestContext.Current.CancellationToken);
 
-        Assert.Contains("\"contract\": \"2.3.0\"", manifest, StringComparison.Ordinal);
+        Assert.Contains("\"contract\": \"2.3.0\"", reading!.Manifest, StringComparison.Ordinal);
+        Assert.Null(reading.OpenPullRequest);
     }
 
     [Fact]
-    public async Task A_repository_not_initialised_has_no_manifest() =>
-        Assert.Null(await Forge().FileOnDefaultBranchAsync(Named("acme-payments-sdk-dotnet"), ".foundry/manifest.json", TestContext.Current.CancellationToken));
+    public async Task A_repository_not_initialised_has_no_manifest_and_no_pull_request_open() =>
+        Assert.Equal(new SdkRepositoryReading(null, null), await Forge().ReadAsync(Named("acme-payments-sdk-dotnet"), Manifest, Branch, TestContext.Current.CancellationToken));
 
     [Fact]
     public async Task The_pull_request_open_from_the_branch_of_the_initialisation_is_found() =>
-        Assert.Equal(new Uri("https://github.com/payments-team/acme-payments-sdk-empty/pull/1"),
-            await Forge().OpenFromAsync(Named("acme-payments-sdk-empty"), Branch, TestContext.Current.CancellationToken));
+        Assert.Equal(new SdkRepositoryReading(null, new Uri("https://github.com/payments-team/acme-payments-sdk-empty/pull/1")),
+            await Forge().ReadAsync(Named("acme-payments-sdk-empty"), Manifest, Branch, TestContext.Current.CancellationToken));
 
     [Fact]
-    public async Task No_pull_request_is_open_before_the_initialisation() =>
-        Assert.Null(await Forge().OpenFromAsync(Named("acme-payments-sdk-dotnet"), Branch, TestContext.Current.CancellationToken));
-
-    [Fact]
-    public async Task A_repository_the_App_is_not_installed_on_is_read_as_not_initialised()
-    {
-        var unknown = new RepositoryName(Domain.SharedKernel.Forge.GitHub, "payments/unknown-api");
-
-        Assert.Null(await Forge().FileOnDefaultBranchAsync(unknown, ".foundry/manifest.json", TestContext.Current.CancellationToken));
-        Assert.Null(await Forge().OpenFromAsync(unknown, Branch, TestContext.Current.CancellationToken));
-    }
+    public async Task A_repository_the_App_is_not_installed_on_is_not_read() =>
+        Assert.Null(await Forge().ReadAsync(new RepositoryName(Domain.SharedKernel.Forge.GitHub, "payments/unknown-api"), Manifest, Branch, TestContext.Current.CancellationToken));
 
     [Fact]
     public async Task The_pull_request_of_the_first_code_is_opened_on_the_head_of_the_default_branch() =>
         await Forge().OpenAsync(Named("acme-payments-sdk-dotnet"), PullRequest(), TestContext.Current.CancellationToken);
 
+    // The simulation holds no move of the branch and no pull request for acme-payments-sdk-empty: either write fails the test.
     [Fact]
-    public async Task A_repository_without_a_commit_gets_its_README_first_and_the_branch_left_is_moved_onto_the_new_commit() =>
+    public async Task A_repository_without_a_commit_gets_its_README_first_and_a_branch_open_in_a_pull_request_stops_the_writes() =>
         await Forge().OpenAsync(Named("acme-payments-sdk-empty"), PullRequest(), TestContext.Current.CancellationToken);
+
+    [Fact]
+    public async Task A_branch_left_from_a_pull_request_closed_without_a_merge_is_moved_onto_the_new_commit() =>
+        await Forge().OpenAsync(Named("acme-payments-sdk-left"), PullRequest(), TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task A_repository_the_App_is_not_installed_on_is_refused() =>
@@ -68,15 +67,25 @@ public sealed class GitHubSdkInitialisationsTests(SharedInfrastructure infrastru
             () => Forge().OpenAsync(new RepositoryName(Domain.SharedKernel.Forge.GitHub, "payments/unknown-api"), PullRequest(), TestContext.Current.CancellationToken))).Repository);
 
     [Fact]
-    public async Task A_GitHub_that_does_not_answer_opens_nothing()
+    public async Task A_GitHub_that_does_not_answer_is_read_and_written_as_unavailable()
     {
         var unreachable = GitHubAccess.Of(new Uri("http://127.0.0.1:9"), Timeout, GitHubAppKey.FromFile(GitHubSimulation.AppId, GitHubAppKeys.Pkcs1File())).SdkInitialisations!;
 
         var refused = await Assert.ThrowsAsync<SdkRepositoryForgeUnavailableException>(
             () => unreachable.OpenAsync(Named("acme-payments-sdk-dotnet"), PullRequest(), TestContext.Current.CancellationToken));
+        var unread = await Assert.ThrowsAsync<SdkRepositoryForgeUnavailableException>(
+            () => unreachable.ReadAsync(Named("acme-payments-sdk-dotnet"), Manifest, Branch, TestContext.Current.CancellationToken));
 
-        Assert.Equal(Domain.SharedKernel.Forge.GitHub, refused.Forge);
+        Assert.Equal((Domain.SharedKernel.Forge.GitHub, Domain.SharedKernel.Forge.GitHub), (refused.Forge, unread.Forge));
     }
+
+    [Theory]
+    [InlineData("https://api.github.com", "https://github.com/")]
+    [InlineData("https://ghe.acme.internal/api/v3", "https://ghe.acme.internal/")]
+    [InlineData("https://ghe.acme.internal/api/v3/", "https://ghe.acme.internal/")]
+    [InlineData("http://localhost:8585/rest/GitHub/1.1.4", "https://github.com/")]
+    public void The_web_address_of_GitHub_is_public_GitHub_or_the_host_of_a_GitHub_Enterprise_Server(string api, string web) =>
+        Assert.Equal(new Uri(web), GitHubAccess.WebOf(new Uri(api)));
 
     private static SdkPullRequest PullRequest() => new(Branch, Title, "Premier code du SDK .NET.",
     [

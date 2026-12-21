@@ -48,6 +48,14 @@ internal sealed class GitHubAccess
     /// <summary>The initialisation of SDK repositories, as the App (EP-007); none without a GitHub App.</summary>
     public ISdkRepositoryForge? SdkInitialisations { get; }
 
+    /// <summary>
+    /// The web address of the GitHub of its API, where a person reads a repository: <c>https://github.com/</c>, or the host of a
+    /// GitHub Enterprise Server whose API is <c>https://host/api/v3</c>.
+    /// </summary>
+    public Uri Web { get; private init; } = PublicGitHub;
+
+    private static readonly Uri PublicGitHub = new("https://github.com/");
+
     /// <summary>No GitHub App: every read and every pull request is unavailable.</summary>
     public static GitHubAccess None()
     {
@@ -63,6 +71,13 @@ internal sealed class GitHubAccess
     {
         var app = new GitHubApp(new GitHubApi(api, timeout), key, TimeProvider.System);
         var contracts = new GitHubContracts(app);
-        return new GitHubAccess(contracts, contracts, new GitHubPullRequests(app), new GitHubPullRequestMerges(app, log), new GitHubOpenPullRequests(app), (new GitHubSdkRepositories(app), new GitHubSdkInitialisations(app)));
+        return new GitHubAccess(contracts, contracts, new GitHubPullRequests(app), new GitHubPullRequestMerges(app, log), new GitHubOpenPullRequests(app), (new GitHubSdkRepositories(app), new GitHubSdkInitialisations(app)))
+        {
+            Web = WebOf(api),
+        };
     }
+
+    /// <summary>The web address of the GitHub of this API: the host of a GitHub Enterprise Server (<c>…/api/v3</c>), else public GitHub.</summary>
+    internal static Uri WebOf(Uri api) =>
+        api.AbsolutePath.TrimEnd('/').EndsWith("/api/v3", StringComparison.OrdinalIgnoreCase) ? new Uri(api, "/") : PublicGitHub;
 }

@@ -7,8 +7,9 @@ namespace Foundry.Application.ClientGeneration;
 /// Handles <see cref="InitialiseSdkRepositoryCommand"/> (PRD of the portal P4.10, EP-007 AC-01, AC-03 to AC-05): a member of
 /// the owner team of the API alone initialises its SDK repository (<see cref="SdkInitialisationReservedToOwnerTeamException"/>,
 /// whatever the API, so that the refusal tells nothing of it); the repository must have been given to Foundry
-/// (<see cref="SdkRepositoryNotGivenException"/>). Its forge decides next (<c>SdkRepositoryState.RequireInitialisation</c>): a
-/// pull request of its initialisation still open is never opened again, an autonomous repository is refused. The Kiota the
+/// (<see cref="SdkRepositoryNotGivenException"/>). Its forge decides next (<c>SdkRepositoryState.ShouldOpenInitialisation</c>): a
+/// pull request of its initialisation still open is never opened again, an autonomous repository is refused, and so is one
+/// whose forge tells nothing of it. The Kiota the
 /// instance runs must be the one Foundry pins (<c>PinnedGenerator.Require</c>, Q1). Then Kiota writes the client of the
 /// contract in force, as the catalogue serves it to the owner team, in <c>Generated/</c>; Foundry adds the files it creates
 /// once; and the pull request of the initialisation is opened with its manifest, in the pull request language of the owner
@@ -31,7 +32,7 @@ public sealed class InitialiseSdkRepositoryUseCase(
         var (target, teams) = (command.Target, authorization.TeamSpaces());
         var owner = await sources.OwnerTeamOfAsync(target.Api, teams, cancellationToken) ?? throw new SdkInitialisationReservedToOwnerTeamException(target.Api);
         var repository = (await repositories.ReadAsync(cancellationToken)).Serving(target) ?? throw new SdkRepositoryNotGivenException(target);
-        if (!(await initialisations.StateOfAsync(repository, cancellationToken)).RequireInitialisation(repository.Repository))
+        if (!(await initialisations.StateOfAsync(repository, cancellationToken)).ShouldOpenInitialisation(repository.Repository))
         {
             return;
         }

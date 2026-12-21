@@ -74,7 +74,7 @@ public sealed class SdkRepositorySteps : IDisposable
 
     [Then(@"^l'onglet « SDK » d'([\w-]+) montre \.NET à initialiser dans ([\w/.-]+)$")]
     public async Task TheSdkTabShows(string api, string repository) =>
-        Assert.Equal([new SdkRepositoryViewModel(api, "csharp", "github", repository, SdkRepositoryViewModel.ToInitialize)], await ReadAsync(api));
+        Assert.Equal([new SdkRepositoryViewModel(api, "csharp", "github", repository, SdkRepositoryViewModel.ToInitialize) { Address = NeverInitialised.Address(repository) }], await ReadAsync(api));
 
     [Then(@"^aucun dépôt n'a été créé par Foundry$")]
     public void NoRepositoryWasCreated() => Assert.All(forge.Calls, call => Assert.StartsWith("read ", call, StringComparison.Ordinal));

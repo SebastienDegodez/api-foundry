@@ -12,6 +12,7 @@ using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.Forges;
 using Foundry.UnitTest.Authorization;
 using Reqnroll;
+using YamlDotNet.RepresentationModel;
 
 // Bindings of sdk-initialisation.feature: the initialisation of the SDK repository of an API (EP-007), at the use-case level.
 // InitialiseSdkRepositoryUseCase and ReadApiSdkRepositoriesUseCase read the catalogue the last pass kept (in memory) through
@@ -19,7 +20,7 @@ using Reqnroll;
 // real YAML adapter, the SDK repositories in the real FileSdkRepositories of a folder of their own, the Kiota Foundry pins
 // (the real PinnedKiota) and the version installed (a double). The real KiotaSdkProjects writes the project from its model,
 // Kiota itself a double that writes as Kiota does in the folder it is given; the real ForgeSdkInitialisations writes the
-// title, the body and the manifest, the forge a double that records the pull requests and merges them. Kiota itself, the
+// title, the body and the manifest, the forge a double that records the pull requests and merges them, or does not answer. Kiota itself, the
 // GitHub App against GitHub simulated by Microcks, the CI of the model and the refusals as ProblemDetails are
 // Foundry.IntegrationTest.
 
@@ -35,6 +36,8 @@ public sealed class SdkInitialisationSteps : IDisposable
     private static readonly string Contracts = Path.Combine(AppContext.BaseDirectory, "ClientGeneration", "reference");
 
     private static readonly DateTimeOffset PassedAt = new(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+
+    private static readonly Uri Mocks = new("http://microcks.acme.internal:8080");
 
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-sdk-initialisation-").FullName;
     private readonly List<CatalogueEntry> entries = [];
@@ -53,6 +56,18 @@ public sealed class SdkInitialisationSteps : IDisposable
 
     [Given(@"^l'API ([\w-]+) en version ([\d.]+), propriété de ([\w-]+), sans dépôt SDK$")]
     public void AnApiWithoutSdkRepository(string api, string version, string team) => entries.Add(Entry(api, version, team));
+
+    [Given(@"^l'API ([\w-]+), propriété de ([\w-]+), dont le contrat n'est que proposé d'après son trafic$")]
+    public void AnApiWithAProposedContract(string api, string team) =>
+        entries.Add(CatalogueEntry.WithoutContract(
+            new ServedApi(ApiIdentity.Of(api, "0.1.0"), ApiProtocol.Rest),
+            ApiOwner.Of([new TeamSpaceId(team)]),
+            new ContractProposal(
+                new Foundry.Domain.Catalogue.ProposalReview(ProposalReviewState.InReview, new ReviewDates(PassedAt.AddDays(-3), null)),
+                new ProposedShape([new ShapeOperation(new ShapeRoute("GET", "/entries"), [])]))));
+
+    [Given(@"^GitHub ne répond pas$")]
+    public void GitHubDoesNotAnswer() => forge.Silent = true;
 
     [Given(@"^([\w/.-]+) donné comme dépôt SDK \.NET d'([\w-]+)$")]
     public Task Given(string repository, string api) =>
@@ -94,6 +109,17 @@ public sealed class SdkInitialisationSteps : IDisposable
         Assert.Equal((repository, branch, title), (opened.Value, pullRequest.Branch.Value, pullRequest.Title));
     }
 
+    [Then(@"^Kiota a lu le contrat ([\d.]+) dont le seul serveur est le mock d'([\w-]+)$")]
+    public void KiotaReadTheContractOnTheMock(string version, string api)
+    {
+        var plan = Assert.Single(kiota.Plans);
+        Assert.Equal(ApiIdentity.Of(api, version), plan.Api);
+        var contract = new YamlStream();
+        contract.Load(new StringReader(plan.Contract));
+        var servers = (YamlSequenceNode)((YamlMappingNode)contract.Documents[0].RootNode).Children[new YamlScalarNode("servers")];
+        Assert.Equal([MockAddress.Of(Mocks, ApiIdentity.Of(api, version)).Value], servers.Children.Select(server => ((YamlMappingNode)server).Children[new YamlScalarNode("url")].ToString()));
+    }
+
     [Then(@"^elle contient ([\w/.]+)/ écrit par Kiota pour les 14 opérations avec kiota-lock\.json$")]
     public void ItHoldsTheGeneratedCode(string generated)
     {
@@ -130,7 +156,11 @@ public sealed class SdkInitialisationSteps : IDisposable
     {
         var shown = Assert.Single(await ReadAsync("payments-team", api));
         Assert.Equal(
-            new SdkRepositoryViewModel(api, "csharp", "github", Repository, SdkRepositoryViewModel.Initializing) { PullRequest = RecordingForge.PullRequest.AbsoluteUri },
+            new SdkRepositoryViewModel(api, "csharp", "github", Repository, SdkRepositoryViewModel.Initializing)
+            {
+                PullRequest = RecordingForge.PullRequest.AbsoluteUri,
+                Address = "https://github.com/" + Repository,
+            },
             shown);
     }
 
@@ -140,7 +170,11 @@ public sealed class SdkInitialisationSteps : IDisposable
     [Then(@"^l'onglet montre \.NET autonome sur le contrat ([\d.]+) dans ([\w/.-]+)$")]
     public void TheTabShowsItAutonomous(string contract, string repository) =>
         Assert.Equal(
-            new SdkRepositoryViewModel("acme-payments", "csharp", "github", repository, SdkRepositoryViewModel.Autonomous) { Contract = contract },
+            new SdkRepositoryViewModel("acme-payments", "csharp", "github", repository, SdkRepositoryViewModel.Autonomous)
+            {
+                Contract = contract,
+                Address = "https://github.com/" + repository,
+            },
             Assert.Single(tab));
 
     [Then(@"^il voit \.NET à initialiser dans ([\w/.-]+)$")]
@@ -149,6 +183,16 @@ public sealed class SdkInitialisationSteps : IDisposable
         var shown = Assert.Single(tab);
         Assert.Equal((repository, SdkRepositoryViewModel.ToInitialize, null), (shown.Repository, shown.State, shown.PullRequest));
     }
+
+    [Then(@"^il voit \.NET dans un état inconnu dans ([\w/.-]+)$")]
+    public void TheTabShowsItUnknown(string repository)
+    {
+        var shown = Assert.Single(tab);
+        Assert.Equal((repository, SdkRepositoryViewModel.Unknown, null, null), (shown.Repository, shown.State, shown.PullRequest, shown.Contract));
+    }
+
+    [Then(@"^le dépôt est un lien vers (\S+)$")]
+    public void TheRepositoryIsALink(string address) => Assert.Equal(address, Assert.Single(tab).Address);
 
     [Then(@"^l'initialisation (?:ne lui est plus|ne lui est pas) proposée$")]
     public void TheInitialisationIsNotOffered() => Assert.False(Assert.Single(tab).Initializable);
@@ -166,6 +210,14 @@ public sealed class SdkInitialisationSteps : IDisposable
     [Then(@"^Foundry refuse : seule l'équipe propriétaire d'([\w-]+) initialise son dépôt SDK$")]
     public void RefusedAsNotOwner(string api) =>
         Assert.Equal(new ApiName(api), Assert.IsType<SdkInitialisationReservedToOwnerTeamException>(refusal).Api);
+
+    [Then(@"^Foundry refuse : il ne sait pas où en est ([\w/.-]+)$")]
+    public void RefusedAsUnknown(string repository) =>
+        Assert.Equal(repository, Assert.IsType<SdkRepositoryStateUnknownException>(refusal).Repository.Value);
+
+    [Then(@"^Foundry refuse : ([\w-]+) n'a pas de contrat en vigueur dont initialiser son SDK$")]
+    public void RefusedAsNoContractInForce(string api) =>
+        Assert.Equal(new ApiName(api), Assert.IsType<SdkContractNotInForceException>(refusal).Api);
 
     [Then(@"^Foundry refuse en nommant la version de Kiota épinglée$")]
     public void RefusedNamingThePinnedKiota() =>
@@ -187,11 +239,11 @@ public sealed class SdkInitialisationSteps : IDisposable
             .HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(api)), TestContext.Current.CancellationToken);
 
     private CatalogueSdkSources Sources() =>
-        new(new OwnedContracts(new Kept(Catalogue()), new MicrocksTexts(), new YamlMockServedContracts(), new Uri("http://microcks.acme.internal:8080")),
+        new(new OwnedContracts(new Kept(Catalogue()), new MicrocksTexts(), new YamlMockServedContracts(), Mocks),
             new PinnedKiota(), installed);
 
     private ForgeSdkInitialisations Initialisations() =>
-        new(new Dictionary<Forge, ISdkRepositoryForge> { [Forge.GitHub] = forge }, new FrenchTeams());
+        new(new Dictionary<Forge, ISdkRepositoryForge> { [Forge.GitHub] = forge }, new FrenchTeams(), new Uri("https://github.com/"));
 
     private InternalCatalogue Catalogue() => InternalCatalogue.Of(entries, PassedAt);
 
@@ -230,7 +282,7 @@ public sealed class SdkInitialisationSteps : IDisposable
         }
     }
 
-    /// <summary>GitHub as Foundry's application sees it: the pull requests opened, then merged.</summary>
+    /// <summary>GitHub as Foundry's application sees it: the pull requests opened, then merged; or no answer at all.</summary>
     private sealed class RecordingForge : ISdkRepositoryForge
     {
         public static readonly Uri PullRequest = new("https://github.com/payments-team/acme-payments-sdk-dotnet/pull/1");
@@ -242,11 +294,12 @@ public sealed class SdkInitialisationSteps : IDisposable
 
         private readonly List<(RepositoryName Repository, SdkPullRequest PullRequest)> all = [];
 
-        public Task<string?> FileOnDefaultBranchAsync(RepositoryName repository, string path, CancellationToken cancellationToken) =>
-            Task.FromResult(files.GetValueOrDefault((repository, path)));
+        public bool Silent { get; set; }
 
-        public Task<Uri?> OpenFromAsync(RepositoryName repository, BranchName branch, CancellationToken cancellationToken) =>
-            Task.FromResult(open.GetValueOrDefault((repository, branch)));
+        public Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, BranchName branch, CancellationToken cancellationToken) =>
+            Silent
+                ? throw new SdkRepositoryForgeUnavailableException(Forge.GitHub)
+                : Task.FromResult<SdkRepositoryReading?>(new SdkRepositoryReading(files.GetValueOrDefault((repository, manifest)), open.GetValueOrDefault((repository, branch))));
 
         public Task OpenAsync(RepositoryName repository, SdkPullRequest pullRequest, CancellationToken cancellationToken)
         {

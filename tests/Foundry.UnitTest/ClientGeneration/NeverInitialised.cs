@@ -11,5 +11,10 @@ internal sealed class NeverInitialised : ISdkRepositoryStatesGateway, ISdkApiOwn
 
     public Task<SdkRepositoryState> StateOfAsync(SdkRepository repository, CancellationToken cancellationToken) => Task.FromResult(SdkRepositoryState.ToInitialize);
 
+    /// <summary>The page of a repository on its forge, as these repositories give it.</summary>
+    public static string Address(string repository) => "https://forge.example/" + repository;
+
+    public Uri AddressOf(RepositoryName repository) => new(Address(repository.Value));
+
     public Task<TeamSpaceId?> OwnerTeamOfAsync(ApiName api, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken) => Task.FromResult<TeamSpaceId?>(null);
 }

@@ -1,2 +1,2 @@
-// The Native AOT check of the client of {{Api}}: the whole assembly is rooted by the project.
+// The Native AOT check of the client of {{Api|line}}: the whole assembly is rooted by the project.
 Console.WriteLine(typeof(global::{{Project}}.{{ClassName}}).FullName);

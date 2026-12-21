@@ -2,4 +2,4 @@
 
 ## Unreleased
 
-- Initialised by API Foundry: the client of {{Api}} {{Version}}, written by Kiota {{KiotaVersion}}.
+- Initialised by API Foundry: the client of {{Api|line}} {{Version|line}}, written by Kiota {{KiotaVersion}}.

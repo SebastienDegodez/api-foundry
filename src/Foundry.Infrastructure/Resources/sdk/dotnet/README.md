@@ -1,7 +1,7 @@
 # {{Project}}
 
-The .NET client of {{Api}}, written by [Kiota](https://learn.microsoft.com/openapi/kiota/) {{KiotaVersion}} from the
-contract {{Api}} {{Version}} (`contract/{{ContractFile}}`), compatible with Native AOT.
+The .NET client of {{Api|line}}, written by [Kiota](https://learn.microsoft.com/openapi/kiota/) {{KiotaVersion}} from the
+contract {{Api|line}} {{Version|line}} (`contract/{{ContractFile}}`), compatible with Native AOT.
 
 API Foundry initialised this repository. Who owns what is written in `.foundry/manifest.json`:
 
@@ -19,7 +19,7 @@ using Microsoft.Kiota.Http.HttpClientLibrary;
 var client = new {{Project}}.{{ClassName}}(new HttpClientRequestAdapter(new AnonymousAuthenticationProvider()));
 ```
 
-With no address given, the client calls the mock of {{Api}} named in the contract; set `BaseUrl` on the request adapter
+With no address given, the client calls the mock of {{Api|line}} named in the contract; set `BaseUrl` on the request adapter
 to call another server.
 
 ## Build and test

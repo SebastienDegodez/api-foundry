@@ -60,15 +60,24 @@ public sealed class SdkInitialisationRulesTests
     }
 
     [Fact]
-    public void A_repository_to_initialise_requires_its_initialisation_an_open_one_does_not_and_an_autonomous_one_refuses_it()
+    public void A_repository_to_initialise_opens_its_initialisation_an_open_one_does_not_and_an_autonomous_or_unknown_one_refuses_it()
     {
-        Assert.True(SdkRepositoryState.ToInitialize.RequireInitialisation(Dotnet));
-        Assert.False(SdkRepositoryState.Initializing(new Uri("https://github.com/payments-team/acme-payments-sdk-dotnet/pull/1")).RequireInitialisation(Dotnet));
+        Assert.True(SdkRepositoryState.ToInitialize.ShouldOpenInitialisation(Dotnet));
+        Assert.False(SdkRepositoryState.Initializing(new Uri("https://github.com/payments-team/acme-payments-sdk-dotnet/pull/1")).ShouldOpenInitialisation(Dotnet));
 
-        var refused = Assert.Throws<SdkRepositoryAlreadyInitialisedException>(() => SdkRepositoryState.Autonomous(new ApiVersion("2.3.0")).RequireInitialisation(Dotnet));
+        var refused = Assert.Throws<SdkRepositoryAlreadyInitialisedException>(() => SdkRepositoryState.Autonomous(new ApiVersion("2.3.0")).ShouldOpenInitialisation(Dotnet));
+        var unknown = Assert.Throws<SdkRepositoryStateUnknownException>(() => SdkRepositoryState.Unknown.ShouldOpenInitialisation(Dotnet));
 
         Assert.Equal((Dotnet, new ApiVersion("2.3.0"), "SdkRepositoryAlreadyInitialised"), (refused.Repository, refused.Contract, refused.Message));
+        Assert.Equal((Dotnet, "SdkRepositoryStateUnknown"), (unknown.Repository, unknown.Message));
     }
+
+    [Theory]
+    [InlineData("acme-payments", "contract/acme-payments.yaml")]
+    [InlineData("Acme Payments_v2", "contract/acme-payments-v2.yaml")]
+    [InlineData("../../.github/workflows/evil", "contract/github-workflows-evil.yaml")]
+    public void The_contract_of_the_repository_is_named_after_the_API_with_letters_digits_and_hyphens_only(string api, string contract) =>
+        Assert.Equal(contract, SdkProject.Of(new ApiName(api)).Contract);
 
     [Fact]
     public void The_repository_that_serves_a_target_is_the_one_given_for_its_API_and_language()

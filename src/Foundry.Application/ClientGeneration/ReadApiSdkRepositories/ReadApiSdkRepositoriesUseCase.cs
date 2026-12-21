@@ -5,9 +5,10 @@ namespace Foundry.Application.ClientGeneration;
 
 /// <summary>
 /// Handles <see cref="ReadApiSdkRepositoriesQuery"/> (EP-007 AC-01, AC-03 to AC-05): the SDK repositories of the API, each with
-/// its state as its forge tells it (<see cref="ISdkRepositoryStatesGateway"/>): « to initialise », « initialising » with the
-/// address of the pull request open, or « autonomous » on the version of the contract its code was generated from; none
-/// before an administrator gives one. Its initialisation is offered to a member of the owner team of the API alone, while it
+/// its address on its forge and its state as its forge tells it (<see cref="ISdkRepositoryStatesGateway"/>): « to
+/// initialise », « initialising » with the address of the pull request open, « autonomous » on the version of the contract
+/// its code was generated from, or « unknown » while its forge tells nothing of it, so that the tab is still read and links
+/// the repository; none before an administrator gives one. Its initialisation is offered to a member of the owner team of the API alone, while it
 /// is to initialise. Read by whoever reads the page of the API, as the catalogue is: an API private to teams of which the
 /// caller is none (A5.2) has none, as one that does not exist, so that its repositories never tell it exists. An identity of
 /// a partner company is refused (<see cref="IUserAuthorization.RequireInternalUser"/>, FR-603).
@@ -33,7 +34,7 @@ public sealed class ReadApiSdkRepositoriesUseCase(
         var views = new List<SdkRepositoryViewModel>();
         foreach (var repository in (await repositories.ReadAsync(cancellationToken)).Of(query.Api))
         {
-            views.Add(SdkRepositoryViews.Of(repository, await states.StateOfAsync(repository, cancellationToken), owned));
+            views.Add(SdkRepositoryViews.Of(repository, states.AddressOf(repository.Repository), await states.StateOfAsync(repository, cancellationToken), owned));
         }
 
         return views;

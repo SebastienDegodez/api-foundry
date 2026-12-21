@@ -12,34 +12,63 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// <summary>
 /// Adapter of <see cref="ISdkInitialisationsGateway"/> (EP-007), forge-neutral: a repository is reached by the
 /// <see cref="ISdkRepositoryForge"/> of its forge, none for a forge Foundry does not serve SDK repositories on
-/// (<see cref="SdkRepositoryForgeNotServedException"/>). Its state: autonomous when its default branch holds the manifest
-/// <c>.foundry/manifest.json</c>, on the version of the contract it names; initialising while a pull request is open from the
-/// branch of the initialisation; to initialise otherwise. The pull request of an initialisation: its files and the manifest,
-/// titled « Initialiser le SDK .NET d'acme-payments 2.3.0 » and described in the pull request language of the owner team.
-/// The manifest names the API, the language, the version of the contract and of Kiota, the initialisation, and who owns each
-/// path; it holds no secret.
+/// (<see cref="SdkRepositoryForgeNotServedException"/>). Its state, from one read of the repository: autonomous when its
+/// default branch holds the manifest <c>.foundry/manifest.json</c>, on the version of the contract it names; initialising
+/// while a pull request is open from the branch of the initialisation; to initialise otherwise; unknown when its forge is not
+/// served, does not answer, or Foundry's application cannot read the repository. Its address: its page on GitHub
+/// (<paramref name="gitHub"/>, <c>https://github.com/</c> or the web address of a GitHub Enterprise Server), or on Azure DevOps.
+/// The pull request of an initialisation: its files and the manifest, titled « Initialiser le SDK .NET d'acme-payments
+/// 2.3.0 » and described in the pull request language of the owner team. The manifest names the API, the language, the
+/// version of the contract and of Kiota, the initialisation, and who owns each path; it holds no secret.
 /// </summary>
-internal sealed class ForgeSdkInitialisations(IReadOnlyDictionary<Forge, ISdkRepositoryForge> forges, ITeamSpaceSettings settings) : ISdkInitialisationsGateway
+internal sealed class ForgeSdkInitialisations(IReadOnlyDictionary<Forge, ISdkRepositoryForge> forges, ITeamSpaceSettings settings, Uri gitHub) : ISdkInitialisationsGateway
 {
     public const string ManifestPath = ".foundry/manifest.json";
 
     private const string Vowels = "aeiouyAEIOUY";
+
+    private static readonly Uri AzureDevOps = new("https://dev.azure.com/");
 
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
     public async Task<SdkRepositoryState> StateOfAsync(SdkRepository repository, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(repository);
-        var forge = ForgeOf(repository.Repository);
-        if (await forge.FileOnDefaultBranchAsync(repository.Repository, ManifestPath, cancellationToken).ConfigureAwait(false) is { } manifest
-            && ContractOf(manifest) is { } contract)
+        if (forges.GetValueOrDefault(repository.Repository.Forge) is not { } forge)
         {
-            return SdkRepositoryState.Autonomous(contract);
+            return SdkRepositoryState.Unknown;
         }
 
-        return await forge.OpenFromAsync(repository.Repository, SdkInitialisation.BranchOf(repository.Target.Language), cancellationToken).ConfigureAwait(false) is { } open
-            ? SdkRepositoryState.Initializing(open)
-            : SdkRepositoryState.ToInitialize;
+        SdkRepositoryReading? reading;
+        try
+        {
+            reading = await forge.ReadAsync(repository.Repository, ManifestPath, SdkInitialisation.BranchOf(repository.Target.Language), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (SdkRepositoryForgeUnavailableException)
+        {
+            return SdkRepositoryState.Unknown;
+        }
+
+        return reading switch
+        {
+            null => SdkRepositoryState.Unknown,
+            { Manifest: { } manifest } when ContractOf(manifest) is { } contract => SdkRepositoryState.Autonomous(contract),
+            { OpenPullRequest: { } open } => SdkRepositoryState.Initializing(open),
+            _ => SdkRepositoryState.ToInitialize,
+        };
+    }
+
+    public Uri AddressOf(RepositoryName repository)
+    {
+        ArgumentNullException.ThrowIfNull(repository);
+        if (repository.Forge == Forge.GitHub)
+        {
+            return new Uri(gitHub, repository.Value);
+        }
+
+        var segments = repository.Value.Split('/');
+        return new Uri(AzureDevOps, segments[0] + "/" + segments[1] + "/_git/" + segments[2]);
     }
 
     public async Task OpenAsync(SdkInitialisationId id, SdkInitialisation initialisation, TeamSpaceId owner, CancellationToken cancellationToken)
@@ -75,7 +104,7 @@ internal sealed class ForgeSdkInitialisations(IReadOnlyDictionary<Forge, ISdkRep
             ["api"] = build.Contract.Name.Value,
             ["language"] = initialisation.Repository.Target.Language.Value,
             ["contract"] = build.Contract.Version.Value,
-            ["generator"] = new JsonObject { ["name"] = ReadClientGeneratorUseCase.Generator, ["version"] = build.Generator.Value },
+            ["generator"] = new JsonObject { ["name"] = PinnedGenerator.Name, ["version"] = build.Generator.Value },
             ["initialisation"] = id.Text,
             ["files"] = new JsonArray([.. files]),
         }.ToJsonString(Indented) + "\n";

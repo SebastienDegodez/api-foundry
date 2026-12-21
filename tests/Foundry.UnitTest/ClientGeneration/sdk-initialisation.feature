@@ -6,7 +6,8 @@ Feature: Initialiser le dépôt SDK .NET d'une API par un bouton
   dans Generated/, crée une fois le reste du projet (Custom/, le csproj, les tests contre le mock, la CI, README.md,
   CHANGELOG.md) et le manifeste qui dit qui possède quoi, et propose le tout dans une PR ouverte par son application depuis
   la branche foundry/init-sdk-dotnet. Une PR déjà ouverte n'est jamais ouverte une seconde fois ; une fois mergée, le dépôt
-  est autonome. Seule l'équipe propriétaire de l'API initialise son dépôt SDK.
+  est autonome. Seule l'équipe propriétaire de l'API initialise son dépôt SDK. L'onglet lie toujours le dépôt sur sa forge,
+  même quand la forge ne dit pas où il en est.
 
   Background:
     Given l'API acme-payments en version 2.3.0, avec 14 opérations, propriété de payments-team
@@ -17,6 +18,7 @@ Feature: Initialiser le dépôt SDK .NET d'une API par un bouton
   Scenario: S1_Inès initialise le dépôt et une PR propose le SDK complet
     When Inès, membre de payments-team, initialise le dépôt SDK .NET d'acme-payments
     Then une PR « Initialiser le SDK .NET d'acme-payments 2.3.0 » est ouverte dans payments-team/acme-payments-sdk-dotnet depuis la branche foundry/init-sdk-dotnet
+    And Kiota a lu le contrat 2.3.0 dont le seul serveur est le mock d'acme-payments
     And elle contient src/AcmePayments.Client/Generated/ écrit par Kiota pour les 14 opérations avec kiota-lock.json
     And elle contient src/AcmePayments.Client/Custom/README.md, src/AcmePayments.Client/AcmePayments.Client.csproj, tests/AcmePayments.Client.Tests/AcmePayments.Client.Tests.csproj, .github/workflows/ci.yml, README.md, CHANGELOG.md et .foundry/manifest.json
     And le manifeste classe src/AcmePayments.Client/Generated/ en « généré » et les autres fichiers en « créé une fois »
@@ -47,6 +49,7 @@ Feature: Initialiser le dépôt SDK .NET d'une API par un bouton
   Scenario: S5_Karim, consommateur d'une autre équipe, voit le dépôt mais n'initialise pas
     When Karim, membre de checkout-team, ouvre l'onglet « SDK » d'acme-payments
     Then il voit .NET à initialiser dans payments-team/acme-payments-sdk-dotnet
+    And le dépôt est un lien vers https://github.com/payments-team/acme-payments-sdk-dotnet
     And l'initialisation ne lui est pas proposée
     When Karim, membre de checkout-team, initialise le dépôt SDK .NET d'acme-payments
     Then Foundry refuse : seule l'équipe propriétaire d'acme-payments initialise son dépôt SDK
@@ -59,7 +62,7 @@ Feature: Initialiser le dépôt SDK .NET d'une API par un bouton
     And l'initialisation lui est proposée
 
   @Q1 @error-case
-  Scenario: S7_Sans Kiota à la version épinglée, rien n'est proposé
+  Scenario: S7_Sans Kiota à la version épinglée, aucune PR n'est ouverte
     Given Kiota n'est pas installé
     When Inès, membre de payments-team, initialise le dépôt SDK .NET d'acme-payments
     Then Foundry refuse en nommant la version de Kiota épinglée
@@ -70,4 +73,27 @@ Feature: Initialiser le dépôt SDK .NET d'une API par un bouton
     Given l'API acme-ledger en version 1.0.0, propriété de payments-team, sans dépôt SDK
     When Inès, membre de payments-team, initialise le dépôt SDK .NET d'acme-ledger
     Then Foundry refuse : acme-ledger n'a pas de dépôt SDK .NET donné à Foundry
+    And aucune nouvelle PR n'est ouverte
+
+  @AC-05 @error-case
+  Scenario: S9_Quand GitHub ne répond pas, Karim voit encore le dépôt, dans un état inconnu
+    Given GitHub ne répond pas
+    When Karim, membre de checkout-team, ouvre l'onglet « SDK » d'acme-payments
+    Then il voit .NET dans un état inconnu dans payments-team/acme-payments-sdk-dotnet
+    And le dépôt est un lien vers https://github.com/payments-team/acme-payments-sdk-dotnet
+    And l'initialisation ne lui est pas proposée
+
+  @AC-03 @error-case
+  Scenario: S10_Quand GitHub ne dit pas où en est le dépôt, aucune PR n'est ouverte
+    Given GitHub ne répond pas
+    When Inès, membre de payments-team, initialise le dépôt SDK .NET d'acme-payments
+    Then Foundry refuse : il ne sait pas où en est payments-team/acme-payments-sdk-dotnet
+    And aucune nouvelle PR n'est ouverte
+
+  @error-case
+  Scenario: S11_Une API dont le contrat n'est que proposé n'est pas initialisée
+    Given l'API acme-ledger, propriété de payments-team, dont le contrat n'est que proposé d'après son trafic
+    And payments-team/acme-ledger-sdk-dotnet donné comme dépôt SDK .NET d'acme-ledger
+    When Inès, membre de payments-team, initialise le dépôt SDK .NET d'acme-ledger
+    Then Foundry refuse : acme-ledger n'a pas de contrat en vigueur dont initialiser son SDK
     And aucune nouvelle PR n'est ouverte

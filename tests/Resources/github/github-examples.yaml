@@ -75,6 +75,42 @@ metadata:
   version: 1.1.4
 operations:
   GET /repos/{owner}/{repo}/installation:
+    sdk-left:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-left
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1009
+          app_id: 123456
+          account:
+            login: payments-team
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            metadata: read
+    sdk-e2e:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-e2e
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1010
+          app_id: 123456
+          account:
+            login: payments-team
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            metadata: read
     order-api:
       request:
         parameters:
@@ -1589,6 +1625,46 @@ operations:
         body:
           message: Reference already exists
   POST /repos/{owner}/{repo}/pulls:
+    sdk-left-init-pull-request:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-left
+        body:
+          title: Initialiser le SDK .NET d'acme-payments 2.3.0
+          head: foundry/init-sdk-dotnet
+          base: main
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          number: 2
+          state: open
+          html_url: https://github.com/payments-team/acme-payments-sdk-left/pull/2
+          head:
+            ref: foundry/init-sdk-dotnet
+          base:
+            ref: main
+    sdk-e2e-init-pull-request:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-e2e
+        body:
+          title: Initialiser le SDK .NET d'acme-payments 2.3.0
+          head: foundry/init-sdk-dotnet
+          base: main
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          number: 1
+          state: open
+          html_url: https://github.com/payments-team/acme-payments-sdk-e2e/pull/1
+          head:
+            ref: foundry/init-sdk-dotnet
+          base:
+            ref: main
     order-api-pull-request:
       request:
         parameters:
@@ -1772,24 +1848,6 @@ operations:
             ref: foundry/init-sdk-dotnet
           base:
             ref: main
-    sdk-empty-init-pull-request-open:
-      request:
-        parameters:
-          owner: payments-team
-          repo: acme-payments-sdk-empty
-        body:
-          title: Initialiser le SDK .NET d'acme-payments 2.3.0
-          head: foundry/init-sdk-dotnet
-          base: main
-      response:
-        status: '422'
-        mediaType: application/json
-        body:
-          message: Validation Failed
-          errors:
-          - resource: PullRequest
-            code: custom
-            message: A pull request already exists for payments-team:foundry/init-sdk-dotnet.
   DELETE /repos/{owner}/{repo}/git/refs/{ref}:
     unopened-branch:
       request:
@@ -2150,6 +2208,25 @@ operations:
         body:
           message: Validation Failed
   GET /repos/{owner}/{repo}/pulls:
+    sdk-e2e-init-open:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-e2e
+          head: payments-team:foundry/init-sdk-dotnet
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 1
+          state: open
+          draft: false
+          html_url: https://github.com/payments-team/acme-payments-sdk-e2e/pull/1
+          head:
+            ref: foundry/init-sdk-dotnet
+          base:
+            ref: main
     acme-payments-replay-open:
       request:
         parameters:
@@ -2287,14 +2364,14 @@ operations:
           object:
             type: commit
             sha: b8d0f2a47f9c1e3a5b7d9f1b3e5a7c9d1f3b5d08
-    sdk-empty-init-branch-moved:
+    sdk-left-init-branch-moved:
       request:
         parameters:
           owner: payments-team
-          repo: acme-payments-sdk-empty
+          repo: acme-payments-sdk-left
           ref: heads/foundry/init-sdk-dotnet
         body:
-          sha: d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e7
+          sha: f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a3
           force: true
       response:
         status: '200'
@@ -2303,7 +2380,7 @@ operations:
           ref: refs/heads/foundry/init-sdk-dotnet
           object:
             type: commit
-            sha: d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e7
+            sha: f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a3
   PATCH /repos/{owner}/{repo}/pulls/{pull_number}:
     acme-payments-replay-pull-request-483:
       request:

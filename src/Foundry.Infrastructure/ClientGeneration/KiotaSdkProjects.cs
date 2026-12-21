@@ -35,7 +35,7 @@ internal sealed class KiotaSdkProjects(Func<ApiClientPlanViewModel, string, Canc
             {
                 var path = Path.GetRelativePath(repository.FullName, file).Replace('\\', '/');
                 var text = await File.ReadAllTextAsync(file, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
-                files.Add(new SdkFile(path, Path.GetFileName(file) == LockFile ? Locked(text, project, contract) : text));
+                files.Add(new SdkFile(path, Path.GetFileName(file) == LockFile ? Locked(text, project) : text));
             }
 
             return new SdkFiles(files);
@@ -49,7 +49,7 @@ internal sealed class KiotaSdkProjects(Func<ApiClientPlanViewModel, string, Canc
     public SdkFiles CreatedOnce(SdkProject project, ServedClientContract contract) => DotnetSdkTemplate.CreatedOnce(project, contract, pinned);
 
     /// <summary>The lock file of Kiota, its description the contract of the repository, from the folder of the generated code.</summary>
-    private static string Locked(string text, SdkProject project, ServedClientContract contract)
+    private static string Locked(string text, SdkProject project)
     {
         if (JsonNode.Parse(text) is not JsonObject lockFile)
         {
@@ -57,7 +57,7 @@ internal sealed class KiotaSdkProjects(Func<ApiClientPlanViewModel, string, Canc
         }
 
         var depth = project.Generated.Count(character => character == '/') + 1;
-        lockFile["descriptionLocation"] = string.Concat(Enumerable.Repeat("../", depth)) + DotnetSdkTemplate.ContractPath(contract);
+        lockFile["descriptionLocation"] = string.Concat(Enumerable.Repeat("../", depth)) + project.Contract;
         return lockFile.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
     }
 }

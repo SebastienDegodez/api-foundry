@@ -7,8 +7,10 @@ namespace Foundry.Infrastructure.ClientGeneration;
 
 /// <summary>
 /// The port <see cref="ISdkInitialisationSources"/> of the initialisation of an SDK repository (EP-007), forwarding: the owner
-/// team and the contract in force of the API through the catalogue's published query <see cref="IOwnedContracts"/>, the
-/// Kiota Foundry pins (<see cref="IPinnedClientGenerator"/>) and the version of the Kiota the instance runs. Decides nothing.
+/// team and the contract in force of the API through the catalogue's published query <see cref="IOwnedContracts"/>, its
+/// refusals told as those of the client generation (<see cref="SdkContractNotInForceException"/>,
+/// <see cref="SdkContractUnreadableException"/>), the Kiota Foundry pins (<see cref="IPinnedClientGenerator"/>) and the
+/// version of the Kiota the instance runs. Decides nothing.
 /// </summary>
 internal sealed class CatalogueSdkSources(IOwnedContracts contracts, IPinnedClientGenerator pinned, IInstalledClientGeneratorGateway installed) : ISdkInitialisationSources
 {
@@ -17,8 +19,19 @@ internal sealed class CatalogueSdkSources(IOwnedContracts contracts, IPinnedClie
 
     public async Task<ServedClientContract> ContractOfAsync(ApiName api, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken)
     {
-        var contract = await contracts.ContractInForceAsync(api, teams, cancellationToken).ConfigureAwait(false);
-        return new ServedClientContract(contract.Api, contract.Content);
+        try
+        {
+            var contract = await contracts.ContractInForceAsync(api, teams, cancellationToken).ConfigureAwait(false);
+            return new ServedClientContract(contract.Api, contract.Content);
+        }
+        catch (NoContractInForceException refused)
+        {
+            throw new SdkContractNotInForceException(refused.Api);
+        }
+        catch (ContractInForceUnreadableException refused)
+        {
+            throw new SdkContractUnreadableException(refused.Api);
+        }
     }
 
     public PinnedGenerator Generator() => pinned.Generator();

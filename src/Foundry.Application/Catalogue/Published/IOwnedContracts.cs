@@ -15,8 +15,9 @@ public interface IOwnedContracts
 
     /// <summary>
     /// The contract in force of the API as the catalogue serves it to a person of these teams, pointed at its mock; refused
-    /// as the catalogue refuses the contract of a client (an API it does not hold, a contract only proposed, no address of
-    /// Microcks, no text in Microcks).
+    /// with <see cref="NoContractInForceException"/> for an API the catalogue does not hold or whose contract is only
+    /// proposed, and with <see cref="ContractInForceUnreadableException"/> when Foundry knows no address of Microcks or
+    /// Microcks holds no text of it.
     /// </summary>
     Task<ContractInForce> ContractInForceAsync(ApiName api, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken);
 }

@@ -33,9 +33,9 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         var (read, tab) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Get, "/api/portal/apis/acme-payments/sdk-repositories"));
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (status, read));
-        const string Expected = """{"repositories":[{"api":"acme-payments","language":"csharp","forge":"github","repository":"payments-team/acme-payments-sdk-dotnet","state":"toInitialize","pullRequest":null,"contract":null,"initializable":false}]}""";
+        const string Expected = """{"repositories":[{"api":"acme-payments","language":"csharp","forge":"github","repository":"payments-team/acme-payments-sdk-dotnet","state":"toInitialize","address":null,"pullRequest":null,"contract":null,"initializable":false}]}""";
         Assert.Equal(Expected, given.GetRawText());
-        Assert.Equal(Expected, tab.GetRawText());
+        Assert.Equal(Expected.Replace("\"address\":null", "\"address\":\"https://github.com/payments-team/acme-payments-sdk-dotnet\"", StringComparison.Ordinal), tab.GetRawText());
     }
 
     [Fact]
@@ -138,7 +138,28 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
             .GetProperty("repositories")[0].GetProperty("state").GetString());
     }
 
-    // AC-01, AC-03: the tab links the pull request open from foundry/init-sdk-dotnet; a second click opens none.
+    // AC-01 end to end: the Kiota of the PATH writes the client of the contract Microcks holds, beside the model, and the
+    // simulated GitHub takes the tree only with the real client, its lock file pointed at contract/acme-payments.yaml, the
+    // contract aimed at its mock and the manifest; the answer then links the pull request it opened.
+    [Fact]
+    public async Task The_owner_team_initialises_the_repository_with_the_client_Kiota_writes_and_the_tab_links_the_pull_request()
+    {
+        var token = TestContext.Current.CancellationToken;
+        infrastructure.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/kiota-client/acme-payments-2.3.0.yaml"), "acme-payments-2.3.0.yaml");
+        using var host = new SdkHost(infrastructure, infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
+        await host.SeedAsync(token);
+        using var client = host.CreateClient();
+        var (given, _) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Put, "/api/admin/sdk-repositories/acme-payments/csharp", Administrator,
+            new { repository = "payments-team/acme-payments-sdk-e2e" }));
+
+        var (status, initialised) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Post, Initialisation));
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (given, status));
+        Assert.Equal("""{"repositories":[{"api":"acme-payments","language":"csharp","forge":"github","repository":"payments-team/acme-payments-sdk-e2e","state":"initializing","address":"https://github.com/payments-team/acme-payments-sdk-e2e","pullRequest":"https://github.com/payments-team/acme-payments-sdk-e2e/pull/1","contract":null,"initializable":false}]}""",
+            initialised.GetRawText());
+    }
+
+    // AC-03: the tab links the pull request open from foundry/init-sdk-dotnet; a second click opens none.
     [Fact]
     public async Task While_the_pull_request_of_the_initialisation_is_open_the_tab_links_it_and_a_second_click_opens_none()
     {
@@ -151,7 +172,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         var (status, initialised) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Post, Initialisation));
 
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Equal("""{"repositories":[{"api":"acme-payments","language":"csharp","forge":"github","repository":"payments-team/acme-payments-sdk-empty","state":"initializing","pullRequest":"https://github.com/payments-team/acme-payments-sdk-empty/pull/1","contract":null,"initializable":false}]}""",
+        Assert.Equal("""{"repositories":[{"api":"acme-payments","language":"csharp","forge":"github","repository":"payments-team/acme-payments-sdk-empty","state":"initializing","address":"https://github.com/payments-team/acme-payments-sdk-empty","pullRequest":"https://github.com/payments-team/acme-payments-sdk-empty/pull/1","contract":null,"initializable":false}]}""",
             initialised.GetRawText());
     }
 
@@ -175,7 +196,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     /// The host on the simulated GitHub, as the GitHub App the simulation knows, with a decisions folder of its own, which may
     /// hold the catalogue of a last pass: acme-payments 2.3.0, owned by payments-team.
     /// </summary>
-    private sealed class SdkHost(SharedInfrastructure infrastructure) : FoundryHost
+    private sealed class SdkHost(SharedInfrastructure infrastructure, string? microcks = null) : FoundryHost
     {
         private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-sdk-repositories-");
 
@@ -186,12 +207,16 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
                     new ApiImport(ApiOwner.Of([new TeamSpaceId(Proposals.TeamSpace)]), new ImportDate(null))),
             ], new DateTimeOffset(2026, 12, 10, 9, 0, 0, TimeSpan.Zero)), cancellationToken);
 
-        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
+        protected override IReadOnlyDictionary<string, string> Settings => microcks is null ? Base : new Dictionary<string, string>(Base) { ["foundry.microcks.url"] = microcks };
+
+        private Dictionary<string, string> Base => new()
         {
             ["foundry.github-app.id"] = GitHubSimulation.AppId,
             ["foundry.github-app.private-key-path"] = GitHubAppKeys.Pkcs1File(),
             ["foundry.github.url"] = GitHubSimulation.Simulation.Url(infrastructure).ToString(),
             ["foundry.decisions.directory"] = decisions.FullName,
+            // No pass of the catalogue: the one seeded is the one read.
+            ["foundry.catalogue.projection-interval"] = "PT0S",
         };
 
         protected override void Dispose(bool disposing)
