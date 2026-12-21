@@ -60,7 +60,7 @@ internal static class PartnerCatalogueDocuments
 
     private static StoredPartnerOperation StoredOperation(CatalogueOperation operation, PartnerExamples examples) =>
         new(operation.Key, operation.Id, operation.Group, operation.Fields,
-            [.. examples.Of(new OperationKey(operation.Key)).Select(example => new StoredPartnerExample(
+            [.. examples.For(new OperationKey(operation.Key)).Select(example => new StoredPartnerExample(
                 example.Example.Name, example.Trace.Answer.Technique, example.Trace.Answer.Status,
                 example.Trace.ReviewedAt is { } at ? StoreFiles.InstantText(at) : null))])
         {

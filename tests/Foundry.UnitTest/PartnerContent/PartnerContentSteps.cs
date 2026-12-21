@@ -6,16 +6,19 @@ using Foundry.Application.Catalogue;
 using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Security;
+using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.ApiChanges;
 using Reqnroll;
 
 // Bindings of partner-content.feature: the open part of an API at the « Portail partenaires », in a page, in Markdown and
 // in the index for an agent, at the use-case level (EP-006-S02, FR-607, FR-104, FR-201, FR-202, NFR-02, NFR-07). The internal
 // view a pass kept, the operations kept beside it with the traffic counted of them, the journal of the visibility, the
-// journal of the openings and the views of the partner companies are the real file adapters, in a temporary directory; the
+// journal of the openings, the views of the partner companies and the dictionary of the team folder of payments-team are
+// the real file adapters, in a temporary directory; the
 // rights of each person are read by the real adapter of their identity (ClaimsUserAuthorization): Inès and Karim from the
 // internal issuer, Léa from the federated issuer of Lumen Bank seeded as test data. The page is the view model the entry
 // point answers, read in French with the labels of the page (MessageBundle) and the words of a field shared by the page and
@@ -47,6 +50,7 @@ public sealed class PartnerContentSteps : IDisposable
     {
         ["valeurs limites"] = "boundary-values",
         ["erreur déclarée"] = "declared-error",
+        ["trafic observé"] = "traffic",
     };
 
     private readonly string directory = Path.Combine(Path.GetTempPath(), "foundry-partner-content-" + Guid.NewGuid().ToString("N"));
@@ -113,22 +117,39 @@ public sealed class PartnerContentSteps : IDisposable
     public async Task TheInternalPageShows(string thousands, string units, int errors, int warnings)
     {
         traffic.AddRange([thousands + units, thousands + " " + units, thousands + "\u202F" + units, "appels"]);
-        audit.AddRange(["erreurs", "avertissement", "écart"]);
+        audit.AddRange([errors + " erreurs", warnings + " avertissement", "erreurs", "avertissement", "écart"]);
         Errors = errors;
         Warnings = warnings;
         await WriteOperationsAsync(int.Parse(thousands + units, CultureInfo.InvariantCulture));
         await WriteCatalogueAsync();
     }
 
+    /// <summary>
+    /// The dictionary is a real file of the team folder of payments-team (<c>.foundry/dictionaries/</c>), read back by the
+    /// adapter of the team folder: « refundReason : motif métier interne » targets refundReason with that value, which the
+    /// request of the example carries.
+    /// </summary>
     [Given(@"^l'exemple « (\S+) » de refunds\.create, technique « ([^»]+) », relu le (\S+) par (\S+), de (\S+), avec le dictionnaire « ([^»]+) », rejoué avec succès dans Microcks$")]
     public async Task AVerifiedExampleWithADictionary(string example, string technique, string day, string reviewer, string team, string dictionary)
     {
-        internalTexts.AddRange([reviewer, team, dictionary]);
+        var (field, value) = (dictionary.Split(" : ")[0], dictionary.Split(" : ")[1]);
+        var seeded = await SeedDictionaryAsync(team, field, value);
+        Assert.Equal(field, seeded.Field);
+        Assert.Equal([value], seeded.Values);
+        internalTexts.AddRange([reviewer, team, dictionary, field, value]);
         Deliver(example, new ExampleAnswer(Techniques[technique], "201"), new ExampleReviewer(reviewer, At(day, "09:00")), passed: true, origin: "dictionary");
         requests.Add(new ImportedExampleRequest("POST /refunds", example, "POST", "/refunds", string.Empty,
             new Dictionary<string, string> { ["Content-Type"] = "application/json" },
-            "{\"amount\":2500,\"currency\":\"EUR\",\"reason\":\"" + dictionary.Split(" : ")[1] + "\"}"));
+            "{\"amount\":2500,\"currency\":\"EUR\",\"" + field + "\":\"" + value + "\"}"));
         await WriteOperationsAsync();
+        await WriteCatalogueAsync();
+    }
+
+    [Given(@"^l'exemple « (\S+) » de refunds\.create, technique « ([^»]+) », relu le (\S+) par (\S+), de (\S+), rejoué avec succès dans Microcks$")]
+    public async Task AVerifiedExample(string example, string technique, string day, string reviewer, string team)
+    {
+        internalTexts.AddRange([reviewer, team]);
+        Deliver(example, new ExampleAnswer(Techniques[technique], "201"), new ExampleReviewer(reviewer, At(day, "09:00")), passed: true, origin: "traffic");
         await WriteCatalogueAsync();
     }
 
@@ -248,7 +269,8 @@ public sealed class PartnerContentSteps : IDisposable
         var shown = Shown(Page());
         Assert.All(["traffic", "calls", "divergence", "audit", "owner", "repository", "reviewer", "reviewedBy", "origins", "provenance"],
             member => Assert.DoesNotContain("\"" + member, shown, StringComparison.OrdinalIgnoreCase));
-        Assert.All(traffic, text => Assert.DoesNotContain(text, shown, StringComparison.Ordinal));
+        var written = shown + "\n" + string.Join('\n', PageLines(Page()));
+        Assert.All([.. traffic, .. audit], text => Assert.DoesNotContain(text, written, StringComparison.Ordinal));
     }
 
     [Then(@"^la page ne cite ni « (\S+) » ni « (\S+) »$")]
@@ -325,7 +347,7 @@ public sealed class PartnerContentSteps : IDisposable
     [Then(@"^la page de refunds\.create ne montre que les exemples « (\S+) » et « (\S+) »$")]
     public void ThePageShowsOnly(string first, string second) => Assert.Equal([first, second], Page().Examples.Select(example => example.Example));
 
-    [Then(@"^le Markdown de refunds\.create ne cite ni « (\S+) » ni « (\S+) »$")]
+    [Then(@"^le Markdown de refunds\.create ne cite ni « (\S+) » ni « ([^»]+) »$")]
     public void TheMarkdownCitesNeither(string first, string second)
     {
         Assert.Contains(Page().Examples[0].Example, Markdown(), StringComparison.Ordinal);
@@ -367,6 +389,15 @@ public sealed class PartnerContentSteps : IDisposable
     }
 
     private int Errors { get; set; }
+
+    /// <summary>A dictionary of the team folder of the team, written as a team keeps it, and read back as its adapter reads it.</summary>
+    private async Task<TeamDictionary> SeedDictionaryAsync(string team, string field, string value)
+    {
+        var teamSpaces = Path.Combine(directory, "team-spaces");
+        var dictionaries = Directory.CreateDirectory(Path.Combine(teamSpaces, team, ".foundry", "dictionaries"));
+        await File.WriteAllTextAsync(Path.Combine(dictionaries.FullName, "refund-reasons.csv"), field + "\n" + value + "\n", Token);
+        return Assert.Single(await new FileSystemTeamFolder(teamSpaces).ReadDictionariesAsync(new TeamSpaceId(team), Token));
+    }
 
     private int Warnings { get; set; }
 

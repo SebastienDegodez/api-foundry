@@ -25,7 +25,7 @@ public sealed record PartnerOperationViewModel(
     /// <summary>The page of this operation of this API open to the company, with its verified examples among those of the API.</summary>
     public static PartnerOperationViewModel Of(PartnerApi api, CatalogueOperation operation, PartnerExamples examples) => new(
         api.Api.Name.Value, api.Api.Version.Value, api.VerifiedAt, operation.Name, operation.Key, operation.Group, operation.Fields,
-        [.. examples.Of(new OperationKey(operation.Key)).Select(PartnerExampleViewModel.Of)])
+        [.. examples.For(new OperationKey(operation.Key)).Select(PartnerExampleViewModel.Of)])
     {
         Description = operation.Description,
     };

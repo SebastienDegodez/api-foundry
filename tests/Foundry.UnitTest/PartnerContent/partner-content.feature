@@ -8,8 +8,9 @@ Feature: Léa lit la partie ouverte d'acme-payments, en page et en Markdown, san
   llmstxt.org). Page, Markdown et index se rendent depuis le seul document de la vue « partenaire:lumen-bank » ; aucun ne
   porte un compte ou une valeur de trafic, un écart, un résumé d'audit, un dictionnaire, une mémoire, une règle ou une
   skill d'équipe, ni un nom d'équipe, de relecteur ou de dépôt interne (FR-607, NFR-02). Seuls les exemples vérifiés,
-  relus et rejoués avec succès dans Microcks, sortent (Q2) ; une API privée n'est jamais dans la vue partenaire (Q3) ; il
-  faut être connecté comme personne d'une entreprise partenaire, rien n'est anonyme (Q1).
+  relus et rejoués avec succès dans Microcks, sortent (Q2), jamais un exemple issu du trafic observé (principe 7) ; une
+  API privée n'est jamais dans la vue partenaire (Q3) ; il faut être connecté comme personne d'une entreprise partenaire,
+  rien n'est anonyme (Q1).
 
   Background:
     Given Lumen Bank et sa connexion « Se connecter avec Lumen Bank » sont amorcées comme données de test par la plateforme
@@ -65,6 +66,14 @@ Feature: Léa lit la partie ouverte d'acme-payments, en page et en Markdown, san
     Then la page de refunds.create ne montre que les exemples « remboursement-partiel-25-eur » et « devise-inconnue »
     And le Markdown de refunds.create ne cite ni « remboursement-automatique » ni « remboursement-rejoue-en-echec »
 
+  @FR-607 @error-case
+  Scenario: S10_Un exemple issu du trafic observé n'est jamais montré à Lumen Bank, même vérifié
+    Given l'exemple « remboursement-observe » de refunds.create, technique « trafic observé », relu le 2027-01-05 par Inès, de payments-team, rejoué avec succès dans Microcks
+    And une passe des vues des partenaires faite le 2027-01-06 à 09:10
+    When Léa, connectée par l'identité de Lumen Bank, ouvre la page de refunds.create au « Portail partenaires »
+    Then la page de refunds.create ne montre que les exemples « remboursement-partiel-25-eur » et « devise-inconnue »
+    And le Markdown de refunds.create ne cite ni « remboursement-observe » ni « trafic observé »
+
   @Q1 @error-case
   Scenario: S7_Karim, de checkout-team, ne lit ni la page, ni le Markdown, ni l'index du portail partenaire
     When Karim, de checkout-team, lit la page de refunds.create, son Markdown et l'index du portail partenaire
@@ -78,7 +87,7 @@ Feature: Léa lit la partie ouverte d'acme-payments, en page et en Markdown, san
     Then la page et le Markdown de refunds.create répondent « Page introuvable », comme ceux d'une API inexistante
     And l'index du portail partenaire ne cite plus acme-payments
 
-  @AC-04 @edge-case
+  @FR-607 @edge-case
   Scenario: S9_Une opération d'une API non ouverte, ou qu'acme-payments n'a pas, répond comme une API inexistante
     When Léa ouvre la page de ledger.entries.list d'acme-ledger, puis celle de refunds.cancel d'acme-payments
     Then les deux adresses répondent la même page « Page introuvable », sans aucun nom
